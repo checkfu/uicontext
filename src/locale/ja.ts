@@ -488,6 +488,7 @@ export const ja: Translation = {
 	"channel.backToLinkedMessage": "リンク先のメッセージに戻る",
 	"channel.cancel": "キャンセル",
 	"channel.copyLink": "リンクをコピー",
+	"channel.copyText": "テキストをコピー",
 	"channel.delete": "削除",
 	"channel.deleteMessage": "メッセージを削除",
 	"channel.dismiss": "閉じる",

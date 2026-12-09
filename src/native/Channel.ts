@@ -1,7 +1,7 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
-import { UiSchema } from "effect/ui"
+import { Command, Component, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import {
 	actionable,
@@ -30,8 +30,10 @@ import { labels, localeRead } from "../locale/labels.ts"
 import { localeSource } from "../locale/key.ts"
 import { channelLabels } from "../locale/en/channel.ts"
 import { themeSource } from "../theme/key.ts"
+import { CopyText } from "../Clipboard.ts"
 import { Avatar } from "./Avatar.ts"
 import { Button } from "./Button.ts"
+import { deviceClipboard } from "./Clipboard.ts"
 import { Reactions } from "./Reactions.ts"
 import { Receipt, SeenBy } from "./ReadReceipts.ts"
 import { Sheet } from "./Sheet.ts"
@@ -46,8 +48,9 @@ const { t } = labels(channelLabels)
 // ../Channel.core.ts. Messages sit in a virtual list under day labels, opening at the newest; a "New"
 // line marks the first unread one. A run from one person shares a name line. Reactions sit under a
 // message as chips; a thread shows its replies and opens it. A long press opens the message's actions as
-// a sheet: quick reactions, reply in thread, save, edit, mark unread, delete and the app's own. Put
-// it in `ChatScreen` (./Conversation.ts) to pin a composer under it.
+// a sheet: quick reactions, reply in thread, copy text, save, edit, mark unread, delete and the app's own;
+// the text isn't selectable, so a long press is the sheet's alone. Put it in `ChatScreen`
+// (./Conversation.ts) to pin a composer under it.
 //
 //   Channel(h, { props: { label: "#triage", messages, me: me.id }, onEmit: { RequestedReaction: (r) => ..., RequestedOpenThread: (t) => ... } })
 
@@ -67,6 +70,7 @@ const ChannelMessages = UiSchema.TaggedEnum({
 	PickedMarkUnread: { message: Schema.String },
 	PickedPin: { message: Schema.String, on: Schema.Boolean },
 	PickedCopyLink: { message: Schema.String },
+	PickedCopyText: { message: Schema.String },
 	PickedForward: { message: Schema.String },
 	PickedAction: { message: Schema.String, action: Schema.String },
 	PressedRetry: { message: Schema.String },
@@ -214,6 +218,10 @@ export const Channel = Native.component({
 				const found = findMessage(props, id)
 				return found !== undefined && canLink(props, found) ? $.evolve(closed).emit(ChannelEvents.RequestedCopyLink({ message: id })) : $.model
 			},
+			PickedCopyText: ({ message: id }) => {
+				const found = findMessage(props, id)
+				return found === undefined ? $.model : $.evolve(closed).run(CopyText.make({ text: found.body }).pipe(Command.map(() => Component.noop)))
+			},
 			PickedPin: ({ message: id, on }) => {
 				const found = findMessage(props, id)
 				return found !== undefined && canPin(props, found) ? $.evolve(closed).emit(ChannelEvents.RequestedPin({ message: id, on })) : $.model
@@ -311,13 +319,13 @@ export const Channel = Native.component({
 										),
 									)
 								: m.body.trim() !== "" &&
-									h.text.style(s.body).prop("selectable", true).children(m.body, m.edited === true && h.text.style(s.meta).children(` ${t(h, "channel.edited")}`)),
+									h.text.style(s.body).children(m.body, m.edited === true && h.text.style(s.meta).children(` ${t(h, "channel.edited")}`)),
 						m.deleted !== true && m.forwarded !== undefined &&
 							h.view.style(s.quote).prop("accessibilityLabel", t(h, "channel.forwardedFrom", { where: m.forwarded.where })).children(
 								h.text.style(s.quoteHead).prop("numberOfLines", 1).children(
 									`${m.forwarded.actor.name} · ${m.forwarded.where} · ${formatTime(m.forwarded.at, format, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`,
 								),
-								m.forwarded.body.trim() !== "" && h.text.style(s.quoteBody).prop("numberOfLines", 8).prop("selectable", true).children(m.forwarded.body),
+								m.forwarded.body.trim() !== "" && h.text.style(s.quoteBody).prop("numberOfLines", 8).children(m.forwarded.body),
 							),
 						...(m.links ?? []).map((l) =>
 							h.view.key(l.url).style(s.link).children(
@@ -408,6 +416,7 @@ export const Channel = Native.component({
 				),
 			canReact(props) && option(t(h, "channel.addAReaction"), ChannelMessages.ToggledPicker({ message: m.id, open: true }), ":react"),
 			canReply(props) && option(t(h, "channel.replyInThread"), ChannelMessages.PressedReplies({ message: m.id }), ":reply"),
+			m.body.trim() !== "" && option(t(h, "channel.copyText"), ChannelMessages.PickedCopyText({ message: m.id }), ":copy"),
 			canSave(props) && option(m.saved === true ? t(h, "channel.removeFromSaved") : t(h, "channel.saveForLater"), ChannelMessages.PickedSave({ message: m.id, on: m.saved !== true }), ":save"),
 			canEdit(props, m) && option(t(h, "channel.editMessage"), ChannelMessages.PickedEdit({ message: m.id }), ":edit"),
 			option(t(h, "channel.markUnread"), ChannelMessages.PickedMarkUnread({ message: m.id }), ":unread"),
@@ -435,4 +444,4 @@ export const Channel = Native.component({
 			}),
 		)
 	},
-})
+}).pipe(Component.provide(deviceClipboard))

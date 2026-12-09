@@ -57,7 +57,6 @@ import { Stream } from "../../src/native/Stream.ts"
 import { BarList } from "../../src/native/BarList.ts"
 import { ColorDot } from "../../src/native/ColorDot.ts"
 import { Stepper } from "../../src/native/Stepper.ts"
-import { clipboardLayer } from "../../src/CopyButton.core.ts"
 import { CopyButton } from "../../src/native/CopyButton.ts"
 import { FactGrid } from "../../src/native/FactGrid.ts"
 import { FieldValue } from "../../src/native/Fields.ts"
@@ -231,9 +230,6 @@ const padded = (view: Draw, act?: Demo["act"]): Demo => scene((h, state) => h.vi
 
 const press = (name: string): Demo["act"] => (play) =>
 	play.fire(Locator.make(name, (root) => Locator.elements(root).filter((n) => n.props?.["role"] === "button" && n.props?.["accessibilityLabel"] === name)), "press", { x: 0, y: 0 })
-
-// a clipboard that always takes the text
-const PreviewCopyButton = CopyButton.pipe(Component.provide(clipboardLayer(() => Promise.resolve())))
 
 // a picker over the sample files, already holding a photo and a note
 const PreviewFilePicker = FilePicker.pipe(Component.provide(sampleFilePicker()))
@@ -839,7 +835,7 @@ export const demos: Readonly<Record<string, Demo>> = {
 		(h) =>
 			h.view.style({ flexDirection: "row", alignItems: "center", gap: 12 }).children(
 				h.text.style({ flex: 1, color: themeOf(h).color.muted }).prop("numberOfLines", 1).prop("selectable", true).children("acme.app/invite/7Fq2"),
-				PreviewCopyButton(h, { props: { value: "https://acme.app/invite/7Fq2", label: "Copy", accessibleName: "Copy invite link" } }),
+				CopyButton(h, { props: { value: "https://acme.app/invite/7Fq2", label: "Copy", accessibleName: "Copy invite link" } }),
 			),
 		press("Copy invite link"),
 	),

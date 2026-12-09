@@ -489,6 +489,7 @@ export const ar: Translation = {
 	"channel.backToLinkedMessage": "العودة إلى الرسالة المرتبطة",
 	"channel.cancel": "إلغاء",
 	"channel.copyLink": "نسخ الرابط",
+	"channel.copyText": "نسخ النص",
 	"channel.delete": "حذف",
 	"channel.deleteMessage": "حذف الرسالة",
 	"channel.dismiss": "تجاهل",

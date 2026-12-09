@@ -21,7 +21,6 @@ import { ListTeam } from "../queries/ListTeam.ts"
 import { ListAccounts } from "../queries/ListAccounts.ts"
 import { ListTeamBots } from "../queries/ListTeamBots.ts"
 import { ListSecrets } from "../queries/ListSecrets.ts"
-import { clipboardLayer } from "../../../CopyButton.core.ts"
 import { WatchBots, WatchGroups, WatchReports, WatchRoutines, WatchWaiting } from "../queries/WatchBots.ts"
 import { WatchSession } from "../queries/WatchSession.ts"
 import { botHref, BotsRoute, directoryHref, pagesHref, searchHref, scheduleHref, todayHref, usageHref } from "../routes.ts"
@@ -253,8 +252,6 @@ const services = Layer.mergeAll(
 	WatchBots.layer, WatchGroups.layer, WatchReports.layer, WatchRoutines.layer, WatchWaiting.layer, WatchSession.layer, ListMemory.layer, ListSkills.layer,
 	MessageBot.layer, StopReply.layer, ChangeControl.layer, AnswerAction.layer, MarkBotRead.layer, MarkReportRead.layer, ChangeRoutine.layer, ChangeBotMemory.layer, ChangeBotSkill.layer, CreateBot.layer,
 	ListPages.layer, ChangePage.layer, ListTeam.layer, ChangeTeam.layer, ListSecrets.layer, ChangeSecret.layer, ListAccounts.layer, ShareAccount.layer, ListTeamBots.layer, AddTeamBot.layer, ChangeSettings.layer, ChangeChannels.layer, SearchWork.layer, GetUsage.layer,
-	// Copy on a page's link: swap in your app's clipboard module, as `clipboardLayer(Clipboard.setStringAsync)`
-	clipboardLayer((text) => (typeof navigator !== "undefined" && navigator.clipboard !== undefined ? navigator.clipboard.writeText(text) : Promise.reject(new Error("No clipboard")))),
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
