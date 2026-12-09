@@ -41679,6 +41679,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/Inflate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Inflate.ts"
+        },
+        {
           "path": "src/domain/Labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Labels.ts"
@@ -44542,6 +44547,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Inflate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Inflate.ts"
         },
         {
           "path": "src/domain/Labels.ts",
@@ -76112,6 +76122,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/FilePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
+        },
+        {
           "path": "src/FormView.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FormView.core.ts"
@@ -76342,6 +76357,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/Inflate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Inflate.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -76427,6 +76447,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/domain/WorkspaceAdmin.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/WorkspaceAdmin.ts"
@@ -76480,6 +76505,11 @@
           "path": "src/locale/en/pageTree.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageTree.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -86142,6 +86172,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Inflate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Inflate.ts"
         },
         {
           "path": "src/domain/Message.ts",

@@ -10,7 +10,7 @@ import { frame, PageBar } from "../../../../AppFrame.ts"
 import { PagesTag, TreeTag } from "../../domain/Doc.ts"
 import { DocWorkspaceRoute, homeHref, SIDEBAR } from "../../routes.ts"
 import { Docs, DocsLive } from "../../services/Docs.ts"
-import { unzipFiles, ZipUnreadable } from "../../../../domain/Zip.ts"
+import { ImportFailed, importPicked } from "../../writes.ts"
 
 // `/import`: a Markdown file becomes a private page (its first heading the title), a CSV a private
 // page holding a database of its rows, with each column's kind read from its values. A zip, or several
@@ -22,39 +22,17 @@ export const ImportPageMessage = UiSchema.TaggedEnum({
 	Failed: { reason: Schema.String },
 })
 
-/** Why the files couldn't be imported. */
-export class ImportFailed extends Schema.TaggedError<ImportFailed>()("ImportFailed", { reason: Schema.String }) {}
-
-/** The files picked, as paths and text: a zip's contents, or each file by name. */
-const filesOf = async (files: ReadonlyArray<File>) => {
-	const out: Array<{ readonly path: string; readonly text: string }> = []
-	const utf8 = new TextDecoder()
-	for (const file of files) {
-		if (/\.zip$/iu.test(file.name)) {
-			for (const entry of await unzipFiles(new Uint8Array(await file.arrayBuffer()))) out.push({ path: entry.path, text: utf8.decode(entry.data) })
-		} else out.push({ path: file.name, text: await file.text() })
-	}
-	return out
-}
-
 export class ImportFile extends Command.Service<ImportFile>()("doc-workspace/ImportFile", {
 	args: { files: Schema.Array(Schema.instanceOf(File)) },
 	success: Schema.String,
 	error: ImportFailed,
 	invalidates: () => [PagesTag, TreeTag],
 }) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ files }) => {
-		const [only] = files
-		// one Markdown or CSV file is one page; a zip or several files land under a page of their own
-		if (files.length === 1 && only !== undefined && !/\.zip$/iu.test(only.name)) {
-			return Effect.promise(() => only.text()).pipe(Effect.flatMap((text) => docs.importFile(only.name, text)), Effect.map((page) => page.id))
-		}
-		const name = files.length === 1 && only !== undefined ? only.name : "Imported files"
-		return Effect.tryPromise({ try: () => filesOf(files), catch: (e) => new ImportFailed({ reason: e instanceof ZipUnreadable ? e.message : "Those files couldn’t be read." }) }).pipe(
-			Effect.flatMap((read) => docs.importFiles(name, read)),
-			Effect.map((page) => page.id),
-		)
-	}))
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ files }) =>
+		Effect.tryPromise({
+			try: () => Promise.all(files.map(async (file) => ({ name: file.name, data: new Uint8Array(await file.arrayBuffer()) }))),
+			catch: () => new ImportFailed({ reason: "Those files couldn’t be read." }),
+		}).pipe(Effect.flatMap((picked) => importPicked(docs, picked)))))
 }
 
 const styles = stylex.create({
