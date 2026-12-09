@@ -56,6 +56,9 @@ const styles = themed((t) => ({
 	list: { paddingHorizontal: t.space.xs },
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: COVER.h + t.space.md * 2, paddingVertical: t.space.sm, paddingStart: t.space.sm, paddingEnd: t.space.xs, borderRadius: t.corner.card, borderCurve: "continuous" },
 	pressed: { backgroundColor: t.color.hover },
+	// an empty file's cover says so, rather than showing a blank page
+	blank: { alignItems: "center", justifyContent: "center" },
+	blankText: { ...t.type.meta, fontSize: t.font.xs, color: t.color.muted },
 	cover: { width: COVER.w, height: COVER.h, overflow: "hidden", borderRadius: t.corner.control, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.app },
 	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	title: { ...t.type.body, fontWeight: t.weight.medium, color: t.color.fg },
@@ -68,7 +71,10 @@ const Cover = <M>(h: Native.H<M>, file: LibraryFile) => {
 	const s = styles(themeOf(h))
 	const look = file.look ?? "design"
 	const box = exportBounds(file.cover, undefined, look)
-	if (box === null || box.w <= 0 || box.h <= 0) return h.view.style(s.cover)
+	if (box === null || box.w <= 0 || box.h <= 0)
+		return h.view.style({ ...s.cover, ...s.blank }).prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true).children(
+			h.text.style(s.blankText).prop("numberOfLines", 1).children(t(h, "fileLibrary.empty")),
+		)
 	const pad = 4
 	const zoom = Math.min((COVER.w - pad * 2) / box.w, (COVER.h - pad * 2) / box.h)
 	const x = (COVER.w - box.w * zoom) / 2 - box.x * zoom

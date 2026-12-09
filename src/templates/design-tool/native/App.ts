@@ -5,6 +5,7 @@ import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { AppFrame } from "../../../native/AppFrame.ts"
 import { LayoutProvider, screenTransition } from "../../../native/Layout.ts"
+import { pageOf, withPage } from "../../../native/LargeTitle.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { topOf, switchTab, SwitchTab } from "../../../layout/stack.ts"
@@ -93,6 +94,9 @@ const DesignShell = Native.component({
 		const placeName = inSettings
 			? (settingsTabs.find((t) => t.value === settingsTab)?.label ?? "Settings")
 			: place === TRASH ? "Trash" : (folders.find((f) => f.id === place)?.name ?? "Files")
+		// the files list draws its large title at its top, so it scrolls away with the files
+		const bottom = model.stack[0]
+		const filesPage = top._tag === "Files" && model.stack.length === 1 && bottom !== undefined ? pageOf(bottom, placeName) : undefined
 		return AppFrame(h, {
 			app: { name: "Design", mark: "D", href: filesHref() },
 			sections: open === null
@@ -118,14 +122,16 @@ const DesignShell = Native.component({
 			bottomBar: true,
 			// the canvas takes the room a large title would; the files list has one
 			largeTitle: open === null && settingsTab === null,
+			page: filesPage,
 			...(model.stack.length > 1 ? { back: { onPress: DesignMessage.PressedBack(), label: settingsTab !== null ? "Settings" : "Files" } } : {}),
 			main: Stack(h, {
 				transition: screenTransition(h),
 				entries: model.stack,
-				screen: (s, { route }) => {
+				screen: (s, entry) => {
+					const route = entry.route
 					const id = fileOf(route)
 					if (route._tag === "Settings" || route._tag === "SettingsTab") return SettingsScreen(s, { key: `settings:${route._tag === "SettingsTab" ? route.params.tab : ""}`, props: { tab: route._tag === "SettingsTab" ? route.params.tab : null, now: model.now } })
-					if (id === null) return FilesScreen(s, { key: `files:${route._tag === "Files" ? (route.search.folder ?? "") : ""}`, props: { folder: route._tag === "Files" ? (route.search.folder ?? null) : null, now: model.now } })
+					if (id === null) return FilesScreen(s, { key: `files:${route._tag === "Files" ? (route.search.folder ?? "") : ""}`, props: { folder: route._tag === "Files" ? (route.search.folder ?? null) : null, now: model.now, ...withPage(entry.id === bottom?.id ? filesPage : undefined) } })
 					const page = route._tag === "Page" ? route.params.page : (id === open ? first : "")
 					const node = route._tag === "Page" ? (route.search.node ?? null) : null
 					return CanvasScreen(s, { key: `page:${id}:${page}:${node ?? ""}`, props: { file: id, page, node, now: model.now } })

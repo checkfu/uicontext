@@ -2,6 +2,7 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { FileLibrary } from "../../../../native/canvas/FileLibrary.ts"
+import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { makeRequestNonce } from "../../../../RequestNonce.ts"
@@ -28,8 +29,10 @@ const FilesMessage = UiSchema.TaggedEnum({
 type FilesMessage = typeof FilesMessage.Type
 
 const styles = themed((t) => ({
-	scroll: { flex: 1 },
+	// the bar's color, so the bar, the large title and the files read as one surface
+	scroll: { flex: 1, backgroundColor: t.color.panel },
 	body: { paddingTop: t.space.sm, paddingBottom: t.space.xxl },
+	titled: { paddingTop: 0 },
 	note: { ...t.type.meta, color: t.color.danger, paddingHorizontal: t.space.md, paddingBottom: t.space.sm },
 }) as const)
 
@@ -38,7 +41,7 @@ const change = (c: LibraryChange, at: string, done: FilesMessage) =>
 
 export const FilesScreen = Native.component({
 	name: "DesignFilesScreen",
-	props: Schema.Struct({ folder: Schema.NullOr(Schema.String), now: Schema.String }),
+	props: Schema.Struct({ folder: Schema.NullOr(Schema.String), now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ copying: Schema.NullOr(Schema.String), creating: Schema.Boolean, note: Schema.NullOr(Schema.String), nonce: Schema.String, made: Schema.Number }),
 	message: FilesMessage,
 	reads: { theme: themeSource },
@@ -65,7 +68,8 @@ export const FilesScreen = Native.component({
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
-		return h.scroll.style(s.scroll).contentContainerStyle(s.body).keyboardShouldPersistTaps("handled").prop("keyboardDismissMode", "on-drag").prop("testID", "design-files").children(
+		return h.scroll.style(s.scroll).contentContainerStyle({ ...s.body, ...(drawsLargeTitle(h, h.props.page) ? s.titled : {}) }).keyboardShouldPersistTaps("handled").prop("keyboardDismissMode", "on-drag").prop("testID", "design-files").pipe(pageScroll(h, h.props.page)).children(
+			LargeTitle(h, h.props.page),
 			model.note !== null && h.text.style(s.note).prop("role", "alert").children(model.note),
 			QueryView(h, h.queries.library, {
 				label: "Loading files",

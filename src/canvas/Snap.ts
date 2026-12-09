@@ -216,6 +216,24 @@ export const measureBetween = (a: Box, b: Box): ReadonlyArray<Measure> => {
 	return out
 }
 
+/** A label's rough size on screen: small tabular digits with a little padding. */
+export const labelSize = (text: string) => ({ w: text.length * 6.6 + 10, h: 16 })
+
+/**
+ * Where a distance's label centres on screen: on its line, unless it would cover the size pill under
+ * the selection (a short gap below it). Then a vertical line's label moves to the pill's side, and
+ * a horizontal one's below it.
+ */
+export const measureLabelAt = (m: Measure, mid: { readonly x: number; readonly y: number }, label: { readonly w: number; readonly h: number }, pill: Box | null) => {
+	if (pill === null) return mid
+	const gap = 4
+	const apart =
+		mid.x + label.w / 2 + gap <= pill.x || mid.x - label.w / 2 - gap >= pill.x + pill.w ||
+		mid.y + label.h / 2 + gap <= pill.y || mid.y - label.h / 2 - gap >= pill.y + pill.h
+	if (apart) return mid
+	return m.axis === "y" ? { x: pill.x + pill.w + gap + label.w / 2, y: mid.y } : { x: mid.x, y: pill.y + pill.h + gap + label.h / 2 }
+}
+
 type Side = "left" | "right" | "top" | "bottom"
 
 /**

@@ -1584,6 +1584,7 @@ export const fr: Translation = {
 	"fileLibrary.trashEmptyHint": "Les fichiers mis à la corbeille attendent ici jusqu'à leur restauration ou suppression définitive.",
 	"fileLibrary.folderEmpty": "Ce dossier est vide",
 	"fileLibrary.folderEmptyHint": "Déplacez un fichier ici depuis son menu.",
+	"fileLibrary.empty": "Vide",
 	"fileLibrary.noFiles": "Aucun fichier pour l'instant",
 	"fileLibrary.noFilesHint": "Créez un fichier et dessinez sur sa première page, ou demandez à l'agent.",
 	"fileField.addMore": "Ajouter d’autres",

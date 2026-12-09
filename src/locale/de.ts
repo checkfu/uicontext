@@ -1584,6 +1584,7 @@ export const de: Translation = {
 	"fileLibrary.trashEmptyHint": "Gelöschte Dateien warten hier, bis Sie sie wiederherstellen oder endgültig löschen.",
 	"fileLibrary.folderEmpty": "Dieser Ordner ist leer",
 	"fileLibrary.folderEmptyHint": "Verschieben Sie eine Datei über ihr Menü hierher.",
+	"fileLibrary.empty": "Leer",
 	"fileLibrary.noFiles": "Noch keine Dateien",
 	"fileLibrary.noFilesHint": "Erstellen Sie eine Datei und zeichnen Sie auf der ersten Seite, oder bitten Sie den Agenten darum.",
 	"fileField.addMore": "Weitere hinzufügen",

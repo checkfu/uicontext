@@ -629,7 +629,8 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 			return { model: { ...m, hover: null, pointer: null }, events: props.reportPointer === true ? [CanvasViewportEvents.LeftPointer()] : [] }
 		case "PressedPointer": {
 			const p = world(message.x, message.y)
-			const base: CanvasViewportModel = { ...m, pointer: p, holdDraft: false, dropped: null }
+			// a touch on the canvas ends fitting as it settles: a bar that appears for a selection must not move the page
+			const base: CanvasViewportModel = { ...m, pointer: p, holdDraft: false, dropped: null, pendingReveal: null }
 			// pressing elsewhere finishes the text being edited first
 			const finished = m.editing !== null && message.target !== m.editing ? finishDraft() : null
 			const pre = finished === null ? base : { ...base, editing: null, draft: "" }

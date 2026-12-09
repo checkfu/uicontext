@@ -1584,6 +1584,7 @@ export const ja: Translation = {
 	"fileLibrary.trashEmptyHint": "ゴミ箱のファイルは、復元するか完全に削除するまでここに残ります。",
 	"fileLibrary.folderEmpty": "このフォルダは空です",
 	"fileLibrary.folderEmptyHint": "ファイルのメニューからここに移動できます。",
+	"fileLibrary.empty": "空",
 	"fileLibrary.noFiles": "ファイルはまだありません",
 	"fileLibrary.noFilesHint": "ファイルを作成して最初のページに描くか、エージェントに頼んでください。",
 	"fileField.addMore": "さらに追加",

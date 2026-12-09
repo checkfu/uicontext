@@ -1877,6 +1877,7 @@ export const ar: Translation = {
 	"fileLibrary.trashEmptyHint": "تبقى الملفات المحذوفة هنا حتى تستعيدها أو تحذفها نهائيًا.",
 	"fileLibrary.folderEmpty": "هذا المجلد فارغ",
 	"fileLibrary.folderEmptyHint": "انقل ملفًا إلى هنا من قائمته.",
+	"fileLibrary.empty": "فارغ",
 	"fileLibrary.noFiles": "لا توجد ملفات بعد",
 	"fileLibrary.noFilesHint": "أنشئ ملفًا وارسم في صفحته الأولى، أو اطلب ذلك من الوكيل.",
 	"fileField.addMore": "إضافة المزيد",
