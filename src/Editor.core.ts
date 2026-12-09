@@ -592,6 +592,10 @@ export const fieldContent = (block: Block, text: string, refs: ReadonlyArray<Men
 	return linkMentions(underlined(parseInline(text.replaceAll(/\r\n|[\r\n]/gu, " "))), refs)
 }
 
+/** A table cell's field, read back: marks, links and mentions as in a text block's, its line breaks kept. */
+export const cellContent = (text: string, refs: ReadonlyArray<MentionRef>): ReadonlyArray<Inline> =>
+	text === "" ? [] : linkMentions(underlined(parseInline(text)), refs)
+
 const withText = (blocks: ReadonlyArray<Block>, block: Block, text: string, refs: ReadonlyArray<MentionRef>) =>
 	blocks.map((b) => (b.id === block.id ? { ...b, content: fieldContent(block, text, refs) } : b))
 
