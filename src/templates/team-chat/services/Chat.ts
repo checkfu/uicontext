@@ -8,7 +8,7 @@ import { read, roundTrip, sampleFixture, type Unreachable } from "../../shared/s
 import type { Block } from "../../../Blocks.ts"
 import {
 	type Activity, type CallState, canManageChannel, type ChannelChange, type ChatEvent, channelNameOf, existingDm, channelNameProblem, ChatRefused, type Citation, type Conversation, type ConversationDetail, ConversationNotFound, firstLink, previewLinks, removePreviewAction, type Me, mentions,
-	type AskThread, type Person, type Post, type Recap, type SavedItem, type ScheduledMessage, type SearchAnswer, type SearchResults, type ThreadDetail, type Tools as ChannelTools,
+	type AskThread, type Person, type Ring, type Post, type Recap, type SavedItem, type ScheduledMessage, type SearchAnswer, type SearchResults, type ThreadDetail, type Tools as ChannelTools,
 	type ThreadSummary, type UnreadGroup, workflows, type Workspace,
 } from "../domain/Chat.ts"
 import type { CanvasDoc, ChannelListDoc, ListItem } from "../domain/ChannelTools.ts"
@@ -103,6 +103,12 @@ export class Chat extends Context.Service<Chat, {
 	/** a new channel with the reader in it; its id comes back */
 	readonly createChannel: (channel: { readonly name: string; readonly private: boolean; readonly topic: string }) => Effect.Effect<string, ChatRefused>
 	readonly joinCall: (conversation: string, at: string) => Effect.Effect<void>
+	/** call the person in a DM; it rings until they pick up, decline or don't answer */
+	readonly callPerson: (call: { readonly conversation: string; readonly video: boolean; readonly at: string }) => Effect.Effect<void, ChatRefused>
+	/** pick up a call ringing for the reader (with the camera on or off), or decline it */
+	readonly answerRing: (answer: { readonly accept: boolean; readonly video: boolean; readonly at: string }) => Effect.Effect<void, ChatRefused>
+	/** stop calling before they pick up, or put away a call that didn't connect */
+	readonly endRing: Effect.Effect<void>
 	readonly leaveCall: Effect.Effect<void>
 	/** ask people into the call going on; they ring until they join */
 	readonly inviteToCall: (people: ReadonlyArray<string>) => Effect.Effect<void, ChatRefused>
@@ -232,6 +238,8 @@ interface State {
 	readonly asks?: Readonly<Record<string, AskThread>>
 	/** what each of its offers does once confirmed, and what that made (to undo it) */
 	readonly offers?: Readonly<Record<string, Offer>>
+	/** a call ringing to or from one person, or one that didn't connect */
+	readonly ring?: Ring | null
 }
 
 /** What the assistant offers to do for the reader, held until they confirm it. */
@@ -800,6 +808,50 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		if (offer._tag === "Remind") yield* service.remind({ message: offer.message, at: null })
 		if (offer._tag === "Track" && offer.made !== undefined) yield* service.removeListItem({ conversation: offer.conversation, id: offer.made, at })
 	})
+	/** A one-to-one call goes live: both people in it, the other with their camera as the call began. */
+	const connect = (s: State, ring: Ring, at: string, video: boolean): State => {
+		const other = s.people.find((p) => p.id === ring.person)
+		return {
+			...s,
+			ring: null,
+			call: { conversation: ring.conversation, startedAt: at, participants: [{ id: me.id, name: me.name, ...(video ? { video: true } : {}) }, ...(other === undefined ? [] : [{ id: other.id, name: other.name, ...(ring.video ? { video: true } : {}) }])] },
+		}
+	}
+	/**
+	 * The sample's other side of a call: someone free picks up after a few rings, someone away lets it
+	 * ring out (and calls back a little later), do not disturb declines. A real backend sends these.
+	 */
+	const ringOut = (ring: Ring) => Effect.gen(function* () {
+		yield* Effect.sleep(Duration.seconds(3))
+		if (state.ring?.id !== ring.id || state.ring.status !== "ringing") return
+		const person = state.people.find((p) => p.id === ring.person)
+		const presence = person?.presence ?? "offline"
+		if (presence === "active") {
+			const at = new Date(yield* sampleClock).toISOString()
+			yield* update((s) => connect(s, ring, at, false))
+			return yield* tell({ _tag: "CallChanged" })
+		}
+		if (presence === "dnd") {
+			yield* update((s) => ({ ...s, ring: { ...ring, status: "declined" } }))
+			return yield* tell({ _tag: "CallChanged" })
+		}
+		yield* Effect.sleep(Duration.seconds(5))
+		if (state.ring?.id !== ring.id || state.ring.status !== "ringing") return
+		yield* update((s) => ({ ...s, ring: { ...ring, status: "missed" } }))
+		yield* tell({ _tag: "CallChanged" })
+		// they saw it, and call back once the reader has put the missed call away
+		yield* Effect.sleep(Duration.seconds(8))
+		if (state.call !== null && state.call.participants.some((p) => p.id === me.id)) return
+		if (state.ring !== null && state.ring !== undefined && state.ring.status === "ringing") return
+		const back: Ring = { id: `${ring.id}-back`, direction: "incoming", conversation: ring.conversation, person: ring.person, video: ring.video, status: "ringing", at: new Date(yield* sampleClock).toISOString() }
+		yield* update((s) => ({ ...s, ring: back }))
+		yield* tell({ _tag: "CallChanged" })
+		// unanswered, it rings out as a missed call
+		yield* Effect.sleep(Duration.seconds(30))
+		if (state.ring?.id !== back.id || state.ring.status !== "ringing") return
+		yield* update((s) => ({ ...s, ring: { ...back, status: "missed" } }))
+		yield* tell({ _tag: "CallChanged" })
+	})
 	const mapList = (conversation: string, at: string, f: (items: ReadonlyArray<ListItem>) => ReadonlyArray<ListItem>) => update((s) => {
 		const list = s.lists[conversation]
 		return list === undefined ? s : { ...s, lists: { ...s.lists, [conversation]: { ...list, items: f(list.items), updatedAt: at } } }
@@ -942,6 +994,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 				dms: rows.filter((r) => r.kind === "dm" || r.kind === "group").reduce((n, r) => n + (r.mentions ?? 0), 0),
 				activity,
 				call: state.call === null ? null : { ...state.call, said: state.call.chat === undefined ? 0 : (state.threads[state.call.chat] ?? []).length },
+				ring: state.ring ?? null,
 				unreads: state.conversations.filter((c) => c.members.includes(me.id) && c.archived !== true && !state.muted.includes(c.id) && unreadIn(c).length > 0).length,
 				threads: followedThreads().filter((t) => t.unread > 0).length,
 				saved: state.saved.filter((id) => !state.done.includes(id)).length,
@@ -1256,6 +1309,24 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 				call: joined({ conversation, startedAt: at, participants: [], chat }),
 			}
 		})),
+		callPerson: ({ conversation, video, at }) => roundTrip(Effect.gen(function* () {
+			const c = state.conversations.find((x) => x.id === conversation)
+			const other = c?.kind === "dm" ? state.people.find((p) => p.id !== me.id && c.members.includes(p.id)) : undefined
+			if (c === undefined || other === undefined || other.kind !== "person") return yield* new ChatRefused({ reason: "Calls are between two people." })
+			if (state.call !== null && state.call.participants.some((p) => p.id === me.id)) return yield* new ChatRefused({ reason: "Leave the call you're in first." })
+			if (state.ring?.status === "ringing") return yield* new ChatRefused({ reason: "A call is already ringing." })
+			const busy = state.call !== null && state.call.participants.some((p) => p.id === other.id)
+			const ring: Ring = { id: `ring-${state.posted + 1}`, direction: "outgoing", conversation, person: other.id, video, status: busy ? "busy" : "ringing", at }
+			yield* update((s) => ({ ...s, posted: s.posted + 1, ring }))
+			if (!busy) yield* Effect.forkDetach(ringOut(ring))
+		})),
+		answerRing: ({ accept, video, at }) => roundTrip(Effect.gen(function* () {
+			const ring = state.ring
+			if (ring === null || ring === undefined || ring.direction !== "incoming" || ring.status !== "ringing") return yield* new ChatRefused({ reason: "That call already ended." })
+			if (!accept) return yield* update((s) => ({ ...s, ring: null }))
+			yield* update((s) => connect({ ...s, call: s.call !== null && s.call.participants.some((p) => p.id === me.id) ? null : s.call }, ring, at, video))
+		})),
+		endRing: roundTrip(update((s) => ({ ...s, ring: null }))),
 		inviteToCall: (people) => roundTrip(Effect.gen(function* () {
 			const call = state.call
 			if (call === null) return yield* new ChatRefused({ reason: "There's no huddle to invite them to." })
@@ -1266,7 +1337,9 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		leaveCall: roundTrip(update((s) => {
 			if (s.call === null) return s
 			const participants = s.call.participants.filter((p) => p.id !== me.id)
-			return { ...s, call: participants.length === 0 ? null : { ...s.call, participants } }
+			// a call between two people ends when one hangs up
+			const direct = s.conversations.find((c) => c.id === s.call!.conversation)?.kind === "dm"
+			return { ...s, call: participants.length === 0 || direct ? null : { ...s.call, participants } }
 		})),
 		translate: ({ conversation, on }) => roundTrip(update((s) => ({
 			...s,

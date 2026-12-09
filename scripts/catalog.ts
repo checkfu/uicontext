@@ -360,6 +360,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"viewing-now": ["Viewing Now", "Who else has a page or record open, as faces and a few words, and who is changing it.", "src/ViewingNow.ts"],
 		"status-and-presence": ["Status and Presence", "Set a status that clears itself, or pause notifications. A person's card shows their local time.", "src/Presence.ts"],
 		call: ["Call", "A quick call as a bar that docks under the sidebar, or a stage with a tile per person.", "src/Call.ts"],
+		"call-ring": ["Call Ring", "A call to or from one person before it connects: ringing, accept or decline, and what happened when it didn't.", "src/CallRing.ts"],
 	},
 	"Agents": {
 		"agent-tools": ["Agent Tools", "Lets agents in the browser read the page and act through the same controls people use.", "src/agent/AgentApp.ts", "src/agent/AgentPage.ts"],

@@ -11,6 +11,7 @@ export const huddleText = (person: string, call: CallState | null, conversations
 	if (call === null || !call.participants.some((p) => p.id === person)) return null
 	const where = conversations.find((c) => c.id === call.conversation)
 	if (where === undefined) return "In a huddle"
+	if (where.kind === "dm") return "In a call"
 	return `In a huddle in ${where.kind === "public" || where.kind === "private" ? `#${where.name}` : where.name}`
 }
 

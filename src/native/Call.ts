@@ -123,7 +123,7 @@ export const Call = Native.component({
 			control("leave", t(h, "call.leaveTheNounof", { nounOf: noun }), icons.leave, CallMessage.PressedLeave(), { ...s.leave, ...(props.layout === "stage" ? { marginStart: 0 } : {}) }, theme.color.panel),
 		]
 		const personLabel = (p: (typeof people)[number]) => noted(p.name, [p.muted === true && t(h, "call.muted"), talking.has(p.id) && t(h, "call.speaking")])
-		const label = t(h, "call.nounofInTitle", { nounOf: nounOf(props, true), title: props.title })
+		const label = t(h, props.direct === true ? "call.nounofWithTitle" : "call.nounofInTitle", { nounOf: nounOf(props, true), title: props.title })
 		if (props.layout === "bar") {
 			return h.view.style(s.bar).prop("accessibilityLabel", label).prop("testID", "call-bar").children(
 				h.view.style(s.head).children(

@@ -1,5 +1,5 @@
 import { Command, Component, Router, Subscription, UiSchema } from "effect/ui"
-import { JoinCall } from "../../queries/Calls.ts"
+import { CallPerson, JoinCall } from "../../queries/Calls.ts"
 import { Html, HtmlSubscription } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Duration, Effect, Layer, Option, Schema, Stream } from "effect"
@@ -123,6 +123,8 @@ export const ConversationPageMessage = UiSchema.TaggedEnum({
 	RequestedCloseThreadPane: {},
 	RequestedTabHeader: { tab: ChannelTab },
 	RequestedCallHeader: {},
+	FailedCall: { reason: Schema.String },
+	Rang: {},
 	RequestedNotifyHeader: { level: NotifyLevel },
 	RequestedMuteHeader: { muted: Schema.Boolean },
 	RequestedTranslateHeader: { on: Schema.Boolean },
@@ -171,6 +173,15 @@ export const ConversationPageEvents = UiSchema.TaggedEnum({
 })
 
 // --- commands ----------------------------------------------------------------------------------------
+
+/** A DM: its call button rings the person rather than starting a huddle. */
+const direct = (props: { readonly id: string; readonly conversations: ReadonlyArray<{ readonly id: string; readonly kind: string }> }) =>
+	props.conversations.find((c) => c.id === props.id)?.kind === "dm"
+
+const callPerson = (props: { readonly id: string; readonly now: string }, video: boolean) =>
+	CallPerson.make({ conversation: props.id, video, at: props.now }).pipe(
+		Command.match({ onSuccess: () => ConversationPageMessage.Rang(), onFailure: ({ reason }) => ConversationPageMessage.FailedCall({ reason }) }),
+	)
 
 const PostArgs = {
 	conversation: Schema.String,
@@ -822,7 +833,10 @@ export const ConversationPageNoDeps = Html.component({
 			$.run(routeTo(TeamChatRoute.Thread({ params: { id: $.props.id, thread: message } })), MarkThreadRead.make({ parent: message })),
 		RequestedCloseThreadPane: ($) => $.run(routeTo(TeamChatRoute.Conversation({ params: { id: $.props.id } }))),
 		RequestedTabHeader: ($, { tab }) => $.evolve({ tab }),
-		RequestedCallHeader: ($) => $.props.call?.joined === true ? $.model : $.run(JoinCall.make({ conversation: $.props.id, at: $.props.now })),
+		// a DM calls the person; anywhere else it's a huddle
+		RequestedCallHeader: ($) => $.props.call?.joined === true ? $.model : direct($.props) ? $.run(callPerson($.props, false)) : $.run(JoinCall.make({ conversation: $.props.id, at: $.props.now })),
+		FailedCall: ($, { reason }) => $.evolve({ error: reason }),
+		Rang: ($) => $.model,
 		ClickedCallPerson: ($) => $.run(JoinCall.make({ conversation: $.props.id, at: $.props.now })),
 		RequestedNotifyHeader: ($, { level }) => $.evolve({ notify: level }).run(SetNotify.make({ conversation: $.props.id, level })),
 		RequestedMuteHeader: ($, { muted }) => $.evolve({ muted }).run(SetMuted.make({ conversation: $.props.id, muted })),
@@ -860,6 +874,7 @@ export const ConversationPageNoDeps = Html.component({
 			if (id === "summarize") return $.emit(ConversationPageEvents.RequestedRecap({ conversation: $.props.id, parent: null }))
 			if (id === "ask") return $.emit(ConversationPageEvents.RequestedAsk({ conversation: $.props.id, parent: $.props.thread }))
 			if (id === "huddle") return $.props.call?.joined === true ? $.model : $.run(JoinCall.make({ conversation: $.props.id, at: $.props.now }))
+			if (id === "call" || id === "video") return $.run(callPerson($.props, id === "video"))
 			if (id === "canvas" || id === "list") return $.evolve({ tab: id })
 			if (id === "remind") return $.evolve({ draft: { text: "@Dispatch remind me about ", version: ($.model.draft?.version ?? 0) + 1 } })
 			if (!workflows.some((w) => w.id === id)) return $.model
@@ -1002,7 +1017,9 @@ export const ConversationPageNoDeps = Html.component({
 		const shortcuts = [
 			...(channelLike ? [{ id: "summarize", label: "Summarize this channel", description: "Dispatch reads what’s new" }] : []),
 			{ id: "ask", label: "Ask Scout about this", description: "Only you see it" },
-			...(conversation?.archived === true ? [] : [{ id: "huddle", label: call?.joined === true ? "You’re in the huddle" : call !== null ? "Join the huddle" : "Start a huddle" }]),
+			...(conversation?.archived === true ? [] : conversation?.kind === "dm"
+				? [{ id: "call", label: "Call", description: dmWith?.name ?? "" }, { id: "video", label: "Video call", description: dmWith?.name ?? "" }]
+				: [{ id: "huddle", label: call?.joined === true ? "You’re in the huddle" : call !== null ? "Join the huddle" : "Start a huddle" }]),
 			{ id: "remind", label: "Set a reminder", description: "Ask Dispatch" },
 			...(channelLike ? [{ id: "canvas", label: "Open the canvas" }, { id: "list", label: "Open the list" }] : []),
 			...workflows.map((w) => ({ id: w.id, label: w.label, description: "Workflow" })),
@@ -1048,7 +1065,7 @@ export const ConversationPageNoDeps = Html.component({
 					...(dmWith === undefined ? {} : { presence: dmWith.presence, ...(dmWith.status === undefined ? {} : { status: dmWith.status.emoji }) }),
 					...(conversation === undefined ? {} : { members: { total: conversation.memberCount, faces: membersOf.slice(0, 3).map((p) => ({ id: p.id, name: p.name, kind: p.kind })) } }),
 					call: call === null ? null : { people: call.people, joined: call.joined },
-					callLabel: "Huddle",
+					callLabel: conversation?.kind === "dm" ? "Call" : "Huddle",
 					callable: conversation?.archived !== true,
 					notify,
 					muted,
@@ -1346,7 +1363,7 @@ const chatTransport = simulatedTransport({
 export const ConversationPage = ConversationPageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(
 		GetConversation.layer, GetThread.layer, FollowThread.layer, GetTools.layer, GetScheduled.layer, PostMessage.layer, EditMessage.layer, DeleteMessage.layer, ReactToMessage.layer, SaveMessage.layer, PinMessage.layer, ForwardMessage.layer, JoinConversation.layer, ChangeChannelMembers.layer, RunSlash.layer, ChangeChannel.layer,
-		MarkRead.layer, MarkUnread.layer, MarkThreadRead.layer, GetDraft.layer, SetNotify.layer, SetMuted.layer, JoinCall.layer, ActOnCard.layer, TranslateConversation.layer,
+		MarkRead.layer, MarkUnread.layer, MarkThreadRead.layer, GetDraft.layer, SetNotify.layer, SetMuted.layer, JoinCall.layer, CallPerson.layer, ActOnCard.layer, TranslateConversation.layer,
 		ScheduleMessage.layer, AskAgent.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, RunWorkflow.layer,
 	).pipe(Layer.provide(ChatLive), Layer.merge(uploadsLayer(chatTransport))),
 ))

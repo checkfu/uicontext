@@ -423,6 +423,7 @@ export const ar: Translation = {
 	"call.nameSScreen": "شاشة {name}",
 	"call.nounofControls": "عناصر التحكم في {nounOf}",
 	"call.nounofInTitle": "{nounOf} في {title}",
+	"call.nounofWithTitle": "{nounOf} مع {title}",
 	"call.open": "فتح",
 	"call.openTheNounof": "فتح {nounOf}",
 	"call.shareScreen": "مشاركة الشاشة",

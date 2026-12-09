@@ -422,6 +422,7 @@ export const es: Translation = {
 	"call.nameSScreen": "Pantalla de {name}",
 	"call.nounofControls": "Controles de {nounOf}",
 	"call.nounofInTitle": "{nounOf} en {title}",
+	"call.nounofWithTitle": "{nounOf} con {title}",
 	"call.open": "Abrir",
 	"call.openTheNounof": "Abrir {nounOf}",
 	"call.shareScreen": "Compartir pantalla",

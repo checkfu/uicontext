@@ -5,6 +5,7 @@ import { ActivityItem } from "../../../ActivityInbox.core.ts"
 import { CallParticipant, ChannelMessage, NotifyLevel, ConversationKind, Presence, SidebarSection, UserStatus } from "../../../Channel.core.ts"
 import { ConversationMessage, type Citation as KitCitation } from "../../../Conversation.core.ts"
 import { ProposedChange } from "../../../domain/Proposal.ts"
+import { RingDirection, RingStatus } from "../../../CallRing.core.ts"
 import type { ComposerCommand } from "../../../Composer.core.ts"
 import { SearchResult } from "../../../Search.core.ts"
 import { CanvasDoc, ChannelListDoc } from "./ChannelTools.ts"
@@ -61,6 +62,8 @@ export const ChatEvent = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Reacted", { conversation: Schema.String, message: Schema.String, actor: Actor, emoji: Schema.String, on: Schema.Boolean }),
 	/** someone came online, went away or turned on do not disturb */
 	Schema.TaggedStruct("PresenceChanged", { person: Schema.String, presence: Presence }),
+	/** a call rang, was picked up, or ended without connecting */
+	Schema.TaggedStruct("CallChanged", {}),
 ])
 export type ChatEvent = typeof ChatEvent.Type
 
@@ -150,6 +153,19 @@ export const CallState = /* @__PURE__ */ Schema.Struct({
 })
 export type CallState = typeof CallState.Type
 
+/** A call to or from one person before it connects, or how it ended when it didn't. */
+export const Ring = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	direction: RingDirection,
+	/** the DM it belongs to */
+	conversation: Schema.String,
+	person: Schema.String,
+	video: Schema.Boolean,
+	status: RingStatus,
+	at: Schema.String,
+})
+export type Ring = typeof Ring.Type
+
 /** What the sidebar, the rail and the switcher show. */
 export const Workspace = /* @__PURE__ */ Schema.Struct({
 	name: Schema.String,
@@ -161,6 +177,8 @@ export const Workspace = /* @__PURE__ */ Schema.Struct({
 	dms: Schema.Number,
 	activity: Schema.Number,
 	call: Schema.NullOr(CallState),
+	/** a call ringing to or from one person, or one that didn't connect, until it's put away */
+	ring: Schema.NullOr(Ring),
 	/** the sidebar's top links: unread conversations, saved messages and messages waiting to send */
 	unreads: Schema.Number,
 	/** followed threads with replies the reader hasn't read */

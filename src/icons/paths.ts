@@ -48,6 +48,7 @@ export const iconPaths = {
 	files: "M14 3H6v18h12V7l-4-4Zm0 0v4h4",
 	mail: "M3 5h18v14H3zm0 0 9 7 9-7",
 	phone: "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z",
+	video: "M15 10l5-3v10l-5-3M4 7h11v10H4z",
 	note: "M5 3h10l4 4v14H5zm4 7h6m-6 4h6m-6 4h3",
 	stage: "M4 12h13m-5-6 6 6-6 6",
 	chart: "M4 20V10m6 10V4m6 16v-7m4 7H2",
