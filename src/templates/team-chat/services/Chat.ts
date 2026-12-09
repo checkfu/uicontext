@@ -352,17 +352,20 @@ const worstState = (): State => {
 	}
 }
 
-/** The scale check: #firehose's 50,000 messages and 2,000-reply thread, 500 more channels. */
+/** The scale check: #firehose's 50,000 messages and 2,000-reply thread, 500 more channels and 300 DMs. */
 const hugeState = (): State => {
 	const base = seedState()
 	const huge = hugeConversations(base.conversations[0]!.members)
 	return {
 		...base,
+		people: [...base.people, ...huge.people],
 		conversations: [...base.conversations, ...huge.conversations],
 		messages: { ...base.messages, ...huge.messages, [hugeChannelId]: hugeChannel() },
 		threads: { ...base.threads, [hugeIds.thread]: hugeThread() },
 		lastRead: { ...base.lastRead, ...huge.lastRead },
-		sections: base.sections.map((s) => s.id === "channels" ? { ...s, rows: [hugeChannelId, ...s.rows, ...huge.conversations.slice(1).map((c) => c.id)] } : s),
+		sections: base.sections.map((s) => s.id === "channels"
+			? { ...s, rows: [hugeChannelId, ...s.rows, ...huge.conversations.filter((c) => c.kind !== "dm" && c.id !== hugeChannelId).map((c) => c.id)] }
+			: s.id === "dms" ? { ...s, rows: [...s.rows, ...huge.conversations.filter((c) => c.kind === "dm").map((c) => c.id)] } : s),
 	}
 }
 

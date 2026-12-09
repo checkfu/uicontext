@@ -1,5 +1,6 @@
 import { UiSchema } from "effect/ui"
 import { Html, HtmlSubscription } from "effect/ui/html"
+import { VirtualList } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
@@ -17,6 +18,9 @@ import { dragSort, dragSortAttrs } from "./DragSort.ts"
 import { ConversationKind, Presence, SidebarRow, SidebarSection } from "./Channel.core.ts"
 
 export { ConversationKind, Presence, SidebarRow, SidebarSection }
+
+/** A section with more rows than this draws only the rows near the view. */
+const LONG = 100
 
 const { t } = labels(channelSidebarLabels)
 
@@ -61,6 +65,8 @@ export type ChannelSidebarProps = typeof ChannelSidebarProps.Type
 const ChannelSidebarModel = /* @__PURE__ */ Schema.Struct({
 	/** the row being dragged */
 	dragging: Schema.NullOr(Schema.String),
+	/** the row a jump key went to, to bring into view; `seq` tells two jumps to one row apart */
+	reveal: Schema.NullOr(Schema.Struct({ row: Schema.String, seq: Schema.Number })),
 })
 type ChannelSidebarModel = typeof ChannelSidebarModel.Type
 
@@ -389,9 +395,9 @@ export const ChannelSidebar = /* @__PURE__ */ Html.component({
 	message: ChannelSidebarMessage,
 	events: ChannelSidebarEvents,
 	reads: { locale: localeSource },
-	restore: () => ({ dragging: null }),
+	restore: () => ({ dragging: null, reveal: null }),
 }).make({
-	init: () => ({ dragging: null }),
+	init: () => ({ dragging: null, reveal: null }),
 	subscriptions: ($) => [
 		SidebarAgent($),
 		// Alt+Up and Alt+Down move between conversations from anywhere, as long as nothing else took the key
@@ -433,15 +439,73 @@ export const ChannelSidebar = /* @__PURE__ */ Html.component({
 			const step = key === "ArrowUp" ? -1 : 1
 			for (let i = 1; i <= rows.length; i++) {
 				const next = rows[(at + step * i + rows.length * 2) % rows.length]!
-				if (!unread || isUnread(next)) return next.id === $.props.current ? $.model : $.emit(ChannelSidebarEvents.RequestedOpen({ row: next.id, href: next.href }))
+				if (!unread || isUnread(next)) {
+					return next.id === $.props.current
+						? $.model
+						: $.evolve({ reveal: { row: next.id, seq: ($.model.reveal?.seq ?? 0) + 1 } }).emit(ChannelSidebarEvents.RequestedOpen({ row: next.id, href: next.href }))
+				}
 			}
 			return $.model
 		},
 	},
-	view: (h) => {
+	view: (h, model) => {
 		const props = h.props
 		const all = props.sections.flatMap((s) => shownRows(s, props))
-		const nav = h.nav.attrs({ "aria-label": props.label, ...sx(styles.root) })
+		const reveal = model.reveal
+		// rows dragged to the edge of the pane the sidebar scrolls in scroll it
+		const nav = h.nav.attrs({ "aria-label": props.label, ...(props.movable === true ? dragSortAttrs.outerScroll : {}), ...sx(styles.root) })
+		const itemAttrs = (row: SidebarRow) => ({ ...(props.movable === true ? dragSortAttrs.item(row.id) : {}), ...sx(styles.item) })
+		// a row's link: what it is, how much it wants, and with `previews` what was said last
+		const rowLink = (row: SidebarRow) => {
+			const current = row.id === props.current
+			const unread = row.unread === true && row.muted !== true
+			const tall = props.previews === true && row.preview !== undefined
+			const link = h.a.attrs({
+				href: row.href,
+				"aria-current": current ? "page" : undefined,
+				...sx(styles.row, tall && styles.rowTall, unread && styles.rowUnread, row.muted === true && !isLoud(row) && styles.rowMuted, current && styles.rowCurrent,
+					props.movable === true && styles.rowMovable),
+			})
+			const moving = props.movable === true
+				? link
+					.on("keydown", ({ key, alt, shift }) => alt && shift && (key === "ArrowUp" || key === "ArrowDown")
+						? ChannelSidebarMessage.PressedRowKey({ row: row.id, key })
+						: undefined, { preventDefault: true })
+				: link
+			const trailing = [
+				(row.live ?? 0) > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(styles.live) }).children(Glyph16(h, glyphs.live, styles.liveGlyph), String(row.live)),
+				row.draft === true && !current && Glyph16(h, glyphs.draft),
+				row.muted === true && Glyph16(h, glyphs.muted),
+			]
+			const count = isLoud(row) && h.span.attrs({ "aria-hidden": "true", ...sx(styles.count) }).children((row.mentions ?? 0) > 99 ? "99+" : String(row.mentions))
+			if (tall) {
+				const locale = localeRead(h)?.locale
+				return moving.children(...Spoken(h, `${spoken(h, row)}. ${row.preview}`,
+					ConversationIcon(h, row, true),
+					h.span.attrs(sx(styles.lines)).children(
+						h.span.attrs(sx(styles.line)).children(
+							h.span.attrs({ dir: "auto", ...sx(styles.name, styles.nameTight) }).children(row.name),
+							" ",
+							row.status !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.status) }).children(row.status),
+							...trailing,
+							row.at !== undefined && props.now !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.when) }).children(formatStamp(row.at, props.now, locale === undefined ? {} : { locale })),
+						),
+						h.span.attrs(sx(styles.line)).children(
+							h.span.attrs({ dir: "auto", ...sx(styles.preview) }).children(row.preview),
+							count,
+						),
+					),
+				))
+			}
+			return moving.children(...Spoken(h, spoken(h, row),
+				ConversationIcon(h, row),
+				h.span.attrs({ dir: "auto", ...sx(styles.name) }).children(row.name),
+				// keeps the name and the count apart as words; the flex row drops it
+				" ",
+				row.status !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.status) }).children(row.status),
+				h.span.attrs(sx(styles.trailing)).children(...trailing, count),
+			))
+		}
 		return h.div.attrs(sx(styles.root)).children(
 			props.unreadsFilter !== false && h.div.attrs(sx(styles.filter)).children(
 				h.button.attrs({ type: "button", "aria-pressed": `${props.unreadsOnly === true}`, ...sx(styles.unreads, props.unreadsOnly && styles.unreadsOn) })
@@ -468,62 +532,27 @@ export const ChannelSidebar = /* @__PURE__ */ Html.component({
 							Glyph16(h, glyphs.chevron, collapsed ? styles.chevronClosed : styles.chevron),
 							section.label,
 						)),
-						h.ul.attrs({ id: listId, "aria-label": section.label, ...dragSortAttrs.list, ...sx(styles.list) }).children(
-							...rows.map((row) => {
-								const current = row.id === props.current
-								const unread = row.unread === true && row.muted !== true
-								const tall = props.previews === true && row.preview !== undefined
-								const link = h.a.attrs({
-									href: row.href,
-									"aria-current": current ? "page" : undefined,
-									...sx(styles.row, tall && styles.rowTall, unread && styles.rowUnread, row.muted === true && !isLoud(row) && styles.rowMuted, current && styles.rowCurrent,
-										props.movable === true && styles.rowMovable),
-								})
-								const moving = props.movable === true
-									? link
-										.on("keydown", ({ key, alt, shift }) => alt && shift && (key === "ArrowUp" || key === "ArrowDown")
-											? ChannelSidebarMessage.PressedRowKey({ row: row.id, key })
-											: undefined, { preventDefault: true })
-									: link
-								const trailing = [
-									(row.live ?? 0) > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(styles.live) }).children(Glyph16(h, glyphs.live, styles.liveGlyph), String(row.live)),
-									row.draft === true && !current && Glyph16(h, glyphs.draft),
-									row.muted === true && Glyph16(h, glyphs.muted),
-								]
-								const count = isLoud(row) && h.span.attrs({ "aria-hidden": "true", ...sx(styles.count) }).children((row.mentions ?? 0) > 99 ? "99+" : String(row.mentions))
-								if (tall) {
-									const locale = localeRead(h)?.locale
-									return h.li.key(row.id).attrs({ ...(props.movable === true ? dragSortAttrs.item(row.id) : {}), ...sx(styles.item) }).children(
-										moving.children(...Spoken(h, `${spoken(h, row)}. ${row.preview}`,
-											ConversationIcon(h, row, true),
-											h.span.attrs(sx(styles.lines)).children(
-												h.span.attrs(sx(styles.line)).children(
-													h.span.attrs({ dir: "auto", ...sx(styles.name, styles.nameTight) }).children(row.name),
-													" ",
-													row.status !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.status) }).children(row.status),
-													...trailing,
-													row.at !== undefined && props.now !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.when) }).children(formatStamp(row.at, props.now, locale === undefined ? {} : { locale })),
-												),
-												h.span.attrs(sx(styles.line)).children(
-													h.span.attrs({ dir: "auto", ...sx(styles.preview) }).children(row.preview),
-													count,
-												),
-											),
-										)),
-									)
-								}
-								return h.li.key(row.id).attrs({ ...(props.movable === true ? dragSortAttrs.item(row.id) : {}), ...sx(styles.item) }).children(
-									moving.children(...Spoken(h, spoken(h, row),
-										ConversationIcon(h, row),
-										h.span.attrs({ dir: "auto", ...sx(styles.name) }).children(row.name),
-										// keeps the name and the count apart as words; the flex row drops it
-										" ",
-										row.status !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.status) }).children(row.status),
-										h.span.attrs(sx(styles.trailing)).children(...trailing, count),
-									)),
-								)
-							}),
-						),
+						rows.length > LONG
+							// a long section draws the rows near the view, and brings the one a jump key opened into it
+							? VirtualList(h, {
+								key: section.id,
+								props: {
+									keys: rows.map((r) => r.id),
+									itemSize: props.previews === true ? 61 : 31,
+									initialCount: 40,
+									overscan: 10,
+									scrollContainer: "nearest",
+									...(reveal !== null && rows.some((r) => r.id === reveal.row)
+										? { scrollTo: { target: { _tag: "Key" as const, key: reveal.row }, align: "nearest" as const, id: reveal.seq } }
+										: {}),
+								},
+								view: (list) => list.list(h.ul).attrs({ id: listId, "aria-label": section.label, ...dragSortAttrs.list, ...sx(styles.list) }).children(
+									...list.items.map((index) => list.item({ element: h.li.key(rows[index]!.id), index }).attrs(itemAttrs(rows[index]!)).children(rowLink(rows[index]!))),
+								),
+							})
+							: h.ul.attrs({ id: listId, "aria-label": section.label, ...dragSortAttrs.list, ...sx(styles.list) }).children(
+								...rows.map((row) => h.li.key(row.id).attrs(itemAttrs(row)).children(rowLink(row))),
+							),
 					)
 				}),
 			),

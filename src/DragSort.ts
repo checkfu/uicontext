@@ -18,6 +18,8 @@ import { color, elevation, motion } from "./tokens.stylex.ts"
 //   (before it, inside it or after it, by where on it the pointer is). The owner hears `over`, `leave`
 //   and `dropOn` with the pointer's height on it, and draws its own mark; nothing makes room.
 // A zone with the pointer over it carries `data-drag-over` for its own highlight.
+// - `data-drag-outer-scroll` on the element the mount is on, when its lists scroll with something
+//   around it (a sidebar in the app's scrolling pane): holding at that scroller's edge scrolls it too
 
 export type DragSortEvent =
 	| { readonly phase: "start"; readonly item: string }
@@ -34,6 +36,7 @@ export const dragSortAttrs = {
 	zone: (id: string, ordered = true) => ({ "data-drag-zone": id, "data-drag-unordered": ordered ? undefined : "" }),
 	list: { "data-drag-list": "" },
 	into: (id: string) => ({ "data-drag-into": id }),
+	outerScroll: { "data-drag-outer-scroll": "" },
 } as const
 
 /** how long a finger rests before it picks an item up, and how far it may wander meanwhile */
@@ -76,7 +79,7 @@ const scrollerOf = (from: HTMLElement, stop: HTMLElement, axis: "x" | "y"): HTML
 		const overflow = axis === "y" ? style.overflowY : style.overflowX
 		const room = axis === "y" ? el.scrollHeight > el.clientHeight : el.scrollWidth > el.clientWidth
 		if (room && (overflow === "auto" || overflow === "scroll")) return el
-		if (el === stop && axis === "y") return null
+		if (el === stop && axis === "y" && !stop.hasAttribute("data-drag-outer-scroll")) return null
 	}
 	return null
 }
