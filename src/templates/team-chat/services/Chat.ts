@@ -8,7 +8,7 @@ import { read, roundTrip, sampleFixture, type Unreachable } from "../../shared/s
 import type { Block } from "../../../Blocks.ts"
 import {
 	type Activity, type CallState, canManageChannel, type ChannelChange, type ChatEvent, channelNameOf, existingDm, channelNameProblem, ChatRefused, type Citation, type Conversation, type ConversationDetail, ConversationNotFound, firstLink, previewLinks, removePreviewAction, type Me, mentions,
-	type AskThread, type Person, type Ring, type Post, type Recap, type SavedItem, type ScheduledMessage, type SearchAnswer, type SearchResults, type ThreadDetail, type Tools as ChannelTools,
+	type AskThread, type Device, type Person, type Ring, type Post, type Recap, type SavedItem, type ScheduledMessage, type SearchAnswer, type SearchResults, type ThreadDetail, type Tools as ChannelTools,
 	type ThreadSummary, type UnreadGroup, workflows, type Workspace,
 } from "../domain/Chat.ts"
 import type { CanvasDoc, ChannelListDoc, ListItem } from "../domain/ChannelTools.ts"
@@ -109,6 +109,8 @@ export class Chat extends Context.Service<Chat, {
 	readonly answerRing: (answer: { readonly accept: boolean; readonly video: boolean; readonly at: string }) => Effect.Effect<void, ChatRefused>
 	/** stop calling before they pick up, or put away a call that didn't connect */
 	readonly endRing: Effect.Effect<void>
+	/** turn on the camera or share the screen; refused, with what to do, when the device has it off */
+	readonly useDevice: (device: Device) => Effect.Effect<void, ChatRefused>
 	readonly leaveCall: Effect.Effect<void>
 	/** ask people into the call going on; they ring until they join */
 	readonly inviteToCall: (people: ReadonlyArray<string>) => Effect.Effect<void, ChatRefused>
@@ -240,6 +242,8 @@ interface State {
 	readonly offers?: Readonly<Record<string, Offer>>
 	/** a call ringing to or from one person, or one that didn't connect */
 	readonly ring?: Ring | null
+	/** what the device has turned off for this app; asking once reports it, and the reader then turns it on */
+	readonly blocked?: ReadonlyArray<Device>
 }
 
 /** What the assistant offers to do for the reader, held until they confirm it. */
@@ -279,6 +283,7 @@ const seedState = (): State => ({
 	prefs: seed.prefs,
 	activityRead: [],
 	call: seed.call,
+	blocked: ["camera", "screen"],
 	vote: null,
 	posted: 0,
 	scheduled: seed.scheduled,
@@ -399,6 +404,12 @@ const othersReaction = (reactions: ReadonlyArray<Reaction>, emoji: string, name:
 
 /** How far back a conversation loads to show its "New" line: further back, it opens at the newest. */
 const UNREAD_REACH = 2_000
+
+/** What the reader is told when the device has turned something off. */
+const blockedReason: Record<Device, string> = {
+	camera: "Camera access is off for this app. Turn it on in your settings, then try again.",
+	screen: "Screen sharing is off for this app. Turn it on in your settings, then try again.",
+}
 
 const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) => {
 	const tell = (event: ChatEvent) => Effect.asVoid(PubSub.publish(hub, event))
@@ -807,6 +818,16 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		if (offer._tag === "Post" && offer.made !== undefined) yield* service.remove(offer.made)
 		if (offer._tag === "Remind") yield* service.remind({ message: offer.message, at: null })
 		if (offer._tag === "Track" && offer.made !== undefined) yield* service.removeListItem({ conversation: offer.conversation, id: offer.made, at })
+	})
+	/**
+	 * The device's say over the camera and the screen. The sample starts with both off, as a browser
+	 * or phone does until asked: the first try is refused with what to do, and the reader is taken to
+	 * have turned it on, so the next try works. A real app asks the platform instead.
+	 */
+	const useDevice = (device: Device) => Effect.gen(function* () {
+		if (!(state.blocked ?? []).includes(device)) return
+		yield* update((s) => ({ ...s, blocked: (s.blocked ?? []).filter((d) => d !== device) }))
+		return yield* new ChatRefused({ reason: blockedReason[device] })
 	})
 	/** A one-to-one call goes live: both people in it, the other with their camera as the call began. */
 	const connect = (s: State, ring: Ring, at: string, video: boolean): State => {
@@ -1316,6 +1337,9 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			if (state.call !== null && state.call.participants.some((p) => p.id === me.id)) return yield* new ChatRefused({ reason: "Leave the call you're in first." })
 			if (state.ring?.status === "ringing") return yield* new ChatRefused({ reason: "A call is already ringing." })
 			const busy = state.call !== null && state.call.participants.some((p) => p.id === other.id)
+			if (video && (yield* Effect.exit(useDevice("camera")))._tag === "Failure") {
+				return yield* update((s) => ({ ...s, posted: s.posted + 1, ring: { id: `ring-${s.posted + 1}`, direction: "outgoing", conversation, person: other.id, video, status: "failed", reason: blockedReason.camera, at } }))
+			}
 			const ring: Ring = { id: `ring-${state.posted + 1}`, direction: "outgoing", conversation, person: other.id, video, status: busy ? "busy" : "ringing", at }
 			yield* update((s) => ({ ...s, posted: s.posted + 1, ring }))
 			if (!busy) yield* Effect.forkDetach(ringOut(ring))
@@ -1327,6 +1351,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			yield* update((s) => connect({ ...s, call: s.call !== null && s.call.participants.some((p) => p.id === me.id) ? null : s.call }, ring, at, video))
 		})),
 		endRing: roundTrip(update((s) => ({ ...s, ring: null }))),
+		useDevice: (device) => roundTrip(useDevice(device)),
 		inviteToCall: (people) => roundTrip(Effect.gen(function* () {
 			const call = state.call
 			if (call === null) return yield* new ChatRefused({ reason: "There's no huddle to invite them to." })

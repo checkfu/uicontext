@@ -28,6 +28,7 @@ const CallMessage = UiSchema.TaggedEnum({
 	PressedLayout: {},
 	PressedInvite: {},
 	PressedChat: {},
+	PressedDismissProblem: {},
 })
 
 const icons = {
@@ -41,6 +42,7 @@ const icons = {
 	collapse: "M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7",
 	invite: "M15 19a6 6 0 0 0-12 0M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm10-3v6m3-3h-6",
 	chat: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z",
+	close: "M6 6l12 12M18 6 6 18",
 }
 
 const styles = themed((t) => ({
@@ -56,6 +58,8 @@ const styles = themed((t) => ({
 	ringing: { opacity: 0.45 },
 	more: { ...t.type.meta, color: t.color.muted, alignSelf: "center" },
 	controls: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
+	problem: { flexDirection: "row", alignItems: "flex-start", gap: t.space.sm, paddingVertical: t.space.sm, paddingHorizontal: t.space.md, borderRadius: t.corner.control, backgroundColor: mix(t.color.warning, t.color.panel, 0.14) },
+	problemText: { ...t.type.meta, flex: 1, color: t.color.fg },
 	control: { width: 44, height: 44, borderRadius: t.corner.pill, alignItems: "center", justifyContent: "center", backgroundColor: t.color.hover },
 	off: { backgroundColor: mix(t.color.danger, t.color.panel, 0.14) },
 	on: { backgroundColor: t.color.fg },
@@ -90,6 +94,7 @@ export const Call = Native.component({
 		PressedLayout: ($) => $.emit(CallEvents.RequestedLayout({ layout: $.props.layout === "bar" ? "stage" : "bar" })),
 		PressedInvite: ($) => $.emit(CallEvents.RequestedInvite()),
 		PressedChat: ($) => $.emit(CallEvents.RequestedChat()),
+		PressedDismissProblem: ($) => $.emit(CallEvents.RequestedDismissProblem()),
 	},
 	view: (h) => {
 		const props = h.props
@@ -123,6 +128,13 @@ export const Call = Native.component({
 			control("leave", t(h, "call.leaveTheNounof", { nounOf: noun }), icons.leave, CallMessage.PressedLeave(), { ...s.leave, ...(props.layout === "stage" ? { marginStart: 0 } : {}) }, theme.color.panel),
 		]
 		const personLabel = (p: (typeof people)[number]) => noted(p.name, [p.muted === true && t(h, "call.muted"), talking.has(p.id) && t(h, "call.speaking")])
+		// a camera or screen that couldn't start: announced at once, above the controls
+		const problem = props.problem !== undefined && h.view.key("problem").style(s.problem).prop("accessibilityRole", "alert").prop("accessibilityLiveRegion", "assertive").prop("testID", "call-problem").children(
+			h.text.style(s.problemText).children(props.problem),
+			Pressable(h, { onPress: CallMessage.PressedDismissProblem(), props: { ...pressFeedback(s.pressed), hitSlop: 12 } })
+				.prop("role", "button").prop("accessibilityLabel", t(h, "call.dismiss")).prop("testID", "call-dismiss-problem")
+				.children(PathIcon(h, icons.close, { size: 14, color: theme.color.muted })),
+		)
 		const label = t(h, props.direct === true ? "call.nounofWithTitle" : "call.nounofInTitle", { nounOf: nounOf(props, true), title: props.title })
 		if (props.layout === "bar") {
 			return h.view.style(s.bar).prop("accessibilityLabel", label).prop("testID", "call-bar").children(
@@ -141,6 +153,7 @@ export const Call = Native.component({
 						.children(Avatar(h, { id: p.id, name: p.name, size: "sm" }))),
 					people.length > BAR_FACES && h.text.key("more").style(s.more).children(`+${people.length - BAR_FACES}`),
 				),
+				problem,
 				h.view.style(s.controls).prop("accessibilityLabel", t(h, "call.nounofControls", { nounOf: nounOf(props, true) })).children(...controls, ...rest),
 			)
 		}
@@ -164,6 +177,7 @@ export const Call = Native.component({
 					h.text.style({ ...s.tileName, color: theme.color.muted }).prop("numberOfLines", 1).children(noted(p.name, [t(h, "call.ringing")])),
 				)),
 			),
+			problem,
 			h.view.style(s.stageControls).children(...controls, ...extras, ...rest),
 		)
 	},

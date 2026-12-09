@@ -162,8 +162,14 @@ export const Ring = /* @__PURE__ */ Schema.Struct({
 	person: Schema.String,
 	video: Schema.Boolean,
 	status: RingStatus,
+	/** why it failed: a camera that's off */
+	reason: Schema.optional(Schema.String),
 	at: Schema.String,
 })
+
+/** What a call can ask the device for; either can be off for this app. */
+export const Device = /* @__PURE__ */ Schema.Literals(["camera", "screen"])
+export type Device = typeof Device.Type
 export type Ring = typeof Ring.Type
 
 /** What the sidebar, the rail and the switcher show. */

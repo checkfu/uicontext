@@ -1,6 +1,8 @@
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Button } from "./Button.ts"
+import { labels } from "./locale/labels.ts"
+import { callRingLabels } from "./locale/en/callRing.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
@@ -15,6 +17,8 @@ export { CallRingEvents, CallRingProps, RingDirection, RingStatus } from "./Call
 //
 //   CallRing(h, { key: "ring", props: { direction: "incoming", person, video: true, status: "ringing" },
 //     onEmit: { RequestedAccept, RequestedDecline } })
+
+const { t } = labels(callRingLabels)
 
 const pulse = stylex.keyframes({ "0%": { transform: "scale(1)", opacity: 0.55 }, "100%": { transform: "scale(1.45)", opacity: 0 } })
 
@@ -53,12 +57,13 @@ const styles = stylex.create({
 })
 
 const toneOf = (action: RingAction) =>
-	action === "decline" || action === "cancel" ? { tone: "danger" as const } : action === "accept" || action === "accept-video" || action === "call-again" ? { tone: "success" as const } : { emphasis: "ghost" as const }
+	action === "decline" || action === "cancel" ? { tone: "danger" as const } : action === "accept" || action === "accept-video" || action === "call-again" || action === "call-audio" ? { tone: "success" as const } : { emphasis: "ghost" as const }
 
 export const CallRing = /* @__PURE__ */ Html.component(CallRingLogic).make({
 	view: (h) => {
 		const props = h.props
-		const line = ringLine(props)
+		const say = (key: Parameters<typeof t>[1]) => t(h, key)
+		const line = ringLine(props, say)
 		const incoming = props.direction === "incoming" && isWaiting(props)
 		const actions = ringActions(props)
 		return h.div
@@ -81,7 +86,7 @@ export const CallRing = /* @__PURE__ */ Html.component(CallRingLogic).make({
 							.key(action)
 							.attrs({ autofocus: incoming && action === "accept" ? "" : undefined })
 							.on("click", CallRingMessage.Pressed({ action }))
-							.children(ringActionLabel(action)),
+							.children(ringActionLabel(action, say)),
 					),
 				),
 			)

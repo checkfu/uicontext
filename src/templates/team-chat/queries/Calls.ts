@@ -1,6 +1,6 @@
 import { Command } from "effect/ui"
 import { Schema } from "effect"
-import { ChatRefused, MessagesTag, MeTag, WorkspaceTag } from "../domain/Chat.ts"
+import { ChatRefused, Device, MessagesTag, MeTag, WorkspaceTag } from "../domain/Chat.ts"
 import { Chat } from "../services/Chat.ts"
 
 /** Starts a huddle in a conversation, or joins the one going on. */
@@ -38,4 +38,9 @@ export class AnswerRing extends Command.Service<AnswerRing>()("team-chat/AnswerR
 /** Stops calling before they pick up, or puts away a call that didn't connect. */
 export class EndRing extends Command.Service<EndRing>()("team-chat/EndRing", { invalidates: () => [WorkspaceTag] }) {
 	static readonly layer = this.toLayer(Chat.useSync((chat) => () => chat.endRing))
+}
+
+/** Turns on the camera or shares the screen; refused, with what to do, when the device has it off. */
+export class UseDevice extends Command.Service<UseDevice>()("team-chat/UseDevice", { args: { device: Device }, error: ChatRefused }) {
+	static readonly layer = this.toLayer(Chat.useSync((chat) => ({ device }) => chat.useDevice(device)))
 }

@@ -4,6 +4,7 @@ export const callLabels = {
 	"call.invitePeople": "Invite people",
 	"call.ringing": "ringing",
 	"call.dock": "Dock",
+	"call.dismiss": "Dismiss",
 	"call.dockTheNounof": "Dock the {nounOf}",
 	"call.inTheNounof": "In the {nounOf}",
 	"call.leave": "Leave",

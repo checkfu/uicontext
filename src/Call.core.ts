@@ -37,6 +37,8 @@ export const CallProps = /* @__PURE__ */ Schema.Struct({
 	invite: Schema.optional(Schema.Boolean),
 	/** the call's own chat: a button with how many messages it holds */
 	chat: Schema.optional(Schema.Number),
+	/** why the camera or the screen couldn't start, from the app: shown over the controls until put away */
+	problem: Schema.optional(Schema.String),
 	agentId: Schema.optional(Schema.String),
 })
 export type CallProps = typeof CallProps.Type
@@ -52,6 +54,8 @@ export const CallEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedInvite: {},
 	/** open the call's chat */
 	RequestedChat: {},
+	/** put away the problem line */
+	RequestedDismissProblem: {},
 })
 export type CallEvents = typeof CallEvents.Type
 

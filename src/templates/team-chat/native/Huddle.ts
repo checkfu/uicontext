@@ -8,9 +8,9 @@ import { Avatar } from "../../../native/Avatar.ts"
 import { Button } from "../../../native/Button.ts"
 import { Sheet } from "../../../native/Sheet.ts"
 import { themed, themeOf, themeSource } from "../../../native/Theme.ts"
-import { conversationLabel } from "../domain/Chat.ts"
+import { conversationLabel, Device } from "../domain/Chat.ts"
 import { callInviteState, ringing } from "../domain/Presence.ts"
-import { InviteToCall, JoinCall, LeaveCall } from "../queries/Calls.ts"
+import { InviteToCall, JoinCall, LeaveCall, UseDevice } from "../queries/Calls.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { TeamChatRoute } from "../routes.ts"
 import { ChatLive } from "../services/Chat.ts"
@@ -34,9 +34,12 @@ const HuddleMessage = UiSchema.TaggedEnum({
 	PickedInvite: { person: Schema.String },
 	ClosedInvite: {},
 	Failed: { reason: Schema.String },
+	StartedDevice: { device: Device },
+	RefusedDevice: { reason: Schema.String },
+	DismissedProblem: {},
 })
 
-export const HuddleEvents = UiSchema.TaggedEnum({ RequestedLayout: { layout: CallLayout } })
+export const HuddleEvents = UiSchema.TaggedEnum({ RequestedLayout: { layout: CallLayout }, DismissedProblem: {} })
 
 const styles = themed((t) => ({
 	dock: { paddingHorizontal: t.space.sm, paddingVertical: t.space.xs },
@@ -51,25 +54,34 @@ const styles = themed((t) => ({
 	problem: { ...t.type.body, color: t.color.danger },
 } as const))
 
+/** Turns on the camera or the screen, back as a message: on, or why not. */
+const useDevice = (device: Device) =>
+	UseDevice.make({ device }).pipe(Command.match({ onSuccess: () => HuddleMessage.StartedDevice({ device }), onFailure: ({ reason }) => HuddleMessage.RefusedDevice({ reason }) }))
+
 const HuddleNoDeps = Native.component({
 	name: "Huddle",
-	props: Schema.Struct({ now: Schema.String, layout: CallLayout }),
-	model: Schema.Struct({ muted: Schema.Boolean, video: Schema.NullOr(Schema.Boolean), sharing: Schema.Boolean, inviting: Schema.NullOr(Schema.String) }),
+	/** `problem`: why the camera didn't start as the call was picked up, from the app */
+	props: Schema.Struct({ now: Schema.String, layout: CallLayout, problem: Schema.optional(Schema.NullOr(Schema.String)) }),
+	model: Schema.Struct({ muted: Schema.Boolean, video: Schema.NullOr(Schema.Boolean), sharing: Schema.Boolean, inviting: Schema.NullOr(Schema.String), problem: Schema.NullOr(Schema.String) }),
 	message: HuddleMessage,
 	events: HuddleEvents,
 	reads: { theme: themeSource },
 	queries: { workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
 	// the camera starts as the call began, picked up with video or not, until the reader turns it
-	init: () => ({ muted: false, video: null, sharing: false, inviting: null }),
+	init: () => ({ muted: false, video: null, sharing: false, inviting: null, problem: null }),
 	update: {
 		PressedJoin: ($) => {
 			const call = AsyncResult.getOrElse($.queries.workspace, () => undefined)?.call
 			return call === null || call === undefined ? $.model : $.run(JoinCall.make({ conversation: call.conversation, at: $.props.now }))
 		},
 		RequestedMute: ($, { muted }) => $.evolve({ muted }),
-		RequestedVideo: ($, { on }) => $.evolve({ video: on }),
-		RequestedShare: ($, { on }) => $.evolve({ sharing: on }),
+		// turning a device on asks it first; off needs no one's leave
+		RequestedVideo: ($, { on }) => (on ? $.run(useDevice("camera")) : $.evolve({ video: false })),
+		RequestedShare: ($, { on }) => (on ? $.run(useDevice("screen")) : $.evolve({ sharing: false })),
+		StartedDevice: ($, { device }) => $.evolve(device === "camera" ? { video: true, problem: null } : { sharing: true, problem: null }),
+		RefusedDevice: ($, { reason }) => $.evolve({ problem: reason }),
+		DismissedProblem: ($) => $.evolve({ problem: null }).emit(HuddleEvents.DismissedProblem()),
 		RequestedLeave: ($) => $.evolve({ muted: false, video: null, sharing: false }).emit(HuddleEvents.RequestedLayout({ layout: "bar" })).run(LeaveCall.make({})),
 		RequestedLayout: ($, { layout }) => $.emit(HuddleEvents.RequestedLayout({ layout })),
 		RequestedInvite: ($) => $.evolve({ inviting: "" }),
@@ -100,7 +112,8 @@ const HuddleNoDeps = Native.component({
 				Button(h, { label: "Join", size: "sm", tone: "primary", onPress: HuddleMessage.PressedJoin(), testID: "join-huddle" }),
 			)
 		}
-		const problem = model.inviting === null || model.inviting === "" ? null : model.inviting
+		const inviteProblem = model.inviting === null || model.inviting === "" ? null : model.inviting
+		const problem = model.problem ?? h.props.problem ?? null
 		return h.view.style(h.props.layout === "stage" ? s.stage : s.dock).children(
 			Call(h, {
 				key: `call:${h.props.layout}`,
@@ -109,6 +122,7 @@ const HuddleNoDeps = Native.component({
 					participants: call.participants.map((p) => (p.id === ME ? { ...p, muted: model.muted, video: model.video ?? p.video === true, sharing: model.sharing, speaking: false } : p)),
 					invited: ringing(call, ws.people), invite: true, ...(call.chat === undefined ? {} : { chat: call.said ?? 0 }),
 					muted: model.muted, video: model.video ?? call.participants.some((p) => p.id === ME && p.video === true), sharing: model.sharing,
+					...(problem === null ? {} : { problem }),
 				},
 				onEmit: {
 					RequestedMute: ({ muted }) => HuddleMessage.RequestedMute({ muted }),
@@ -118,6 +132,7 @@ const HuddleNoDeps = Native.component({
 					RequestedLayout: ({ layout }) => HuddleMessage.RequestedLayout({ layout }),
 					RequestedInvite: () => HuddleMessage.RequestedInvite(),
 					RequestedChat: () => HuddleMessage.RequestedChat(),
+					RequestedDismissProblem: () => HuddleMessage.DismissedProblem(),
 				},
 			}),
 			Sheet(h, {
@@ -126,7 +141,7 @@ const HuddleNoDeps = Native.component({
 				title: "Invite to the huddle",
 				onOpenChange: (open) => (open ? HuddleMessage.RequestedInvite() : HuddleMessage.ClosedInvite()),
 				children: [
-					problem !== null && h.text.style(s.problem).prop("role", "alert").children(problem),
+					inviteProblem !== null && h.text.style(s.problem).prop("role", "alert").children(inviteProblem),
 					...ws.people.filter((p) => p.id !== ME && p.kind === "person").map((p) => {
 						const state = callInviteState(p.id, call)
 						return h.view.key(p.id).style(s.row).children(
@@ -144,4 +159,4 @@ const HuddleNoDeps = Native.component({
 	},
 })
 
-export const Huddle = HuddleNoDeps.pipe(Component.provide(Layer.mergeAll(GetWorkspace.layer, JoinCall.layer, LeaveCall.layer, InviteToCall.layer).pipe(Layer.provide(ChatLive))))
+export const Huddle = HuddleNoDeps.pipe(Component.provide(Layer.mergeAll(GetWorkspace.layer, JoinCall.layer, LeaveCall.layer, InviteToCall.layer, UseDevice.layer).pipe(Layer.provide(ChatLive))))

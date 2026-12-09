@@ -14,7 +14,7 @@ import { CallLayout } from "../../../Call.core.ts"
 import { Huddle } from "./Huddle.ts"
 import { RecapSheet } from "./RecapSheet.ts"
 import { CallRing } from "../../../native/CallRing.ts"
-import { AnswerRing, CallPerson, EndRing } from "../queries/Calls.ts"
+import { AnswerRing, CallPerson, EndRing, UseDevice } from "../queries/Calls.ts"
 import { type Ring } from "../domain/Chat.ts"
 import { AskScreen } from "./screens/AskScreen.ts"
 import { AnswerAsk, AskAbout, GetAsk } from "../queries/Ask.ts"
@@ -87,7 +87,9 @@ export const TeamChatNativeMessage = UiSchema.TaggedEnum({
 	PressedCall: { conversation: Schema.String, video: Schema.Boolean },
 	AnsweredRing: { accept: Schema.Boolean, video: Schema.Boolean },
 	EndedRing: {},
-	CalledAgain: {},
+	CalledAgain: { video: Schema.Boolean },
+	PickedUp: { video: Schema.Boolean, problem: Schema.NullOr(Schema.String) },
+	DismissedCallProblem: {},
 	MessagedRing: {},
 	Rang: {},
 	FailedRing: { reason: Schema.String },
@@ -172,12 +174,14 @@ const TeamChatShell = Native.component({
 		call: CallLayout,
 		/** the summary asked for from the bar */
 		recap: Schema.NullOr(RecapAsk),
+		/** why the camera didn't start as a call was picked up with video */
+		callProblem: Schema.NullOr(Schema.String),
 	}),
 	message: TeamChatNativeMessage,
 	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
 	queries: { workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
-	init: ($) => ({ stack: $.props.stack, drawer: false, now: sampleNow, call: "bar" as const, recap: null }),
+	init: ($) => ({ stack: $.props.stack, drawer: false, now: sampleNow, call: "bar" as const, recap: null, callProblem: null }),
 	update: {
 		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(TeamChatRoute, stack, navigation), drawer: () => false }),
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: () => open }),
@@ -193,11 +197,19 @@ const TeamChatShell = Native.component({
 		HeardChange: ($) => $.run(Refetch.make()),
 		RequestedCallLayout: ($, { layout }) => $.evolve({ call: () => layout }),
 		PressedCall: ($, { conversation, video }) => $.run(CallPerson.make({ conversation, video, at: $.model.now }).pipe(Command.match({ onSuccess: () => TeamChatNativeMessage.Rang(), onFailure: ({ reason }) => TeamChatNativeMessage.FailedRing({ reason }) }))),
-		AnsweredRing: ($, { accept, video }) => $.evolve({ call: (layout) => (accept ? "stage" as const : layout) }).run(AnswerRing.make({ accept, video, at: $.model.now }).pipe(Command.match({ onSuccess: () => TeamChatNativeMessage.Rang(), onFailure: ({ reason }) => TeamChatNativeMessage.FailedRing({ reason }) }))),
+		// picking up with video asks for the camera first; with it off, the call starts without and says why
+		AnsweredRing: ($, { accept, video }) => {
+			if (!accept || !video) return $.evolve({ call: (layout) => (accept ? "stage" as const : layout), callProblem: null }).run(AnswerRing.make({ accept, video: false, at: $.model.now }).pipe(Command.match({ onSuccess: () => TeamChatNativeMessage.Rang(), onFailure: ({ reason }) => TeamChatNativeMessage.FailedRing({ reason }) })))
+			return $.run(UseDevice.make({ device: "camera" }).pipe(
+				Command.match({ onSuccess: () => TeamChatNativeMessage.PickedUp({ video: true, problem: null }), onFailure: ({ reason }) => TeamChatNativeMessage.PickedUp({ video: false, problem: reason }) }),
+			))
+		},
+		PickedUp: ($, { video, problem }) => $.evolve({ call: () => "stage" as const, callProblem: problem }).run(AnswerRing.make({ accept: true, video, at: $.model.now }).pipe(Command.match({ onSuccess: () => TeamChatNativeMessage.Rang(), onFailure: ({ reason }) => TeamChatNativeMessage.FailedRing({ reason }) }))),
+		DismissedCallProblem: ($) => $.evolve({ callProblem: null }),
 		EndedRing: ($) => $.run(EndRing.make({})),
-		CalledAgain: ($) => {
+		CalledAgain: ($, { video }) => {
 			const last = AsyncResult.getOrElse($.queries.workspace, () => undefined)?.ring
-			return last == null ? $.model : $.run(CallPerson.make({ conversation: last.conversation, video: last.video, at: $.model.now }).pipe(Command.match({ onSuccess: () => TeamChatNativeMessage.Rang(), onFailure: ({ reason }) => TeamChatNativeMessage.FailedRing({ reason }) })))
+			return last == null ? $.model : $.run(CallPerson.make({ conversation: last.conversation, video, at: $.model.now }).pipe(Command.match({ onSuccess: () => TeamChatNativeMessage.Rang(), onFailure: ({ reason }) => TeamChatNativeMessage.FailedRing({ reason }) })))
 		},
 		MessagedRing: ($) => {
 			const last = AsyncResult.getOrElse($.queries.workspace, () => undefined)?.ring
@@ -276,17 +288,21 @@ const TeamChatShell = Native.component({
 		const ringing = workspace?.ring ?? null
 		const ringView = (r: Ring) => CallRing(h, {
 			key: `ring:${r.id}`,
-			props: { direction: r.direction, person: { id: r.person, name: workspace?.people.find((p) => p.id === r.person)?.name ?? r.person }, video: r.video, status: r.status },
+			props: { direction: r.direction, person: { id: r.person, name: workspace?.people.find((p) => p.id === r.person)?.name ?? r.person }, video: r.video, status: r.status, ...(r.reason === undefined ? {} : { reason: r.reason }) },
 			onEmit: {
 				RequestedAccept: ({ video }) => TeamChatNativeMessage.AnsweredRing({ accept: true, video }),
 				RequestedDecline: () => TeamChatNativeMessage.AnsweredRing({ accept: false, video: false }),
 				RequestedCancel: () => TeamChatNativeMessage.EndedRing(),
 				RequestedDismiss: () => TeamChatNativeMessage.EndedRing(),
-				RequestedCallAgain: () => TeamChatNativeMessage.CalledAgain(),
+				RequestedCallAgain: ({ video }) => TeamChatNativeMessage.CalledAgain({ video }),
 				RequestedMessage: () => TeamChatNativeMessage.MessagedRing(),
 			},
 		})
-		const huddle = (layout: CallLayout) => Huddle(h, { key: `huddle:${layout}`, props: { now: model.now, layout }, onEmit: { RequestedLayout: ({ layout }) => TeamChatNativeMessage.RequestedCallLayout({ layout }) } })
+		const huddle = (layout: CallLayout) => Huddle(h, {
+			key: `huddle:${layout}`,
+			props: { now: model.now, layout, problem: model.callProblem },
+			onEmit: { RequestedLayout: ({ layout }) => TeamChatNativeMessage.RequestedCallLayout({ layout }), DismissedProblem: () => TeamChatNativeMessage.DismissedCallProblem() },
+		})
 		const top = panes.list[panes.list.length - 1]!.route
 		const under = panes.list[panes.list.length - 2]?.route
 		const pushed = !tabHrefs.has(TeamChatRoute.print(top)) && top._tag !== "NotFound"
@@ -368,7 +384,7 @@ export const TeamChatNative = TeamChatNativeNoDeps.pipe(
 			PostMessage.layer, AskAgent.layer, ReactToMessage.layer, ChangeMessage.layer, ForwardMessage.layer, ChangeMembership.layer, CreateChannel.layer, JoinConversation.layer, ChangeChannelMembers.layer, RunSlash.layer, ChangeChannel.layer, ActOnCard.layer, TranslateConversation.layer, OpenDm.layer,
 			GetUnreads.layer, MarkConversationRead.layer, MarkAllRead.layer, GetThreads.layer, ReadThread.layer, ReadAllThreads.layer, GetSaved.layer, CompleteSaved.layer, Unsave.layer,
 			GetScheduled.layer, SendScheduledNow.layer, CancelScheduled.layer, SearchChat.layer, MarkActivityRead.layer,
-			ScheduleMessage.layer, GetTools.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, GetSettings.layer, ChangeSettings.layer, GetRecap.layer, CallPerson.layer, AnswerRing.layer, EndRing.layer, GetAsk.layer, AskAbout.layer, AnswerAsk.layer,
+			ScheduleMessage.layer, GetTools.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, GetSettings.layer, ChangeSettings.layer, GetRecap.layer, CallPerson.layer, AnswerRing.layer, EndRing.layer, UseDevice.layer, GetAsk.layer, AskAbout.layer, AnswerAsk.layer,
 		).pipe(Layer.provideMerge(ChatLive)),
 	),
 )

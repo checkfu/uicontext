@@ -35,6 +35,7 @@ const CallMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedLayout: {},
 	ClickedInvite: {},
 	ClickedChat: {},
+	ClickedDismissProblem: {},
 })
 
 const CallAgent = Agent.contract({
@@ -130,6 +131,33 @@ const styles = stylex.create({
 	},
 	more: { alignSelf: "center", fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	controls: { display: "flex", alignItems: "center", gap: space.xs },
+	problem: {
+		display: "flex",
+		alignItems: "start",
+		gap: space.xs,
+		paddingBlock: space.xs,
+		paddingInline: space.sm,
+		borderRadius: corner.control,
+		backgroundColor: `color-mix(in srgb, ${color.caution} 14%, ${color.panel})`,
+		color: color.fg,
+		fontSize: font.sm,
+		justifySelf: "center",
+		maxInlineSize: "36rem",
+	},
+	problemText: { flex: 1, minInlineSize: 0, overflowWrap: "anywhere" },
+	problemClose: {
+		display: "grid",
+		placeItems: "center",
+		flexShrink: 0,
+		inlineSize: 20,
+		blockSize: 20,
+		padding: 0,
+		borderWidth: 0,
+		borderRadius: corner.control,
+		backgroundColor: "transparent",
+		color: color.muted,
+		cursor: "pointer",
+	},
 	control: {
 		display: "grid",
 		placeItems: "center",
@@ -245,6 +273,7 @@ const icons = {
 	collapse: "M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7",
 	invite: "M15 19a6 6 0 0 0-12 0M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm10-3v6m3-3h-6",
 	chat: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z",
+	close: "M6 6l12 12M18 6 6 18",
 }
 
 const Icon = <M>(h: Html.H<M>, d: string, size = 18) =>
@@ -269,6 +298,7 @@ export const Call = /* @__PURE__ */ Html.component({
 		ClickedLayout: ($) => $.emit(CallEvents.RequestedLayout({ layout: $.props.layout === "bar" ? "stage" : "bar" })),
 		ClickedInvite: ($) => $.emit(CallEvents.RequestedInvite()),
 		ClickedChat: ($) => $.emit(CallEvents.RequestedChat()),
+		ClickedDismissProblem: ($) => $.emit(CallEvents.RequestedDismissProblem()),
 	},
 	view: (h) => {
 		const props = h.props
@@ -297,6 +327,11 @@ export const Call = /* @__PURE__ */ Html.component({
 				.on("click", CallMessage.ClickedLeave()).children(Icon(h, icons.leave)),
 		]
 		const announcement = speakingLine(people, t(h, "call.speaking"))
+		// a camera or screen that couldn't start: said at once, above the controls
+		const problem = props.problem !== undefined && h.div.key("problem").attrs({ role: "alert", ...sx(styles.problem) }).children(
+			h.span.attrs(sx(styles.problemText)).children(props.problem),
+			h.button.attrs({ type: "button", "aria-label": t(h, "call.dismiss"), ...sx(styles.problemClose) }).on("click", CallMessage.ClickedDismissProblem()).children(Icon(h, icons.close, 12)),
+		)
 		if (props.layout === "bar") {
 			return h.section.attrs({ "aria-label": t(h, props.direct === true ? "call.nounofWithTitle" : "call.nounofInTitle", { nounOf: nounOf(props, true), title: props.title }), ...sx(styles.bar) }).children(
 				h.div.attrs(sx(styles.head)).children(
@@ -321,6 +356,7 @@ export const Call = /* @__PURE__ */ Html.component({
 					}).children(Avatar(h, { id: p.id, name: p.name }, 28))),
 					people.length > BAR_FACES && h.li.key("more").attrs(sx(styles.more)).children(`+${people.length - BAR_FACES}`),
 				),
+				problem,
 				h.div.attrs({ role: "group", "aria-label": t(h, "call.nounofControls", { nounOf: nounOf(props, true) }), ...sx(styles.controls) }).children(...controls, ...rest),
 			)
 		}
@@ -349,6 +385,7 @@ export const Call = /* @__PURE__ */ Html.component({
 					h.span.attrs(sx(styles.tileName)).children(withNotes(h, p.name, [t(h, "call.ringing")])),
 				)),
 			),
+			problem,
 			h.div.attrs({ role: "group", "aria-label": t(h, "call.nounofControls", { nounOf: nounOf(props, true) }), ...sx(styles.stageControls) }).children(...controls, ...extras, ...rest),
 		)
 	},
