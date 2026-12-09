@@ -39,7 +39,7 @@ const styles = stylex.create({
 	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
 	item: { display: "flex", flexDirection: "column", gap: space.sm, paddingInline: space.xl, paddingBlock: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	top: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" },
-	name: { margin: 0, fontSize: font.md, fontWeight: weight.semibold, minWidth: 0, overflowWrap: "anywhere" },
+	name: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, minWidth: 0, overflowWrap: "anywhere" },
 	actions: { marginInlineStart: "auto", display: "flex", gap: space.xs },
 	meta: { margin: 0, fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	steps: { margin: 0, paddingInlineStart: space.xl, display: "flex", flexDirection: "column", gap: space.xs, fontSize: font.sm },
