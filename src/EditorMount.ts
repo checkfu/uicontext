@@ -900,20 +900,36 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	// typed before that lands is held here and typed at the new caret, so "/head⏎Plan" typed at speed
 	// still makes a heading that says "Plan".
 	let picking: { typed: string; timer: ReturnType<typeof setTimeout> } | null = null
+	/** Shift+Tab, as held in `picking.typed` (a tab stands for Tab). */
+	const BACK_TAB = "\uE000"
 	const flushPicked = () => {
 		if (picking === null) return
-		const { typed, timer } = picking
+		const { typed: held, timer } = picking
 		picking = null
 		clearTimeout(timer)
+		// a Tab held with the text (as BACK_TAB or a tab) is pressed again where it falls, in order
+		const tab = /[\t\uE000]/u.exec(held)
+		const typed = tab === null ? held : held.slice(0, tab.index)
+		const rest = tab === null ? "" : held.slice(tab.index + 1)
+		const replay = () => {
+			if (tab === null) return
+			const at = document.activeElement instanceof HTMLElement && root.contains(document.activeElement) ? document.activeElement : root
+			at.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: tab[0] === BACK_TAB, bubbles: true, cancelable: true }))
+			if (rest !== "") {
+				picking = { typed: rest, timer: setTimeout(() => {}, 0) }
+				flushPicked()
+			}
+		}
 		// what was typed after picking a table goes in its first cell
 		if (cellOf(document.getSelection()?.focusNode ?? null) !== null) {
 			if (typed !== "") document.execCommand("insertText", false, typed)
-			return
+			return replay()
 		}
 		const at = read()
 		// after a picked mention's own space, a space typed out of habit isn't doubled
 		const text = at !== null && isCollapsed(at) && typed.startsWith(" ") && afterMentionSpace(doc, at.anchor) ? typed.slice(1) : typed
 		if (text !== "" && at !== null) apply(insertText(doc, at, text), "typing")
+		replay()
 	}
 	let focused = false
 	let tabOut = false
@@ -1556,8 +1572,15 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		if (snapshot === undefined) return
 		to.push({ blocks: doc, selection })
 		doc = snapshot.blocks
+		const inCell = cellOf(document.activeElement) !== null ? lastCell : null
 		draw()
 		if (snapshot.selection !== null) write(snapshot.selection)
+		// undone in a table whose cell went: the caret stays in the table, in the nearest cell
+		const table = inCell === null ? undefined : byId.get(inCell.block)
+		if (inCell !== null && table?.type === "table" && cellOf(document.activeElement) === null) {
+			const rows = tableRows(table)
+			focusCell(inCell.block, Math.min(inCell.row, rows.length - 1), Math.min(inCell.column, rows[0]!.length - 1), "end")
+		}
 		lastKind = "history"
 		emit()
 		follow()
@@ -2562,6 +2585,12 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		// The menu's keys go to the menu whenever there is a trigger the component hasn't caught up with
 		// yet: on a slow machine Enter can arrive before the menu is drawn, and the component, which
 		// has every earlier report in order, picks what the person typed for (or makes the new line).
+		if (picking !== null && key === "Tab" && !mod && !event.altKey) {
+			// a Tab pressed while the pick lands goes where the pick put the caret (a table's next cell)
+			event.preventDefault()
+			picking.typed += event.shiftKey ? BACK_TAB : "\t"
+			return
+		}
 		const menuShown = trigger !== null && (args.menuOpen || JSON.stringify(args.trigger) !== JSON.stringify(trigger))
 		if (menuShown && !mod && (key === "ArrowDown" || key === "ArrowUp" || key === "Enter" || key === "Tab" || key === "Escape")) {
 			event.preventDefault()

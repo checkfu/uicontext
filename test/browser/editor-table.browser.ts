@@ -51,11 +51,18 @@ describe("table block", () => {
 		const options = names()
 		// each option reads glyph, name, description
 		expect(options.map((o) => /^\W*(Table of contents|Table|Database)/u.exec(o)?.[1])).toEqual(["Table", "Database", "Table of contents"])
-		await userEvent.keyboard("{Enter}")
-		await until(() => held().startsWith("paragraph:Owners | table+head:,,/,,/,, | paragraph:"), "a 3 by 3 table with a header row is in")
-		await until(() => document.activeElement?.matches('[data-cell][data-row="0"][data-column="0"]') === true, "the caret is in the first cell")
+		// typed in one go, before the pick lands: the text and the Tabs go where they were meant to
+		const type = (text: string) => editor.dispatchEvent(new InputEvent("beforeinput", { inputType: "insertText", data: text, bubbles: true, cancelable: true }))
+		const press = (key: string) => editor.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }))
+		press("Enter")
+		type("Name")
+		press("Tab")
+		type("Due")
+		press("Tab")
+		type("Note")
+		await until(() => held().startsWith("paragraph:Owners | table+head:Name,Due,Note/,,/,, | paragraph:"), "a 3 by 3 table with a header row, written across")
 
-		await userEvent.keyboard("Name{Tab}Due{Tab}Note{Tab}Ana{Enter}Sam")
+		await userEvent.keyboard("{Tab}Ana{Enter}Sam")
 		await until(() => held().includes("table+head:Name,Due,Note/Ana,,/Sam,,"), "Tab goes across, Enter goes down")
 		// past the last cell, Tab makes a row
 		await userEvent.keyboard("{Tab}{Tab}{Tab}Lee")
