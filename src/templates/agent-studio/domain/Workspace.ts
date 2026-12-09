@@ -171,6 +171,8 @@ export const Turn = /* @__PURE__ */ Schema.Struct({
 	model: Model,
 	tokens: Schema.Number,
 	cost: Schema.Number,
+	/** the person's thumb on the finished turn */
+	feedback: Schema.optional(Schema.Literals(["up", "down"])),
 })
 export type Turn = typeof Turn.Type
 

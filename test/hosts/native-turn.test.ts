@@ -27,18 +27,20 @@ const props: ChangeSummaryProps = {
 const Footer = Native.component({
 	name: "Footer",
 	props: Schema.Struct({ state: Schema.Literals(["running", "done", "stopped"]) }),
-	model: Schema.Struct({ opened: Schema.String }),
-	message: UiSchema.TaggedEnum({ Opened: { path: Schema.String } }),
+	model: Schema.Struct({ opened: Schema.String, rating: Schema.String }),
+	message: UiSchema.TaggedEnum({ Opened: { path: Schema.String }, Rated: { rating: Schema.String } }),
 	reads: { theme: themeSource },
 }).make({
-	init: () => ({ opened: "" }),
-	update: { Opened: ($, { path }) => $.evolve({ opened: path }) },
+	init: () => ({ opened: "", rating: "none" }),
+	update: { Opened: ($, { path }) => $.evolve({ opened: path }), Rated: ($, { rating }) => $.evolve({ rating }) },
 	view: (h, model) => h.view.children(
 		TurnFooter(h, {
 			key: "t1", elapsed: 72_000, state: h.props.state, model: "Large", tokens: 18_600, cost: 0.42,
 			files: props.files, openedFile: (path) => ({ _tag: "Opened" as const, path }),
+			...(model.rating === "up" || model.rating === "down" ? { rating: model.rating } : {}), rated: (rating) => ({ _tag: "Rated" as const, rating }),
 		}),
 		h.text.children(`opened ${model.opened}`),
+		h.text.children(`rated ${model.rating}`),
 	),
 })
 
@@ -63,6 +65,17 @@ describe("the end of a turn on native", () => {
 			yield* play.expect(Locator.text("opened src/webhooks/send.ts")).toExist()
 			const running = yield* Play.make(Footer, { state: "running" })
 			yield* running.expect(Locator.text("Working · 1m 12s")).toExist()
+		})))
+
+	it("gives the turn a thumb, and pressing it again takes it back", () =>
+		run(Effect.gen(function* () {
+			const play = yield* Play.make(Footer, { state: "done" })
+			yield* play.fire(role("button", { name: "Bad turn" }), "press", press)
+			yield* play.expect(Locator.text("rated down")).toExist()
+			yield* play.fire(role("button", { name: "Bad turn" }), "press", press)
+			yield* play.expect(Locator.text("rated none")).toExist()
+			const running = yield* Play.make(Footer, { state: "running" })
+			yield* running.expect(role("button", { name: "Good turn" })).toBeAbsent()
 		})))
 
 	it("counts a running turn up each second", () =>

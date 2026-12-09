@@ -8,7 +8,7 @@ import { type BackgroundTask, endTasks } from "../../../domain/BackgroundTask.ts
 import { arrange, type Arrangement, type ArrangementChange, emptyArrangement } from "../../../domain/Arrangement.ts"
 import { read, roundTrip, sampleFixture, sampleHuge, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {
-	AI_REVIEWER, type Attachment, type Budget, changedFiles, CHOSEN_STATUSES, type Chat, EDITED_MARK, chatRunning, harnesses, lockOf, planWaiting, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type PullRequest, type PullRequestLink, pullRequestUrl, type Relay, type Repo, running, sampleBudget, type Turn, type Workspace, type WorkspaceFile,
+	AI_REVIEWER, type Attachment, type Budget, changedFiles, CHOSEN_STATUSES, type Chat, chatsOf, EDITED_MARK, chatRunning, harnesses, lockOf, planWaiting, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type PullRequest, type PullRequestLink, pullRequestUrl, type Relay, type Repo, running, sampleBudget, type Turn, type Workspace, type WorkspaceFile,
 	withLock, WorkspaceNotFound, WorkspaceRefused,
 } from "../domain/Workspace.ts"
 import type { ChangePolicy } from "../../../domain/ChangePolicy.ts"
@@ -160,6 +160,8 @@ export interface WorkspacesShape {
 	readonly reviewWithAi?: (id: string) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** names the workspace: `title` shows in the list and on its header */
 	readonly renameWorkspace?: (input: { readonly id: string; readonly title: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
+	/** the person's thumb on a finished turn in any chat; "none" takes it back */
+	readonly rate?: (input: { readonly id: string; readonly turn: string; readonly rating: "up" | "down" | "none" }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** what the agents may spend, for the usage page's meter; null, or left out, for no budget */
 	readonly budget?: Effect.Effect<Budget | null> | undefined
 	/** where a person connects a repository; with none connected, the studio links here */
@@ -1219,6 +1221,19 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				const text = message.trim()
 				if (text === "") return yield* refuse("A commit message needs a summary line.")
 				return yield* change(id, (x) => x.pullRequest === null ? x : { ...x, pullRequest: { ...x.pullRequest, commitMessage: { state: "edited", text } } })
+			})),
+			// a thumb is the reader's own opinion: anyone who can read the workspace gives one, once the turn has finished
+			rate: ({ id, turn, rating }) => roundTrip(Effect.gen(function* () {
+				const w = yield* find(id)
+				const found = chatsOf(w).flatMap((c) => c.turns).find((t) => t.id === turn)
+				if (found === undefined) return yield* refuse("There is no such turn.")
+				if (found.state === "running") return yield* refuse("A turn can be rated once it has finished.")
+				const rated = (t: Turn): Turn => {
+					if (t.id !== turn) return t
+					const { feedback: _, ...rest } = t
+					return rating === "none" ? rest : { ...t, feedback: rating }
+				}
+				return yield* change(id, (x) => ({ ...x, turns: x.turns.map(rated), ...(x.chats === undefined ? {} : { chats: x.chats.map((c) => ({ ...c, turns: c.turns.map(rated) })) }) }))
 			})),
 			renameWorkspace: ({ id, title }) => roundTrip(Effect.gen(function* () {
 				yield* guard(yield* find(id))

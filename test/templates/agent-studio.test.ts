@@ -637,6 +637,24 @@ describe("agent studio: words and rows", () => {
 			expect(listed.find((w) => w.id === "invoices-paging")?.title).toBe("Keep the page when sorting")
 		})))
 
+	it("takes a thumb up or down on a finished turn, takes it back, and shows it pressed under the turn", async () => {
+		const rated = await run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			expect(reasonOf(yield* Effect.flip(ws.rate!({ id: "invoices-paging", turn: "nope", rating: "up" })))).toBe("There is no such turn.")
+			expect((yield* ws.rate!({ id: "invoices-paging", turn: "t1", rating: "down" })).turns[0]!.feedback).toBe("down")
+			expect((yield* ws.rate!({ id: "invoices-paging", turn: "t1", rating: "none" })).turns[0]!.feedback).toBeUndefined()
+			return yield* ws.rate!({ id: "invoices-paging", turn: "t1", rating: "up" })
+		}))
+		const Chat = Html.component({ name: "Chat", props: Schema.Struct({}), model: Schema.Struct({}), message: Schema.Never }).make({
+			init: () => ({}),
+			update: ($) => $.model,
+			view: (h) => Conversation(h, { workspace: rated, now: "2026-11-30T14:00:00.000Z", timeZone: "UTC", gateOutcome: null, answeredGate: () => undefined as never, openedFile: () => undefined as never, reviewed: () => undefined as never, rated: () => undefined as never }),
+		})
+		const page = (await Effect.runPromise(HtmlServer.renderToHtml(Chat, {}))).html
+		expect(page).toMatch(/aria-pressed="true"[^>]*aria-label="Good turn"/u)
+		expect(page).toMatch(/aria-pressed="false"[^>]*aria-label="Bad turn"/u)
+	})
+
 	it("keeps the agent's plan on the turn: one item under way at a time, all done when the turn ends", () =>
 		run(Effect.gen(function* () {
 			const ws = yield* Workspaces

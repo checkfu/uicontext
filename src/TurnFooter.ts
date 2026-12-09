@@ -9,6 +9,7 @@ import { formatElapsed, Spinner } from "./ToolCallGroup.ts"
 import { countLabel, labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
 import { turnFooterLabels } from "./locale/en/turnFooter.ts"
 import { RunClockLogic, runElapsed } from "./RunClock.core.ts"
+import { iconPaths } from "./icons/paths.ts"
 
 const { t } = labels(turnFooterLabels)
 
@@ -18,9 +19,14 @@ export { formatCost, formatTokenCount }
 // and what they cost, a Copy for the answer, and a chip for each file it changed ("client.ts +12 −4"),
 // with the rest folded into "+9 more". While the turn runs the line says so and counts up each second. Chips are
 // buttons when the app can open a file; the numbers never truncate, the file names lose their middle.
+// With `rated`, a thumb up and down follow Copy; pressing the one given takes it back.
 //
 //   TurnFooter(h, { key: turn.id, elapsed: 70_000, at: turn.endedAt, timeZone, tokens: 18_600, cost: 0.42,
-//     files, copy: answer, openedFile: (path) => Msg.OpenedTurnFile({ path }) })
+//     files, copy: answer, openedFile: (path) => Msg.OpenedTurnFile({ path }),
+//     rating: turn.feedback, rated: (rating) => Msg.RatedTurn({ turn: turn.id, rating }) })
+
+/** A person's thumb on a turn. */
+export type TurnRating = "up" | "down"
 
 export interface TurnFooterFile {
 	readonly path: string
@@ -51,6 +57,10 @@ export interface TurnFooterOptions<M> {
 	readonly copy?: string | undefined
 	/** pressing a file's chip */
 	readonly openedFile?: (path: string) => M
+	/** the person's thumb on the turn */
+	readonly rating?: TurnRating | undefined
+	/** pressing a thumb; "none" takes it back. No thumbs when left out */
+	readonly rated?: (rating: TurnRating | "none") => M
 }
 
 const styles = stylex.create({
@@ -83,6 +93,24 @@ const styles = stylex.create({
 	},
 	pressable: { cursor: "pointer", transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast },
 	name: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: family.mono },
+	thumbs: { display: "inline-flex", alignItems: "center", gap: space.xxs },
+	thumb: {
+		display: "inline-grid",
+		placeItems: "center",
+		inlineSize: { default: 24, "@media (pointer: coarse)": 32 },
+		blockSize: { default: 24, "@media (pointer: coarse)": 32 },
+		padding: 0,
+		borderWidth: 0,
+		borderRadius: corner.control,
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
+		color: { default: color.faint, "@media (hover: hover) and (pointer: fine)": { default: color.faint, ":hover": color.fg } },
+		cursor: "pointer",
+		transform: { default: "none", ":active": `scale(${motion.press})` },
+		transitionProperty: "transform, background-color, color",
+		transitionDuration: motion.fast,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	thumbOn: { color: color.fg, backgroundColor: color.selected },
 })
 
 /** "Working · 12s", counting up each second; the spinner beside it says "Working" to a screen reader, once. */
@@ -92,6 +120,20 @@ const RunClock = /* @__PURE__ */ Html.component(RunClockLogic).make({
 
 const timeOf = (iso: string, timeZone: string | undefined, locale: string | undefined) =>
 	dateTimeFormat(locale ?? "en-US", { hour: "numeric", minute: "2-digit", ...(timeZone === undefined ? {} : { timeZone }) }).format(new Date(iso))
+
+const thumb = <M>(h: Html.H<M>, kind: TurnRating, o: TurnFooterOptions<M>, rated: (rating: TurnRating | "none") => M) => {
+	const on = o.rating === kind
+	return h.button.key(kind).attrs({
+		type: "button",
+		"aria-pressed": on ? "true" : "false",
+		"aria-label": kind === "up" ? t(h, "turnFooter.goodTurn") : t(h, "turnFooter.badTurn"),
+		title: kind === "up" ? t(h, "turnFooter.goodTurn") : t(h, "turnFooter.badTurn"),
+		...sx(styles.thumb, on && styles.thumbOn),
+	}).on("click", rated(on ? "none" : kind)).children(
+		h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.65", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })
+			.children(h.path.attr("d", iconPaths[kind === "up" ? "thumbUp" : "thumbDown"])),
+	)
+}
 
 export const TurnFooter = <M>(h: Html.H<M>, o: TurnFooterOptions<M>) => {
 	const state = o.state ?? "done"
@@ -127,6 +169,10 @@ export const TurnFooter = <M>(h: Html.H<M>, o: TurnFooterOptions<M>) => {
 		),
 		o.copy !== undefined && state !== "running" && h.span.attrs(sx(styles.copy)).children(
 			CopyButton(h, { key: `copy:${o.key}`, props: { value: o.copy, label: t(h, "turnFooter.copy"), accessibleName: "Copy the answer", emphasis: "ghost" } }),
+		),
+		o.rated !== undefined && state !== "running" && h.span.attrs({ role: "group", "aria-label": t(h, "turnFooter.rateThisTurn"), ...sx(styles.thumbs) }).children(
+			thumb(h, "up", o, o.rated),
+			thumb(h, "down", o, o.rated),
 		),
 		files.length > 0 && h.span.attrs({ role: "group", "aria-label": t(h, "turnFooter.filesChangedInThis"), ...sx(styles.chips) }).children(
 			shown.map(chip),

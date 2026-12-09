@@ -37,6 +37,7 @@ export const PhoneAction = Schema.Union([
 	Schema.TaggedStruct("Fork", { checkpoint: Schema.String }),
 	Schema.TaggedStruct("Share", { on: Schema.Boolean }),
 	Schema.TaggedStruct("SetPolicy", { policy: ChangePolicy }),
+	Schema.TaggedStruct("Rate", { turn: Schema.String, rating: Schema.Literals(["up", "down", "none"]) }),
 ])
 export type PhoneAction = typeof PhoneAction.Type
 
@@ -60,6 +61,7 @@ const act = (ws: WorkspacesShape, id: string, action: Exclude<PhoneAction, { rea
 	switch (action._tag) {
 	case "Send": return Effect.asVoid(ws.send({ id, text: action.text, mode: action.mode, model: action.model, effort: action.effort }))
 	case "Stop": return Effect.asVoid(ws.stop(id))
+	case "Rate": return ws.rate === undefined ? missing : Effect.asVoid(ws.rate({ id, turn: action.turn, rating: action.rating }))
 	case "Unqueue": return ws.unqueue === undefined ? missing : Effect.asVoid(ws.unqueue({ id, text: action.text }))
 	case "AnswerGate": return Effect.asVoid(ws.answerGate({ id, approve: action.approve }))
 	case "AnswerPlan": return ws.answerPlan === undefined ? missing : Effect.asVoid(ws.answerPlan({ id, approve: action.approve, note: action.note }))
