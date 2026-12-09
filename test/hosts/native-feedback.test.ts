@@ -65,6 +65,10 @@ import { LoadMore, type LoadMoreOptions, QueryView, type QueryViewOptions } from
 import { AvatarGroup } from "../../src/native/AvatarGroup.ts"
 import { Activity } from "../../src/native/Activity.ts"
 import { CopyButton } from "../../src/native/CopyButton.ts"
+import type { FavoriteButtonOptions } from "../../src/native/FavoriteButton.ts"
+import type { FavoriteButtonOptions as WebFavoriteButtonOptions } from "../../src/FavoriteButton.ts"
+import type { SimilarListOptions } from "../../src/native/SimilarList.ts"
+import type { SimilarListOptions as WebSimilarListOptions } from "../../src/SimilarList.ts"
 import { role, run, styleOf, type Accepts, parity } from "./native.ts"
 
 // Feedback and display pieces on a phone: what each says to a screen reader and that it draws in the
@@ -77,6 +81,9 @@ import { role, run, styleOf, type Accepts, parity } from "./native.ts"
 parity<Accepts<Omit<BadgeOptions, "label">, Omit<WebBadgeOptions, "style">>>(true)
 parity<Accepts<StatusBadgeOptions, Parameters<typeof WebStatusBadge>[1]>>(true)
 parity<Accepts<SeparatorOptions, Omit<WebSeparatorOptions, "style">>>(true)
+// a phone's star says its state in its name; a row opens on press, where a browser's is a link
+parity<Accepts<Omit<FavoriteButtonOptions<never>, "onPress">, Omit<WebFavoriteButtonOptions, "labelled">>>(true)
+parity<Accepts<Omit<SimilarListOptions<never>, "onOpen">, Omit<WebSimilarListOptions<never>, "level">>>(true)
 parity<Accepts<CountBadgeOptions, Omit<WebCountBadgeOptions, "style">>>(true)
 parity<Accepts<SlaBadgeOptions, WebSlaBadgeOptions>>(true)
 // a skeleton's size is StyleX on the web; native takes `width` and `height`

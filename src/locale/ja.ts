@@ -4207,4 +4207,9 @@ export const ja: Translation = {
 	"favoriteButton.remove": "お気に入りから削除",
 	"favoriteButton.favorite": "お気に入り",
 	"favoriteButton.favorited": "お気に入り済み",
+	"similarList.heading": "似ている課題",
+	"similarList.alike": "{percent}% 類似",
+	"similarList.alikeClosed": "{percent}% 類似、クローズ済み",
+	"similarList.markDuplicate": "重複としてマーク",
+	"similarList.markDuplicateOf": "{key} の重複としてマーク",
 }

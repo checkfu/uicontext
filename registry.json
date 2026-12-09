@@ -1440,6 +1440,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/signaturePad.ts"
         },
         {
+          "path": "src/locale/en/similarList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/similarList.ts"
+        },
+        {
           "path": "src/locale/en/skills.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/skills.ts"
@@ -2828,6 +2833,11 @@
           "path": "src/locale/en/signaturePad.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/signaturePad.ts"
+        },
+        {
+          "path": "src/locale/en/similarList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/similarList.ts"
         },
         {
           "path": "src/locale/en/skills.ts",
@@ -4225,6 +4235,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/signaturePad.ts"
         },
         {
+          "path": "src/locale/en/similarList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/similarList.ts"
+        },
+        {
           "path": "src/locale/en/skills.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/skills.ts"
@@ -5618,6 +5633,11 @@
           "path": "src/locale/en/signaturePad.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/signaturePad.ts"
+        },
+        {
+          "path": "src/locale/en/similarList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/similarList.ts"
         },
         {
           "path": "src/locale/en/skills.ts",
@@ -7020,6 +7040,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/signaturePad.ts"
         },
         {
+          "path": "src/locale/en/similarList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/similarList.ts"
+        },
+        {
           "path": "src/locale/en/skills.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/skills.ts"
@@ -7708,6 +7733,106 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "favorite-button",
+      "type": "registry:item",
+      "title": "Favorite Button",
+      "description": "The star that pins a page to someone's favorites.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/toggle"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/FavoriteButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FavoriteButton.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Favorites.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Favorites.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/favoriteButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/favoriteButton.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
     },
@@ -20299,6 +20424,101 @@
           "path": "src/locale/en/timeline.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/timeline.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "similar-list",
+      "type": "registry:item",
+      "title": "Similar List",
+      "description": "Records that read like this one, such as likely duplicates while an issue is written, each with how alike it is.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/SimilarList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SimilarList.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Similarity.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Similarity.ts"
+        },
+        {
+          "path": "src/domain/TextSearch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextSearch.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/similarList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/similarList.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -42344,6 +42564,11 @@
           "target": "~/src/ui/uicontext/components/domain/Share.ts"
         },
         {
+          "path": "src/domain/Similarity.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Similarity.ts"
+        },
+        {
           "path": "src/domain/Skill.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Skill.ts"
@@ -43976,6 +44201,11 @@
           "target": "~/src/ui/uicontext/components/SignaturePad.ts"
         },
         {
+          "path": "src/SimilarList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SimilarList.ts"
+        },
+        {
           "path": "src/Skeleton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Skeleton.ts"
@@ -45311,6 +45541,11 @@
           "target": "~/src/ui/uicontext/components/domain/Share.ts"
         },
         {
+          "path": "src/domain/Similarity.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Similarity.ts"
+        },
+        {
           "path": "src/domain/Skill.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Skill.ts"
@@ -46514,6 +46749,11 @@
           "path": "src/locale/en/signaturePad.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/signaturePad.ts"
+        },
+        {
+          "path": "src/locale/en/similarList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/similarList.ts"
         },
         {
           "path": "src/locale/en/skills.ts",
@@ -51121,6 +51361,171 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "favorite-button-native",
+      "type": "registry:item",
+      "title": "Favorite Button for Effect UI Native",
+      "description": "The favorite button for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/favoriteButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/favoriteButton.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/FavoriteButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/FavoriteButton.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "similar-list-native",
+      "type": "registry:item",
+      "title": "Similar List for Effect UI Native",
+      "description": "The similar list for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/similarList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/similarList.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/SimilarList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SimilarList.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
     },
@@ -77109,6 +77514,7 @@
         "checkfu/uicontext/editor",
         "checkfu/uicontext/email-sign-in",
         "checkfu/uicontext/empty-state",
+        "checkfu/uicontext/favorite-button",
         "checkfu/uicontext/fields",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/inbox",
@@ -77134,6 +77540,7 @@
         "checkfu/uicontext/secrets",
         "checkfu/uicontext/segmented-control",
         "checkfu/uicontext/settings",
+        "checkfu/uicontext/similar-list",
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/sla-badge",
         "checkfu/uicontext/stat",
@@ -77143,7 +77550,6 @@
         "checkfu/uicontext/teams",
         "checkfu/uicontext/timeline",
         "checkfu/uicontext/toast",
-        "checkfu/uicontext/toggle",
         "checkfu/uicontext/usage",
         "checkfu/uicontext/view-toolbar",
         "checkfu/uicontext/viewing-now"
@@ -77218,11 +77624,6 @@
           "path": "src/Emoji.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emoji.core.ts"
-        },
-        {
-          "path": "src/FavoriteButton.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/FavoriteButton.ts"
         },
         {
           "path": "src/IconStroke.ts",
@@ -77390,11 +77791,6 @@
           "target": "~/src/ui/uicontext/components/domain/EditHistory.ts"
         },
         {
-          "path": "src/domain/Favorites.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Favorites.ts"
-        },
-        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -77518,11 +77914,6 @@
           "path": "src/locale/en/editorBlocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/editorBlocks.ts"
-        },
-        {
-          "path": "src/locale/en/favoriteButton.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/favoriteButton.ts"
         },
         {
           "path": "src/locale/en/hostFrame.ts",
@@ -77753,6 +78144,11 @@
           "path": "src/templates/issue-tracker/domain/Settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Settings.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/domain/Similar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Similar.ts"
         },
         {
           "path": "src/templates/issue-tracker/domain/Suggestions.ts",
@@ -87401,6 +87797,11 @@
           "target": "~/src/ui/uicontext/components/domain/Saas.ts"
         },
         {
+          "path": "src/domain/Similarity.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Similarity.ts"
+        },
+        {
           "path": "src/domain/Sla.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Sla.ts"
@@ -87409,6 +87810,11 @@
           "path": "src/domain/Team.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Team.ts"
+        },
+        {
+          "path": "src/domain/TextSearch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextSearch.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -87629,6 +88035,11 @@
           "path": "src/locale/en/sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/similarList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/similarList.ts"
         },
         {
           "path": "src/locale/en/sla.ts",
@@ -87936,6 +88347,11 @@
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
         },
         {
+          "path": "src/native/SimilarList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SimilarList.ts"
+        },
+        {
           "path": "src/native/Skeleton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
@@ -88124,6 +88540,11 @@
           "path": "src/templates/issue-tracker/domain/Settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Settings.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/domain/Similar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Similar.ts"
         },
         {
           "path": "src/templates/issue-tracker/domain/Suggestions.ts",

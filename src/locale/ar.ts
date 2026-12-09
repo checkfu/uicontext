@@ -4500,4 +4500,9 @@ export const ar: Translation = {
 	"favoriteButton.remove": "أزل من المفضلة",
 	"favoriteButton.favorite": "مفضلة",
 	"favoriteButton.favorited": "في المفضلة",
+	"similarList.heading": "مشكلات مشابهة",
+	"similarList.alike": "متشابهة بنسبة {percent}%",
+	"similarList.alikeClosed": "متشابهة بنسبة {percent}%، مغلقة",
+	"similarList.markDuplicate": "وضع علامة كمكررة",
+	"similarList.markDuplicateOf": "وضع علامة كمكررة لـ {key}",
 }

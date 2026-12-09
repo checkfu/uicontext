@@ -1,5 +1,5 @@
 import * as Native from "@effect/ui-native/Native"
-import { Command, Subscription, UiSchema } from "effect/ui"
+import { Command, Router, Subscription, UiSchema } from "effect/ui"
 import { Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { toMarkdown } from "../../../../Blocks.ts"
@@ -38,6 +38,9 @@ import { AiMenu } from "../AiMenu.ts"
 import { DocumentList } from "./Documents.ts"
 import { CustomerRequests } from "./Customers.ts"
 import { ShipsIn } from "../ShipsIn.ts"
+import { IssueTrackerRoute } from "../../routes.ts"
+import { similarIssues } from "../../domain/Similar.ts"
+import { SimilarList } from "../../../../native/SimilarList.ts"
 
 // One issue on a phone, pushed over its list: the title and the fields as rows, then the description
 // and what happened, then the comments, where @ mentions a teammate. A tap on a field edits it in a
@@ -62,6 +65,7 @@ const IssueMessage = UiSchema.TaggedEnum({
 	]) },
 	AnsweredLinks: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
 	PressedLink: { url: Schema.String },
+	PressedIssue: { id: Schema.String },
 	PressedMerge: { pr: Schema.String },
 	PressedSummarize: {},
 	AnsweredSummary: { reason: Schema.NullOr(Schema.String) },
@@ -207,6 +211,7 @@ export const IssueScreen = Native.component({
 		AnsweredSummary: ($, { reason }) => $.evolve({ summarizing: false, summaryError: reason }),
 		AnsweredMerge: ($, { reason }) => $.evolve({ merging: null, mergeError: reason }),
 		PressedLink: ($, { url }) => $.run(Open.make({ url }).pipe(Command.asNoop)),
+		PressedIssue: ($, { id }) => $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id } })).pipe(Command.asNoop)),
 		TickedAgent: ($) => $.run(RefreshAgentWork.make({ id: $.props.id })),
 		RequestedDeleteComment: ($, { request, comment }) => $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(answer(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "Delete", comment } }))),
 	},
@@ -269,6 +274,12 @@ export const IssueScreen = Native.component({
 							suggestions: AsyncResult.getOrElse(h.queries.suggestions, () => []),
 							notices: model.notices,
 							onDecide: (id, accept, value) => IssueMessage.DecidedSuggestion({ id, accept, value }),
+						}),
+						typeof duplicate !== "string" && SimilarList(h, {
+							items: similarIssues(issues, workspace.states, issue.title, text, issue),
+							onOpen: (id) => IssueMessage.PressedIssue({ id }),
+							onMark: (target) => IssueMessage.RequestedEdit({ request: `similar:${target}:${model.outcomes.length}`, item: issue.id, key: "duplicateOf", value: target }),
+							testID: `similar-${issue.id}`,
 						}),
 						pullRequests.length > 0 && h.text.style(s.heading).prop("role", "heading").children("Pull requests"),
 						...pullRequests.map((pr, i) => h.view.key(pr.id).style(s.pull).children(

@@ -1,4 +1,7 @@
 import { Command, Component, UiSchema } from "effect/ui"
+import { settledText } from "../../../domain/Similarity.ts"
+import { SimilarList } from "../../../SimilarList.ts"
+import { similarIssues } from "../domain/Similar.ts"
 import { Html, HtmlCommand, HtmlKeyboard } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
@@ -134,7 +137,8 @@ export const NewIssueDialogNoDeps = Html.component({
 	},
 	view: (h, model) => {
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
-		const fields = issueFieldsFor(workspace, AsyncResult.getOrElse(h.queries.issues, () => []))
+		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
+		const fields = issueFieldsFor(workspace, issues)
 		return Dialog(h, { open: true, title: "New issue", onSubmit: NewIssueDialogMessage.SubmittedIssue(), size: "md", onOpenChange: () => NewIssueDialogMessage.ClickedCancel(), children: [
 			DialogBody(h, [h.div.attrs(sx(styles.body)).children(
 						FormField(h, { id: "new-issue-title", label: "Title", ...(model.status._tag === "Refused" ? { error: model.status.reason } : {}) }, (attrs) =>
@@ -143,6 +147,8 @@ export const NewIssueDialogNoDeps = Html.component({
 						FormField(h, { id: "new-issue-description", label: "Description", description: "Optional. Markdown works." }, (attrs) =>
 							Textarea(h, { style: styles.description }).attrs({ ...attrs, rows: "4", placeholder: "Add a description…" })
 								.value(model.description).on("input", ({ value }) => NewIssueDialogMessage.UpdatedDescription({ text: value }))),
+						// likely duplicates, from the words typed so far
+						SimilarList(h, { items: similarIssues(issues, workspace.states, settledText(model.title), model.description) }),
 						h.div.attrs({ role: "group", "aria-label": "Fields", ...sx(styles.chips) }).children(
 							TemplateChip(h, templatesFor(workspace.templates, model.values["team"]), model.template),
 							...chipFields.map((key) => Chip(h, fields, key, model.values, workspace.states)),
