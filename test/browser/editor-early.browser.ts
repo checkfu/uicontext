@@ -44,7 +44,7 @@ it("keeps a press and the typing in a page's first copy, and hands them to the e
 	await userEvent.keyboard(" home{Enter}Next")
 	// held, not written into the copy
 	expect(first.textContent).toBe("Welcome")
-	const held = (globalThis as Record<string, { edits: ReadonlyArray<unknown> }>)[EARLY_INPUT]!
+	const held = (globalThis as unknown as Record<string, { edits: ReadonlyArray<unknown> }>)[EARLY_INPUT]!
 	expect(held.edits.length).toBe(10)
 	page.remove()
 

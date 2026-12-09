@@ -3,28 +3,12 @@
 // module) puts a caret where the person pressed, holds what they type, and the editor, once live,
 // puts the caret in the same place and writes what was held (`EarlyInput`).
 
+import type { EarlyInput, EarlyPoint } from "./EditorEarly.core.ts"
+
+export type { EarlyEdit, EarlyInput, EarlyPoint } from "./EditorEarly.core.ts"
+
 /** Where the editors' first copies keep what was typed in them. */
 export const EARLY_INPUT = "__editorEarlyInput"
-
-/** A place in a block's text, counted as the editor counts it. */
-export interface EarlyPoint {
-	readonly block: string
-	readonly offset: number
-}
-
-/** One thing typed in an editor's first copy, at the caret it was typed at. */
-export type EarlyEdit =
-	| { readonly kind: "text"; readonly text: string; readonly at: EarlyPoint | null }
-	| { readonly kind: "enter"; readonly at: EarlyPoint | null }
-	| { readonly kind: "back"; readonly at: EarlyPoint | null }
-
-/** What an editor's first copy held: the editor (`data-editor-static`), the last caret, the edits. */
-export interface EarlyInput {
-	readonly editor: string
-	at: EarlyPoint | null
-	readonly edits: Array<EarlyEdit>
-	taken: boolean
-}
 
 /**
  * Catches presses and typing in editors' first copies (`[data-editor-static]`) until each is live.

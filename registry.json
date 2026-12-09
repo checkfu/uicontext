@@ -8369,6 +8369,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/BrowserClipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
+        },
+        {
           "path": "src/Clipboard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Clipboard.ts"
@@ -40573,6 +40578,11 @@
           "target": "~/src/ui/uicontext/components/Browser.ts"
         },
         {
+          "path": "src/BrowserClipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
+        },
+        {
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
@@ -47442,6 +47452,11 @@
           "target": "~/src/ui/uicontext/components/Blocks.ts"
         },
         {
+          "path": "src/BrowserClipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
+        },
+        {
           "path": "src/Channel.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Channel.core.ts"
@@ -49205,6 +49220,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/BrowserClipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
         },
         {
           "path": "src/Clipboard.ts",
@@ -53454,6 +53474,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/BrowserClipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
+        },
+        {
           "path": "src/Clipboard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Clipboard.ts"
@@ -55092,6 +55117,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/BrowserClipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
+        },
+        {
           "path": "src/Clipboard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Clipboard.ts"
@@ -55213,6 +55243,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/BrowserClipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
         },
         {
           "path": "src/Clipboard.ts",
@@ -57258,6 +57293,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/BrowserClipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
         },
         {
           "path": "src/Clipboard.ts",
@@ -79177,6 +79217,11 @@
           "target": "~/src/ui/uicontext/components/Board.core.ts"
         },
         {
+          "path": "src/BrowserClipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
+        },
+        {
           "path": "src/Calendar.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Calendar.core.ts"
@@ -80248,6 +80293,11 @@
           "path": "src/Blocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Blocks.ts"
+        },
+        {
+          "path": "src/BrowserClipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
         },
         {
           "path": "src/Clipboard.ts",
@@ -85894,6 +85944,11 @@
           "target": "~/src/ui/uicontext/components/Blocks.ts"
         },
         {
+          "path": "src/BrowserClipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
+        },
+        {
           "path": "src/ChangeSummary.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ChangeSummary.core.ts"
@@ -87888,6 +87943,11 @@
           "target": "~/src/ui/uicontext/components/Blocks.ts"
         },
         {
+          "path": "src/BrowserClipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
+        },
+        {
           "path": "src/Call.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Call.core.ts"
@@ -88944,6 +89004,11 @@
           "path": "src/Blocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Blocks.ts"
+        },
+        {
+          "path": "src/BrowserClipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
         },
         {
           "path": "src/Clipboard.ts",

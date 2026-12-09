@@ -1,6 +1,7 @@
 import * as Native from "@effect/ui-native/Native"
 import { Effect, Layer } from "effect"
-import { browserClipboard, Clipboard, ClipboardUnavailable } from "../Clipboard.ts"
+import { browserClipboard } from "../BrowserClipboard.ts"
+import { Clipboard, ClipboardUnavailable } from "../Clipboard.ts"
 
 // The phone's clipboard: React Native's own Clipboard module on iOS and Android, so an app adds no
 // package. Where the device has none, such as a preview drawn in a browser, it falls back to the

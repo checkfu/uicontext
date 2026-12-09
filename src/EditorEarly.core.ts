@@ -1,5 +1,24 @@
 import { backspaceAtStart, type Block, contentLength, deleteRange, type Edit, insertText, isTextBlock, pressEnter } from "./Blocks.ts"
-import type { EarlyInput, EarlyPoint } from "./EditorEarly.ts"
+
+/** A place in a block's text, counted as the editor counts it. */
+export interface EarlyPoint {
+	readonly block: string
+	readonly offset: number
+}
+
+/** One thing typed in an editor's first copy, at the caret it was typed at. */
+export type EarlyEdit =
+	| { readonly kind: "text"; readonly text: string; readonly at: EarlyPoint | null }
+	| { readonly kind: "enter"; readonly at: EarlyPoint | null }
+	| { readonly kind: "back"; readonly at: EarlyPoint | null }
+
+/** What an editor's first copy held: the editor (`data-editor-static`), the last caret, the edits. */
+export interface EarlyInput {
+	readonly editor: string
+	at: EarlyPoint | null
+	readonly edits: Array<EarlyEdit>
+	taken: boolean
+}
 
 /**
  * The page after what was held in an editor's first copy: the caret where it was put, then each
