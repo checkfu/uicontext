@@ -584,15 +584,17 @@ const twoFingers = <M extends CanvasViewportModel & Fingers>(props: CanvasViewpo
 /**
  * The fingers moved: the zoom is the one the pinch began with, times how far apart the first two
  * are now against then, about their middle, and the world point under their middle follows it.
+ * The middle is kept in screen points: the canvas' place may be read again mid-pinch, as when the
+ * screen it's on has just slid in, and that must not move the camera.
  */
 const pinched = <M extends CanvasViewportModel & Fingers>(props: CanvasViewportProps, m: M, touches: ReadonlyArray<Finger>): Step<M> => {
 	const [a, b] = [touches[0]!, touches[1]!]
 	const distance = Math.hypot(a.x - b.x, a.y - b.y)
-	const mid = { x: (a.x + b.x) / 2 - m.origin.x, y: (a.y + b.y) / 2 - m.origin.y }
+	const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
 	const pinch = m.pinch
 	if (pinch === null || distance < 1) return { model: { ...m, touches, pinch: distance < 1 ? null : { distance, zoom: m.camera.zoom, mid } }, events: [] }
 	const zoom = clampZoom((pinch.zoom * distance) / pinch.distance)
-	const r = reduce(props, m, CanvasViewportMessage.PinchedViewport({ ...pinch.mid, scale: zoom / m.camera.zoom, dx: mid.x - pinch.mid.x, dy: mid.y - pinch.mid.y }))
+	const r = reduce(props, m, CanvasViewportMessage.PinchedViewport({ ...localOf(m, pinch.mid), scale: zoom / m.camera.zoom, dx: mid.x - pinch.mid.x, dy: mid.y - pinch.mid.y }))
 	return { model: { ...m, ...r.model, touches, pinch: { ...pinch, mid } }, events: r.events }
 }
 
@@ -639,7 +641,7 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 		touches: Schema.Array(Schema.Struct({ id: Schema.Number, x: Schema.Number, y: Schema.Number })),
 		/** two fingers have this touch: one finger's press and drag are over until all lift */
 		two: Schema.Boolean,
-		/** the pinch so far: the fingers' distance and the zoom when it began, and their middle at the last move */
+		/** the pinch so far: the fingers' distance and the zoom when it began, and their middle at the last move, in screen points */
 		pinch: Schema.NullOr(Schema.Struct({ distance: Schema.Number, zoom: Schema.Number, mid: Point2 })),
 		/** the canvas' place was read since this touch began */
 		placed: Schema.Boolean,

@@ -248,6 +248,33 @@ describe("canvas on native", () => {
 			}),
 		))
 
+	it("keeps the world under the fingers when the canvas' place is read again mid-pinch", () =>
+		run(
+			Effect.gen(function* () {
+				const device = yield* TestDevice.TestDevice
+				// the screen is still sliding in: the canvas reads its place off to the right
+				device.setMeasure(() => ({ x: 400, y: 100, width: 400, height: 600 }))
+				const { play, camera } = yield* start(props)
+				yield* play.fire(canvas, "pointerDown", finger(1, 150, 300))
+				yield* play.fire(canvas, "panStart", touch(150, 300))
+				yield* play.fire(canvas, "pointerDown", finger(2, 250, 300))
+				// the slide ends and the place comes back true, with both fingers down
+				device.setMeasure(() => ({ x: 0, y: 0, width: 400, height: 600 }))
+				yield* play.fire(canvas, "layout", { layout: { x: 0, y: 0, width: 400, height: 600 } })
+				const before = lastCamera(play, camera)
+				yield* play.fire(canvas, "pan", first(150, 300, 0))
+				for (const step of [25, 50]) {
+					yield* play.fire(canvas, "pan", first(150, 300, -step))
+					yield* play.fire(canvas, "pointerMove", finger(2, 250 + step, 300))
+				}
+				const next = lastCamera(play, before)
+				expect(next.zoom).toBeCloseTo(before.zoom * 2)
+				const under = { x: before.x + 200 / before.zoom, y: before.y + 300 / before.zoom }
+				expect(toScreen(next, under).x).toBeCloseTo(200)
+				expect(toScreen(next, under).y).toBeCloseTo(300)
+			}),
+		))
+
 	it("pans with a two-finger swipe, keeping the zoom", () =>
 		run(
 			Effect.gen(function* () {
