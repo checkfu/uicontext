@@ -833,7 +833,7 @@ describe("bots: activity", () => {
 		run(Effect.gen(function* () {
 			const bots = yield* Bots
 			const policy = () => first(bots.policy).pipe(Effect.map((p) => p!))
-			expect(yield* policy()).toEqual({ policy: { membersMayCreate: true, sharing: "everyone", sharedLogins: true }, admin: true })
+			expect(yield* policy()).toEqual({ policy: { membersMayCreate: true, sharing: "everyone", sharedLogins: true, teamChat: true }, admin: true })
 			yield* bots.changePolicy({ _tag: "Create", on: false })
 			yield* bots.changePolicy({ _tag: "Sharing", sharing: "admins" })
 			// the owner isn't held to it
@@ -855,9 +855,28 @@ describe("bots: activity", () => {
 			expect(reasonOf(yield* Effect.flip(bots.changePolicy({ _tag: "Create", on: true })))).toBe("Only owners and admins change the policy.")
 		})))
 
+	it("keeps bots out of team chat while the policy says so, owners included, and still lets one leave", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const off = "Bots are off in team chat here. An owner or admin turns them on in Policy."
+			yield* bots.changeChannels("sol", { _tag: "Connect" })
+			yield* bots.changeChannels("sol", { _tag: "Join", channel: "orders", on: true })
+			yield* bots.changePolicy({ _tag: "TeamChat", on: false })
+			expect((yield* bots.activity).entries.find((e) => e.action === "Turned off bots in team chat")).toMatchObject({ kind: "setting", place: "Policy" })
+			expect(reasonOf(yield* Effect.flip(bots.changeChannels("sol", { _tag: "Join", channel: "cafes", on: true })))).toBe(off)
+			expect(reasonOf(yield* Effect.flip(bots.changeChannels("sol", { _tag: "AnswerAll", channel: "orders", on: true })))).toBe(off)
+			expect(reasonOf(yield* Effect.flip(bots.changeChannels("mae", { _tag: "Connect" })))).toBe(off)
+			// taking a bot out is never held back
+			yield* bots.changeChannels("sol", { _tag: "Join", channel: "orders", on: false })
+			yield* bots.changeChannels("sol", { _tag: "Disconnect" })
+			yield* bots.changePolicy({ _tag: "TeamChat", on: true })
+			yield* bots.changeChannels("sol", { _tag: "Connect" })
+		})))
+
 	it("reads the policy's rows and the change each asks for", () => {
 		const view = { policy: { membersMayCreate: false, sharing: "admins" as const, sharedLogins: true }, admin: false }
-		expect(policyItems(view).map((i) => [i.id, i.on ?? i.value])).toEqual([["create", false], ["sharing", "admins"], ["logins", true]])
+		expect(policyItems(view).map((i) => [i.id, i.on ?? i.value])).toEqual([["create", false], ["sharing", "admins"], ["logins", true], ["team-chat", true]])
+		expect(policyChangeOf("team-chat", false)).toEqual({ _tag: "TeamChat", on: false })
 		expect(policyChangeOf("sharing", "everyone")).toEqual({ _tag: "Sharing", sharing: "everyone" })
 		expect(policyChangeOf("sharing", "nobody")).toBeNull()
 		expect(policyChangeOf("create", true)).toEqual({ _tag: "Create", on: true })
