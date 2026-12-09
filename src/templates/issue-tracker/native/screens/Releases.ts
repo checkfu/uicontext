@@ -47,7 +47,7 @@ const styles = themed((t) => ({
 	problem: { ...t.type.meta, color: t.color.danger },
 	head: { gap: t.space.sm },
 	titleRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.sm },
-	title: { ...t.type.title, color: t.color.fg },
+	title: { ...t.type.section, color: t.color.fg },
 	version: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	issue: { flexDirection: "row", alignItems: "center", gap: t.space.sm, minHeight: t.density.control + t.space.md, paddingStart: t.space.lg, paddingEnd: t.space.xs },
 	key: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },

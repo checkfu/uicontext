@@ -1,5 +1,5 @@
 import * as Native from "@effect/ui-native/Native"
-import { Command, UiSchema } from "effect/ui"
+import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Value } from "../../../../domain/Record.ts"
@@ -17,6 +17,11 @@ import { templatesFor } from "../../domain/Team.ts"
 import { applyTemplate } from "../../issueTemplates.ts"
 import { plain } from "../../../shared/plain.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
+import { ListIssues } from "../../queries/ListIssues.ts"
+import { IssueTrackerRoute } from "../../routes.ts"
+import { similarIssues } from "../../domain/Similar.ts"
+import { settledText } from "../../../../domain/Similarity.ts"
+import { SimilarList } from "../../../../native/SimilarList.ts"
 import { CreateIssue } from "../../writes.ts"
 
 // A new issue, in a sheet over any screen: the template it starts from, a title, its team, a few words
@@ -29,6 +34,8 @@ const NewIssueMessage = UiSchema.TaggedEnum({
 	PickedTeam: { team: Schema.String },
 	ToggledMine: { on: Schema.Boolean },
 	PressedCreate: {},
+	/** a likely duplicate: the sheet closes and it opens */
+	PressedSimilar: { id: Schema.String },
 	RequestedClose: {},
 	SucceededCreate: { id: Schema.String },
 	FailedCreate: { reason: Schema.String },
@@ -64,7 +71,7 @@ export const NewIssue = Native.component({
 	message: NewIssueMessage,
 	events: NewIssueEvents,
 	reads: { theme: themeSource },
-	queries: { workspace: { query: GetWorkspace, args: () => ({}) } },
+	queries: { workspace: { query: GetWorkspace, args: () => ({}) }, issues: { query: ListIssues, args: () => ({}) } },
 }).make({
 	init: ($) => ({
 		title: "",
@@ -109,6 +116,7 @@ export const NewIssue = Native.component({
 		SucceededCreate: ($, { id }) =>
 			$.evolve({ busy: false }).send(ToastProvider, showToast({ id: `created:${id}`, title: `Created ${id}`, variant: "success" })).emit(NewIssueEvents.Created({ id })),
 		FailedCreate: ($, { reason }) => $.evolve({ busy: false, error: reason }),
+		PressedSimilar: ($, { id }) => $.evolve({}).emit(NewIssueEvents.Closed()).run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id } })).pipe(Command.asNoop)),
 	},
 	view: (h, model) => {
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
@@ -130,6 +138,12 @@ export const NewIssue = Native.component({
 					fullWidth: true,
 					options: activeTeams(workspace).map((t) => ({ value: t.id, label: t.name })),
 					onChange: (team) => NewIssueMessage.PickedTeam({ team }),
+				}),
+				// likely duplicates, from the words typed so far
+				SimilarList(h, {
+					items: similarIssues(AsyncResult.getOrElse(h.queries.issues, () => []), workspace.states, settledText(model.title), model.description),
+					onOpen: (id) => NewIssueMessage.PressedSimilar({ id }),
+					testID: "new-issue-similar",
 				}),
 				TextField(h, { key: "description", label: "Description", value: model.description, optional: true, multiline: true, onChange: (value) => NewIssueMessage.ChangedDescription({ value }), testID: "new-issue-description" }),
 				Switch(h, { checked: model.mine, label: "Assign to me", onToggle: (on) => NewIssueMessage.ToggledMine({ on }) }),

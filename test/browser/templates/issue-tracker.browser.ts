@@ -181,6 +181,20 @@ describe("issue tracker template", () => {
 		await until(() => root.querySelector("[data-ships-in]")?.textContent?.includes("Web 3.0") === true, "the issue's page names its release")
 	})
 
+	it("shows likely duplicates while a title is typed, and marks one from an issue's page", async () => {
+		const root = start()
+		await until(() => text(root).includes("Inline errors"), "the issues load")
+		await userEvent.keyboard("c")
+		await userEvent.type(await find<HTMLInputElement>(document.body, "#new-issue-title"), "Crash when I open a deleted rec")
+		await until(() => document.querySelector('[data-similar] a[href^="/issues/MOB-"]')?.textContent === "Crash when opening a deleted record", "the dialog lists the likely duplicate")
+		await userEvent.keyboard("{Escape}")
+		await dispose()
+		const page = start(IssueTrackerRoute.Issue({ params: { id: "PLT-63" } }))
+		await userEvent.click(await find(page, 'button[aria-label="Mark as a duplicate of PLT-44"]'))
+		await until(() => text(page).includes("Closed as a duplicate of PLT-44."), "the banner says so")
+		expect(page.querySelector("[data-similar]")).toBeNull()
+	})
+
 	it("shows an urgent issue's SLA clock on its page, and in the list", async () => {
 		const root = start(IssueTrackerRoute.Issue({ params: { id: "MOB-41" } }))
 		await until(() => root.querySelector('[role="img"][aria-label^="SLA: Due in"]') !== null, "the page shows the clock")

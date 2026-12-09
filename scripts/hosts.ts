@@ -184,6 +184,8 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	separator: { title: "Separator", views: { native: ["src/native/Separator.ts"] } },
 	"count-badge": { title: "Count Badge", views: { native: ["src/native/CountBadge.ts"] } },
 	"sla-badge": { title: "SLA Badge", views: { native: ["src/native/SlaBadge.ts"] } },
+	"favorite-button": { title: "Favorite Button", views: { native: ["src/native/FavoriteButton.ts"] } },
+	"similar-list": { title: "Similar List", views: { native: ["src/native/SimilarList.ts"] } },
 	"audit-log": { title: "Audit Log", views: { native: ["src/native/AuditLog.ts"] } },
 	toggle: { title: "Toggle", views: { native: ["src/native/Toggle.ts"] } },
 	"toggle-group": { title: "Toggle Group", views: { native: ["src/native/ToggleGroup.ts"] } },
@@ -791,7 +793,7 @@ export const blockNative: Readonly<Record<string, { readonly views: readonly str
 }
 
 /** Files native pieces draw with, installed with each that imports them: the theme, its generated values, the icons, the layout and reading direction, and the Intl polyfills an app entry loads first. */
-export const nativeShared = ["src/native/Theme.ts", "src/native/tokens.ts", "src/native/Icon.ts", "src/native/Layout.ts", "src/native/Direction.ts", "src/native/TileRow.ts", "src/native/AccessibilityState.ts", "src/native/polyfills.ts", "src/native/TextLink.ts", "src/native/LargeTitle.ts", "src/native/BarActions.ts", "src/native/EdgeFade.ts", "src/native/Clipboard.ts", "src/native/canvas/Pdf.ts", "src/native/Video.ts", "src/native/Camera.ts", "src/native/FavoriteButton.ts"]
+export const nativeShared = ["src/native/Theme.ts", "src/native/tokens.ts", "src/native/Icon.ts", "src/native/Layout.ts", "src/native/Direction.ts", "src/native/TileRow.ts", "src/native/AccessibilityState.ts", "src/native/polyfills.ts", "src/native/TextLink.ts", "src/native/LargeTitle.ts", "src/native/BarActions.ts", "src/native/EdgeFade.ts", "src/native/Clipboard.ts", "src/native/canvas/Pdf.ts", "src/native/Video.ts", "src/native/Camera.ts"]
 
 /**
  * Pieces that only mean something in a browser, with why. Every other catalog piece gets a native

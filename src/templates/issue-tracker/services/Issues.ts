@@ -395,13 +395,15 @@ export class Issues extends Context.Service<Issues, {
 				// a new priority keeps the SLA's start and takes its own length
 				const slaStart = typeof issue.values["slaStart"] === "string" ? issue.values["slaStart"] : at
 				const extra = key === "status" ? statusSideEffects(issue, value, at, flow) : key === "cycle" ? { added: value === null ? null : at } : key === "priority" ? slaValues(issue.id, value, slaStart, slaRulesOf((yield* Ref.get(workspace)).slaRules, issue.values["team"])) : {}
+				// marking an open issue a duplicate closes it, as merging it from triage does
+				const closing = key === "duplicateOf" && typeof value === "string" && !isClosed(flow, issue) ? { status: yield* stateFor("canceled"), completedAt: at } : {}
 				// in a single-select label group the new label takes its sibling's place
 				const kept: Value = key === "labels" && Array.isArray(value)
 					? keepLabels((yield* Ref.get(workspace)).labels, Array.isArray(issue.values["labels"]) ? issue.values["labels"] : [], value)
 					: value
 				const changed: Item = key === "title"
 					? { ...issue, title: String(value ?? "").trim() }
-					: { ...issue, values: { ...issue.values, [key]: kept, ...extra } }
+					: { ...issue, values: { ...issue.values, [key]: kept, ...extra, ...closing } }
 				yield* Ref.update(issues, (all) => all.map((i) => (i.id === issue.id ? changed : i)))
 				if ((relationKeys as ReadonlyArray<string>).includes(key)) yield* relate(issue.id, key as RelationKey, issue.values[key] ?? null, value)
 				const before = key === "title" ? issue.title : (issue.values[key] ?? null)

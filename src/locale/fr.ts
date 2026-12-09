@@ -4207,4 +4207,9 @@ export const fr: Translation = {
 	"favoriteButton.remove": "Retirer des favoris",
 	"favoriteButton.favorite": "Favori",
 	"favoriteButton.favorited": "En favori",
+	"similarList.heading": "Tickets similaires",
+	"similarList.alike": "Similaire à {percent} %",
+	"similarList.alikeClosed": "Similaire à {percent} %, fermé",
+	"similarList.markDuplicate": "Marquer comme doublon",
+	"similarList.markDuplicateOf": "Marquer comme doublon de {key}",
 }

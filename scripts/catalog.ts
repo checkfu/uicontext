@@ -108,6 +108,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 	"Primitives": {
 		button: ["Button", "A button, and a link that looks like one, in every tone and three sizes.", "src/Button.ts"],
 		toggle: ["Toggle", "A button that stays pressed, such as Bold or Pin.", "src/Toggle.ts"],
+		"favorite-button": ["Favorite Button", "The star that pins a page to someone's favorites.", "src/FavoriteButton.ts", "src/domain/Favorites.ts"],
 		"toggle-group": ["Toggle Group", "Buttons that stay pressed and share one value, such as text styles.", "src/ToggleGroup.ts"],
 		input: ["Input", "Text inputs, selects and textareas in a labeled field with a hint and an error, and their styles for controls you lay out yourself.", "src/FormControls.ts"],
 		status: ["Status", "Status badges and tags for runs and records.", "src/StatusBadge.ts"],
@@ -248,6 +249,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		lightbox: ["Lightbox", "Thumbnails that open full size in a dark viewer, with arrows, swipes, zoom where you click and a strip of the rest.", "src/Lightbox.ts"],
 		"image-compare": ["Image Compare", "Two pictures of the same thing with a line to drag between them, across or stacked, or side by side.", "src/ImageCompare.ts"],
 		timeline: ["Timeline", "Records with start and end dates, as bars on a schedule.", "src/Timeline.ts"],
+		"similar-list": ["Similar List", "Records that read like this one, such as likely duplicates while an issue is written, each with how alike it is.", "src/SimilarList.ts", "src/domain/Similarity.ts"],
 		"record-links": ["Record Links", "The pull requests, designs and docs a record points at: attach one by its address, open or remove it.", "src/RecordLinks.ts"],
 		"record-detail": ["Record Detail", "One record's title, fields and actions, edited in place.", "src/Detail.ts"],
 		fields: ["Fields", "How each field kind's value looks in a record, from pills to dates.", "src/Property.ts"],

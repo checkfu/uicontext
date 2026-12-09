@@ -12,7 +12,7 @@ import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.
 import { type Item, Value } from "../../../../domain/Record.ts"
 import { GlyphView } from "../../../../Glyph.ts"
 import { Activity } from "../../../../Activity.ts"
-import { Block } from "../../../../Blocks.ts"
+import { Block, toMarkdown } from "../../../../Blocks.ts"
 import { Comments } from "../../../../Comments.ts"
 import { Detail } from "../../../../Detail.ts"
 import { Editor } from "../../../../Editor.ts"
@@ -53,6 +53,8 @@ import { AiMenu } from "../../components/AiMenu.ts"
 import { DocumentList } from "../../components/DocumentList.ts"
 import { CustomerRequests } from "../../components/CustomerRequests.ts"
 import { ShipsIn } from "../../components/ShipsIn.ts"
+import { similarIssues } from "../../domain/Similar.ts"
+import { SimilarList } from "../../../../SimilarList.ts"
 import { Reacting, withReacting } from "../../domain/Reacting.ts"
 import { ListSuggestions } from "../../queries/ListSuggestions.ts"
 import { issueValues } from "../../domain/IssueValues.ts"
@@ -512,6 +514,11 @@ export const IssuePageNoDeps = Html.component({
 							suggestions: AsyncResult.getOrElse(h.queries.suggestions, () => []),
 							notices: model.notices,
 							onDecide: (id, accept, value) => IssuePageMessage.RequestedSuggestion({ id, accept, value }),
+						}),
+						duplicate === null && SimilarList(h, {
+							items: similarIssues(issues, states, issue.title, toMarkdown(description), issue),
+							level: 2,
+							onMark: (target) => IssuePageMessage.RequestedCommand({ id: commandId({ _tag: "relate", key: "duplicateOf", target }) }),
 						}),
 						h.section.attrs({ "aria-labelledby": `issue-${issue.id}-subs`, ...sx(styles.section) }).children(
 							h.div.attrs(sx(styles.sectionHead)).children(

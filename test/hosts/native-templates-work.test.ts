@@ -449,6 +449,30 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("lists issues that read alike on an issue, and marks one as its duplicate", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* (yield* Router.Router).navigate("/issues/PLT-63")
+				yield* play.expect(role("link", { name: /^PLT-44 Retry webhooks with exponential backoff, \d+% alike$/u })).toExist()
+				yield* play.fire(role("button", { name: "Mark as duplicate" }), "press", press)
+				yield* play.expect(Locator.text("Closed as a duplicate of PLT-44.")).toExist()
+				yield* play.expect(Locator.testId("similar-PLT-63")).toBeAbsent()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
+	it("shows likely duplicates while a new issue's title is typed", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.fire(Locator.testId("new-issue"), "press", press)
+				yield* play.fire(Locator.testId("new-issue-title"), "input", { value: "Crash when I open a deleted rec" })
+				yield* play.expect(role("link", { name: /^MOB-\d+ Crash when opening a deleted record/u })).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("lets the views scroll to the screen's edge, the first lined up with the title", () =>
 		run(
 			Effect.gen(function* () {
