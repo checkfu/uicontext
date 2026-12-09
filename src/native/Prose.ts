@@ -6,6 +6,7 @@ import { type Block, fromMarkdown, type Inline, indentOf, numbering, parseInline
 import { Icon } from "./Icon.ts"
 import { themed, themeOf, themeSource } from "./Theme.ts"
 import { TextLink } from "./TextLink.ts"
+import { Citation, citationName, splitCitations } from "../domain/Citation.ts"
 
 // Prose on a phone: Markdown from people and agents as native text. Bold, italics, code, links,
 // headings, lists, task lists, quotes, code blocks and tables each draw as the platform's own; a link
@@ -14,7 +15,12 @@ import { TextLink } from "./TextLink.ts"
 //
 //   Prose(h, { key: "body", props: { text: message.body, size: "reading" } })
 
-const ProseMessage = UiSchema.TaggedEnum({ PressedLink: { url: Schema.String } })
+const ProseMessage = UiSchema.TaggedEnum({ PressedLink: { url: Schema.String }, PressedCitation: { id: Schema.String } })
+
+export const ProseEvents = UiSchema.TaggedEnum({
+	/** a `[n]` marker was pressed: open the source it names */
+	RequestedOpenCitation: { id: Schema.String },
+})
 
 const OPENS = /^(?:https?:|mailto:|tel:)/iu
 
@@ -52,6 +58,7 @@ const styles = themed((t) => {
 		cell: { width: 140, paddingHorizontal: t.space.md, paddingVertical: t.space.sm },
 		headCell: { fontWeight: t.weight.semibold },
 		caret: { color: t.color.faint },
+		cite: { ...t.type.meta, fontSize: 12, fontWeight: t.weight.semibold, color: t.color.accent, backgroundColor: t.color.selected, fontVariant: ["tabular-nums"] },
 	} as const
 })
 
@@ -77,6 +84,8 @@ export const ProseProps = /* @__PURE__ */ Schema.Struct({
 	size: Schema.optional(Schema.Literals(["body", "reading"])),
 	/** a reply still arriving: a caret after its last words */
 	streaming: Schema.optional(Schema.Boolean),
+	/** what an answer cites: each `[n]` marker naming one draws as a small number to press */
+	citations: Schema.optional(Schema.Array(Citation)),
 })
 export type ProseProps = typeof ProseProps.Type
 
@@ -85,11 +94,13 @@ export const Prose = Native.component({
 	props: ProseProps,
 	model: Schema.Struct({}),
 	message: ProseMessage,
+	events: ProseEvents,
 	reads: { theme: themeSource },
 }).make({
 	init: () => ({}),
 	update: {
 		PressedLink: ($, { url }) => $.run(Open.make({ url }).pipe(Command.asNoop)),
+		PressedCitation: ($, { id }) => $.emit(ProseEvents.RequestedOpenCitation({ id })),
 	},
 	view: (h) => {
 		const theme = themeOf(h)
@@ -99,10 +110,18 @@ export const Prose = Native.component({
 		const blocks = parse(h.props.text)
 		const numbers = numbering(blocks)
 
+		const citations = h.props.citations ?? []
+		// plain words with their `[n]` markers drawn as numbers
+		const cited = (text: string, i: number) =>
+			citations.length === 0 ? [text] : splitCitations(text, citations).map((part, j) => {
+				if (typeof part === "string") return part
+				const marker = h.text.key(`c${i}:${j}`).style(s.cite).prop("accessibilityLabel", citationName(part)).children(`\u2009${part.label}\u2009`)
+				return part.unavailable === true ? marker : TextLink(h, marker, () => ProseMessage.PressedCitation({ id: part.id }))
+			})
 		const inline = (content: ReadonlyArray<Inline>) =>
-			content.map((run, i) => {
+			content.flatMap((run, i) => {
 				const marks = run.marks ?? []
-				if (marks.length === 0 && run.href === undefined) return run.text
+				if (marks.length === 0 && run.href === undefined) return cited(run.text, i)
 				const style = Object.assign({}, ...marks.map((mark) => s[mark]), run.href === undefined ? {} : s.link)
 				const href = run.href
 				// code pads with narrow no-break spaces: a line can't end on its padding, an empty chip
