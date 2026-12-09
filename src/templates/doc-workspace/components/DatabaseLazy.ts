@@ -125,12 +125,15 @@ const styles = stylex.create({
 	wide: { width: 220 },
 })
 
-/** A database block while its views load: its frame, title and tabs, and grey rows as tall as its view will be. */
-export const DatabaseLoading = <M>(h: Html.H<M>, options: { readonly block: string; readonly found: Collection; readonly now: string; readonly readOnly?: boolean }) => {
+/**
+ * A database block while its views load: its frame, title and tabs, and grey rows as tall as its
+ * view will be. `full`: on the database's own screen, where a table fills the window.
+ */
+export const DatabaseLoading = <M>(h: Html.H<M>, options: { readonly block: string; readonly found: Collection; readonly now: string; readonly readOnly?: boolean; readonly full?: boolean }) => {
 	const { block, found } = options
 	const saved = shownView(found)
 	const shown = filterItems(found.items, saved.view.filter, fieldsOf(found)).length
-	const height = `${viewHeight(found, options.now)}px`
+	const height = (options.full === true ? stageHeight(saved.view.layout, shown, true) : undefined) ?? `${viewHeight(found, options.now)}px`
 	const rows = Math.max(3, shown + 1)
 	return InlineDatabase(h, {
 		key: block,

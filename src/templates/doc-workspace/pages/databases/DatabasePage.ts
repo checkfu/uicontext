@@ -8,7 +8,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { space } from "../../../../tokens.stylex.ts"
-import { Database } from "../../components/DatabaseLazy.ts"
+import { Database, DatabaseLoading } from "../../components/DatabaseLazy.ts"
 import { Automations } from "../../components/Automations.ts"
 import { fieldsOf, schemaOf } from "../../domain/Doc.ts"
 import { GetDatabase } from "../../queries/GetDatabase.ts"
@@ -54,7 +54,12 @@ export const DatabasePageNoDeps = Html.component({
 					copy: { Unreachable: "Couldn’t load this database.", PageNotFound: "This database no longer exists." },
 					retry: DatabasePageMessage.ClickedRetry(),
 					ready: (detail) => h.div.children(
-						Database(h, { key: detail.id, props: { block: detail.id, collection: detail.id, found: detail.collection, now: h.props.now, full: true } }),
+						Database(h, {
+							key: detail.id,
+							props: { block: detail.id, collection: detail.id, found: detail.collection, now: h.props.now, full: true },
+							// the frame, tabs and rows hold the view's place while its code loads, so Automations stays put
+							fallback: () => DatabaseLoading(h, { block: detail.id, found: detail.collection, now: h.props.now, full: true }),
+						}),
 						Automations(h, {
 							key: `automations:${detail.id}`,
 							props: { collection: detail.id, automations: detail.collection.automations ?? [], fields: fieldsOf(detail.collection), noun: schemaOf(detail.collection).title.toLowerCase() },
