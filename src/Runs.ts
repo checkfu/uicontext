@@ -152,6 +152,9 @@ const styles = stylex.create({
 	startedArea: { gridArea: { default: null, [phone]: "started" }, paddingInlineStart: { default: null, [phone]: 0 } },
 	costArea: { gridArea: { default: null, [phone]: "cost" }, alignSelf: { default: null, [phone]: "start" } },
 	actionsArea: { gridArea: { default: null, [phone]: "actions" } },
+	// a run whose only action is its menu keeps the menu at the end of the status line, not on a line of its own
+	rowMenuOnly: { gridTemplateAreas: { default: null, [phone]: '"select run run cost" "select status started actions"' } },
+	actionsEnd: { justifyContent: { default: "flex-end", [phone]: "flex-end" } },
 	actionsStart: { justifyContent: { default: "flex-end", [phone]: "flex-start" } },
 	groupPhone: { display: { default: null, [phone]: "block" } },
 	th: {
@@ -587,11 +590,12 @@ export const RunHistory = /* @__PURE__ */ Html.component({
 		const confirmRuns = confirming === null ? [] : p.runs.filter((r) => confirming.ids.includes(r.id))
 		const row = (run: RunSummary) => {
 			const name = `${run.title}, ${formatDateTime(run.startedAt, where)}`
+			const menuOnly = canDelete(run) && !canStop(run) && !canReplay(run, "failed")
 			return h.tr
 				.key(run.id)
 				.attrs({
 					"aria-current": p.selected === run.id ? "true" : undefined,
-					...sx(styles.row, p.selected === run.id && styles.selectedRow),
+					...sx(styles.row, menuOnly && styles.rowMenuOnly, p.selected === run.id && styles.selectedRow),
 				})
 				.children(
 					selectable &&
@@ -647,7 +651,7 @@ export const RunHistory = /* @__PURE__ */ Html.component({
 							.attrs(sx(styles.td, styles.num, styles.cellPhone, styles.cellWide, styles.costArea))
 							.children(run.cost === undefined ? "" : formatAmount(run.cost, p.locale)),
 					showActions && h.td.key("actions").attrs(sx(styles.td, styles.actionsCell, p.selected === run.id && styles.actionsSelected, styles.cellPhone, styles.actionsArea)).children(
-						h.div.attrs(sx(styles.actions, styles.actionsStart)).children(
+						h.div.attrs(sx(styles.actions, menuOnly ? styles.actionsEnd : styles.actionsStart)).children(
 							canStop(run) &&
 								Button(h, { size: "sm" })
 									.attrs({ "aria-label": t(h, "runs.stopName", { name }) })
