@@ -2034,6 +2034,7 @@ export const es: Translation = {
 	"inspector.layoutGrid": "Cuadrícula de diseño",
 	"inspector.left": "Izquierda",
 	"inspector.linear": "Lineal",
+	"inspector.image": "Imagen",
 	"inspector.margin": "Margen",
 	"inspector.mixed": "Mixto",
 	"inspector.mixedAddOneTo": "Mixto. Añade uno para sustituirlos.",

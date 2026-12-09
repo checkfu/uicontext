@@ -47,7 +47,7 @@ import {
 	BindField, bindChanges, changeTokens, colorIn, copyTokens, FileTokens, mergeTokens, shownTheme, themesOf, parseTokens, resolveTokens, shareCandidates, ShareChange, TokenChange, TokenKind, TokenMode, tokensJson, Trigger, triggerNames,
 } from "../domain/Design.ts"
 import { mapToTokens, matchLabel, tokenMap } from "../domain/TokenMap.ts"
-import { MadeImage } from "../domain/Imagery.ts"
+import { fillable, MadeImage, useImageOn } from "../domain/Imagery.ts"
 import { ImageStudio } from "../components/ImageStudio.ts"
 import { besidePage } from "../../../canvas/Svg.ts"
 import { AsyncResult } from "effect/reactivity"
@@ -1506,9 +1506,10 @@ export const FilePageNoDeps = Html.component({
 				return save({ ...m, canvas: { ...changeCanvas(m.canvas, [create([placed!])], { selection: [id] }), made: m.canvas.made + 1 }, reveal: `${id}:${m.edit}:${m.tick}`, edit: m.edit + 1 })
 			}
 			case "UsedImage": {
-				const target = m.canvas.selection.length === 1 ? m.canvas.shapes.find((s) => s.id === m.canvas.selection[0] && s.kind === "image") : undefined
+				const target = m.canvas.selection.length === 1 ? m.canvas.shapes.find((s) => s.id === m.canvas.selection[0]) : undefined
 				if (viewOnly || target === undefined) return $.set(m)
-				return save({ ...m, canvas: changeCanvas(m.canvas, [patch([{ id: target.id, patch: { src: message.image.src } }])], {}), edit: m.edit + 1 })
+				const change = useImageOn(target, message.image)
+				return change === null ? $.set(m) : save({ ...m, canvas: changeCanvas(m.canvas, [patch([change])], {}), edit: m.edit + 1 })
 			}
 			case "DismissedImport":
 				return $.set({ ...m, imported: null })
@@ -2541,6 +2542,12 @@ const imageSourceOf = (m: FilePageModel) => {
 	return s === undefined || s.kind !== "image" || s.src === undefined ? null : { src: s.src, w: s.w, h: s.h, name: s.name }
 }
 
+/** The selected frame or shape, for the studio to fill. */
+const fillTargetOf = (m: FilePageModel) => {
+	const s = m.canvas.selection.length === 1 ? m.canvas.shapes.find((x) => x.id === m.canvas.selection[0]) : undefined
+	return s === undefined || !fillable(s.kind) ? null : { id: s.id, name: s.name, w: s.w, h: s.h }
+}
+
 /** The Agent tab: what to ask, and what the agent did, newest last. */
 const AgentPanel = (h: Html.H<FilePageMessage>, m: FilePageModel, canEdit: boolean) => {
 	const working = m.runs.some((r) => r.status === "working")
@@ -2554,7 +2561,7 @@ const AgentPanel = (h: Html.H<FilePageMessage>, m: FilePageModel, canEdit: boole
 		m.runs.map((run) => BatchCard(h, m, run, canEdit)),
 		ImageStudio(h, {
 			key: "studio",
-			props: { source: imageSourceOf(m), canEdit, made: m.studioMade ?? [] },
+			props: { source: imageSourceOf(m), layer: fillTargetOf(m), canEdit, made: m.studioMade ?? [] },
 			onEmit: (event) => (event._tag === "Made" ? FilePageMessage.MadeImages({ images: event.images }) : event._tag === "RequestedAdd" ? FilePageMessage.AddedImage({ image: event.image }) : FilePageMessage.UsedImage({ image: event.image })),
 		}),
 	)

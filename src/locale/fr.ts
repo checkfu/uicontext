@@ -2034,6 +2034,7 @@ export const fr: Translation = {
 	"inspector.layoutGrid": "Grille de mise en page",
 	"inspector.left": "Gauche",
 	"inspector.linear": "Linéaire",
+	"inspector.image": "Image",
 	"inspector.margin": "Marge",
 	"inspector.mixed": "Mixte",
 	"inspector.mixedAddOneTo": "Mixte. Ajoutez-en un pour les remplacer.",

@@ -22,7 +22,7 @@ const px = (n: number) => `${Math.round(n * 100) / 100}px`
 const hex = (p: Paint) => toHex6(parseHex(p.color) ?? { r: 0, g: 0, b: 0, a: 1 })
 const colorValue = (p: Paint) => (p.opacity ?? 1) < 1 || (parseHex(p.color)?.a ?? 1) < 1 ? toCss(p.color, p.opacity ?? 1) : hex(p)
 const tokenVar = (token: string) => `var(--${token.replaceAll("/", "-")})`
-const paintValue = (p: Paint) => (p.token !== undefined ? tokenVar(p.token) : p.gradient !== undefined ? `linear-gradient(${p.gradient.angle}deg, ${p.gradient.stops.map((s) => `${s.color} ${Math.round(s.at * 100)}%`).join(", ")})` : colorValue(p))
+const paintValue = (p: Paint) => (p.image !== undefined ? `url("${p.image.replaceAll("\"", "%22")}") center / cover no-repeat` : p.token !== undefined ? tokenVar(p.token) : p.gradient !== undefined ? `linear-gradient(${p.gradient.angle}deg, ${p.gradient.stops.map((s) => `${s.color} ${Math.round(s.at * 100)}%`).join(", ")})` : colorValue(p))
 
 /** The layer's own styles as CSS declarations, tokens as custom properties. Where it sits is the caller's. */
 export const cssOf = (shape: Shape): ReadonlyArray<readonly [string, string]> => {
@@ -49,7 +49,7 @@ export const cssOf = (shape: Shape): ReadonlyArray<readonly [string, string]> =>
 	} else if (fills.length === 1) {
 		out.push(["background", paintValue(fills[0]!)])
 	} else if (fills.length > 1) {
-		out.push(["background", [...fills].reverse().map((f) => (f.gradient !== undefined ? paintValue(f) : `linear-gradient(${colorValue(f)}, ${colorValue(f)})`)).join(", ")])
+		out.push(["background", [...fills].reverse().map((f) => (f.image !== undefined ? `url("${f.image.replaceAll("\"", "%22")}")` : f.gradient !== undefined ? paintValue(f) : `linear-gradient(${colorValue(f)}, ${colorValue(f)})`)).join(", ")])
 	}
 	const stroke = (shape.strokes ?? []).find((s) => s.visible !== false)
 	if (stroke !== undefined) out.push(["border", `${px(shape.strokeWidth ?? 1)} ${shape.dash ?? "solid"} ${stroke.token !== undefined ? tokenVar(stroke.token) : colorValue(stroke)}`])
@@ -188,7 +188,8 @@ const stylexDeclarations = (css: ReadonlyArray<readonly [string, string]>, vars:
 			const [t = "0", r = t, b = t, l = r] = value.split(" ")
 			return [["paddingTop", t], ["paddingInlineEnd", r], ["paddingBottom", b], ["paddingInlineStart", l]]
 		}
-		if (k === "background") return [[value.startsWith("linear-gradient") ? "backgroundImage" : "backgroundColor", value]]
+		if (k === "background" && value.startsWith("url(") && !value.includes(", ")) return [["backgroundImage", value.split(" center")[0]!], ["backgroundSize", "cover"], ["backgroundPosition", "center"]]
+		if (k === "background") return [[value.startsWith("linear-gradient") || value.includes("url(") ? "backgroundImage" : "backgroundColor", value]]
 		return [[camelKey(k), value]]
 	})
 /** A value as StyleX writes it: pixels as numbers, the rest as strings. */

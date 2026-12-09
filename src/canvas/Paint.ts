@@ -81,6 +81,7 @@ export const removeStop = (paint: Paint, index: number): Paint =>
 /** The paint as a CSS image, its opacity folded in: a flat color is a one-color gradient, so paints stack. */
 export const paintImage = (paint: Paint, css: (hex: string, opacity?: number) => string = toCss): string => {
 	const opacity = paint.opacity ?? 1
+	if (paint.image !== undefined) return `url("${paint.image.replaceAll("\"", "%22")}")`
 	if (paint.gradient === undefined) {
 		const c = css(paint.color, opacity)
 		return `linear-gradient(${c}, ${c})`

@@ -4,6 +4,7 @@ import stylexPlugin from "@stylexjs/babel-plugin"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import { elementTag, exportCode, pascal } from "../src/canvas/CodeExport.ts"
+import { sceneToSvg } from "../src/canvas/Export.ts"
 import { jpegPdf } from "../src/canvas/Pdf.ts"
 import { pdfFile, pdfHtml } from "../src/native/canvas/Pdf.ts"
 import { Effect } from "effect"
@@ -131,6 +132,16 @@ describe("code export", () => {
 		expect(css).toContain("var(--color-ink,#16181D)")
 		expect(css).toContain("border-style:dashed")
 		expect(css).toContain("padding-top:24px")
+	})
+
+	it("writes a picture fill as a covering background, in HTML, StyleX and SVG", () => {
+		const filled: ReadonlyArray<Shape> = [{ id: "hero", kind: "frame", name: "Hero", x: 0, y: 0, w: 200, h: 100, radius: 8, fills: [{ id: "f", color: "#D4D4D8", image: "data:image/png;base64,AA" }] }]
+		expect(exportCode(filled, "hero", "html")!.text).toContain('background: url("data:image/png;base64,AA") center / cover no-repeat;')
+		const effect = exportCode(filled, "hero", "effect")!.text
+		expect(effect).toContain('backgroundImage: "url(\\"data:image/png;base64,AA\\")"')
+		expect(effect).toContain('backgroundSize: "cover"')
+		const svg = sceneToSvg(filled, { sketch: false, look: "design", background: null, padding: 0 })!.svg
+		expect(svg).toMatch(/<image href="data:image\/png;base64,AA" width="200" height="100" preserveAspectRatio="xMidYMid slice" clip-path="url\(#fill-\d+\)"\/>/u)
 	})
 
 	it("prints a phone's PDF from the SVG alone on a page its size, and says so where printing is missing", async () => {

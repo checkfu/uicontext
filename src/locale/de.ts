@@ -2034,6 +2034,7 @@ export const de: Translation = {
 	"inspector.layoutGrid": "Layoutraster",
 	"inspector.left": "Links",
 	"inspector.linear": "Linear",
+	"inspector.image": "Bild",
 	"inspector.margin": "Rand",
 	"inspector.mixed": "Gemischt",
 	"inspector.mixedAddOneTo": "Gemischt. Fügen Sie einen Wert hinzu, um sie zu ersetzen.",

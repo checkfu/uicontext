@@ -2327,6 +2327,7 @@ export const ar: Translation = {
 	"inspector.layoutGrid": "شبكة التخطيط",
 	"inspector.left": "يسار",
 	"inspector.linear": "خطي",
+	"inspector.image": "صورة",
 	"inspector.margin": "الهامش",
 	"inspector.mixed": "مختلط",
 	"inspector.mixedAddOneTo": "مختلط. أضف واحدًا لاستبدالها.",

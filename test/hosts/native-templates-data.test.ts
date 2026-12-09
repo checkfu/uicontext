@@ -426,6 +426,46 @@ describe("design tool on a phone", () => {
 			{ routes: DesignRoute },
 		))
 
+	it("edits part of a made image, and fills a frame with a picture", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/files/habit-app")
+				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
+				yield* play.expect(role("heading", { name: "Cover" })).toExist()
+				yield* play.fire(role("button", { name: "Ask the agent" }), "press", press)
+				yield* play.fire(Locator.testId("studio-prompt"), "input", { value: "dunes at dusk" })
+				yield* play.fire(Locator.testId("make-images"), "press", press)
+				yield* play.fire(Locator.testId("add-studio-0-0-0"), "press", press)
+				yield* play.fire(role("button", { name: "Ask the agent" }), "press", press)
+				// Edit: the whole picture, or only the squares tapped
+				yield* play.fire(role("button", { name: "Edit" }), "press", press)
+				yield* play.expect(Locator.text("Changes the whole image. Tap squares to change only part.")).toExist()
+				yield* play.fire(Locator.testId("area-cell-0"), "press", press)
+				yield* play.fire(Locator.testId("area-cell-1"), "press", press)
+				yield* play.expect(Locator.text("Changes top left, top.")).toExist()
+				yield* play.fire(Locator.testId("studio-prompt"), "input", { value: "a purple sky" })
+				yield* play.fire(Locator.testId("make-images"), "press", press)
+				yield* play.expect(Locator.text("Edited a copy. Add it to the page or use it on the layer.")).toExist()
+				yield* play.fire(Locator.testId("use-studio-2-0-0"), "press", press)
+				yield* play.expect(Locator.testId("image-studio")).toBeAbsent()
+				// Fill layer: a frame takes a picture over its fills
+				yield* play.fire(role("button", { name: "Layers" }), "press", press)
+				yield* play.fire(Locator.testId("layer-cover"), "press", press)
+				yield* play.fire(role("button", { name: "Ask the agent" }), "press", press)
+				yield* play.fire(role("button", { name: "Fill layer" }), "press", press)
+				yield* play.expect(Locator.text("Filling Cover.")).toExist()
+				yield* play.fire(Locator.testId("studio-prompt"), "input", { value: "dunes" })
+				yield* play.fire(Locator.testId("make-images"), "press", press)
+				yield* play.expect(Locator.text("Made 2 pictures. Fill the layer with one.")).toExist()
+				yield* play.fire(Locator.testId("use-studio-3-0-0"), "press", press)
+				yield* play.expect(Locator.testId("image-studio")).toBeAbsent()
+				// the frame draws the picture, cropped to it
+				const frame = Locator.testId("shape-cover").all(play.root.container)[0]!
+				expect(Locator.elements(frame).some((n) => JSON.stringify(n.props?.["source"] ?? "").includes("data:image/png"))).toBe(true)
+			}),
+			{ routes: DesignRoute },
+		))
+
 	it("asks the agent for a screen, discards one frame and keeps the rest", () =>
 		run(
 			Effect.gen(function* () {
