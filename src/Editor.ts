@@ -528,9 +528,10 @@ const styles = stylex.create({
 	linkInputInvalid: { borderColor: { default: color.danger, ":focus": color.danger } },
 	linkPages: { display: "flex", flexDirection: "column", gap: 1, paddingTop: space.xxs, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	linkPage: {
-		display: "flex", alignItems: "center", gap: space.sm, inlineSize: "100%", minBlockSize: 32, paddingInline: space.sm, paddingBlock: space.xxs,
-		borderWidth: 0, borderRadius: corner.control, backgroundColor: { default: "transparent", ":hover": color.hover, ":focus-visible": color.hover },
-		color: color.fg, textAlign: "start", cursor: "pointer", outline: "none",
+		display: "flex", alignItems: "center", gap: space.sm, inlineSize: "100%", minBlockSize: density.control, paddingInline: space.sm, paddingBlock: space.xxs,
+		borderWidth: 0, borderRadius: corner.control,
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":focus-visible": color.hover },
+		color: color.fg, textAlign: "start", cursor: "pointer", outline: { default: "none", ":focus-visible": "2px solid transparent" },
 	},
 	linkPageFirst: { backgroundColor: color.hover },
 	linkPageIcon: { flexShrink: 0, inlineSize: "1.25em", textAlign: "center" },
