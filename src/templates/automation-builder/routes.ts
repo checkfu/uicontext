@@ -44,6 +44,8 @@ export const WorkflowRoute = Route.union({
 	Members: Route.make("/members"),
 	/** what agent steps remember, per workflow */
 	Memory: Route.make("/memory"),
+	/** the files AI steps answer from */
+	Knowledge: Route.make("/knowledge"),
 	/** how forms, workflows, sheets and apps connect */
 	Map: Route.make("/map"),
 	/** who changed what in the workspace */

@@ -9,6 +9,10 @@ import { cleanDomain, joinDomainProblem, mayManagePerson } from "../../../../dom
 import { only } from "../../../../Emit.ts"
 import { Members } from "../../../../native/Members.ts"
 import { MemoryViewer } from "../../../../native/Memory.ts"
+import { FilePicker, PickedFiles } from "../../../../native/FilePicker.ts"
+import { PickedFile } from "../../../../FilePicker.core.ts"
+import { knowledgeAccept, MAX_FILES } from "../../domain/Knowledge.ts"
+import { AddKnowledge, ListKnowledge, RemoveKnowledge } from "../../queries/Knowledge.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { memoryEntries } from "../../domain/Memory.ts"
 import { ForgetNotes, GetMemory } from "../../queries/Memory.ts"
@@ -33,13 +37,14 @@ import { ChangeMembers, GetMembers } from "../../queries/Members.ts"
 import { PauseAll, ResumeAll } from "../../writes.ts"
 import { Row, styles as shared } from "../parts.ts"
 
-// The workspace on a phone: the browser's Triggers, Map, Memory, Members and Audit log pages
+// The workspace on a phone: the browser's Triggers, Map, Knowledge files, Memory, Members and Audit log pages
 // (../../pages/workspace/*.ts) as lists. Triggers carries the switch that pauses every workflow.
 
 const styles = themed((t) => ({
 	card: { gap: t.space.md, padding: t.space.lg, marginHorizontal: t.space.lg, marginTop: t.space.lg, borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	paused: { borderColor: t.color.danger },
 	domain: { gap: t.space.md },
+	refusal: { ...t.type.meta, color: t.color.danger },
 } as const))
 
 const TriggerListMessage = UiSchema.TaggedEnum({
@@ -349,6 +354,77 @@ export const MemoryList = Native.component({
 						}),
 					}),
 				})),
+		}))
+	},
+})
+
+const KnowledgeListMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
+	PickedFiles: { files: Schema.Array(PickedFile) },
+	PressedRemove: { id: Schema.String },
+	Done: { said: Schema.String },
+	Refused: { reason: Schema.String },
+})
+
+const settleKnowledge = (said: string) => Command.match({
+	onSuccess: () => KnowledgeListMessage.Done({ said }),
+	onFailure: ({ reason }: { readonly reason: string }) => KnowledgeListMessage.Refused({ reason }),
+})
+
+/** The files AI steps answer from: pick files to keep them, remove the ones that are out of date. */
+export const KnowledgeList = Native.component({
+	name: "KnowledgeList",
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
+	model: Schema.Struct({ busy: Schema.Boolean, said: Schema.NullOr(Schema.Struct({ danger: Schema.Boolean, text: Schema.String })) }),
+	message: KnowledgeListMessage,
+	reads: { theme: themeSource },
+	queries: { files: { query: ListKnowledge, args: () => ({}) } },
+}).make({
+	init: () => ({ busy: false, said: null }),
+	update: {
+		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
+		PickedFiles: ($, { files }) => $.evolve({ busy: true, said: null })
+			.run(AddKnowledge.make({ files: files.map((f) => ({ name: f.name, size: f.size })) }).pipe(settleKnowledge(files.length === 1 ? `Added ${files[0]!.name}.` : `Added ${files.length} files.`))),
+		PressedRemove: ($, { id }) => {
+			const name = AsyncResult.getOrElse($.queries.files, () => [])?.find((f) => f.id === id)?.name ?? "the file"
+			return $.evolve({ busy: true, said: null }).run(RemoveKnowledge.make({ id }).pipe(settleKnowledge(`Removed ${name}.`)))
+		},
+		Done: ($, { said }) => $.evolve({ busy: false, said: { danger: false, text: said } }),
+		Refused: ($, { reason }) => $.evolve({ busy: false, said: { danger: true, text: reason } }),
+	},
+	view: (h, model) => {
+		const theme = themeOf(h)
+		const s = { ...shared(theme), ...styles(theme) }
+		const result = h.queries.files
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(LargeTitle(h, h.props.page), QueryView(h, result, { label: "Loading your files", fill: true, retry: KnowledgeListMessage.PressedRetry(), ready: () => null }))
+		const files = result.value
+		return h.view.style(s.screen).prop("testID", "knowledge").children(SettingsBody(h, {
+			title: "Knowledge files",
+			page: h.props.page,
+			lead: "AI steps answer from these when their “Knowledge files” choice is set. Nothing is copied into run history.",
+			children: [
+				FilePicker(h, {
+					key: "add",
+					props: {
+						label: model.busy ? "Saving…" : "Add files", multiple: true, accept: [...knowledgeAccept.types!],
+						...(model.busy ? { disabledReason: "Saving…" } : files.length >= MAX_FILES ? { disabledReason: `You have ${MAX_FILES} files. Remove one first.` } : {}),
+					},
+					onEmit: only({ Picked: ({ files: picked }) => KnowledgeListMessage.PickedFiles({ files: picked }) }),
+				}),
+				model.said !== null && h.text.style(model.said.danger ? s.refusal : s.note).prop("role", model.said.danger ? "alert" : "status").children(model.said.text),
+				SettingsSection(h, {
+					title: "Your files",
+					description: `${files.length} of ${MAX_FILES}. Up to 5 MB each.`,
+					card: false,
+					children: files.length === 0
+						? h.text.style(s.note).children("No files yet. Add one, then pick it on an AI step.")
+						: PickedFiles(h, {
+							label: "Your knowledge files",
+							files: files.map((f) => ({ id: f.id, name: f.name, type: "", size: f.size, uri: "" })),
+							...(model.busy ? {} : { onRemove: (id: string) => KnowledgeListMessage.PressedRemove({ id }) }),
+						}),
+				}),
+			],
 		}))
 	},
 })

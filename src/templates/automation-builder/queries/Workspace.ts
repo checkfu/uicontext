@@ -7,6 +7,7 @@ import { Unreachable } from "../../shared/sample.ts"
 import { WorkspaceMapData } from "../workspaceMap.ts"
 import { MembersTag } from "../domain/Members.ts"
 import { MemoryTag } from "../domain/Memory.ts"
+import { KnowledgeTag } from "../domain/Knowledge.ts"
 
 /** Whether every workflow is paused, by whom and why. */
 export class GetWorkspace extends Query.Service<GetWorkspace>()("automation-builder/GetWorkspace", {
@@ -33,7 +34,7 @@ export class ListAudit extends Query.Service<ListAudit>()("automation-builder/Li
 	success: Schema.Array(AuditEntry),
 	error: Unreachable,
 	staleTime: "30 seconds",
-	tags: [WorkflowsTag, RunsTag, ConnectionsTag, WorkspaceTag, MembersTag, MemoryTag],
+	tags: [WorkflowsTag, RunsTag, ConnectionsTag, WorkspaceTag, MembersTag, MemoryTag, KnowledgeTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => () => workflows.audit))
 }
