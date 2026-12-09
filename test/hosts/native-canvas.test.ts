@@ -181,4 +181,81 @@ describe("canvas on native", () => {
 				expect(play.root.emitted.length).toBe(count)
 			}),
 		))
+
+	// Native merges the moves of fingers on one view into the last one each frame, so a frame brings
+	// one finger's pointer and the touch's first finger, as these do.
+	const finger = (id: number, x: number, y: number) => ({ pointerId: id, pointerType: "touch", pageX: x, pageY: y })
+	const first = (x: number, y: number, dx: number) => ({ ...touch(x, y, dx, 0), numberActiveTouches: 2 })
+	const lastCamera = (play: { readonly root: { readonly emitted: ReadonlyArray<{ readonly _tag: string }> } }, or: Camera) => {
+		const moved = play.root.emitted.filter((e) => e._tag === "RequestedMoveCamera").at(-1) as { readonly camera?: Camera } | undefined
+		return moved?.camera ?? or
+	}
+
+	it("pinches by the true distance between the fingers, about their middle", () =>
+		run(
+			Effect.gen(function* () {
+				const { play, camera } = yield* start(props)
+				yield* play.fire(canvas, "pointerDown", finger(1, 150, 300))
+				yield* play.fire(canvas, "panStart", touch(150, 300))
+				yield* play.fire(canvas, "pointerDown", finger(2, 250, 300))
+				yield* play.fire(canvas, "pan", first(150, 300, 0))
+				for (const step of [25, 50]) {
+					yield* play.fire(canvas, "pan", first(150, 300, -step))
+					yield* play.fire(canvas, "pointerMove", finger(2, 250 + step, 300))
+				}
+				const next = lastCamera(play, camera)
+				expect(next.zoom).toBeCloseTo(camera.zoom * 2)
+				const under = { x: camera.x + 200 / camera.zoom, y: camera.y + 300 / camera.zoom }
+				expect(toScreen(next, under).x).toBeCloseTo(200)
+				expect(toScreen(next, under).y).toBeCloseTo(300)
+			}),
+		))
+
+	it("pans with a two-finger swipe, keeping the zoom", () =>
+		run(
+			Effect.gen(function* () {
+				const { play, camera } = yield* start(props)
+				yield* play.fire(canvas, "pointerDown", finger(1, 150, 300))
+				yield* play.fire(canvas, "panStart", touch(150, 300))
+				yield* play.fire(canvas, "pointerDown", finger(2, 250, 300))
+				yield* play.fire(canvas, "pan", first(150, 300, 0))
+				for (const step of [20, 40, 60]) {
+					yield* play.fire(canvas, "pan", first(150, 300, step))
+					yield* play.fire(canvas, "pointerMove", finger(2, 250 + step, 300))
+				}
+				yield* play.fire(canvas, "panEnd", first(150, 300, 60))
+				const next = lastCamera(play, camera)
+				expect(next.zoom).toBeCloseTo(camera.zoom)
+				expect(next.x).toBeCloseTo(camera.x - 60 / camera.zoom)
+			}),
+		))
+
+	it("drops the first finger's press when a second arrives, selecting nothing", () =>
+		run(
+			Effect.gen(function* () {
+				const { play, at } = yield* start(props)
+				const p = at(350, 350)
+				yield* play.fire(canvas, "pointerDown", finger(1, p.x, p.y))
+				yield* play.fire(canvas, "panStart", touch(p.x, p.y))
+				yield* play.fire(canvas, "pointerDown", finger(2, p.x + 80, p.y))
+				yield* play.fire(canvas, "pan", first(p.x, p.y, 0))
+				yield* play.fire(canvas, "pan", first(p.x, p.y, 30))
+				yield* play.fire(canvas, "panEnd", first(p.x, p.y, 30))
+				expect(play.root.emitted.some((e) => e._tag === "RequestedSelect")).toBe(false)
+				expect(play.root.emitted.some((e) => e._tag === "RequestedChange")).toBe(false)
+			}),
+		))
+
+	it("selects under a finger held still a moment, before it moves", () =>
+		run(
+			Effect.gen(function* () {
+				const { play, at } = yield* start(props)
+				const p = at(350, 350)
+				yield* play.fire(canvas, "panStart", touch(p.x, p.y))
+				expect(play.root.emitted.some((e) => e._tag === "RequestedSelect")).toBe(false)
+				yield* Effect.sleep("200 millis")
+				expect(play.root.emitted.filter((e) => e._tag === "RequestedSelect").at(-1)).toMatchObject({ ids: ["b"] })
+				yield* play.fire(canvas, "panEnd", touch(p.x, p.y))
+			}),
+		))
 })
