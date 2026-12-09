@@ -1055,18 +1055,22 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		return yield* refuse(`/${command} isn't a command here.`)
 	})
 
-	/** The huge sample's crowd: three people type in #firehose and its long thread, and post, while the reader looks. */
+	/**
+	 * The huge sample's crowd: three people type and post while the reader looks, every other round all
+	 * three in #firehose at once, else the third in its long thread.
+	 */
 	const crowd = Effect.forever(Effect.gen(function* () {
 		const n = state.posted + Object.keys(state.messages).length
+		const together = Math.floor(state.posted / hugeTypists.length) % 2 === 0
 		for (const [i, who] of hugeTypists.entries()) {
-			yield* tell({ _tag: "Typing", conversation: hugeChannelId, actor: who, on: true, ...(i === 2 ? { parent: hugeIds.thread } : {}) })
+			yield* tell({ _tag: "Typing", conversation: hugeChannelId, actor: who, on: true, ...(i === 2 && !together ? { parent: hugeIds.thread } : {}) })
 			yield* Effect.sleep(Duration.millis(700))
 		}
 		yield* Effect.sleep(Duration.millis(1500))
 		for (const [i, who] of hugeTypists.entries()) {
 			const id = `fh-live-${n}-${i}`
 			const at = new Date(yield* sampleClock).toISOString()
-			const reply = i === 2
+			const reply = i === 2 && !together
 			yield* update((s) => reply
 				? { ...s, posted: s.posted + 1, threads: { ...s.threads, [hugeIds.thread]: [...(s.threads[hugeIds.thread] ?? []), { id, actor: who, at, body: "Still on it." }] } }
 				: { ...s, posted: s.posted + 1, messages: { ...s.messages, [hugeChannelId]: [...(s.messages[hugeChannelId] ?? []), { id, actor: who, at, body: `Update ${n}: shard ${i} drained.` }] } })
