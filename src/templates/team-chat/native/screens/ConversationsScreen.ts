@@ -12,12 +12,12 @@ import { formatStamp } from "../../../../domain/Time.ts"
 import { localeRead } from "../../../../locale/labels.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
-import { channelsHref, newMessageHref, savedHref, scheduledHref, searchHref, TeamChatRoute, unreadsHref } from "../../routes.ts"
+import { channelsHref, newMessageHref, savedHref, scheduledHref, searchHref, TeamChatRoute, threadsHref, unreadsHref } from "../../routes.ts"
 import { Icon, type IconName } from "../../../../native/Icon.ts"
 import { Loaded } from "../Loaded.ts"
 
 // Home and DMs on a phone: the workspace's conversations by section, each a row that opens it.
-// Home starts with Search, Unreads, Saved and Scheduled.
+// Home starts with Search, Unreads, Threads, Saved and Scheduled.
 // Unread names are bold and mentions are counted; muted ones stay grey. DMs shows only the
 // direct and group messages, each a taller row with its last message and when it came.
 
@@ -171,6 +171,7 @@ export const ConversationsScreen = Native.component({
 						? [h.view.key("jump").style(s.jump).children(
 								jump("Search", searchHref(), "search"),
 								jump("Unreads", unreadsHref(), "inbox", workspace.unreads),
+								jump("Threads", threadsHref(), "thread", workspace.threads),
 								jump("Saved", savedHref(), "flag", workspace.saved),
 								jump("Scheduled", scheduledHref(), "clock", workspace.scheduled),
 								jump("Browse channels", channelsHref(), "grid"),

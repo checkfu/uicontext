@@ -42,6 +42,8 @@ import { FilesScreen } from "./screens/FilesScreen.ts"
 import { SearchScreen } from "./screens/SearchScreen.ts"
 import { MarkAllRead, MarkConversationRead, UnreadsScreen } from "./screens/UnreadsScreen.ts"
 import { YouScreen } from "./screens/YouScreen.ts"
+import { ThreadsScreen } from "./screens/ThreadsScreen.ts"
+import { GetThreads, ReadAllThreads, ReadThread } from "../queries/Threads.ts"
 import { NotificationsScreen } from "./screens/NotificationsScreen.ts"
 import { SetNotificationPrefs } from "../queries/SetNotificationPrefs.ts"
 import { ChangeSettings, GetSettings } from "../queries/Settings.ts"
@@ -80,6 +82,7 @@ const tabOf = (route: TeamChatRoute, dms: ReadonlySet<string>) =>
 		Dms: () => "dms",
 		Activity: () => "activity",
 		Unreads: () => "home",
+		Threads: () => "home",
 		Saved: () => "home",
 		Scheduled: () => "home",
 		Search: () => "home",
@@ -112,6 +115,7 @@ const screenFor = (now: string, pageFor: (entry: RouterStack.Entry<TeamChatRoute
 		NewMessage: () => NewMessageScreen(s, { key: "new-message", props: {} }),
 		Channels: ({ search }) => ChannelsScreen(s, { key: `channels-${search.new ?? ""}`, props: search.new === undefined ? {} : { create: search.new } }),
 		Unreads: () => UnreadsScreen(s, { key: "unreads", props: {} }),
+		Threads: () => ThreadsScreen(s, { key: "threads", props: {} }),
 		Saved: () => SavedScreen(s, { key: "saved", props: {} }),
 		Scheduled: () => ScheduledScreen(s, { key: "scheduled", props: { now } }),
 		Search: ({ search }) => SearchScreen(s, { key: "search", props: { query: search.q ?? "" } }),
@@ -181,6 +185,7 @@ const TeamChatShell = Native.component({
 				Dms: () => "DMs",
 				Activity: () => "Activity",
 				Unreads: () => "Unreads",
+				Threads: () => "Threads",
 				Saved: () => "Saved",
 				Scheduled: () => "Scheduled",
 				Search: () => "Search",
@@ -266,7 +271,7 @@ export const TeamChatNative = TeamChatNativeNoDeps.pipe(
 			SwitchTab.layer,
 			Refetch.layer, GetWorkspace.layer, GetConversation.layer, GetDraft.layer, KeepDraft.layer, GetThread.layer, FollowThread.layer, GetMe.layer, SetNotificationPrefs.layer, GetActivity.layer,
 			PostMessage.layer, AskAgent.layer, ReactToMessage.layer, ChangeMessage.layer, ForwardMessage.layer, ChangeMembership.layer, CreateChannel.layer, JoinConversation.layer, ChangeChannelMembers.layer, OpenDm.layer,
-			GetUnreads.layer, MarkConversationRead.layer, MarkAllRead.layer, GetSaved.layer, CompleteSaved.layer, Unsave.layer,
+			GetUnreads.layer, MarkConversationRead.layer, MarkAllRead.layer, GetThreads.layer, ReadThread.layer, ReadAllThreads.layer, GetSaved.layer, CompleteSaved.layer, Unsave.layer,
 			GetScheduled.layer, SendScheduledNow.layer, CancelScheduled.layer, SearchChat.layer, MarkActivityRead.layer,
 			ScheduleMessage.layer, GetTools.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, GetSettings.layer, ChangeSettings.layer,
 		).pipe(Layer.provideMerge(ChatLive)),

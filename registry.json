@@ -76617,6 +76617,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/pages/settings/SettingsPage.ts"
         },
         {
+          "path": "src/templates/team-chat/pages/threads/ThreadsPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/pages/threads/ThreadsPage.ts"
+        },
+        {
           "path": "src/templates/team-chat/pages/unreads/UnreadsPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/pages/unreads/UnreadsPage.ts"
@@ -76710,6 +76715,11 @@
           "path": "src/templates/team-chat/queries/Settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Settings.ts"
+        },
+        {
+          "path": "src/templates/team-chat/queries/Threads.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Threads.ts"
         },
         {
           "path": "src/templates/team-chat/routes.ts",
@@ -89929,6 +89939,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/native/screens/SignInScreen.ts"
         },
         {
+          "path": "src/templates/team-chat/native/screens/ThreadsScreen.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/native/screens/ThreadsScreen.ts"
+        },
+        {
           "path": "src/templates/team-chat/native/screens/UnreadsScreen.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/native/screens/UnreadsScreen.ts"
@@ -90027,6 +90042,11 @@
           "path": "src/templates/team-chat/queries/Settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Settings.ts"
+        },
+        {
+          "path": "src/templates/team-chat/queries/Threads.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Threads.ts"
         },
         {
           "path": "src/templates/team-chat/routes.ts",

@@ -9,7 +9,7 @@ import type { Block } from "../../../Blocks.ts"
 import {
 	type Activity, type CallState, type ChatEvent, channelNameOf, existingDm, channelNameProblem, ChatRefused, type Citation, type Conversation, type ConversationDetail, ConversationNotFound, firstLink, type Me, mentions,
 	type Person, type Post, type Recap, type SavedItem, type ScheduledMessage, type SearchAnswer, type SearchResults, type ThreadDetail, type Tools as ChannelTools,
-	type UnreadGroup, workflows, type Workspace,
+	type ThreadSummary, type UnreadGroup, workflows, type Workspace,
 } from "../domain/Chat.ts"
 import type { CanvasDoc, ChannelListDoc, ListItem } from "../domain/ChannelTools.ts"
 import type { Viewer } from "../../../domain/Viewers.ts"
@@ -117,6 +117,10 @@ export class Chat extends Context.Service<Chat, {
 	/** every conversation with something unread, and what */
 	readonly unreads: Effect.Effect<ReadonlyArray<UnreadGroup>, Unreachable>
 	readonly markAllRead: Effect.Effect<void>
+	/** the threads the reader follows, newest reply first */
+	readonly threads: Effect.Effect<ReadonlyArray<ThreadSummary>, Unreachable>
+	/** reads every thread the reader follows */
+	readonly markAllThreadsRead: Effect.Effect<void>
 	/** an agent's summary of a conversation (or a thread in it), or of everything unread when `conversation` is null */
 	readonly recap: (scope: { readonly conversation: string | null; readonly parent: string | null }) => Effect.Effect<Recap, ConversationNotFound | Unreachable>
 	/** an agent answers a message that mentions it, where it was asked */
@@ -387,6 +391,20 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		const from = mark === null ? 0 : list.findIndex((m) => m.id === mark) + 1
 		return list.slice(Math.max(0, from)).filter((m) => m.actor.id !== me.id && m.deleted !== true)
 	}
+	/** The threads the reader follows in conversations they're in, newest reply first. */
+	const followedThreads = (): ReadonlyArray<ThreadSummary> => state.conversations
+		.filter((c) => c.members.includes(me.id))
+		.flatMap((c) => (state.messages[c.id] ?? []).flatMap((p): ReadonlyArray<ThreadSummary> => {
+			const replies = state.threads[p.id] ?? []
+			const last = replies.at(-1)
+			if (last === undefined || !followsThread({ starter: p.actor.id, repliers: replies.map((r) => r.actor.id) }, me.id, state.followed[p.id])) return []
+			const mark = state.threadRead[p.id]
+			const from = mark === undefined ? 0 : replies.findIndex((r) => r.id === mark) + 1
+			const unread = replies.slice(from).filter((r) => r.actor.id !== me.id && r.deleted !== true).length
+			const people = [...new Map(replies.toReversed().map((r) => [r.actor.id, r.actor] as const)).values()]
+			return [{ conversation: c, parent: view(p), replies: replies.length, unread, last: view(last), people }]
+		}))
+		.sort((a, b) => Date.parse(b.last.at) - Date.parse(a.last.at))
 	// paused by hand, or in quiet hours: do not disturb; then away; then here
 	const myPresence = (now: string) => (state.pausedUntil !== null || isQuiet(state.prefs.quiet, now, me.timeZone) ? "dnd" as const : state.away ? "away" as const : "active" as const)
 	const rowOf = (c: Conversation): SidebarRow => {
@@ -649,6 +667,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 				activity,
 				call: state.call === null ? null : { ...state.call, said: state.call.chat === undefined ? 0 : (state.threads[state.call.chat] ?? []).length },
 				unreads: state.conversations.filter((c) => c.members.includes(me.id) && !state.muted.includes(c.id) && unreadIn(c).length > 0).length,
+				threads: followedThreads().filter((t) => t.unread > 0).length,
 				saved: state.saved.filter((id) => !state.done.includes(id)).length,
 				scheduled: state.scheduled.length,
 			}
@@ -980,6 +999,11 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			return unread.length === 0 ? [] : [{ conversation: c, messages: unread.map(view) }]
 		}))),
 		markAllRead: roundTrip(update((s) => ({ ...s, lastRead: { ...s.lastRead, ...Object.fromEntries(Object.entries(s.messages).map(([id, list]) => [id, list.at(-1)?.id ?? null])) } }))),
+		threads: read(Effect.sync(followedThreads)),
+		markAllThreadsRead: roundTrip(update((s) => ({
+			...s,
+			threadRead: { ...s.threadRead, ...Object.fromEntries(followedThreads().map((t) => [t.parent.id, t.last.id])) },
+		}))),
 		recap: ({ conversation, parent }) => read(Effect.gen(function* () {
 			if (conversation === null) {
 				const groups = state.conversations.filter((c) => c.members.includes(me.id) && !state.muted.includes(c.id))

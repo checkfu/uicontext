@@ -100,6 +100,21 @@ describe("team chat: the sample workspace", () => {
 			expect((yield* chat.thread("design-crit", "design-crit-2")).following).toBe(true)
 		})))
 
+	it("lists followed threads newest reply first, counts what's new, and reads them all", () =>
+		run(Effect.gen(function* () {
+			const chat = yield* Chat
+			const threads = yield* chat.threads
+			expect(threads.map((t) => [t.parent.id, t.replies, t.unread])).toEqual([["eng-platform-2", 6, 2], ["design-crit-2", 3, 1]])
+			expect(threads[0]!.people.map((p) => p.id)).toEqual(["dana", "ben", "maya"])
+			expect((yield* chat.workspace).threads).toBe(2)
+			// replying reads the thread
+			yield* chat.post({ id: "m-threads", conversation: "design-crit", parent: "design-crit-2", body: "On it.", at: "2026-12-01T10:00:00.000Z" })
+			expect((yield* chat.threads).map((t) => [t.parent.id, t.unread])).toEqual([["design-crit-2", 0], ["eng-platform-2", 2]])
+			yield* chat.markAllThreadsRead
+			expect((yield* chat.threads).every((t) => t.unread === 0)).toBe(true)
+			expect((yield* chat.workspace).threads).toBe(0)
+		})))
+
 	it("rings the people asked into a huddle, keeps its chat in a thread, and starts a new one with its own", () =>
 		run(Effect.gen(function* () {
 			const chat = yield* Chat
