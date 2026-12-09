@@ -16,8 +16,8 @@ import { ListFolders } from "../../queries/ListFolders.ts"
 import { ListTemplates } from "../../queries/ListTemplates.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { WorkflowRoute } from "../../routes.ts"
-import { ALL, matchesTemplate } from "../../templateCards.ts"
-import { UseTemplate } from "../../writes.ts"
+import { ALL, matchesTemplate, TEAM, templateMeta } from "../../templateCards.ts"
+import { RemoveTemplate, UseTemplate } from "../../writes.ts"
 import { styles as shared } from "../parts.ts"
 
 // Templates on a phone: the browser's page (../../pages/templates/TemplatesPage.ts) as a list.
@@ -28,6 +28,10 @@ const TemplateListMessage = UiSchema.TaggedEnum({
 	PickedCategory: { category: Schema.String },
 	PickedFolder: { folder: Schema.String },
 	PressedUse: { id: Schema.String },
+	PressedRemove: { id: Schema.String },
+	PressedKeep: {},
+	ConfirmedRemove: { id: Schema.String },
+	SettledRemove: { refusal: Schema.NullOr(Schema.String) },
 	Made: { id: Schema.String },
 	PressedRetry: {},
 })
@@ -42,13 +46,16 @@ const styles = themed((t) => ({
 	description: { ...t.type.body, color: t.color.muted },
 	meta: { ...t.type.meta, color: t.color.faint },
 	control: { minHeight: t.density.control, justifyContent: "center", borderWidth: t.stroke.control, borderColor: t.color.controlLine, borderRadius: t.corner.control, backgroundColor: t.color.panel },
-	use: { alignSelf: "flex-start", marginTop: t.space.xs },
+	actions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm, marginTop: t.space.xs },
 } as const))
 
 export const TemplateList = Native.component({
 	name: "TemplateList",
 	props: Schema.Struct({ page: Schema.optional(PageProp) }),
-	model: Schema.Struct({ query: Schema.String, category: Schema.String, folder: Schema.NullOr(Schema.String), using: Schema.NullOr(Schema.String) }),
+	model: Schema.Struct({
+		query: Schema.String, category: Schema.String, folder: Schema.NullOr(Schema.String), using: Schema.NullOr(Schema.String),
+		removing: Schema.NullOr(Schema.Struct({ id: Schema.String, sending: Schema.Boolean })), notice: Schema.NullOr(Schema.String),
+	}),
 	message: TemplateListMessage,
 	reads: { theme: themeSource },
 	queries: {
@@ -56,7 +63,7 @@ export const TemplateList = Native.component({
 		folders: { query: ListFolders, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ query: "", category: ALL, folder: null, using: null }),
+	init: () => ({ query: "", category: ALL, folder: null, using: null, removing: null, notice: null }),
 	update: {
 		UpdatedQuery: ($, { query }) => $.evolve({ query }),
 		PickedCategory: ($, { category }) => $.evolve({ category }),
@@ -69,6 +76,13 @@ export const TemplateList = Native.component({
 		},
 		Made: ($, { id }) => $.evolve({ using: null }).run(Router.push(WorkflowRoute, WorkflowRoute.Workflow({ params: { id } })).pipe(Command.asNoop)),
 		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
+		PressedRemove: ($, { id }) => $.evolve({ removing: { id, sending: false }, notice: null }),
+		PressedKeep: ($) => $.evolve({ removing: null }),
+		ConfirmedRemove: ($, { id }) => $.model.removing?.sending === true ? $.model : $.evolve({ removing: { id, sending: true } }).run(RemoveTemplate.make({ template: id }).pipe(Command.match({
+			onSuccess: () => TemplateListMessage.SettledRemove({ refusal: null }),
+			onFailure: ({ reason }) => TemplateListMessage.SettledRemove({ refusal: reason }),
+		}))),
+		SettledRemove: ($, { refusal }) => $.evolve({ removing: null, notice: refusal ?? "Removed the template. Workflows made from it keep their steps." }),
 	},
 	view: (h, model) => {
 		const theme = themeOf(h)
@@ -83,15 +97,18 @@ export const TemplateList = Native.component({
 		const card = (t: WorkflowTemplate) => h.view.key(t.id).style(s.card).prop("testID", `template-${t.id}`).children(
 			h.text.style(s.title).prop("role", "heading").children(t.title),
 			h.text.style(s.description).children(t.description),
-			h.text.style(s.meta).children(`${t.apps.join(" · ")} · ${t.steps} steps`),
-			h.view.style(s.use).children(Button(h, {
+			h.text.style(s.meta).children(`${t.apps.join(" · ")} · ${t.steps} steps${t.team === undefined ? "" : ` · ${templateMeta(t, String, "en-US")}`}`),
+			h.view.style(s.actions).children(model.removing?.id === t.id ? [
+				Button(h, { label: "Keep", size: "sm", emphasis: "soft", onPress: TemplateListMessage.PressedKeep() }),
+				Button(h, { label: "Remove", size: "sm", tone: "danger", busy: model.removing.sending, busyLabel: "Removing…", testID: `remove-${t.id}`, onPress: TemplateListMessage.ConfirmedRemove({ id: t.id }) }),
+			] : [Button(h, {
 				label: "Use template",
 				size: "sm", emphasis: "soft",
 				busy: model.using === t.id, busyLabel: "Making…",
 				disabled: model.using !== null && model.using !== t.id,
 				testID: `use-${t.id}`,
 				onPress: TemplateListMessage.PressedUse({ id: t.id }),
-			})),
+			}), t.team?.canRemove === true && Button(h, { label: "Remove…", size: "sm", emphasis: "ghost", testID: `ask-remove-${t.id}`, onPress: TemplateListMessage.PressedRemove({ id: t.id }) })]),
 		)
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("testID", "templates").pipe(pageScroll(h, h.props.page)).children(
 			LargeTitle(h, h.props.page),
@@ -101,13 +118,14 @@ export const TemplateList = Native.component({
 					returnKey: "search", autoCapitalize: "none", onChange: (query) => TemplateListMessage.UpdatedQuery({ query }),
 				}),
 				categories.length > 1 && h.view.style(s.chips).prop("role", "radiogroup").prop("accessibilityLabel", "Category").children(
-					...[ALL, ...categories].map((c) => Chip(h, { label: c === ALL ? "All" : c, selected: model.category === c, onPress: TemplateListMessage.PickedCategory({ category: c }) }).key(c === ALL ? "all" : c)),
+					...[ALL, ...(templates.some((t) => t.team !== undefined) ? [TEAM] : []), ...categories].map((c) => Chip(h, { label: c === ALL ? "All" : c === TEAM ? "From your team" : c, selected: model.category === c, onPress: TemplateListMessage.PickedCategory({ category: c }) }).key(c === ALL ? "all" : c)),
 				),
 				folders.length > 1 && h.view.style(s.control).children(Combobox(h, {
 					key: "folder",
 					props: { name: "Add to folder", options: folders.map((f) => ({ value: f.id, label: `Add to ${f.name}`, glyph: noGlyph })), selected: folder ?? "", empty: { value: "", label: "Choose a folder", glyph: noGlyph } },
 					onEmit: only({ RequestedChange: ({ value }) => TemplateListMessage.PickedFolder({ folder: value }) }),
 				})),
+				model.notice !== null && h.text.style(s.description).prop("role", "status").children(model.notice),
 				shown.length === 0
 					? EmptyState(h, { title: "No templates match", hint: "Try an app’s name, such as Help Desk.", actions: Button(h, { label: "Clear search", size: "sm", onPress: TemplateListMessage.UpdatedQuery({ query: "" }) }) })
 					: h.view.style({ gap: theme.space.md }).children(...shown.map(card)),

@@ -1,6 +1,6 @@
 import { Query } from "effect/ui"
 import { Schema } from "effect"
-import { WorkflowTemplate } from "../domain/Workflow.ts"
+import { TemplatesTag, WorkflowTemplate } from "../domain/Workflow.ts"
 import { Workflows } from "../services/Workflows.ts"
 import { Unreachable } from "../../shared/sample.ts"
 
@@ -9,6 +9,7 @@ export class ListTemplates extends Query.Service<ListTemplates>()("automation-bu
 	success: Schema.Array(WorkflowTemplate),
 	error: Unreachable,
 	staleTime: "5 minutes",
+	tags: [TemplatesTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => () => workflows.templates))
 }

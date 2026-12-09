@@ -286,8 +286,32 @@ export const WorkflowTemplate = /* @__PURE__ */ Schema.Struct({
 	steps: Schema.Number,
 	/** how many teams use it: a hint at what's proven */
 	uses: Schema.Number,
+	/** a team template was saved from one of this workspace's workflows; a starter ships with the app */
+	team: Schema.optional(Schema.Struct({ author: Schema.String, at: Schema.String, canRemove: Schema.Boolean })),
 })
 export type WorkflowTemplate = typeof WorkflowTemplate.Type
+
+/** The categories a team template can go in. */
+export const TEMPLATE_CATEGORIES = ["Sales", "Support", "Finance", "Operations", "AI"] as const
+
+/** What a team template is saved with. */
+export const TemplateInput = /* @__PURE__ */ Schema.Struct({ title: Schema.String, description: Schema.String, category: Schema.String })
+export type TemplateInput = typeof TemplateInput.Type
+
+/** A workflow that can't be saved as a template, or a template that can't be removed, and why. */
+export class TemplateRefused extends Schema.TaggedError<TemplateRefused>()("TemplateRefused", { reason: Schema.String }) {}
+
+/** The templates gallery: it refreshes when a team template is saved or removed. */
+export const TemplatesTag = Query.Tag("automation-builder/templates")
+
+/** Why a team template can't be saved with this name, against the templates there are. */
+export const templateProblem = (input: TemplateInput, templates: ReadonlyArray<WorkflowTemplate>): string | undefined => {
+	const title = input.title.trim()
+	if (title === "") return "Give the template a name."
+	if (title.length > 80) return "Keep the name under 80 characters."
+	if (templates.some((t) => t.team !== undefined && t.title.toLowerCase() === title.toLowerCase())) return "Your team already has a template with that name."
+	return undefined
+}
 
 /** One run with its steps, for the run's detail. */
 /** A run, its steps, and what its trigger received, field by field, to replay with changes. */

@@ -75083,6 +75083,11 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/templates/TemplatesPage.ts"
         },
         {
+          "path": "src/templates/automation-builder/pages/workflows/SaveTemplate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/workflows/SaveTemplate.ts"
+        },
+        {
           "path": "src/templates/automation-builder/pages/workflows/WorkflowPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/workflows/WorkflowPage.ts"
@@ -85424,6 +85429,11 @@
           "path": "src/templates/automation-builder/native/screens/RunScreen.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/native/screens/RunScreen.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/native/screens/SaveTemplateSheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/native/screens/SaveTemplateSheet.ts"
         },
         {
           "path": "src/templates/automation-builder/native/screens/SendScreen.ts",

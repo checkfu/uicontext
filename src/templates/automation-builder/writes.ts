@@ -1,6 +1,6 @@
 import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
-import { ApprovalGone, ApprovalRequest, RecordSend, ApprovalsTag, AssistantTag, ConnectionsTag, NeverPublished, NotReadyToPublish, RunFix, RunsTag, Step, StepTest, Workflow, WorkflowNotFound, WorkflowsTag, Workspace, WorkspaceTag, Folder, FolderChange, FoldersTag, NotAllowed } from "./domain/Workflow.ts"
+import { ApprovalGone, ApprovalRequest, RecordSend, ApprovalsTag, AssistantTag, ConnectionsTag, NeverPublished, NotReadyToPublish, RunFix, RunsTag, Step, StepTest, Workflow, WorkflowNotFound, WorkflowsTag, Workspace, WorkspaceTag, Folder, FolderChange, FoldersTag, NotAllowed, TemplateInput, TemplateRefused, TemplatesTag, WorkflowTemplate } from "./domain/Workflow.ts"
 import { RunSummary } from "../../domain/Run.ts"
 import { Connection } from "./domain/Apps.ts"
 import { Workflows } from "./services/Workflows.ts"
@@ -148,6 +148,26 @@ export class DecideApproval extends Command.Service<DecideApproval>()("automatio
 }
 
 /** Makes a draft from a template in a folder; each step still needs its test before publishing. */
+/** Saves a workflow's steps as a team template, without accounts or tests. */
+export class SaveAsTemplate extends Command.Service<SaveAsTemplate>()("automation-builder/SaveAsTemplate", {
+	args: { id: Schema.String, input: TemplateInput, at: Schema.String },
+	success: WorkflowTemplate,
+	error: TemplateRefused,
+	invalidates: () => [TemplatesTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, input, at }) => workflows.saveAsTemplate(id, input, at)))
+}
+
+/** Removes a team template. */
+export class RemoveTemplate extends Command.Service<RemoveTemplate>()("automation-builder/RemoveTemplate", {
+	args: { template: Schema.String },
+	success: Schema.Void,
+	error: TemplateRefused,
+	invalidates: () => [TemplatesTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ template }) => workflows.removeTemplate(template)))
+}
+
 export class UseTemplate extends Command.Service<UseTemplate>()("automation-builder/UseTemplate", {
 	args: { template: Schema.String, folder: Schema.String },
 	success: Workflow,

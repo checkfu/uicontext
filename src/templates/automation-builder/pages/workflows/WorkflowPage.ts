@@ -44,7 +44,8 @@ import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
 import { Callout } from "../../../../Callout.ts"
 import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../Locale.ts"
-import { AnswerAssistant, AskAssistant, ConnectApp, MakeWorkflow, NewTriggerAddress, PublishWorkflow, RestoreVersion, SaveSteps, SetWorkflowOn, TestStep } from "../../writes.ts"
+import { AnswerAssistant, AskAssistant, ConnectApp, MakeWorkflow, NewTriggerAddress, PublishWorkflow, RestoreVersion, SaveAsTemplate, SaveSteps, SetWorkflowOn, TestStep } from "../../writes.ts"
+import { SaveTemplate } from "./SaveTemplate.ts"
 import { TriggerAddress } from "../../../../TriggerAddress.ts"
 import { Menu } from "../../../../Menu.ts"
 
@@ -99,6 +100,8 @@ export const WorkflowPageMessage = UiSchema.TaggedEnum({
 	UpdatedDetailsDescription: { description: Schema.String },
 	SubmittedDetails: {},
 	ClosedDetails: {},
+	ClosedTemplate: {},
+	SavedTemplate: { title: Schema.String },
 	ToggledAssistant: {},
 	PickedAssistantMode: { mode: AssistantMode },
 	SentAssistant: { text: Schema.String },
@@ -218,6 +221,8 @@ const WorkflowPageModel = Schema.Struct({
 	notice: Schema.NullOr(Schema.String),
 	versions: Schema.Struct({ open: Schema.Boolean, restoring: Schema.NullOr(Schema.Number) }),
 	details: Schema.NullOr(Schema.Struct({ title: Schema.String, description: Schema.String })),
+	/** Save as template is open */
+	templating: Schema.optional(Schema.Boolean),
 	/** apps used here lately, newest first, for the catalog's top row */
 	recent: Schema.Array(Schema.String),
 	assistant: Schema.Struct({ open: Schema.Boolean, mode: AssistantMode, asking: Schema.Boolean, outcomes: Schema.Array(Outcome) }),
@@ -318,7 +323,7 @@ export const WorkflowPageNoDeps = Html.component({
 	},
 	restore: (model) => ({
 		...model, draft: null, saving: 0, testingWorkflow: false, testing: [], connecting: null, settingOn: false, notice: null,
-		publish: { state: "closed" as const, note: "", problems: [] }, versions: { open: false, restoring: null }, details: null,
+		publish: { state: "closed" as const, note: "", problems: [] }, versions: { open: false, restoring: null }, details: null, templating: false,
 		assistant: { ...model.assistant, asking: false, outcomes: [] },
 	}),
 }).make({
@@ -447,7 +452,12 @@ export const WorkflowPageNoDeps = Html.component({
 				return message.value === "duplicate"
 					? $.run(MakeWorkflow.make({ title: `${workflow.title} copy`, description: workflow.description, folder: workflow.folder, steps }).pipe(Command.map((w) => WorkflowPageMessage.SucceededDuplicate({ id: w.id }))))
 					: message.value === "export" ? $.run(DownloadWorkflow.make({ name: fileName(workflow.title), text: workflowFile({ ...workflow, steps }) }))
+						: message.value === "template" ? $.evolve({ templating: true, notice: null })
 						: message.value === "send" ? $.run(Router.push(WorkflowRoute, WorkflowRoute.Send({ search: { workflow: id } })).pipe(Command.asNoop)) : m
+			case "ClosedTemplate":
+				return $.evolve({ templating: false })
+			case "SavedTemplate":
+				return $.evolve({ templating: false, notice: `Saved “${message.title}” as a template. Your team finds it under Templates.` })
 			case "SucceededDuplicate":
 				return $.run(Router.push(WorkflowRoute, WorkflowRoute.Workflow({ params: { id: message.id } })).pipe(Command.asNoop))
 			case "ClickedPublish":
@@ -576,6 +586,7 @@ export const WorkflowPageNoDeps = Html.component({
 						props: { label: "More", iconOnly: true, size: "sm", emphasis: "ghost", align: "end", disabled: workflow === undefined, entries: [
 							{ _tag: "Item", value: "duplicate", label: "Duplicate" },
 							{ _tag: "Item", value: "export", label: "Export as a file" },
+							{ _tag: "Item", value: "template", label: "Save as template…" },
 							...(workflow?.status === "on" ? [{ _tag: "Item" as const, value: "send", label: "Send records…" }] : []),
 						] },
 						onEmit: only({ RequestedPick: ({ value }) => WorkflowPageMessage.PickedMore({ value }) }),
@@ -773,6 +784,11 @@ export const WorkflowPageNoDeps = Html.component({
 					})),
 				],
 			}),
+			model.templating === true && workflow !== undefined && SaveTemplate(h, {
+				key: "save-template",
+				props: { workflow: workflow.id, title: workflow.title, description: workflow.description, now: h.props.now },
+				onEmit: { Closed: () => WorkflowPageMessage.ClosedTemplate(), Saved: ({ title }) => WorkflowPageMessage.SavedTemplate({ title }) },
+			}),
 			ConfirmDialog(h, {
 				open: model.versions.restoring !== null,
 				title: `Replace the draft with version ${model.versions.restoring ?? ""}?`,
@@ -787,6 +803,6 @@ export const WorkflowPageNoDeps = Html.component({
 
 export const WorkflowPage = WorkflowPageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(GetWorkflow.layer, GetAssistant.layer, ListConnections.layer, ListFolders.layer, ListVersions.layer, SaveSteps.layer, TestStep.layer, TestWorkflow.layer,
-		ConnectApp.layer, MakeWorkflow.layer, PublishWorkflow.layer, SetWorkflowOn.layer, NewTriggerAddress.layer, RestoreVersion.layer, UpdateWorkflow.layer, AskAssistant.layer, AnswerAssistant.layer)
+		ConnectApp.layer, MakeWorkflow.layer, SaveAsTemplate.layer, PublishWorkflow.layer, SetWorkflowOn.layer, NewTriggerAddress.layer, RestoreVersion.layer, UpdateWorkflow.layer, AskAssistant.layer, AnswerAssistant.layer)
 		.pipe(Layer.provide(WorkflowsLive)),
 ))

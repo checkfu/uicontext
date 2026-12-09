@@ -4,10 +4,18 @@ import type { WorkflowTemplate } from "./domain/Workflow.ts"
 
 /** The category filter's value for every category. */
 export const ALL = ""
+/** The category filter's value for the templates this workspace saved. */
+export const TEAM = "team"
 
 /** Whether a template matches every word of the search, in the category picked. */
 export const matchesTemplate = (query: string, category: string) => (t: WorkflowTemplate) => {
 	const words = query.toLowerCase().split(/\s+/u).filter((w) => w !== "")
 	const hay = `${t.title} ${t.description} ${t.apps.join(" ")} ${t.category}`.toLowerCase()
-	return (category === ALL || t.category === category) && words.every((w) => hay.includes(w))
+	return (category === ALL || (category === TEAM ? t.team !== undefined : t.category === category)) && words.every((w) => hay.includes(w))
 }
+
+/** Under a template's description: who saved a team template and when, or how widely a starter is used. */
+export const templateMeta = (t: WorkflowTemplate, short: (n: number) => string, locale: string, timeZone?: string) =>
+	t.team !== undefined
+		? `Saved by ${t.team.author} · ${new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", ...(timeZone === undefined ? {} : { timeZone }) }).format(new Date(t.team.at))}`
+		: `Used by ${short(t.uses)} teams`
