@@ -962,6 +962,12 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	}
 	let focused = false
 	let tabOut = false
+	/**
+	 * The blocks a second Escape let go of. Nothing is chosen and there is no caret: typing does
+	 * nothing (rather than landing at the page's start), the arrows choose these again, Enter writes
+	 * at their end, and Tab leaves the editor.
+	 */
+	let resting: ReadonlyArray<string> = []
 	let pendingMarks: ReadonlyArray<Mark> | null = null
 	let frame = 0
 	const undo: Array<Snapshot> = []
@@ -1219,6 +1225,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	}
 
 	const selectBlocks = (ids: ReadonlyArray<string>, anchor: string | null, focus: string | null = anchor) => {
+		resting = []
 		blockSel = ids
 		blockAnchor = anchor
 		blockFocus = focus
@@ -2288,6 +2295,11 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		}
 	})
 	const beforeInput = (event: InputEvent) => {
+		// nothing is chosen and there is no caret: nothing to write into
+		if (resting.length > 0) {
+			event.preventDefault()
+			return
+		}
 		if (event.isComposing || composing) return
 		if (picking !== null) {
 			// held until the menu's edit lands (see `picking`)
@@ -2428,6 +2440,28 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		if (latest !== null && latest !== replacement) update(latest)
 	})
 
+	/** Keys after a second Escape, with nothing chosen and no caret. True when the key was handled. */
+	const restingKey = (event: KeyboardEvent, mod: boolean): boolean => {
+		const key = event.key
+		const was = resting.filter((id) => byId.has(id))
+		// Tab leaves; undo and redo work; a modifier alone waits for its key
+		if (key === "Tab" || key === "Shift" || key === "Alt" || key === "Meta" || key === "Control" || (mod && (key === "z" || key === "Z" || key === "y"))) return false
+		event.preventDefault()
+		if (was.length === 0) {
+			resting = []
+			return true
+		}
+		if ((key === "ArrowUp" || key === "ArrowDown") && !mod) {
+			selectBlocks(was, was[0]!, was.at(-1)!)
+		} else if (key === "Enter" && !mod) {
+			const last = byId.get(was.at(-1)!)!
+			resting = []
+			const at = { block: last.id, offset: isTextBlock(last) ? contentLength(last.content) : 0 }
+			write({ anchor: at, focus: at })
+		}
+		return true
+	}
+
 	/** Keys while whole blocks are chosen. True when the key was handled. */
 	const blockKey = (event: KeyboardEvent, mod: boolean): boolean => {
 		const key = event.key
@@ -2438,6 +2472,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			return true
 		}
 		if (key === "Escape") {
+			resting = chosen
 			clearBlocks()
 			tabOut = true
 			report({ _tag: "PressedShortcut", shortcut: "escape" })
@@ -2675,6 +2710,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const mod = isMac() ? event.metaKey : event.ctrlKey
 		const key = event.key
 		if (blockSel.length > 0 && blockKey(event, mod)) return
+		if (resting.length > 0 && restingKey(event, mod)) return
 		// The menu's keys go to the menu whenever there is a trigger the component hasn't caught up with
 		// yet: on a slow machine Enter can arrive before the menu is drawn, and the component, which
 		// has every earlier report in order, picks what the person typed for (or makes the new line).
@@ -2853,6 +2889,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	})
 
 	on<MouseEvent>(root, "mousedown", (event) => {
+		resting = []
 		if (!args.handles || event.button !== 0) return
 		if (blockSel.length > 0 && event.shiftKey) {
 			// Shift+click adds the blocks up to the one clicked; with Mod (Alt off a Mac), it adds or drops just that one
@@ -3567,6 +3604,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	})
 	on(root, "blur", () => {
 		focused = false
+		resting = []
 		pendingMarks = null
 		placeholders()
 	})
@@ -3596,6 +3634,9 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		follow()
 	}
 	on(document, "selectionchange", () => {
+		// a caret put in the text (by a click, a tap or a script) ends the rest after a second Escape
+		const range = resting.length > 0 && (document.getSelection()?.rangeCount ?? 0) > 0 ? document.getSelection()!.getRangeAt(0) : null
+		if (range !== null && root.contains(range.startContainer)) resting = []
 		if (frame !== 0) return
 		frame = requestAnimationFrame(() => {
 			frame = 0
