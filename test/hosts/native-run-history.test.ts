@@ -22,7 +22,7 @@ describe("run history on native", () => {
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(RunHistory, props)
-				expect(styleOf(play.root.get(Locator.testId("run-r1"))).accessibilityLabel).toMatch(/^Weekly digest, Succeeded, Sat, Nov 28/u)
+				expect(styleOf(play.root.get(Locator.testId("run-r1"))).accessibilityLabel).toMatch(/^Succeeded, Weekly digest, Sat, Nov 28/u)
 				yield* play.fire(Locator.testId("run-r1"), "press", press)
 				expect(play.root.emitted.at(-1)).toEqual(RunHistoryEvents.RequestedOpen({ id: "r1" }))
 				yield* play.fire(Locator.testId("run-stop-r2"), "press", press)

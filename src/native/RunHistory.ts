@@ -123,7 +123,8 @@ export const RunHistory = Native.component(RunHistoryLogic).make({
 				run.onBehalfOf !== undefined && h.text.key("for").style(s.sub).children(t(h, "runs.forName", { name: run.onBehalfOf.name })),
 				h.text.key("meta").style(s.meta).children(meta),
 			] as const
-			const label = [run.title, status, run.reason, meta].filter((x) => x !== undefined && x !== "").join(", ")
+			// the words in the order they show, so the name holds what a reader sees
+			const label = [status, run.title, ...tags, run.reason, run.onBehalfOf === undefined ? undefined : t(h, "runs.forName", { name: run.onBehalfOf.name }), meta].filter((x) => x !== undefined && x !== "").join(", ")
 			const feedback = pressFeedback(s.pressed)
 			const main = run.href !== undefined
 				? Link(h, { href: run.href, props: feedback }).style(s.main).prop("role", "link")
