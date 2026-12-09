@@ -1,6 +1,7 @@
-import { mkdir, rm, writeFile } from "node:fs/promises"
+import { mkdir, readdir, rm, writeFile } from "node:fs/promises"
 import type { Effect as Run } from "effect"
 import { fileURLToPath } from "node:url"
+import type { Demo } from "./phones/demo.ts"
 import "./phones/native-loader.ts"
 import { multiHost, nativeOnly } from "./hosts.ts"
 import { screen } from "./phones/render.ts"
@@ -18,7 +19,12 @@ const { Effect, Layer, Schema } = await import("effect")
 const { TestDevice } = await import("@effect/ui-native/testing")
 const { ThemeProvider, themeFor } = await import("../src/native/Theme.ts")
 const RouterStack = await import("effect/ui/RouterStack")
-const { demos, PhoneRoute, PiecePhone } = await import("./phones/demos.ts")
+const { PhoneRoute, phoneOf } = await import("./phones/demo.ts")
+// every piece's demo, ./phones/demos/<slug>.ts
+const demoFiles = (await readdir(new URL("./phones/demos/", import.meta.url))).filter((file) => file.endsWith(".ts"))
+const demos: Readonly<Record<string, Demo>> = Object.fromEntries(
+	await Promise.all(demoFiles.map(async (file) => [file.slice(0, -3), (await import(`./phones/demos/${file}`)).default] as const)),
+)
 
 const out = fileURLToPath(new URL("../www/public/phone/", import.meta.url))
 const generated = fileURLToPath(new URL("../www/src/generated/", import.meta.url))
@@ -29,13 +35,14 @@ const native = [
 	...Object.entries(nativeOnly).filter(([, piece]) => piece.page !== undefined).map(([slug]) => slug),
 ]
 const missing = native.filter((slug) => demos[slug] === undefined)
-if (missing.length > 0) console.warn(`No Phone preview yet for ${missing.join(", ")}: add one to scripts/phones/demos.ts.`)
+if (missing.length > 0) console.warn(`No Phone preview yet for ${missing.join(", ")}: add one at scripts/phones/demos/<slug>.ts.`)
 const slugs = native.filter((slug) => demos[slug] !== undefined)
 
 const draw = (slug: string, name: string, scheme: "light" | "dark") =>
 	Effect.gen(function* () {
-		const play = yield* Play.make(PiecePhone, { slug, name, scheme })
-		const act = demos[slug]!.act
+		const demo = demos[slug]!
+		const play = yield* Play.make(phoneOf(demo), { name, scheme })
+		const act = demo.act
 		if (act !== undefined) yield* act(play as never)
 		// drawn before the scope closes, which unmounts the tree
 		const t = themeFor({ name, scheme, reduceMotion: false, fonts: {} })

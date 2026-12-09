@@ -5,7 +5,7 @@ import { TestDevice } from "@effect/ui-native/testing"
 import { Renderer, RouterStack } from "effect/ui"
 import { Locator } from "effect/ui/testing"
 import { Context, Effect, Fiber, Layer, Schema } from "effect"
-import { demos, PhoneRoute, PiecePhone } from "../../../scripts/phones/demos.ts"
+import { type Demo, PhoneRoute, phoneOf } from "../../../scripts/phones/demo.ts"
 import { starters } from "../../../scripts/starters.ts"
 import { LayoutProvider } from "../../../src/native/Layout.ts"
 import { ThemeProvider, themeFor } from "../../../src/native/Theme.ts"
@@ -187,6 +187,11 @@ const start = (
 	}
 }
 
+// each piece's demo is its own module, loaded when its page runs it
+const demos: Readonly<Record<string, () => Promise<Demo>>> = Object.fromEntries(
+	Object.entries(import.meta.glob<Demo>("../../../scripts/phones/demos/*.ts", { import: "default" })).map(([path, load]) => [path.slice(path.lastIndexOf("/") + 1, -3), load]),
+)
+
 /** Whether `slug` has a demo screen to run. */
 export const hasDemo = (slug: string) => demos[slug] !== undefined
 
@@ -194,8 +199,11 @@ export const hasDemo = (slug: string) => demos[slug] !== undefined
 export const startPiece = (slug: string, screen: HTMLElement, options: Options): Live =>
 	start(screen, options, (services, node) =>
 		Effect.gen(function* () {
-			yield* Renderer.mount(PiecePhone, { slug, name: "default", scheme: "system" }, node).pipe(Effect.provideContext(services))
-			const act = demos[slug]?.act
+			const load = demos[slug]
+			if (load === undefined) return
+			const demo = yield* Effect.promise(load)
+			yield* Renderer.mount(phoneOf(demo), { name: "default", scheme: "system" }, node).pipe(Effect.provideContext(services))
+			const act = demo.act
 			if (act === undefined) return
 			// after the first render lands
 			yield* Effect.sleep(0)
