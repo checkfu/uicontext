@@ -44,7 +44,7 @@ import { ChangeSummary } from "../../src/native/ChangeSummary.ts"
 import { TurnFooter } from "../../src/native/TurnFooter.ts"
 import { ConversationViewport } from "../../src/native/ConversationViewport.ts"
 import { Terminal } from "../../src/native/Terminal.ts"
-import { AppFrame, type FrameSection } from "../../src/native/AppFrame.ts"
+import { AppFrame } from "../../src/native/AppFrame.ts"
 import { AppShell } from "../../src/native/AppShell.ts"
 import { Board } from "../../src/native/Board.ts"
 import { Calendar } from "../../src/native/Calendar.ts"
@@ -223,6 +223,7 @@ const styles = themed((t: Theme) => ({
 	body: { gap: t.space.xl, padding: t.space.xl },
 	row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.md },
 	line: { ...t.type.body, color: t.color.fg, paddingVertical: t.space.md, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	status: { ...t.type.meta, color: t.color.muted, paddingHorizontal: t.space.xl, paddingVertical: t.space.xs },
 } as const))
 
 /** A screen of stacked rows, padded like an app's. */
@@ -515,13 +516,11 @@ const navSections: ReadonlyArray<NavSection> = [
 	] },
 ]
 
-const frameSections: ReadonlyArray<FrameSection> = [
-	{ items: [{ id: "inbox", label: "Inbox", href: "/", icon: "inbox", count: 2 }, { id: "issues", label: "Issues", href: "/issues", icon: "issues" }] },
-	{ label: "Workspace", items: [{ id: "settings", label: "Settings", href: "/settings", icon: "settings" }] },
-]
-
-const pageTitles: Readonly<Record<string, string>> = { inbox: "Inbox", issues: "Issues", you: "You", settings: "Settings" }
-const pageOf: Readonly<Record<string, string>> = { "/": "inbox", "/issues": "issues", "/you": "you", "/settings": "settings" }
+const frameCustomers = [
+	{ id: "harbor", name: "Harbor Freight Lines", plan: "Enterprise", mrr: "$12,400/mo", seats: 180, owner: "Ada Okafor", renews: "Mar 1", risk: false },
+	{ id: "lumen", name: "Lumen Health", plan: "Team", mrr: "$2,150/mo", seats: 42, owner: "Sam Rivera", renews: "Jan 14", risk: true },
+	{ id: "fjord", name: "Fjord Studio", plan: "Team", mrr: "$890/mo", seats: 12, owner: "Ada Okafor", renews: "Feb 2", risk: false },
+] as const
 
 const tabItems = [
 	{ id: "home", label: "Home", icon: "chat" },
@@ -1298,17 +1297,40 @@ export const demos: Readonly<Record<string, Demo>> = {
 			tabs: TabBar(h, { current, items: tabItems, onPress: s.set("tab") }),
 		})
 	}),
-	"app-frame": scene((h, s) => AppFrame(h, {
-		app: { name: "Northstar", mark: "N", href: "/" },
-		sections: frameSections,
-		tabBar: [{ id: "inbox", label: "Inbox", href: "/", icon: "inbox", count: 2 }, { id: "issues", label: "Issues", href: "/issues", icon: "issues" }, { id: "you", label: "You", href: "/you", icon: "person" }],
-		current: s.get("page", "inbox"),
-		title: pageTitles[s.get("page", "inbox")] ?? "Inbox",
-		account: { name: "Ada Park", meta: "ada@northstar.dev" },
-		navigate: (href) => s.to("page", pageOf[href] ?? "inbox"),
-		drawer: { open: s.get("drawer", false), onOpenChange: s.set("drawer") },
-		main: h.view.style(styles(themeOf(h)).body).children(...rows(h, "Review the draft", "Standup notes", "Invoice 1042")),
-	})),
+	// every region of the browser's frame, as a phone has them: the rail's places in the tab bar, the
+	// customer list in the drawer, the tabs under the bar, details in a sheet, sync state over the tab bar
+	"app-frame": scene((h, s) => {
+		const customer = frameCustomers.find((c) => c.id === s.get("customer", "harbor")) ?? frameCustomers[0]!
+		const view = s.get("view", "overview")
+		return AppFrame(h, {
+			app: { name: "Northwind", mark: "N", href: "/" },
+			sections: [{ label: "Customers", items: frameCustomers.map((c) => ({ id: c.id, label: c.name, href: `/customers/${c.id}`, ...(c.risk ? { dot: "#dc2626" } : {}) })) }],
+			tabBar: [
+				{ id: "home", label: "Home", href: "/", icon: "grid" },
+				{ id: "search", label: "Search", href: "/search", icon: "search" },
+				{ id: "alerts", label: "Alerts", href: "/alerts", icon: "bell", count: 2 },
+				{ id: "docs", label: "Docs", href: "/docs", icon: "doc" },
+				{ id: "settings", label: "Settings", href: "/settings", icon: "settings" },
+			],
+			current: customer.id,
+			currentTab: "home",
+			title: customer.name,
+			account: { name: "Ada Okafor", meta: "Northwind" },
+			navigate: (href) => (href.startsWith("/customers/") ? s.put({ customer: href.slice("/customers/".length), drawer: false }) : s.to("drawer", false)),
+			drawer: { open: s.get("drawer", false), onOpenChange: s.set("drawer") },
+			actions: Button(h, { label: "Details", size: "sm", emphasis: "ghost", onPress: s.to("details", true) }),
+			tabs: SegmentedControl(h, { label: "View", value: view, onChange: s.set("view"), fullWidth: true, size: "sm",
+				options: [{ value: "overview", label: "Overview" }, { value: "invoices", label: "Invoices" }, { value: "usage", label: "Usage" }] }),
+			main: h.view.style(styles(themeOf(h)).body).children(
+				view === "invoices" ? rows(h, "INV-2041 · Dec 1 · Paid", "INV-1987 · Nov 1 · Paid", "INV-1932 · Oct 1 · Paid")
+				: view === "usage" ? rows(h, `${customer.seats} seats used`, `${Math.round(customer.seats * 0.8)} active this week`)
+				: rows(h, `Revenue ${customer.mrr}`, `${customer.seats} seats`, `Renews ${customer.renews}`),
+			),
+			panel: { open: s.get("details", false), label: "Details", closed: s.to("details", false),
+				content: h.view.style(styles(themeOf(h)).body).children(rows(h, `Plan: ${customer.plan}`, `Owner: ${customer.owner}`, customer.risk ? "At risk" : "Healthy")) },
+			status: h.text.style(styles(themeOf(h)).status).children("Production · Synced just now"),
+		})
+	}),
 	inbox: scene((h) => Inbox(h, { props: inbox })),
 	"suggested-edits": padded((h) => SuggestedEdits(h, { key: "edits", props: {
 		id: "edits",
