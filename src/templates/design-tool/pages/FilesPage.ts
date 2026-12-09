@@ -10,7 +10,7 @@ import { QueryView } from "../../../QueryView.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
 import { color, space } from "../../../tokens.stylex.ts"
-import { LibraryChange } from "../domain/Design.ts"
+import { copiedNote, LibraryChange } from "../domain/Design.ts"
 import { makeRequestNonce } from "../../../RequestNonce.ts"
 import { ChangeLibrary, GetLibrary, ReloadLibrary } from "../queries/GetLibrary.ts"
 import { DesignRoute, filesHref, settingsHref } from "../routes.ts"
@@ -27,7 +27,8 @@ export const FilesPageMessage = UiSchema.TaggedEnum({
 	AskedDuplicate: { id: Schema.String },
 	AskedFolder: { name: Schema.String },
 	Made: { file: Schema.String },
-	Copied: {},
+	/** a copy landed; `skipped` layers lost a link on the way */
+	Copied: { skipped: Schema.Number },
 	/** joined a team file on opening it */
 	Joined: { file: Schema.String },
 	Failed: { note: Schema.String },
@@ -40,17 +41,19 @@ const styles = stylex.create({
 	body: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", backgroundColor: color.app },
 	content: { boxSizing: "border-box", width: "100%", maxWidth: 1200, marginInline: "auto", padding: { default: space.xl, "@media (max-width: 639px)": space.md }, paddingBlockEnd: space.xxl },
 	note: { margin: 0, marginBlockEnd: space.md, color: color.danger },
+	copied: { margin: 0, marginBlockEnd: space.md, color: color.muted },
+	quiet: { margin: 0 },
 })
 
 
 export const FilesPage = Html.component({
 	name: "DesignFiles",
 	props: Schema.Struct({ folder: Schema.NullOr(Schema.String), now: Schema.String }),
-	model: Schema.Struct({ copying: Schema.NullOr(Schema.String), opening: Schema.NullOr(Schema.String), note: Schema.NullOr(Schema.String), nonce: Schema.String, made: Schema.Number, creating: Schema.Boolean }),
+	model: Schema.Struct({ copying: Schema.NullOr(Schema.String), opening: Schema.NullOr(Schema.String), note: Schema.NullOr(Schema.String), copied: Schema.NullOr(Schema.String), nonce: Schema.String, made: Schema.Number, creating: Schema.Boolean }),
 	message: FilesPageMessage,
 	queries: { library: { query: GetLibrary, args: () => ({}) } },
 }).make({
-	init: () => ({ copying: null, opening: null, note: null, nonce: makeRequestNonce().slice(0, 6), made: 0, creating: false }),
+	init: () => ({ copying: null, opening: null, note: null, copied: null, nonce: makeRequestNonce().slice(0, 6), made: 0, creating: false }),
 	update: {
 		Browsed: ($, { place }) => $.run(Router.push(DesignRoute, DesignRoute.Files({ search: place === null ? {} : { folder: place } })).pipe(Command.asNoop)),
 		Opened: ($, { id }) => {
@@ -65,12 +68,14 @@ export const FilesPage = Html.component({
 			return $.evolve({ note: null, made: $.model.made + 1, creating: true }).run(change({ _tag: "CreateFile", id, name: "Untitled", page: "page-1", folder }, $.props.now, FilesPageMessage.Made({ file: id })))
 		},
 		AskedDuplicate: ($, { id }) =>
-			$.evolve({ copying: id, note: null, made: $.model.made + 1 }).run(change({ _tag: "DuplicateFile", id, copy: `file-${$.model.nonce}-${$.model.made}` }, $.props.now, FilesPageMessage.Copied())),
+			$.evolve({ copying: id, note: null, copied: null, made: $.model.made + 1 }).run(
+				ChangeLibrary.make({ change: { _tag: "DuplicateFile", id, copy: `file-${$.model.nonce}-${$.model.made}` }, at: $.props.now }).pipe(Command.match({ onSuccess: ({ skipped }) => FilesPageMessage.Copied({ skipped }), onFailure: () => FilesPageMessage.Failed({ note: "That didn’t save. Try again." }) })),
+			),
 		AskedFolder: ($, { name }) =>
 			$.evolve({ note: null, made: $.model.made + 1 }).run(change({ _tag: "CreateFolder", id: `folder-${$.model.nonce}-${$.model.made}`, name }, $.props.now, FilesPageMessage.Settled())),
-		Changed: ($, { change: c }) => $.evolve({ note: null }).run(change(c, $.props.now, FilesPageMessage.Settled())),
+		Changed: ($, { change: c }) => $.evolve({ note: null, copied: null }).run(change(c, $.props.now, FilesPageMessage.Settled())),
 		Made: ($, { file }) => $.evolve({ creating: false }).run(Router.push(DesignRoute, DesignRoute.File({ params: { file } })).pipe(Command.asNoop)),
-		Copied: ($) => $.evolve({ copying: null }),
+		Copied: ($, { skipped }) => $.evolve({ copying: null, copied: copiedNote(skipped) }),
 		Failed: ($, { note }) => $.evolve({ copying: null, opening: null, creating: false, note }),
 		Settled: ($) => $.model,
 		Retried: ($) => $.run(ReloadLibrary.make()),
@@ -85,6 +90,7 @@ export const FilesPage = Html.component({
 			h.div.attrs(sx(styles.body)).children(
 				h.div.attrs(sx(styles.content)).children(
 					model.note !== null && h.p.attrs({ role: "alert", ...sx(styles.note) }).children(model.note),
+					h.p.attrs({ role: "status", ...sx(model.copied === null ? styles.quiet : styles.copied) }).children(model.copied ?? ""),
 					QueryView(h, h.queries.library, {
 						label: "Loading files",
 						loading: () => SkeletonList(h, { label: "Loading files", count: 6 }),
