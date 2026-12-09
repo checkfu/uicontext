@@ -74137,6 +74137,7 @@
         "checkfu/uicontext/kbd",
         "checkfu/uicontext/locale",
         "checkfu/uicontext/markdown",
+        "checkfu/uicontext/menu",
         "checkfu/uicontext/page-keys",
         "checkfu/uicontext/plan-review",
         "checkfu/uicontext/popover",
@@ -88819,6 +88820,11 @@
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
         },
         {
+          "path": "src/canvas/Color.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Color.ts"
+        },
+        {
           "path": "src/charts/Data.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/Data.ts"
@@ -89207,6 +89213,11 @@
           "path": "src/native/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/EdgeFade.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EdgeFade.ts"
         },
         {
           "path": "src/native/EmptyState.ts",
