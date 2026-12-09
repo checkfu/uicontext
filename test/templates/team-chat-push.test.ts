@@ -109,7 +109,7 @@ describe("team chat: push to this device", () => {
 		s.resolve(SetOtherPush, { ...phone, on: false })
 		expect(s.current.model.notice?.text).toBe("Off for Phone.")
 		s.send(OtherDevicesMessage.PressedForget({ id: "dev-phone" }))
-		s.resolve(ForgetDevice, undefined)
+		s.resolve(ForgetDevice, Component.noop)
 		expect(s.current.model.notice?.text).toBe("Removed Phone. It gets nothing until it signs in again.")
 	})
 })
