@@ -52,10 +52,11 @@ export interface Theme {
 	readonly monospace: string
 	/**
 	 * the language's colors, with the platform's surface levels: a card, a well or a sheet sits a step
-	 * lighter in dark, as the system's elevated surfaces do. Three more: `grouped`, behind a list of
-	 * grouped cards; `separator`, the hairline between rows; `badge`, the red behind an unread count
+	 * lighter in dark, as the system’s elevated surfaces do. Four more: `grouped`, behind a list of
+	 * grouped cards; `separator`, the hairline between rows; `badge`, the red behind an unread count,
+	 * and `badgeFg`, the count on it
 	 */
-	readonly color: Of<keyof NativeLanguage["color"] | "grouped" | "separator" | "badge", string>
+	readonly color: Of<keyof NativeLanguage["color"] | "grouped" | "separator" | "badge" | "badgeFg", string>
 	readonly status: Of<keyof NativeLanguage["status"], string>
 	readonly priority: Of<keyof NativeLanguage["priority"], string>
 	readonly choice: Of<keyof NativeLanguage["choice"], string>
@@ -97,8 +98,10 @@ const surfaces = (color: Of<keyof NativeLanguage["color"], string>, dark: boolea
 		lineStrong: toward(dark ? 0.24 : 0.3),
 		grouped: dark ? color.app : toward(0.05),
 		separator: toward(dark ? 0.17 : 0.2),
-		// the system's red, white text on it in both schemes
+		// the system's red, and the count's ink on it: white, but for Android's dark scheme, whose
+		// badge is a light red under a dark red count
 		badge: os === "android" ? (dark ? "#f2b8b5" : "#b3261e") : dark ? "#ff453a" : "#ff3b30",
+		badgeFg: os === "android" && dark ? "#601410" : "#ffffff",
 	}
 }
 

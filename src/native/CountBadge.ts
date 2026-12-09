@@ -66,7 +66,7 @@ const styles = themed((t) => ({
 } as const))
 
 const ink = (t: Theme, tone: CountBadgeOptions["tone"]) =>
-	tone === "quiet" ? t.color.muted : tone === "alert" ? (t.os === "android" && t.scheme === "dark" ? "#601410" : "#ffffff") : t.color.accentFg
+	tone === "quiet" ? t.color.muted : tone === "alert" ? t.color.badgeFg : t.color.accentFg
 
 /** What the badge shows: "7", or "99+" past `max`. */
 export const countText = (count: number, max = 99, locale?: string): string =>

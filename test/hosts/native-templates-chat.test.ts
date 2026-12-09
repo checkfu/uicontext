@@ -14,6 +14,7 @@ import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { TeamChatNative } from "../../src/templates/team-chat/native/App.ts"
 import { TeamChatRoute } from "../../src/templates/team-chat/routes.ts"
 import { role, styleOf } from "./native.ts"
+import { contrastRatio } from "../../src/contrast.ts"
 
 // The chat templates on a phone, end to end on TestHost: the real screens, queries, Commands and
 // sample service, under the phone's router on a fake device. Each journey is what a person does first.
@@ -26,12 +27,12 @@ type Env = Scope.Scope | TestHost.TestHost | Router.Services | TestDevice.TestDe
 // `latency` 0 answers at once; above it, the sample service waits on the clock, which a test moves.
 // A screen whose content may need something the types can't see reads as needing `unknown`; this
 // gives a journey all it needs.
-const on = (routes: Route.AnyUnion, latency = 0, clocked = false) => <A, E>(effect: Effect.Effect<A, E, unknown>) =>
+const on = (routes: Route.AnyUnion, latency = 0, clocked = false, platform: "ios" | "android" = "ios") => <A, E>(effect: Effect.Effect<A, E, unknown>) =>
 	(effect as Effect.Effect<A, E, Env>).pipe(
 		Effect.scoped,
 		Effect.provide(
 			Layer.mergeAll(NativeRouter.layer({ routes }), Layer.succeed(SampleLatency, latency)).pipe(
-				Layer.provideMerge(Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"), ...(clocked ? [TestClock.layer()] : []))),
+				Layer.provideMerge(Layer.mergeAll(TestHost.layer(), TestDevice.layer(platform), ...(clocked ? [TestClock.layer()] : []))),
 			),
 		),
 		Effect.runPromise,
@@ -249,6 +250,22 @@ describe("team chat on a phone", () => {
 				yield* play.expect(dmsTab).toHaveCount(0)
 				yield* play.fire(role("button", { name: /^Back/ }), "press", tap)
 				yield* play.expect(dmsTab).toExist()
+			}),
+		))
+
+	it("draws Home's mention counts legibly on Android's dark badge", () =>
+		on(TeamChatRoute, 0, false, "android")(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+				const row = role("link", { name: "channel design-crit, unread, 1 mention" })
+				yield* play.expect(row).toExist()
+				;(yield* TestDevice.TestDevice).setColorScheme("dark")
+				// Android's dark badge: a light red
+				const badge = Locator.make("dark badge", (root) => Locator.elements(root).filter((n) => n.props?.["backgroundColor"] === "#f2b8b5")).pipe(Locator.inside(row))
+				yield* play.expect(badge).toExist()
+				const count = play.root.get(Locator.text("1").pipe(Locator.inside(row)))
+				const disc = play.root.get(badge)
+				expect(contrastRatio(String(count.props?.color), String(disc.props?.backgroundColor))).toBeGreaterThanOrEqual(4.5)
 			}),
 		))
 
