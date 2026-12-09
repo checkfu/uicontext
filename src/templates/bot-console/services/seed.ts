@@ -494,7 +494,8 @@ export const seed = (now: number): State => {
 		],
 		pip: [
 			{
-				_tag: "Action", id: "pip-teaser", from: "pip", at: at(40), title: "Publish: holiday blend teaser", tool: "social.publish", state: pending,
+				// raised by this morning's run with nobody watching: it waits 30 minutes, then expires
+				_tag: "Action", id: "pip-teaser", from: "pip", at: at(12), expiresAt: at(-18), title: "Publish: holiday blend teaser", tool: "social.publish", state: pending,
 				why: "This kind of action always asks.", warnings: ["Anyone can see it once it's posted."],
 				fields: [
 					{ label: "Account", value: "@northfieldcoffee" },

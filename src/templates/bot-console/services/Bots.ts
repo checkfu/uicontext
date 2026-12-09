@@ -2,7 +2,7 @@ import type { ImportedNote } from "../memoryImport.ts"
 import { Context, Duration, Effect, Fiber, Layer, Redacted, Stream, SubscriptionRef } from "effect"
 import type { ApprovalField } from "../../../domain/Approval.ts"
 import type { Schedule } from "../../../domain/Schedule.ts"
-import { botModels, type EventApp, eventAppName, modelOf, modelProblem, TAKE_OVER_IDLE, timedOutWords } from "../domain/Bot.ts"
+import { botModels, type EventApp, eventAppName, modelOf, modelProblem, CARD_LIFETIME, TAKE_OVER_IDLE, timedOutWords } from "../domain/Bot.ts"
 import { activityFor, type ActivityLog, botActor, memberChangeWords, memberTarget, person } from "../activity.ts"
 import type { AuditEntry } from "../../../domain/Audit.ts"
 import { formatCost } from "../../../domain/Format.ts"
@@ -375,11 +375,14 @@ export class Bots extends Context.Service<Bots, {
 			return id
 		})
 		const finish = (bot: string) => patchSession(bot, (s) => ({ ...s, running: false, screen: { ...s.screen, state: "idle" } }))
-		const card = (bot: string, spec: Card, review?: { readonly warnings: ReadonlyArray<string>; readonly why: string }) => Effect.gen(function* () {
+		const card = (bot: string, spec: Card, review?: { readonly warnings: ReadonlyArray<string>; readonly why: string }, unattended = false) => Effect.gen(function* () {
 			const id = nextId("card-")
 			follow.set(id, spec.then)
+			const at = yield* sampleClock
 			yield* append(bot, {
-				_tag: "Action", id, from: bot, at: yield* now, state: { _tag: "Pending" }, title: spec.title, tool: spec.tool, fields: spec.fields, choices: spec.choices,
+				_tag: "Action", id, from: bot, at: new Date(at).toISOString(), state: { _tag: "Pending" }, title: spec.title, tool: spec.tool, fields: spec.fields, choices: spec.choices,
+				// nobody watching: the card waits CARD_LIFETIME, then expires and the bot doesn't act
+				...(unattended ? { expiresAt: new Date(at + CARD_LIFETIME).toISOString() } : {}),
 				...(review === undefined ? {} : { why: review.why, ...(review.warnings.length === 0 ? {} : { warnings: review.warnings }) }),
 			})
 		})
@@ -387,7 +390,7 @@ export class Bots extends Context.Service<Bots, {
 		 * Auto Review reads the action with what the person asked: it runs (saying what let it), waits on a
 		 * card (saying why, and what to watch for), or stops. Answers what to tell whoever asked.
 		 */
-		const askOrAllow = (bot: Bot, spec: Card, waiting: string, request: string) => Effect.gen(function* () {
+		const askOrAllow = (bot: Bot, spec: Card, waiting: string, request: string, unattended = false) => Effect.gen(function* () {
 			const review = (yield* read).review
 			const decision = decide(review, sampleVerdict(review, spec, request))
 			const next = spec.then[primaryOf(spec.choices) ?? ""]
@@ -415,12 +418,36 @@ export class Bots extends Context.Service<Bots, {
 				yield* event(bot.id, "check", why, decision.rule?.text ?? spec.title)
 			}
 			// the card says why it asks and what to watch for, where the person answers
-			yield* card(bot.id, spec, decision._tag === "Card" ? { why: cardWhy(decision.cause), warnings: decision.warnings } : undefined)
+			yield* card(bot.id, spec, decision._tag === "Card" ? { why: cardWhy(decision.cause), warnings: decision.warnings } : undefined, unattended)
 			yield* said(bot.id, waiting, "waiting")
 			return { text: `${spec.title} is waiting for ${me.name.split(" ")[0]}'s OK.`, report: undefined }
 		})
 		const event = (bot: string, icon: Extract<Entry, { _tag: "Event" }>["icon"], text: string, subject: string, link: { readonly bot?: string; readonly routine?: string } = {}) =>
 			Effect.flatMap(now, (at) => append(bot, { _tag: "Event", id: nextId("event-"), at, icon, text, subject, ...link }))
+
+		/** A waiting card past its time: it closes unanswered, the bot says it didn't act, and the log keeps it. */
+		const expire = (bot: string, entry: Extract<Entry, { _tag: "Action" }>) => Effect.gen(function* () {
+			yield* patchEntry(bot, entry.id, (e) => (e._tag === "Action" && e.state._tag === "Pending" ? { ...e, state: { _tag: "Expired" } } : e))
+			follow.delete(entry.id)
+			const name = (yield* read).bots.find((b) => b.id === bot)?.name ?? bot
+			yield* event(bot, "check", "Expired after 30 minutes with no answer", entry.title)
+			yield* record({ actor: botActor(bot, name), onBehalfOf: person(me.name), action: "Asked for approval", kind: "approval", target: { label: entry.title }, place: name, result: { status: "refused", label: "Expired", reason: "No answer in 30 minutes" } })
+			yield* said(bot, `${entry.title} expired without an answer. I didn't do it.`)
+		})
+		/** Expires each card whose time has come; sleeps until the next one, waking when the cards change. */
+		const watchExpiry: Effect.Effect<never> = Effect.gen(function* () {
+			while (true) {
+				const s = yield* read
+				const at = yield* sampleClock
+				const timed = Object.entries(s.sessions).flatMap(([bot, session]) => session.entries.flatMap((e) =>
+					e._tag === "Action" && e.state._tag === "Pending" && e.expiresAt !== undefined ? [{ bot, entry: e, due: Date.parse(e.expiresAt) }] : []))
+				for (const t of timed.filter((t) => t.due <= at)) yield* expire(t.bot, t.entry)
+				const next = Math.min(...timed.filter((t) => t.due > at).map((t) => t.due))
+				const changed = SubscriptionRef.changes(state).pipe(Stream.drop(1), Stream.runHead, Effect.asVoid)
+				yield* Number.isFinite(next) ? Effect.race(Effect.sleep(Duration.millis(next - at)), changed) : changed
+			}
+		}) as Effect.Effect<never>
+		yield* Effect.forkScoped(watchExpiry)
 
 		/**
 		 * Watches a screen the person took: each click or key moves `keptAt`, and once TAKE_OVER_IDLE passes
@@ -669,6 +696,8 @@ export class Bots extends Context.Service<Bots, {
 					const sample = runNow(routine, yield* now)
 					const report = yield* addReport(bot.id, { ...(sample?.report ?? reportFor(bot, r.name, r.instruction, yield* now)), routine })
 					yield* say(bot.id, reply, sample?.say ?? "Done. Here's the report.", report)
+					// a post drafted on a run waits for an OK nobody is there to give yet: its card expires
+					if (bot.id === "pip") yield* askOrAllow(bot, postCard, "A post is waiting for your OK.", r.instruction, true)
 					yield* patchRoutine(routine, (x) => ({ ...x, runs: x.runs.map((one) => (one.id === id ? { ...one, status: "succeeded" as const, report } : one)) }))
 					const summary = (yield* read).reports.find((x) => x.id === report)?.summary ?? "Report ready."
 					yield* said(bot.id, firstSentence(summary))
@@ -809,6 +838,7 @@ export class Bots extends Context.Service<Bots, {
 					yield* record({ actor: person(me.name), action: "Added an Allow rule", kind: "setting", target: { label: target.tool ?? target.title }, place: "Auto Review", result: { status: "succeeded" } })
 					return
 				}
+				if (target._tag === "Action" && target.state._tag === "Expired") return yield* new BotRefused({ reason: "This card expired after 30 minutes with no answer. Ask again if you still want it." })
 				if (!waitsOnPerson(target)) return yield* new BotRefused({ reason: target._tag === "Question" && target.closed !== undefined ? target.closed : "This was already answered." })
 				if (target._tag === "Question" && choice.trim() === "") return yield* new BotRefused({ reason: "Write an answer first." })
 				if (runs.has(bot)) return yield* new BotRefused({ reason: "Wait for the current reply to finish." })

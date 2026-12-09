@@ -3,7 +3,7 @@ import { changePolicySetting, lockedReason, mayChange } from "../../src/domain/C
 import { describe, expect, it } from "vitest"
 import { formatStamp } from "../../src/domain/Time.ts"
 import { scheduleSentence } from "../../src/ScheduledTasks.ts"
-import { appMentions, askedBefore, cardFields, draftFrom, modelOf, planSteps, turnState, type GroupSession, sectionOf, mentionedIn, skillCommands, parseSchedule, possessive, routineName } from "../../src/templates/bot-console/domain/Bot.ts"
+import { appMentions, askedBefore, cardFields, draftFrom, type Entry, expiresWords, modelOf, planSteps, turnState, type GroupSession, sectionOf, mentionedIn, skillCommands, parseSchedule, possessive, routineName } from "../../src/templates/bot-console/domain/Bot.ts"
 import { BotsRoute, panelOf, reportHref, routineHref } from "../../src/templates/bot-console/routes.ts"
 import { Bots } from "../../src/templates/bot-console/services/Bots.ts"
 import { membersOf, taughtByOthers } from "../../src/templates/bot-console/team.ts"
@@ -433,6 +433,28 @@ describe("bots: sample service", () => {
 			const last = (yield* first(bots.session("sol")))!.entries.at(-1)
 			expect(last).toMatchObject({ _tag: "Reply", from: "sol", text: expect.stringContaining("You stopped using my screen for 5 minutes, so I took it back") })
 		}).pipe(Effect.provide(TestClock.layer())))
+	})
+
+	it("expires a card raised with nobody watching after 30 minutes; the bot doesn't act", async () => {
+		// the service is built under the test clock, so its expiry watch sleeps on it
+		await Effect.runPromise(Effect.gen(function* () {
+			const bots = yield* Bots
+			const card = () => Effect.map(first(bots.session("pip")), (s) => s!.entries.find((e) => e.id === "pip-teaser") as Extract<Entry, { _tag: "Action" }>)
+			const start = yield* card()
+			expect(expiresWords(start, new Date(Date.parse(start.expiresAt!) - 18 * 60_000).toISOString())).toBe("Expires in 18 minutes")
+			expect(expiresWords(start, new Date(Date.parse(start.expiresAt!) - 30_000).toISOString())).toBe("Expires in 1 minute")
+			yield* TestClock.adjust("17 minutes")
+			expect((yield* card()).state._tag).toBe("Pending")
+			yield* TestClock.adjust("61 seconds")
+			expect((yield* card()).state).toEqual({ _tag: "Expired" })
+			expect(expiresWords(yield* card(), new Date().toISOString())).toBeUndefined()
+			const entries = (yield* first(bots.session("pip")))!.entries
+			expect(entries.find((e) => e._tag === "Event" && e.text === "Expired after 30 minutes with no answer")).toBeDefined()
+			expect(reasonOf(yield* Effect.flip(bots.answer("pip", "pip-teaser", "approve")))).toBe("This card expired after 30 minutes with no answer. Ask again if you still want it.")
+			expect((yield* bots.activity).entries.find((e) => e.result.label === "Expired")).toMatchObject({ kind: "approval", target: { label: "Publish: holiday blend teaser" } })
+			// a card raised in chat, with the person there, doesn't expire
+			expect((yield* first(bots.session("mae")))!.entries.find((e) => e.id === "mae-refund")).not.toHaveProperty("expiresAt")
+		}).pipe(Effect.provide(Bots.sample), Effect.provide(Layer.succeed(SampleLatency, 0)), Effect.provide(TestClock.layer())))
 	})
 
 	it("lists the apps bots use, who uses each, and the one whose sign-in expired", () =>

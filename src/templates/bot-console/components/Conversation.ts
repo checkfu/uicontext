@@ -16,7 +16,7 @@ import { SAVE_RULE } from "../review.ts"
 import { sx, liveRegion } from "../../../Sx.ts"
 import { color, font, space, weight } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
-import { askedBefore, cardFields, CONVERSATION_PAGE, newestFrom, planSteps, type Bot, type Entry, questionProps, type Report, timeZone, turnState, waitsOnPerson } from "../domain/Bot.ts"
+import { askedBefore, cardFields, CONVERSATION_PAGE, expiresProp, newestFrom, planSteps, type Bot, type Entry, questionProps, type Report, timeZone, turnState, waitsOnPerson } from "../domain/Bot.ts"
 import { botHref, reportHref, routineHref } from "../routes.ts"
 import { ReportCard } from "./Report.ts"
 import { tint } from "./tint.ts"
@@ -250,6 +250,7 @@ export const Conversation = <M>(h: Html.H<M>, options: {
 					props: {
 						id: entry.id, title: entry.title, fields: cardFields(entry), digest: entry.id, choices: entry.choices,
 						...(entry.warnings === undefined ? {} : { warnings: entry.warnings }),
+						...expiresProp(entry, options.now),
 						actor: { id: entry.from, name: bot?.name ?? "Bot", kind: "agent" },
 						...(entry.tool === undefined ? {} : { tool: entry.tool }),
 						// several waiting: keycaps show on the one with focus, where the keys work
