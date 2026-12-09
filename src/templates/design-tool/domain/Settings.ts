@@ -4,6 +4,7 @@ import { CatalogConnector, isConnected } from "../../../Connect.core.ts"
 import { AuditEntry } from "../../../domain/Audit.ts"
 import { AdminChange, applyAdminChange, isAdmin, WorkspaceAdmin } from "../../../domain/WorkspaceAdmin.ts"
 import type { MemberRole } from "../../../Members.core.ts"
+import { formatNumber } from "../../../domain/Format.ts"
 
 export { AdminChange, isAdmin } from "../../../domain/WorkspaceAdmin.ts"
 
@@ -17,7 +18,7 @@ export const SettingsTag = Query.Tag("design-tool/settings")
 export class SettingsRefused extends Schema.TaggedError<SettingsRefused>()("SettingsRefused", { reason: Schema.String }) {}
 
 /** One run of the design agent against the month's limit: a change, variations, a critique. */
-export const SpendRun = Schema.Struct({
+export const SpendRun = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** what it was: "Variations of the onboarding screen" */
 	what: Schema.String,
@@ -32,7 +33,7 @@ export const SpendRun = Schema.Struct({
 })
 export type SpendRun = typeof SpendRun.Type
 
-export const Spend = Schema.Struct({
+export const Spend = /* @__PURE__ */ Schema.Struct({
 	/** tokens spent this month */
 	used: Schema.Number,
 	/** null: no limit */
@@ -41,7 +42,7 @@ export const Spend = Schema.Struct({
 })
 export type Spend = typeof Spend.Type
 
-export const DesignSettings = Schema.Struct({
+export const DesignSettings = /* @__PURE__ */ Schema.Struct({
 	...WorkspaceAdmin.fields,
 	/** the signed-in person's id */
 	me: Schema.String,
@@ -55,7 +56,7 @@ export const DesignSettings = Schema.Struct({
 })
 export type DesignSettings = typeof DesignSettings.Type
 
-export const SettingsChange = Schema.Union([
+export const SettingsChange = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Admin", { change: AdminChange }),
 	/** connect or disconnect an app or a client */
 	Schema.TaggedStruct("Connection", { id: Schema.String, connected: Schema.Boolean }),
@@ -129,7 +130,7 @@ export const runWords: Record<SpendRun["status"], { readonly label: string; read
 
 /** What a run used, or holds back while it runs: "41,750 tokens", "60,000 held". */
 export const runTokens = (run: SpendRun) =>
-	run.status === "refused" ? "Nothing used" : `${new Intl.NumberFormat("en-US").format(run.tokens)} ${run.status === "running" ? "held" : "tokens"}`
+	run.status === "refused" ? "Nothing used" : `${formatNumber(run.tokens, "en-US")} ${run.status === "running" ? "held" : "tokens"}`
 
 /** What happens at the limit, said where the limit is set. */
 export const atLimit = "New agent runs are refused until the 1st. Runs already going finish."

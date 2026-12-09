@@ -3,6 +3,7 @@ import { Command, Router, UiSchema } from "effect/ui"
 import { Redacted, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { isConnected } from "../../../../Connect.core.ts"
+import { formatNumber } from "../../../../domain/Format.ts"
 import { accepted, Outcome, pending, refused, refusalOf } from "../../../../domain/Outcome.ts"
 import { only } from "../../../../Emit.ts"
 import { Appearance } from "../../../../native/Appearance.ts"
@@ -166,9 +167,9 @@ export const SettingsScreen = Native.component({
 								label: "Agent tokens",
 								value: w.spend.used,
 								max: w.spend.limit ?? Math.max(w.spend.used, 1),
-								valueText: w.spend.limit === null ? `${w.spend.used.toLocaleString("en-US")} tokens · no limit` : `${w.spend.used.toLocaleString("en-US")} of ${w.spend.limit.toLocaleString("en-US")} tokens`,
+								valueText: w.spend.limit === null ? `${formatNumber(w.spend.used, "en-US")} tokens · no limit` : `${formatNumber(w.spend.used, "en-US")} of ${formatNumber(w.spend.limit, "en-US")} tokens`,
 							}),
-							h.text.style(s.note).children(`${heldOf(w.spend).toLocaleString("en-US")} held by runs going. Resets Dec 1. ${atLimit}`),
+							h.text.style(s.note).children(`${formatNumber(heldOf(w.spend), "en-US")} held by runs going. Resets Dec 1. ${atLimit}`),
 							manager
 								? [
 									NumberInput(h, { key: "limit", label: "Monthly limit", value: limit, min: 0, step: 100_000, onChange: (next) => SettingsMessage.ChangedLimit({ limit: next ?? 0 }) }),
