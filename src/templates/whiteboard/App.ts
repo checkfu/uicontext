@@ -45,6 +45,8 @@ type WhiteboardModel = typeof WhiteboardModel.Type
 const FollowLinks = followLinks("Whiteboard/FollowLinks", BoardRoute, (href) => WhiteboardMessage.FollowedLink({ href }))
 const push = (route: BoardRoute) => Router.push(BoardRoute, route).pipe(Command.asNoop)
 const boardOf = (route: BoardRoute) => (route._tag === "Board" ? route.params.id : firstBoard)
+/** Whether a route shows the list of boards rather than one board. */
+const listing = (route: BoardRoute) => route._tag === "Boards" || (route._tag === "Home" && route.search.section === undefined)
 const sectionOf = (route: BoardRoute) => (route._tag === "Home" || route._tag === "Board" ? route.search.section : undefined)
 
 /** Starts a blank board and opens it. */
@@ -76,7 +78,7 @@ export const WhiteboardNoDeps = Html.component({
 	message: WhiteboardMessage,
 	reads: { locale: localeSource },
 	queries: {
-		board: { query: GetBoard, args: ({ model }) => ({ id: boardOf(model.route) }) },
+		board: { query: GetBoard, args: ({ model }) => (listing(model.route) || model.route._tag === "NotFound" ? undefined : { id: boardOf(model.route) }) },
 		boards: { query: ListBoards, args: () => ({}) },
 	},
 }).make({
@@ -106,12 +108,12 @@ export const WhiteboardNoDeps = Html.component({
 		const boards = AsyncResult.isSuccess(h.queries.boards) ? h.queries.boards.value : []
 		const section = sectionOf(route)
 		const home = BoardRoute.print(BoardRoute.Home({ search: {} }))
-		const body = route._tag === "Boards"
-			? BoardsPage(h, { key: "boards", props: { folder: route.search.folder ?? null, now } })
+		const body = listing(route)
+			? BoardsPage(h, { key: "boards", props: { folder: route._tag === "Boards" ? (route.search.folder ?? null) : null, now } })
 			: route._tag === "NotFound"
-			? h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, { headingLevel: 2, title: "Page not found", hint: "This link doesn't match a board.", actions: [h.a.attrs({ href: home }).children("Open the team's board")] }))
+			? h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, { headingLevel: 2, title: "Page not found", hint: "This link doesn't match a board.", actions: [h.a.attrs({ href: home }).children("See all boards")] }))
 			: AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "BoardNotFound")
-				? h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, { headingLevel: 2, title: "This board didn't open", hint: "It may have been deleted, or the link is wrong.", actions: [h.a.attrs({ href: home }).children("Open the team's board")] }))
+				? h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, { headingLevel: 2, title: "This board didn't open", hint: "It may have been deleted, or the link is wrong.", actions: [h.a.attrs({ href: home }).children("See all boards")] }))
 				: QueryView(h, result, {
 					label: "Opening the board",
 					fill: true,
