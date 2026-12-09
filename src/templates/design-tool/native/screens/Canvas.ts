@@ -8,6 +8,7 @@ import { AsyncResult } from "effect/reactivity"
 import { TokenModeKey, TokenModeMessage, tokenModeSource } from "../tokenMode.ts"
 import { CommentsEvents } from "../../../../Comments.core.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
+import { formatCount } from "../../../../domain/Format.ts"
 import { answerCanvas, CanvasClipboard, CanvasState, canvasState, changeCanvas, clipboardWith, copyShapes, pasteCanvas, redoCanvas, undoCanvas } from "../../../../canvas/Editor.ts"
 import { layersJson, type PasteSource, readPaste } from "../../../../canvas/Clipboard.ts"
 import { besidePage } from "../../../../canvas/Svg.ts"
@@ -124,6 +125,7 @@ const CanvasMessage = UiSchema.TaggedEnum({
 	/** the import note's Map to tokens */
 	PressedMapTokens: {},
 	DismissedImport: {},
+	DismissedEmptyPaste: {},
 	/** the image studio's Add to page and Use on layer */
 	AddedImage: { image: MadeImage },
 	MadeImages: { images: Schema.Array(MadeImage) },
@@ -202,6 +204,8 @@ const CanvasModel = Schema.Struct({
 	/** images the studio made, newest first: they outlive the agent sheet */
 	studioMade: Schema.optional(Schema.Array(MadeImage)),
 	imported: Schema.optional(Schema.NullOr(Schema.Struct({ source: Schema.String, layers: Schema.Array(Schema.String), mapped: Schema.optional(Schema.Number) }))),
+	/** Paste found nothing: no copy here, and nothing the phone let it read */
+	emptyPaste: Schema.optional(Schema.Boolean),
 })
 type CanvasModel = typeof CanvasModel.Type
 
@@ -351,6 +355,7 @@ export const CanvasScreen = Native.component({
 				// a pick in the menu arrives as what its shortcut asks for, and closes it
 				menu: contextMenuClosed,
 				clipboard: pasted?.clipboard ?? clipboard,
+				emptyPaste: event._tag === "RequestedPaste" && clipboardWith(clipboard, event.shapes).shapes.length === 0,
 				// from outside: a note offers to map what came in to the file's tokens
 				...(pasted !== null && event._tag === "RequestedPaste" && event.source !== undefined && { imported: { source: event.source, layers: after.selection } }),
 				// a paste lands in view
@@ -435,6 +440,7 @@ export const CanvasScreen = Native.component({
 			return mapped.evolve({ canvas }).run(save($.props, canvas.shapes))
 		},
 		DismissedImport: ($) => $.evolve({ imported: null }),
+		DismissedEmptyPaste: ($) => $.evolve({ emptyPaste: false }),
 		MadeImages: ($, { images }) => $.evolve({ studioMade: [...images, ...($.model.studioMade ?? [])].slice(0, 12) }),
 		AddedImage: ($, { image }) => {
 			const file = AsyncResult.getOrElse($.queries.file, () => undefined)
@@ -925,18 +931,28 @@ export const CanvasScreen = Native.component({
 				h.view.style(s.selectionText).children(
 					h.text.style(s.importTitle).prop("numberOfLines", 1).children(`Imported from ${imp.source}`),
 					h.text.style(s.agentNote).prop("numberOfLines", 2).prop("role", "status").children(
-						imp.mapped !== undefined ? `Mapped ${imp.mapped === 1 ? "1 value" : `${imp.mapped} values`} to tokens.`
+						imp.mapped !== undefined ? `Mapped ${formatCount(imp.mapped, "value")} to tokens.`
 						: importMap.matches.length === 0 ? "No values match tokens."
-						: `${importMap.matches.length === 1 ? "1 value matches" : `${importMap.matches.length} values match`} tokens${importMap.loose > 0 ? `, ${importMap.loose} don’t` : ""}.`,
+						: `${formatCount(importMap.matches.length, "value")} ${importMap.matches.length === 1 ? "matches" : "match"} tokens${importMap.loose > 0 ? `, ${importMap.loose} don’t` : ""}.`,
 					),
 				),
 				imp.mapped === undefined && importMap.matches.length > 0 && Button(h, { label: "Map to tokens", size: "sm", onPress: CanvasMessage.PressedMapTokens() }),
 				Button(h, { label: imp.mapped === undefined ? "Dismiss" : "Done", size: "sm", emphasis: "ghost", onPress: CanvasMessage.DismissedImport() }),
 			)
 
+		// iOS hands an app another app's copy only when the person allows it; refused, the read comes back empty
+		const emptyBar = model.emptyPaste !== true ? null
+			: h.view.style(s.agentBar).prop("testID", "empty-paste").children(
+				h.view.style(s.selectionText).children(
+					h.text.style(s.importTitle).prop("numberOfLines", 1).children("Nothing to paste"),
+					h.text.style(s.agentNote).prop("numberOfLines", 2).prop("role", "status").children("To paste from another app, allow it in Settings."),
+				),
+				Button(h, { label: "OK", size: "sm", emphasis: "ghost", onPress: CanvasMessage.DismissedEmptyPaste() }),
+			)
+
 		return h.view.style(s.screen).prop("testID", `canvas-${page.id}`).children(
 			canvas,
-			importBar,
+			importBar ?? emptyBar,
 			agentBar,
 			selection,
 			toolbar,
