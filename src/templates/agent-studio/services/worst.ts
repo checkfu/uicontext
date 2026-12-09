@@ -87,7 +87,7 @@ export const worstWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => {
 
 /** The worst case's routines: a very long name and prompt on the long repository, a schedule cron can't put in words, and fifty runs. */
 export const worstRoutines = (): Array<Routine> => {
-	const runs: Array<RoutineRun> = Array.from({ length: 50 }, (_, i) => ({
+	const runs: Array<RoutineRun> = Array.from({ length: 50 }, (_, i): RoutineRun => ({
 		id: `run-w${i}`,
 		cause: i % 7 === 0 ? "manual" : "schedule",
 		at: new Date(now - (i + 1) * 3_600_000).toISOString(),
