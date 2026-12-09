@@ -108,7 +108,7 @@ describe("design tool", () => {
 		await userEvent.click(page.getByRole("radio", { name: "History" }))
 		await userEvent.click(page.getByRole("button", { name: /Before crit/u }))
 		await userEvent.click(page.getByRole("button", { name: "Compare with now" }))
-		await expect.element(page.getByRole("region", { name: "Changes" })).toHaveTextContent(/Respaced/u)
+		await expect.element(page.getByRole("region", { name: "Changes" })).toHaveTextContent("Respaced")
 		await until(() => root.querySelectorAll('[data-mark="changed"]').length >= 2, "the changed layers are outlined")
 		await userEvent.click(page.getByRole("button", { name: "Done" }))
 		await until(() => root.querySelectorAll("polygon[data-mark]").length === 0, "the outlines go")
