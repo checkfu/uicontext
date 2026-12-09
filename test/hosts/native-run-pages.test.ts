@@ -33,3 +33,21 @@ describe("run history on native, 10,000 runs", () => {
 			expect(rows(play.root.container)).toBe(60)
 		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
 })
+
+describe("send records on native", () => {
+	it("keeps megabytes of rows the send would refuse out of the field, and says why", () =>
+		Effect.gen(function* () {
+			yield* (yield* Router.Router).navigate("/send?workflow=deal-invoice")
+			const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+			// the records field: the screen's scroll shares its test id
+			const records = Locator.make("records field", (root) => Locator.elements(root).filter((n) => n.props?.testID === "send-records" && "value" in (n.props ?? {})))
+			yield* play.expect(records).toExist()
+			const field = () => Locator.elements(play.root.container).find((n) => n.props?.testID === "send-records" && "value" in (n.props ?? {}))
+			yield* play.fire(records, "input", { value: "name\nAda\n" })
+			// a phone has no paste hook: 3 MB of rows arrive as one edit, which parsed and drew the field for seconds
+			const rows = ["name,email", ...Array.from({ length: 80_000 }, (_, i) => `Guest ${i},guest${i}@example.com`)].join("\n")
+			yield* play.fire(records, "input", { value: rows })
+			yield* play.expect(Locator.text("That’s 80,000 records. Send at most 500 at a time.", { exact: false })).toExist()
+			expect(field()?.props?.["value"]).toBe("name\nAda\n")
+		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
+})

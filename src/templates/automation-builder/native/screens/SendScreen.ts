@@ -2,6 +2,7 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
+import { pasteRefusal } from "../../../../domain/PastedRecords.ts"
 import { relativeTime } from "../../../../domain/Time.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Callout } from "../../../../native/Callout.ts"
@@ -10,7 +11,7 @@ import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.
 import { QueryView } from "../../../../native/QueryView.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
-import { sendSummary } from "../../domain/Workflow.ts"
+import { SEND_MAX, sendSummary } from "../../domain/Workflow.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
 import { ListSends } from "../../queries/ListSends.ts"
 import { ListWorkflows } from "../../queries/ListWorkflows.ts"
@@ -60,7 +61,12 @@ export const SendScreen = Native.component({
 	update: {
 		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
 		PressedWorkflow: ($, { id }) => $.run(Router.push(WorkflowRoute, WorkflowRoute.Send({ search: { workflow: id } })).pipe(Command.asNoop)),
-		EditedRecords: ($, { text }) => $.evolve({ text, error: null, sent: null }),
+		// a phone has no paste hook: megabytes of rows the send would refuse arrive as one edit, and
+		// are refused here, so the field goes back to what it held and never draws them again
+		EditedRecords: ($, { text }) => {
+			const refused = pasteRefusal(text, SEND_MAX)
+			return refused === null ? $.evolve({ text, error: null, sent: null }) : $.evolve({ error: refused, sent: null })
+		},
 		PressedSend: ($) => {
 			const id = $.props.workflow
 			if ($.model.busy || id === undefined) return $.model
