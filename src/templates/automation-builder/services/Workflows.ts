@@ -6,7 +6,8 @@ import type { Actor } from "../../../domain/Actor.ts"
 import type { AuditEntry } from "../../../domain/Audit.ts"
 import { sampleClock, sampleNow } from "../../shared/clock.ts"
 import type { ConversationMessage } from "../../../Conversation.core.ts"
-import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
+import { read, roundTrip, sampleHuge, type Unreachable } from "../../shared/sample.ts"
+import { hugeAudit, hugeRuns, hugeWorkflow } from "./huge.ts"
 import { accountChoices, apps, appOf, type Connection, eventOf, kindOf } from "../domain/Apps.ts"
 import { workspaceMap, type WorkspaceMapData } from "../workspaceMap.ts"
 import { MemoryRefused, type WorkflowMemory } from "../domain/Memory.ts"
@@ -474,6 +475,18 @@ export class Workflows extends Context.Service<Workflows, {
 				yield* execute({ ...workflow, steps }, later, "Autoreplay", { test: false, fail: seed.autoreplay === "failed" ? seed.fail : undefined, seeded: true })
 				yield* Ref.update(runs, (all) => ({ ...all, [workflow.id]: (all[workflow.id] ?? []).map((r) => (r.id === run.id ? { ...r, replayCount: 1 } : r)) }))
 			}
+		}
+
+		// the size case: a 200-step workflow, 10,000 runs of event sign-ups and 5,000 audit entries
+		if (sampleHuge()) {
+			yield* Ref.update(workflows, (all) => [...all, hugeWorkflow])
+			yield* Ref.update(talk, (all) => ({ ...all, [hugeWorkflow.id]: { messages: [], changes: [], fixes: [] } }))
+			const played = (yield* Ref.get(runs))["event-signups"] ?? []
+			const big = hugeRuns("event-signups", "Event sign-ups to a sheet", Date.parse(sampleNow), (yield* Ref.get(runSteps))[played[0]?.id ?? ""] ?? [])
+			yield* Ref.update(runs, (all) => ({ ...all, "event-signups": [...played, ...big.runs], [hugeWorkflow.id]: [] }))
+			yield* Ref.update(runSteps, (all) => ({ ...all, ...big.steps }))
+			yield* Ref.set(log, hugeAudit(Date.parse(sampleNow), seedWorkflows))
+			yield* Ref.set(logged, 5000)
 		}
 
 		const thisMonth = (history: ReadonlyArray<RunSummary>) => history.filter((r) => r.test !== true)

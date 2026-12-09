@@ -167,11 +167,21 @@ const SNAPSHOT_ROWS = 15
  * Agents read the latest entries (who, for whom, what, where, result), change filters, and load
  * more. A row action (ending a session) is consequential by default, naming the entry.
  */
+/** Entries drawn at first, and how many more each Show more draws, of the entries already loaded. */
+export const AUDIT_PAGE = 100
+
+const AuditLogModel = /* @__PURE__ */ Schema.Struct({
+	/** pages drawn past the first: thousands of entries draw a page at a time */
+	pages: Schema.optional(Schema.Number),
+})
+type AuditLogModel = typeof AuditLogModel.Type
+const drawnOf = (model: AuditLogModel) => ((model.pages ?? 0) + 1) * AUDIT_PAGE
+
 const AuditLogAgent = Agent.contract({
 	component: "AuditLog",
 	message: AuditLogMessage,
 	id: (props: AuditLogProps) => props.agentId ?? `audit:${props.label}`,
-	label: (_model: null, props) => props.label,
+	label: (_model: AuditLogModel, props) => props.label,
 	snapshot: {
 		schema: Schema.Struct({
 			filters: Schema.Record(Schema.String, Schema.String),
@@ -246,7 +256,7 @@ const AuditLogAgent = Agent.contract({
 		},
 		ClickedMore: {
 			description: "Load older entries",
-			enabled: (_model, props) => props.hasMore === true && props.loadingMore !== true,
+			enabled: (model, props) => props.entries.length > drawnOf(model) || (props.hasMore === true && props.loadingMore !== true),
 		},
 		ClickedRowAction: {
 			description: "Take an entry's row action (its rowAction, such as ending a session). Target: { id, rowAction, result }.",
@@ -407,35 +417,43 @@ const kindMark = { routine: "↻", integration: "⇄", system: "·" } as const
 export const AuditLog = /* @__PURE__ */ Html.component({
 	name: "AuditLog",
 	props: AuditLogProps,
-	model: Schema.Null,
+	model: AuditLogModel,
 	message: AuditLogMessage,
 	events: AuditLogEvents,
 	reads: { locale: localeSource },
 }).make({
-	init: () => null,
+	init: () => ({}),
 	subscriptions: ($) => [AuditLogAgent($)],
 	update: {
+		// a new filter or search starts from its first page
 		PickedFilter: ($, { filter, value }) =>
 			$.props.filters?.some((f) => f.id === filter) === true
-				? $.emit(AuditLogEvents.RequestedFilters({ selected: { ...selectedOf($.props), [filter]: value } }))
+				? $.evolve({ pages: 0 }).emit(AuditLogEvents.RequestedFilters({ selected: { ...selectedOf($.props), [filter]: value } }))
 				: $.model,
 		ClearedFilters: ($) =>
 			($.props.query ?? "") === ""
-				? $.emit(AuditLogEvents.RequestedFilters({ selected: {} }))
-				: $.emit(AuditLogEvents.RequestedFilters({ selected: {} })).emit(AuditLogEvents.RequestedQuery({ query: "" })),
+				? $.evolve({ pages: 0 }).emit(AuditLogEvents.RequestedFilters({ selected: {} }))
+				: $.evolve({ pages: 0 }).emit(AuditLogEvents.RequestedFilters({ selected: {} })).emit(AuditLogEvents.RequestedQuery({ query: "" })),
+		// the entries already here draw first; past them, the app loads older ones
 		ClickedMore: ($) =>
-			$.props.hasMore === true && $.props.loadingMore !== true ? $.emit(AuditLogEvents.RequestedMore()) : $.model,
+			$.props.entries.length > drawnOf($.model)
+				? $.evolve({ pages: ($.model.pages ?? 0) + 1 })
+				: $.props.hasMore === true && $.props.loadingMore !== true ? $.emit(AuditLogEvents.RequestedMore()) : $.model,
 		ClickedRowAction: ($, { id }) =>
 			entryOf($.props, id)?.rowAction === undefined ? $.model : $.emit(AuditLogEvents.RequestedRowAction({ id })),
 		UpdatedQuery: ($, { query }) =>
-			$.props.search === undefined || query === ($.props.query ?? "") ? $.model : $.emit(AuditLogEvents.RequestedQuery({ query })),
+			$.props.search === undefined || query === ($.props.query ?? "") ? $.model : $.evolve({ pages: 0 }).emit(AuditLogEvents.RequestedQuery({ query })),
 		ClickedExport: ($, { format }) =>
 			$.props.exportFormats?.includes(format) === true && $.props.exporting !== true
 				? $.emit(AuditLogEvents.RequestedExport({ format, selected: selectedOf($.props), query: $.props.query ?? "" }))
 				: $.model,
 	},
-	view: (h) => {
-		const props = h.props
+	view: (h, model) => {
+		const all = h.props
+		const entries = all.entries.slice(0, drawnOf(model))
+		const more = entries.length < all.entries.length
+		// past the drawn page, the count says how many are loaded in all
+		const props = more ? { ...all, entries, total: all.total ?? all.entries.length, hasMore: true } : all
 		const base = (props.agentId ?? `audit-${props.label}`).replaceAll(/[^A-Za-z0-9_-]+/g, "-").toLowerCase()
 		const selected = selectedOf(props)
 		const query = props.query ?? ""

@@ -12,6 +12,7 @@ import {
 	RunHistory,
 	RunHistoryEvents,
 	type RunHistoryProps,
+	RUN_PAGE,
 	type RunSummary,
 } from "../src/Runs.ts"
 
@@ -60,6 +61,24 @@ const history: RunHistoryProps = {
 const scoped = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect))
 
 describe("RunHistory", () => {
+	it("draws ten thousand runs a page at a time, then asks the app for older ones", () =>
+		scoped(
+			Effect.gen(function* () {
+				const many = Array.from({ length: 10_000 }, (_, i): RunSummary => ({ ...ok, id: `m${i}`, title: `Run ${i}`, group: undefined, ...(i % 2 === 0 ? { status: "failed" as const } : {}) }))
+				const { html } = yield* HtmlServer.renderToHtml(RunHistory, { ...history, runs: many, hasMore: true })
+				expect(html).toContain(">Run 99<")
+				expect(html).not.toContain(">Run 100<")
+				expect(html).toContain("Load older runs")
+				const s = yield* Story.make(RunHistory, { ...history, runs: many.slice(0, RUN_PAGE * 2), hasMore: true })
+				s.send({ _tag: "ClickedMore" })
+				expect(s.model.pages).toBe(1)
+				s.send({ _tag: "ClickedMore" }).emitted(RunHistoryEvents.RequestedMore())
+				// a filter starts from its first page; its counts are of every run
+				s.send({ _tag: "ClickedFilter", filter: "failed" })
+				expect(s.model.pages).toBe(0)
+			}),
+		))
+
 	it("replays a run without side effects at once, and asks first for one with side effects", () =>
 		scoped(
 			Effect.gen(function* () {

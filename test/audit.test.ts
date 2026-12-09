@@ -4,6 +4,7 @@ import { Story } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import {
+	AUDIT_PAGE,
 	AuditLog,
 	AuditLogEvents,
 	AuditLogMessage,
@@ -132,6 +133,20 @@ describe("K-AUDIT", () => {
 		expect(html).toContain('aria-label="End session: Scout, Nov 29, 4:02 PM"')
 		const empty = textOf(await ssr(AuditLog, { label: "Activity", entries: [], emptyTitle: "No admin actions yet" }))
 		expect(empty).toContain("No admin actions yet")
+	})
+
+	it("draws five thousand entries a page at a time, then asks the app for older ones", async () => {
+		const many = Array.from({ length: 5000 }, (_, i): AuditEntry => ({ ...entries[0]!, id: `m${i}`, action: `Did thing ${i}` }))
+		const html = await ssr(AuditLog, { label: "Activity", entries: many })
+		expect(html).toContain("Did thing 99 ")
+		expect(html).not.toContain("Did thing 100 ")
+		expect(textOf(html)).toContain("Showing 100 of 5,000")
+		await Effect.runPromise(Effect.scoped(Effect.gen(function* () {
+			const s = yield* Story.make(AuditLog, { label: "Activity", entries: many.slice(0, AUDIT_PAGE * 2), hasMore: true })
+			s.send(AuditLogMessage.ClickedMore())
+			expect(s.model.pages).toBe(1)
+			s.send(AuditLogMessage.ClickedMore()).emitted(AuditLogEvents.RequestedMore())
+		})))
 	})
 
 	it("story: a filter change asks for the whole selection; more and row actions ask the app", () =>
