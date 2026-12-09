@@ -32407,6 +32407,11 @@
           "target": "~/src/ui/uicontext/components/EnterNew.ts"
         },
         {
+          "path": "src/InlineAi.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/InlineAi.core.ts"
+        },
+        {
           "path": "src/InlineAi.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/InlineAi.ts"
@@ -32435,6 +32440,11 @@
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -40333,6 +40343,11 @@
           "target": "~/src/ui/uicontext/components/domain/WorkspaceAdmin.ts"
         },
         {
+          "path": "src/domain/Writing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Writing.ts"
+        },
+        {
           "path": "src/locale/en/upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
@@ -41156,6 +41171,11 @@
           "path": "src/Inbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Inbox.ts"
+        },
+        {
+          "path": "src/InlineAi.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/InlineAi.core.ts"
         },
         {
           "path": "src/InlineAi.ts",
@@ -42971,6 +42991,11 @@
           "path": "src/domain/WorkspaceAdmin.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/WorkspaceAdmin.ts"
+        },
+        {
+          "path": "src/domain/Writing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Writing.ts"
         },
         {
           "path": "src/editor.stylex.ts",
@@ -58814,6 +58839,250 @@
       ]
     },
     {
+      "name": "inline-ai-core",
+      "type": "registry:item",
+      "title": "Inline AI core",
+      "description": "The inline ai's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/InlineAi.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/InlineAi.core.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "inline-ai-native",
+      "type": "registry:item",
+      "title": "Inline AI for Effect UI Native",
+      "description": "The inline ai for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Blocks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Blocks.ts"
+        },
+        {
+          "path": "src/Conversation.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Conversation.core.ts"
+        },
+        {
+          "path": "src/InlineAi.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/InlineAi.core.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
+        },
+        {
+          "path": "src/domain/Chat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Message.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/inlineAi.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/inlineAi.ts"
+        },
+        {
+          "path": "src/locale/en/stream.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/stream.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/InlineAi.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/InlineAi.ts"
+        },
+        {
+          "path": "src/native/Prose.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Prose.ts"
+        },
+        {
+          "path": "src/native/Stream.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Stream.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
       "name": "tree-view-core",
       "type": "registry:item",
       "title": "Tree View core",
@@ -70658,6 +70927,7 @@
         "checkfu/uicontext/form-builder",
         "checkfu/uicontext/form-view",
         "checkfu/uicontext/gallery",
+        "checkfu/uicontext/inline-ai",
         "checkfu/uicontext/inline-database",
         "checkfu/uicontext/inline-notice",
         "checkfu/uicontext/input",
@@ -70744,6 +71014,11 @@
           "path": "src/IconStroke.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/InlineAi.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/InlineAi.core.ts"
         },
         {
           "path": "src/NotificationMatrix.core.ts",
@@ -70851,6 +71126,11 @@
           "target": "~/src/ui/uicontext/components/domain/PageTree.ts"
         },
         {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
           "path": "src/domain/Record.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
@@ -70879,6 +71159,11 @@
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/domain/Writing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Writing.ts"
         },
         {
           "path": "src/editor.stylex.ts",
@@ -71009,6 +71294,11 @@
           "path": "src/templates/doc-workspace/domain/Templates.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/domain/Templates.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/domain/Writer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/domain/Writer.ts"
         },
         {
           "path": "src/templates/doc-workspace/main.ts",
@@ -79247,6 +79537,11 @@
           "target": "~/src/ui/uicontext/components/Composer.core.ts"
         },
         {
+          "path": "src/Conversation.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Conversation.core.ts"
+        },
+        {
           "path": "src/CopyButton.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
@@ -79290,6 +79585,11 @@
           "path": "src/Gallery.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Gallery.core.ts"
+        },
+        {
+          "path": "src/InlineAi.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/InlineAi.core.ts"
         },
         {
           "path": "src/InlineDatabase.core.ts",
@@ -79412,6 +79712,16 @@
           "target": "~/src/ui/uicontext/components/domain/Calculation.ts"
         },
         {
+          "path": "src/domain/Chat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
@@ -79502,6 +79812,11 @@
           "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
         },
         {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
           "path": "src/domain/Share.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Share.ts"
@@ -79515,6 +79830,11 @@
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/domain/Writing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Writing.ts"
         },
         {
           "path": "src/frame.ts",
@@ -79637,6 +79957,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/gallery.ts"
         },
         {
+          "path": "src/locale/en/inlineAi.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/inlineAi.ts"
+        },
+        {
           "path": "src/locale/en/inlineDatabase.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/inlineDatabase.ts"
@@ -79710,6 +80035,11 @@
           "path": "src/locale/en/sparkline.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sparkline.ts"
+        },
+        {
+          "path": "src/locale/en/stream.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/stream.ts"
         },
         {
           "path": "src/locale/en/timeline.ts",
@@ -79877,6 +80207,11 @@
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
+          "path": "src/native/InlineAi.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/InlineAi.ts"
+        },
+        {
           "path": "src/native/InlineDatabase.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/InlineDatabase.ts"
@@ -79992,6 +80327,11 @@
           "target": "~/src/ui/uicontext/components/native/StatTile.ts"
         },
         {
+          "path": "src/native/Stream.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Stream.ts"
+        },
+        {
           "path": "src/native/Switch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Switch.ts"
@@ -80055,6 +80395,11 @@
           "path": "src/templates/doc-workspace/domain/Notify.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/domain/Notify.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/domain/Writer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/domain/Writer.ts"
         },
         {
           "path": "src/templates/doc-workspace/native/App.ts",

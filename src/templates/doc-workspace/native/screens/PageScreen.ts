@@ -1,9 +1,12 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
-import { Option, Schema } from "effect"
+import { Effect, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Block } from "../../../../Blocks.ts"
+import { Block, plainText, Range } from "../../../../Blocks.ts"
+import { writesBelow, writingActionsFor, writingKeepOptions } from "../../../../domain/Writing.ts"
+import { InlineAi } from "../../../../native/InlineAi.ts"
+import { answeredWriter, askWriter, keptWriting, openWriter, revealWords, stopWriter, Writer, WRITER, writerText } from "../../domain/Writer.ts"
 import type { MentionOption } from "../../../../Editor.core.ts"
 import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
 import { ancestorsOf, sectionOf } from "../../../../domain/PageTree.ts"
@@ -34,7 +37,7 @@ import { databaseRoute, DocWorkspaceRoute, pageRoute } from "../../routes.ts"
 import { Blocks } from "../blocks.ts"
 
 import { ButtonStep } from "../../../../domain/BlockButton.ts"
-import { AddRecord, ChangeSharing, CreatePage, DeleteComment, EditCollection, EditComment, EditPage, FavoritePage, MoveBlocks, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, TrashPage, VerifyPage, ViewPage } from "../../writes.ts"
+import { AddRecord, ChangeSharing, CreatePage, DeleteComment, EditCollection, EditComment, EditPage, FavoritePage, MoveBlocks, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, TrashPage, VerifyPage, ViewPage, WriteWithAi } from "../../writes.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 
 // One page on a phone: its trail, title and trust, the blocks to read, the pages inside it and the
@@ -88,6 +91,15 @@ const PageMessage = UiSchema.TaggedEnum({
 	PressedHome: {},
 	/** a level, or "inherit" to follow the workspace */
 	PickedNotify: { level: Schema.String },
+	/** Ask AI on the picked text, or from `/` on an empty line */
+	OpenedWriter: { range: Range, text: Schema.String, picked: Schema.Boolean },
+	PickedEditorCommand: { command: Schema.String, block: Schema.String },
+	AskedWriter: { prompt: Schema.String, preset: Schema.NullOr(Schema.String) },
+	WroteAnswer: { run: Schema.Number, answer: Schema.String },
+	RevealedWords: { run: Schema.Number },
+	StoppedWriter: {},
+	KeptWriting: { option: Schema.String },
+	ClosedWriter: {},
 })
 
 const PageProps = Schema.Struct({
@@ -109,10 +121,16 @@ const PageModel = Schema.Struct({
 	publishAsk: Schema.NullOr(Schema.Literals(["make", "stop", "indexing"])),
 	outcomes: Schema.Array(Outcome),
 	seq: Schema.Number,
+	/** Ask AI, in a sheet over the editor */
+	writer: Schema.NullOr(Writer),
 })
 
 const DAY = 86_400_000
 const back = Router.Back.make().pipe(Command.asNoop)
+
+/** An answer shows a few words at a time, as a model's stream would. */
+const RevealWords = Command.make("doc-workspace/native/RevealWords", { args: { run: Schema.Number } }, ({ run }) =>
+	Effect.as(Effect.sleep("40 millis"), PageMessage.RevealedWords({ run })))
 
 /** Who "@" can name in a page: the people, and the workspace's pages. */
 const mentionOptionsOf = (pages: ReadonlyArray<{ readonly id: string; readonly title: string; readonly icon?: string | undefined }>): ReadonlyArray<MentionOption> => [
@@ -159,7 +177,7 @@ export const PageScreen = Native.component({
 		notify: { query: GetNotify, args: () => ({}) },
 	},
 }).make({
-	init: ($) => $.set({ editing: false, open: [], draft: null, sheet: null, publishAsk: null, outcomes: [], seq: 0 }).run(ViewPage.make({ id: $.props.id })),
+	init: ($) => $.set({ editing: false, open: [], draft: null, sheet: null, publishAsk: null, outcomes: [], seq: 0, writer: null }).run(ViewPage.make({ id: $.props.id })),
 	update: {
 		PressedRetry: ($) => $.run(ReloadDocs.make()),
 		PressedOpen: ($, { page }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page)).pipe(Command.asNoop)),
@@ -189,6 +207,39 @@ export const PageScreen = Native.component({
 			return title === undefined ? closed : closed.run(EditPage.make({ id: $.props.id, patch: { title } }))
 		},
 		EditedBlocks: ($, { blocks }) => $.run(EditPage.make({ id: $.props.id, patch: { blocks } })),
+		OpenedWriter: ($, { range, text, picked }) => $.evolve({ writer: openWriter($.model.writer, range, text, picked) }),
+		PickedEditorCommand: ($, { command, block }) => {
+			const found = AsyncResult.getOrElse($.queries.detail, () => null)?.page.blocks.find((b) => b.id === block)
+			if (command !== WRITER) return $.model
+			const end = { block, offset: found === undefined ? 0 : plainText(found.content).length }
+			return $.evolve({ writer: openWriter($.model.writer, { anchor: end, focus: end }, "", false) })
+		},
+		AskedWriter: ($, { prompt, preset }) => {
+			const w = $.model.writer
+			const page = AsyncResult.getOrElse($.queries.detail, () => null)?.page
+			if (w === null || page === undefined) return $.model
+			const next = askWriter(w, prompt, preset)
+			return $.evolve({ writer: next }).run(
+				WriteWithAi.make({ action: preset, prompt, text: w.text, title: page.title, page: page.blocks.map((b) => plainText(b.content)).join("\n") })
+					.pipe(Command.map((answer) => PageMessage.WroteAnswer({ run: next.run, answer }))),
+			)
+		},
+		WroteAnswer: ($, { run, answer }) => {
+			const next = answeredWriter($.model.writer, run, answer)
+			return next === null ? $.model : $.evolve({ writer: next }).run(RevealWords.make({ run }))
+		},
+		RevealedWords: ($, { run }) => {
+			const next = revealWords($.model.writer, run)
+			return next === null ? $.model : next.status === "streaming" ? $.evolve({ writer: next }).run(RevealWords.make({ run })) : $.evolve({ writer: next })
+		},
+		StoppedWriter: ($) => ($.model.writer === null ? $.model : $.evolve({ writer: stopWriter($.model.writer) })),
+		KeptWriting: ($, { option }) => {
+			const w = $.model.writer
+			const page = AsyncResult.getOrElse($.queries.detail, () => null)?.page
+			if (w === null || w.status !== "proposed" || page === undefined) return $.model
+			return $.evolve({ writer: null, seq: (n) => n + 1 }).run(EditPage.make({ id: $.props.id, patch: { blocks: keptWriting(page.blocks, w, option, $.model.seq) } }))
+		},
+		ClosedWriter: ($) => $.evolve({ writer: null }),
 		MovedBlocks: ($, { to, blocks }) => {
 			const target = AsyncResult.isSuccess($.queries.workspace) ? $.queries.workspace.value.pages.find((p) => p.id === to) : undefined
 			const count = blocks.length === 1 ? "Block" : `${blocks.length} blocks`
@@ -301,6 +352,8 @@ export const PageScreen = Native.component({
 				key: `editor:${id}`,
 				props: { id: `page-${id}`, label: page.title || "Untitled", blocks: page.blocks, mentions: true, mentionOptions: mentionOptionsOf(tree), dates: { now, reminders: true }, emptyPlaceholder: "Write something, or type / for blocks", moveTargets: moveTargetsFor(id, tree, workspace?.favorites ?? []),
 					// the page's own databases, which a button can add rows to
+					actions: [{ id: WRITER, label: "Ask AI", agent: true, icon: "spark" }],
+					commands: [{ id: WRITER, label: "Ask AI", description: "Summarize, brainstorm or keep writing.", group: "AI", glyph: "✦", keywords: ["ai", "write", "summarize", "brainstorm", "continue"] }],
 					buttonTargets: page.blocks.flatMap((block) => {
 						const found = block.type === "database" && block.embed !== undefined ? collections[block.embed.id] : undefined
 						return found === undefined ? [] : [{ id: block.embed!.id, title: found.title, fields: fieldsOf(found) }]
@@ -309,6 +362,8 @@ export const PageScreen = Native.component({
 					RequestedChange: ({ blocks }) => PageMessage.EditedBlocks({ blocks }),
 					RequestedMoveBlocks: ({ to, blocks }) => PageMessage.MovedBlocks({ to, blocks }),
 					RequestedPressButton: ({ steps }) => PageMessage.PressedButton({ steps }),
+					RequestedAction: ({ action, range, text }) => (action === WRITER ? PageMessage.OpenedWriter({ range, text, picked: text.trim() !== "" }) : undefined),
+					RequestedPickCommand: ({ command, block }) => PageMessage.PickedEditorCommand({ command, block }),
 				}),
 			}),
 		)
@@ -364,6 +419,34 @@ export const PageScreen = Native.component({
 					...linkedFrom.map((l) => pageRow(`from-${l.id}`, l.id, l.icon, l.title, l.excerpt)),
 				),
 			),
+			Sheet(h, {
+				key: "writer",
+				open: model.writer !== null,
+				title: "Ask AI",
+				onOpenChange: (o) => (o ? undefined : PageMessage.ClosedWriter()),
+				children: model.writer === null ? [] : [
+					InlineAi(h, {
+						key: "writer",
+						props: {
+							id: `writer-${id}`,
+							status: model.writer.status,
+							result: writerText(model.writer),
+							...(writesBelow(model.writer.preset, model.writer.picked) ? {} : { original: model.writer.text }),
+							prompt: model.writer.prompt,
+							presets: writingActionsFor(model.writer.picked).map(({ id: action, label, prompt, group }) => ({ id: action, label, prompt, group })),
+							keepOptions: writingKeepOptions(model.writer.preset, model.writer.picked),
+							placeholder: model.writer.picked ? "Ask AI to edit or write…" : "Ask AI to write…",
+						},
+						onEmit: {
+							RequestedGenerate: ({ prompt, preset }) => PageMessage.AskedWriter({ prompt, preset }),
+							RequestedRetry: ({ prompt }) => PageMessage.AskedWriter({ prompt, preset: model.writer?.preset ?? null }),
+							RequestedKeep: ({ option }) => PageMessage.KeptWriting({ option }),
+							RequestedDiscard: () => PageMessage.ClosedWriter(),
+							RequestedStop: () => PageMessage.StoppedWriter(),
+						},
+					}),
+				],
+			}),
 			Sheet(h, {
 				key: "draft",
 				open: model.draft !== null,

@@ -8,6 +8,8 @@ import { Avatar } from "../../../../Avatar.ts"
 import { buttonStyle } from "../../../../Button.ts"
 import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
 import { Block, blockPrint, Embed, insertBlocks, insertDatabase, mergeBlocks, othersIn, plainText, Range, storedImage, followQuote } from "../../../../Blocks.ts"
+import { writesBelow, writingActionsFor, writingKeepOptions } from "../../../../domain/Writing.ts"
+import { answeredWriter, askWriter, keptWriting, openWriter, revealWords, stopWriter, Writer, WRITER, writerText } from "../../domain/Writer.ts"
 import { SidebarButton } from "../../../../AppShell.ts"
 import { Breadcrumbs } from "../../../../Breadcrumbs.ts"
 import { Editor, type MentionOption } from "../../../../Editor.ts"
@@ -70,7 +72,7 @@ import { iconStroke } from "../../../../IconStroke.ts"
 import { only } from "../../../../Emit.ts"
 import { TitleDrafts, TitleDraftsMessage } from "../../components/TitleDrafts.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { AddRecord, ChangeSharing, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, MoveBlocks, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage } from "../../writes.ts"
+import { AddRecord, ChangeSharing, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, MoveBlocks, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage, WriteWithAi } from "../../writes.ts"
 
 // `/pages/:id` (and `/`, the company wiki): one page. A cover, an icon, a big title and, for a page
 // that is a record, its properties; a wiki page's owner and verification; then blocks you move with
@@ -105,6 +107,14 @@ export const PagePageMessage = UiSchema.TaggedEnum({
 	/** typing paused, or focus left the body: save what changed */
 	RequestedSave: {},
 	PickedEditorCommand: { command: Schema.String, block: Schema.String },
+	/** Ask AI on the picked text (`picked`), or on an empty line from `/` */
+	OpenedWriter: { range: Range, text: Schema.String, picked: Schema.Boolean },
+	AskedWriter: { prompt: Schema.String, preset: Schema.NullOr(Schema.String) },
+	WroteAnswer: { run: Schema.Number, answer: Schema.String },
+	RevealedWords: { run: Schema.Number },
+	StoppedWriter: {},
+	KeptWriting: { option: Schema.String },
+	ClosedWriter: {},
 	/** the database asked for in the body exists: its block goes after `block` */
 	CreatedCollection: { block: Schema.String, embed: Embed },
 	OpenedMention: { page: Schema.String },
@@ -319,6 +329,13 @@ export class FavoriteThisPage extends Command.Service<FavoriteThisPage>()("doc-w
 }
 
 /** Copies a page's link. Nothing to report. */
+// Ask AI's card loads the first time someone opens it
+const InlineAi = Component.lazy("InlineAi", () => import("../../../../InlineAi.ts").then((module) => module.InlineAi))
+
+/** An answer shows a few words at a time, as a model's stream would. */
+const RevealWords = Command.make("doc-workspace/RevealWords", { args: { run: Schema.Number } }, ({ run }) =>
+	Effect.as(Effect.sleep("40 millis"), PagePageMessage.RevealedWords({ run })))
+
 const CopyLink = Command.make("doc-workspace/CopyLink", { args: { text: Schema.String } }, ({ text }) =>
 	Effect.tryPromise(() => navigator.clipboard.writeText(text)).pipe(Effect.ignore, Effect.as(Component.noop)))
 
@@ -357,6 +374,7 @@ const wide = "@container (min-width: 1180px)"
 const narrow = "@container (max-width: 560px)"
 
 const styles = stylex.create({
+	writerFailed: { margin: 0, padding: space.md, borderRadius: corner.popover, backgroundColor: color.overlay, boxShadow: elevation.menu, color: color.danger, fontSize: font.sm },
 	bar: {
 		position: "relative", display: "flex", flexShrink: 0, alignItems: "center", justifyContent: "space-between", gap: space.md,
 		minHeight: `calc(${density.header} - 4px)`, paddingInline: space.md, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
@@ -472,6 +490,8 @@ const PagePageModel = Schema.Struct({
 	restored: Schema.Number,
 	/** counts asks for a new comment, each of which puts the caret in the comments panel's box */
 	commentAsked: Schema.Number,
+	/** Ask AI: the text it works on, where the run stands and the answer, shown a few words at a time */
+	writer: Schema.NullOr(Writer),
 })
 type PagePageModel = typeof PagePageModel.Type
 /** what the autosave would send: the title and body as written */
@@ -542,9 +562,9 @@ export const PagePageNoDeps = Html.component({
 		request: { query: GetMyRequest, args: ({ props }) => ({ page: props.id }) },
 		notify: { query: GetNotify, args: () => ({}) },
 	},
-	restore: (model) => ({ ...model, draft: null, outcomes: [], sharing: false, publishing: false }),
+	restore: (model) => ({ ...model, draft: null, outcomes: [], sharing: false, publishing: false, writer: null }),
 }).make({
-	init: ($) => $.set({ panel: null, active: null, draft: null, outcomes: [], sharing: false, publishing: false, publishAsk: null, title: null, body: null, base: null, sent: [], unsaved: false, edits: 0, restored: 0, commentAsked: 0 })
+	init: ($) => $.set({ panel: null, active: null, draft: null, outcomes: [], sharing: false, publishing: false, publishAsk: null, title: null, body: null, base: null, sent: [], unsaved: false, edits: 0, restored: 0, commentAsked: 0, writer: null })
 		.run(ViewPage.make({ id: $.props.id })),
 	subscriptions: ($) => [
 		PageAgent($),
@@ -587,8 +607,41 @@ export const PagePageNoDeps = Html.component({
 			const count = blocks.length === 1 ? "Block" : `${blocks.length} blocks`
 			return $.run(MoveBlocks.make({ to, blocks })).send(ToastProvider, showToast({ id: `${MOVED_BLOCKS}${to}:${$.model.edits}`, title: `${count} moved to ${title}`, variant: "success" }))
 		},
+		OpenedWriter: ($, { range, text, picked }) => $.evolve({ draft: null, writer: openWriter($.model.writer, range, text, picked) }),
+		AskedWriter: ($, { prompt, preset }) => {
+			const w = $.model.writer
+			if (w === null || !AsyncResult.isSuccess($.queries.detail)) return $.model
+			const { page } = $.queries.detail.value
+			const next = askWriter(w, prompt, preset)
+			return $.evolve({ writer: next }).run(
+				WriteWithAi.make({ action: preset, prompt, text: w.text, title: $.model.title ?? page.title, page: writing($.model, page.blocks).map((b) => plainText(b.content)).join("\n") })
+					.pipe(Command.map((answer) => PagePageMessage.WroteAnswer({ run: next.run, answer }))),
+			)
+		},
+		WroteAnswer: ($, { run, answer }) => {
+			const next = answeredWriter($.model.writer, run, answer)
+			return next === null ? $.model : $.evolve({ writer: next }).run(RevealWords.make({ run }))
+		},
+		RevealedWords: ($, { run }) => {
+			const next = revealWords($.model.writer, run)
+			return next === null ? $.model : next.status === "streaming" ? $.evolve({ writer: next }).run(RevealWords.make({ run })) : $.evolve({ writer: next })
+		},
+		StoppedWriter: ($) => ($.model.writer === null ? $.model : $.evolve({ writer: stopWriter($.model.writer) })),
+		KeptWriting: ($, { option }) => {
+			const w = $.model.writer
+			const saved = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.page.blocks : null
+			if (w === null || w.status !== "proposed" || saved === null) return $.model
+			return $.evolve({ writer: null, body: keptWriting(writing($.model, saved), w, option, $.model.edits), base: othersOf($.model, saved), unsaved: true, edits: (e) => e + 1 })
+		},
+		ClosedWriter: ($) => $.evolve({ writer: null }),
 		PickedEditorCommand: ($, { command, block }) =>
-			command === "database" ? $.run(CreateCollection.make({ block, source: null }))
+			command === WRITER ? (() => {
+				const saved = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.page.blocks : null
+				const found = saved === null ? undefined : writing($.model, saved).find((b) => b.id === block)
+				const end = { block, offset: found === undefined ? 0 : plainText(found.content).length }
+				return $.evolve({ draft: null, writer: openWriter($.model.writer, { anchor: end, focus: end }, "", false) })
+			})()
+			: command === "database" ? $.run(CreateCollection.make({ block, source: null }))
 				: command.startsWith(LINKED) ? $.run(CreateCollection.make({ block, source: command.slice(LINKED.length) }))
 					: command.startsWith(SYNCED) ? (() => {
 						const saved = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.page.blocks : null
@@ -848,15 +901,17 @@ export const PagePageNoDeps = Html.component({
 									dates: { now, reminders: true },
 									commands: [
 										{ id: "database", label: "Database", description: "A table of records inside the page.", group: "Databases", glyph: "▦", keywords: ["table", "records", "inline"] },
+										{ id: WRITER, label: "Ask AI", description: "Summarize, brainstorm or keep writing.", group: "AI", glyph: "✦", keywords: ["ai", "write", "summarize", "brainstorm", "continue"] },
 										// a linked view of each database: its records, through views of this page's own
 										// each synced block, to show here too: it stays alike on every page that holds it
 										...syncedBlocks.filter((b) => !page.blocks.some((x) => x.synced === b.id)).map((b) => ({ id: `${SYNCED}${b.id}`, label: `Synced: ${syncedName(b.blocks)}`, description: `Alike here and in ${tree.find((p) => p.id === b.page)?.title || "Untitled"}.`, group: "Synced blocks", glyph: "⟳", keywords: ["synced", "block", "copy"] })),
 										...sources.map((d) => ({ id: `${LINKED}${d.id}`, label: `Linked view of ${d.title}`, description: "Its records, with views of this page’s own.", group: "Databases", glyph: "↗", keywords: ["linked", "view", "database", d.title] })),
 									],
-									actions: [{ id: "comment", label: "Comment", icon: "chat" }],
+									actions: [{ id: WRITER, label: "Ask AI", agent: true, icon: "spark" }, { id: "comment", label: "Comment", icon: "chat" }],
 									comments: shownAnchors,
 									activeComment: model.active,
-									held: model.draft?.range ?? null,
+									held: model.writer?.range ?? model.draft?.range ?? null,
+									aside: model.writer !== null,
 									blockLink: pageLink(page.id),
 									moveTargets: moveTargetsFor(page.id, tree, workspace?.favorites ?? []),
 									// the size each database's view will have, for the page before it's live
@@ -875,7 +930,10 @@ export const PagePageNoDeps = Html.component({
 								onEmit: only({
 									RequestedChange: ({ blocks }) => PagePageMessage.EditedBody({ blocks }),
 									RequestedPickCommand: ({ command, block }) => PagePageMessage.PickedEditorCommand({ command, block }),
-									RequestedAction: ({ action, range, text }) => (action === "comment" ? PagePageMessage.AskedToComment({ range, text }) : undefined),
+									RequestedAction: ({ action, range, text }) =>
+										action === "comment" ? PagePageMessage.AskedToComment({ range, text })
+											: action === WRITER ? PagePageMessage.OpenedWriter({ range, text, picked: text.trim() !== "" })
+												: undefined,
 									RequestedOpenMention: ({ mention }) => (mention.kind === "page" ? PagePageMessage.OpenedMention({ page: mention.id }) : undefined),
 									RequestedOpenComment: ({ comment }) => PagePageMessage.OpenedComment({ comment }),
 									RequestedMoveBlocks: ({ to, blocks }) => PagePageMessage.MovedBlocks({ to, blocks }),
@@ -884,6 +942,28 @@ export const PagePageNoDeps = Html.component({
 									Blurred: () => PagePageMessage.RequestedSave(),
 								}),
 								slots: {
+									aside: model.writer === null ? null : InlineAi(h, {
+										key: "writer",
+										props: {
+											id: `writer-${page.id}`,
+											status: model.writer.status,
+											result: writerText(model.writer),
+											// a rewrite shows as a diff against the picked text; an answer that adds shows alone
+											...(writesBelow(model.writer.preset, model.writer.picked) ? {} : { original: model.writer.text }),
+											prompt: model.writer.prompt,
+											presets: writingActionsFor(model.writer.picked).map(({ id, label, prompt, group }) => ({ id, label, prompt, group })),
+											keepOptions: writingKeepOptions(model.writer.preset, model.writer.picked),
+											placeholder: model.writer.picked ? "Ask AI to edit or write…" : "Ask AI to write…",
+										},
+										onEmit: {
+											RequestedGenerate: ({ prompt, preset }) => PagePageMessage.AskedWriter({ prompt, preset }),
+											RequestedRetry: ({ prompt }) => PagePageMessage.AskedWriter({ prompt, preset: model.writer?.preset ?? null }),
+											RequestedKeep: ({ option }) => PagePageMessage.KeptWriting({ option }),
+											RequestedDiscard: () => PagePageMessage.ClosedWriter(),
+											RequestedStop: () => PagePageMessage.StoppedWriter(),
+										},
+										fallback: (result) => (result._tag === "Failure" ? h.p.attrs({ role: "alert", ...sx(styles.writerFailed) }).children("Couldn’t load Ask AI. Try again.") : null),
+									}),
 									databases: databases.map((block) => {
 										const collection = block.embed!.id
 										const found = collections[collection] ?? { title: block.embed!.title, items: [], view: "all" }
@@ -1018,7 +1098,7 @@ export const PagePageNoDeps = Html.component({
 export const PagePage = PagePageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(
 		GetPage.layer, GetWorkspace.layer, EditPage.layer, MoveBlocks.layer, ViewPage.layer, CreateCollection.layer, AddDatabase.layer, EditCollection.layer, AddRecord.layer, EditRecord.layer, SubmitForm.layer, GetDatabase.layer,
-		PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, ChangeSharing.layer,
+		PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, ChangeSharing.layer, WriteWithAi.layer,
 		VerifyPage.layer, SetOwner.layer, SetWiki.layer, RestoreVersion.layer, FavoriteThisPage.layer, DuplicatePage.layer, TrashPage.layer,
 		PublishPage.layer, RequestAccess.layer, GetMyRequest.layer, GetNotify.layer, SetNotify.layer,
 	).pipe(Layer.provide(DocsLive)),
