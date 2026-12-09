@@ -6,7 +6,7 @@ import type { Actor } from "../../../domain/Actor.ts"
 import type { AuditEntry } from "../../../domain/Audit.ts"
 import { sampleClock, sampleNow } from "../../shared/clock.ts"
 import type { ConversationMessage } from "../../../Conversation.core.ts"
-import { read, roundTrip, sampleHuge, type Unreachable } from "../../shared/sample.ts"
+import { read, roundTrip, sampleFixture, sampleHuge, type Unreachable } from "../../shared/sample.ts"
 import { hugeAudit, hugeRuns, hugeWorkflow } from "./huge.ts"
 import { accountChoices, apps, appOf, type Connection, eventOf, fieldShown, kindOf } from "../domain/Apps.ts"
 import { workspaceMap, type WorkspaceMapData } from "../workspaceMap.ts"
@@ -117,6 +117,16 @@ const approverOf = (step: Step): Actor => {
 }
 
 const tasks = (value: number) => ({ value, unit: value === 1 ? "task" : "tasks" })
+
+const edgeWord = "Benachrichtigungseinstellungssynchronisierungsdienstkonfigurationsüberprüfung"
+/** The edge fixture's titles: far longer than a row, one unbroken word, emoji built from several, Arabic and Hebrew. */
+const edgeTitles: ReadonlyArray<{ readonly title: string; readonly description: string }> = [
+	{ title: "When a wholesale order over $5,000 arrives from any of the three cities, check stock, reserve it, and tell the account manager in their own channel", description: `Runs ${edgeWord} first. https://wholesale.northfield-coffee-roasters.example/orders/2026/12/export?format=csv&include=line-items` },
+	{ title: edgeWord, description: edgeWord },
+	{ title: "👩‍👩‍👧‍👦 Family pack orders 🏳️‍🌈 → 📦", description: "Emoji in the title 👋🏽 and here ✅" },
+	{ title: "طلبات الجملة إلى جدول البيانات", description: "يرسل كل طلب جديد إلى الجدول ويخبر الفريق." },
+	{ title: "הזמנות חדשות לגיליון", description: "כל הזמנה חדשה נכנסת לגיליון." },
+]
 
 export class Workflows extends Context.Service<Workflows, {
 	readonly list: Effect.Effect<ReadonlyArray<WorkflowSummary>, Unreachable>
@@ -608,6 +618,15 @@ export class Workflows extends Context.Service<Workflows, {
 			yield* Ref.update(runSteps, (all) => ({ ...all, ...big.steps }))
 			yield* Ref.set(log, hugeAudit(Date.parse(sampleNow), seedWorkflows))
 			yield* Ref.set(logged, 5000)
+		}
+
+		// the edge cases: long, emoji and right-to-left titles; or nothing built yet
+		const fixture = sampleFixture()
+		if (fixture === "worst") yield* Ref.update(workflows, (all) => all.map((w, i) => ({ ...w, ...edgeTitles[i % edgeTitles.length]! })))
+		if (fixture === "empty") {
+			yield* Ref.set(workflows, [])
+			yield* Ref.set(runs, {})
+			yield* Ref.set(held, [])
 		}
 
 		const thisMonth = (history: ReadonlyArray<RunSummary>) => history.filter((r) => r.test !== true)

@@ -1,8 +1,13 @@
-import { describe, expect, it } from "vitest"
-import { hydrationState } from "../src/templates/shared/sample.ts"
+import { Effect, Layer } from "effect"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { hydrationState, SampleLatency } from "../src/templates/shared/sample.ts"
+import { emptySeed, worstSeed } from "../src/templates/bot-console/services/worst.ts"
+import { Workflows } from "../src/templates/automation-builder/services/Workflows.ts"
 
 // The development server renders the plain sample: a page asked for a fixture loads its own data
-// instead of hydrating that.
+// instead of hydrating that. `?fixture=` also picks the edge cases, an empty start, and slow services.
+
+afterEach(() => vi.unstubAllGlobals())
 
 describe("sample fixtures", () => {
 	it("drops the server's state for a fixture in development, and keeps it otherwise", () => {
@@ -11,5 +16,33 @@ describe("sample fixtures", () => {
 		expect(hydrationState(state, "?m=fh-100&fixture=worst", true)).toBe("{}")
 		expect(hydrationState(state, "?m=fh-100", true)).toBe(state)
 		expect(hydrationState(state, "?fixture=huge", false)).toBe(state)
+	})
+
+	// a reference's default is read once, as a page reads its URL once: this reads it first
+	it("answers slowly with ?fixture=slow", () => {
+		vi.stubGlobal("location", { search: "?fixture=slow" })
+		expect(Effect.runSync(Effect.service(SampleLatency))).toBe(2_500)
+	})
+
+	it("bots: the edge cases have long, emoji and right-to-left names; the empty team is the primary bot alone", () => {
+		const now = Date.parse("2026-11-30T14:00:00.000Z")
+		const names = worstSeed(now).bots.map((b) => b.name)
+		expect(names).toContain("رين")
+		expect(names.some((n) => n.includes("👩‍👩‍👧‍👦"))).toBe(true)
+		expect(Math.max(...names.map((n) => n.length))).toBeGreaterThan(40)
+		const empty = emptySeed(now)
+		expect(empty.bots.map((b) => b.primary)).toEqual([true])
+		expect(Object.values(empty.sessions).flatMap((s) => s.entries)).toEqual([])
+		expect([empty.routines, empty.reports, empty.activity, empty.memory[empty.bots[0]!.id]]).toEqual([[], [], [], []])
+	})
+
+	it("workflows: the edge cases' titles, and nothing built in the empty start", async () => {
+		const list = (search: string) => {
+			vi.stubGlobal("location", { search })
+			return Effect.runPromise(Effect.scoped(Effect.flatMap(Workflows, (w) => w.list).pipe(Effect.provide(Workflows.sample.pipe(Layer.provide(Layer.succeed(SampleLatency, 0)))), Effect.provideService(SampleLatency, 0))))
+		}
+		const worst = await list("?fixture=worst")
+		expect(worst.map((w) => w.title)).toContain("طلبات الجملة إلى جدول البيانات")
+		expect(await list("?fixture=empty")).toEqual([])
 	})
 })

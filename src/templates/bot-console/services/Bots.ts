@@ -19,8 +19,9 @@ import type { AdminChange, WorkspaceAdmin } from "../../../domain/WorkspaceAdmin
 import { changeMembers, type Invitation, invitationOf, joinWith, managesPeople } from "../members.ts"
 import { type AutoReview, primaryOf, SAVE_RULE, reviewOf, type RuleBook, type RuleEffect, ruleProblem, withAllowFromCard } from "../review.ts"
 import { budgetRefusal, type Budgets, limitProblem, resetsOn, TURN_HOLD, usedThisMonth, withLimit } from "../budgets.ts"
-import { read as sampleRead, roundTrip, SampleLatency, SampleOutage, sampleHuge, Unreachable } from "../../shared/sample.ts"
+import { read as sampleRead, roundTrip, SampleLatency, SampleOutage, sampleFixture, sampleHuge, Unreachable } from "../../shared/sample.ts"
 import { hugeSeed, streamHuge } from "./huge.ts"
+import { emptySeed, worstSeed } from "./worst.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { parseSearchQuery } from "../../../Search.core.ts"
@@ -271,7 +272,8 @@ export class Bots extends Context.Service<Bots, {
 	static readonly sample = Layer.effect(Bots, Effect.gen(function* () {
 		const start = yield* sampleClock
 		const huge = sampleHuge()
-		const state = yield* SubscriptionRef.make<State>(huge ? hugeSeed(start) : seed(start))
+		const fixture = sampleFixture()
+		const state = yield* SubscriptionRef.make<State>(huge ? hugeSeed(start) : fixture === "worst" ? worstSeed(start) : fixture === "empty" ? emptySeed(start) : seed(start))
 		if (huge) yield* Effect.forkScoped(streamHuge(state))
 		const runs = new Map<string, Fiber.Fiber<void, unknown>>()
 		const busyGroups = new Set<string>()
