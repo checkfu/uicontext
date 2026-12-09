@@ -1,3 +1,4 @@
+import { Duration, Effect, SubscriptionRef } from "effect"
 import type { SampleTime } from "../../shared/sample.ts"
 import type { Turn, Workspace, WorkspaceFile } from "../domain/Workspace.ts"
 import type { ToolCall } from "../../../domain/ToolCall.ts"
@@ -84,3 +85,26 @@ export const hugeWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => {
 	}))
 	return [big, ...running]
 }
+
+const streamed = "The tenant defaults now reach every caller, so an override set on one tenant no longer leaks into the next. I checked each service that reads the ledger before changing it, and the tests for each pass. ".split(" ")
+
+/**
+ * The big workspace's agent answers fast: about 240 words a second in 30 updates, and a tool call
+ * every two seconds, until it's stopped. For measuring a transcript that streams.
+ */
+export const streamHuge = (ref: SubscriptionRef.SubscriptionRef<ReadonlyArray<Workspace>>) =>
+	Effect.gen(function* () {
+		for (let tick = 0; ; tick++) {
+			yield* Effect.sleep(Duration.millis(33))
+			yield* SubscriptionRef.update(ref, (all) => all.map((w) => {
+				const turn = w.turns.at(-1)
+				if (w.id !== "w-huge" || turn === undefined || turn.state !== "running") return w
+				const items = [...turn.items]
+				const last = items.at(-1)
+				if (tick % 60 === 59) items.push({ _tag: "Tools", id: `live-g${tick}`, calls: [callOf(40, tick % 50)] })
+				else if (last?._tag === "Text" && last.id.startsWith("live-")) items[items.length - 1] = { ...last, body: `${last.body}${streamed.slice((tick * 8) % streamed.length, (tick * 8) % streamed.length + 8).join(" ")} ` }
+				else items.push({ _tag: "Text", id: `live-x${tick}`, body: "" })
+				return { ...w, turns: [...w.turns.slice(0, -1), { ...turn, items, tokens: turn.tokens + 10 }] }
+			}))
+		}
+	})

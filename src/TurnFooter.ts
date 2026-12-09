@@ -1,7 +1,7 @@
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { CopyButton } from "./CopyButton.ts"
-import { formatCost, formatNumber, formatTokenCount, middleTruncate } from "./domain/Format.ts"
+import { dateTimeFormat, formatCost, formatNumber, formatTokenCount, middleTruncate, pluralOf } from "./domain/Format.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke, family } from "./tokens.stylex.ts"
 import { DiffStat, sumChanges } from "./DiffStat.ts"
@@ -91,7 +91,7 @@ const RunClock = /* @__PURE__ */ Html.component(RunClockLogic).make({
 })
 
 const timeOf = (iso: string, timeZone: string | undefined, locale: string | undefined) =>
-	new Date(iso).toLocaleTimeString(locale ?? "en-US", { hour: "numeric", minute: "2-digit", ...(timeZone === undefined ? {} : { timeZone }) })
+	dateTimeFormat(locale ?? "en-US", { hour: "numeric", minute: "2-digit", ...(timeZone === undefined ? {} : { timeZone }) }).format(new Date(iso))
 
 export const TurnFooter = <M>(h: Html.H<M>, o: TurnFooterOptions<M>) => {
 	const state = o.state ?? "done"
@@ -110,7 +110,7 @@ export const TurnFooter = <M>(h: Html.H<M>, o: TurnFooterOptions<M>) => {
 		o.at !== undefined && state !== "running" && h.time.attrs({ datetime: o.at, title: new Date(o.at).toISOString() }).children(timeOf(o.at, timeZoneOf(h, o.timeZone), locale)),
 		o.model !== undefined && h.span.children(o.model),
 		o.tokens !== undefined && h.span.attrs({ title: countLabel(h, o.tokens, "token", locale) })
-			.children(`${formatTokenCount(o.tokens)} ${(new Intl.PluralRules(locale).select(o.tokens) === "one" ? t(h, "turnFooter.token") : t(h, "turnFooter.tokens"))}`),
+			.children(`${formatTokenCount(o.tokens)} ${(pluralOf(o.tokens, locale) === "one" ? t(h, "turnFooter.token") : t(h, "turnFooter.tokens"))}`),
 		o.cost !== undefined && h.span.children(formatCost(o.cost, locale)),
 	].filter((f) => f !== false)
 	const chip = (file: TurnFooterFile) => {

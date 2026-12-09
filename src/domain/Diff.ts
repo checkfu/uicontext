@@ -258,15 +258,37 @@ export const applyDecisions = (
 export const DiffSide = /* @__PURE__ */ Schema.Literals(["before", "after"])
 export type DiffSide = typeof DiffSide.Type
 
+// Counts are read on every render of a list of workspaces or files, and the texts rarely change: keep
+// the last thousand, keyed by the exact texts, so a list of 300 changed files isn't diffed again for
+// every keystroke or streamed word.
+const counted = new Map<string, Map<string, { readonly additions: number; readonly deletions: number }>>()
+let countedSize = 0
+
 /** Lines added and removed between two texts. */
-export const changeCount = (before: string, after: string) => {
+export const changeCount = (before: string, after: string): { readonly additions: number; readonly deletions: number } => {
+	const known = counted.get(after)?.get(before)
+	if (known !== undefined) return known
 	let additions = 0
 	let deletions = 0
-	for (const line of diffLines(before, after)) {
-		if (line.op === "insert") additions++
-		if (line.op === "delete") deletions++
+	// lines only: the words inside a changed line don't change the count
+	for (const change of diff(splitLines(before), splitLines(after))) {
+		if (change.op === "insert") additions++
+		if (change.op === "delete") deletions++
 	}
-	return { additions, deletions }
+	const result = { additions, deletions }
+	if (countedSize >= 1000) {
+		// a Map keeps the order texts came in: the oldest goes first
+		const oldest = counted.keys().next().value
+		if (oldest !== undefined) {
+			countedSize -= counted.get(oldest)?.size ?? 0
+			counted.delete(oldest)
+		}
+	}
+	const byBefore = counted.get(after) ?? new Map()
+	byBefore.set(before, result)
+	counted.set(after, byBefore)
+	countedSize += 1
+	return result
 }
 
 /** The totals of several changes. */

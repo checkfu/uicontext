@@ -6,6 +6,7 @@ import { Schema } from "effect"
 const numberFormats = new Map<string, Intl.NumberFormat>()
 const pluralRules = new Map<string, Intl.PluralRules>()
 const listFormats = new Map<string, Intl.ListFormat>()
+const dateFormats = new Map<string, Intl.DateTimeFormat>()
 const english = new Intl.PluralRules("en")
 
 const cached = <F>(cache: Map<string, F>, key: string, make: () => F): F => {
@@ -53,6 +54,13 @@ export const formatPercent = (fraction: number, digits = 0, options: Intl.Number
 /** Which plural form `n` takes in `locale`: "one", "other", and in some languages "few" or "many". */
 export const pluralOf = (n: number, locale?: string): Intl.LDMLPluralRule =>
 	cached(pluralRules, locale ?? "", () => new Intl.PluralRules(locale)).select(n)
+
+/**
+ * The platform's date and time format for `locale` and `options`, made once and kept: making one
+ * costs far more than using it, and a list of rows formats a time in each.
+ */
+export const dateTimeFormat = (locale: string | undefined, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat =>
+	cached(dateFormats, `${locale ?? ""}|${JSON.stringify(options)}`, () => new Intl.DateTimeFormat(locale, options))
 
 /** Names joined as a sentence says them: "Ada, Grace and Lin", or "Ada or Grace" with `"disjunction"`. */
 export const formatList = (items: ReadonlyArray<string>, locale?: string, type: "conjunction" | "disjunction" = "conjunction"): string =>
@@ -130,5 +138,5 @@ export const formatTokenCount = (n: number) => {
 export const formatCost = (dollars: number, locale?: string) => {
 	if (!Number.isFinite(dollars) || dollars < 0) return "—"
 	if (dollars > 0 && dollars < 0.01) return "<$0.01"
-	return new Intl.NumberFormat(locale ?? "en-US", { style: "currency", currency: "USD", maximumFractionDigits: dollars < 100 ? 2 : 0, minimumFractionDigits: dollars < 100 ? 2 : 0 }).format(dollars)
+	return formatNumber(dollars, locale ?? "en-US", { style: "currency", currency: "USD", maximumFractionDigits: dollars < 100 ? 2 : 0, minimumFractionDigits: dollars < 100 ? 2 : 0 })
 }

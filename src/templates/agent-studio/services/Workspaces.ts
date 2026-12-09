@@ -13,7 +13,7 @@ import {
 import type { ChangePolicy } from "../../../domain/ChangePolicy.ts"
 import { aiReviewOf, answerFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, pullRequestBody, replyTo, repos as sampleRepos, sampleArrangement, sampleSettings, segmentedText, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, textOf, titleFor, treeOf } from "./seed.ts"
 import { worstRepos, worstWorkspaces } from "./worst.ts"
-import { hugeWorkspaces } from "./huge.ts"
+import { hugeWorkspaces, streamHuge } from "./huge.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import { type SharedWorkspace, sharedOf } from "../domain/Share.ts"
 import { grantProblem, promptNameProblem, type RepoSettings, type SavedPrompt, type StudioSettings, withPrompts } from "../domain/Settings.ts"
@@ -222,6 +222,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		}
 		const ref = yield* SubscriptionRef.make<ReadonlyArray<Workspace>>((fixture === "worst" ? worstWorkspaces(t) : fixture === "huge" ? hugeWorkspaces(t) : fixture === "empty" || fixture === "no-repos" ? [] : seedWorkspaces(t)).map(withCheckpoints))
 		const scope = yield* Effect.scope
+		if (fixture === "huge") yield* Effect.forkIn(streamHuge(ref), scope)
 		const latency = yield* Effect.service(SampleLatency)
 		const connectHref = yield* Effect.service(SampleConnectHref)
 		const counter = { workspace: 1, pr: 513, item: 1, chat: 2 }
