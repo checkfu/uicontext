@@ -445,3 +445,25 @@ describe("native sidebar", () => {
 			}),
 		))
 })
+
+// A pushed settings screen of inset groups: its bar is the gray the status bar's strip is, in dark too
+const GroundScreen = Native.component({ name: "GroundScreen", props: Schema.Struct({}), model: Schema.Null, message: Message, reads: { theme: themeSource } }).make({
+	init: () => null,
+	update: { ChangedTab: ($) => $.model, PressedBack: ($) => $.model, PressedPlace: ($) => $.model },
+	view: (h) => AppFrame(h, { app: { name: "Design", mark: "D", href: "/" }, sections: [], title: "Notifications", back: { onPress: Message.PressedBack(), label: "Settings" }, ground: "grouped", main: h.text.children("groups") }),
+})
+
+describe("native app frame on a gray ground", () => {
+	it("draws the bar of a pushed screen the gray of its ground, without a seam under the status bar", () => {
+		for (const theme of [light, dark]) {
+			const s = Scene.start(GroundScreen, {})
+			s.shared(themeSource.provider, { name: "default", scheme: theme.scheme, reduceMotion: false, fonts: {} })
+			const all = s.all(Locator.make("all", (root) => Locator.elements(root)))
+			// the strip behind the status bar, and the bar under it
+			const strip = all.find((n) => styleOf(n).position === "absolute" && styleOf(n).pointerEvents === "none" && styleOf(n).backgroundColor !== undefined)
+			const bar = all.find((n) => n.tag === "view" && styleOf(n).minHeight !== undefined && styleOf(n).borderBottomWidth !== undefined)
+			expect(styleOf(strip!).backgroundColor).toBe(theme.color.grouped)
+			expect(styleOf(bar!).backgroundColor).toBe(styleOf(strip!).backgroundColor)
+		}
+	})
+})
