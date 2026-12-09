@@ -696,6 +696,29 @@ describe("agent studio on a phone", () => {
 			{ routes: StudioRoute },
 		))
 
+	it("picks workspaces on the list, archives them, and files the rest in a new section", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+				yield* play.fire(Locator.testId("select"), "press", press)
+				yield* play.fire(Locator.testId("workspace-row-dark-mode"), "press", press)
+				yield* play.fire(Locator.testId("workspace-row-date-picker-zone"), "press", press)
+				yield* play.expect(Locator.text("2 selected")).toExist()
+				// a teammate's workspace is refused by name; the person's own goes
+				yield* play.fire(Locator.testId("bulk-archive"), "press", press)
+				yield* play.expect(Locator.text("Archived 1 workspace.", { exact: false })).toExist()
+				yield* play.expect(Locator.text("1 selected")).toExist()
+				yield* play.fire(Locator.testId("bulk-more"), "press", press)
+				yield* play.fire(Locator.testId("new-section"), "input", { value: "Later" })
+				yield* play.fire(Locator.testId("add-section"), "press", press)
+				yield* play.fire(role("radio", { name: "Later" }), "press", press)
+				yield* play.expect(role("heading", { name: "Later" })).toExist()
+				yield* play.fire(Locator.testId("select-done"), "press", press)
+				yield* play.expect(Locator.testId("bulk-archive")).toBeAbsent()
+			}),
+			{ routes: StudioRoute },
+		))
+
 	it("searches every chat from the list and opens the workspace a hit is in", () =>
 		run(
 			Effect.gen(function* () {

@@ -5,14 +5,15 @@ import { Effect, Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { buttonStyle } from "../../Button.ts"
-import { Dialog } from "../../Dialog.ts"
+import { Dialog, DialogBody } from "../../Dialog.ts"
 import { QueryView } from "../../QueryView.ts"
 import { EmptyState } from "../../States.ts"
 import { SkeletonList } from "../../Skeleton.ts"
 import { formatCost } from "../../TurnFooter.ts"
 import { type WorkspaceGroup, WorkspaceList, type WorkspaceRow } from "../../WorkspaceList.ts"
 import { arranged, emptyArrangement } from "../../domain/Arrangement.ts"
-import { GetArrangement } from "./queries/GetArrangement.ts"
+import { Arrange, GetArrangement, Organize } from "./queries/GetArrangement.ts"
+import { OrganizePanel } from "./components/OrganizePanel.ts"
 import { sx, liveRegion } from "../../Sx.ts"
 import { color, corner, density, elevation, font, space, stroke, weight, typography } from "../../tokens.stylex.ts"
 import { clock, sampleNow, timeZone } from "../shared/clock.ts"
@@ -56,6 +57,8 @@ export const AgentStudioMessage = UiSchema.TaggedEnum({
 	ChangedNotifications: { permission: NotificationPermission },
 	PressedNewKey: {},
 	ClickedNew: {},
+	ClickedOrganize: {},
+	ClosedOrganize: {},
 	RequestedNewList: { group: Schema.String },
 	RequestedOpenList: { workspace: Schema.String, href: Schema.String },
 	RequestedArchiveList: { workspace: Schema.String },
@@ -147,6 +150,8 @@ const AgentStudioModel = Schema.Struct({
 	route: StudioRoute,
 	now: Schema.String,
 	newOpen: Schema.Boolean,
+	/** Organize: many workspaces at once, and the sections */
+	organizing: Schema.optional(Schema.Boolean),
 	/** the repository the dialog starts in */
 	newRepo: Schema.NullOr(Schema.String),
 	/** how many times the dialog opened: a fresh form each time */
@@ -330,7 +335,7 @@ export const AgentStudioNoDeps = Html.component({
 	message: AgentStudioMessage,
 	reads: { locale: localeSource },
 	queries: { workspaces: { query: ListWorkspaces, args: () => ({}) }, repos: { query: ListRepos, args: () => ({}) }, capabilities: { query: GetCapabilities, args: () => ({}) }, arrangement: { query: GetArrangement, args: () => ({}) } },
-	restore: (model) => ({ ...model, newOpen: false, notice: null, archived: null, query: "", notifications: notificationPermission() }),
+	restore: (model) => ({ ...model, newOpen: false, organizing: false, notice: null, archived: null, query: "", notifications: notificationPermission() }),
 }).make({
 	init: ($) => ({ route: $.props.route ?? StudioRoute.Home(), now: sampleNow, newOpen: false, newRepo: null, newCount: 0, collapsed: {}, archived: null, notice: null, query: "", notifications: notificationPermission() }),
 	// the tab says how many agents want the person: "(2) Fix the invoices table"
@@ -366,6 +371,8 @@ export const AgentStudioNoDeps = Html.component({
 		ChangedNotifications: ($, { permission }) => $.evolve({ notifications: permission }),
 		PressedNewKey: ($) => $.evolve({ newOpen: true, newRepo: null, newCount: (n) => n + 1 }),
 		ClickedNew: ($) => $.evolve({ newOpen: true, newRepo: null, newCount: (n) => n + 1 }),
+		ClickedOrganize: ($) => $.evolve({ organizing: true }),
+		ClosedOrganize: ($) => $.evolve({ organizing: false }),
 		RequestedNewList: ($, { group }) => $.evolve({ newOpen: true, newRepo: group, newCount: (n) => n + 1 }),
 		RequestedOpenList: ($, { workspace }) => $.run(push(workspaceRoute(workspace))),
 		RequestedOpenWorkspace: ($, { id }) => $.run(push(workspaceRoute(id))),
@@ -455,6 +462,8 @@ export const AgentStudioNoDeps = Html.component({
 			h.aside.attrs({ "aria-label": "Workspaces", ...sx(styles.side, route._tag !== "Home" && styles.sideHidden) }).children(
 				h.div.attrs(sx(styles.brand)).children(
 					h.a.attrs({ href: homeHref(), ...sx(styles.brandLink) }).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children(FrameIcon(h, "terminal", 14)), h.props.brand ?? "Agent studio"),
+					AsyncResult.isSuccess(h.queries.capabilities) && h.queries.capabilities.value.arrange && h.button.attrs({ type: "button", "aria-label": "Organize", title: "Organize your workspaces", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
+						.on("click", AgentStudioMessage.ClickedOrganize()).children(FrameIcon(h, "filter", 16)),
 					h.button.attrs({ type: "button", "aria-label": "New workspace", title: "New workspace (N)", "aria-keyshortcuts": "N", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
 						.on("click", AgentStudioMessage.ClickedNew()).children(FrameIcon(h, "plus", 16)),
 				),
@@ -505,6 +514,15 @@ export const AgentStudioNoDeps = Html.component({
 					onEmit: { RequestedCreate: ({ id }) => AgentStudioMessage.CreatedNewWorkspace({ id }), RequestedCancel: () => AgentStudioMessage.RequestedCancelNewWorkspace() },
 				})],
 			}),
+			Dialog(h, {
+				key: "organize",
+				open: model.organizing === true,
+				onOpenChange: () => AgentStudioMessage.ClosedOrganize(),
+				title: "Organize",
+				description: "Your own list: pins, sections and statuses. Nobody else sees it.",
+				size: "lg",
+				children: [model.organizing === true && DialogBody(h, OrganizePanel(h, { key: "organize-panel", props: {} }))],
+			}),
 			CommandMenu(h, {
 				key: "commands",
 				props: { label: "Commands", agentId: "agent-studio-commands", placeholder: "Search chats, or run a command…", commands: studioCommands(workspaces, current, model.query, AsyncResult.isSuccess(h.queries.capabilities) && h.queries.capabilities.value.settings), context: current === undefined ? null : workspaces.find((w) => w.id === current)?.title ?? null },
@@ -527,7 +545,7 @@ export const AgentStudioNoDeps = Html.component({
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const AgentStudioApp = AgentStudioNoDeps.pipe(
-	Component.provide(Layer.mergeAll(ListWorkspaces.layer, ListRepos.layer, GetCapabilities.layer, GetArrangement.layer, ArchiveWorkspace.layer, AgentRequest.layer, PaletteAction.layer).pipe(Layer.provideMerge(WorkspacesLive))),
+	Component.provide(Layer.mergeAll(ListWorkspaces.layer, ListRepos.layer, GetCapabilities.layer, GetArrangement.layer, Arrange.layer, Organize.layer, ArchiveWorkspace.layer, AgentRequest.layer, PaletteAction.layer).pipe(Layer.provideMerge(WorkspacesLive))),
 )
 
 /** The whole app on its own in-memory Router, starting at `route` (Home by default), from the `fixture` sample. */

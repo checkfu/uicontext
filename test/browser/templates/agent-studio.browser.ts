@@ -48,7 +48,7 @@ describe("agent studio template", () => {
 		await until(() => heading(root) === "Export the audit log as CSV", "the workspace opens")
 		expect(root.querySelector('a[href="/w/audit-export"]')?.getAttribute("aria-current")).toBe("page")
 		await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}")
-		await until(() => heading(root) === "Retry webhook deliveries", "Alt+Down opens the next workspace")
+		await until(() => heading(root) === "Paginate the invoices table", "Alt+Down opens the next one down the list: the first in your section")
 		await userEvent.keyboard("{Alt>}{ArrowUp}{/Alt}")
 		await until(() => heading(root) === "Export the audit log as CSV", "Alt+Up goes back")
 	})
