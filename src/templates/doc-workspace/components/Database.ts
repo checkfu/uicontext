@@ -5,7 +5,7 @@ import { Effect, Schema } from "effect"
 import { filterItems } from "../../../domain/RecordQuery.ts"
 import { type Item, type Property, Value, View } from "../../../domain/Record.ts"
 import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
-import { AiDraft, aiActionOf, aiColumnActions, aiDraftFor, aiDraftMissing, AiPreset, aiPresetIds, aiPresets, aiPropertyOf, isAiPreset, withoutAi } from "../../../domain/AiProperty.ts"
+import { AiDraft, aiActionOf, editedAiDraft, newAiKey, aiColumnActions, aiDraftFor, aiDraftMissing, AiPreset, aiPresetIds, aiPresets, aiPropertyOf, isAiPreset, withoutAi } from "../../../domain/AiProperty.ts"
 import { Board } from "../../../Board.ts"
 import { Dialog, DialogBody } from "../../../Dialog.ts"
 import { FormField, Input, Select, Textarea } from "../../../FormControls.ts"
@@ -234,21 +234,14 @@ export const Database = Html.component({
 		FailedImport: ($, { why }) => $.evolve({ importing: "closed", rowNote: why === "unreadable" ? "Couldn’t read that file." : "Couldn’t import that file: the database is gone." }),
 		FailedRow: ($) => $.evolve({ rowRequest: (r) => (r === null ? null : { ...r, busy: false }), rowNote: "Couldn’t write that row. Try again." }),
 		PressedAddProperty: ($) => $.props.readOnly !== undefined ? $.model : $.evolve({ aiDraft: aiDraftFor(null, "summary") }),
-		EditedAiDraft: ($, change) => {
-			const draft = $.model.aiDraft
-			if (draft === null) return $.model
-			// a new property's name follows the preset until someone types one
-			const preset = change.preset
-			const renamed: { readonly name?: string } = preset !== undefined && draft.key === null && draft.name === aiDraftFor(null, draft.preset).name ? { name: aiDraftFor(null, preset).name } : {}
-			return $.evolve({ aiDraft: { key: draft.key, name: renamed.name ?? change.name ?? draft.name, preset: preset ?? draft.preset, prompt: change.prompt ?? draft.prompt } })
-		},
+		EditedAiDraft: ($, { name, preset, prompt }) => ($.model.aiDraft === null ? $.model : $.evolve({ aiDraft: editedAiDraft($.model.aiDraft, { name, preset, prompt }) })),
 		ClosedAiDraft: ($) => $.evolve({ aiDraft: null }),
 		SubmittedAiDraft: ($) => {
 			const draft = $.model.aiDraft
 			if (draft === null || aiDraftMissing(draft) !== null) return $.model
 			const fields = fieldsOf($.props.found)
 			const existing = draft.key === null ? undefined : fields.find((f) => f.key === draft.key)
-			const property = aiPropertyOf(draft, existing, draft.key ?? `ai-${fields.length + 1}`)
+			const property = aiPropertyOf(draft, existing, draft.key ?? newAiKey(fields))
 			return $.evolve({ aiDraft: null }).run(SetProperty.make({ collection: $.props.collection, property, fill: true }))
 		},
 	},

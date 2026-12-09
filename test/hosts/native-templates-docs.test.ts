@@ -1120,6 +1120,30 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("sets up an AI property on a phone, edits it, and stops it", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/databases/tasks")
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* play.fire(Locator.testId("ai-properties"), "press", press)
+				yield* play.fire(Locator.testId("ai-new"), "press", press)
+				yield* play.fire(role("radio", { name: "AI translation" }), "press", press)
+				yield* play.expect(Locator.text("Add the language to save it.")).toExist()
+				yield* play.fire(Locator.testId("ai-prompt"), "input", { value: "French" })
+				yield* play.fire(Locator.testId("ai-save"), "press", press)
+				const made = role("switch", { name: "Translation · AI translation · French" })
+				yield* play.expect(made).toExist()
+				yield* play.fire(role("button", { name: "Edit Translation" }), "press", press)
+				yield* play.fire(Locator.testId("ai-name"), "input", { value: "French title" })
+				yield* play.fire(Locator.testId("ai-save"), "press", press)
+				yield* play.expect(role("switch", { name: "French title · AI translation · French" })).toExist()
+				yield* play.fire(role("button", { name: "Edit French title" }), "press", press)
+				yield* play.fire(Locator.testId("ai-stop"), "press", press)
+				yield* play.expect(role("switch", { name: "French title · AI translation · French" })).toBeAbsent()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("adds a task from a row template, and has the AI write one from a request", () =>
 		run(
 			Effect.gen(function* () {

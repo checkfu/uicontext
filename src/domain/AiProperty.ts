@@ -144,6 +144,21 @@ export const aiDraftFor = (property: Property | null, preset: AiPreset): AiDraft
 	prompt: property?.ai?.preset === preset ? (property.ai.prompt ?? "") : "",
 })
 
+/** The draft after an edit; a new property's name follows its preset until someone types one. */
+export const editedAiDraft = (draft: AiDraft, change: { readonly name?: string | undefined; readonly preset?: AiPreset | undefined; readonly prompt?: string | undefined }): AiDraft => {
+	const preset = change.preset ?? draft.preset
+	const follows = change.name === undefined && draft.key === null && draft.name === aiDraftFor(null, draft.preset).name
+	return { key: draft.key, name: follows ? aiDraftFor(null, preset).name : (change.name ?? draft.name), preset, prompt: change.prompt ?? draft.prompt }
+}
+
+/** A key for a new AI property that none of `properties` has: ai-1, ai-2, … */
+export const newAiKey = (properties: ReadonlyArray<Pick<Property, "key">>): string => {
+	const taken = new Set(properties.map((p) => p.key))
+	let n = 1
+	while (taken.has(`ai-${n}`)) n += 1
+	return `ai-${n}`
+}
+
 /** Why the draft can't be saved yet, or null: it needs a name, and the words its preset asks for. */
 export const aiDraftMissing = (draft: AiDraft): string | null =>
 	draft.name.trim() === "" ? "Name it" : aiPresets[draft.preset].asks !== undefined && draft.prompt.trim() === "" ? `Add the ${aiPresets[draft.preset].asks!.label.toLowerCase()}` : null
