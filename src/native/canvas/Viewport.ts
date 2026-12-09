@@ -16,7 +16,7 @@ import { formatSize } from "../../canvas/Snap.ts"
 import { cornersOnScreen, handleAt, handlePoints, pickAt, shapeAt } from "../../canvas/Hit.ts"
 import { boundsOf, connectorEnds, connectorVia, indexScene, isConnector, isHidden, isLocked, type SceneIndex, selectionBounds, type Shape, topmost } from "../../canvas/Scene.ts"
 import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchRoute, stickyHeight } from "../../canvas/Sketch.ts"
-import { canEdit, CanvasViewportLogic, CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, previewOf, reduce, showsTextBar } from "../../canvas/Viewport.core.ts"
+import { canEdit, CanvasViewportLogic, CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, previewOf, reduce, showsTextBar, wireOnScreen } from "../../canvas/Viewport.core.ts"
 import { labels } from "../../locale/labels.ts"
 import { viewportLabels } from "../../locale/en/viewport.ts"
 import { Drawing, Icon, Shape as Path } from "../Icon.ts"
@@ -304,6 +304,15 @@ const overlay = (h: H, theme: Theme, props: CanvasViewportProps, model: CanvasVi
 			if (grid.bands !== "") paths.push(Path(h, { key: `grid-${f.id}`, d: grid.bands, fill: GRID_COLOR, fillOpacity: GRID_FILL_OPACITY }))
 			if (grid.lines !== "") paths.push(Path(h, { key: `grid-lines-${f.id}`, d: grid.lines, stroke: alpha(GRID_COLOR, GRID_LINE_OPACITY), strokeWidth: 1 }))
 		}
+	}
+	// prototype links, from a layer to the frame a tap on it opens
+	if (props.mode === "prototype") for (const w of props.wires ?? []) {
+		const wire = wireOnScreen(live, camera, w)
+		if (wire === null) continue
+		const dot = `M${wire.start.x - 4} ${wire.start.y} a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0`
+		paths.push(Path(h, { key: `wire-dot-${w.id}`, d: dot, fill: accent }))
+		paths.push(Path(h, { key: `wire-${w.id}`, d: wire.d, stroke: accent, strokeWidth: 1.5 }))
+		paths.push(Path(h, { key: `wire-head-${w.id}`, d: wire.head, stroke: accent, strokeWidth: 1.5 }))
 	}
 	for (const s of proposedShapes(props, live))
 		paths.push(Path(h, { key: `proposal-${s.id}`, d: outlineOf(cornersOnScreen(camera, { x: s.x, y: s.y, w: s.w, h: s.h }, 0)), stroke: theme.color.agent, strokeWidth: 1.5, dash: [6, 4] }))

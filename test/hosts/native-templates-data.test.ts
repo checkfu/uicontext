@@ -135,6 +135,29 @@ describe("design tool on a phone", () => {
 			{ routes: DesignRoute },
 		))
 
+	it("links a layer to a frame from its inspector and shows the links on the canvas", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/pages/flows")
+				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
+				const checked = (name: string) => (Locator.get(play.root.container, role("radio", { name }))!.props!["accessibilityState"] as { checked?: boolean }).checked
+				yield* play.fire(role("button", { name: "Layers" }), "press", press)
+				yield* play.fire(role("button", { name: "Open Onboarding / 1 Welcome" }), "press", press)
+				yield* play.fire(Locator.testId("layer-welcome-title"), "press", press)
+				yield* play.fire(role("button", { name: "Inspect" }), "press", press)
+				yield* play.expect(role("heading", { name: "On tap, open" })).toExist()
+				expect(checked("Nothing")).toBe(true)
+				yield* play.fire(role("radio", { name: "Home — light" }), "press", press)
+				yield* play.expect(role("button", { name: "Hide links" })).toExist()
+				yield* Effect.promise(() => new Promise((resolve) => setTimeout(resolve, 50)))
+				expect(checked("Home — light")).toBe(true)
+				yield* play.fire(role("radio", { name: "Nothing" }), "press", press)
+				yield* Effect.promise(() => new Promise((resolve) => setTimeout(resolve, 50)))
+				expect(checked("Nothing")).toBe(true)
+			}),
+			{ routes: DesignRoute },
+		))
+
 	it("critiques a page, fixes a finding and makes a repeated color a token", () =>
 		run(
 			Effect.gen(function* () {

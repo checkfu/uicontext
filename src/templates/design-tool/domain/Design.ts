@@ -1,7 +1,7 @@
 import { RulerGuide } from "../../../canvas/Rulers.ts"
 import { Query } from "effect/ui"
 import { Schema } from "effect"
-import { type CanvasChange, CanvasWire, type Paint, patch, Shape } from "../../../canvas/Scene.ts"
+import { type CanvasChange, CanvasWire, type Paint, patch, type SceneIndex, Shape } from "../../../canvas/Scene.ts"
 import { CommentThread } from "../../../domain/Comment.ts"
 import { FileVersion } from "../../../domain/FileVersion.ts"
 import { Actor } from "../../../domain/Actor.ts"
@@ -58,6 +58,25 @@ export const triggerNames: Record<Trigger, string> = { tap: "On tap", delay: "Af
 export const animationNames: Record<Animation, string> = { instant: "Instant", dissolve: "Dissolve", slide: "Slide in", smart: "Smart animate" }
 export const interactionLabel = (i: Pick<Interaction, "trigger" | "delay" | "animation">) =>
 	`${i.trigger === "delay" ? `After ${formatNumber(i.delay, "en-US")} ms` : "On tap"} → ${animationNames[i.animation]}`
+
+/** The top-level frame a layer sits in, or the layer itself at the top. */
+export const topFrameOf = (index: SceneIndex, id: string): Shape | undefined => {
+	let s = index.byId.get(id)
+	while (s !== undefined && (s.parent ?? null) !== null) s = index.byId.get(s.parent!)
+	return s
+}
+
+/** A link from `from` to `to`, keeping the trigger and animation of the one it replaces; a new one opens on tap. */
+export const interaction = (id: string, from: string, to: string, current?: Interaction): Interaction => {
+	const look = { trigger: current?.trigger ?? "tap", delay: current?.delay ?? 800, animation: current?.animation ?? "smart" } as const
+	return { id, from, to, ...look, label: interactionLabel(look) }
+}
+
+/** The file's links once `from` links to `to`, or to nothing: a layer has one link at most. */
+export const linkWires = (wires: ReadonlyArray<Interaction>, id: string, from: string, to: string | null): ReadonlyArray<Interaction> => [
+	...wires.filter((w) => w.from !== from),
+	...(to === null ? [] : [interaction(id, from, to, wires.find((w) => w.from === from))]),
+]
 
 /** Where a frame is in handoff: ready for developers to build, then built. */
 export const DevStatus = /* @__PURE__ */ Schema.Literals(["ready", "completed"])

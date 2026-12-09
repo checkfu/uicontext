@@ -13,7 +13,7 @@ import { GetFile } from "../queries/GetFile.ts"
 import { DesignRoute, pageHref } from "../routes.ts"
 import { DesignLive } from "../services/Design.ts"
 import { DesignAgentLive } from "../services/DesignAgent.ts"
-import { SaveFollowers, SavePage, SavePageList, SaveSharing, SaveThread, SaveTokens } from "./commands.ts"
+import { SaveFollowers, SavePage, SavePageList, SaveSharing, SaveThread, SaveTokens, SaveWires } from "./commands.ts"
 import { AskAgent, CanvasScreen } from "./screens/Canvas.ts"
 import { PagesSheet } from "./screens/Pages.ts"
 import { ShareSheet } from "./screens/ShareSheet.ts"
@@ -106,4 +106,4 @@ const DesignNoDeps = Native.component({
 })
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
-export const DesignToolNative = DesignNoDeps.pipe(Component.provide(Layer.mergeAll(SwitchTab.layer, GetFile.layer, SavePage.layer, SaveFollowers.layer, SaveTokens.layer, SavePageList.layer, SaveSharing.layer, SaveThread.layer, AskAgent.layer.pipe(Layer.provideMerge(DesignAgentLive))).pipe(Layer.provideMerge(DesignLive))))
+export const DesignToolNative = DesignNoDeps.pipe(Component.provide(Layer.mergeAll(SwitchTab.layer, GetFile.layer, SavePage.layer, SaveFollowers.layer, SaveTokens.layer, SaveWires.layer, SavePageList.layer, SaveSharing.layer, SaveThread.layer, AskAgent.layer.pipe(Layer.provideMerge(DesignAgentLive))).pipe(Layer.provideMerge(DesignLive))))

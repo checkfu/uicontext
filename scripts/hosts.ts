@@ -591,7 +591,6 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		skips: {
 			native: {
 				agentId: "agents reach the browser's canvas; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
-				wires: "prototype links draw in the browser for now",
 				background: "the canvas is plain on a phone; dots wait for a native pattern",
 				minimap: "a phone has no room for a minimap",
 				rulers: "a phone has no room for rulers; guides set in the browser still draw and snap",
