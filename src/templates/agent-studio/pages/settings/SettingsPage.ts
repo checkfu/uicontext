@@ -20,7 +20,7 @@ import { ShownOnce } from "../../../../Secret.ts"
 import { NotificationPermission, notificationPermission, notificationsSentence, notificationsWanted, ShowNotice, TurnNotifications } from "../../../../Notifications.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { actionOf, actionProblem, actionsProblem, draftOfAction } from "../../domain/Run.ts"
-import { type AccessGrant, dollarsOf, EnvVar, grantProblem, promptNameProblem, RepoSettings, SavedPrompt, type StudioSettings } from "../../domain/Settings.ts"
+import { type AccessGrant, dollarsOf, editsActions, EnvVar, grantProblem, promptNameProblem, RepoSettings, SavedPrompt, type StudioSettings } from "../../domain/Settings.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListRepos } from "../../queries/ListRepos.ts"
 import { Workspaces, WorkspacesLive } from "../../services/Workspaces.ts"
@@ -179,6 +179,12 @@ const styles = stylex.create({
 	port: { inlineSize: 112, flexShrink: 0 },
 	actionRemove: { alignSelf: "flex-end" },
 	command: { fontFamily: "ui-monospace, monospace", minBlockSize: 0, fieldSizing: "content", maxBlockSize: 160 },
+	// a member's view of the actions: what each runs, to read, not change
+	readList: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
+	readRow: { display: "flex", alignItems: "baseline", gap: space.md, minWidth: 0, paddingBlock: space.sm, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
+	readName: { flexShrink: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
+	readCommand: { flexGrow: 1, minWidth: 0, fontFamily: "ui-monospace, monospace", fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	readTag: { flexShrink: 0, fontSize: font.xs, color: color.faint },
 })
 
 const SettingsAgent = Agent.contract({
@@ -358,7 +364,20 @@ export const SettingsPageNoDeps = Html.component({
 		const access = AsyncResult.isSuccess(h.queries.capabilities) && h.queries.capabilities.value.access
 		const shared: ReadonlyArray<Workspace> = AsyncResult.getOrElse(h.queries.workspaces, () => []).filter((w) => w.share != null)
 		/** The repository's actions: each a name, a command and, for a server, its port; one is the default Run runs. */
-		const actionsField = (draft: RepoDraft) => h.fieldset.attrs(sx(styles.actions)).children(
+		const actionsField = (draft: RepoDraft, editable: boolean) => !editable
+			? h.section.attrs({ "aria-labelledby": `actions-${draft.repo}`, ...sx(styles.actions) }).children(
+				h.h3.attrs({ id: `actions-${draft.repo}`, ...sx(styles.legend) }).children("Actions"),
+				h.p.attrs(sx(styles.note)).children("Owners and admins change these. You run them from the terminal tabs."),
+				draft.actions.length === 0
+					? h.p.attrs(sx(styles.note)).children("No actions yet.")
+					: h.ul.attrs(sx(styles.readList)).children(draft.actions.map((a) => h.li.key(a.name).attrs(sx(styles.readRow)).children(
+						h.span.attrs(sx(styles.readName)).children(a.name),
+						h.code.attrs({ title: a.command, ...sx(styles.readCommand) }).children(a.command.split("\n")[0] ?? ""),
+						a.port !== "" && h.span.attrs(sx(styles.readTag)).children(`port ${a.port}`),
+						a.name === (draft.defaultAction || draft.actions[0]?.name) && h.span.attrs(sx(styles.readTag)).children("Default"),
+					))),
+			)
+			: h.fieldset.attrs(sx(styles.actions)).children(
 			h.legend.attrs(sx(styles.legend)).children("Actions"),
 			h.p.attrs(sx(styles.note)).children("Commands the terminal tabs run from the repository's root: dev, test, lint. Several lines run in order. Give a server its port."),
 			draft.actions.map((a, i) => {
@@ -406,7 +425,7 @@ export const SettingsPageNoDeps = Html.component({
 								Textarea(h, { style: styles.mono }).attrs({ ...attrs, rows: "4", spellcheck: "false" }).value(draft.setup).on("input", ({ value }) => SettingsPageMessage.EditedSetup({ text: value }))),
 							FormField(h, { id: "settings-run", label: "Run", description: "Starts the app in the worktree, for the preview." }, (attrs) =>
 								Input(h, { style: styles.mono }).attrs({ ...attrs, spellcheck: "false", placeholder: "bun run dev" }).value(draft.run).on("input", ({ value }) => SettingsPageMessage.EditedRun({ text: value }))),
-							actionsField(draft),
+							actionsField(draft, editsActions(repo)),
 							EnvEditor(h, {
 								key: `env-${draft.repo}`,
 								props: { label: "Environment", id: "settings-env", value: draft.env },

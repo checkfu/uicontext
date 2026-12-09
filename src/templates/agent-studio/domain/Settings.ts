@@ -25,8 +25,18 @@ export const RepoSettings = /* @__PURE__ */ Schema.Struct({
 	actions: Schema.optional(Schema.Array(RepoAction)),
 	/** the action Run runs when none is picked */
 	defaultAction: Schema.optional(Schema.String),
+	/**
+	 * Whether this person owns or administers the repository. An action is a command that runs on every
+	 * workspace's machine, so only owners and admins change actions; members run them. Absent: they do.
+	 */
+	admin: Schema.optional(Schema.Boolean),
 })
 export type RepoSettings = typeof RepoSettings.Type
+
+/** Whether this person may add, change or remove the repository's actions. */
+export const editsActions = (repo: RepoSettings): boolean => repo.admin !== false
+
+export const ACTIONS_ADMIN_ONLY = "Only owners and admins change a repository's actions."
 
 /** A prompt saved as a slash command: `/name` sends `body`, with what follows the name as `$ARGUMENTS`. */
 export const SavedPrompt = /* @__PURE__ */ Schema.Struct({

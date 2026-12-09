@@ -19,7 +19,7 @@ import { hugeWorkspaces, streamHuge } from "./huge.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import { type SharedWorkspace, sharedOf } from "../domain/Share.ts"
 import { type CatchUp, writeCatchUp } from "../domain/CatchUp.ts"
-import { grantProblem, promptNameProblem, type RepoSettings, type SavedPrompt, type StudioSettings, withPrompts } from "../domain/Settings.ts"
+import { ACTIONS_ADMIN_ONLY, editsActions, grantProblem, promptNameProblem, type RepoSettings, type SavedPrompt, type StudioSettings, withPrompts } from "../domain/Settings.ts"
 
 // Every read and write the agent studio makes goes through this service: your runner (worktrees on
 // this computer, cloud sandboxes, a hosted agent API) and your code host behind one interface.
@@ -778,7 +778,14 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				const actionsWrong = actionsProblem((input.actions ?? []).map(draftOfAction))
 				if (actionsWrong !== null) return yield* refuse(actionsWrong)
 				if (input.defaultAction !== undefined && !(input.actions ?? []).some((x) => x.name === input.defaultAction)) return yield* refuse("The default action isn't one of the repository's actions.")
-				return yield* SubscriptionRef.updateAndGet(settingsRef, (s) => ({ ...s, repos: s.repos.map((r) => (r.repo === input.repo ? input : r)) }))
+				// a member saves the rest of the form; the actions stay as an owner or admin left them
+				const current = (yield* SubscriptionRef.get(settingsRef)).repos.find((r) => r.repo === input.repo)
+				const actionsOf = (r: RepoSettings) => JSON.stringify([(r.actions ?? []).map(draftOfAction), r.defaultAction ?? r.actions?.[0]?.name ?? null])
+				if (current !== undefined && !editsActions(current) && actionsOf(input) !== actionsOf(current)) return yield* refuse(ACTIONS_ADMIN_ONLY)
+				// who administers the repository is the host's to say, never the form's
+				const { admin: _, ...asked } = input
+				const saved: RepoSettings = current?.admin === undefined ? asked : { ...asked, admin: current.admin }
+				return yield* SubscriptionRef.updateAndGet(settingsRef, (s) => ({ ...s, repos: s.repos.map((r) => (r.repo === input.repo ? saved : r)) }))
 			})),
 			savePrompts: (prompts) => roundTrip(Effect.gen(function* () {
 				for (const [i, p] of prompts.entries()) {

@@ -23,7 +23,7 @@ import { bulkNotice, bulkVerb, organizeChange, organizeEntries, organizeOrder, s
 import { Organize } from "../../src/templates/agent-studio/queries/GetArrangement.ts"
 import { homeChoices, homeSections, shownStatus, startersIn } from "../../src/templates/agent-studio/domain/Home.ts"
 import { noticesBetween } from "../../src/domain/Attention.ts"
-import { dollarsOf, expandPrompt, grantProblem, promptNameProblem, withPrompts } from "../../src/templates/agent-studio/domain/Settings.ts"
+import { dollarsOf, editsActions, expandPrompt, grantProblem, promptNameProblem, withPrompts } from "../../src/templates/agent-studio/domain/Settings.ts"
 import { foldText, matchesAll, queryWords, snippetAround } from "../../src/domain/TextSearch.ts"
 
 // The agent studio's sample runner: what a backend must do for the template to work. With no
@@ -840,6 +840,14 @@ describe("agent studio: settings", () => {
 			const run = yield* ws.actionsFor!(created.id)
 			expect(run.fallback).toBe("storybook")
 			expect(run.actions.map((a) => a.name)).toContain("storybook")
+			// on the API's repository you're a member: you save the rest of the form, the actions stay
+			const api = (yield* ws.settings!).repos.find((r) => r.repo === "fieldwork/api")!
+			expect(editsActions(api)).toBe(false)
+			expect(reasonOf(yield* Effect.flip(ws.saveRepoSettings!({ ...api, actions: [...api.actions!, storybook] })))).toBe("Only owners and admins change a repository's actions.")
+			expect(reasonOf(yield* Effect.flip(ws.saveRepoSettings!({ ...api, defaultAction: "test" })))).toBe("Only owners and admins change a repository's actions.")
+			const saved = yield* ws.saveRepoSettings!({ ...api, turnCap: 8, admin: true })
+			// the form can't make you an admin
+			expect(saved.repos.find((r) => r.repo === "fieldwork/api")).toMatchObject({ turnCap: 8, admin: false })
 		})))
 
 	it("connects and disconnects an app", () =>
