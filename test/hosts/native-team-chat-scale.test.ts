@@ -4,11 +4,18 @@ import { TestDevice } from "@effect/ui-native/testing"
 import * as RouterStack from "effect/ui/RouterStack"
 import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, type Scope } from "effect"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
+import { CheckboxGroup } from "../../src/native/CheckboxGroup.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { TeamChatNative } from "../../src/templates/team-chat/native/App.ts"
 import { TeamChatRoute } from "../../src/templates/team-chat/routes.ts"
 import { ChatFixture } from "../../src/templates/team-chat/services/Chat.ts"
+
+// the details sheet's "Add people" list, spied on to see when the screen builds it
+vi.mock("../../src/native/CheckboxGroup.ts", async (original) => {
+	const actual = await original<typeof import("../../src/native/CheckboxGroup.ts")>()
+	return { ...actual, CheckboxGroup: vi.fn(actual.CheckboxGroup) }
+})
 
 // The team chat on a phone with the huge sample: 500 channels and 300 DMs in the sidebar, and
 // #firehose with 50,000 messages. A screen builds what it shows, not the whole workspace.
@@ -37,5 +44,19 @@ describe("team chat on a phone at scale", () => {
 			yield* play.expect(Locator.text("firehose")).toExist()
 			// drawn whole, the sidebar built 520 channel rows and 300 DMs
 			expect(channelRows(play)).toBeLessThan(60)
+		})))
+
+	it("builds a channel's details, with its 300 people to add, only while they're open", () =>
+		huge(TeamChatRoute)(Effect.gen(function* () {
+			const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+			const firehose = Locator.make("firehose", (root) => Locator.elements(root).filter((n) => String(n.props?.["accessibilityLabel"] ?? "").startsWith("channel firehose")))
+			yield* play.fire(firehose, "press", { x: 0, y: 0 })
+			yield* play.expect(Locator.testId("channel-details")).toExist()
+			for (const value of ["S", "Sh", "Shi"]) yield* play.fire(Locator.testId("composer-field"), "input", { value })
+			// built closed, on every keystroke and every message the crowd posted
+			expect(vi.mocked(CheckboxGroup)).not.toHaveBeenCalled()
+			yield* play.fire(Locator.testId("channel-details"), "press", { x: 0, y: 0 })
+			yield* play.expect(Locator.text("Add people")).toExist()
+			expect(vi.mocked(CheckboxGroup)).toHaveBeenCalled()
 		})))
 })
