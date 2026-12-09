@@ -24,7 +24,7 @@ import { themeFor, themeSource } from "../../src/native/Theme.ts"
 import type { ReactionsOptions as WebReactionsOptions } from "../../src/Reactions.ts"
 import type { ViewingNowOptions } from "../../src/native/ViewingNow.ts"
 import type { ViewingNowOptions as WebViewingNowOptions } from "../../src/ViewingNow.ts"
-import { role, run, type Accepts, parity } from "./native.ts"
+import { role, run, styleOf, type Accepts, parity } from "./native.ts"
 
 // Family F on a phone: the stateful pieces that share a core with the browser, driven by touch.
 
@@ -149,6 +149,18 @@ describe("members on native", () => {
 				expect(play.root.emitted).toContainEqual(MembersEvents.RequestedRevoke({ invitation: "i1" }))
 				yield* play.expect(Locator.text("https://example.com/join/abc")).toExist()
 				yield* play.expect(role("button", { name: "Share link" })).toExist()
+			}),
+		))
+
+	it("lines an invitation's Resend up with its email, past the button's padding", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Members, members)
+				const resend = play.root.get(Locator.testId("resend-i1"))
+				const row = Locator.elements(play.root.container).find((n) => n.children?.some((c) => c.props?.["testID"] === "resend-i1") === true)!
+				const line = Locator.elements(play.root.container).find((n) => styleOf(n)["flexDirection"] === "row" && Number(styleOf(n)["gap"]) > 0 && n.children?.[0] !== undefined && styleOf(n.children[0])["borderStyle"] === "dashed")!
+				const emailStart = Number(styleOf(line.children![0]!)["width"]) + Number(styleOf(line)["gap"])
+				expect(Number(styleOf(row)["paddingStart"]) + Number(styleOf(resend)["paddingHorizontal"])).toBe(emailStart)
 			}),
 		))
 

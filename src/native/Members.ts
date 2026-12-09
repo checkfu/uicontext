@@ -95,7 +95,8 @@ const styles = themed((t) => ({
 	pressed: { backgroundColor: t.color.hover },
 	invitee: { width: 28, height: 28, borderRadius: 14, borderWidth: t.stroke.hairline, borderStyle: "dashed", borderColor: t.color.lineStrong, alignItems: "center", justifyContent: "center" },
 	inviteeText: { ...t.type.meta, color: t.color.faint },
-	actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.sm, paddingStart: 28 + t.space.lg },
+	// a ghost button's words start past its padding: pull the row back so they line up with the email above
+	actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.sm, paddingStart: 28 + t.space.lg - t.space.md },
 	confirm: { ...t.type.body, color: t.color.muted, flexBasis: "100%" },
 	form: { padding: t.space.xl, gap: t.space.md },
 	note: { ...t.type.body, color: t.color.muted },
