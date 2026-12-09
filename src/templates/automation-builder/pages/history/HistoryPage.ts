@@ -150,6 +150,7 @@ const DownloadCsv = Command.make("automation-builder/DownloadCsv", { args: { nam
 	HtmlFiles.download(new File([text], name, { type: "text/csv" })).pipe(Effect.as(Component.noop)))
 
 const stacked = "@container (max-width: 960px)"
+const hover = "@media (hover: hover) and (pointer: fine)"
 const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
 	tabs: { paddingInline: { default: space.xl, [narrow]: space.lg } },
@@ -164,10 +165,12 @@ const styles = stylex.create({
 		backgroundColor: color.selected, fontSize: font.sm, maxWidth: "100%", minWidth: 0 },
 	chipText: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
 	chipX: { display: "grid", placeItems: "center", flexShrink: 0, width: `calc(${density.control} - 8px)`, height: `calc(${density.control} - 8px)`, padding: 0, borderWidth: 0, borderRadius: corner.pill, backgroundColor: "transparent",
-		color: color.muted, cursor: "pointer", fontSize: font.base,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, transform: { default: "none", ":active": `scale(${motion.press})` } },
+		color: { default: color.muted, ":hover": { default: null, [hover]: color.fg } }, cursor: "pointer", fontSize: font.base,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, transform: { default: "none", ":active": `scale(${motion.press})` },
+		transitionProperty: "color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut },
 	clear: { padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, cursor: "pointer",
-		textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: color.lineStrong, minHeight: `calc(${density.control} - 4px)`,
+		textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: { default: color.lineStrong, ":hover": { default: null, [hover]: color.fg } }, minHeight: `calc(${density.control} - 4px)`,
+		transitionProperty: "text-decoration-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
 	split: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) minmax(20rem, 26rem)", [stacked]: "minmax(0, 1fr)" },
 		flexGrow: 1, minHeight: 0, overflowY: { default: "hidden", [stacked]: "auto" }, overscrollBehavior: "contain" },
@@ -179,7 +182,8 @@ const styles = stylex.create({
 	// on a narrow page the list and the open run take turns
 	away: { display: { default: "grid", [stacked]: "none" } },
 	back: { display: { default: "none", [stacked]: "inline" } },
-	link: { color: color.fg, fontWeight: weight.medium, textUnderlineOffset: 3, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
+	link: { color: color.fg, fontWeight: weight.medium, textUnderlineOffset: 3, textDecorationColor: { default: color.lineStrong, ":hover": { default: null, [hover]: color.fg } },
+		transitionProperty: "text-decoration-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
 	none: { margin: 0, color: color.muted, fontSize: font.sm },
 	autoreplay: { display: "flex", alignItems: "center", gap: space.sm },
 	search: { flexBasis: { default: "16rem", [narrow]: "100%" }, flexGrow: { default: 0, [narrow]: 1 }, minWidth: 0, height: density.control, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
