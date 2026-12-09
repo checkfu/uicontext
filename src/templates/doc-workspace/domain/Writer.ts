@@ -108,7 +108,12 @@ const items = (text: string): ReadonlyArray<string> => {
 	return parts.map((p) => p.replace(/^([-*]|\d+\.|\[[ x]\])\s+/u, "").replace(/[.]$/u, ""))
 }
 
-const firstSentences = (text: string, most: number) => paragraphs(text).flatMap((p) => sentences(p).slice(0, 1)).slice(0, most)
+// headings and labels (lines without a full stop) don't make points; a sentence opening a paragraph does
+const firstSentences = (text: string, most: number) => {
+	const lines = paragraphs(text)
+	const prose = lines.filter((p) => /[.!?]$/u.test(p))
+	return (prose.length > 0 ? prose : lines).flatMap((p) => sentences(p).slice(0, 1)).slice(0, most)
+}
 
 /** The answer to one quick action (or a typed prompt) over `text`, with `page` as the whole page's words. */
 export const draftWriting = (input: { readonly action: string | null; readonly prompt: string; readonly text: string; readonly page: string; readonly title: string }): string => {

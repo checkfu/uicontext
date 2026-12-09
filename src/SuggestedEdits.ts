@@ -54,10 +54,11 @@ const styles = stylex.create({
 	head: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, minWidth: 0 },
 	summary: { margin: 0, flexBasis: "100%", fontSize: font.base, color: color.fg, overflowWrap: "anywhere" },
 	count: { marginInlineStart: "auto", fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
-	list: { display: "grid", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
+	// a narrow card puts the buttons under the change, so the text keeps the width
+	list: { display: "grid", gap: space.sm, margin: 0, padding: 0, listStyle: "none", containerType: "inline-size" },
 	change: {
 		display: "grid",
-		gridTemplateColumns: "minmax(0, 1fr) auto",
+		gridTemplateColumns: { default: "minmax(0, 1fr) auto", "@container (max-width: 440px)": "minmax(0, 1fr)" },
 		alignItems: "start",
 		gap: space.sm,
 		paddingBlock: space.sm,
@@ -78,7 +79,7 @@ const styles = stylex.create({
 	removed: { color: color.muted, textDecorationLine: "line-through" },
 	note: { margin: 0, fontSize: font.sm, color: color.warning },
 	outcome: { fontSize: font.sm, color: color.muted, whiteSpace: "nowrap" },
-	buttons: { display: "flex", gap: space.xs, flexShrink: 0 },
+	buttons: { display: "flex", gap: space.xs, flexShrink: 0, justifyContent: { default: null, "@container (max-width: 440px)": "flex-end" } },
 	// a finger needs 40px
 	touch: { minHeight: { default: null, "@media (pointer: coarse)": density.control } },
 	footer: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
