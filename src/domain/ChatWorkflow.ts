@@ -3,7 +3,7 @@ import { Schema } from "effect"
 // Workflows in a team chat: a trigger starts one, and its steps run in order. A step posts a
 // message, asks the person who started it to fill out a form, calls a connected app, or asks the
 // AI. Each step's output is a variable later steps use as `{{name}}`: the trigger gives
-// `trigger.person` and `trigger.conversation`, a form adds its fields by name, an app or AI step
+// `trigger.person` and `trigger.conversation` (a reaction also `trigger.emoji` and `trigger.message`), a form adds its fields by name, an app or AI step
 // adds what it's named (`as`). A run waits while a form is out, and the person may skip it, which
 // cancels the run.
 
@@ -50,6 +50,11 @@ export const ChatWorkflow = /* @__PURE__ */ Schema.Struct({
 	conversation: Schema.String,
 	/** what the shortcut says in the composer's menu */
 	shortcut: Schema.String,
+	/** a reaction trigger's emoji: reacting with it starts a run */
+	emoji: Schema.optional(Schema.String),
+	/** a schedule's repeat, in minutes, and when it runs next (null while it's off) */
+	every: Schema.optional(Schema.Number),
+	nextAt: Schema.optional(Schema.NullOr(Schema.String)),
 	steps: Schema.Array(WorkflowStep),
 	stage: WorkflowStage,
 	runs: Schema.Number,
@@ -97,6 +102,24 @@ export const stageLabel: Readonly<Record<WorkflowStage | WorkflowRunStage, strin
 export const stageTone = (stage: WorkflowStage | WorkflowRunStage): "neutral" | "success" | "warning" | "danger" | "info" =>
 	stage === "published" || stage === "succeeded" ? "success" : stage === "paused" || stage === "waiting" ? "warning" : stage === "failed" ? "danger" : stage === "running" ? "info" : "neutral"
 
+/** How often a schedule repeats: "Every day", "Every 2 hours". */
+export const everyLabel = (minutes: number): string => {
+	const unit = minutes % 10_080 === 0 ? { n: minutes / 10_080, one: "week" } : minutes % 1_440 === 0 ? { n: minutes / 1_440, one: "day" } : minutes % 60 === 0 ? { n: minutes / 60, one: "hour" } : { n: minutes, one: "minute" }
+	return unit.n === 1 ? `Every ${unit.one}` : `Every ${unit.n} ${unit.one}s`
+}
+
+/** What starts a workflow and where, in a line: "From a shortcut: Report an incident", "When someone joins #design-crit", "Every day in #eng-platform". */
+export const triggerLine = (w: Pick<ChatWorkflow, "trigger" | "shortcut" | "emoji" | "every" | "conversation">, where: (id: string) => string = (id) => id): string => {
+	const at = w.conversation === "" ? "" : ` in ${where(w.conversation)}`
+	switch (w.trigger) {
+		case "shortcut": return `${triggerLabel.shortcut}${w.shortcut === "" ? "" : `: ${w.shortcut}`}${at}`
+		case "joined": return w.conversation === "" ? triggerLabel.joined : `When someone joins ${where(w.conversation)}`
+		case "reaction": return `${w.emoji === undefined || w.emoji === "" ? triggerLabel.reaction : `When someone reacts with ${w.emoji}`}${at}`
+		case "schedule": return `${w.every === undefined ? triggerLabel.schedule : everyLabel(w.every)}${at}`
+		case "app": return `${triggerLabel.app}${at}`
+	}
+}
+
 /** A run still going: it may be canceled. */
 export const isRunLive = (stage: WorkflowRunStage) => stage === "running" || stage === "waiting"
 
@@ -116,7 +139,7 @@ export const fillVariables = (text: string, vars: Readonly<Record<string, string
 
 /** The variables a step can use: the trigger's, then what each earlier step gave. */
 export const variablesBefore = (steps: ReadonlyArray<WorkflowStep>, index: number): ReadonlyArray<string> => [
-	"trigger.person", "trigger.conversation",
+	"trigger.person", "trigger.conversation", "trigger.emoji", "trigger.message",
 	...steps.slice(0, index).flatMap((s) => (s._tag === "Form" ? s.fields.map((f) => f.name) : s._tag === "App" || s._tag === "Ai" ? [s.as] : [])),
 ]
 

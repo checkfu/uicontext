@@ -2,14 +2,14 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { type ChatWorkflow, isRunLive, stageLabel, stageTone, stepLine, triggerLabel, type WorkflowRun } from "../../../../domain/ChatWorkflow.ts"
+import { type ChatWorkflow, isRunLive, stageLabel, stageTone, stepLine, triggerLine, type WorkflowRun } from "../../../../domain/ChatWorkflow.ts"
 import { localeSource } from "../../../../locale/key.ts"
 import { localeRead } from "../../../../locale/labels.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { StatusBadge } from "../../../../native/StatusBadge.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
-import { whenLabel } from "../../domain/Schedule.ts"
+import { whenLabel, whenPhrase } from "../../domain/Schedule.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { CancelWorkflowRun, GetWorkflowRuns, GetWorkflows, SetWorkflowStage } from "../../queries/Workflows.ts"
@@ -81,7 +81,7 @@ export const WorkflowsScreen = Native.component({
 		)
 		const card = (w: ChatWorkflow) => {
 			const recent = runs.filter((r) => r.workflow === w.id).slice(0, 3)
-			const starts = `${triggerLabel[w.trigger]}${w.trigger === "shortcut" && w.shortcut !== "" ? `: ${w.shortcut}` : ""}${w.conversation === "" ? "" : ` in ${where(w.conversation)}`}`
+			const starts = `${triggerLine(w, where)}${w.stage === "published" && w.nextAt != null ? `, next ${whenPhrase(w.nextAt, h.props.now, locale)}` : ""}`
 			return h.view.key(w.id).style(s.card).prop("testID", `workflow-${w.id}`).children(
 				h.view.style(s.top).children(
 					h.text.style(s.name).prop("role", "heading").prop("numberOfLines", 2).children(w.name),

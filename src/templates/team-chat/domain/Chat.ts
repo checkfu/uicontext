@@ -362,7 +362,11 @@ export const WorkflowsTag = Query.Tag("team-chat/workflows")
 export const AskThread = /* @__PURE__ */ Schema.Struct({ messages: Schema.Array(ConversationMessage), changes: Schema.Array(ProposedChange) })
 export type AskThread = typeof AskThread.Type
 
-/** The workspace's workflows to start with: two shortcuts, a welcome for new members, a paused digest and a draft. */
+/**
+ * The workspace's workflows to start with: two shortcuts, a welcome for new members of #design-crit,
+ * a bug filed from a 🐛 reaction, a daily stand-up nudge, a paused digest and a draft. The sample
+ * runs each when its trigger happens; the stand-up's first run comes a few seconds after it starts.
+ */
 export const workflows: ReadonlyArray<ChatWorkflow> = [
 	{
 		id: "weekly-update", name: "Weekly updates", ownerName: "Maya Chen", trigger: "shortcut", conversation: "", shortcut: "Ask for weekly updates",
@@ -383,12 +387,25 @@ export const workflows: ReadonlyArray<ChatWorkflow> = [
 		stage: "published", runs: 3, lastRunAt: "2026-11-24T09:12:00Z",
 	},
 	{
-		id: "welcome", name: "Welcome to general", ownerName: "Maya Chen", trigger: "joined", conversation: "general", shortcut: "",
-		steps: [{ _tag: "Message", to: "starter", text: "Welcome aboard, {{trigger.person}}! #general is for company news; #random is for everything else. Say hi 👋" }],
+		id: "welcome", name: "Welcome to design-crit", ownerName: "Maya Chen", trigger: "joined", conversation: "design-crit", shortcut: "",
+		steps: [{ _tag: "Message", to: "trigger", text: "Welcome, {{trigger.person}}! Post work in progress here, say what kind of feedback you want, and pin the final. 👋" }],
 		stage: "published", runs: 41, lastRunAt: "2026-11-26T10:30:00Z",
 	},
 	{
-		id: "standup-digest", name: "Friday digest", ownerName: "Dana Ruiz", trigger: "schedule", conversation: "eng-platform", shortcut: "",
+		id: "bug-reaction", name: "File a bug from a 🐛", ownerName: "Ben Okafor", trigger: "reaction", conversation: "", shortcut: "", emoji: "🐛",
+		steps: [
+			{ _tag: "App", app: "Issue tracker", action: "Create an issue", input: { title: "{{trigger.message}}" }, as: "issue" },
+			{ _tag: "Message", to: "trigger", text: "{{trigger.person}} flagged a bug. Filed as {{issue}}; follow it there." },
+		],
+		stage: "published", runs: 6, lastRunAt: "2026-11-25T14:02:00Z",
+	},
+	{
+		id: "standup", name: "Stand-up nudge", ownerName: "Ben Okafor", trigger: "schedule", conversation: "eng-platform", shortcut: "", every: 1_440, nextAt: null,
+		steps: [{ _tag: "Message", to: "eng-platform", text: "Stand-up time. In the thread: what you did yesterday, what's next, anything blocking. 🧵" }],
+		stage: "published", runs: 22, lastRunAt: "2026-11-27T16:30:00Z",
+	},
+	{
+		id: "standup-digest", name: "Friday digest", ownerName: "Dana Ruiz", trigger: "schedule", conversation: "eng-platform", shortcut: "", every: 10_080, nextAt: null,
 		steps: [
 			{ _tag: "Ai", prompt: "Sum up this week in #eng-platform: what shipped, what broke, what's next.", as: "digest" },
 			{ _tag: "Message", to: "eng-platform", text: "**This week**\n\n{{digest}}" },

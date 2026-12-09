@@ -189,7 +189,11 @@ export class Chat extends Context.Service<Chat, {
 		const keeps = yield* Effect.service(ChatKeeps)
 		const hub = yield* PubSub.unbounded<ChatEvent>()
 		const chosen = fixture === "sample" ? sampleFixture() ?? fixture : fixture
-		if (chosen !== "huge") return chosen === "worst" ? make(worstState(), false, hub).service : make(seedState(), keeps, hub).service
+		if (chosen !== "huge") {
+			const made = chosen === "worst" ? make(worstState(), false, hub) : make(seedState(), keeps, hub)
+			yield* Effect.forkScoped(made.schedules)
+			return made.service
+		}
 		const { service, crowd } = make(hugeState(), false, hub)
 		yield* Effect.forkScoped(crowd)
 		return service
@@ -642,7 +646,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 	 * variable, and a form stops it until the reader answers. The sample's app files an issue and its
 	 * AI writes a short summary.
 	 */
-	const advance = (id: string, at: string): Effect.Effect<void> => Effect.gen(function* () {
+	const advance = (id: string, at: string, announce = false): Effect.Effect<void> => Effect.gen(function* () {
 		for (;;) {
 			const run = (state.runs ?? []).find((r) => r.id === id)
 			const flow = run === undefined ? undefined : flowsNow().find((w) => w.id === run.workflow)
@@ -654,7 +658,10 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			if (step._tag === "Message") {
 				const where = step.to === "trigger" || step.to === "starter" ? run.conversation : step.to
 				const body = fillVariables(step.text, run.vars).replaceAll(/ {2,}/gu, " ").replaceAll(/ +\n/gu, "\n").trim()
-				yield* append(where, { id: `${id}-${run.next}`, actor: { id: `workflow-${flow.id}`, name: flow.name, kind: "routine" }, at, body })
+				const actor: Actor = { id: `workflow-${flow.id}`, name: flow.name, kind: "routine" }
+				yield* append(where, { id: `${id}-${run.next}`, actor, at, body })
+				// a run its trigger started, not the reader's own command, shows up as it posts
+				if (announce) yield* tell({ _tag: "Posted", conversation: where, message: `${id}-${run.next}`, parent: null, actor })
 				yield* set({ next: run.next + 1, step: run.next + 1 })
 				continue
 			}
@@ -662,6 +669,35 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			yield* set({ next: run.next + 1, step: run.next + 1, vars: { ...run.vars, [step.as]: value } })
 		}
 	})
+	/** a published workflow's run for its trigger: someone joined, a reaction, the schedule */
+	const fire = (flow: ChatWorkflow, conversation: string, starterName: string, vars: Readonly<Record<string, string>>, at: string) => Effect.gen(function* () {
+		const id = `run-${flow.id}-${Date.parse(at).toString(36)}-${(state.runs ?? []).length}`
+		const run: StoredRun = { id, workflow: flow.id, starterName, conversation, stage: "running", step: 1, steps: flow.steps.length, note: "", at, next: 0, vars: { "trigger.person": starterName, "trigger.conversation": conversation, ...vars } }
+		yield* update((s) => ({ ...s, runs: [...(s.runs ?? []), run], flows: flowsNow().map((w) => (w.id === flow.id ? { ...w, runs: w.runs + 1, lastRunAt: at } : w)) }))
+		yield* advance(id, at, true)
+	})
+	const listening = (trigger: ChatWorkflow["trigger"], conversation: string) =>
+		flowsNow().filter((w) => w.stage === "published" && w.trigger === trigger && (w.conversation === "" || w.conversation === conversation))
+	const nowIso = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
+	/**
+	 * The schedules: every few seconds, a published schedule whose time came runs once and is due again
+	 * one repeat later. One just turned on, or the sample just started, is due a few seconds out, so
+	 * the run shows without waiting a day.
+	 */
+	const schedules = Effect.forever(Effect.gen(function* () {
+		yield* Effect.sleep(Duration.seconds(2))
+		const now = yield* sampleClock
+		for (const flow of flowsNow().filter((w) => w.stage === "published" && w.trigger === "schedule")) {
+			const setNext = (at: number) => update((s) => ({ ...s, flows: flowsNow().map((w) => (w.id === flow.id ? { ...w, nextAt: new Date(at).toISOString() } : w)) }))
+			if (flow.nextAt == null) {
+				yield* setNext(now + 12_000)
+				continue
+			}
+			if (Date.parse(flow.nextAt) > now) continue
+			yield* setNext(now + (flow.every ?? 1_440) * 60_000)
+			yield* fire(flow, flow.conversation, flow.ownerName, {}, new Date(now).toISOString())
+		}
+	}))
 	const append = (conversation: string, message: ChannelMessage) => update((s) => ({ ...s, messages: { ...s.messages, [conversation]: [...(s.messages[conversation] ?? []), message] } }))
 	const actorOf = (p: Person): Actor => ({ id: p.id, name: p.name, kind: p.kind })
 	/** a message's previews are read from the pages it links to: the sample takes a moment */
@@ -1202,7 +1238,15 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			yield* mapMessage(id, (m) => ({ ...m, body, edited: true }))
 		})),
 		remove: (id) => roundTrip(mapMessage(id, ({ reactions: _, attachments: _a, card: _c, ...m }) => ({ ...m, body: "", deleted: true }))),
-		react: ({ message, emoji, on }) => roundTrip(mapMessage(message, (m) => ({ ...m, reactions: toggleReaction(m.reactions ?? [], emoji, on, me.name) }))),
+		react: ({ message, emoji, on }) => roundTrip(Effect.gen(function* () {
+			yield* mapMessage(message, (m) => ({ ...m, reactions: toggleReaction(m.reactions ?? [], emoji, on, me.name) }))
+			const found = findMessage(message)
+			if (!on || found === undefined || found.where !== "messages") return
+			const flows = listening("reaction", found.key).filter((w) => w.emoji === emoji)
+			const at = yield* nowIso
+			const text = found.message.body.split("\n")[0]?.trim().slice(0, 80) ?? ""
+			for (const flow of flows) yield* fire(flow, found.key, me.name, { "trigger.emoji": emoji, "trigger.message": text }, at)
+		})),
 		pin: ({ message, on }) => roundTrip(mapMessage(message, ({ pinned: _, ...m }) => (on ? { ...m, pinned: true } : m))),
 		save: ({ message, on }) => roundTrip(update((s) => ({ ...s, saved: on ? [...s.saved.filter((x) => x !== message), message] : s.saved.filter((x) => x !== message) }))),
 		markRead: ({ conversation, message }) => roundTrip(update((s) => {
@@ -1311,6 +1355,8 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 				conversations: s.conversations.map((x) => (x.id === id ? { ...x, members: [...x.members, me.id], memberCount: x.memberCount + 1 } : x)),
 				sections: s.sections.map((sec) => (sec.id === "channels" && !s.sections.some((o) => o.rows.includes(id)) ? { ...sec, rows: [...sec.rows, id] } : sec)),
 			}))
+			const at = yield* nowIso
+			for (const flow of listening("joined", id)) yield* fire(flow, id, me.name, {}, at)
 		})),
 		leave: (id) => roundTrip(Effect.gen(function* () {
 			const c = state.conversations.find((x) => x.id === id)
@@ -1354,6 +1400,11 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 				...s,
 				conversations: s.conversations.map((x) => (x.id === id ? { ...x, members: [...x.members, ...added], memberCount: x.memberCount + added.length } : x)),
 			}))
+			const at = yield* nowIso
+			for (const person of added) {
+				const name = state.people.find((p) => p.id === person)?.name ?? person
+				for (const flow of listening("joined", id)) yield* fire(flow, id, name, {}, at)
+			}
 		})),
 		changeChannel: (id, change) => roundTrip(Effect.gen(function* () {
 			const c = state.conversations.find((x) => x.id === id)
@@ -1657,7 +1708,9 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			if (flow === undefined) return yield* new ChatRefused({ reason: "That workflow is gone." })
 			const problem = stage === "published" ? workflowProblem(flow.steps) : null
 			if (problem !== null) return yield* new ChatRefused({ reason: problem })
-			yield* update((s) => ({ ...s, flows: flowsNow().map((w) => (w.id === id ? { ...w, stage } : w)) }))
+			// a schedule turned on is due a few seconds out in the sample; off, it has no next time
+			const next = flow.trigger !== "schedule" ? {} : { nextAt: stage === "published" ? new Date((yield* sampleClock) + 12_000).toISOString() : null }
+			yield* update((s) => ({ ...s, flows: flowsNow().map((w) => (w.id === id ? { ...w, stage, ...next } : w)) }))
 		})),
 		// the sample: whoever last edited a canvas is still in it, writing, with a teammate reading; the
 		// writer stops after a while, and the reader leaves
@@ -1679,5 +1732,5 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			yield* update((s) => ({ ...s, admin: result.admin, posted: s.posted + 1 }))
 		})),
 	})
-	return { service, crowd }
+	return { service, crowd, schedules }
 }
