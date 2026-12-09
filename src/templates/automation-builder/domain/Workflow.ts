@@ -10,7 +10,9 @@ import { RunPolicy } from "../../../domain/RunPolicy.ts"
 import { ConversationMessage } from "../../../Conversation.core.ts"
 import { ReplayField } from "../../../ReplayInput.core.ts"
 import { SharingPolicy } from "../../../domain/ConnectionSharing.ts"
-import { appOf, type Connection, eventOf, fieldShown, operatorLabel, requestOutput, requestProblem, scheduleOf } from "./Apps.ts"
+import { CaseResult } from "../../../domain/AiStepQuality.ts"
+import { aiOutputs, aiProblem } from "./AiSteps.ts"
+import { appOf, type Connection, eventOf, type OutputSpec, fieldShown, operatorLabel, requestOutput, requestProblem, scheduleOf } from "./Apps.ts"
 import { parseClock, scheduleSentence } from "../../../domain/Schedule.ts"
 import { formatMoney, formatNumber } from "../../../domain/Format.ts"
 import { fieldKey } from "../../../domain/PastedRecords.ts"
@@ -30,6 +32,10 @@ export const StepTest = /* @__PURE__ */ Schema.Struct({
 	input: Schema.Record(Schema.String, Schema.String),
 	error: Schema.optional(Schema.String),
 	stale: Schema.Boolean,
+	/** an AI step's test cases, each on each model it names */
+	cases: Schema.optional(Schema.Array(CaseResult)),
+	/** how many times an AI step asked its model again after a bad reply */
+	retried: Schema.optional(Schema.Number),
 })
 export type StepTest = typeof StepTest.Type
 
@@ -603,12 +609,15 @@ export const sendInput = (trigger: Step | undefined, record: Readonly<Record<str
 	return Object.fromEntries(Object.entries(record).map(([name, value]) => [pathOf(name), value]))
 }
 
+/** What a step gives later steps: its event's outputs, or an AI step's schema properties. */
+export const outputsOf = (step: Step): ReadonlyArray<OutputSpec> => aiOutputs(step) ?? eventOf(step.app, step.event)?.outputs ?? []
+
 /** What a step returns, by path: its last test's output, or the trigger's chosen sample, or the catalog's samples. */
 export const outputOf = (step: Step): Readonly<Record<string, string>> => {
 	const event = eventOf(step.app, step.event)
 	if (event === undefined) return {}
 	const sample = event.samples?.find((r) => r.id === step.sample)
-	const base = step.app === "api" ? requestOutput(step.fields) : Object.fromEntries(event.outputs.map((o) => [o.path, o.sample]))
+	const base = step.app === "api" ? requestOutput(step.fields) : Object.fromEntries(outputsOf(step).map((o) => [o.path, o.sample]))
 	// the record the person chose wins over whatever the last test happened to find
 	return { ...base, ...(step.test?.status === "succeeded" ? step.test.output : {}), ...(sample?.values ?? {}) }
 }
@@ -622,7 +631,7 @@ export const resolve = (value: string, steps: ReadonlyArray<Step>) =>
 	})
 /** A sample value as a person reads it: a number output keeps its separators, 7,200. */
 export const readableValue = (step: Step, path: string, value: string) =>
-	eventOf(step.app, step.event)?.outputs.find((o) => o.path === path)?.type === "number" && value.trim() !== "" && Number.isFinite(Number(value))
+	outputsOf(step).find((o) => o.path === path)?.type === "number" && value.trim() !== "" && Number.isFinite(Number(value))
 		? formatNumber(Number(value), "en-US") : value
 /** A sample value standing on its own, under its label: money also says its currency, $7,200. */
 export const labeledValue = (step: Step, path: string, value: string) => {
@@ -649,7 +658,7 @@ export const hasRules = (conditions: string) => ruleGroups(conditionsOf(conditio
 export const describeConditions = (conditions: string, steps: ReadonlyArray<Step>) => {
 	const side = (value: string) => value.replaceAll(TOKEN, (_all, step: string, path: string) => {
 		const found = steps.find((s) => s.id === step)
-		return eventOf(found?.app ?? "", found?.event ?? "")?.outputs.find((o) => o.path === path)?.label ?? path
+		return (found === undefined ? undefined : outputsOf(found).find((o) => o.path === path)?.label) ?? path
 	})
 	const groups = ruleGroups(conditionsOf(conditions))
 		.map((g) => g.filter(written).map((r) => `${side(r.left)} ${operatorLabel(r.op)}${r.right === "" ? "" : ` ${side(r.right)}`}`.trim()))
@@ -677,7 +686,7 @@ export const problemOf = (step: Step, all: ReadonlyArray<Step>, connections: Rea
 	}
 	const empty = event.fields.find((f) => f.required === true && fieldShown(f, step.fields) && (f.kind === "conditions" ? !hasRules(step.fields[f.id] ?? "") : (step.fields[f.id] ?? "").trim() === ""))
 	if (empty !== undefined) return `Fill in ${empty.label}`
-	const request = app.id === "api" ? requestProblem(step.fields) : undefined
+	const request = app.id === "api" ? requestProblem(step.fields) : app.id === "ai" ? aiProblem(step) : undefined
 	if (request !== undefined) return request
 	const schedule = scheduleOf(step)
 	if (schedule !== undefined && parseClock(schedule.time) === undefined) return "Fix the time"
@@ -700,7 +709,8 @@ export const testProblemOf = (step: Step): string | undefined =>
 		: step.test === null ? "Test this step"
 			: step.test.status === "failed" ? "Its last test failed"
 				: step.test.stale ? "Changed since its test"
-					: undefined
+					: step.test.cases?.some((c) => !c.passed) === true ? "A test case fails"
+						: undefined
 /** What stands between the draft and a publish: setup first, then each untested step. */
 export const publishProblemsOf = (steps: ReadonlyArray<Step>, connections: ReadonlyArray<Connection>) => {
 	const setup = problemsOf(steps, connections)

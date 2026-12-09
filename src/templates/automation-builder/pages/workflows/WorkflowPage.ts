@@ -275,7 +275,7 @@ const toCanvas = (steps: ReadonlyArray<Step>, all: ReadonlyArray<Step>, numbers:
 			id: s.id, kind: s.kind, number: numbers.get(s.id), title: titleOf(s, all), app: app?.name, disabled: s.disabled,
 						status: problem === undefined ? "ready" as const : setup === "Reconnect the account" || setup === "App not allowed" || problem === "Its last test failed" ? "error" as const : "attention" as const,
 			...(problem === undefined ? {} : { statusText: problem }),
-			...(setup === undefined && problem !== undefined ? { statusLabel: problem === "Its last test failed" ? "Test failed" : "Not tested" } : {}),
+			...(setup === undefined && problem !== undefined ? { statusLabel: problem === "Its last test failed" ? "Test failed" : problem === "A test case fails" ? "Case fails" : "Not tested" } : {}),
 			...(s.paths.length === 0 ? {} : {
 				paths: s.paths.map((p, i): FlowPath => {
 					const condition = describeConditions(p.conditions, earlierSteps(all, p.id) ?? [])

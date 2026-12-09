@@ -41083,6 +41083,11 @@
           "target": "~/src/ui/uicontext/components/domain/AiProperty.ts"
         },
         {
+          "path": "src/domain/AiStepQuality.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AiStepQuality.ts"
+        },
+        {
           "path": "src/domain/Appearance.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Appearance.ts"
@@ -43876,6 +43881,11 @@
           "path": "src/domain/AiProperty.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/AiProperty.ts"
+        },
+        {
+          "path": "src/domain/AiStepQuality.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AiStepQuality.ts"
         },
         {
           "path": "src/domain/Appearance.ts",
@@ -75327,6 +75337,11 @@
           "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
         },
         {
+          "path": "src/domain/AiStepQuality.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AiStepQuality.ts"
+        },
+        {
           "path": "src/domain/Appearance.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Appearance.ts"
@@ -75550,6 +75565,11 @@
           "path": "src/templates/automation-builder/connectionCards.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/connectionCards.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/domain/AiSteps.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/AiSteps.ts"
         },
         {
           "path": "src/templates/automation-builder/domain/Apps.ts",
@@ -85473,6 +85493,11 @@
           "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
         },
         {
+          "path": "src/domain/AiStepQuality.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AiStepQuality.ts"
+        },
+        {
           "path": "src/domain/Appearance.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Appearance.ts"
@@ -86191,6 +86216,11 @@
           "path": "src/templates/automation-builder/connectionCards.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/connectionCards.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/domain/AiSteps.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/AiSteps.ts"
         },
         {
           "path": "src/templates/automation-builder/domain/Apps.ts",

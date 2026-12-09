@@ -5,8 +5,10 @@ import { formatTime } from "../../domain/Time.ts"
 import { accountChoices, appOf, apps, type Connection, eventOf, fieldShown, kindOf, operators, scheduleOf } from "./domain/Apps.ts"
 import { handlesErrors, ROOT } from "../../domain/Flow.ts"
 import {
-	earlierSteps, editSequence, editStep, emptyConditions, ERROR_OUTPUT, errorSample, findPath, findStep, flatten, handlerOf, outputOf, type Path, placeOf, type Step, type StepTest, titleOf,
+	earlierSteps, editSequence, editStep, emptyConditions, ERROR_OUTPUT, errorSample, findPath, findStep, flatten, handlerOf, outputOf, outputsOf, type Path, placeOf, type Step, type StepTest, titleOf,
 } from "./domain/Workflow.ts"
+import { aiFieldError, modelLabel } from "./domain/AiSteps.ts"
+import type { CaseResult } from "../../domain/AiStepQuality.ts"
 
 // One step's setup as the kit's Step Panel reads it, for the browser's editor and the phone's step
 // screen alike: its app and event, account, fields with the data earlier steps give, and its test.
@@ -58,11 +60,12 @@ export const dataFor = (steps: ReadonlyArray<Step>, id: string, numbers: Readonl
 		if (flatten(handlerOf(s)?.steps ?? []).some((x) => x.id === id)) {
 			return [{ step: s.id, label: `${numbers.get(s.id) ?? ""}. ${titleOf(s, steps)}`, app: app?.name, fields: [{ path: ERROR_OUTPUT, label: "Error", type: "text" as const, sample: s.test?.error ?? errorSample }] }]
 		}
-		if (event === undefined || event.outputs.length === 0) return []
+		const outputs = outputsOf(s)
+		if (event === undefined || outputs.length === 0) return []
 		const output = outputOf(s)
 		return [{
 			step: s.id, label: `${numbers.get(s.id) ?? ""}. ${titleOf(s, steps)}`, app: app?.name,
-						fields: event.outputs.map((o) => ({ path: o.path, label: o.label, type: o.type, sample: output[o.path] ?? o.sample })),
+			fields: outputs.map((o) => ({ path: o.path, label: o.label, type: o.type, sample: output[o.path] ?? o.sample })),
 		}]
 	})
 
@@ -81,10 +84,12 @@ export const setupOf = (step: Step, steps: ReadonlyArray<Step>, numbers: Readonl
 			...(f.type === undefined ? {} : { type: f.type }),
 			...(f.placeholder === undefined ? {} : { placeholder: f.placeholder }),
 			...(f.mappable === true ? { mappable: true } : {}),
+			...(f.plain === true ? { plain: true } : {}),
 			...(f.kind === "select" ? { options } : {}),
 			...(f.kind === "conditions" ? { operators } : {}),
 			...(fromAccount && account === undefined ? { hint: "Choose an account to see its choices." } : f.hint === undefined ? {} : { hint: f.hint }),
 			...(f.id === "time" ? clockReading(step, state.now) : {}),
+			...(aiFieldError(step, f.id) === undefined ? {} : { error: aiFieldError(step, f.id)! }),
 		}
 	})
 	const testing = state.testing.includes(step.id)
@@ -124,10 +129,14 @@ export const setupOf = (step: Step, steps: ReadonlyArray<Step>, numbers: Readonl
 					: {}),
 				...(!isTrigger && step.test?.status === "succeeded"
 					? {
-							fields: event.outputs.map((o) => ({ label: o.label, value: step.test?.output[o.path] ?? o.sample })),
+							fields: [
+								...outputsOf(step).map((o) => ({ label: o.label, value: step.test?.output[o.path] ?? o.sample })),
+								...((step.test.retried ?? 0) > 0 ? [{ label: "Asked again", value: step.test.retried === 1 ? "Once, after a bad reply" : `${step.test.retried} times, after bad replies` }] : []),
+							],
 							output: JSON.stringify(step.test.output, null, 2),
 						}
 					: {}),
+				...(step.test?.cases === undefined || step.test.cases.length === 0 ? {} : { checks: { label: "Test cases", items: caseChecks(step.test.cases) } }),
 			},
 		}),
 		can: ["test", "connect", "rename", "change"],
@@ -208,3 +217,7 @@ export const pathSetupOf = (path: Path, owner: Step, steps: ReadonlyArray<Step>,
 		can: ["rename"],
 	}
 }
+
+/** An AI step's test cases as the step panel's checks: "Case 1 on Fast", with what failed. */
+export const caseChecks = (results: ReadonlyArray<CaseResult>) =>
+	results.map((r) => ({ label: `Case ${r.case} on ${modelLabel(r.model)}`, passed: r.passed, ...(r.problems.length === 0 ? {} : { detail: r.problems.join("; ") }) }))

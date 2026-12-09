@@ -95,6 +95,7 @@ const styles = themed((t) => ({
 	resultRow: { flexDirection: "row", justifyContent: "space-between", gap: t.space.md },
 	resultLabel: { ...t.type.meta, color: t.color.muted },
 	resultValue: { ...t.type.meta, color: t.color.fg, flexShrink: 1, textAlign: "right" },
+	check: { gap: t.space.xxs, paddingVertical: t.space.xs },
 	dataStep: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.muted, paddingTop: t.space.md },
 } as const))
 
@@ -372,7 +373,7 @@ export const StepPanel = /* @__PURE__ */ Native.component({
 				f.kind === "text" || f.kind === "long"
 					? [
 						textEditor(f),
-						props.data !== undefined && props.data.length > 0 && editable && h.view.style(s.row).children(
+						props.data !== undefined && props.data.length > 0 && editable && f.plain !== true && h.view.style(s.row).children(
 							Button(h, { label: t(h, "stepPanel.insertData"), size: "sm", emphasis: "ghost", onPress: StepPanelMessage.PressedInsert({ field: f.id }), testID: `step-insert-${f.id}` }),
 						),
 					]
@@ -429,6 +430,16 @@ export const StepPanel = /* @__PURE__ */ Native.component({
 				h.text.style(s.hint).children(test.samples === undefined ? t(h, "stepPanel.whatTheTestReturned") : t(h, "stepPanel.theChosenRecordLater")),
 				h.view.style(s.result).prop("testID", "step-result").children(...test.fields.map((r, i) =>
 					h.view.key(String(i)).style(s.resultRow).children(h.text.style(s.resultLabel).children(r.label), h.text.style(s.resultValue).prop("numberOfLines", 3).children(r.value)))),
+			),
+			test.checks !== undefined && test.checks.items.length > 0 && h.view.style(s.section).prop("testID", "step-checks").children(
+				h.text.style(s.label).prop("role", "heading").children(test.checks.label),
+				...test.checks.items.map((c, i) => h.view.key(String(i)).style(s.check).children(
+					h.view.style(s.resultRow).children(
+						h.text.style({ ...s.resultLabel, color: theme.color.fg, flex: 1 }).children(c.label),
+						StatusBadge(h, { tone: c.passed ? "success" : "danger", label: c.passed ? t(h, "stepPanel.checkPasses") : t(h, "stepPanel.checkFails") }),
+					),
+					c.detail !== undefined && h.text.style(s.hint).children(c.detail),
+				)),
 			),
 		)
 

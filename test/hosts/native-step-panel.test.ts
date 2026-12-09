@@ -76,6 +76,11 @@ describe("step panel on native", () => {
 				const tested = yield* Play.make(StepPanel, { ...props, test: { status: "succeeded", fields: [{ label: "Contact ID", value: "c_8124" }] } })
 				yield* tested.fire(Locator.testId("step-continue"), "press", press)
 				yield* tested.expect(Locator.text("c_8124")).toExist()
+				const checked = yield* Play.make(StepPanel, { ...props, test: { status: "succeeded", checks: { label: "Test cases", items: [{ label: "Case 1 on Fast", passed: false, detail: "label was “billing”, wanted “bug”" }] } } })
+				yield* checked.fire(Locator.testId("step-continue"), "press", press)
+				yield* checked.expect(Locator.text("Case 1 on Fast")).toExist()
+				yield* checked.expect(Locator.text("Fails")).toExist()
+				yield* checked.expect(Locator.text("label was “billing”, wanted “bug”")).toExist()
 				yield* tested.fire(Locator.testId("step-continue"), "press", press)
 				expect(tested.root.emitted.at(-1)).toEqual(StepPanelEvents.RequestedContinue({ id: "contact" }))
 			}),

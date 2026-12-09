@@ -3632,6 +3632,8 @@ export const ar: Translation = {
 	"stepPanel.continue": "متابعة",
 	"stepPanel.event": "الحدث",
 	"stepPanel.whatTheTestReturned": "ما أرجعه الاختبار. يمكن للخطوات اللاحقة إدراج أي من هذه القيم.",
+	"stepPanel.checkPasses": "ينجح",
+	"stepPanel.checkFails": "يفشل",
 	"stepPicker.action": "إجراء",
 	"stepPicker.actions": "إجراءات",
 	"stepPicker.all": "الكل",
