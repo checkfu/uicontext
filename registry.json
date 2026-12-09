@@ -42084,6 +42084,11 @@
           "target": "~/src/ui/uicontext/components/domain/ConnectionSharing.ts"
         },
         {
+          "path": "src/domain/Cron.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Cron.ts"
+        },
+        {
           "path": "src/domain/Csv.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Csv.ts"
@@ -45029,6 +45034,11 @@
           "path": "src/domain/ConnectionSharing.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/ConnectionSharing.ts"
+        },
+        {
+          "path": "src/domain/Cron.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Cron.ts"
         },
         {
           "path": "src/domain/Csv.ts",
@@ -82376,6 +82386,7 @@
         "checkfu/uicontext/query-view",
         "checkfu/uicontext/radio-group",
         "checkfu/uicontext/resizable-panels",
+        "checkfu/uicontext/routines",
         "checkfu/uicontext/search-list",
         "checkfu/uicontext/secrets",
         "checkfu/uicontext/segmented-control",
@@ -82474,6 +82485,11 @@
           "path": "src/domain/Checks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Checks.ts"
+        },
+        {
+          "path": "src/domain/Cron.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Cron.ts"
         },
         {
           "path": "src/domain/Diff.ts",
@@ -82641,6 +82657,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Home.ts"
         },
         {
+          "path": "src/templates/agent-studio/domain/Routine.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Routine.ts"
+        },
+        {
           "path": "src/templates/agent-studio/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Run.ts"
@@ -82681,6 +82702,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/pages/artifacts/ArtifactsPage.ts"
         },
         {
+          "path": "src/templates/agent-studio/pages/routines/RoutinesPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/pages/routines/RoutinesPage.ts"
+        },
+        {
           "path": "src/templates/agent-studio/pages/settings/SettingsPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/pages/settings/SettingsPage.ts"
@@ -82719,6 +82745,11 @@
           "path": "src/templates/agent-studio/queries/GetRepoActions.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/GetRepoActions.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/queries/GetRoutines.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/GetRoutines.ts"
         },
         {
           "path": "src/templates/agent-studio/queries/GetSettings.ts",
@@ -96170,6 +96201,11 @@
           "target": "~/src/ui/uicontext/components/domain/Citation.ts"
         },
         {
+          "path": "src/domain/Cron.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Cron.ts"
+        },
+        {
           "path": "src/domain/Diff.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Diff.ts"
@@ -96760,6 +96796,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Home.ts"
         },
         {
+          "path": "src/templates/agent-studio/domain/Routine.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Routine.ts"
+        },
+        {
           "path": "src/templates/agent-studio/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Run.ts"
@@ -96825,6 +96866,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/native/screens/Organize.ts"
         },
         {
+          "path": "src/templates/agent-studio/native/screens/Routines.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/native/screens/Routines.ts"
+        },
+        {
           "path": "src/templates/agent-studio/native/screens/Settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/native/screens/Settings.ts"
@@ -96868,6 +96914,11 @@
           "path": "src/templates/agent-studio/queries/GetRepoActions.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/GetRepoActions.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/queries/GetRoutines.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/GetRoutines.ts"
         },
         {
           "path": "src/templates/agent-studio/queries/GetSettings.ts",

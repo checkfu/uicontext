@@ -63,9 +63,14 @@ export const RoutineCardProps = /* @__PURE__ */ Schema.Struct({
 	webhook: Schema.optional(Schema.Struct({ url: Schema.String, secret: Schema.optional(Schema.Redacted(Schema.String)) })),
 	/** what this person may do here; anything absent is hidden */
 	can: Schema.Array(RoutineAction),
-	/** labels the product uses: { test: "Run now", delete: "End routine" } */
+	/** labels the product uses: { test: "Run now", pause: "Turn off", resume: "Turn on", delete: "End routine" } */
 	labels: Schema.optional(
-		Schema.Struct({ test: Schema.optional(Schema.String), delete: Schema.optional(Schema.String) }),
+		Schema.Struct({
+			test: Schema.optional(Schema.String),
+			pause: Schema.optional(Schema.String),
+			resume: Schema.optional(Schema.String),
+			delete: Schema.optional(Schema.String),
+		}),
 	),
 	/** why this person can't change it: "Only the owner changes this routine" */
 	readOnly: Schema.optional(Schema.String),
@@ -641,13 +646,13 @@ export const RoutineCard = /* @__PURE__ */ Html.component({
 						Button(h, { size: "sm" })
 							.disabled(!canPause(p))
 							.on("click", RoutineCardMessage.ClickedPause())
-							.children(busy("pause", "Pause", "Pausing…")),
+							.children(busy("pause", p.labels?.pause ?? "Pause", "Pausing…")),
 					p.state === "paused" &&
 						p.can.includes("resume") &&
 						Button(h, { size: "sm", tone: "primary", emphasis: "soft" })
 							.disabled(!canResume(p))
 							.on("click", RoutineCardMessage.ClickedResume())
-							.children(busy("resume", "Resume", "Resuming…")),
+							.children(busy("resume", p.labels?.resume ?? "Resume", "Resuming…")),
 					p.can.includes("test") &&
 						p.state !== "ended" &&
 						Button(h, { size: "sm" })

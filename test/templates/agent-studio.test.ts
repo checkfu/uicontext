@@ -17,6 +17,7 @@ import { hugeWorkspaces } from "../../src/templates/agent-studio/services/huge.t
 import { Html, HtmlServer } from "effect/ui/html"
 import { Conversation, ROW_PAGE, TURN_PAGE, turnsFrom } from "../../src/templates/agent-studio/components/Conversation.ts"
 import { searchChats } from "../../src/templates/agent-studio/domain/Search.ts"
+import { afterRun, draftOf, draftProblem, emptyDraft, MAX_REFUSALS, nextRunOf, type Routine, triggerWords } from "../../src/templates/agent-studio/domain/Routine.ts"
 import { commentProblem, looksSecret, pageName, pageText, shareWords, statusOf as pageStatus } from "../../src/templates/agent-studio/domain/Artifact.ts"
 import { CATCH_UP_TURNS, catchUpScope, mayCatchUp, newSince, writeCatchUp } from "../../src/templates/agent-studio/domain/CatchUp.ts"
 import { commandOf, studioCommands } from "../../src/templates/agent-studio/components/StudioCommands.ts"
@@ -1149,4 +1150,57 @@ describe("agent studio: pages the agents made", () => {
 			const commented = yield* ws.artifact!({ id: "date-picker-zone", name: "time-zone-matrix", act: { _tag: "Comment", version: 1, body: "Add Australia/Sydney." } })
 			expect(commented.artifacts![0]!.comments.at(-1)!.body).toBe("Add Australia/Sydney.")
 		})))
+
+	it("runs a routine now as a workspace of its own, and the run finishes with its turn", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const routines = () => Effect.scoped(ws.routines!.pipe(Stream.runHead)).pipe(Effect.map((o) => (o._tag === "Some" ? o.value : [])))
+			const first = yield* routines()
+			expect(first.map((r) => r.name)).toEqual(["Morning triage", "Fix failing checks", "Dependency updates"])
+			// the checks routine runs a fresh workspace each time; triage reuses its last
+			yield* ws.actOnRoutine!({ id: "routine-checks", act: "run" })
+			const started = (yield* routines()).find((r) => r.id === "routine-checks")!.runs[0]!
+			expect(started.cause).toBe("manual")
+			const w = (yield* until(started.workspace!, idle))!
+			expect(w.routine).toEqual({ id: "routine-checks", name: "Fix failing checks" })
+			expect(w.repo).toBe("fieldwork/api")
+			expect(w.turns[0]!.prompt).toMatch(/^A check failed on the default branch/u)
+			const settled = yield* Effect.scoped(ws.routines!.pipe(Stream.map((all) => all.find((r) => r.id === "routine-checks")!.runs[0]!), Stream.filter((x) => x.state !== "running"), Stream.runHead))
+			expect(settled._tag === "Some" && settled.value.state).toBe("finished")
+		})))
+
+	it("refuses what only a routine's owner may do, lets an admin turn one off, and turns itself off after three refusals", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			// Mei's routine on the API, where you're a member: you can't run it, turn it on or delete it
+			const notYours = yield* Effect.flip(ws.actOnRoutine!({ id: "routine-deps", act: "on" }))
+			expect(notYours.reason).toBe("Only Mei Tan can turn on this routine: it runs as them.")
+			expect((yield* Effect.flip(ws.actOnRoutine!({ id: "routine-deps", act: "delete" }))).reason).toBe("Only Mei Tan or an admin of this repository can do that.")
+			const edit = yield* Effect.flip(ws.saveRoutine!({ ...emptyDraft("fieldwork/api", "quill-4"), id: "routine-deps", name: "Mine now", prompt: "x" }))
+			expect(edit.reason).toBe("Only Mei Tan changes this routine: it runs as them.")
+			// an off routine doesn't run; a bad schedule doesn't save
+			yield* ws.actOnRoutine!({ id: "routine-triage", act: "off" })
+			expect((yield* Effect.flip(ws.actOnRoutine!({ id: "routine-triage", act: "run" }))).reason).toBe("Turn it on first.")
+			expect((yield* Effect.flip(ws.saveRoutine!({ ...emptyDraft("fieldwork/web", "quill-4"), name: "Too often", prompt: "x", cron: "* * * * *" }))).reason).toBe("It can run at most once every 2 minutes.")
+			const made = yield* ws.saveRoutine!({ ...emptyDraft("fieldwork/web", "quill-4"), name: "Release notes", prompt: "Write the release notes.", kind: "Event", on: "issue_labelled", label: "release" })
+			expect(made).toMatchObject({ owner: me.id, on: true, trigger: { _tag: "Event", on: "issue_labelled", label: "release" } })
+			expect(triggerWords(made.trigger)).toBe("An issue gets the label “release”")
+			yield* ws.actOnRoutine!({ id: made.id, act: "delete" })
+			const left = yield* Effect.scoped(ws.routines!.pipe(Stream.runHead))
+			expect(left._tag === "Some" && left.value.some((r) => r.id === made.id)).toBe(false)
+		})))
+
+	it("counts refused runs in a row and turns the routine off at three; any other ending clears the count", () => {
+		const base: Routine = { id: "r", owner: me.id, ownerName: me.name, repo: "fieldwork/web", name: "R", prompt: "p", trigger: { _tag: "Schedule", cron: "0 9 * * 1-5" }, model: "quill-4", effort: "low", reuse: false, on: true, refusals: 0, runs: [] }
+		const refused = (id: string) => ({ id, cause: "schedule" as const, at: "2026-11-30T09:00:00.000Z", state: "refused" as const, reason: "Budget spent." })
+		const twice = afterRun(afterRun(base, refused("a")), refused("b"))
+		expect(twice).toMatchObject({ on: true, refusals: 2 })
+		expect(afterRun(twice, { ...refused("c"), state: "skipped" }).refusals).toBe(2)
+		expect(afterRun(twice, { ...refused("d"), state: "finished" }).refusals).toBe(0)
+		expect(afterRun(twice, refused("e"))).toMatchObject({ on: false, offReason: "too_many_refusals", refusals: MAX_REFUSALS })
+		expect(nextRunOf(base, "2026-11-30T13:45:00.000Z")).toBe("2026-12-01T09:00:00.000Z")
+		expect(nextRunOf({ ...base, on: false }, "2026-11-30T13:45:00.000Z")).toBeNull()
+		expect(draftProblem({ ...draftOf(base), name: " " })).toBe("Name the routine.")
+		expect(draftProblem(draftOf(base))).toBeNull()
+	})
 })

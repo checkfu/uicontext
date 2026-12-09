@@ -36,6 +36,7 @@ export const studioCommands = (workspaces: ReadonlyArray<Workspace>, current: st
 		{ id: "home", label: "All workspaces", group: "Go to", keywords: ["home", "list"] },
 		{ id: "usage", label: "Usage", group: "Go to", keywords: ["cost", "spend", "tokens", "budget"] },
 		{ id: "artifacts", label: "Artifacts", group: "Go to", keywords: ["pages", "html", "publish", "share", "report"] },
+		{ id: "routines", label: "Routines", group: "Go to", keywords: ["schedule", "cron", "every", "event", "automate"] },
 		...(settings ? [{ id: "settings", label: "Settings", group: "Go to", keywords: ["setup", "environment", "prompts", "apps", "limit"] }] : []),
 	]
 	// the query keeps a hit listed: it matched words the menu's own filter doesn't see
@@ -58,6 +59,7 @@ export type StudioCommand =
 	| { readonly _tag: "Home" }
 	| { readonly _tag: "Usage" }
 	| { readonly _tag: "Artifacts" }
+	| { readonly _tag: "Routines" }
 	| { readonly _tag: "Settings" }
 
 export const commandOf = (id: string): StudioCommand | null => {
@@ -74,6 +76,7 @@ export const commandOf = (id: string): StudioCommand | null => {
 		case "home": return { _tag: "Home" }
 		case "usage": return { _tag: "Usage" }
 		case "artifacts": return { _tag: "Artifacts" }
+		case "routines": return { _tag: "Routines" }
 		case "settings": return { _tag: "Settings" }
 		default: return null
 	}
