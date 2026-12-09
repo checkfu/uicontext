@@ -13,10 +13,12 @@ import { font, space, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import type { Connection } from "../../domain/Apps.ts"
 import { accountCard, accountName, appCards, byOwner, connectedNotice, plural, sharedNotice, sharingNote, viewerOf } from "../../connectionCards.ts"
-import { ConnectApp, DisconnectAccount, SetStanding, ShareConnection } from "../../writes.ts"
+import { ConnectApp, DisconnectAccount, LimitStanding, SetStanding, ShareConnection } from "../../writes.ts"
+import { Button } from "../../../../Button.ts"
+import { FormField, Input, Select } from "../../../../FormControls.ts"
 import { ListStandings } from "../../queries/Standings.ts"
 import { ListWorkflows } from "../../queries/ListWorkflows.ts"
-import { standingItems, standingNotice } from "../../standingApprovals.ts"
+import { givenNotice, limitOf, MAX_DAYS, MAX_RUNS, standingItems, standingNotice } from "../../standingApprovals.ts"
 import { SettingList } from "../../../../SettingList.ts"
 import { Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
@@ -44,6 +46,10 @@ export const ConnectionsPageMessage = UiSchema.TaggedEnum({
 	SettledShare: { label: Schema.String, shared: Schema.Boolean, refusal: Schema.NullOr(Schema.String) },
 	RequestedStanding: { key: Schema.String, on: Schema.Boolean },
 	SettledStanding: { key: Schema.String, on: Schema.Boolean, refusal: Schema.NullOr(Schema.String) },
+	PickedLimitStep: { key: Schema.String },
+	TypedLimit: { field: Schema.Literals(["runs", "days"]), value: Schema.String },
+	SubmittedLimit: {},
+	SettledLimit: { refusal: Schema.NullOr(Schema.String), uses: Schema.optional(Schema.Number), days: Schema.optional(Schema.Number) },
 	ClickedRetry: {},
 })
 type ConnectionsPageMessage = typeof ConnectionsPageMessage.Type
@@ -54,9 +60,19 @@ const styles = stylex.create({
 	section: { display: "grid", gap: space.md },
 	heading: { display: "grid", gap: space.xxs },
 	h2: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
+	h3: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
+	limit: {
+		display: "grid", gap: space.md, alignItems: "start",
+		gridTemplateColumns: { default: "minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr)", "@container (max-width: 639px)": "minmax(0, 1fr) minmax(0, 1fr)" },
+	},
+	wide: { gridColumn: { default: null, "@container (max-width: 639px)": "1 / -1" } },
+	actions: { gridColumn: "1 / -1", display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md },
 })
 
-const ConnectionsPageModel = Schema.Struct({ busy: Schema.NullOr(Schema.String), notice: Schema.NullOr(Schema.String), refusal: Schema.NullOr(Schema.String), outcomes: Schema.Array(Outcome) })
+const Limit = Schema.Struct({ key: Schema.NullOr(Schema.String), runs: Schema.String, days: Schema.String, busy: Schema.Boolean, done: Schema.NullOr(Schema.String) })
+const noLimit = { key: null, runs: "", days: "", busy: false, done: null }
+
+const ConnectionsPageModel = Schema.Struct({ busy: Schema.NullOr(Schema.String), notice: Schema.NullOr(Schema.String), refusal: Schema.NullOr(Schema.String), outcomes: Schema.Array(Outcome), limit: Limit })
 type ConnectionsPageModel = typeof ConnectionsPageModel.Type
 
 const ConnectionsPageAgent = Agent.contract({
@@ -88,9 +104,9 @@ export const ConnectionsPageNoDeps = Html.component({
 		standings: { query: ListStandings, args: () => ({}) },
 		workflows: { query: ListWorkflows, args: () => ({}) },
 	},
-	restore: () => ({ busy: null, notice: null, refusal: null, outcomes: [] }),
+	restore: () => ({ busy: null, notice: null, refusal: null, outcomes: [], limit: noLimit }),
 }).make({
-	init: () => ({ busy: null, notice: null, refusal: null, outcomes: [] }),
+	init: () => ({ busy: null, notice: null, refusal: null, outcomes: [], limit: noLimit }),
 	subscriptions: ($) => [ConnectionsPageAgent($)],
 	update: ($, message: ConnectionsPageMessage) => {
 		const connections = AsyncResult.getOrElse($.queries.connections, () => [] as ReadonlyArray<Connection>)
@@ -139,6 +155,21 @@ export const ConnectionsPageNoDeps = Html.component({
 					outcomes: [...$.model.outcomes.filter((o) => o.request !== message.key), ...(message.refusal === null ? [] : [refused(message.key, message.refusal)])],
 					...(message.refusal === null ? { notice: standingNotice(message.on) } : {}),
 				})
+			case "PickedLimitStep": return $.evolve({ limit: { ...$.model.limit, key: message.key, done: null } })
+			case "TypedLimit": return $.evolve({ limit: { ...$.model.limit, [message.field]: message.value, done: null } })
+			case "SubmittedLimit": {
+				const key = $.model.limit.key ?? AsyncResult.getOrElse($.queries.standings, () => [])[0]?.key
+				const uses = limitOf($.model.limit.runs, MAX_RUNS, "runs")
+				const days = limitOf($.model.limit.days, MAX_DAYS, "days")
+				if (key === undefined || $.model.limit.busy || uses.problem !== undefined || days.problem !== undefined) return $.model
+				return $.evolve({ notice: null, refusal: null, limit: { ...$.model.limit, busy: true } }).run(LimitStanding.make({ key, ...(uses.value === undefined ? {} : { uses: uses.value }), ...(days.value === undefined ? {} : { days: days.value }) }).pipe(Command.match({
+					onSuccess: () => ConnectionsPageMessage.SettledLimit({ refusal: null, ...(uses.value === undefined ? {} : { uses: uses.value }), ...(days.value === undefined ? {} : { days: days.value }) }),
+					onFailure: ({ reason }) => ConnectionsPageMessage.SettledLimit({ refusal: reason }),
+				})))
+			}
+			case "SettledLimit":
+				return message.refusal !== null ? $.evolve({ refusal: message.refusal, limit: { ...$.model.limit, busy: false } })
+					: $.evolve({ limit: { ...noLimit, key: $.model.limit.key, done: givenNotice(message.uses, message.days) } })
 			case "ClickedRetry": return $.run(ReloadWorkflows.make())
 		}
 	},
@@ -197,6 +228,25 @@ export const ConnectionsPageNoDeps = Html.component({
 						props: { label: "Standing approvals", agentId: "standing-approvals", items: standings },
 						onEmit: only({ RequestedSwitch: ({ id, on }) => ConnectionsPageMessage.RequestedStanding({ key: id, on }) }),
 					}),
+					(() => {
+						const runs = limitOf(model.limit.runs, MAX_RUNS, "runs")
+						const days = limitOf(model.limit.days, MAX_DAYS, "days")
+						return h.form.key("limit").attrs({ "aria-labelledby": "limit-title", ...sx(styles.section) }).on("submit", ConnectionsPageMessage.SubmittedLimit(), { preventDefault: true }).children(
+							h.h3.attrs({ id: "limit-title", ...sx(styles.h3) }).children("Give a yes with limits"),
+							h.div.attrs(sx(styles.limit)).children(
+								h.div.attrs(sx(styles.wide)).children(FormField(h, { id: "limit-step", label: "Step" }, (attrs) =>
+									Select(h).attrs(attrs).value(model.limit.key ?? standings[0]?.id ?? "").on("change", ({ value }) => ConnectionsPageMessage.PickedLimitStep({ key: value })).children(
+										...standings.map((s) => h.option.key(s.id).attrs({ value: s.id }).children(s.label)),
+									))),
+								FormField(h, { id: "limit-runs", label: "Runs", ...(runs.problem === undefined ? { description: "Empty for any number" } : { error: runs.problem }) }, (attrs) =>
+									Input(h).attrs({ ...attrs, inputmode: "numeric", placeholder: "Any" }).value(model.limit.runs).on("input", ({ value }) => ConnectionsPageMessage.TypedLimit({ field: "runs", value }))),
+								FormField(h, { id: "limit-days", label: "Days", ...(days.problem === undefined ? { description: "Empty for no end" } : { error: days.problem }) }, (attrs) =>
+									Input(h).attrs({ ...attrs, inputmode: "numeric", placeholder: "No end" }).value(model.limit.days).on("input", ({ value }) => ConnectionsPageMessage.TypedLimit({ field: "days", value }))),
+								h.div.attrs(sx(styles.actions)).children(Button(h, { tone: "primary", type: "submit" }).attrs({ disabled: model.limit.busy || runs.problem !== undefined || days.problem !== undefined ? "" : undefined }).children(model.limit.busy ? "Giving…" : "Give yes"),
+									h.span.attrs({ role: "status", ...sx(frame.hint) }).children(model.limit.done ?? "")),
+							),
+						)
+					})(),
 				),
 				h.section.attrs({ "aria-labelledby": "apps-title", ...sx(styles.section) }).children(
 					h.h2.attrs({ id: "apps-title", ...sx(styles.h2) }).children("Connect an app"),
@@ -213,5 +263,5 @@ export const ConnectionsPageNoDeps = Html.component({
 })
 
 export const ConnectionsPage = ConnectionsPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListConnections.layer, GetMembers.layer, GetWorkspace.layer, ListStandings.layer, ListWorkflows.layer, ConnectApp.layer, DisconnectAccount.layer, ShareConnection.layer, SetStanding.layer).pipe(Layer.provide(WorkflowsLive)),
+	Layer.mergeAll(ListConnections.layer, GetMembers.layer, GetWorkspace.layer, ListStandings.layer, ListWorkflows.layer, ConnectApp.layer, DisconnectAccount.layer, ShareConnection.layer, SetStanding.layer, LimitStanding.layer).pipe(Layer.provide(WorkflowsLive)),
 ))

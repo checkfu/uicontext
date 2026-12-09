@@ -1,6 +1,7 @@
 import type { SettingItem } from "../../SettingList.core.ts"
 import type { Outcome } from "../../domain/Outcome.ts"
 import { formatTime } from "../../domain/Time.ts"
+import { formatNumber } from "../../domain/Format.ts"
 import { digestOf, grant, isActive, isRevoked, type StandingApproval, standingKey } from "../../domain/StandingApproval.ts"
 import { timeZone } from "../shared/clock.ts"
 import { appOf, type Connection, eventOf } from "./domain/Apps.ts"
@@ -111,3 +112,21 @@ const standingWhen = (s: StandingApproval, active: boolean, day: (iso: string) =
 /** The answer a yes card's choice gives: a yes, a yes for so many days, or a decline. */
 export const yesAnswerOf = (choice: string): { readonly choice: "approved" | "declined"; readonly days?: number } =>
 	choice === "decline" ? { choice: "declined" } : choice === "approve-30" ? { choice: "approved", days: 30 } : { choice: "approved" }
+
+/** The most runs or days a yes may be limited to. */
+export const MAX_RUNS = 10_000
+export const MAX_DAYS = 365
+
+/** A limit typed in a field: empty for none, else a whole number from 1 to `max`; a problem says why not. */
+export const limitOf = (text: string, max: number, unit: string): { readonly value?: number; readonly problem?: string } => {
+	const t = text.trim()
+	if (t === "") return {}
+	const n = Number(t)
+	return Number.isInteger(n) && n >= 1 && n <= max ? { value: n } : { problem: `Enter whole ${unit} from 1 to ${formatNumber(max)}, or leave it empty.` }
+}
+
+/** What the screen says once a yes is given with limits. */
+export const givenNotice = (uses: number | undefined, days: number | undefined) => {
+	const limits = [...(uses === undefined ? [] : [`${uses} ${uses === 1 ? "run" : "runs"}`]), ...(days === undefined ? [] : [`${days} ${days === 1 ? "day" : "days"}`])]
+	return limits.length === 0 ? "Gave your yes with no limit." : `Gave your yes for ${limits.join(" or ")}${limits.length > 1 ? ", whichever ends first" : ""}.`
+}

@@ -178,6 +178,8 @@ export class Workflows extends Context.Service<Workflows, {
 	readonly standings: Effect.Effect<ReadonlyArray<StandingApproval>, Unreachable>
 	/** takes a yes back, or gives it again; only the account's owner may */
 	readonly setStanding: (key: string, on: boolean) => Effect.Effect<void, NotAllowed>
+	/** gives a yes again, fresh, limited to so many runs or days (or neither); only the account's owner may */
+	readonly limitStanding: (key: string, uses: number | undefined, days: number | undefined) => Effect.Effect<void, NotAllowed>
 	/** the yeses others' published versions ask of you, newest first */
 	readonly yesRequests: Effect.Effect<ReadonlyArray<StandingRequest>, Unreachable>
 	/** answers a request for your yes; saying yes lets the step run without asking */
@@ -1031,6 +1033,16 @@ export class Workflows extends Context.Service<Workflows, {
 				yield* Ref.update(standings, (all) => on ? all.map((s) => (s.key === key ? { ...given, at } : s)) : revoke(all, key, at))
 				const title = (yield* Ref.get(workflows)).find((w) => w.id === found.automation)?.title ?? found.automation
 				yield* record({ action: on ? "Gave a standing yes" : "Took back a standing yes", kind: "connection", place: (yield* Ref.get(connections)).find((c) => c.id === found.connection)?.label ?? found.connection, target: targetOf({ id: found.automation, title }) })
+			})),
+			limitStanding: (key, uses, days) => roundTrip(Effect.gen(function* () {
+				const at = new Date(yield* sampleClock).toISOString()
+				const found = (yield* Ref.get(standings)).find((s) => s.key === key)
+				if (found === undefined) return yield* Effect.fail(new NotAllowed({ reason: "That yes is gone: the workflow changed since." }))
+				if (found.grantedBy !== builder.id) return yield* Effect.fail(new NotAllowed({ reason: "Only the account’s owner gives or takes back this yes." }))
+				const { revokedAt: _taken, usesLeft: _left, usesGranted: _granted, expiresAt: _ends, ...given } = found
+				yield* Ref.update(standings, (all) => grant(all, { ...given, at, ...limitsOf({ uses, days, at }) }))
+				const title = (yield* Ref.get(workflows)).find((w) => w.id === found.automation)?.title ?? found.automation
+				yield* record({ action: "Gave a standing yes", kind: "connection", place: (yield* Ref.get(connections)).find((c) => c.id === found.connection)?.label ?? found.connection, target: targetOf({ id: found.automation, title }) })
 			})),
 			yesRequests: read(Effect.map(Ref.get(asks), (all) => all.filter((r) => r.owner === builder.id))),
 			answerYes: (id, choice, at, days) => roundTrip(Effect.gen(function* () {
