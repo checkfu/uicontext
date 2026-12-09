@@ -209,7 +209,7 @@ export const WorkspaceScreen = Native.component({
 		},
 		PickedPane: ($, { pane }) => $.run(Router.replace(StudioRoute, workspaceRoute($.props.id, pane === "chat" ? undefined : pane)).pipe(Command.asNoop)),
 		Acted: ($, { action }) => {
-			if ($.model.busy !== null && action._tag !== "Send" && action._tag !== "Stop" && action._tag !== "Unqueue" && action._tag !== "AddComment" && action._tag !== "DeleteComment" && action._tag !== "MarkViewed") return $.model
+			if ($.model.busy !== null && action._tag !== "Send" && action._tag !== "Stop" && action._tag !== "Unqueue" && action._tag !== "AddComment" && action._tag !== "DeleteComment" && action._tag !== "MarkViewed" && action._tag !== "Rate") return $.model
 			const what = doneWords(action) ?? ""
 			// a checkpoint's request is named by it, so its row shows the wait
 			const busy = action._tag === "Restore" ? `restore:${action.checkpoint}` : action._tag === "Fork" ? `fork:${action.checkpoint}` : action._tag === "RerunCheck" ? `rerun:${action.check}` : action._tag === "AnswerPlan" ? (action.approve ? "approve" : "revise") : action._tag
@@ -328,6 +328,7 @@ export const WorkspaceScreen = Native.component({
 				state: turn.state,
 				model: modelName(turn.model),
 				...(turn.tokens > 0 ? { tokens: turn.tokens, cost: turn.cost } : {}),
+				...(can?.feedback === true ? { rating: turn.feedback, rated: (rating: "up" | "down" | "none") => act({ _tag: "Rate", turn: turn.id, rating }) } : {}),
 			})])]),
 		]
 

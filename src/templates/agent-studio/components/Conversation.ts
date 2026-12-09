@@ -95,6 +95,8 @@ export interface ConversationOptions<M> {
 	readonly mentionedFile?: (path: string) => M
 	/** a subagent's Open was pressed: follow it in the tasks pane */
 	readonly openedTask?: (task: string) => M
+	/** the person's thumb on a finished turn ("none" takes it back); no thumbs where this is left out */
+	readonly rated?: (turn: string, rating: "up" | "down" | "none") => M
 	/** the first turn drawn: a long chat draws its newest turns, and older ones as the reader scrolls up */
 	readonly from?: number
 }
@@ -118,6 +120,7 @@ export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 	const chat = o.chat ?? { id: MAIN_CHAT, title: "Chat", turns: w.turns, queued: w.queued }
 	const main = chat.id === MAIN_CHAT
 	const lastTurn = chat.turns.at(-1)
+	const rated = o.rated
 	return h.div.attrs(sx(styles.root)).children(
 		main && setupCalls.length > 0 && h.section.attrs({ "aria-label": "Worktree setup", ...sx(styles.setup) }).children(
 			h.h2.attrs(sx(styles.setupTitle)).children(setupCalls.every((c) => c.status === "succeeded") ? "Worktree ready" : "Setting up the worktree"),
@@ -208,6 +211,7 @@ export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 					files: turn.state === "running" ? [] : files,
 					copy: answer?._tag === "Text" ? answer.body : undefined,
 					openedFile: o.openedFile,
+					...(rated === undefined ? {} : { rating: turn.feedback, rated: (rating: "up" | "down" | "none") => rated(turn.id, rating) }),
 				}),
 			)
 		}),

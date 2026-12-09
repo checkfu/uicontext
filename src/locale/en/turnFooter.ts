@@ -8,4 +8,7 @@ export const turnFooterLabels = {
 	"turnFooter.token": "token",
 	"turnFooter.tokens": "tokens",
 	"turnFooter.workingFormatelapsed": "Working · {formatElapsed}",
+	"turnFooter.rateThisTurn": "Rate this turn",
+	"turnFooter.goodTurn": "Good turn",
+	"turnFooter.badTurn": "Bad turn",
 } as const

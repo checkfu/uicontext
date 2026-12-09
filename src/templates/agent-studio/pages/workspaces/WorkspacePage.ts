@@ -77,6 +77,7 @@ export const WorkspaceAction = Schema.Union([
 	Schema.TaggedStruct("ChangeBase", { base: Schema.String }),
 	Schema.TaggedStruct("EditCommitMessage", { message: Schema.String }),
 	Schema.TaggedStruct("Rename", { title: Schema.String }),
+	Schema.TaggedStruct("Rate", { turn: Schema.String, rating: Schema.Literals(["up", "down", "none"]) }),
 	Schema.TaggedStruct("ReviewWithAi", {}),
 	Schema.TaggedStruct("AnswerGate", { approve: Schema.Boolean }),
 	Schema.TaggedStruct("Share", { on: Schema.Boolean }),
@@ -109,7 +110,7 @@ const stopRequest = (chat: string): string => (chat === MAIN_CHAT ? "Stop" : `st
 /** The request an action's outcome is filed under: one per kind, and one per check for a re-run. */
 const requestOf = (action: WorkspaceAction) => (action._tag === "RerunCheck" ? `rerun:${action.check}` : action._tag === "RunAction" || action._tag === "StopRun" ? `run:${action.tab}` : action._tag === "SetAutoFix" ? "auto-fix" : action._tag === "SetAutoMerge" ? "auto-merge"
 	: action._tag === "StopChat" ? `stop:${action.chat}` : action._tag === "CloseChat" ? `close:${action.chat}` : action._tag === "Unqueue" ? `unqueue:${action.text}`
-	: action._tag === "Restore" ? `restore:${action.checkpoint}` : action._tag === "Fork" ? `fork:${action.checkpoint}` : action._tag === "SetPolicy" ? "policy" : action._tag === "SaveFile" ? `save:${action.path}` : action._tag)
+	: action._tag === "Restore" ? `restore:${action.checkpoint}` : action._tag === "Fork" ? `fork:${action.checkpoint}` : action._tag === "SetPolicy" ? "policy" : action._tag === "SaveFile" ? `save:${action.path}` : action._tag === "Rate" ? `rate:${action.turn}` : action._tag)
 
 /** A field that opens for editing takes focus with its text selected, so typing replaces it. */
 const FocusField = Mount.make("AgentStudio.FocusField", { args: {} }, (node: HTMLInputElement) =>
@@ -228,6 +229,7 @@ export class ApplyWorkspaceAction extends Command.Service<ApplyWorkspaceAction>(
 				case "ChangeBase": return ws.changeBase === undefined ? missing : ws.changeBase({ id, base: action.base })
 				case "EditCommitMessage": return ws.editCommitMessage === undefined ? missing : ws.editCommitMessage({ id, message: action.message })
 				case "Rename": return ws.renameWorkspace === undefined ? missing : ws.renameWorkspace({ id, title: action.title })
+				case "Rate": return ws.rate === undefined ? missing : ws.rate({ id, turn: action.turn, rating: action.rating })
 				case "ReviewWithAi": return ws.reviewWithAi === undefined ? missing : ws.reviewWithAi(id)
 				case "AnswerGate": return ws.answerGate({ id, approve: action.approve })
 				case "Share": return ws.shareWorkspace === undefined ? missing : ws.shareWorkspace({ id, on: action.on })
@@ -979,6 +981,7 @@ export const WorkspacePageNoDeps = Html.component({
 					reviewed: () => WorkspacePageMessage.ReviewedTurn(),
 					openedTask: (task) => WorkspacePageMessage.OpenedTask({ task }),
 					...(can.files || can.readFiles ? { mentionedFile: (path: string) => WorkspacePageMessage.OpenedMention({ path }) } : {}),
+					...(can.feedback ? { rated: (turn: string, rating: "up" | "down" | "none") => WorkspacePageMessage.ClickedAction({ action: { _tag: "Rate", turn, rating } }) } : {}),
 					from: turnsFrom(chat.turns.length, olderPages(model, olderKey(w.id, chat.id))),
 				})) },
 			})),

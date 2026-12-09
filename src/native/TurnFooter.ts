@@ -7,6 +7,7 @@ import { turnFooterLabels } from "../locale/en/turnFooter.ts"
 import { RunClockLogic, runElapsed } from "../RunClock.core.ts"
 import { CopyButton } from "./CopyButton.ts"
 import { Icon } from "./Icon.ts"
+import { a11yState } from "./AccessibilityState.ts"
 import { themed, themeOf, pressFeedback } from "./Theme.ts"
 
 const { t } = labels(turnFooterLabels)
@@ -14,10 +15,13 @@ const { t } = labels(turnFooterLabels)
 // The line under an agent's turn on a phone, as in the browser's TurnFooter.ts: how long it worked and
 // when it finished, the model, tokens and cost, then a chip for each file it changed and "+N more".
 // While the turn runs it says so, counting up each second. Chips open a file when the app can. Copy needs the app's clipboard
-// (see CopyButton.ts).
+// (see CopyButton.ts). With `rated`, a thumb up and down follow it; pressing the one given takes it back.
 //
 //   TurnFooter(h, { key: turn.id, elapsed: 70_000, at: turn.endedAt, tokens: 18_600, cost: 0.42, files,
 //     openedFile: (path) => Msg.OpenedTurnFile({ path }) })
+
+/** A person's thumb on a turn. */
+export type TurnRating = "up" | "down"
 
 export interface TurnFooterFile {
 	readonly path: string
@@ -48,6 +52,10 @@ export interface TurnFooterOptions<M> {
 	readonly copy?: string | undefined
 	/** pressing a file's chip */
 	readonly openedFile?: (path: string) => M
+	/** the person's thumb on the turn */
+	readonly rating?: TurnRating | undefined
+	/** pressing a thumb; "none" takes it back. No thumbs when left out */
+	readonly rated?: (rating: TurnRating | "none") => M
 }
 
 const styles = themed((t) => ({
@@ -64,6 +72,9 @@ const styles = themed((t) => ({
 	added: { ...t.type.meta, color: t.color.success, fontVariant: ["tabular-nums"] },
 	removed: { ...t.type.meta, color: t.color.danger, fontVariant: ["tabular-nums"] },
 	more: { ...t.type.meta, color: t.color.muted },
+	end: { flexDirection: "row", alignItems: "center", gap: t.space.xs },
+	thumb: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: t.corner.control },
+	thumbOn: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: t.corner.control, backgroundColor: t.color.selected },
 } as const))
 
 const timeOf = (iso: string, timeZone: string | undefined, locale: string | undefined) =>
@@ -73,6 +84,18 @@ const timeOf = (iso: string, timeZone: string | undefined, locale: string | unde
 const RunClock = /* @__PURE__ */ Native.component(RunClockLogic).make({
 	view: (h, model) => h.text.style(styles(themeOf(h)).runningText).children(t(h, "turnFooter.workingFormatelapsed", { formatElapsed: formatElapsed(runElapsed(model, h.props)) })),
 })
+
+const thumb = <M>(h: Native.H<M>, kind: TurnRating, o: TurnFooterOptions<M>, rated: (rating: TurnRating | "none") => M) => {
+	const theme = themeOf(h)
+	const s = styles(theme)
+	const on = o.rating === kind
+	return Pressable(h, { onPress: rated(on ? "none" : kind), props: { ...pressFeedback(s.pressed) } }).key(kind)
+		.style(on ? s.thumbOn : s.thumb)
+		.prop("role", "button")
+		.prop("accessibilityLabel", kind === "up" ? t(h, "turnFooter.goodTurn") : t(h, "turnFooter.badTurn"))
+		.prop("accessibilityState", a11yState({ selected: on }))
+		.children(Icon(h, kind === "up" ? "thumbUp" : "thumbDown", { size: 16, color: on ? theme.color.fg : theme.color.faint }))
+}
 
 export const TurnFooter = <M>(h: Native.H<M>, o: TurnFooterOptions<M>) => {
 	const theme = themeOf(h)
@@ -125,6 +148,10 @@ export const TurnFooter = <M>(h: Native.H<M>, o: TurnFooterOptions<M>) => {
 				...stat(sum("additions"), sum("deletions")),
 			),
 		),
-		o.copy !== undefined && state !== "running" && CopyButton(h, { key: `copy:${o.key}`, props: { value: o.copy, label: t(h, "turnFooter.copy"), accessibleName: "Copy the answer", emphasis: "ghost" } }),
+		state !== "running" && (o.copy !== undefined || o.rated !== undefined) && h.view.style(s.end).children(
+			o.copy !== undefined && CopyButton(h, { key: `copy:${o.key}`, props: { value: o.copy, label: t(h, "turnFooter.copy"), accessibleName: "Copy the answer", emphasis: "ghost" } }),
+			o.rated !== undefined && thumb(h, "up", o, o.rated),
+			o.rated !== undefined && thumb(h, "down", o, o.rated),
+		),
 	)
 }
