@@ -14,7 +14,7 @@ import type { CommentThread } from "../../domain/Comment.ts"
 import { PageSection, type TreePage } from "../../domain/PageTree.ts"
 import { formatTime } from "../../domain/Time.ts"
 import { sampleClock } from "../shared/clock.ts"
-import { AskScope } from "./domain/Brain.ts"
+import { AskScope, AskSources } from "./domain/Brain.ts"
 import { GetInbox } from "./queries/GetInbox.ts"
 import { GetMyRequest } from "./queries/GetMyRequest.ts"
 import { GetNotify } from "./queries/GetNotify.ts"
@@ -211,7 +211,7 @@ export class PostComment extends Command.Service<PostComment>()("doc-workspace/P
 
 /** Asks the workspace; answers the new turn's id. */
 export class AskQuestion extends Command.Service<AskQuestion>()("doc-workspace/AskQuestion", {
-	args: { question: Schema.String, scope: AskScope, again: Schema.optional(Schema.String) },
+	args: { question: Schema.String, scope: AskScope, sources: Schema.optional(AskSources), again: Schema.optional(Schema.String) },
 	success: Schema.String,
 	mode: "queue",
 	invalidates: () => [ChatTag],

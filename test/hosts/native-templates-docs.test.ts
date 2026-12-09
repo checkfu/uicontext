@@ -1037,6 +1037,20 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("narrows Ask to pages edited lately, and says so under the answer", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* (yield* Router.Router).navigate("/ask")
+				yield* play.fire(role("button", { name: "Sources" }), "press", press)
+				yield* play.fire(role("radio", { name: "Last 90 days" }), "press", press)
+				yield* play.expect(role("button", { name: "Sources · 1" })).toExist()
+				yield* play.fire(role("button", { name: "How many days of paid time off do we get?" }), "press", press)
+				yield* play.expect(Locator.text(" · last 90 days")).toExist()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("sets a page in serif from its More sheet", () =>
 		run(
 			Effect.gen(function* () {

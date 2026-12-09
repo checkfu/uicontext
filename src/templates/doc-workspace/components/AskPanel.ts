@@ -11,8 +11,8 @@ import { sx, visuallyHidden } from "../../../Sx.ts"
 import { color, corner, density, elevation, family, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { parseInline, plainText } from "../../../Blocks.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
-import { AskScope, type AskTurn, askStarters, everywhere, historyEntries, teamspaceOf } from "../domain/Brain.ts"
-import { company } from "../domain/Doc.ts"
+import { AskScope, AskSources, type AskTurn, askStarters, everywhere, historyEntries, openSources, pickedSource, reachOf, scopeOfValue, scopeValue, sourceEntries, sourcesLabel, teamspaceOf } from "../domain/Brain.ts"
+import { company, me, people } from "../domain/Doc.ts"
 import { GetChat, GetChats } from "../queries/GetChat.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { askHref, pageHref } from "../routes.ts"
@@ -26,7 +26,8 @@ import { AskQuestion, ClearChat, DeleteChat, OpenChat } from "../writes.ts"
 // Ask: questions answered from the workspace. Each answer cites the pages it read with `[n]`
 // markers, and lists them as cards that open the page at the cited block. Follow-ups, Copy and Try
 // again sit under each answer. Where it looks is the composer's scope: everything, the current
-// page's teamspace, or the current page. The conversation lives in the service, so the panel and
+// page's teamspace, the current page or database; the sources menu narrows it to pages edited lately,
+// by someone, or in one teamspace. The conversation lives in the service, so the panel and
 // the full page show the same one; this component holds only the draft and the question in flight.
 
 export const AskPanelMessage = UiSchema.TaggedEnum({
@@ -35,6 +36,7 @@ export const AskPanelMessage = UiSchema.TaggedEnum({
 	ClickedSend: {},
 	PickedSuggestion: { question: Schema.String, scope: Schema.optional(AskScope) },
 	PickedScope: { value: Schema.String },
+	PickedSource: { group: Schema.String, value: Schema.String },
 	ClickedTryAgain: { turn: Schema.String },
 	ClickedCopy: { turn: Schema.String, text: Schema.String },
 	CompletedCopyAnswer: { turn: Schema.String },
@@ -74,14 +76,12 @@ type AskPanelProps = typeof AskPanelProps.Type
 const AskPanelModel = Schema.Struct({
 	draft: Schema.String,
 	scope: AskScope,
+	sources: AskSources,
 	/** the question being answered */
 	pending: Schema.NullOr(Schema.Struct({ question: Schema.String, again: Schema.NullOr(Schema.String) })),
 	copied: Schema.NullOr(Schema.String),
 })
 type AskPanelModel = typeof AskPanelModel.Type
-
-/** "Engineering" for a teamspace, the page's title for a page. */
-const scopeValue = (scope: AskScope) => (scope.kind === "all" || scope.id === null ? "all" : `${scope.kind}:${scope.id}`)
 
 const plainAnswer = (turn: AskTurn) =>
 	`${turn.answer.replaceAll(/\s*\[\d+\]/gu, "").replaceAll("**", "")}\n\nSources:\n${turn.sources.map((s) => `${s.n}. ${s.title}`).join("\n")}`
@@ -168,7 +168,8 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-within": "2px solid transparent" } },
 	input: { width: "100%", boxSizing: "border-box", minHeight: `calc(${density.control} + 12px)`, maxHeight: 180, resize: "none", padding: space.xs, borderWidth: 0,
 		backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" }, lineHeight: 1.5, outline: "none", fieldSizing: "content" },
-	composerRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm, minWidth: 0 },
+	composerRow: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0 },
+	grow: { flexGrow: 1 },
 	send: { width: `calc(${density.control} - 2px)`, height: `calc(${density.control} - 2px)`, borderWidth: 0, borderRadius: corner.pill, display: "grid", placeItems: "center", flexShrink: 0,
 		backgroundColor: { default: color.accent, ":disabled": color.selected }, color: { default: color.accentFg, ":disabled": color.faint },
 		cursor: { default: "pointer", ":disabled": "default" },
@@ -191,7 +192,7 @@ const answered = Command.map((turn: string) => AskPanelMessage.SucceededAskQuest
 
 const ask = ($: { readonly model: AskPanelModel }, question: string, scope: AskScope, again: string | null = null) => ({
 	model: { ...$.model, draft: again === null ? "" : $.model.draft, pending: { question, again }, copied: null },
-	command: AskQuestion.make({ question, scope, ...(again === null ? {} : { again }) }).pipe(answered),
+	command: AskQuestion.make({ question, scope, sources: $.model.sources, ...(again === null ? {} : { again }) }).pipe(answered),
 })
 
 export const AskPanelNoDeps = Html.component({
@@ -210,7 +211,7 @@ export const AskPanelNoDeps = Html.component({
 }).make({
 	init: ($) => {
 		const question = $.props.initialQuestion?.trim() ?? ""
-		const start: AskPanelModel = { draft: "", scope: everywhere, pending: null, copied: null }
+		const start: AskPanelModel = { draft: "", scope: everywhere, sources: openSources, pending: null, copied: null }
 		if (question === "") return $.set(start).run(HtmlCommand.focus(Composer, silent))
 		return $.set({ ...start, pending: { question, again: null } }).run(AskQuestion.make({ question, scope: everywhere }).pipe(answered))
 	},
@@ -235,11 +236,8 @@ export const AskPanelNoDeps = Html.component({
 			const next = ask($, question, scope ?? $.model.scope)
 			return $.set(next.model).run(next.command)
 		},
-		PickedScope: ($, { value }) => {
-			const [kind, ...rest] = value.split(":")
-			const id = rest.join(":")
-			return $.evolve({ scope: kind === "teamspace" || kind === "page" ? { kind, id } : everywhere }).run(HtmlCommand.focus(Composer, silent))
-		},
+		PickedScope: ($, { value }) => $.evolve({ scope: scopeOfValue(value) }).run(HtmlCommand.focus(Composer, silent)),
+		PickedSource: ($, { group, value }) => $.evolve({ sources: pickedSource($.model.sources, group, value) }),
 		ClickedTryAgain: ($, { turn }) => {
 			const found = AsyncResult.isSuccess($.queries.chat) ? $.queries.chat.value.find((t) => t.id === turn) : undefined
 			if (found === undefined || $.model.pending !== null) return $.model
@@ -267,7 +265,8 @@ export const AskPanelNoDeps = Html.component({
 		const teamspace = page === null || workspace === null ? undefined : teamspaceOf({ tree: workspace.pages, teamspaces: workspace.teamspaces }, page)
 		const scopeLabel = model.scope.kind === "all" ? "All sources"
 			: model.scope.kind === "teamspace" ? (workspace?.teamspaces.find((t) => t.id === model.scope.id)?.name ?? "Teamspace")
-			: (workspace?.pages.find((p) => p.id === model.scope.id)?.title || "This page")
+			: (workspace?.pages.find((p) => p.id === model.scope.id)?.title || (model.scope.kind === "database" ? "This database" : "This page"))
+		const onDatabase = onPage !== undefined && workspace?.info[onPage.id]?.database === true
 		const shown = model.pending?.again == null ? chat : chat.filter((t) => t.id !== model.pending?.again)
 		const pendingIndex = model.pending?.again == null ? shown.length : chat.findIndex((t) => t.id === model.pending?.again)
 
@@ -284,7 +283,7 @@ export const AskPanelNoDeps = Html.component({
 					: h.p.attrs(sx(styles.notFound)).children(turn.answer),
 				turn.sources.length > 0 && h.section.attrs({ "aria-label": "Sources", ...sx(styles.turn) }).children(
 					h.h3.attrs(sx(styles.sourcesHead)).children(
-						`Searched ${formatNumber(turn.searched, "en")} ${turn.searched === 1 ? "page" : "pages"} · cited ${formatCount(pages, "page")}`),
+						[`Searched ${formatNumber(turn.searched, "en")} ${turn.searched === 1 ? "page" : "pages"}`, `cited ${formatCount(pages, "page")}`, ...(turn.reach === undefined ? [] : [turn.reach])].join(" · ")),
 					h.ol.attrs(sx(styles.sources)).children(turn.sources.map((s) => h.li.key(String(s.n)).children(
 						h.a.attrs({ href: pageHref(s.page, s.block), ...sx(styles.source) }).children(
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.sourceIcon) }).children(s.icon ?? "📄"),
@@ -309,10 +308,18 @@ export const AskPanelNoDeps = Html.component({
 				),
 			)
 		}
+		const choices = {
+			people: people.filter((p) => p.kind === "person"),
+			teamspaces: workspace?.teamspaces.filter((t) => t.members.some((m) => m.person === me.id)) ?? [],
+			everywhere: model.scope.kind === "all",
+		}
+		// a teamspace narrows only an answer from everything
+		const narrow = model.scope.kind === "all" ? model.sources : { ...model.sources, teamspace: null }
+		const reach = reachOf(narrow, choices.teamspaces)
 		const pendingView = model.pending !== null && h.article.key(`pending:${model.pending.again ?? "new"}`).attrs({ "aria-busy": "true", ...sx(styles.turn) }).children(
 			h.p.attrs(sx(styles.question)).children(model.pending.question),
 			h.p.attrs({ role: "status", ...sx(styles.thinking) }).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }),
-				`Reading ${model.scope.kind === "all" ? `${company}’s pages` : scopeLabel}…`),
+				`Reading ${[model.scope.kind === "all" ? `${company}’s pages` : scopeLabel, ...reach].join(" · ")}…`),
 		)
 		const suggestions: ReadonlyArray<{ readonly icon: "doc" | "clock" | "search" | "person"; readonly label: string; readonly question: string; readonly scope?: AskScope }> = [
 			...(onPage === undefined ? [] : [{ icon: "doc" as const, label: `Summarize ${onPage.title || "this page"}`, question: "Summarize this page", scope: { kind: "page" as const, id: onPage.id } }]),
@@ -324,7 +331,7 @@ export const AskPanelNoDeps = Html.component({
 			{ _tag: "Radio" as const, group: "scope", label: "Answer from", value: scopeValue(model.scope), options: [
 				{ value: "all", label: "All sources" },
 				...(teamspace === undefined ? [] : [{ value: `teamspace:${teamspace.id}`, label: `${teamspace.icon} ${teamspace.name}` }]),
-				...(onPage === undefined ? [] : [{ value: `page:${onPage.id}`, label: `${onPage.icon ?? "📄"} ${onPage.title || "Untitled"}` }]),
+				...(onPage === undefined ? [] : [{ value: `${onDatabase ? "database" : "page"}:${onPage.id}`, label: `${onPage.icon ?? "📄"} ${onPage.title || "Untitled"}${onDatabase ? " (database)" : ""}` }]),
 			] },
 		]
 		return h.div.attrs(sx(styles.root)).children(
@@ -371,6 +378,12 @@ export const AskPanelNoDeps = Html.component({
 							props: { label: scopeLabel, entries, emphasis: "ghost", size: "sm" },
 							onEmit: only({ RequestedPickRadio: ({ value }) => AskPanelMessage.PickedScope({ value }) }),
 						}),
+						Menu(h, {
+							key: "sources",
+							props: { label: sourcesLabel(narrow), entries: sourceEntries(model.sources, choices), emphasis: reach.length === 0 ? "ghost" : "outline", size: "sm" },
+							onEmit: only({ RequestedPickRadio: ({ group, value }) => AskPanelMessage.PickedSource({ group, value }) }),
+						}),
+						h.span.attrs(sx(styles.grow)),
 						h.button.attrs({ type: "button", "aria-label": "Send", disabled: model.draft.trim() === "" || model.pending !== null ? "" : undefined, ...sx(styles.send) })
 							.on("click", AskPanelMessage.ClickedSend())
 							.children(h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2.2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(iconStroke.w220) })

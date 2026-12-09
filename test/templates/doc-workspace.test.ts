@@ -2,11 +2,11 @@ import { Effect, Layer } from "effect"
 import { trailOf } from "../../src/domain/PageTree.ts"
 import { describe, expect, it } from "vitest"
 import { unzipFiles, zipFiles } from "../../src/domain/Zip.ts"
-import { noFilters } from "../../src/templates/doc-workspace/domain/Brain.ts"
+import { everywhere, noFilters, openSources, pickedSource, scopeOfValue, scopeValue, sourcesLabel } from "../../src/templates/doc-workspace/domain/Brain.ts"
 import { pageTemplates, templateBlocks } from "../../src/templates/doc-workspace/domain/Templates.ts"
 import { verificationLabel, verificationState } from "../../src/templates/doc-workspace/components/VerifiedBadge.ts"
 import { isQuestion } from "../../src/templates/doc-workspace/components/SearchModal.ts"
-import { browsable, fieldsOf, importNote, me, nameOf, outsidePages, pageTrail, shareCandidates, standingOf } from "../../src/templates/doc-workspace/domain/Doc.ts"
+import { browsable, fieldsOf, importNote, me, nameOf, outsidePages, pageTrail, people, shareCandidates, standingOf } from "../../src/templates/doc-workspace/domain/Doc.ts"
 import { appConnector, applyAppChange, tokenKey, visibleApps } from "../../src/templates/doc-workspace/domain/Settings.ts"
 import { databaseCsv } from "../../src/templates/doc-workspace/domain/Export.ts"
 import { digestOn, hourLabel, ownLevel } from "../../src/templates/doc-workspace/domain/Notify.ts"
@@ -520,6 +520,44 @@ describe("company brain: search and answers", () => {
 			yield* docs.clearChat
 			expect(yield* docs.chat).toEqual([])
 		})))
+
+	it("narrows an answer by its sources, and asks one database", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const ws = yield* docs.workspace
+			const question = "How many days of paid time off do we get?"
+			const all = yield* docs.ask({ question, scope: everywhere })
+			expect(all.reach).toBeUndefined()
+			// only pages someone else created, so not the policy
+			const other = people.find((p) => p.id === "kofi")!
+			const theirs = yield* docs.ask({ question, scope: everywhere, sources: { ...openSources, author: other.id } })
+			expect(theirs.reach).toBe(`by ${other.name}`)
+			expect(theirs.searched).toBe(Object.values(ws.info).filter((i) => i.author === other.id).length)
+			expect(theirs.sources.map((s) => s.page)).not.toContain("p-pto")
+			const none = yield* docs.ask({ question, scope: everywhere, sources: { ...openSources, author: other.id, sinceDays: 1 } })
+			expect(none).toMatchObject({ found: false, searched: 0, reach: `last day · by ${other.name}` })
+			expect(none.answer).toContain("widen the sources")
+			// edited in the last day: fewer pages than all of them
+			const lately = yield* docs.ask({ question, scope: everywhere, sources: { ...openSources, sinceDays: 1 } })
+			expect(lately.searched).toBeLessThan(all.searched)
+			expect(lately.reach).toBe("last day")
+			// a teamspace narrows only an answer from everything
+			const team = ws.teamspaces[0]!
+			const inTeam = yield* docs.ask({ question, scope: everywhere, sources: { ...openSources, teamspace: team.id } })
+			expect(inTeam.reach).toBe(team.name)
+			expect(inTeam.searched).toBeLessThan(all.searched)
+			const onPage = yield* docs.ask({ question, scope: { kind: "page", id: "p-pto" }, sources: { ...openSources, teamspace: team.id } })
+			expect(onPage.reach).toBeUndefined()
+			// a database and the pages under it
+			const database = ws.pages.find((p) => ws.info[p.id]?.database === true)!
+			const asked = yield* docs.ask({ question: "What is left to do?", scope: { kind: "database", id: database.id } })
+			expect(asked.searched).toBeGreaterThan(0)
+			expect(asked.searched).toBeLessThan(all.searched)
+			expect(scopeOfValue(scopeValue({ kind: "database", id: database.id }))).toEqual({ kind: "database", id: database.id })
+			expect(pickedSource(openSources, "since", "30")).toEqual({ ...openSources, sinceDays: 30 })
+			expect(sourcesLabel(pickedSource(pickedSource(openSources, "since", "7"), "author", other.id))).toBe("Sources · 2")
+		})))
+
 })
 
 describe("company brain: pieces", () => {
