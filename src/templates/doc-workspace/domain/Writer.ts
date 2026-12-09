@@ -2,6 +2,7 @@ import { Schema } from "effect"
 import { type Block, Range } from "../../../Blocks.ts"
 import { InlineAiStatus } from "../../../InlineAi.core.ts"
 import { keepWriting, wordCount, wordsShown, writingAction } from "../../../domain/Writing.ts"
+import type { AiFill } from "../../../domain/AiProperty.ts"
 
 /** The `/` command and the selection toolbar's action that open Ask AI. */
 export const WRITER = "ai"
@@ -166,5 +167,37 @@ export const draftWriting = (input: { readonly action: string | null; readonly p
 			return id.startsWith("translate:")
 				? `*(${id.slice("translate:".length)}, by the sample writer: connect a model to translate.)*\n\n${text.trim()}`
 				: tidy(text, writingAction(id) === undefined ? wordy : [])
+	}
+}
+
+const QUIET = new Set(["a", "an", "and", "the", "of", "for", "to", "in", "on", "with", "by", "at", "our", "we", "is", "it"])
+
+/**
+ * What the sample model writes in an AI property's cell, from the record as `aiInputs` reads it.
+ * A connected model gets `aiInstruction(fill)` and the same inputs.
+ */
+export const draftAiCell = (fill: AiFill, title: string, inputs: string): string => {
+	const lines = inputs.split("\n").filter((l) => l !== "" && !l.startsWith("Title: "))
+	// "Due: 2026-12-09" reads "due Dec 9"
+	const day = (text: string) => text.replace(/\b(\d{4})-(\d{2})-(\d{2})(T[\d:.]+Z?)?\b/gu, (_all, y: string, m: string, d: string) =>
+		new Date(Date.UTC(Number(y), Number(m) - 1, Number(d))).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }))
+	const facts = lines.map((l) => {
+		const at = l.indexOf(": ")
+		return day(at < 0 ? l : `${l.slice(0, at).toLowerCase()} ${l.slice(at + 2)}`)
+	})
+	const name = title.trim() === "" ? "Untitled" : title.trim()
+	switch (fill.preset) {
+		case "summary":
+			return facts.length === 0 ? `${name}.` : `${facts.slice(0, 4).join(", ").replace(/^./u, (c) => c.toUpperCase())}.`
+		case "keywords": {
+			const words = [...name.split(/[^\p{L}\p{N}]+/u), ...lines.map((l) => l.slice(l.indexOf(": ") + 2))]
+				.map((w) => w.trim().toLowerCase())
+				.filter((w) => w.length > 2 && !QUIET.has(w) && !/^\d/u.test(w))
+			return [...new Set(words)].slice(0, 5).join(", ")
+		}
+		case "translate":
+			return `(${fill.prompt?.trim() || "English"}) ${name}`
+		case "custom":
+			return facts.length === 0 ? name : `${name}, ${facts[0]}.`
 	}
 }

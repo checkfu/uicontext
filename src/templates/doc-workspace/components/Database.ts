@@ -5,7 +5,11 @@ import { Schema } from "effect"
 import { filterItems } from "../../../domain/RecordQuery.ts"
 import { type Item, type Property, Value, View } from "../../../domain/Record.ts"
 import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
+import { AiDraft, aiActionOf, aiColumnActions, aiDraftFor, aiDraftMissing, AiPreset, aiPresetIds, aiPresets, aiPropertyOf, isAiPreset, withoutAi } from "../../../domain/AiProperty.ts"
 import { Board } from "../../../Board.ts"
+import { Dialog, DialogBody } from "../../../Dialog.ts"
+import { FormField, Input } from "../../../FormControls.ts"
+import { RadioGroup } from "../../../RadioGroup.ts"
 import { Button, ButtonLink } from "../../../Button.ts"
 import { Calendar } from "../../../Calendar.ts"
 import { DataGrid } from "../../../DataGrid.ts"
@@ -22,11 +26,11 @@ import { Timeline } from "../../../Timeline.ts"
 import { TimelineScale } from "../../../Timeline.core.ts"
 import { dependenciesOf } from "../../../domain/Dependency.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
 import { FormConfig } from "../../../domain/Record.ts"
 import { Collection, type DatabaseSchema, fieldsOf, firstMonth, formConfigOf, schemaOf, shownView, tabsOf, timelineRange, viewsOf, withView } from "../domain/Doc.ts"
 import { databaseRoute, DocWorkspaceRoute, formHref } from "../routes.ts"
-import { AddRecord, EditCollection, EditRecord, SubmitForm } from "../writes.ts"
+import { AddRecord, EditCollection, EditRecord, FillAi, SetProperty, SubmitForm } from "../writes.ts"
 import { MOST_IN_PAGE, ROW, stageHeight, viewHeight } from "./DatabaseLazy.ts"
 
 // A database, in a page or on a screen of its own: the inline database's frame with its views as
@@ -49,6 +53,11 @@ const DatabaseMessage = UiSchema.TaggedEnum({
 	SettledForm: { request: Schema.String, refusal: Schema.NullOr(Schema.String) },
 	ToggledBuilding: {},
 	ChangedForm: { form: FormConfig },
+	PickedColumnAction: { key: Schema.String, action: Schema.String },
+	PressedAddProperty: {},
+	EditedAiDraft: { name: Schema.optional(Schema.String), preset: Schema.optional(AiPreset), prompt: Schema.optional(Schema.String) },
+	ClosedAiDraft: {},
+	SubmittedAiDraft: {},
 })
 
 const DatabaseProps = Schema.Struct({
@@ -72,6 +81,8 @@ const styles = stylex.create({
 	stage: { minWidth: 0 },
 	height: (height: string) => ({ height }),
 	formBar: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: space.sm },
+	aiForm: { display: "grid", gap: space.lg },
+	aiNote: { margin: 0, fontSize: font.sm, color: color.muted },
 	formCard: {
 		width: "100%", maxWidth: 620, boxSizing: "border-box", marginInline: "auto", padding: space.xl,
 		borderRadius: corner.card, backgroundColor: color.panel, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
@@ -100,11 +111,13 @@ export const Database = Html.component({
 		/** the days a timeline shows, once the person moved it, and its scale */
 		range: Schema.NullOr(Schema.Struct({ from: Schema.String, to: Schema.String })),
 		scale: TimelineScale,
+		/** an AI property being set up, in its dialog */
+		aiDraft: Schema.NullOr(AiDraft),
 	}),
 	message: DatabaseMessage,
 	reads: { locale: localeSource },
 }).make({
-	init: () => ({ month: null, view: null, formOutcome: null, building: false, range: null, scale: "day" as const }),
+	init: () => ({ month: null, view: null, formOutcome: null, building: false, range: null, scale: "day" as const, aiDraft: null }),
 	// a read-only database changes nothing but the tab it shows
 	update: {
 		PickedView: ($, { view }) => ($.props.readOnly !== undefined ? $.evolve({ view }) : $.run(EditCollection.make({ collection: $.props.collection, view }))),
@@ -130,6 +143,42 @@ export const Database = Html.component({
 			if ($.props.readOnly !== undefined) return $.model
 			const shown = shownView($.props.found)
 			return $.run(EditCollection.make({ collection: $.props.collection, views: withView(viewsOf($.props.found), shown.id, { ...shown.view, form }) }))
+		},
+		// a column's AI: fill it (a preset that needs words asks for them first), run, pause or stop it
+		PickedColumnAction: ($, { key, action }) => {
+			const asked = aiActionOf(action)
+			const property = fieldsOf($.props.found).find((f) => f.key === key)
+			if ($.props.readOnly !== undefined || asked === undefined || property === undefined) return $.model
+			const collection = $.props.collection
+			switch (asked._tag) {
+				case "Fill": {
+					const draft = aiDraftFor(property, asked.preset)
+					return aiPresets[asked.preset].asks !== undefined
+						? $.evolve({ aiDraft: draft })
+						: $.run(SetProperty.make({ collection, property: aiPropertyOf(draft, property, key), fill: true }))
+				}
+				case "Run": return $.run(FillAi.make({ collection, key }))
+				case "Pause": return property.ai === undefined ? $.model : $.run(SetProperty.make({ collection, property: { ...property, ai: { ...property.ai, paused: asked.paused } }, fill: !asked.paused }))
+				case "Off": return $.run(SetProperty.make({ collection, property: withoutAi(property), fill: false }))
+			}
+		},
+		PressedAddProperty: ($) => $.props.readOnly !== undefined ? $.model : $.evolve({ aiDraft: aiDraftFor(null, "summary") }),
+		EditedAiDraft: ($, change) => {
+			const draft = $.model.aiDraft
+			if (draft === null) return $.model
+			// a new property's name follows the preset until someone types one
+			const preset = change.preset
+			const renamed = preset !== undefined && draft.key === null && draft.name === aiDraftFor(null, draft.preset).name ? { name: aiDraftFor(null, preset).name } : {}
+			return $.evolve({ aiDraft: { ...draft, ...change, ...renamed } })
+		},
+		ClosedAiDraft: ($) => $.evolve({ aiDraft: null }),
+		SubmittedAiDraft: ($) => {
+			const draft = $.model.aiDraft
+			if (draft === null || aiDraftMissing(draft) !== null) return $.model
+			const fields = fieldsOf($.props.found)
+			const existing = draft.key === null ? undefined : fields.find((f) => f.key === draft.key)
+			const property = aiPropertyOf(draft, existing, draft.key ?? `ai-${fields.length + 1}`)
+			return $.evolve({ aiDraft: null }).run(SetProperty.make({ collection: $.props.collection, property, fill: true }))
 		},
 	},
 	view: (h, model) => {
@@ -225,10 +274,49 @@ export const Database = Html.component({
 				default:
 					return h.div.attrs(sx(styles.stage, styles.height(tall(shown)))).children(DataGrid(h, {
 						key,
-						props: { label, agentId, records, fields, view, title: { label: schema.title, width: 260, editable: readOnly === undefined }, selectable: false, resizable: readOnly === undefined, rowHeight: ROW, ...create, calculate: readOnly === undefined, locale },
-						onEmit: only(edit),
+						props: {
+							label, agentId, records, fields, view, title: { label: schema.title, width: 260, editable: readOnly === undefined }, selectable: false, resizable: readOnly === undefined, rowHeight: ROW, ...create, calculate: readOnly === undefined, locale,
+							...(readOnly === undefined ? { columnActions: aiColumnActions(fields), addColumn: "Add an AI property" } : {}),
+						},
+						onEmit: only({
+							...edit,
+							RequestedColumnAction: ({ key, action }) => DatabaseMessage.PickedColumnAction({ key, action }),
+							RequestedAddColumn: () => DatabaseMessage.PressedAddProperty(),
+						}),
 					}))
 			}
+		}
+
+		// an AI property's name, what it writes, and the words it needs
+		const aiDialog = () => {
+			const draft = model.aiDraft
+			const asks = draft === null ? undefined : aiPresets[draft.preset].asks
+			const missing = draft === null ? null : aiDraftMissing(draft)
+			return Dialog(h, {
+				key: `${block}:ai`,
+				open: draft !== null,
+				onOpenChange: (open) => (open ? undefined : DatabaseMessage.ClosedAiDraft()),
+				title: draft?.key == null ? "New AI property" : "AI property",
+				children: draft === null ? [] : DialogBody(h, h.form.attrs({ id: h.id("ai-form"), novalidate: "", ...sx(styles.aiForm) }).on("submit", DatabaseMessage.SubmittedAiDraft(), { preventDefault: true }).children(
+					FormField(h, { id: h.id("ai-name"), label: "Name" }, (attrs) =>
+						Input(h).attrs({ ...attrs, autocomplete: "off" }).value(draft.name).on("input", ({ value }) => DatabaseMessage.EditedAiDraft({ name: value }))),
+					RadioGroup(h, {
+						id: h.id("ai-preset"),
+						ariaLabel: "What it writes",
+						value: draft.preset,
+						options: aiPresetIds.map((preset) => ({ value: preset, label: aiPresets[preset].label, description: aiPresets[preset].description })),
+						onChange: (preset) => DatabaseMessage.EditedAiDraft(isAiPreset(preset) ? { preset } : {}),
+					}),
+					asks !== undefined && FormField(h, { id: h.id("ai-prompt"), label: asks.label }, (attrs) =>
+						Input(h).attrs({ ...attrs, placeholder: asks.placeholder, autocomplete: "off" }).value(draft.prompt).on("input", ({ value }) => DatabaseMessage.EditedAiDraft({ prompt: value }))),
+					h.p.attrs(sx(styles.aiNote)).children("It writes every row now, and again when a row’s other properties change."),
+				)),
+				footer: [
+					Button(h, { emphasis: "ghost" }).on("click", DatabaseMessage.ClosedAiDraft()).children("Cancel"),
+					// the form's own submit button, so Enter in a field saves too
+					Button(h, { tone: "primary", type: "submit" }).disabled(missing !== null).attrs({ form: h.id("ai-form"), title: missing ?? undefined }).children(draft?.key == null ? "Add" : "Save"),
+				],
+			})
 		}
 
 		return InlineDatabase(h, {
@@ -261,6 +349,7 @@ export const Database = Html.component({
 						onEmit: only({ RequestedView: ({ view }) => DatabaseMessage.ChangedView({ view }) }),
 					}),
 					records_(),
+					aiDialog(),
 				),
 			},
 		})

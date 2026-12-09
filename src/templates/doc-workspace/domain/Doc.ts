@@ -11,6 +11,8 @@ import { ancestorsOf, PageSection, TreePage } from "../../../domain/PageTree.ts"
 import { closesLoop, daysBetween, dependenciesOf, shiftDependents } from "../../../domain/Dependency.ts"
 import { nestRefusal } from "../../../domain/RecordTree.ts"
 import { Automation } from "../../../domain/Automation.ts"
+import { aiInputs, isAiProperty, staleAfter } from "../../../domain/AiProperty.ts"
+import { draftAiCell } from "./Writer.ts"
 import { type RoleOption, ShareEntry } from "../../../domain/Share.ts"
 
 // The company brain's nouns. A page has a place in the tree, a header (icon, cover, title and, for a
@@ -155,6 +157,8 @@ export const Collection = /* @__PURE__ */ Schema.Struct({
 	automations: Schema.optional(Schema.Array(Automation)),
 	/** a table of its own, as an imported CSV brings: the title column's name and the other fields */
 	table: Schema.optional(Schema.Struct({ title: Schema.String, fields: Schema.Array(Property) })),
+	/** properties added to it after its schema's: an AI summary, a translation */
+	added: Schema.optional(Schema.Array(Property)),
 })
 export type Collection = typeof Collection.Type
 
@@ -607,12 +611,52 @@ export const schemaOf = (collection: Pick<Collection, "schema" | "table">): Data
  * A collection's fields as its views take them: a relation with no choices of its own links the
  * database's records to each other, so its choices are those records, by title.
  */
-export const fieldsOf = (collection: Pick<Collection, "schema" | "table" | "title" | "items">): ReadonlyArray<Property> =>
-	schemaOf(collection).fields.map((f) =>
+export const fieldsOf = (collection: Pick<Collection, "schema" | "table" | "title" | "items" | "added">): ReadonlyArray<Property> =>
+	[...schemaOf(collection).fields, ...(collection.added ?? [])].map((f) =>
 		f.kind === "relation" && f.options === undefined
 			? { ...f, options: collection.items.map((i) => ({ value: i.id, label: i.title || "Untitled" })) }
 			: f,
 	)
+
+/** What an AI property wrote on a record: the sample model's answer, marked as the AI's. */
+const writtenBy = { label: "AI", agent: true }
+
+const writeCell = (item: Item, property: Property, fields: ReadonlyArray<Property>): Item => {
+	if (!isAiProperty(property)) return item
+	const { [property.key]: _was, ...cells } = item.cells ?? {}
+	return { ...item, values: { ...item.values, [property.key]: draftAiCell(property.ai, item.title, aiInputs(item, property, fields)) }, cells: { ...cells, [property.key]: { setBy: writtenBy } } }
+}
+
+const markCell = (item: Item, key: string, state: NonNullable<Item["cells"]>[string]): Item => ({ ...item, cells: { ...item.cells, [key]: state } })
+
+/** Every record's cell in the AI property `key`, written now. */
+export const aiWritten = (items: ReadonlyArray<Item>, fields: ReadonlyArray<Property>, key: string): ReadonlyArray<Item> => {
+	const property = fields.find((f) => f.key === key)
+	return property === undefined ? items : items.map((i) => writeCell(i, property, fields))
+}
+
+/** Every record's cell in `key` while the model writes it. */
+export const aiWriting = (items: ReadonlyArray<Item>, key: string): ReadonlyArray<Item> => items.map((i) => markCell(i, key, { status: "generating" }))
+
+/**
+ * A record after a person changed `changed` (null: a new record): the AI properties that read it are
+ * written again, or, while paused, marked outdated.
+ */
+export const aiRefreshed = (item: Item, fields: ReadonlyArray<Property>, changed: string | null): Item =>
+	(changed === null ? fields.filter(isAiProperty) : staleAfter(fields, changed)).reduce(
+		(i, p) => (p.ai?.paused === true ? (changed === null ? i : markCell(i, p.key, { status: "outdated", note: "Inputs changed" })) : writeCell(i, p, fields)),
+		item,
+	)
+
+/** The collection with `property` in place of the one with its key, or added after the rest. */
+export const withProperty = (collection: Collection, property: Property): Collection => {
+	const table = collection.table
+	if (table !== undefined && table.fields.some((f) => f.key === property.key)) {
+		return { ...collection, table: { ...table, fields: table.fields.map((f) => (f.key === property.key ? property : f)) } }
+	}
+	const added = collection.added ?? []
+	return { ...collection, added: added.some((f) => f.key === property.key) ? added.map((f) => (f.key === property.key ? property : f)) : [...added, property] }
+}
 
 /**
  * A collection's records once `item`'s `key` is `value`. A parent that would put a record under
@@ -682,7 +726,8 @@ export const formViewOf = (collection: Pick<Collection, "schema" | "table" | "vi
 
 /** The form a view asks, as a builder edits it: its own, or one asking every field. */
 export const formConfigOf = (view: View, title: string, fields: ReadonlyArray<Property>): FormConfig =>
-	view.form ?? { title, fields: [{ key: "title" }, ...fields.map((f) => ({ key: f.key }))] }
+	// what the AI writes isn't asked for
+	view.form ?? { title, fields: [{ key: "title" }, ...fields.filter((f) => f.ai === undefined).map((f) => ({ key: f.key }))] }
 
 /** The views with `id` changed to `view`. */
 export const withView = (views: ReadonlyArray<SavedView>, id: string, view: View): ReadonlyArray<SavedView> =>

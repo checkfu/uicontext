@@ -23,6 +23,8 @@ export const ItemAction = /* @__PURE__ */ Schema.Struct({
 	 * in it, as `e` marks mail done
 	 */
 	key: Schema.optional(Schema.String),
+	/** in a column menu: the columns it shows on, by key; every column's menu when absent */
+	columns: Schema.optional(Schema.Array(Schema.String)),
 })
 export type ItemAction = typeof ItemAction.Type
 

@@ -2909,6 +2909,8 @@ export const ar: Translation = {
 	"recordList.showSubItems": "إظهار العناصر الفرعية ({count})",
 	"recordList.hideSubItems": "إخفاء العناصر الفرعية ({count})",
 	"recordList.sizeSelected": "تم تحديد {size}",
+	"recordList.writing": "جارٍ الكتابة…",
+	"recordList.couldntWrite": "تعذّرت الكتابة",
 	"recurrenceEditor.addTime": "إضافة وقت",
 	"recurrenceEditor.after": "بعد",
 	"recurrenceEditor.cronCanTSay": "لا يمكن التعبير عن هذا الجدول بصيغة cron؛ الصق سطر cron لاستبداله.",

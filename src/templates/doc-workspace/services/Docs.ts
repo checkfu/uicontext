@@ -1,5 +1,5 @@
 import { Context, Effect, Layer, Ref } from "effect"
-import type { Item, SavedView, Value } from "../../../domain/Record.ts"
+import type { Item, Property, SavedView, Value } from "../../../domain/Record.ts"
 import { csvTable, parseCsv } from "../../../domain/Csv.ts"
 import { type Automation, type FieldSet, runAutomations, setValues } from "../../../domain/Automation.ts"
 import { type Block, type Embed, fromMarkdown, insertDatabase, plainText, syncedContents, syncedRuns, withSynced } from "../../../Blocks.ts"
@@ -13,6 +13,9 @@ import {
 	type AccessRequest,
 	type Collection,
 	type DatabaseDetail,
+	aiRefreshed,
+	aiWriting,
+	aiWritten,
 	editedRecords,
 	type InboxItem,
 	me,
@@ -39,6 +42,7 @@ import {
 	schemaOf,
 	viewsOf,
 	shownView,
+	withProperty,
 	type Sharing,
 	type Teamspace,
 	type TeamspaceAccess,
@@ -137,6 +141,13 @@ export class Docs extends Context.Service<Docs, {
 	readonly editCollection: (id: string, change: { readonly title?: string | undefined; readonly view?: string | undefined; readonly views?: ReadonlyArray<SavedView> | undefined; readonly automations?: ReadonlyArray<Automation> | undefined }) => Effect.Effect<void>
 	readonly addRecord: (collection: string, set?: ReadonlyArray<FieldSet>) => Effect.Effect<Item>
 	readonly editRecord: (collection: string, item: string, key: string, value: Value) => Effect.Effect<void>
+	/**
+	 * adds a property, or changes one: an AI property's fill, paused or not; one without `ai` is typed
+	 * again. `fill`: the model then writes every record's cell.
+	 */
+	readonly setProperty: (collection: string, property: Property, fill: boolean) => Effect.Effect<void>
+	/** the model writes every record's cell in the AI property `key` */
+	readonly fillAi: (collection: string, key: string) => Effect.Effect<void>
 	/** a database's form as anyone with its link fills it, never its records */
 	readonly publicForm: (collection: string, view: string | null) => Effect.Effect<PublicForm, PageNotFound | Unreachable>
 	/** one response to a form: a new record with its answers; refused while the form is closed */
@@ -358,7 +369,7 @@ export class Docs extends Context.Service<Docs, {
 			const c = s.collections[id]
 			if (c?.source === undefined) return c
 			const from = s.collections[c.source.id]
-			return from === undefined ? { ...c, items: [] } : { ...c, schema: from.schema ?? "tasks", ...(from.table === undefined ? {} : { table: from.table }), ...(from.automations === undefined ? {} : { automations: from.automations }), items: from.items, source: { id: c.source.id, title: from.title } }
+			return from === undefined ? { ...c, items: [] } : { ...c, schema: from.schema ?? "tasks", ...(from.table === undefined ? {} : { table: from.table }), ...(from.automations === undefined ? {} : { automations: from.automations }), ...(from.added === undefined ? {} : { added: from.added }), items: from.items, source: { id: c.source.id, title: from.title } }
 		}
 		const shown = (s: State, ids: ReadonlyArray<string>) =>
 			Object.fromEntries(ids.flatMap((c) => { const r = resolved(s, c); return r === undefined ? [] : [[c, r]] }))
@@ -370,6 +381,19 @@ export class Docs extends Context.Service<Docs, {
 			// unchanged stays the same page, so its edited time doesn't move
 			return JSON.stringify(blocks) === JSON.stringify(p.blocks) ? p : { ...p, blocks }
 		}
+
+		/** the model writes every record's cell in the AI property `key`; the cells say so meanwhile */
+		const fillAi = (to: string, key: string) => Effect.gen(function* () {
+			const collection = home(yield* Ref.get(state), to)
+			const update = (change: (c: Collection) => Collection) => Ref.update(state, (s) => {
+				const found = s.collections[collection]
+				return found === undefined ? s : { ...s, collections: { ...s.collections, [collection]: change(found) } }
+			})
+			yield* update((c) => ({ ...c, items: aiWriting(c.items, key) }))
+			// a model takes a moment to read and write
+			if ((yield* Effect.service(SampleLatency)) > 0) yield* Effect.sleep("1200 millis")
+			yield* update((c) => ({ ...c, items: aiWritten(c.items, fieldsOf(c), key) }))
+		})
 
 		return Docs.of({
 			workspace: read(Effect.map(Ref.get(state), (s) => ({
@@ -532,7 +556,7 @@ export class Docs extends Context.Service<Docs, {
 				const today = (yield* now).slice(0, 10)
 				const fields = fieldsOf(s0.collections[collection] ?? { title: "", items: [] })
 				const made: Item = { id: yield* id("record"), title: schema.create, values: { ...schema.blank, owner: me.id, ...setValues(fields, set, { today, me: me.id }) } }
-				const item = runAutomations(s0.collections[collection]?.automations ?? [], fields, null, made, { today, me: me.id }).item
+				const item = aiRefreshed(runAutomations(s0.collections[collection]?.automations ?? [], fields, null, made, { today, me: me.id }).item, fields, null)
 				yield* Ref.update(state, (s) => {
 					const found = s.collections[collection]
 					return found === undefined ? s : { ...s, collections: { ...s.collections, [collection]: { ...found, items: [...found.items, item] } } }
@@ -547,10 +571,28 @@ export class Docs extends Context.Service<Docs, {
 				// the automations the change starts run on the record changed
 				const before = found.items.find((i) => i.id === item) ?? null
 				const after = edited.find((i) => i.id === item)
-				const run = after === undefined || before === null ? null : runAutomations(found.automations ?? [], fieldsOf(found), before, after, { today: at.slice(0, 10), me: me.id })
-				const items = run === null ? edited : edited.map((i) => (i.id === item ? run.item : i))
+				const fields = fieldsOf(found)
+				const run = after === undefined || before === null ? null : runAutomations(found.automations ?? [], fields, before, after, { today: at.slice(0, 10), me: me.id })
+				// what the AI properties read changed: they write again, or say they're out of date
+				const items = edited.map((i) => (i.id !== item ? i : aiRefreshed(run === null ? i : run.item, fields, key)))
 				return { ...s, collections: { ...s.collections, [collection]: { ...found, items } } }
 			}))),
+			setProperty: (to, property, fill) => Effect.gen(function* () {
+				yield* roundTrip(Ref.update(state, (s) => {
+					const collection = home(s, to)
+					const found = s.collections[collection]
+					if (found === undefined) return s
+					const changed = withProperty(found, property)
+					// a property that's no longer AI's keeps its values, now typed by people
+					const items = property.ai !== undefined ? changed.items : changed.items.map((i) => {
+						const { [property.key]: _was, ...cells } = i.cells ?? {}
+						return { ...i, cells }
+					})
+					return { ...s, collections: { ...s.collections, [collection]: { ...changed, items } } }
+				}))
+				if (fill && property.ai !== undefined) yield* fillAi(to, property.key)
+			}),
+			fillAi: (to, key) => fillAi(to, key),
 			publicForm: (collection, view) => read(Effect.gen(function* () {
 				const found = resolved(yield* Ref.get(state), collection)
 				const saved = found === undefined ? undefined : formViewOf(found, view)
@@ -568,7 +610,7 @@ export class Docs extends Context.Service<Docs, {
 				yield* Ref.update(state, (s) => {
 					const target = home(s, collection)
 					const c = s.collections[target]
-					return c === undefined ? s : { ...s, collections: { ...s.collections, [target]: { ...c, items: [...c.items, item] } } }
+					return c === undefined ? s : { ...s, collections: { ...s.collections, [target]: { ...c, items: [...c.items, aiRefreshed(item, fieldsOf(c), null)] } } }
 				})
 			})),
 			postComment: ({ page, thread, body, anchor }) => roundTrip(Effect.gen(function* () {

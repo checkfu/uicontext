@@ -133,6 +133,7 @@ const styles = themed((t) => ({
 	chip: { flexDirection: "row", alignItems: "center", gap: t.space.xs, paddingHorizontal: t.space.sm, paddingVertical: 2, borderRadius: t.corner.tag, borderWidth: t.stroke.hairline, borderColor: t.color.line },
 	chipText: { ...t.type.meta, color: t.color.muted },
 	chipEmpty: { color: t.color.faint },
+	chipError: { color: t.color.danger },
 	chipPressed: { backgroundColor: t.color.hover },
 	option: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.md, borderRadius: t.corner.control },
 	optionLabel: { ...t.type.control, fontSize: t.font.lg, color: t.color.fg, flex: 1, minWidth: 0 },
@@ -251,6 +252,14 @@ export const RecordList = Native.component({
 		}
 		const chip = (item: Item, column: RecordListColumn, property: Property) => {
 			const v = value(item, property)
+			// a value the app is writing, or couldn't, says so in place of the value
+			const state = item.cells?.[property.key]
+			if (state?.status === "generating" || state?.status === "error") {
+				const words = state.status === "generating" ? (state.note ?? t(h, "recordList.writing")) : (state.note ?? t(h, "recordList.couldntWrite"))
+				return h.view.key(property.key).style(s.chip).prop("accessibilityLabel", `${property.label}: ${words}`).prop("accessibilityState", a11yState({ busy: state.status === "generating" })).children(
+					h.text.style({ ...s.chipText, ...(state.status === "error" ? s.chipError : s.chipEmpty) }).prop("numberOfLines", 1).children(`${property.ai === undefined ? "" : "✦ "}${words}`),
+				)
+			}
 			const canEdit = editable(props, item, property)
 			if (isEmpty(v) && !canEdit) return null
 			const glyph = glyphOf(property, v)

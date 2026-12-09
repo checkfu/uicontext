@@ -3,9 +3,9 @@ import { Automation, FieldSet } from "../../domain/Automation.ts"
 import { Effect, Schema } from "effect"
 import { Block } from "../../Blocks.ts"
 import { applyBlockChange } from "../../domain/BlockChanges.ts"
-import { ChatTag, type Collection, PageNotFound, type DatabaseDetail, me, NewComment, type PageDetail, PageStyle, shareEntryFor, PagePatch, PagesTag, type Teamspace, TeamspaceAccess, TeamspaceRole, TrashTag, TreeTag } from "./domain/Doc.ts"
+import { aiWriting, ChatTag, type Collection, PageNotFound, type DatabaseDetail, me, NewComment, type PageDetail, PageStyle, shareEntryFor, PagePatch, PagesTag, type Teamspace, TeamspaceAccess, TeamspaceRole, TrashTag, TreeTag, withProperty } from "./domain/Doc.ts"
 import { GetDatabase } from "./queries/GetDatabase.ts"
-import { SavedView, Value } from "../../domain/Record.ts"
+import { Property, SavedView, Value } from "../../domain/Record.ts"
 import { GetChat } from "./queries/GetChat.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { Docs } from "./services/Docs.ts"
@@ -303,6 +303,32 @@ export class EditRecord extends Command.Service<EditRecord>()("doc-workspace/Edi
 	})),
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ collection, item, key, value }) => docs.editRecord(collection, item, key, value)))
+}
+
+/**
+ * Adds a property to a database, or changes one: an AI property's fill, or pausing it. `fill`: the
+ * model then writes every record's cell, and the cells say so meanwhile.
+ */
+export class SetProperty extends Command.Service<SetProperty>()("doc-workspace/SetProperty", {
+	args: { collection: Schema.String, property: Property, fill: Schema.Boolean },
+	mode: "queue",
+	invalidates: () => [PagesTag],
+	optimistic: ({ collection, property, fill }) => everywhere(collection, (c) => {
+		const changed = withProperty(c, property)
+		return fill && property.ai !== undefined ? { ...changed, items: aiWriting(changed.items, property.key) } : changed
+	}),
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ collection, property, fill }) => docs.setProperty(collection, property, fill)))
+}
+
+/** The model writes every record's cell in an AI property; the cells say so meanwhile. */
+export class FillAi extends Command.Service<FillAi>()("doc-workspace/FillAi", {
+	args: { collection: Schema.String, key: Schema.String },
+	mode: "queue",
+	invalidates: () => [PagesTag],
+	optimistic: ({ collection, key }) => everywhere(collection, (c) => ({ ...c, items: aiWriting(c.items, key) })),
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ collection, key }) => docs.fillAi(collection, key)))
 }
 
 /** Changes who has a page: a role, a removal, or general access. */

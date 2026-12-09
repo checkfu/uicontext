@@ -265,6 +265,41 @@ describe("company brain: sample Docs service", () => {
 			expect((yield* Effect.flip(docs.publicForm("roadmap", null)))._tag).toBe("PageNotFound")
 		})))
 
+	it("keeps an AI property fresh: writes it on a new task and an edit, marks it outdated while paused, and runs it again", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const tasks = () => Effect.map(docs.database("tasks"), (d) => d.collection)
+			const summary = fieldsOf(yield* tasks()).find((f) => f.key === "summary")!
+			expect(summary.ai?.preset).toBe("summary")
+			const first = (yield* tasks()).items[0]!
+			expect(first.values["summary"]).toMatch(/^Status Done, owner Theo Lambert/u)
+			// a changed input writes it again
+			yield* docs.editRecord("tasks", first.id, "status", "doing")
+			const renamed = (yield* tasks()).items.find((i) => i.id === first.id)!
+			expect(renamed.values["summary"]).toMatch(/^Status In progress/u)
+			expect(renamed.cells?.["summary"]?.setBy).toEqual({ label: "AI", agent: true })
+			// a new task is written at once
+			const made = yield* docs.addRecord("tasks")
+			expect(made.values["summary"]).toMatch(/^Status Not started/u)
+			// paused, an edit leaves the value and says it's out of date; a run writes it again
+			yield* docs.setProperty("tasks", { ...summary, ai: { ...summary.ai!, paused: true } }, false)
+			yield* docs.editRecord("tasks", first.id, "status", "done")
+			const stale = (yield* tasks()).items.find((i) => i.id === first.id)!
+			expect(stale.values["summary"]).toMatch(/^Status In progress/u)
+			expect(stale.cells?.["summary"]).toEqual({ status: "outdated", note: "Inputs changed" })
+			yield* docs.fillAi("tasks", "summary")
+			const ran = (yield* tasks()).items.find((i) => i.id === first.id)!
+			expect(ran.values["summary"]).toMatch(/^Status Done/u)
+			expect(ran.cells?.["summary"]?.status).toBeUndefined()
+			// a new AI property writes every row; one without its fill keeps what was written
+			yield* docs.setProperty("tasks", { key: "ai-9", label: "Keywords", kind: "text", ai: { preset: "keywords" } }, true)
+			expect((yield* tasks()).items.every((i) => typeof i.values["ai-9"] === "string")).toBe(true)
+			yield* docs.setProperty("tasks", { key: "ai-9", label: "Keywords", kind: "text" }, false)
+			const typed = yield* tasks()
+			expect(fieldsOf(typed).find((f) => f.key === "ai-9")?.ai).toBeUndefined()
+			expect(typed.items.some((i) => i.cells?.["ai-9"] !== undefined)).toBe(false)
+		})))
+
 	it("nests launch tasks under their parent, refuses loops, and moves what a task blocks when its end moves", () =>
 		run(Effect.gen(function* () {
 			const docs = yield* Docs

@@ -2616,6 +2616,8 @@ export const ja: Translation = {
 	"recordList.showSubItems": "サブアイテムを表示（{count}）",
 	"recordList.hideSubItems": "サブアイテムを隠す（{count}）",
 	"recordList.sizeSelected": "{size} 件を選択中",
+	"recordList.writing": "作成中…",
+	"recordList.couldntWrite": "作成できませんでした",
 	"recurrenceEditor.addTime": "時刻を追加",
 	"recurrenceEditor.after": "回数指定",
 	"recurrenceEditor.cronCanTSay": "このスケジュールは cron で表せません。置き換えるには cron 行を貼り付けてください。",
