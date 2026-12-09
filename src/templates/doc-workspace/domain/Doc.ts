@@ -11,7 +11,7 @@ import type { DatabaseLayout, DatabaseView } from "../../../domain/Database.ts"
 import { ancestorsOf, type Crumb, PageSection, trailOf, TreePage } from "../../../domain/PageTree.ts"
 import { closesLoop, daysBetween, dependenciesOf, shiftDependents } from "../../../domain/Dependency.ts"
 import { nestRefusal } from "../../../domain/RecordTree.ts"
-import { Automation } from "../../../domain/Automation.ts"
+import { Automation, noticeText } from "../../../domain/Automation.ts"
 import { aiInputs, isAiProperty, staleAfter } from "../../../domain/AiProperty.ts"
 import { RowTemplate } from "../../../domain/RowTemplate.ts"
 import { formatCount } from "../../../domain/Format.ts"
@@ -398,7 +398,7 @@ export type PageAnalytics = typeof PageAnalytics.Type
 /** Something in the inbox: a page of yours whose verification runs out, a mention of you, a reminder that came due, or someone asking for access. */
 export const InboxItem = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
-	kind: Schema.Literals(["expiring", "expired", "mention", "access", "reminder"]),
+	kind: Schema.Literals(["expiring", "expired", "mention", "access", "reminder", "automation"]),
 	page: Schema.String,
 	/** when it happened, or when the verification runs out */
 	at: Schema.String,
@@ -409,8 +409,26 @@ export const InboxItem = /* @__PURE__ */ Schema.Struct({
 	actor: Schema.optional(Schema.String),
 	/** the access asked for: the role, and the request to answer */
 	access: Schema.optional(Schema.Struct({ request: Schema.String, role: Schema.String })),
+	/** what it's about, when that's a database's row and not a page in the tree */
+	title: Schema.optional(Schema.String),
 })
 export type InboxItem = typeof InboxItem.Type
+
+/** What a notify automation told someone about a row: the row's page opens from it. */
+export interface Notice {
+	readonly id: string
+	readonly person: string
+	readonly page: string
+	readonly title: string
+	readonly message: string
+	readonly at: string
+}
+
+/** The notices the automations that ran (`ran`) on `item` send. */
+export const noticesOf = (automations: ReadonlyArray<Automation>, ran: ReadonlyArray<string>, item: Item, at: string): ReadonlyArray<Notice> =>
+	automations.flatMap((a) => (a.notify === undefined || !ran.includes(a.id) ? [] : [{
+		id: `notice:${a.id}:${item.id}:${at}`, person: a.notify.person, page: item.id, title: item.title || "Untitled", message: noticeText(a.notify, item), at,
+	}]))
 
 export const RecordValue = Value
 

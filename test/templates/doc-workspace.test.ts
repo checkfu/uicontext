@@ -1,4 +1,5 @@
 import { Effect, Layer } from "effect"
+import { automationText } from "../../src/domain/Automation.ts"
 import { trailOf } from "../../src/domain/PageTree.ts"
 import { describe, expect, it } from "vitest"
 import { unzipFiles, zipFiles } from "../../src/domain/Zip.ts"
@@ -446,6 +447,19 @@ describe("company brain: sample Docs service", () => {
 			const other = before.items.find((i) => i.values["status"] === "todo" && i.id !== todo.id)!
 			yield* docs.editRecord("tasks", other.id, "status", "doing")
 			expect((yield* docs.database("tasks")).collection.items.find((i) => i.id === other.id)?.values["start"]).toBe(other.values["start"])
+		})))
+
+	it("tells the person an automation names, in its inbox, in the automation's words", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const before = (yield* docs.database("tasks")).collection
+			const todo = before.items.find((i) => i.values["status"] === "todo")!
+			const notify = { id: "auto-tell", on: true, when: { kind: "set" as const, key: "status", to: "done" }, then: [], notify: { person: me.id, message: "{title} is done" } }
+			yield* docs.editCollection("tasks", { automations: [...(before.automations ?? []), notify, { ...notify, id: "auto-other", notify: { person: "ana", message: "" } }] })
+			yield* docs.editRecord("tasks", todo.id, "status", "done")
+			const told = (yield* docs.inbox).filter((i) => i.kind === "automation")
+			expect(told).toEqual([expect.objectContaining({ page: todo.id, title: todo.title, excerpt: `${todo.title} is done` })])
+			expect(automationText(notify, fieldsOf(before), "task", nameOf)).toBe("When Status is set to Done, notify " + nameOf(me.id) + ": “{title} is done”")
 		})))
 
 	it("keeps notification settings: the workspace level, a page's own level, channels and the digest hour", () =>

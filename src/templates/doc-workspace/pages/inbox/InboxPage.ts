@@ -85,16 +85,17 @@ export const InboxPageNoDeps = Html.component({
 		const { now } = h.props
 		const row = (item: InboxItem) => {
 			const page = tree.find((p) => p.id === item.page)
-			const title = page?.title || "Untitled"
+			const title = item.title ?? (page?.title || "Untitled")
 			const path = pathOf(tree, item.page)
+			const told = item.kind === "automation"
 			return h.li.key(item.id).children(
 				h.a.attrs({ href: pageHref(item.page, item.block ?? null), ...sx(styles.row) }).children(
 					item.kind === "mention" && item.actor !== undefined
 						? Avatar(h, { id: item.actor, name: nameOf(item.actor), size: "sm", decorative: true })
-						: h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(item.kind === "reminder" ? "⏰" : (page?.icon ?? "📄")),
-					h.span.attrs(sx(styles.title)).children(item.kind === "mention" ? `${nameOf(item.actor ?? "")} mentioned you in ${title}` : item.kind === "reminder" ? `Reminder in ${title}` : title),
-					h.span.attrs(sx(styles.when)).children(item.kind === "mention" || item.kind === "reminder" ? since(item.at, now, localeOf(h, undefined) ?? "en-US") : day(item.at)),
-					h.span.attrs(sx(styles.detail)).children(item.kind === "mention" || item.kind === "reminder"
+						: h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(item.kind === "reminder" ? "⏰" : told ? "⚡" : (page?.icon ?? "📄")),
+					h.span.attrs(sx(styles.title)).children(item.kind === "mention" ? `${nameOf(item.actor ?? "")} mentioned you in ${title}` : item.kind === "reminder" ? `Reminder in ${title}` : told ? `Automation on ${title}` : title),
+					h.span.attrs(sx(styles.when)).children(item.kind === "mention" || item.kind === "reminder" || told ? since(item.at, now, localeOf(h, undefined) ?? "en-US") : day(item.at)),
+					h.span.attrs(sx(styles.detail)).children(item.kind === "mention" || item.kind === "reminder" || told
 						? (item.excerpt ?? "")
 						: [h.span.attrs(sx(styles.warn)).children(item.kind === "expired" ? `Verification ran out ${since(item.at, now, localeOf(h, undefined) ?? "en-US")}.` : `Verification runs out ${since(item.at, now, localeOf(h, undefined) ?? "en-US")}.`),
 							` Check it’s still right, then verify it again.${path === "" ? "" : ` In ${path}.`}`]),
@@ -128,12 +129,13 @@ export const InboxPageNoDeps = Html.component({
 				copy: { Unreachable: "Couldn’t load your inbox." },
 				retry: InboxPageMessage.ClickedRetry(),
 				isEmpty: (items) => items.length === 0,
-				empty: () => EmptyState(h, { headingLevel: 2, title: "Nothing waiting on you", hint: "Requests for access, your reminders, pages to verify, and mentions of you show up here." }),
+				empty: () => EmptyState(h, { headingLevel: 2, title: "Nothing waiting on you", hint: "Requests for access, your reminders, what automations tell you, pages to verify, and mentions of you show up here." }),
 				ready: (items) => {
 					const asks = items.filter((i) => i.kind === "access" && i.access !== undefined)
 					const reminders = items.filter((i) => i.kind === "expiring" || i.kind === "expired")
 					const mentions = items.filter((i) => i.kind === "mention")
 					const due = items.filter((i) => i.kind === "reminder")
+					const told = items.filter((i) => i.kind === "automation")
 					return h.div.attrs(sx(styles.body)).children(
 						asks.length > 0 && h.section.attrs({ "aria-labelledby": "inbox-access", ...sx(styles.group) }).children(
 							h.h2.attrs({ id: "inbox-access", ...sx(styles.heading) }).children("Access requests"),
@@ -142,6 +144,10 @@ export const InboxPageNoDeps = Html.component({
 						due.length > 0 && h.section.attrs({ "aria-labelledby": "inbox-reminders", ...sx(styles.group) }).children(
 							h.h2.attrs({ id: "inbox-reminders", ...sx(styles.heading) }).children("Reminders"),
 							h.ul.attrs(sx(styles.list)).children(due.map(row)),
+						),
+						told.length > 0 && h.section.attrs({ "aria-labelledby": "inbox-automations", ...sx(styles.group) }).children(
+							h.h2.attrs({ id: "inbox-automations", ...sx(styles.heading) }).children("From automations"),
+							h.ul.attrs(sx(styles.list)).children(told.map(row)),
 						),
 						reminders.length > 0 && h.section.attrs({ "aria-labelledby": "inbox-verify", ...sx(styles.group) }).children(
 							h.h2.attrs({ id: "inbox-verify", ...sx(styles.heading) }).children("Pages to verify"),

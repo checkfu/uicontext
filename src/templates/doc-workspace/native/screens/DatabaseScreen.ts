@@ -27,7 +27,7 @@ import { a11yState } from "../../../../native/AccessibilityState.ts"
 import { automationText } from "../../../../domain/Automation.ts"
 import { AiDraft, aiDraftFor, aiDraftMissing, aiFillLabel, AiPreset, aiPresetIds, aiPresets, aiPropertyOf, editedAiDraft, isAiPreset, isAiProperty, newAiKey, withoutAi } from "../../../../domain/AiProperty.ts"
 import { RadioGroup } from "../../../../native/RadioGroup.ts"
-import { fieldsOf, firstMonth, ImportedRows, importNote, formConfigOf, schemaOf, shownView, timelineRange, viewsOf, withView } from "../../domain/Doc.ts"
+import { fieldsOf, firstMonth, ImportedRows, importNote, formConfigOf, nameOf, schemaOf, shownView, timelineRange, viewsOf, withView } from "../../domain/Doc.ts"
 import { GetDatabase } from "../../queries/GetDatabase.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
@@ -369,7 +369,7 @@ export const DatabaseScreen = Native.component({
 								.prop("testID", "automations")
 								.children(h.text.style(s.linked).children(`⚡ ${automations.filter((a) => a.on).length} of ${automations.length} automations on ${model.automating ? "▾" : "▸"}`)),
 							model.automating && h.view.style(s.automations).children(...automations.map((a) =>
-								Switch(h, { key: a.id, checked: a.on, label: automationText(a, fields, schema.title.toLowerCase()), onToggle: (on) => DatabaseMessage.ToggledAutomation({ id: a.id, on }) }))),
+								Switch(h, { key: a.id, checked: a.on, label: automationText(a, fields, schema.title.toLowerCase(), nameOf), onToggle: (on) => DatabaseMessage.ToggledAutomation({ id: a.id, on }) }))),
 							// what the AI writes in each row: kept fresh as rows change, or run by hand
 							Pressable(h, { onPress: ai.length === 0 ? DatabaseMessage.PressedNewAi() : DatabaseMessage.PressedAi(), props: { ...pressFeedback({ opacity: 0.6 }) } })
 								.style({ alignSelf: "flex-start" })

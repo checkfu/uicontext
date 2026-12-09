@@ -2,7 +2,8 @@ import { Schema } from "effect"
 import type { Item, Property, Value } from "./Record.ts"
 
 // A database's automations: when a record is added, or a field is set to a value, set other fields
-// ("When Status is set to In progress, set Start to today"). `runAutomations` applies them to one
+// ("When Status is set to In progress, set Start to today") and tell someone ("notify Ana: “{title}
+// shipped”"). `runAutomations` applies them to one
 // record's change, once, and says which ran; `automationText` reads one in plain words. No host.
 
 /** What starts an automation: a record added, or `key` changed (to `to`, when given). */
@@ -30,6 +31,8 @@ export const Automation = /* @__PURE__ */ Schema.Struct({
 	when: AutomationTrigger,
 	/** the fields it sets, in order */
 	then: Schema.Array(FieldSet),
+	/** whom it tells, and in what words: `{title}` stands for the record's */
+	notify: Schema.optional(Schema.Struct({ person: Schema.String, message: Schema.String })),
 })
 export type Automation = typeof Automation.Type
 
@@ -116,8 +119,12 @@ const labelOf = (fields: ReadonlyArray<Property>, key: string) => fields.find((f
 const choiceOf = (fields: ReadonlyArray<Property>, key: string, value: string) =>
 	fields.find((f) => f.key === key)?.options?.find((o) => o.value === value)?.label ?? value
 
-/** An automation in plain words: "When Status is set to In progress, set Start to today". */
-export const automationText = (automation: Automation, fields: ReadonlyArray<Property>, noun = "record"): string => {
+/** A notify automation's words for one record. */
+export const noticeText = (notify: { readonly message: string }, record: Pick<Item, "title">) =>
+	notify.message.replaceAll("{title}", record.title || "Untitled")
+
+/** An automation in plain words: "When Status is set to In progress, set Start to today and notify Ana". */
+export const automationText = (automation: Automation, fields: ReadonlyArray<Property>, noun = "record", nameOf: (person: string) => string = (person) => person): string => {
 	const when = automation.when
 	const start =
 		when.kind === "added"
@@ -128,5 +135,6 @@ export const automationText = (automation: Automation, fields: ReadonlyArray<Pro
 	const steps = automation.then.map(({ key, to }) =>
 		to.kind === "empty" ? `clear ${labelOf(fields, key)}` : `set ${labelOf(fields, key)} to ${to.kind === "value" ? choiceOf(fields, key, to.value) : to.kind === "today" ? "today" : "the person who changed it"}`,
 	)
-	return `${start}, ${steps.join(" and ") || "do nothing"}`
+	const notify = automation.notify === undefined ? [] : [`notify ${nameOf(automation.notify.person)}${automation.notify.message.trim() === "" ? "" : `: “${automation.notify.message.trim()}”`}`]
+	return `${start}, ${[...steps, ...notify].join(" and ") || "do nothing"}`
 }

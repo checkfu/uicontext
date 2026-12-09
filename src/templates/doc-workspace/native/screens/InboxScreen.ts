@@ -62,18 +62,19 @@ export const InboxScreen = Native.component({
 		const result = h.queries.inbox
 		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, result, { label: "Loading your inbox", fill: true, retry: InboxMessage.PressedRetry(), ready: () => null }))
 		const items = result.value
-		if (items.length === 0) return h.view.style(s.screen).children(LargeTitle(h, page), EmptyState(h, { title: "Nothing waiting on you", hint: "Requests for access, your reminders, pages to verify, and mentions of you show up here.", headingLevel: 2 }))
+		if (items.length === 0) return h.view.style(s.screen).children(LargeTitle(h, page), EmptyState(h, { title: "Nothing waiting on you", hint: "Requests for access, your reminders, what automations tell you, pages to verify, and mentions of you show up here.", headingLevel: 2 }))
 		const tree = AsyncResult.getOrElse(h.queries.workspace, () => null)?.pages ?? []
 		const row = (item: InboxItem) => {
 			const page = tree.find((p) => p.id === item.page)
-			const title = page?.title || "Untitled"
+			const title = item.title ?? (page?.title || "Untitled")
 			const mention = item.kind === "mention"
 			const reminder = item.kind === "reminder"
+			const told = item.kind === "automation"
 			return PageRow(h, {
 				key: item.id,
-				icon: reminder ? "⏰" : (page?.icon ?? "📄"),
-				title: mention ? `${nameOf(item.actor ?? "")} mentioned you in ${title}` : reminder ? `Reminder in ${title}` : title,
-				detail: mention || reminder ? item.excerpt : `Verification ${item.kind === "expired" ? "ran" : "runs"} out ${since(item.at, now)}. Check it, then verify it again.`,
+				icon: reminder ? "⏰" : told ? "⚡" : (page?.icon ?? "📄"),
+				title: mention ? `${nameOf(item.actor ?? "")} mentioned you in ${title}` : reminder ? `Reminder in ${title}` : told ? `Automation on ${title}` : title,
+				detail: mention || reminder || told ? item.excerpt : `Verification ${item.kind === "expired" ? "ran" : "runs"} out ${since(item.at, now)}. Check it, then verify it again.`,
 				onPress: InboxMessage.PressedItem({ page: item.page, block: item.block ?? null }),
 				testID: `inbox-${item.id}`,
 			})
@@ -103,12 +104,15 @@ export const InboxScreen = Native.component({
 		const reminders = items.filter((i) => i.kind === "expiring" || i.kind === "expired")
 		const mentions = items.filter((i) => i.kind === "mention")
 		const due = items.filter((i) => i.kind === "reminder")
+		const told = items.filter((i) => i.kind === "automation")
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).pipe(pageScroll(h, page)).children(
 			LargeTitle(h, page),
 			asks.length > 0 && h.text.key("access").style(s.group).prop("role", "heading").children("Access requests"),
 			...asks.map((i, n) => ask(i, n === asks.length - 1)),
 			due.length > 0 && h.text.key("reminders").style(s.group).prop("role", "heading").children("Reminders"),
 			...due.map(row),
+			told.length > 0 && h.text.key("automations").style(s.group).prop("role", "heading").children("From automations"),
+			...told.map(row),
 			reminders.length > 0 && h.text.key("verify").style(s.group).prop("role", "heading").children("Pages to verify"),
 			...reminders.map(row),
 			mentions.length > 0 && h.text.key("mentions").style(s.group).prop("role", "heading").children("Mentions"),
