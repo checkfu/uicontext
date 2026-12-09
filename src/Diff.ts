@@ -121,6 +121,18 @@ const styles = stylex.create({
 	actions: { display: "inline-flex", gap: space.xs, marginInlineStart: "auto" },
 	body: { overflowX: "auto" },
 	table: { width: "100%", borderCollapse: "collapse", tableLayout: "fixed" },
+	// code in a phone-wide box keeps its lines and scrolls sideways, as an editor does
+	codeTable: { width: { default: "100%", [tiny]: "max-content" }, minWidth: "100%", tableLayout: { default: "fixed", [tiny]: "auto" } },
+	codeLine: { whiteSpace: { default: "pre-wrap", [tiny]: "pre" }, overflowWrap: { default: "anywhere", [tiny]: "normal" } },
+	// the gutter stays put while the code scrolls sideways: opaque, with the line's own wash
+	gutter: { position: { default: "relative", [tiny]: "sticky" }, zIndex: { default: null, [tiny]: 1 }, backgroundColor: { default: null, [tiny]: color.panel } },
+	gutter0: { insetInlineStart: 0 },
+	gutter1: { insetInlineStart: 34 },
+	gutter2: { insetInlineStart: 68 },
+	gutterAdded: { backgroundImage: { default: null, [tiny]: `linear-gradient(${tint.successWash}, ${tint.successWash})` } },
+	gutterRemoved: { backgroundImage: { default: null, [tiny]: `linear-gradient(${tint.dangerWash}, ${tint.dangerWash})` } },
+	// a tap on a line shows its comment button, on touch where there's no hover
+	tappable: { cursor: { default: null, [coarse]: "pointer" } },
 	// code reads character by character here: `===` must not become one glyph
 	mono: { fontFamily: family.mono, fontSize: { default: font.sm, [tiny]: font.xs }, lineHeight: 1.6, fontVariantLigatures: "none" },
 	prose: { fontFamily: family.sans, fontSize: font.base, lineHeight: 1.6 },
@@ -273,6 +285,8 @@ const styles = stylex.create({
 		fontSize: font.base,
 		whiteSpace: "normal",
 	},
+	// the discussion under a line stays the box's width while the code beside it scrolls
+	thread: { position: { default: null, [tiny]: "sticky" }, insetInlineStart: 0, maxInlineSize: { default: null, [tiny]: `calc(100cqi - 2 * ${space.sm})` } },
 })
 
 // a row's comment button shows while the pointer is over the row or focus is in it
@@ -283,10 +297,12 @@ const addVisible = stylex.create({
 			":focus-visible": 1,
 			[stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 },
 			[stylex.when.ancestor(":focus-within")]: 1,
-			// on touch, a faint mark on every line, clear enough to find without hiding the line's sign
-			[coarse]: 0.3,
+			// on touch, none until a tap on the line: a mark on every line is noise
+			[coarse]: 0,
 		},
+		pointerEvents: { default: null, [coarse]: "none" },
 	},
+	tapped: { opacity: 1, pointerEvents: "auto" },
 })
 
 const wordsView = <M>(h: Html.H<M>, changes: ReadonlyArray<Change<string>>) =>
@@ -409,6 +425,8 @@ const DiffModel = /* @__PURE__ */ Schema.Struct({
 	cursor: Schema.NullOr(Schema.String),
 	/** the diff's box is too narrow for side by side (measured) */
 	narrow: Schema.Boolean,
+	/** the line a tap picked, `${side}:${line}`: its comment button shows */
+	tapped: Schema.optional(Schema.NullOr(Schema.String)),
 })
 type DiffModel = typeof DiffModel.Type
 
@@ -432,6 +450,8 @@ export const DiffMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedAddComment: { side: DiffSide, line: Schema.Number },
 	ClickedComment: { comment: Schema.String },
 	PressedCommentKey: { key: Schema.String, side: DiffSide, line: Schema.Number },
+	/** a tap on a line, which shows its comment button */
+	TappedLine: { side: DiffSide, line: Schema.Number },
 	MeasuredWidth: { narrow: Schema.Boolean },
 })
 
@@ -765,7 +785,7 @@ export const Diff = /* @__PURE__ */ Html.component({
 	reads: { locale: localeSource },
 	slots: ["thread"],
 	// folds, pages and loads are cheap to redo and depend on texts that may change while away
-	restore: (model) => ({ ...model, cursor: null, narrow: false }),
+	restore: (model) => ({ ...model, cursor: null, narrow: false, tapped: null }),
 }).make({
 	init: () => ({ revealed: {}, limit: DIFF_PAGE, loaded: false, folded: false, cursor: null, narrow: false }),
 	subscriptions: ($) => [$.props.final === true ? FinalDiffAgent($) : DiffAgent($)],
@@ -791,6 +811,7 @@ export const Diff = /* @__PURE__ */ Html.component({
 		ClickedShowAll: ($) => $.evolve({ limit: Number.MAX_SAFE_INTEGER }),
 		ClickedLoad: ($) => $.evolve({ loaded: true }),
 		MeasuredWidth: ($, { narrow }) => $.evolve({ narrow }),
+		TappedLine: ($, ref) => (canComment($.props) && $.props.stale !== true ? $.evolve({ tapped: lineKey(ref), cursor: lineKey(ref) }) : $.model),
 		ClickedFold: ($) => ($.props.collapsible === true ? $.evolve({ folded: (f) => !f }) : $.model),
 		ClickedAddComment: ($, ref) =>
 			canComment($.props) ? $.evolve({ cursor: lineKey(ref) }).emit(DiffEvents.RequestedComment({ id: $.props.id, ...ref })) : $.model,
@@ -833,7 +854,7 @@ export const Diff = /* @__PURE__ */ Html.component({
 					"aria-label": ref.side === "before" ? t(h, "diff.commentOnOldLine", { line: ref.line }) : t(h, "diff.commentOnLine", { line: ref.line }),
 					title: t(h, "diff.commentOnThisLine"),
 					"data-small-target": "one on every code line, and lines sit 21px apart",
-					...sx(styles.addComment, addVisible.on),
+					...sx(styles.addComment, addVisible.on, lineKey(ref) === model.tapped && addVisible.tapped),
 				})
 				.on("click", DiffMessage.ClickedAddComment(ref))
 				.on(
@@ -871,23 +892,25 @@ export const Diff = /* @__PURE__ */ Html.component({
 			keys.includes(opened) &&
 			h.tr
 				.key(`thread:${key}`)
-				.children(h.td.attrs({ colspan: String(cols), ...sx(styles.threadCell) }).onMount(FocusThread({})).children(h.slots.thread))
+				.children(h.td.attrs({ colspan: String(cols), ...sx(styles.threadCell) }).onMount(FocusThread({})).children(h.div.attrs(sx(styles.thread)).children(h.slots.thread)))
 
 		const unifiedRow = (line: DiffLine, dim: boolean, key: string) => {
 			const ref = unifiedRef(line)
-			return h.tr
+			const wash = line.op === "insert" ? styles.gutterAdded : line.op === "delete" ? styles.gutterRemoved : null
+			const row = h.tr
 				.key(key)
-				.attrs(sx(line.op === "insert" && styles.added, line.op === "delete" && styles.removed, dim && styles.dim, stylex.defaultMarker()))
+				.attrs(sx(line.op === "insert" && styles.added, line.op === "delete" && styles.removed, dim && styles.dim, commenting && ref !== null && styles.tappable, stylex.defaultMarker()))
+			return (commenting && ref !== null ? row.on("click", DiffMessage.TappedLine(ref)) : row)
 				.children(
-					code && h.td.attrs(sx(styles.num)).children(line.before === undefined ? "" : String(line.before)),
-					code && h.td.attrs(sx(styles.num)).children(line.after === undefined ? "" : String(line.after)),
+					code && h.td.attrs(sx(styles.num, styles.gutter, styles.gutter0, wash)).children(line.before === undefined ? "" : String(line.before)),
+					code && h.td.attrs(sx(styles.num, styles.gutter, styles.gutter1, wash)).children(line.after === undefined ? "" : String(line.after)),
 					h.td
-						.attrs(sx(styles.sign, line.op === "insert" && styles.plus, line.op === "delete" && styles.minus))
+						.attrs(sx(styles.sign, code && styles.gutter, code && styles.gutter2, code && wash, line.op === "insert" && styles.plus, line.op === "delete" && styles.minus))
 						.children(
 							h.span.attrs({ "aria-hidden": "true" }).children(line.op === "insert" ? "+" : line.op === "delete" ? "−" : ""),
 							ref !== null && addButton(ref),
 						),
-					h.td.attrs(sx(styles.code)).children(lineText(h, line, noteEnd), markers(ref), line.op === "equal" && line.before !== line.after && markers(line.before === undefined ? null : { side: "before", line: line.before })),
+					h.td.attrs(sx(styles.code, code && styles.codeLine)).children(lineText(h, line, noteEnd), markers(ref), line.op === "equal" && line.before !== line.after && markers(line.before === undefined ? null : { side: "before", line: line.before })),
 				)
 		}
 
@@ -903,7 +926,7 @@ export const Diff = /* @__PURE__ */ Html.component({
 						h.span.attrs({ "aria-hidden": "true" }).children(line?.op === "insert" ? "+" : line?.op === "delete" ? "−" : ""),
 						ref !== null && addButton(ref),
 					),
-				h.td.attrs(sx(styles.code, tint)).children(line === null ? "" : lineText(h, line, noteEnd), markers(ref)),
+				(commenting && ref !== null ? h.td.on("click", DiffMessage.TappedLine(ref)) : h.td).attrs(sx(styles.code, code && styles.codeLine, tint, commenting && ref !== null && styles.tappable)).children(line === null ? "" : lineText(h, line, noteEnd), markers(ref)),
 			]
 		}
 
@@ -1009,7 +1032,7 @@ export const Diff = /* @__PURE__ */ Html.component({
 			})
 			return h.table
 				.key(asSplit ? "split" : "unified")
-				.attrs(sx(styles.table, code ? styles.mono : styles.prose))
+				.attrs(sx(styles.table, code ? styles.mono : styles.prose, code && styles.codeTable))
 				.children(
 					h.colgroup.children(
 						...(asSplit
