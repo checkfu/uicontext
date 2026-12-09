@@ -403,7 +403,7 @@ const styles = stylex.create({
 	toolBold: { fontWeight: weight.bold },
 	toolItalic: { fontStyle: "italic", fontFamily: "Georgia, serif" },
 	toolStrike: { textDecorationLine: "line-through" },
-	// a compact composer at rest: one line, the field beside Send; focus or a draft brings the tools back
+	// a collapsible composer at rest: one line, the field beside Send; focus or a draft brings the tools back
 	resting: { flexDirection: { default: "column", ":not(:focus-within)": "row" }, alignItems: { default: "stretch", ":not(:focus-within)": "flex-end" } },
 	grows: { flexGrow: 1 },
 	tools: { display: "contents" },
@@ -637,9 +637,9 @@ export const Composer = /* @__PURE__ */ Html.component(ComposerLogic, { message:
 		const uploads = model.files.map((file) => fileUpload(file, h.props))
 		const waiting = waitingFiles(model, h.props)
 		const failed = waiting.some((w) => w.upload._tag === "Failed")
-		const compact = h.props.compact === true
-		// nothing written or attached: a compact composer rests as one line until the field takes focus
-		const resting = compact && model.draft === "" && model.files.length === 0
+		const collapsible = h.props.collapsible === true
+		// nothing written or attached: a collapsible composer rests as one line until the field takes focus
+		const resting = collapsible && model.draft === "" && model.files.length === 0
 		const fileState = (file: (typeof model.files)[number], upload: (typeof uploads)[number]) =>
 			upload._tag === "Failed"
 				? h.span.attrs(sx(styles.failedMeta)).children(
@@ -770,7 +770,7 @@ export const Composer = /* @__PURE__ */ Html.component(ComposerLogic, { message:
 									: h.span.attrs({ "aria-hidden": "true" }).children(tool.format === "bold" ? "B" : tool.format === "italic" ? "I" : "S")),
 						]).flat(),
 					),
-				h.div.key("field").attrs({ id: fieldId, ...sx(styles.field, compact && styles.grows, anchorName(fieldId)) }).children(
+				h.div.key("field").attrs({ id: fieldId, ...sx(styles.field, collapsible && styles.grows, anchorName(fieldId)) }).children(
 					hasChips && h.div.key("mirror").attrs({ "aria-hidden": "true", ...sx(styles.mirror) }).children(
 						...segments.map((s, i) => s._tag === "Text"
 							? s.text
@@ -824,8 +824,8 @@ export const Composer = /* @__PURE__ */ Html.component(ComposerLogic, { message:
 				),
 				refusal != null && h.p.key("refusal").attrs({ role: "alert", ...sx(styles.refusal) }).children(refusal),
 				h.div.key("actions").attrs(sx(styles.row)).children(
-					// the tools, in a box of their own that a resting compact composer puts away
-					h.span.key("tools").attrs(sx(styles.tools, compact && styles.restingTools)).children(
+					// the tools, in a box of their own that a resting collapsible composer puts away
+					h.span.key("tools").attrs(sx(styles.tools, collapsible && styles.restingTools)).children(
 					(h.props.modes?.length ?? 0) > 1 &&
 						h.select
 							.attrs({ "aria-label": t(h, "composer.mode"), ...sx(styles.select) })

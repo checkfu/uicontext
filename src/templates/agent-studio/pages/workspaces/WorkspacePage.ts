@@ -914,7 +914,7 @@ export const WorkspacePageNoDeps = Html.component({
 						running: chatBusy,
 						disabledReason: w.archived ? "This workspace is archived." : locked ?? null,
 						hints: false,
-						compact: phone,
+						collapsible: phone,
 						...(paths === null ? {} : { paths }),
 						...(commands.length === 0 ? {} : { commands }),
 						...(can.attachments && mayChange && !w.archived ? { attachments: true } : {}),

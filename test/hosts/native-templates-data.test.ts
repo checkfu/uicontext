@@ -47,6 +47,9 @@ const onScreen = (play: { readonly root: { readonly container: Locator.Node } },
 }
 const touch = (at: { readonly x: number; readonly y: number }, dx: number) => ({ x0: at.x, y0: at.y, moveX: at.x + dx, moveY: at.y, dx, dy: 0, vx: 0, vy: 0, numberActiveTouches: 1 })
 
+/** The canvas fills the screen from its top left: a press waits until it reads that place. */
+const canvasAtTop = Effect.map(TestDevice.TestDevice, (device) => device.setMeasure(() => ({ x: 0, y: 0, width: 390, height: 640 })))
+
 describe("design tool on a phone", () => {
 	it("says when the file can't load, and offers to try again", () =>
 		run(
@@ -269,6 +272,7 @@ describe("design tool on a phone", () => {
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
+				yield* canvasAtTop
 				yield* play.expect(role("heading", { name: "Cover" })).toExist()
 				const canvas = Locator.testId("canvas")
 				yield* play.fire(canvas, "layout", { layout: { x: 0, y: 0, width: 390, height: 600 } })
@@ -536,6 +540,7 @@ describe("whiteboard on a phone", () => {
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(WhiteboardNative, RouterStack.props(BoardRoute))
+				yield* canvasAtTop
 				yield* play.fire(Locator.testId(`board-row-${retro.id}`), "press", press)
 				yield* play.expect(role("heading", { name: retro.name })).toExist()
 				// the board fits the canvas once it knows its size
@@ -565,6 +570,7 @@ describe("whiteboard on a phone", () => {
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(WhiteboardNative, RouterStack.props(BoardRoute))
+				yield* canvasAtTop
 				yield* play.fire(Locator.testId(`board-row-${retro.id}`), "press", press)
 				const canvas = Locator.testId("canvas")
 				yield* play.fire(canvas, "layout", { layout: { x: 0, y: 0, width: 390, height: 640 } })
