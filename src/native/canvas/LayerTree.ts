@@ -1,4 +1,5 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
+import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
 import { iconOf, kindIcons, LayerTreeLogic, LayerTreeMessage, rowsOf } from "../../canvas/LayerTree.core.ts"
 import { ancestorsOf, indexScene } from "../../canvas/Scene.ts"
@@ -13,7 +14,8 @@ const { t } = labels(layerTreeLabels)
 // A canvas's layers on a phone or a tablet: the browser's tree and rules (../../canvas/LayerTree.core.ts)
 // with a finger. Tap a row to select it, long-press it to rename it; the chevron opens a container.
 // Hide and lock sit on every row; the selected row also brings its layer forward or sends it back,
-// a finger's way to reorder.
+// a finger's way to reorder. Only the rows near the view are built, so a file of thousands of layers
+// opens its panel as fast as one of ten; the one layer selected scrolls into view.
 
 const eye = "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"
 const eyeOff = "M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.3 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.8 9.8 0 0 0 5.4-1.6"
@@ -36,6 +38,8 @@ const styles = themed((t) => ({
 	button: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: t.corner.control },
 	spacer: { width: 36 },
 	empty: { ...t.type.body, color: t.color.faint, padding: t.space.lg },
+	// a panel of its own inside a sheet that scrolls: bounded, so it scrolls itself
+	list: { maxHeight: 480 },
 	search: { ...t.type.body, color: t.color.fg, minHeight: t.density.control, paddingHorizontal: t.space.sm, marginBottom: t.space.xs, borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 } as const))
 
@@ -79,7 +83,7 @@ export const LayerTree = /* @__PURE__ */ Native.component(LayerTreeLogic).make({
 				.prop("accessibilityState", a11yState(pressed === undefined ? {} : { selected: pressed }))
 				.prop("testID", `layer-${key}-${id}`)
 				.children(PathIcon(h, d, { size: 16, color: theme.color.muted }))
-		return h.view.children(search, h.view.prop("role", "list").prop("accessibilityLabel", props.label).children(...rows.map((row) => {
+		const draw = (row: (typeof rows)[number]) => {
 			const shape = row.shape
 			const on = selected.has(shape.id)
 			// up the row's parents, not across the selection: 500 layers chosen stay one walk per row
@@ -127,6 +131,16 @@ export const LayerTree = /* @__PURE__ */ Native.component(LayerTreeLogic).make({
 					editable && !renaming && button("lock", shape.id, shape.locked === true ? t(h, "layerTree.unlockName", { name: shape.name }) : t(h, "layerTree.lockName", { name: shape.name }), shape.locked === true ? lock : unlock, LayerTreeMessage.ClickedLock({ id: shape.id }), shape.locked === true),
 					editable && !renaming && button("hide", shape.id, shape.hidden === true ? t(h, "layerTree.showName", { name: shape.name }) : t(h, "layerTree.hideName", { name: shape.name }), shape.hidden === true ? eyeOff : eye, LayerTreeMessage.ClickedHide({ id: shape.id }), shape.hidden === true),
 				)
-		})))
+		}
+		const keys = rows.map((row) => row.shape.id)
+		const picked = props.selection.length === 1 && keys.includes(props.selection[0]!) ? props.selection[0]! : null
+		const sized = { keys, itemSize: theme.density.control, initialCount: 20, overscan: 8 }
+		return h.view.children(search, VirtualList(h, {
+			key: "layers",
+			props: picked === null ? sized : { ...sized, scrollTo: { target: { _tag: "Key", key: picked }, align: "center" } },
+			view: (list) =>
+				list.list(h.scroll.style(s.list).prop("role", "list").prop("accessibilityLabel", props.label).prop("nestedScrollEnabled", true).keyboardShouldPersistTaps("handled"))
+					.children(list.items.map((at) => list.item({ element: draw(rows[at]!), index: at }))),
+		}))
 	},
 })
