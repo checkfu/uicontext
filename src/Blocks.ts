@@ -2036,7 +2036,9 @@ export const subtreeEnd = (blocks: ReadonlyArray<Block>, index: number) => {
  * of the last one's children. Null when none of them is in the document.
  */
 export const spanOf = (blocks: ReadonlyArray<Block>, ids: ReadonlyArray<string>) => {
-	const indexes = ids.map((id) => indexOf(blocks, id)).filter((i) => i >= 0)
+	// many ids (a whole page chosen) look up one index, not the page once each
+	const at = ids.length > 8 ? new Map(blocks.map((b, i) => [b.id, i])) : null
+	const indexes = ids.map((id) => (at === null ? indexOf(blocks, id) : (at.get(id) ?? -1))).filter((i) => i >= 0)
 	if (indexes.length === 0) return null
 	const start = Math.min(...indexes)
 	const end = Math.max(...indexes.map((i) => subtreeEnd(blocks, i)))
@@ -2047,6 +2049,25 @@ export const spanOf = (blocks: ReadonlyArray<Block>, ids: ReadonlyArray<string>)
 export const withChildren = (blocks: ReadonlyArray<Block>, ids: ReadonlyArray<string>): ReadonlyArray<string> => {
 	const span = spanOf(blocks, ids)
 	return span === null ? [] : blocks.slice(span.start, span.end).map((b) => b.id)
+}
+
+/** The chosen blocks with everything nested under them, in document order: what copying them takes. */
+export const chosenBlocks = (blocks: ReadonlyArray<Block>, ids: ReadonlyArray<string>): ReadonlyArray<Block> => {
+	const span = spanOf(blocks, ids)
+	return span === null ? [] : blocks.slice(span.start, span.end)
+}
+
+/** Of `ids`, those not nested under another of them, in document order. */
+export const topmostOf = (blocks: ReadonlyArray<Block>, ids: ReadonlyArray<string>): ReadonlyArray<string> => {
+	const wanted = new Set(ids)
+	const top: Array<string> = []
+	let covered = 0
+	blocks.forEach((b, i) => {
+		if (!wanted.has(b.id) || i < covered) return
+		top.push(b.id)
+		covered = subtreeEnd(blocks, i)
+	})
+	return top
 }
 
 const setIndent = (block: Block, indent: number): Block => {

@@ -76,6 +76,8 @@ import {
 	toMarkdown,
 	updateBlock,
 	withChildren,
+	chosenBlocks,
+	topmostOf,
 	type BlockType,
 	type Heading,
 	headingsOf,
@@ -2659,7 +2661,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		if (mod && key.toLowerCase() === "d") {
 			const copy = duplicateBlocks(doc, chosen)
 			rearrange(copy.blocks, "duplicate")
-			const top = copy.ids.filter((id) => !copy.ids.some((other) => other !== id && withChildren(copy.blocks, [other]).includes(id)))
+			const top = topmostOf(copy.blocks, copy.ids)
 			selectBlocks(top, top[0] ?? null, top.at(-1) ?? null)
 			return stop()
 		}
@@ -2677,7 +2679,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			return stop()
 		}
 		if (mod && (key.toLowerCase() === "c" || key.toLowerCase() === "x")) {
-			const part = doc.filter((b) => withChildren(doc, chosen).includes(b.id))
+			const part = chosenBlocks(doc, chosen)
 			void navigator.clipboard?.writeText(toMarkdown(part)).catch(() => undefined)
 			if (key.toLowerCase() === "x") {
 				clearBlocks()
