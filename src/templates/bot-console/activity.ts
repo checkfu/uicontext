@@ -7,11 +7,11 @@ import { me } from "./domain/Bot.ts"
 // change, with who did it, for whom, and how it ended. It never holds what was said in a chat: a
 // turn reads "Answered Bea", not the answer.
 
-export const ActivityKind = ["turn", "approval", "routine", "memory", "bot", "budget", "member"] as const
+export const ActivityKind = ["turn", "approval", "routine", "memory", "bot", "setting", "budget", "member"] as const
 export type ActivityKind = typeof ActivityKind[number]
 
 const kindWords: Record<ActivityKind, string> = {
-	turn: "Turns", approval: "Approvals", routine: "Routines", memory: "Memory", bot: "Bot changes", budget: "Budgets", member: "Members",
+	turn: "Turns", approval: "Approvals", routine: "Routines", memory: "Memory", bot: "Bot changes", setting: "Settings", budget: "Budgets", member: "Members",
 }
 
 export const person = (name: string): Actor => ({ id: name, name, kind: "person" })

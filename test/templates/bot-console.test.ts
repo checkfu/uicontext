@@ -18,6 +18,7 @@ import { BudgetsPanel } from "../../src/templates/bot-console/components/Budgets
 import { limitProblem, resetsOn, resetsWords, stopped, withLimit } from "../../src/templates/bot-console/budgets.ts"
 import { ActivityPage } from "../../src/templates/bot-console/pages/activity/ActivityPage.ts"
 import { activityFilters } from "../../src/templates/bot-console/activity.ts"
+import { covers, reviewOf, SAVE_RULE } from "../../src/templates/bot-console/review.ts"
 import { filterAudit } from "../../src/Audit.ts"
 import { ConnectionsPage } from "../../src/templates/bot-console/pages/connections/ConnectionsPage.ts"
 import { ssr, textOf } from "../kit-harness.ts"
@@ -263,6 +264,42 @@ describe("bots: sample service", () => {
 			yield* bots.send("otto", "And the Kochere?", [])
 			const back = lastReply((yield* settled(bots, "otto"))!.entries)
 			expect(back).toMatchObject({ model: "Quill 4" })
+		})))
+
+	it("keeps Auto Review rules, saves one from an approved card, and runs a matching action without asking", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const review = () => first(bots.autoReview).pipe(Effect.map((r) => r!))
+			const start = yield* review()
+			expect(start).toMatchObject({ on: true, required: false, admin: true })
+			expect(reasonOf(yield* Effect.flip(bots.addReviewRule("mine", "ask_first", "  ")))).toBe("Say what the bot wants to do.")
+			expect(reasonOf(yield* Effect.flip(bots.addReviewRule("mine", "ask_first", "x".repeat(1001))))).toBe("A rule is at most 1,000 characters.")
+			yield* bots.addReviewRule("team", "ask_first", "Delete a file from the shared drive")
+			expect((yield* review()).team.map((r) => r.text)).toContain("Delete a file from the shared drive")
+			yield* bots.requireAutoReview(true)
+			expect(reasonOf(yield* Effect.flip(bots.setAutoReview(false)))).toBe("Your admin requires Auto Review. You can't turn it off.")
+			yield* bots.requireAutoReview(false)
+			// approving a card offers to allow the same next time
+			yield* bots.answer("mae", "mae-refund", "send")
+			yield* settled(bots, "mae")
+			const card = () => Effect.map(first(bots.session("mae")), (s) => s!.entries.find((e) => e.id === "mae-refund"))
+			expect(yield* card()).toMatchObject({ rule: "offer" })
+			yield* bots.answer("mae", "mae-refund", SAVE_RULE)
+			expect(yield* card()).toMatchObject({ rule: "saved" })
+			expect((yield* review()).mine.at(-1)).toMatchObject({ effect: "allow_automatically", tool: "helpdesk.reply" })
+			expect(reasonOf(yield* Effect.flip(bots.answer("mae", "mae-refund", SAVE_RULE)))).toBe("That rule is already saved.")
+			// the next reply runs on the rule: no card, and the log says why
+			yield* bots.send("mae", "Draft a reply to the late order", [])
+			const after = (yield* settled(bots, "mae"))!.entries
+			expect(after.filter((e) => e._tag === "Action" && e.state._tag === "Pending")).toHaveLength(0)
+			expect(after.find((e) => e._tag === "Event" && e.text === "Allowed by your rule")).toBeDefined()
+			const log = yield* bots.activity
+			expect(log.find((e) => e.action === "Ran an action on an Allow rule")).toMatchObject({ kind: "approval", target: { label: "Reply to Sam Ortiz" } })
+			expect(log.find((e) => e.action === "Added an Allow rule")).toMatchObject({ kind: "setting" })
+			// off, every action asks again
+			yield* bots.setAutoReview(false)
+			expect(reviewOf({ ...(yield* review()) }, { title: "Reply to Sam Ortiz", tool: "helpdesk.reply" })._tag).toBe("Ask")
+			expect(covers({ text: "Send an email to someone outside our company" }, { title: "Send email to a supplier outside the company" })).toBe(true)
 		})))
 
 	it("adds a bot to team chat, picks its channels, and takes it out again", () =>

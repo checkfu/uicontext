@@ -82316,6 +82316,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/pages/new/NewBotPage.ts"
         },
         {
+          "path": "src/templates/bot-console/pages/review/AutoReviewPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/review/AutoReviewPage.ts"
+        },
+        {
           "path": "src/templates/bot-console/pages/schedule/SchedulePage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/pages/schedule/SchedulePage.ts"
@@ -82339,6 +82344,11 @@
           "path": "src/templates/bot-console/queries/Activity.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/Activity.ts"
+        },
+        {
+          "path": "src/templates/bot-console/queries/AutoReview.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/AutoReview.ts"
         },
         {
           "path": "src/templates/bot-console/queries/Budgets.ts",
@@ -82409,6 +82419,11 @@
           "path": "src/templates/bot-console/queries/WatchSession.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/WatchSession.ts"
+        },
+        {
+          "path": "src/templates/bot-console/review.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/review.ts"
         },
         {
           "path": "src/templates/bot-console/routes.ts",
@@ -97367,6 +97382,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Activity.ts"
         },
         {
+          "path": "src/templates/bot-console/native/screens/AutoReview.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/AutoReview.ts"
+        },
+        {
           "path": "src/templates/bot-console/native/screens/BotScreen.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/BotScreen.ts"
@@ -97467,6 +97487,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/Activity.ts"
         },
         {
+          "path": "src/templates/bot-console/queries/AutoReview.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/AutoReview.ts"
+        },
+        {
           "path": "src/templates/bot-console/queries/Budgets.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/Budgets.ts"
@@ -97535,6 +97560,11 @@
           "path": "src/templates/bot-console/queries/WatchSession.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/WatchSession.ts"
+        },
+        {
+          "path": "src/templates/bot-console/review.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/review.ts"
         },
         {
           "path": "src/templates/bot-console/routes.ts",

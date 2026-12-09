@@ -199,6 +199,8 @@ export const Entry = /* @__PURE__ */ Schema.Union([
 		fields: Schema.Array(ApprovalField),
 		choices: Schema.Array(ApprovalChoice),
 		state: ApprovalState,
+		/** after an approval, "offer" shows "Always allow next time"; "saved" once its rule is kept */
+		rule: Schema.optional(Schema.Literals(["offer", "saved"])),
 	}),
 ])
 export type Entry = typeof Entry.Type

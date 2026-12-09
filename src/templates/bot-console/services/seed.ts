@@ -1,3 +1,4 @@
+import type { AutoReview } from "../review.ts"
 import type { WorkspaceAdmin } from "../../../domain/WorkspaceAdmin.ts"
 import { membersSeed } from "../members.ts"
 import { type Limits, usedThisMonth } from "../budgets.ts"
@@ -37,6 +38,8 @@ export interface State {
 	readonly limits: Limits
 	/** what happened, newest first, without what was said */
 	readonly activity: ReadonlyArray<AuditEntry>
+	/** Auto Review: the person's switch, the team's requirement, and the custom rules */
+	readonly review: Omit<AutoReview, "admin">
 }
 
 const money = (n: number) => formatNumber(n, "en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })
@@ -603,6 +606,11 @@ export const seed = (now: number): State => {
 		admin: membersSeed,
 		limits: limitsSeed(now),
 		activity: activitySeed(now),
+		review: {
+			on: true, required: false,
+			mine: [{ id: "rule-1", effect: "allow_automatically", text: "Schedule a social post that a person already approved", locked: false }],
+			team: [{ id: "rule-t1", effect: "ask_first", text: "Send an email to someone outside our company", locked: false }],
+		},
 		shelf: [
 			{
 				id: "tally", name: "Tally", persona: { shape: "hexagon", color: "brown" }, role: "Bookkeeping", owner: "Tomás Lind",
