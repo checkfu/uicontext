@@ -191,6 +191,14 @@ const styles = stylex.create({
 	synType: { color: choice.blue },
 	synFunction: { color: choice.indigo },
 	synProperty: { color: choice.blue },
+	// on a changed word's strong tint the same colors, pulled toward the text color so they keep their contrast
+	synCommentOnTint: { color: `color-mix(in srgb, ${color.faint} 60%, ${color.fg})`, fontStyle: "italic" },
+	synStringOnTint: { color: `color-mix(in srgb, ${choice.green} 60%, ${color.fg})` },
+	synNumberOnTint: { color: `color-mix(in srgb, ${choice.orange} 60%, ${color.fg})` },
+	synKeywordOnTint: { color: `color-mix(in srgb, ${choice.purple} 60%, ${color.fg})` },
+	synTypeOnTint: { color: `color-mix(in srgb, ${choice.blue} 60%, ${color.fg})` },
+	synFunctionOnTint: { color: `color-mix(in srgb, ${choice.indigo} 60%, ${color.fg})` },
+	synPropertyOnTint: { color: `color-mix(in srgb, ${choice.blue} 60%, ${color.fg})` },
 	// the path opens the file at its first change
 	titleOpen: {
 		padding: 0,
@@ -380,8 +388,18 @@ const synStyle: Readonly<Record<Exclude<CodeTokenKind, "plain">, stylex.StyleXSt
 	property: styles.synProperty,
 }
 
-const runView = <M>(h: Html.H<M>, run: { readonly kind: CodeTokenKind; readonly text: string }) =>
-	run.kind === "plain" ? run.text : h.span.attrs(sx(synStyle[run.kind])).children(run.text)
+const synStyleOnTint: Readonly<Record<Exclude<CodeTokenKind, "plain">, stylex.StyleXStyles>> = {
+	comment: styles.synCommentOnTint,
+	string: styles.synStringOnTint,
+	number: styles.synNumberOnTint,
+	keyword: styles.synKeywordOnTint,
+	type: styles.synTypeOnTint,
+	function: styles.synFunctionOnTint,
+	property: styles.synPropertyOnTint,
+}
+
+const runView = <M>(h: Html.H<M>, run: { readonly kind: CodeTokenKind; readonly text: string }, onTint = false) =>
+	run.kind === "plain" ? run.text : h.span.attrs(sx((onTint ? synStyleOnTint : synStyle)[run.kind])).children(run.text)
 
 /** A line's text, its changed words marked and, with `tokens`, its code colored. */
 const lineText = <M>(h: Html.H<M>, line: DiffLine, noteEnd: boolean, tokens: ReadonlyArray<CodeToken> | null = null) => {
@@ -393,7 +411,7 @@ const lineText = <M>(h: Html.H<M>, line: DiffLine, noteEnd: boolean, tokens: Rea
 				? wordsView(h, line.words)
 				: paintLine(tokens, line.words.map((c) => ({ text: c.value, mark: c.op }))).map((runs, i) => {
 						const op = line.words![i]!.op
-						const painted = runs.map((r) => runView(h, r))
+						const painted = runs.map((r) => runView(h, r, op !== "equal"))
 						return op === "equal" ? h.span.children(...painted) : op === "insert" ? h.ins.attrs(sx(styles.addedWord)).children(...painted) : h.del.attrs(sx(styles.removedWord)).children(...painted)
 					})
 	const annotation = noteEnd && line.terminator === "" && h.small.children(" ", t(h, "diff.noNewlineAtEnd"))
