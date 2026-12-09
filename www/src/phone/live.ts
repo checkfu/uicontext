@@ -11,6 +11,7 @@ import { LayoutProvider } from "../../../src/native/Layout.ts"
 import { ThemeProvider, themeFor } from "../../../src/native/Theme.ts"
 import { sans } from "./css.ts"
 import { makeSurface } from "./fabric.ts"
+import { makeAnimatedModule } from "./animated.ts"
 import { showAlert, showDialog } from "./alert.ts"
 
 // Runs a piece's demo screen, or a template's native app, live in the page: the real native host
@@ -152,9 +153,20 @@ const start = (
 		},
 		LinkingManager: { ...device.module("LinkingManager"), openURL, canOpenURL: () => Promise.resolve(true) },
 	}
+	// animations run in the page, and scroll views drive the values that follow them
+	const valueListeners = new Set<(payload: unknown) => void>()
+	const animatedModule = makeAnimatedModule({ style: surface.animate }, (_event, payload) => {
+		for (const listener of valueListeners) listener(payload)
+	})
+	surface.onScroll(animatedModule.scrolled)
 	const native: Native.Device = {
 		...device,
-		module: (name) => modules[name] ?? device.module(name),
+		module: (name) => (name === "NativeAnimatedModule" ? animatedModule.module : modules[name] ?? device.module(name)),
+		on: (event, listener) => {
+			if (event !== "onAnimatedValueUpdate") return device.on(event, listener)
+			valueListeners.add(listener)
+			return () => valueListeners.delete(listener)
+		},
 		blur: () => (document.activeElement instanceof HTMLElement && root.contains(document.activeElement) ? document.activeElement.blur() : undefined),
 	}
 	const made = NativeHost.make({ ui: surface.ui, rootTag: 1, device: native })

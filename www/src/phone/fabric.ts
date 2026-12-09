@@ -289,6 +289,10 @@ const style = () => {
 export interface Surface {
 	/** The renderer the native host drives: give it to `NativeHost.make`. */
 	readonly ui: UIManager
+	/** Shows a view's animated styles over its own, as CSS; none gives it its own back. */
+	readonly animate: (tag: number, css: Readonly<Record<string, string>> | undefined) => void
+	/** Hears each scroll, with its view and the platform's payload, for the values it drives. */
+	readonly onScroll: (listener: (tag: number, payload: Readonly<Record<string, unknown>>) => void) => void
 	/** Removes every listener; the elements go with the node they're in. */
 	readonly dispose: () => void
 }
@@ -558,7 +562,10 @@ export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
 		else if (e.kind === "input" && (e.node instanceof HTMLTextAreaElement) !== (s.props["multiline"] === true)) e = swap(e, s)
 		if (e.shadow === s) return e
 		const was = e.shadow
-		if (was?.props !== s.props) paint(e, s.props)
+		if (was?.props !== s.props) {
+			paint(e, s.props)
+			overlay(e)
+		}
 		// a switch and a spinner draw their own insides, and a text field holds no views
 		if (was?.children !== s.children && e.kind !== "switch" && e.kind !== "input" && e.kind !== "spinner" && e.viewName !== "PullToRefreshView") {
 			place(e.node, s.children.map((child) => placed(sync(child))))
@@ -1169,6 +1176,27 @@ export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
 		edge(el, across, wheel.over)
 	}
 
+	// ---- animated styles ---------------------------------------------------------------------------
+
+	// what the animation driver shows over a view's own styles, until it lets go
+	const animated = new Map<number, Readonly<Record<string, string>>>()
+	const overlay = (e: Entry) => {
+		const css = animated.get(e.tag)
+		if (css === undefined || e.kind === "raw") return
+		for (const [key, value] of Object.entries(css)) (e.node as HTMLElement).style.setProperty(key, value)
+	}
+	const animate = (tag: number, css: Readonly<Record<string, string>> | undefined) => {
+		const e = entries.get(tag)
+		if (css === undefined) {
+			if (!animated.delete(tag) || e?.shadow === undefined) return
+			paint(e, e.shadow.props)
+			return
+		}
+		animated.set(tag, css)
+		if (e !== undefined) overlay(e)
+	}
+	let scrolled: (tag: number, payload: Readonly<Record<string, unknown>>) => void = () => {}
+
 	// ---- scrolling ---------------------------------------------------------------------------------
 
 	const dragging = new WeakSet<Entry>()
@@ -1185,7 +1213,9 @@ export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
 			dragging.add(e)
 			emit(e, "topScrollBeginDrag", scrollOf(el))
 		}
-		emit(e, "topScroll", scrollOf(el))
+		const payload = scrollOf(el)
+		emit(e, "topScroll", payload)
+		scrolled(e.tag, payload)
 		remeasure()
 	}
 	const onScrollEnd = (event: Event) => {
@@ -1216,6 +1246,10 @@ export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
 
 	return {
 		ui,
+		animate,
+		onScroll: (listener) => {
+			scrolled = listener
+		},
 		dispose: () => {
 			resized.disconnect()
 			root.removeEventListener("pointerdown", onDown)
