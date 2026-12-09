@@ -13,7 +13,8 @@ import { jobs, researchReport, runNow, seed, type State, usageSample } from "./s
 import { sessionLimit, type UsagePeriod, usagePeriods, type UsageReport, type UsageRow } from "../usage.ts"
 import { bestFit, groupLine, reportFor, wrapLine } from "./voices.ts"
 import type { AdminChange, WorkspaceAdmin } from "../../../domain/WorkspaceAdmin.ts"
-import { changeMembers, type Invitation, invitationOf, joinWith } from "../members.ts"
+import { changeMembers, type Invitation, invitationOf, joinWith, managesPeople } from "../members.ts"
+import { budgetRefusal, type Budgets, limitProblem, resetsOn, TURN_HOLD, usedThisMonth, withLimit } from "../budgets.ts"
 import { read as sampleRead, roundTrip, SampleLatency, SampleOutage, sampleHuge, Unreachable } from "../../shared/sample.ts"
 import { hugeSeed, streamHuge } from "./huge.ts"
 import { sampleClock } from "../../shared/clock.ts"
@@ -147,6 +148,18 @@ const live = <A>(stream: Stream.Stream<A>): Stream.Stream<A, Unreachable> =>
 
 const firstSentence = (text: string) => (/^[^.!?]*[.!?]/u.exec(text)?.[0] ?? text).trim()
 
+/** This month's budgets from the limits, the month's use, and a hold for each turn still running. */
+const budgetsOf = (s: State, at: number): Budgets => {
+	const rows = usageSample(at)
+	const heldBy = (bot: string) => (s.sessions[bot]?.running === true ? TURN_HOLD : 0)
+	return {
+		team: { bot: null, limit: s.limits.team, used: usedThisMonth(rows, at), held: Math.round(s.bots.reduce((n, b) => n + heldBy(b.id), 0) * 100) / 100 },
+		bots: s.bots.map((b) => ({ bot: b.id, limit: s.limits.bots[b.id] ?? null, used: usedThisMonth(rows, at, b.id), held: heldBy(b.id) })),
+		resets: resetsOn(at),
+		canSet: managesPeople(s.admin),
+	}
+}
+
 export class Bots extends Context.Service<Bots, {
 	/** every bot, newest activity first, live */
 	readonly bots: Stream.Stream<ReadonlyArray<Bot>, Unreachable>
@@ -222,6 +235,10 @@ export class Bots extends Context.Service<Bots, {
 	readonly usage: (period: UsagePeriod) => Effect.Effect<UsageReport, Unreachable>
 	/** adds it to team chat or takes it out, and picks its channels; the bots stream carries the change */
 	readonly changeChannels: (bot: string, change: ChannelChange) => Effect.Effect<void, BotRefused>
+	/** this month's budgets: the team's and each bot's, with what running turns hold */
+	readonly budgets: Effect.Effect<Budgets, Unreachable>
+	/** sets a monthly limit, or removes it with null; no bot is the team's. Owners and admins only */
+	readonly setLimit: (bot: string | null, limit: number | null) => Effect.Effect<void, BotRefused>
 	/** who's in the workspace and who's invited */
 	readonly members: Effect.Effect<WorkspaceAdmin, Unreachable>
 	/** a change to who's here, asked by the person using the app; a refusal says why */
@@ -543,6 +560,8 @@ export class Bots extends Context.Service<Bots, {
 				if (text.trim() === "" && files.length === 0) return yield* new BotRefused({ reason: "Write something or attach a file." })
 				if (found.paused) return yield* new BotRefused({ reason: `${found.name} is paused. Resume it to send messages.` })
 				if (runs.has(bot)) return yield* new BotRefused({ reason: `${found.name} is still working. Stop it or wait for the reply.` })
+				const overBudget = budgetRefusal(found, budgetsOf(yield* read, yield* sampleClock))
+				if (overBudget !== undefined) return yield* new BotRefused({ reason: overBudget })
 				const at = yield* now
 				yield* append(bot, { _tag: "Person", id: nextId("msg-"), text, at, mentions: [...mentions], ...(about === undefined ? {} : { about }), ...(files.length === 0 ? {} : { files: [...files] }) })
 				yield* patchSession(bot, (s) => ({ ...s, running: true }))
@@ -661,6 +680,15 @@ export class Bots extends Context.Service<Bots, {
 					},
 				}))
 				return bot
+			})),
+			budgets: sampleRead(Effect.flatMap(read, (s) => Effect.map(sampleClock, (at) => budgetsOf(s, at)))),
+			setLimit: (bot, limit) => roundTrip(Effect.gen(function* () {
+				const s = yield* read
+				if (!managesPeople(s.admin)) return yield* new BotRefused({ reason: "Only owners and admins set budgets." })
+				if (bot !== null && !s.bots.some((b) => b.id === bot)) return yield* new BotRefused({ reason: "That bot is gone." })
+				const problem = limitProblem(limit)
+				if (problem !== undefined) return yield* new BotRefused({ reason: problem })
+				yield* update((x) => ({ ...x, limits: withLimit(x.limits, bot, limit) }))
 			})),
 			members: sampleRead(Effect.map(read, (s) => s.admin)),
 			changeMembers: (change) => roundTrip(Effect.gen(function* () {

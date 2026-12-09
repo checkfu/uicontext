@@ -14,6 +14,8 @@ import { alertsState, checkInHint, fallbackChoices, modelChoices, modelNote } fr
 import { notesFrom } from "../../src/templates/bot-console/memoryImport.ts"
 import { MembersPage } from "../../src/templates/bot-console/pages/members/MembersPage.ts"
 import { JoinPage } from "../../src/templates/bot-console/pages/members/JoinPage.ts"
+import { BudgetsPanel } from "../../src/templates/bot-console/components/BudgetsPanel.ts"
+import { limitProblem, resetsOn, resetsWords, stopped, withLimit } from "../../src/templates/bot-console/budgets.ts"
 import { ConnectionsPage } from "../../src/templates/bot-console/pages/connections/ConnectionsPage.ts"
 import { ssr, textOf } from "../kit-harness.ts"
 import { sessionLimit, totalOf, totalsBy, unpricedNote } from "../../src/templates/bot-console/usage.ts"
@@ -544,6 +546,46 @@ describe("bots: members and joining", () => {
 			const join = textOf(yield* Effect.promise(() => ssr(JoinPage, { code: "kei" })))
 			expect(join).toContain("Join Northfield Coffee")
 		})))
+})
+
+describe("bots: budgets", () => {
+	it("sets a bot's limit, refuses a turn at it, and lifts it", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const first = yield* bots.budgets
+			expect(first.canSet).toBe(true)
+			expect(first.team.limit).not.toBeNull()
+			const wren = first.bots.find((b) => b.bot === "wren")!
+			expect(wren.used / wren.limit!).toBeGreaterThanOrEqual(0.8)
+			expect((yield* Effect.flip(bots.setLimit("pip", 0))).reason).toBe("Enter an amount above $0.")
+			expect((yield* Effect.flip(bots.setLimit("nobody", 5))).reason).toBe("That bot is gone.")
+			// a limit under what Pip already spent stops its next turn, in words
+			yield* bots.setLimit("pip", 0.01)
+			expect(stopped((yield* bots.budgets).bots.find((b) => b.bot === "pip")!)).toBe(true)
+			const refusal = (yield* Effect.flip(bots.send("pip", "Draft the newsletter", []))).reason
+			expect(refusal).toMatch(/^Pip has used its \$0\.01 monthly budget \(\$[\d.,]+ so far\)\. It runs again when the month turns/u)
+			yield* bots.setLimit("pip", null)
+			expect((yield* bots.budgets).bots.find((b) => b.bot === "pip")!.limit).toBeNull()
+			yield* bots.send("pip", "Draft the newsletter", [])
+			// the team's limit stops every bot
+			yield* bots.setLimit(null, 0.01)
+			expect((yield* Effect.flip(bots.send("juno", "Hello", []))).reason).toMatch(/^The team has used its \$0\.01 monthly budget/u)
+		})))
+
+	it("draws the budgets on the usage page", () =>
+		Effect.runPromise(Effect.gen(function* () {
+			const page = textOf(yield* Effect.promise(() => ssr(BudgetsPanel, { bots: [{ id: "wren", name: "Wren" }] })))
+			expect(page).toContain("Monthly budgets")
+			expect(page).toContain("Near the limit")
+		})))
+
+	it("words a month's reset and checks a limit", () => {
+		expect(resetsOn(Date.UTC(2026, 11, 9))).toBe("2027-01-01")
+		expect(resetsWords("2027-01-01")).toBe("Resets Jan 1")
+		expect(limitProblem(200_000)).toBe("The limit can't be above $100,000.")
+		expect(limitProblem(null)).toBeUndefined()
+		expect(withLimit({ team: 100, bots: { wren: 10 } }, "wren", null)).toEqual({ team: 100, bots: {} })
+	})
 })
 
 describe("bots: words", () => {

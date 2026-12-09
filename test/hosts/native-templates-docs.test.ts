@@ -239,6 +239,27 @@ describe("bot console on a phone", () => {
 			{ routes: BotsRoute },
 		))
 
+	it("sets a bot's monthly limit from usage, refusing an amount that isn't one, and removes it", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				yield* (yield* Router.Router).navigate("/usage")
+				yield* play.expect(Locator.text("Monthly budgets")).toExist()
+				yield* play.fire(Locator.testId("budget-pip"), "press", press)
+				yield* play.expect(Locator.text("Monthly limit for Pip")).toExist()
+				yield* play.fire(Locator.testId("budget-limit"), "input", { value: "0" })
+				yield* play.fire(role("button", { name: "Save" }), "press", press)
+				yield* play.expect(Locator.text("Enter an amount above $0.")).toExist()
+				yield* play.fire(Locator.testId("budget-limit"), "input", { value: "25" })
+				yield* play.fire(role("button", { name: "Save" }), "press", press)
+				yield* play.expect(role("button", { name: /^Pip, \$[\d.]+ of \$25\.00$/u })).toExist()
+				yield* play.fire(Locator.testId("budget-pip"), "press", press)
+				yield* play.fire(role("button", { name: "Remove limit" }), "press", press)
+				yield* play.expect(role("button", { name: /^Pip, \$[\d.]+ · no limit$/u })).toExist()
+			}),
+			{ routes: BotsRoute },
+		))
+
 	it("opens a group from the bots, asks one bot by name, and starts a new group", () =>
 		run(
 			Effect.gen(function* () {

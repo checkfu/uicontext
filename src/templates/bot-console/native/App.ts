@@ -42,6 +42,7 @@ import { UsageScreen } from "./screens/Usage.ts"
 import { MembersScreen } from "./screens/Members.ts"
 import { JoinScreen } from "./screens/Join.ts"
 import { GetUsage } from "../queries/GetUsage.ts"
+import { GetBudgets, SetLimit } from "../queries/Budgets.ts"
 import { ChangeMembers, GetInvitation, GetMembers, JoinWorkspace } from "../queries/Members.ts"
 import { SearchWork } from "../queries/SearchWork.ts"
 import { SettingsScreen } from "./screens/Settings.ts"
@@ -275,7 +276,7 @@ const services = Layer.mergeAll(
 	splitPush(isRecord),
 	WatchBots.layer, WatchGroups.layer, WatchReports.layer, WatchRoutines.layer, WatchWaiting.layer, WatchSession.layer, WatchGroupSession.layer, MessageGroup.layer, MarkGroupSeen.layer, MakeGroup.layer, ListMemory.layer, ListSkills.layer,
 	MessageBot.layer, StopReply.layer, ChangeControl.layer, AnswerAction.layer, MarkBotRead.layer, MarkReportRead.layer, ChangeRoutine.layer, ChangeBotMemory.layer, ChangeBotSkill.layer, CreateBot.layer,
-	ListPages.layer, ChangePage.layer, ListTeam.layer, ChangeTeam.layer, ListSecrets.layer, ChangeSecret.layer, ListAccounts.layer, ShareAccount.layer, ListTeamBots.layer, AddTeamBot.layer, ChangeSettings.layer, ChangeChannels.layer, SearchWork.layer, GetUsage.layer, GetMembers.layer, ChangeMembers.layer, GetInvitation.layer, JoinWorkspace.layer,
+	ListPages.layer, ChangePage.layer, ListTeam.layer, ChangeTeam.layer, ListSecrets.layer, ChangeSecret.layer, ListAccounts.layer, ShareAccount.layer, ListTeamBots.layer, AddTeamBot.layer, ChangeSettings.layer, ChangeChannels.layer, SearchWork.layer, GetUsage.layer, GetMembers.layer, ChangeMembers.layer, GetInvitation.layer, JoinWorkspace.layer, GetBudgets.layer, SetLimit.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

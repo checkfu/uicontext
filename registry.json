@@ -80025,6 +80025,7 @@
         "checkfu/uicontext/switch",
         "checkfu/uicontext/tool-confirmation",
         "checkfu/uicontext/turn-footer",
+        "checkfu/uicontext/usage",
         "checkfu/uicontext/work-rail"
       ],
       "files": [
@@ -80244,6 +80245,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/agent.ts"
         },
         {
+          "path": "src/templates/bot-console/budgets.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/budgets.ts"
+        },
+        {
           "path": "src/templates/bot-console/channels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/channels.ts"
@@ -80252,6 +80258,11 @@
           "path": "src/templates/bot-console/components/BotSettings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/components/BotSettings.ts"
+        },
+        {
+          "path": "src/templates/bot-console/components/BudgetsPanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/components/BudgetsPanel.ts"
         },
         {
           "path": "src/templates/bot-console/components/ChannelsPanel.ts",
@@ -80402,6 +80413,11 @@
           "path": "src/templates/bot-console/pages/usage/UsagePage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/pages/usage/UsagePage.ts"
+        },
+        {
+          "path": "src/templates/bot-console/queries/Budgets.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/Budgets.ts"
         },
         {
           "path": "src/templates/bot-console/queries/GetUsage.ts",
@@ -94563,6 +94579,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/memory.ts"
         },
         {
+          "path": "src/locale/en/meter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/meter.ts"
+        },
+        {
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
@@ -94783,6 +94804,11 @@
           "target": "~/src/ui/uicontext/components/native/Menu.ts"
         },
         {
+          "path": "src/native/Meter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Meter.ts"
+        },
+        {
           "path": "src/native/Persona.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Persona.ts"
@@ -94896,6 +94922,11 @@
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/templates/bot-console/budgets.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/budgets.ts"
         },
         {
           "path": "src/templates/bot-console/channels.ts",
@@ -95036,6 +95067,11 @@
           "path": "src/templates/bot-console/native/screens/Usage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Usage.ts"
+        },
+        {
+          "path": "src/templates/bot-console/queries/Budgets.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/Budgets.ts"
         },
         {
           "path": "src/templates/bot-console/queries/GetUsage.ts",

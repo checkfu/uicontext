@@ -40,6 +40,8 @@ export const UsageNumbers = /* @__PURE__ */ Schema.Struct({
 	held: Schema.optional(Schema.Number),
 	/** the fraction of the limit that counts as near it; 0.8 by default */
 	warnAt: Schema.optional(Schema.Number),
+	/** money, as an ISO code ("USD"): amounts read "$12.40 of $20.00" and the unit is left out */
+	currency: Schema.optional(Schema.String),
 })
 export type UsageNumbers = typeof UsageNumbers.Type
 
@@ -62,12 +64,22 @@ export const usageLevel = (usage: {
 
 const number = (n: number) => new Intl.NumberFormat().format(n)
 
-/** "1,240 of 2,000 tasks this month", or "1,240 tasks this month · no limit". */
+/** An amount in the meter's terms: "1,240", or "$12.40" for money. */
+const amount = (usage: { readonly currency?: string | undefined }, n: number) =>
+	usage.currency === undefined ? number(n) : new Intl.NumberFormat(undefined, { style: "currency", currency: usage.currency }).format(n)
+
+/** The unit after an amount: none for money, whose symbol already says it. */
+const unitOf = (usage: { readonly unit: string; readonly currency?: string | undefined }) => (usage.currency === undefined ? ` ${usage.unit}` : "")
+
+/** A sentence with an amount and its unit, without the gap an empty unit leaves. */
+const tidy = (text: string) => text.replace(/ {2,}/gu, " ")
+
+/** "1,240 of 2,000 tasks this month", "$12.40 of $20.00 this month", or "1,240 tasks this month · no limit". */
 export const usageText = (usage: UsageNumbers): string => {
 	const period = usage.period === undefined ? "" : ` ${usage.period}`
 	return usage.limit === null
-		? `${number(usage.used)} ${usage.unit}${period} · no limit`
-		: `${number(usage.used)} of ${number(usage.limit)} ${usage.unit}${period}`
+		? `${amount(usage, usage.used)}${unitOf(usage)}${period} · no limit`
+		: `${amount(usage, usage.used)} of ${amount(usage, usage.limit)}${unitOf(usage)}${period}`
 }
 
 const styles = stylex.create({
@@ -173,10 +185,10 @@ export const UsageMeter = <M>(h: Html.H<M>, options: UsageMeterOptions) => {
 					status !== null &&
 						h.span
 							.attrs(sx(styles.status, level === "near" ? styles.statusNear : styles.statusAt))
-							.children(level === "over" && limit !== null ? t(h, "usage.statusByNumber", { status, number: number(options.used - limit) }) : status),
+							.children(level === "over" && limit !== null ? t(h, "usage.statusByNumber", { status, number: amount(options, options.used - limit) }) : status),
 					options.held !== undefined &&
 						options.held > 0 &&
-						h.span.children(t(h, "usage.numberUnitOnHold", { number: number(options.held), unit: options.unit })),
+						h.span.children(tidy(t(h, "usage.numberUnitOnHold", { number: amount(options, options.held), unit: options.currency === undefined ? options.unit : "" }))),
 					options.resets !== undefined && h.span.children(options.resets),
 				),
 		options.atLimit !== undefined &&
@@ -208,6 +220,8 @@ export const UsageLimitProps = /* @__PURE__ */ Schema.Struct({
 	held: Schema.optional(Schema.Number),
 	/** the fraction of the limit that counts as near it; 0.8 by default */
 	warnAt: Schema.optional(Schema.Number),
+	/** money, as an ISO code ("USD"): amounts read "$12.40 of $20.00" and the unit is left out */
+	currency: Schema.optional(Schema.String),
 	/** when it resets, formatted by the app: "Resets Dec 1" */
 	resets: Schema.optional(Schema.String),
 	/** what happens at the limit: "New runs pause until the 1st. Running work finishes." */
@@ -268,17 +282,17 @@ export const limitProblem = (props: UsageLimitProps, limit: number): string | un
 	}
 	const min = props.min ?? 0
 	if (limit < min) {
-		return `The limit can't be below ${number(min)}.`
+		return `The limit can't be below ${amount(props, min)}.`
 	}
 	if (props.max !== undefined && limit > props.max) {
-		return `The limit can't be above ${number(props.max)}.`
+		return `The limit can't be above ${amount(props, props.max)}.`
 	}
 	if (
 		props.step !== undefined &&
 		props.step > 0 &&
 		Math.abs(limit / props.step - Math.round(limit / props.step)) > 1e-9
 	) {
-		return `Use a multiple of ${number(props.step)}.`
+		return `Use a multiple of ${amount(props, props.step)}.`
 	}
 	return undefined
 }
@@ -418,7 +432,7 @@ export const UsageLimit = /* @__PURE__ */ Html.component({
 									.attrs({ role: "status", ...sx(liveRegion.quiet, styles.warn) })
 									.children((model.error === null &&
 								Number.isFinite(draft) &&
-								draft < props.used) ? t(h, "usage.numberUnitAreAlready", { number: number(props.used), unit: props.unit }) : null),
+								draft < props.used) ? tidy(t(h, "usage.numberUnitAreAlready", { number: amount(props, props.used), unit: props.currency === undefined ? props.unit : "" })) : null),
 						)
 				: h.div.attrs(sx(styles.row)).children(
 						canEdit(props) &&

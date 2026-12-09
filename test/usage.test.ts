@@ -80,6 +80,9 @@ describe("K-USAGE", () => {
 			"1,240 of 2,000 tasks this month",
 		)
 		expect(usageText({ used: 12, limit: null, unit: "credits" })).toBe("12 credits · no limit")
+		// money reads with its symbol, and the unit gives way to it
+		expect(usageText({ used: 53.47, limit: 100, unit: "USD", currency: "USD", period: "this month" })).toBe("$53.47 of $100.00 this month")
+		expect(usageText({ used: 5, limit: null, unit: "USD", currency: "USD" })).toBe("$5.00 · no limit")
 	})
 
 	it("renders a native meter with the figures and what happens at the limit", async () => {
