@@ -89,6 +89,8 @@ export const ChannelHeaderEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 export type ChannelHeaderEvents = typeof ChannelHeaderEvents.Type
 
 const narrow = "@container (max-width: 560px)"
+const coarse = "@media (pointer: coarse)"
+const tabPad = "10px"
 
 const styles = stylex.create({
 	root: {
@@ -161,17 +163,18 @@ const styles = stylex.create({
 	// three faces at a size their initials read at, each ringed in the bar's background
 	face: { display: "grid", marginInlineStart: { default: -4, ":first-child": 0 }, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.panel}` },
 	callLabel: { display: { default: "inline", [narrow]: "none" } },
-	tabs: { display: "flex", gap: space.lg, paddingInline: { default: space.xl, [narrow]: space.md }, overflowX: "auto", scrollbarWidth: "none" },
+	// on a touch screen each tab's padding makes the gap, so short tabs are whole targets and the
+	// labels still stand evenly apart
+	tabs: { display: "flex", gap: { default: space.lg, [coarse]: 0 }, paddingInline: { default: space.xl, [narrow]: space.md }, overflowX: "auto", scrollbarWidth: "none" },
 	tab: {
 		position: "relative",
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.xs,
 		blockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": density.control },
-		// a short tab ("Pins") is still a whole target
-		minInlineSize: { default: null, "@media (pointer: coarse)": density.control },
 		justifyContent: "center",
-		padding: 0,
+		paddingBlock: 0,
+		paddingInline: { default: 0, [coarse]: tabPad },
 		borderWidth: 0,
 		backgroundColor: "transparent",
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
@@ -184,14 +187,14 @@ const styles = stylex.create({
 		"::after": {
 			content: "''",
 			position: "absolute",
-			insetInline: 0,
+			insetInline: { default: 0, [coarse]: tabPad },
 			insetBlockEnd: -1,
 			blockSize: 2,
 			borderRadius: corner.pill,
 			backgroundColor: "transparent",
 		},
 	},
-	tabOn: { color: color.fg, "::after": { content: "''", position: "absolute", insetInline: 0, insetBlockEnd: -1, blockSize: 2, borderRadius: corner.pill, backgroundColor: color.fg } },
+	tabOn: { color: color.fg, "::after": { content: "''", position: "absolute", insetInline: { default: 0, [coarse]: tabPad }, insetBlockEnd: -1, blockSize: 2, borderRadius: corner.pill, backgroundColor: color.fg } },
 	tabCount: { color: color.faint, fontVariantNumeric: "tabular-nums" },
 	icon: { flexShrink: 0 },
 })
