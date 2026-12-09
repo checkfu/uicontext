@@ -19,6 +19,8 @@ export class Boards extends Context.Service<Boards, {
 	readonly saveThreads: (id: string, threads: ReadonlyArray<BoardThread>) => Effect.Effect<void, BoardNotFound>
 	readonly saveLook: (id: string, look: { readonly sketch: boolean; readonly access: LinkAccess }) => Effect.Effect<void, BoardNotFound>
 	readonly saveLibrary: (id: string, library: ReadonlyArray<LibraryItem>) => Effect.Effect<void, BoardNotFound>
+	/** stores a picture dropped, pasted or picked, read from its local `preview`, and answers with its address */
+	readonly storeImage: (preview: string, name: string) => Effect.Effect<string, Unreachable>
 	/** the team's boards and folders, the trash included */
 	readonly library: Effect.Effect<BoardLibrary, Unreachable>
 	/** a change the home asks for: a new board, a rename, a copy, a move, the trash, a folder */
@@ -83,6 +85,8 @@ export class Boards extends Context.Service<Boards, {
 			saveThreads: (id, threads) => roundTrip(update(id, (b) => ({ ...b, threads }))),
 			saveLook: (id, look) => roundTrip(update(id, (b) => ({ ...b, ...look }))),
 			saveLibrary: (id, library) => roundTrip(update(id, (b) => ({ ...b, library }))),
+			// the sample keeps each picture where it is, in the page's memory, for as long as the page is open
+			storeImage: (preview) => roundTrip(Effect.succeed(preview)),
 		}
 	}))
 }

@@ -175,7 +175,8 @@ export const CanvasViewportProps = /* @__PURE__ */ Schema.Struct({
 	 */
 	sketch: Schema.optional(Schema.Boolean),
 	/** the picture the image tool places, at its natural size */
-	image: Schema.optional(Schema.NullOr(Schema.Struct({ src: Schema.String, w: Schema.Number, h: Schema.Number }))),
+	/** `uploading`: `src` is a local preview the app is storing; the layer placed waits for `storeImages` */
+	image: Schema.optional(Schema.NullOr(Schema.Struct({ src: Schema.String, w: Schema.Number, h: Schema.Number, uploading: Schema.optional(Schema.Boolean) }))),
 	/**
 	 * The app stores pictures dropped and pasted (`RequestedUpload`): each shows from a local preview
 	 * until `storeImages` puts its address in. Without it, a picture is read into the scene whole.
@@ -1014,7 +1015,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 						const scale = Math.min(1, 480 / Math.max(1, image.w))
 						const w = Math.round(image.w * scale), h = Math.round(image.h * scale)
 						const b = drag ? boxFromPoints(g.start, g.current) : box(g.start.x - w / 2, g.start.y - h / 2, w, h)
-						shape = newShape(props, "image", id, { x: Math.round(b.x), y: Math.round(b.y), w: Math.max(1, Math.round(b.w)), h: Math.max(1, Math.round(b.h)) }, { src: image.src, name: nextName(props.shapes, "image") })
+						shape = newShape(props, "image", id, { x: Math.round(b.x), y: Math.round(b.y), w: Math.max(1, Math.round(b.w)), h: Math.max(1, Math.round(b.h)) }, { src: image.src, name: nextName(props.shapes, "image"), ...(image.uploading === true && { uploading: true }) })
 					} else {
 						const sizes: Partial<Record<ShapeKind, readonly [number, number]>> = { frame: [100, 100], rect: [100, 100], ellipse: [100, 100], diamond: [120, 100], text: [120, 24], sticky: [200, 200] }
 						const [w, h] = sizes[kind] ?? [100, 100]
