@@ -1,7 +1,7 @@
 import * as RouterStack from "effect/ui/RouterStack"
 import { TestDevice } from "@effect/ui-native/testing"
 import { Locator, Play, TestHost } from "effect/ui/testing"
-import { Effect, Layer } from "effect"
+import { Effect, Layer, type Scope } from "effect"
 import { describe, expect, it, vi } from "vitest"
 import { viewOrder } from "../../src/templates/issue-tracker/components/scope.ts"
 import { IssueTrackerNative } from "../../src/templates/issue-tracker/native/App.ts"
@@ -32,5 +32,11 @@ describe("issue tracker on a phone at scale", () => {
 			yield* play.expect(Locator.text("3 selected")).toExist()
 			// each pick sorted all 10,000 again
 			expect(vi.mocked(viewOrder).mock.calls.length).toBe(ordered)
-		}).pipe(Effect.scoped, Effect.provide(huge), Effect.runPromise))
+		}).pipe(
+			// the app's requirements read as any; the layer below provides them all
+			(effect) => effect as Effect.Effect<void, unknown, Scope.Scope | Layer.Success<typeof huge>>,
+			Effect.scoped,
+			Effect.provide(huge),
+			Effect.runPromise,
+		))
 })
