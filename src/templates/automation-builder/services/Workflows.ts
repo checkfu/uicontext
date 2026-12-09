@@ -1132,11 +1132,12 @@ export class Workflows extends Context.Service<Workflows, {
 				}
 				yield* Ref.update(calls, (all) => all.map((c) => (c.id === id ? { ...c, state: { _tag: "Answered", choice: choice === "approved" ? "approve" : "decline", actor: builder, at } } : c)))
 				// the call's line in the activity says how it ended, and who said so
-				yield* Ref.update(activity, (all) => [{
+				const line: AuditEntry = {
 					id: `client-call-${call.id}-${choice}`, at, actor: { id: call.grant, name: call.client, kind: "agent" as const }, onBehalfOf: builder, via: "MCP",
 					action: call.title, kind: call.tool === "publish_workflow" ? "publish" : "edit", target: { label: call.fields.find((f) => f.label === "Workflow")?.value ?? call.title },
 					result: choice === "approved" ? { status: "succeeded", label: "Approved by you" } : { status: "refused", label: "Declined by you" },
-				}, ...all])
+				}
+				yield* Ref.update(activity, (all) => [line, ...all])
 				yield* record({ action: choice === "approved" ? "Approved an AI client’s call" : "Declined an AI client’s call", kind: "clients", via: "MCP", target: { label: call.title }, place: call.client, result: { status: choice === "approved" ? "succeeded" : "refused" } })
 			})),
 		})
