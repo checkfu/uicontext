@@ -55,6 +55,8 @@ export const WorkflowHeader = <M, const A extends View.Input<M, unknown> = never
 	/** the name was pressed: open the workflow's details */
 	readonly onEdit?: M | undefined
 	readonly runs?: number | undefined
+	/** the aside holds the on/off switch, which says On or Off itself: the status shows only a draft */
+	readonly switched?: boolean | undefined
 	readonly aside?: A
 }) => h.div.attrs(sx(styles.head)).children(
 	h.div.attrs(sx(styles.text)).children(
@@ -64,7 +66,7 @@ export const WorkflowHeader = <M, const A extends View.Input<M, unknown> = never
 					? options.title
 					: h.button.attrs({ type: "button", "aria-label": `${options.title}, edit name and description`, ...sx(styles.titleButton) }).on("click", options.onEdit).children(options.title),
 			),
-			h.span.attrs(sx(frame.pill, options.status === "on" && styles.on)).children(statusLabel[options.status]),
+			(options.switched !== true || options.status === "draft") && h.span.attrs(sx(frame.pill, options.status === "on" && styles.on)).children(statusLabel[options.status]),
 			options.live != null && h.span.attrs(sx(frame.pill)).children(`v${options.live}`),
 			options.changed === true && options.live != null && h.span.attrs(sx(frame.pill, styles.changed)).children("Unpublished changes"),
 		),

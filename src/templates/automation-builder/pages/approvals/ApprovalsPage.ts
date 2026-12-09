@@ -111,7 +111,7 @@ export const ApprovalsPageNoDeps = Html.component({
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				h.div.attrs(sx(styles.intro)).children(
 					h.h1.attrs(sx(frame.title)).children("Approvals"),
-					h.p.attrs(sx(frame.hint)).children("Runs wait here at an approval step. Approve to continue the run; decline to stop it."),
+					h.p.attrs(sx(frame.hint)).children("Runs that reach an approval step wait here, and so do workflows asking to use your accounts. Approve to continue; decline to stop."),
 				),
 				QueryView(h, result, {
 					label: "Loading approvals",
