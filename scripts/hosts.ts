@@ -687,6 +687,7 @@ export const nativeOnly: Readonly<Record<string, { readonly title: string; reado
 		title: "Properties",
 		description: "A canvas layer's position, size, turn, opacity, radius, gap and fill, to edit on a phone.",
 		views: ["src/native/canvas/Properties.ts"],
+		page: "Only on Effect UI Native. On the web, the Inspector Controls edit a layer with the inspector's many controls.",
 	},
 	// a mouse has no pull: the browser reloads with a button
 	"pull-to-refresh": {
