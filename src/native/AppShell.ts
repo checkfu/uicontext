@@ -120,7 +120,7 @@ export const shellAt = <M, Main = never, Head = never, Tabs = never, Status = ne
 	// pane fills the width; split, the page is a list's width, or across a hinge one screen's.
 	const first = detail === undefined ? s.column : hinge === null ? s.list : { ...s.column, flex: 0, width: hinge.start, marginEnd: hinge.width }
 	return SafeArea(h)
-		.style({ ...s.root, ...(barBelow ? {} : s.bare), ...(tinted ? s.navTint : {}) })
+		.style({ ...s.root, ...(barBelow ? {} : options.ground === "grouped" ? s.groundGrouped : s.bare), ...(tinted ? s.navTint : {}) })
 		.prop("testID", options.testID)
 		.children(
 			(!barBelow || tinted || options.ground === "grouped") && h.view.key("backdrop").style({ ...s.backdrop, ...(options.ground === "grouped" ? s.groundGrouped : {}) }).prop("pointerEvents", "none").prop("importantForAccessibility", "no-hide-descendants"),

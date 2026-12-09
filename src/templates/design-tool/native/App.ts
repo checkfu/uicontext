@@ -94,9 +94,13 @@ const DesignShell = Native.component({
 		const placeName = inSettings
 			? (settingsTabs.find((t) => t.value === settingsTab)?.label ?? "Settings")
 			: place === TRASH ? "Trash" : (folders.find((f) => f.id === place)?.name ?? "Files")
-		// the files list draws its large title at its top, so it scrolls away with the files
+		// the files list and the settings index draw their large title at their top, so it scrolls
+		// away with them; the settings groups sit on their gray ground, the bar included
 		const bottom = model.stack[0]
-		const filesPage = top._tag === "Files" && model.stack.length === 1 && bottom !== undefined ? pageOf(bottom, placeName) : undefined
+		const filesPage = model.stack.length !== 1 || bottom === undefined ? undefined
+			: top._tag === "Files" ? pageOf(bottom, placeName)
+			: top._tag === "Settings" ? pageOf(bottom, placeName, "grouped")
+			: undefined
 		return AppFrame(h, {
 			app: { name: "Design", mark: "D", href: filesHref() },
 			sections: open === null
@@ -119,7 +123,8 @@ const DesignShell = Native.component({
 					),
 				}),
 			drawer: { open: model.drawer, onOpenChange: (open) => DesignMessage.ChangedDrawer({ open }) },
-			bottomBar: true,
+			// the canvas's tools and the files list run to the bottom edge; settings sit on their gray ground
+			bottomBar: !inSettings,
 			// the canvas takes the room a large title would; the files list has one
 			largeTitle: open === null && settingsTab === null,
 			page: filesPage,
@@ -130,7 +135,7 @@ const DesignShell = Native.component({
 				screen: (s, entry) => {
 					const route = entry.route
 					const id = fileOf(route)
-					if (route._tag === "Settings" || route._tag === "SettingsTab") return SettingsScreen(s, { key: `settings:${route._tag === "SettingsTab" ? route.params.tab : ""}`, props: { tab: route._tag === "SettingsTab" ? route.params.tab : null, now: model.now } })
+					if (route._tag === "Settings" || route._tag === "SettingsTab") return SettingsScreen(s, { key: `settings:${route._tag === "SettingsTab" ? route.params.tab : ""}`, props: { tab: route._tag === "SettingsTab" ? route.params.tab : null, now: model.now, ...withPage(entry.id === bottom?.id ? filesPage : undefined) } })
 					if (id === null) return FilesScreen(s, { key: `files:${route._tag === "Files" ? (route.search.folder ?? "") : ""}`, props: { folder: route._tag === "Files" ? (route.search.folder ?? null) : null, now: model.now, ...withPage(entry.id === bottom?.id ? filesPage : undefined) } })
 					const page = route._tag === "Page" ? route.params.page : (id === open ? first : "")
 					const node = route._tag === "Page" ? (route.search.node ?? null) : null
