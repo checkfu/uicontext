@@ -533,6 +533,12 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "AiDraftProps",
 		skips: { native: { choice: "the core's choiceOf(props) reads it", max: "a phone's text field takes no limit; the app refuses a draft past it" } },
 	},
+	"ai-inputs": {
+		title: "AI Inputs",
+		core: "src/AiInputs.core.ts",
+		views: { native: ["src/native/AiInputs.ts"] },
+		props: "AiInputsProps",
+	},
 	"inline-ai": {
 		title: "Inline AI",
 		core: "src/InlineAi.core.ts",

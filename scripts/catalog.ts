@@ -384,6 +384,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		skills: ["Skills", "Turn an agent's skills on and off.", "src/Skills.ts"],
 		"inline-ai": ["Inline AI", "Ask AI to rewrite, shorten or explain a selection, in place.", "src/InlineAi.ts"],
 		"ai-draft": ["AI Draft", "What AI wrote from a page, as a draft to edit, then put where you pick. Nothing changes until you confirm.", "src/AiDraft.ts"],
+		"ai-inputs": ["AI Inputs", "Pictures, PDFs and voice notes handed to the AI with what you write: attach, drop, paste or record.", "src/AiInputs.ts", "src/domain/AiInput.ts"],
 		"suggested-edits": ["Suggested Edits", "An agent's edits to a document, reviewed change by change.", "src/SuggestedEdits.ts"],
 		"ai-summary": ["AI Summary", "A short summary of a long thread or record, with its sources.", "src/Summary.ts"],
 		inbox: ["Inbox", "Everything waiting on you: approvals, questions and reviews.", "src/Inbox.ts"],
