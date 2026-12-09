@@ -776,8 +776,8 @@ const farWindow = (messages: ReadonlyArray<ChannelMessage>, props: ChannelProps)
  * sending land on the newest page, which is always drawn.
  */
 const drawn = (messages: ReadonlyArray<ChannelMessage>, props: ChannelProps, kept: Window | null) => {
-	const tail = props.thread === true ? 0 : tailStart(messages, props)
-	const window = kept ?? (props.thread === true ? null : farWindow(messages, props))
+	const tail = tailStart(messages, props)
+	const window = kept ?? farWindow(messages, props)
 	const from = window === null ? -1 : indexOf(messages, window.from)
 	const start = from === -1 ? tail : Math.min(from, tail)
 	const to = window === null ? -1 : indexOf(messages, window.to)
@@ -786,10 +786,13 @@ const drawn = (messages: ReadonlyArray<ChannelMessage>, props: ChannelProps, kep
 	return { start, end: gap ? to + 1 : tail, gap: gap ? { last: messages[to]!.id, next: messages[tail]!.id } : null, shown }
 }
 
-/** The scrolling element a node sits in, or null for the page. */
+/**
+ * The element a node scrolls in, or null for the page. One that could scroll but grows with its
+ * content doesn't count: every marker in it would seem near, and pages would load without end.
+ */
 const scrollerOf = (node: Element): Element | null => {
 	for (let at = node.parentElement; at !== null; at = at.parentElement) {
-		if (/(auto|scroll)/u.test(getComputedStyle(at).overflowY)) return at
+		if (/(auto|scroll)/u.test(getComputedStyle(at).overflowY) && at.scrollHeight > at.clientHeight) return at
 	}
 	return null
 }
@@ -908,7 +911,7 @@ const ChannelActions = /* @__PURE__ */ Html.component({
 		const request = $.props.editRequest
 		// a request for a message still sending waits until it's stored and can be edited
 		const target = request === undefined ? undefined : find($.props, request.message)
-		const far = $.model.window === null && $.props.thread !== true ? farWindow(drawable($.props), $.props) : null
+		const far = $.model.window === null ? farWindow(drawable($.props), $.props) : null
 		return [
 			ChannelAgent($),
 			far !== null && far.from !== null &&
@@ -1406,7 +1409,8 @@ const pickerStyles = stylex.create({
 })
 
 const menuStyles = stylex.create({
-	menu: { display: "grid", minInlineSize: 200, padding: space.xs },
+	// laid out only while open: a closed menu that kept its box would sit unseen over the rows, taking clicks and the wheel
+	menu: { display: { default: "none", ":popover-open": "grid" }, minInlineSize: 200, padding: space.xs },
 	item: {
 		display: "flex",
 		alignItems: "center",
@@ -1544,17 +1548,20 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 			const { start, gap, shown } = drawn(messages, props, channel.window)
 			const timeline = props.thread === true
 				? (() => {
-					const [parent, ...replies] = messages
-					const rows = groupMessages(replies)
+					// the parent always shows; a long thread draws its newest replies, and more as the reader scrolls up
+					const parent = messages[0]
+					const replies = start === 0 ? shown.slice(1) : shown
+					const count = Math.max(0, messages.length - 1)
 					return h.div.attrs(sx(styles.timeline)).children(
 						parent !== undefined && h.ol.key("parent").attrs({ "aria-label": t(h, "channel.thread"), ...sx(styles.list) }).children(
 							messageRow(ctx, { message: parent, first: true, last: true }, false),
 						),
 						h.div.key("divider").attrs({ role: "separator", ...sx(styles.divider) }).children(
-							replies.length === 0 ? t(h, "channel.noRepliesYet") : countLabel(h, replies.length, "reply", localeOf(h, props.locale)),
+							count === 0 ? t(h, "channel.noRepliesYet") : countLabel(h, count, "reply", localeOf(h, props.locale)),
 						),
+						start > 1 && channel.earlier(h.div.key("earlier").attrs({ role: "status", ...sx(styles.older) }), replies[0]!.id).children(t(h, "channel.loadingEarlierMessages")),
 						h.ol.key("replies").attrs({ "aria-label": t(h, "channel.replies"), ...sx(styles.list) }).children(
-							...rowsOf(ctx, rows),
+							...rowsOf(ctx, groupMessages(replies), gap),
 						),
 						TypingIndicator(h, (props.typing ?? []).filter((a) => a.id !== props.me)),
 					)

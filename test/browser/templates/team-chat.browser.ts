@@ -264,4 +264,19 @@ describe("team chat template", () => {
 		expect(line()).not.toBeNull()
 		expect(root.querySelectorAll("li[data-anchor]").length).toBeLessThanOrEqual(220)
 	})
+
+	it("opens a 2,000-reply thread at its newest replies, scrolling in its own pane, with no closed menu in the way", async () => {
+		const root = start({ route: TeamChatRoute.Thread({ params: { id: "firehose", thread: "fh-49996" }, search: {} }), fixture: "huge" })
+		const replies = () => root.querySelectorAll('ol[aria-label="Replies"] li[data-anchor]')
+		await until(() => replies().length > 0, "the thread loads")
+		expect(text(root)).toContain("2,000 replies")
+		expect(replies().length).toBeLessThanOrEqual(110)
+		// the replies scroll in the thread's viewport, not the page
+		const viewport = root.querySelector<HTMLElement>('[role="region"][aria-label="Thread"]')!
+		expect(viewport.scrollHeight).toBeGreaterThan(viewport.clientHeight)
+		// a closed message menu takes no space, so it can't catch a click or the wheel over the rows
+		const closed = [...root.querySelectorAll<HTMLElement>("li[data-anchor] [popover]")].filter((p) => !p.matches(":popover-open"))
+		expect(closed.length).toBeGreaterThan(0)
+		expect(closed.filter((p) => getComputedStyle(p).display !== "none").map((p) => p.getAttribute("aria-label"))).toEqual([])
+	})
 })
