@@ -12,4 +12,15 @@ describe("site navigation", () => {
 		for (const path of ["/docs", "/docs/installation", "/docs/updating", "/docs/testing"]) expect(loadsCode(route(path)), path).toBe(false)
 		for (const path of ["/", "/docs/components/button", "/blocks/crm", "/themes"]) expect(loadsCode(route(path)), path).toBe(true)
 	})
+
+	it("keeps a preview's fixture when its link ends in a slash", () => {
+		// the server answers a link with a trailing slash with a redirect to the route as printed
+		for (const [link, to] of [
+			["/blocks/agent-studio/preview/?fixture=huge", "/blocks/agent-studio/preview?fixture=huge"],
+			["/blocks/bot-console/preview/bots/?fixture=worst", "/blocks/bot-console/preview/bots?fixture=worst"],
+		] as const) {
+			const resolved = Option.getOrThrow(SiteRoute.resolve(link))
+			expect(resolved.redirected ? SiteRoute.print(resolved.route) : link, link).toBe(to)
+		}
+	})
 })
