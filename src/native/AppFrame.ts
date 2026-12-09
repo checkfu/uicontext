@@ -16,6 +16,8 @@ import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 import { AccountMenu } from "./AccountMenu.ts"
 import { BarActions, type ShownAction } from "./BarActions.ts"
+import { ContextMenu, type ContextMenuState } from "./ContextMenu.ts"
+import type { MenuEntry, MenuEvents } from "../Menu.core.ts"
 
 const { t } = labels({ ...appFrameLabels, ...pageHeaderLabels })
 
@@ -121,6 +123,11 @@ export interface AppFrameOptions<M, Main = never, Panel = never, Top = never, St
 	readonly actions?: Native.NoTextInput<M, Actions>
 	/** the page's views, under the bar: a SegmentedControl or a TabRow, where the browser has a TabStrip */
 	readonly tabs?: Native.NoTextInput<M, Views>
+	/**
+	 * a long press on a link in the drawer opens its actions in a sheet, as ContextMenu does: the
+	 * caller keeps `state`, whose `target` is the link's id. A link with no entries takes no long press
+	 */
+	readonly linkMenu?: LinkMenu<M> | undefined
 	/** whether the drawer is open, and what asks to change it; the caller keeps it */
 	readonly drawer?: { readonly open: boolean; readonly onOpenChange: (open: boolean) => M } | undefined
 	/**
@@ -136,6 +143,15 @@ export interface AppFrameOptions<M, Main = never, Panel = never, Top = never, St
 	readonly ground?: "grouped" | undefined
 	/** names it for tests: `Locator.testId(...)` */
 	readonly testID?: string | undefined
+}
+
+/** The actions a long press on a drawer's link offers. */
+export interface LinkMenu<M> {
+	readonly state: ContextMenuState
+	readonly onStateChange: (state: ContextMenuState) => M
+	/** the link's actions; none for a link without */
+	readonly entries: (link: FrameLink) => ReadonlyArray<MenuEntry>
+	readonly onSelect: (event: typeof MenuEvents.Type, link: string) => M | undefined
 }
 
 const MENU = "M4 6h16M4 12h16M4 18h16"
@@ -306,9 +322,12 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 	const close = nav === undefined ? undefined : nav.onOpenChange(false)
 
 	// a link in the drawer: the app follows it, or the Router does; the drawer closes as the screen changes
+	const menu = options.linkMenu
 	const link = (item: FrameLink) => {
 		const here = item.id === current
-		const style = { ...s.link, ...(here ? s.linkCurrent : {}) }
+		// a long press opens its actions, and the row stays marked while they're open
+		const longPress = menu !== undefined && menu.entries(item).length > 0 ? { onLongPress: menu.onStateChange({ open: true, target: item.id, submenu: null }) } : {}
+		const style = { ...s.link, ...(here || (menu?.state.open === true && menu.state.target === item.id) ? s.linkCurrent : {}) }
 		const said = item.count === undefined ? item.label : `${item.label}, ${formatNumber(item.count)}`
 		const body = [
 			item.dot !== undefined
@@ -318,7 +337,7 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 			item.count !== undefined && h.text.style(s.count).prop("importantForAccessibility", "no").children(formatNumber(item.count)),
 		]
 		if (options.navigate !== undefined) {
-			return Pressable(h, { onPress: options.navigate(item.href), props: { ...pressFeedback(s.linkPressed) } })
+			return Pressable(h, { onPress: options.navigate(item.href), ...longPress, props: { ...pressFeedback(s.linkPressed) } })
 				.key(item.id)
 				.style(style)
 				.prop("role", "link")
@@ -326,7 +345,7 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 				.prop("accessibilityState", a11yState({ selected: here }))
 				.children(...body)
 		}
-		return Link(h, { href: item.href, ...(close === undefined ? {} : { onPress: close }), props: { ...pressFeedback(s.linkPressed) } })
+		return Link(h, { href: item.href, ...(close === undefined ? {} : { onPress: close }), ...longPress, props: { ...pressFeedback(s.linkPressed) } })
 			.key(item.id)
 			.style(style)
 			.prop("role", "link")
@@ -337,7 +356,7 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 	const linked = new Set(options.sections.flatMap((section) => section.items.map((item) => item.id)))
 	const tabsOnly = beside ? (options.tabBar ?? []).filter((tab) => !linked.has(tab.id)) : []
 	const sections = tabsOnly.length === 0 ? options.sections : [{ items: tabsOnly }, ...options.sections]
-	const links =
+	const drawn =
 		options.sidebar !== undefined && options.sidebar !== false
 			? options.sidebar
 			: sections.map((section, index) =>
@@ -349,6 +368,20 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 							section.items.map(link),
 						),
 				)
+
+	const heldLink = menu === undefined || menu.state.target === null ? undefined : sections.flatMap((section) => section.items).find((item) => item.id === menu.state.target)
+	const links =
+		menu === undefined
+			? drawn
+			: ContextMenu(h, {
+					key: "link-menu",
+					state: menu.state,
+					onStateChange: menu.onStateChange,
+					title: heldLink?.label,
+					entries: heldLink === undefined ? [] : menu.entries(heldLink),
+					onSelect: (event, target) => (target === null ? undefined : menu.onSelect(event, target)),
+					view: () => h.view.style(s.top).children(drawn),
+				})
 
 	const back = options.back
 	const backFit = barBack(back?.label, t(h, "appFrame.back"))

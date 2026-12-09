@@ -41,6 +41,8 @@ export interface BlocksOptions<M> {
 	readonly onToggle: (block: string) => M
 	/** a page linked from an embed or a database's record */
 	readonly onOpen: (page: string) => M
+	/** a long press on a page's mention: its actions */
+	readonly onHold?: ((page: string) => M) | undefined
 	/** a stored file's card was pressed: open it */
 	readonly onFile?: ((href: string) => M) | undefined
 	/** a database asked to show another view, be renamed, open on its own screen, or add a record */
@@ -91,7 +93,8 @@ const styles = themed((t) => ({
 type Styles = ReturnType<typeof styles>
 
 // a page mention with a link opens its page; one without (a page the reader can't open) is only words
-const runs = <M>(h: Native.H<M>, s: Styles, content: ReadonlyArray<Inline>, open: (page: string) => M) =>
+// and a long press offers its actions
+const runs = <M>(h: Native.H<M>, s: Styles, content: ReadonlyArray<Inline>, open: (page: string) => M, hold?: (page: string) => M) =>
 	content.map((inline, i) => {
 		const marks = inline.marks ?? []
 		const style = {
@@ -105,7 +108,7 @@ const runs = <M>(h: Native.H<M>, s: Styles, content: ReadonlyArray<Inline>, open
 		const text = inline.mention === undefined ? inline.text : mentionText(inline.mention)
 		const run = h.text.key(`r${i}`).style(style)
 		return inline.mention?.kind === "page" && inline.mention.href !== undefined
-			? TextLink(h, run, open(inline.mention.id)).children(text)
+			? TextLink(h, run, open(inline.mention.id), hold?.(inline.mention.id)).children(text)
 			: run.children(text)
 	})
 
@@ -136,14 +139,14 @@ export const Blocks = <M>(h: Native.H<M>, options: BlocksOptions<M>) => {
 	const family = face?.font === "mono" ? theme.monospace : face?.font === "serif" ? (theme.os === "android" ? "serif" : "Georgia") : undefined
 	const own = { ...(family === undefined ? {} : { fontFamily: family }), ...(face?.small === true ? { fontSize: theme.font.base, lineHeight: Math.round(theme.font.base * 1.5) } : {}) }
 	const text = (block: Block, style: object) =>
-		h.text.style({ ...s.body, ...own, ...style }).prop("selectable", true).children(...runs(h, s, block.content, options.onOpen))
+		h.text.style({ ...s.body, ...own, ...style }).prop("selectable", true).children(...runs(h, s, block.content, options.onOpen, options.onHold))
 
 	const draw = (block: Block) => {
 		const pad = { marginStart: indentOf(block) * theme.space.xl }
 		switch (block.type) {
-			case "heading1": return h.text.style(s.h1).prop("role", "heading").children(...runs(h, s, block.content, options.onOpen))
-			case "heading2": return h.text.style(s.h2).prop("role", "heading").children(...runs(h, s, block.content, options.onOpen))
-			case "heading3": return h.text.style(s.h3).prop("role", "heading").children(...runs(h, s, block.content, options.onOpen))
+			case "heading1": return h.text.style(s.h1).prop("role", "heading").children(...runs(h, s, block.content, options.onOpen, options.onHold))
+			case "heading2": return h.text.style(s.h2).prop("role", "heading").children(...runs(h, s, block.content, options.onOpen, options.onHold))
+			case "heading3": return h.text.style(s.h3).prop("role", "heading").children(...runs(h, s, block.content, options.onOpen, options.onHold))
 			case "bulleted":
 				return h.view.style({ ...s.row, ...pad }).children(h.text.style(s.marker).prop("importantForAccessibility", "no").children("•"), h.view.style(s.flex).children(text(block, {})))
 			case "numbered":

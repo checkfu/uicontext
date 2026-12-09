@@ -10,6 +10,9 @@ import type { View } from "effect/ui"
 // cancels it, and it dims while held.
 //
 //   TextLink(h, h.text.key("r0").style(s.link).children("Travel"), Msg.OpenedPage({ id }))
+//
+// A long press can open the link's actions, such as a page's Open, Copy link and Move, in a
+// ContextMenu the caller keeps: pass `onLongPress`.
 
 // past any screen: the run's own box is empty, so how far the finger moves can't be told
 const ANYWHERE = 100_000
@@ -20,4 +23,5 @@ export const TextLink = <M>(
 	h: Native.H<M>,
 	run: Native.TextElement<M, never, Native.TextEvents, "text">,
 	onPress: View.Handler<M, Native.PressPayload>,
-) => Pressable(h, { element: run.prop("role", "link"), onPress, props: { pressRetentionOffset: ANYWHERE, pressedStyle: held } })
+	onLongPress?: View.Handler<M, Native.PressPayload>,
+) => Pressable(h, { element: run.prop("role", "link"), onPress, ...(onLongPress === undefined ? {} : { onLongPress }), props: { pressRetentionOffset: ANYWHERE, pressedStyle: held } })
