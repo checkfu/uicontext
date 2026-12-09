@@ -38,7 +38,9 @@ const styles = stylex.create({
 	pausedCard: { opacity: 0.7 },
 	top: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
 	names: { display: "flex", flexDirection: "column", minWidth: 0, flexGrow: 1 },
-	name: { margin: 0, display: "flex", alignItems: "center", gap: space.xs, fontSize: font.lg, fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	name: { margin: 0, display: "flex", alignItems: "center", gap: space.xs, fontSize: font.lg, fontWeight: weight.semibold, minWidth: 0 },
+	// the ellipsis needs a box of its own: a flex row's bare text is cut without one
+	nameText: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	role: { color: color.muted, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	star: { display: "inline-flex", flexShrink: 0, color: color.warning },
 	state: { alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: 22, paddingInline: space.md, borderRadius: corner.pill, fontSize: font.xs, fontWeight: weight.medium },
@@ -47,7 +49,7 @@ const styles = stylex.create({
 	waiting: { color: color.warning },
 	paused: { color: color.muted, backgroundColor: color.selected },
 	idle: { color: color.success },
-	status: { margin: 0, fontSize: font.sm, lineHeight: 1.45, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
+	status: { margin: 0, fontSize: font.sm, lineHeight: 1.45, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" },
 	foot: { display: "flex", flexDirection: "column", gap: 2, marginTop: "auto", paddingTop: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, color: color.faint, fontSize: font.xs },
 	footLine: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	unread: { position: "absolute", top: space.lg, insetInlineEnd: space.lg, width: 8, height: 8, borderRadius: corner.pill, backgroundColor: color.info },
@@ -92,7 +94,7 @@ export const DirectoryPage = <M>(h: Html.H<M>, options: {
 					h.div.attrs(sx(styles.top)).children(
 						PersonaAvatar(h, { persona: bot.persona, size: "lg", state: bot.paused ? "idle" : bot.state }),
 						h.div.attrs(sx(styles.names)).children(
-							h.h2.attrs(sx(styles.name)).children(bot.name, bot.primary && h.span.attrs({ title: "Primary bot", ...sx(styles.star) }).children(FrameIcon(h, "star", 14))),
+							h.h2.attrs({ title: bot.name, ...sx(styles.name) }).children(h.span.attrs(sx(styles.nameText)).children(bot.name), bot.primary && h.span.attrs({ title: "Primary bot", ...sx(styles.star) }).children(FrameIcon(h, "star", 14))),
 							h.span.attrs(sx(styles.role)).children(bot.primary ? `${bot.role} · Primary` : bot.role),
 						),
 					),
