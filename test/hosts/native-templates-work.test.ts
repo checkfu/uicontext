@@ -687,6 +687,11 @@ describe("issue tracker on native", () => {
 				yield* play.fire(role("button", { name: "New issue" }), "press", press)
 				yield* play.fire(Locator.testId("new-issue-create"), "press", press)
 				yield* play.expect(Locator.text("Give it a title.")).toExist()
+				// a template's Markdown comes in as words: a phone's field can't draw bold
+				yield* play.fire(role("button", { name: "Bug report" }), "press", press)
+				expect(String(play.root.get(Locator.testId("new-issue-description")).props?.value ?? "")).toMatch(/^What happened\n/u)
+				yield* play.fire(role("button", { name: "Blank" }), "press", press)
+				expect(play.root.get(Locator.testId("new-issue-description")).props?.value ?? "").toBe("")
 				yield* play.fire(Locator.testId("new-issue-title"), "input", { value: "Offline banner on checkout" })
 				yield* play.fire(role("switch", { name: "Assign to me" }), "change", { checked: true })
 				yield* play.fire(Locator.testId("new-issue-create"), "press", press)

@@ -15,6 +15,7 @@ import { me } from "../../domain/Issue.ts"
 import { emptyWorkspace, teams, activeTeams } from "../../domain/Workspace.ts"
 import { templatesFor } from "../../domain/Team.ts"
 import { applyTemplate } from "../../issueTemplates.ts"
+import { plain } from "../../../shared/plain.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { CreateIssue } from "../../writes.ts"
 
@@ -80,7 +81,8 @@ export const NewIssue = Native.component({
 		ChangedDescription: ($, { value }) => $.evolve({ description: value }),
 		PickedTeam: ($, { team }) => $.evolve({ team }),
 		PickedTemplate: ($, { id }) => {
-			const { templates } = AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace)
+			// a phone's description is plain text: a template's Markdown comes in as its words, not its marks
+			const templates = AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).templates.map((t) => ({ ...t, description: plain(t.description) }))
 			const next = templates.find((t) => t.id === id)
 			return $.evolve({ ...applyTemplate($.model, templates.find((t) => t.id === $.model.template), next), template: next?.id ?? null })
 		},
