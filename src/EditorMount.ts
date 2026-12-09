@@ -1317,7 +1317,12 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	const resize = new ResizeObserver(() => relayout())
 	resize.observe(root)
 	cleanup.push(() => resize.disconnect())
-	const added = new MutationObserver(() => relayout())
+	// a database view that arrives takes its place in the same frame: a frame late, the page would jump
+	const added = new MutationObserver((records) => {
+		const layer = document.getElementById(args.databasesId)
+		if (layer !== null && records.some((r) => layer.contains(r.target))) placeDatabases()
+		relayout()
+	})
 	const watchLayer = () => {
 		const layer = document.getElementById(args.databasesId)
 		if (layer !== null) added.observe(layer, { childList: true, subtree: true })

@@ -27,6 +27,7 @@ import { FormConfig } from "../../../domain/Record.ts"
 import { Collection, type DatabaseSchema, fieldsOf, firstMonth, formConfigOf, schemaOf, shownView, tabsOf, timelineRange, viewsOf, withView } from "../domain/Doc.ts"
 import { databaseRoute, DocWorkspaceRoute, formHref } from "../routes.ts"
 import { AddRecord, EditCollection, EditRecord, SubmitForm } from "../writes.ts"
+import { ROW, stageHeight } from "./DatabaseLazy.ts"
 
 // A database, in a page or on a screen of its own: the inline database's frame with its views as
 // tabs, a toolbar that filters, sorts and picks the fields and layout of the view shown, and the
@@ -84,7 +85,6 @@ const recordView = (view: View, schema: DatabaseSchema): View => ({
 	widths: view.widths ?? schema.view.widths,
 })
 
-const ROW = 37
 
 export const Database = Html.component({
 	name: "Database",
@@ -153,7 +153,7 @@ export const Database = Html.component({
 			RequestedView: ({ view }: { readonly view: View }) => DatabaseMessage.ChangedView({ view }),
 		}
 		// rows in a page take the room they need; on its own screen the grid scrolls inside the window
-		const tall = (rows: number) => (full === true ? `min(70svh, ${Math.max(6, rows + 2) * ROW + 46}px)` : `${Math.max(3, rows + 2) * ROW + 46}px`)
+		const tall = (rows: number) => stageHeight("table", rows, full === true)!
 
 		const records_ = () => {
 			switch (view.layout) {
@@ -176,7 +176,7 @@ export const Database = Html.component({
 						onEmit: only({ ...edit, RequestedMonth: ({ month }) => DatabaseMessage.PickedMonth({ month }) }),
 					})
 				case "gallery":
-					return h.div.attrs(sx(styles.stage, styles.height(full === true ? "70svh" : "440px"))).children(Gallery(h, {
+					return h.div.attrs(sx(styles.stage, styles.height(stageHeight("gallery", shown, full === true)!))).children(Gallery(h, {
 						key,
 						props: { label, agentId, records, fields, view, size: "small", ...(readOnly === undefined ? { create: schema.create } : {}), locale },
 						onEmit: only({ RequestedCreate: () => DatabaseMessage.AddedRecord() }),
@@ -203,7 +203,7 @@ export const Database = Html.component({
 				case "timeline": {
 					const range = model.range ?? timelineRange(records, view, h.props.now)
 					const dependencies = schema.dependencies === undefined ? [] : dependenciesOf(records, schema.dependencies.field)
-					return h.div.attrs(sx(styles.stage, styles.height(full === true ? "70svh" : `${Math.max(4, shown + 3) * 36 + 60}px`))).children(Timeline(h, {
+					return h.div.attrs(sx(styles.stage, styles.height(stageHeight("timeline", shown, full === true)!))).children(Timeline(h, {
 						key,
 						props: { label, agentId, records, fields, view, from: range.from, to: range.to, scale: model.scale, today: h.props.now.slice(0, 10), dependencies, bar: ["owner"], ...(readOnly === undefined ? {} : { readOnly }), locale },
 						onEmit: only({

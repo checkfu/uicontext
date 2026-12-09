@@ -29,7 +29,7 @@ import { color, corner, density, elevation, font, motion, space, stroke, weight 
 import { since } from "../../../shared/clock.ts"
 import { frame, FrameIcon } from "../../../../AppFrame.ts"
 import { SaveOnLeave } from "../../../shared/leave.ts"
-import { Database } from "../../components/DatabaseLazy.ts"
+import { Database, DatabaseLoading } from "../../components/DatabaseLazy.ts"
 import { LinkedFrom } from "../../components/LinkedFrom.ts"
 import { PageAnalyticsPanel, PageHistory } from "../../components/PagePanels.ts"
 import { VerifiedBadge } from "../../components/VerifiedBadge.ts"
@@ -845,9 +845,12 @@ export const PagePageNoDeps = Html.component({
 								slots: {
 									databases: databases.map((block) => {
 										const collection = block.embed!.id
+										const found = collections[collection] ?? { title: block.embed!.title, items: [], view: "all" }
 										return Database(h, {
 											key: block.id,
-											props: { block: block.id, collection, now: h.props.now, found: collections[collection] ?? { title: block.embed!.title, items: [], view: "all" }, loading: collections[collection] === undefined },
+											props: { block: block.id, collection, now: h.props.now, found, loading: collections[collection] === undefined },
+											// while the views load, the block keeps their size
+											fallback: () => DatabaseLoading(h, { block: block.id, found }),
 										})
 									}),
 								},
