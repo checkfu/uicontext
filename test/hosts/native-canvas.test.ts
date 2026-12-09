@@ -383,9 +383,9 @@ describe("canvas on native", () => {
 })
 
 describe("a whiteboard on native in dark mode", () => {
-	const board = (scheme: "light" | "dark") => {
+	const board = (scheme: "light" | "dark", sketch = true) => {
 		const s = Scene.start(CanvasViewport, {
-			label: "Board", selection: [], tool: "select", sketch: true,
+			label: "Board", selection: [], tool: "select", sketch,
 			shapes: [
 				{ id: "frame", kind: "frame", name: "Went well", parent: null, x: 0, y: 0, w: 300, h: 200, fills: [{ id: "f", color: "#FFFFFF" }] },
 				rect("note", 20, 20, 80, 80, { fills: [{ id: "n", color: "#B2F2BB" }] }),
@@ -404,6 +404,11 @@ describe("a whiteboard on native in dark mode", () => {
 		expect(colors(s, "frame").join(" ")).not.toMatch(/#ffffff|255, 255, 255/i)
 		expect(colors(s, "words")).toContain(theme.color.fg)
 		expect(colors(s, "note").join(" ")).toMatch(/178, 242, 187|#b2f2bb/i)
+	})
+
+	it("does the same for a clean board, as a wiki page's is", () => {
+		const { s, theme } = board("dark", false)
+		expect(colors(s, "frame")).toContain(theme.color.panel)
 	})
 
 	it("stays paper in light mode", () => {

@@ -39,7 +39,7 @@ export const Whiteboard = /* @__PURE__ */ Html.component(WhiteboardLogic).make({
 		return h.div.attrs(sx(styles.stage)).children(
 			CanvasViewport(h, {
 				key: `board:${page}`,
-				props: { label: boardLabel(title, state.shapes), shapes: state.shapes, selection: state.selection, tool: boardTool(state.tool), drawStyle: boardDrawStyle, insets: { bottom: 72 }, reveal: "all", agentId: `doc-workspace-board:${page}` },
+				props: { label: boardLabel(title, state.shapes), shapes: state.shapes, selection: state.selection, tool: boardTool(state.tool), sketch: false, drawStyle: boardDrawStyle, insets: { bottom: 72 }, reveal: "all", agentId: `doc-workspace-board:${page}` },
 				onEmit: (event) => WhiteboardMessage.RequestedCanvas({ event }),
 			}),
 			h.div.attrs(sx(styles.dock)).children(Toolbar(h, {

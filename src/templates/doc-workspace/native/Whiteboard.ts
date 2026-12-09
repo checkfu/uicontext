@@ -32,7 +32,7 @@ export const Whiteboard = Native.component(WhiteboardLogic).make({
 		return h.view.style(s.board).children(
 			h.view.style(s.canvas).children(CanvasViewport(h, {
 				key: `board:${page}`,
-				props: { label: boardLabel(title, state.shapes), insets: zoomBarInsets(theme), shapes: state.shapes, selection: state.selection, tool: boardTool(state.tool), drawStyle: boardDrawStyle, idPrefix: `${page}-n` },
+				props: { label: boardLabel(title, state.shapes), insets: zoomBarInsets(theme), shapes: state.shapes, selection: state.selection, tool: boardTool(state.tool), sketch: false, drawStyle: boardDrawStyle, idPrefix: `${page}-n` },
 				onEmit: (event) => WhiteboardMessage.RequestedCanvas({ event }),
 			})),
 			Toolbar(h, {
