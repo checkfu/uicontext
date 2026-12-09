@@ -221,6 +221,8 @@ interface Writer {
 	readonly shadings: Array<string>
 	/** soft masks: the gray shading of a gradient's stop opacities */
 	readonly masks: Array<{ readonly shading: string; readonly box: string }>
+	/** see-through groups: what they draw, faded together as one */
+	readonly groups: Array<string>
 	readonly images: ReadonlyMap<string, PdfImage>
 	readonly used: Map<string, string>
 	readonly ids: ReadonlyMap<string, SvgNode>
@@ -466,8 +468,18 @@ const walk = (w: Writer, n: SvgNode, inherited: Paint, alpha: number, filter: Co
 	} else if (n.tag === "g" || n.tag === "svg" || n.tag === "a") {
 		const fx = w.ids.get(refOf(a["filter"]) ?? "")
 		const shadow = fx?.children.find((c) => c.tag === "fedropshadow")
-		if (shadow !== undefined) drawShadow(w, n.children, shadow, own, tint)
-		for (const k of n.children) walk(w, k, paint, own, tint)
+		// a see-through group of several fades as one, as SVG draws it: where its parts meet or overlap,
+		// fading each would show seams and darker laps
+		const together = num(a["opacity"], 1) < 1 && n.children.length > 1
+		const from = w.ops.length
+		const inner = together ? 1 : own
+		if (shadow !== undefined) drawShadow(w, n.children, shadow, inner, tint)
+		for (const k of n.children) walk(w, k, paint, inner, tint)
+		if (together) {
+			w.groups.push(w.ops.splice(from).join("\n"))
+			alphaOp(w, own, own)
+			w.ops.push(`/Fm${w.groups.length - 1} Do`)
+		}
 	} else if (n.tag === "text") drawText(w, n, paint, own, tint)
 	else if (n.tag === "image") drawImage(w, n, own)
 	else drawShape(w, n, paint, own, tint)
@@ -489,7 +501,7 @@ export const svgToPdf = (svg: string, images: ReadonlyMap<string, PdfImage> = ne
 	const w = num(root.attrs["width"], view[2] ?? 0), h = num(root.attrs["height"], view[3] ?? 0)
 	if (!(w > 0 && h > 0)) return null
 	const pictured = new Map(blurredGroups(root, ids).flatMap((g, i) => { const pic = blurred[i]; return pic === undefined || pic === null ? [] : [[g, pic] as const] }))
-	const writer: Writer = { ops: [], alphas: new Map(), shadings: [], masks: [], images, used: new Map(), ids, glyphs, drawn: [], blurred: pictured, missing: 0 }
+	const writer: Writer = { ops: [], alphas: new Map(), shadings: [], masks: [], groups: [], images, used: new Map(), ids, glyphs, drawn: [], blurred: pictured, missing: 0 }
 	// the page is y-down in CSS pixels, as the SVG is
 	writer.ops.push(`1 0 0 -1 0 ${fmt(h)} cm`)
 	if (view.length === 4 && view.every(Number.isFinite) && view[2]! > 0 && view[3]! > 0) writer.ops.push(`${fmt(w / view[2]!)} 0 0 ${fmt(h / view[3]!)} ${fmt((-view[0]! * w) / view[2]!)} ${fmt((-view[1]! * h) / view[3]!)} cm`)
@@ -499,7 +511,7 @@ export const svgToPdf = (svg: string, images: ReadonlyMap<string, PdfImage> = ne
 	const content = writer.ops.join("\n")
 	const fonts = [...writer.used]
 	const pictures = [...images.values(), ...writer.drawn]
-	// objects: catalog, pages, page, content, fonts, the masks' forms, then each picture and its alpha
+	// objects: catalog, pages, page, content, fonts, the masks' forms, each picture and its alpha, then the groups' forms
 	const fontAt = 5
 	const maskAt = fontAt + fonts.length
 	const pictureAt = maskAt + writer.masks.length
@@ -516,6 +528,8 @@ export const svgToPdf = (svg: string, images: ReadonlyMap<string, PdfImage> = ne
 		pictureObjects.push([latin1(`<< /Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length ${img.rgb.length}${mask} >>\nstream\n`), img.rgb, latin1("\nendstream")])
 		if (img.alpha !== undefined) pictureObjects.push([latin1(`<< /Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /FlateDecode /Length ${img.alpha.length} >>\nstream\n`), img.alpha, latin1("\nendstream")])
 	})
+	const groupAt = pictureAt + pictureObjects.length
+	const groupRefs = writer.groups.map((_, i) => `/Fm${i} ${groupAt + i} 0 R`)
 	const resources = [
 		fonts.length === 0 ? "" : `/Font << ${fonts.map(([name], i) => `${name} ${fontAt + i} 0 R`).join(" ")} >>`,
 		writer.alphas.size === 0 && writer.masks.length === 0 ? "" : `/ExtGState << ${[
@@ -523,7 +537,7 @@ export const svgToPdf = (svg: string, images: ReadonlyMap<string, PdfImage> = ne
 			...writer.masks.map((_, i) => `/SM${i} << /SMask << /Type /Mask /S /Luminosity /G ${maskAt + i} 0 R >> >>`),
 		].join(" ")} >>`,
 		writer.shadings.length === 0 ? "" : `/Shading << ${writer.shadings.join(" ")} >>`,
-		pictureRefs.length === 0 ? "" : `/XObject << ${pictureRefs.join(" ")} >>`,
+		pictureRefs.length + groupRefs.length === 0 ? "" : `/XObject << ${[...pictureRefs, ...groupRefs].join(" ")} >>`,
 	].filter((r) => r !== "").join(" ")
 	const pw = fmt(w), ph = fmt(h)
 	const body = latin1(content)
@@ -535,6 +549,12 @@ export const svgToPdf = (svg: string, images: ReadonlyMap<string, PdfImage> = ne
 		...fonts.map(([, base]) => [latin1(`<< /Type /Font /Subtype /Type1 /BaseFont /${base} /Encoding /WinAnsiEncoding >>`)]),
 		...maskObjects,
 		...pictureObjects,
+		// a group's box is the page's reach: what it draws is cut where it's placed
+		...writer.groups.map((draw) => {
+			const bytes = latin1(draw)
+			const reach = fmt((w + h) * 4)
+			return [latin1(`<< /Type /XObject /Subtype /Form /BBox [-${reach} -${reach} ${reach} ${reach}] /Group << /S /Transparency /CS /DeviceRGB >> /Resources << ${resources} >> /Length ${bytes.length} >>\nstream\n`), bytes, latin1("\nendstream")]
+		}),
 	])
 	return { bytes, missing: writer.missing }
 }

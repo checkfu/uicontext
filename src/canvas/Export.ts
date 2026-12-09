@@ -1,4 +1,4 @@
-import { defaultInk, defaultSticky, inkOn, toCss } from "./Color.ts"
+import { defaultInk, defaultSticky, inkOn, parseHex, toCss, toHex } from "./Color.ts"
 import { type Box, union } from "./Geometry.ts"
 import { angularWedges, gradientLine, sortedStops } from "./Paint.ts"
 import { outlinesData, outlinesOf } from "./Path.ts"
@@ -66,6 +66,8 @@ const familyOf = (shape: Shape, sketch: boolean) => {
 
 interface Context { clips: number; defs: Array<string> }
 
+const opaque = (hex: string) => { const c = parseHex(hex); return c === null ? hex : toHex({ ...c, a: 1 }) }
+
 /** A paint as an SVG fill: a color, or a gradient in the defs that runs across the box as CSS draws it. */
 const svgPaint = (p: Paint, w: number, h: number, ctx: Context) => {
 	if (p.gradient === undefined) return toCss(p.color, p.opacity ?? 1)
@@ -73,8 +75,13 @@ const svgPaint = (p: Paint, w: number, h: number, ctx: Context) => {
 	const kind = p.gradient.kind ?? "linear"
 	// SVG draws no conic gradient: an angular one is wedges of flat color, filling the shape as a pattern
 	if (kind === "angular") {
-		const wedges = angularWedges(p.gradient, w, h).map((x) => `<path d="${x.d}" fill="${toCss(x.color, p.opacity ?? 1)}"/>`).join("")
-		ctx.defs.push(`<pattern id="${id}" patternUnits="userSpaceOnUse" x="0" y="0" width="${n(Math.max(w, 1e-3))}" height="${n(Math.max(h, 1e-3))}">${wedges}</pattern>`)
+		// see-through all over: opaque wedges, lapped so no seam shows, faded together as one group;
+		// see-through wedges side by side would let the background through where their edges meet
+		const alphas = p.gradient.stops.map((s) => parseHex(s.color)?.a ?? 1)
+		const fade = alphas.every((a) => Math.abs(a - alphas[0]!) < 0.001) ? alphas[0]! * (p.opacity ?? 1) : 1
+		const solid = fade < 1 ? { ...p.gradient, stops: p.gradient.stops.map((s) => ({ ...s, color: opaque(s.color) })) } : p.gradient
+		const wedges = angularWedges(solid, w, h).map((x) => `<path d="${x.d}" fill="${toCss(x.color, fade < 1 ? 1 : (p.opacity ?? 1))}"/>`).join("")
+		ctx.defs.push(`<pattern id="${id}" patternUnits="userSpaceOnUse" x="0" y="0" width="${n(Math.max(w, 1e-3))}" height="${n(Math.max(h, 1e-3))}">${fade < 1 ? `<g opacity="${n(fade)}">${wedges}</g>` : wedges}</pattern>`)
 		return `url(#${id})`
 	}
 	const stops = sortedStops(p.gradient).map((s) => `<stop offset="${n(s.at)}" stop-color="${toCss(s.color, p.opacity ?? 1)}"/>`).join("")

@@ -71,5 +71,17 @@ describe("paint", () => {
 		expect(text(svgToPdf(r)!.bytes)).toMatch(/\/ShadingType 3 .*\/Coords \[11 11 0 11 11 1\]/u)
 		expect(text(svgToPdf(r)!.bytes)).toMatch(/W n\n50 0 0 25 50 25 cm\n1 0 0 1 -11 -11 cm\n/u)
 		expect(text(svgToPdf(a)!.bytes).match(/\nf\n/gu)?.length).toBeGreaterThanOrEqual(90)
+
+
+		// see-through all over: opaque wedges lapped onto each other, faded together, so no seam or
+		// darker lap shows between them; in the PDF, one transparency group drawn at that opacity
+		const faded: Paint = { id: "w", color: "#FF0000", opacity: 0.6, gradient: { kind: "angular", angle: 0, stops: [{ color: "#FF0000", at: 0 }, { color: "#0000FF", at: 1 }] } }
+		const f = sceneToSvg([box([faded])], { sketch: false, look: "design", background: null })!.svg
+		expect(f).toMatch(/<pattern id="paint-0"[^>]*><g opacity="0.6">(<path d="[^"]+" fill="[^"]+"\/>){90}<\/g><\/pattern>/u)
+		expect([...f.matchAll(/<path d="[^"]+" fill="([^"]+)"/gu)].every(([, fill]) => !/@0\.6|0\.6\)/u.test(fill!))).toBe(true)
+		const pdf = text(svgToPdf(f)!.bytes)
+		expect(pdf).toMatch(/\/GA0 gs\n\/Fm0 Do/u)
+		expect(pdf).toMatch(/\/Subtype \/Form [^\n]*\/Group << \/S \/Transparency \/CS \/DeviceRGB >>/u)
+		expect(pdf).toMatch(/\/GA0 << \/ca 0.6 \/CA 0.6 >>/u)
 	})
 })
