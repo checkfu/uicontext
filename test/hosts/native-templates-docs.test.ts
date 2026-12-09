@@ -1170,6 +1170,11 @@ describe("doc workspace on a phone", () => {
 				// the zip's three files and the note
 				yield* play.expect(Locator.text("Imported 4 files.")).toExist()
 				yield* play.expect(Locator.text("Handbook")).toExist()
+				// a folder reads as its pages, not as an empty page
+				yield* play.fire(role("link", { name: /Handbook/u }), "press", press)
+				yield* play.expect(role("heading", { name: "Handbook" })).toExist()
+				yield* play.expect(Locator.text("Time off")).toExist()
+				yield* play.expect(Locator.text("This page is empty")).toBeAbsent()
 			}),
 			{ routes: DocWorkspaceRoute },
 		))
