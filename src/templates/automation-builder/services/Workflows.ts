@@ -27,8 +27,9 @@ import {
 	handlerOf, isCallable, numbering, outputOf, triggerFields, problemOf, problemsOf, publishProblemsOf, resolve, resolveReadable, labeledValue, type RunFix, type RunRecord, type RunSettings, type Step, type StepTest, type TaskUsage, titleOf, type Version,
 	type Workflow, WorkflowNotFound, type WorkflowSummary, type WorkflowTemplate, type TemplateInput, TemplateRefused, templateProblem,
 	pausedReason, type TriggerEntry, type Workspace, triggerAddressOf, type RecordSend, SEND_AT_ONCE, sendInput, sendSummary,
-	type Access, folderAccess, type FolderChange, mayShare, NotAllowed, personName, workflowAccess,
+	type Access, folderAccess, type FolderChange, mayShare, NotAllowed, personName, workflowAccess, callLoops, MAX_CALL_DEPTH,
 } from "../domain/Workflow.ts"
+import { runRoute, WorkflowRoute } from "../routes.ts"
 import {
 	type SeedFailure, seedConnections, seedConversations, seedFolders, seedHeld, seedKnowledge, seedGrants, seedClientCalls, seedClientActivity, seedNotes, seedProposals, seedRuns, seedSettings, seedTemplates, seedVersions, seedWorkflows,
 } from "./seed.ts"
@@ -38,6 +39,9 @@ import {
 // assistant beside the editor. Queries and Commands capture it; no page names it. To use your
 // backend (your execution engine, its run log and your account vault), implement `Workflows` and
 // point `WorkflowsLive` at your Layer.
+
+/** A run's status as a link to it says it. */
+const statusWord = { queued: "Queued", running: "Running", waiting: "Waiting", succeeded: "Succeeded", failed: "Failed", stopped: "Stopped", skipped: "Skipped", refused: "Refused" } as const
 
 /** An agent step's test: the tools it's given (or picks), which of them ask first, and its answer. */
 const agentTest = (step: Step, input: Readonly<Record<string, string>>, accounts: ReadonlyArray<Connection>, at: string): StepTest => {
@@ -359,7 +363,11 @@ export class Workflows extends Context.Service<Workflows, {
 			/** approval steps answered so far, by step id; a seeded run approves at once unless it waits */
 			readonly decisions?: Readonly<Record<string, Decision>>; readonly waits?: boolean
 			/** the run this one continues, after an approval: it keeps that run's id and place */
-			readonly continues?: string }) => Effect.gen(function* () {
+			readonly continues?: string
+			/** the workflows that called their way here, outermost first */
+			readonly chain?: ReadonlyArray<{ readonly id: string; readonly title: string }>
+			/** the run and step that called this one */
+			readonly startedBy?: { readonly label: string; readonly href: string } }): Effect.Effect<RunSummary> => Effect.gen(function* () {
 			const id = options.continues ?? `run-${workflow.id}-${yield* Ref.getAndUpdate(next, (x) => x + 1)}`
 			// while every workflow is paused, nothing new runs: the run is refused, to replay later
 			const stopped = (yield* Ref.get(workspace)).paused
@@ -383,6 +391,9 @@ export class Workflows extends Context.Service<Workflows, {
 			const order = flatten(all).map((s) => s.id)
 			const reuseAt = options.reuseBefore === undefined ? -1 : order.indexOf(options.reuseBefore)
 			const out: Array<RunStep> = []
+			// Call a workflow steps start their workflow once the run's own steps are played
+			const calls: Array<{ readonly at: number; readonly step: Step; readonly target: string; readonly input: string }> = []
+			const chain = options.chain ?? []
 			const state: { halted: "failed" | "filtered" | "handled" | "waiting" | "declined" | null; failure: string | undefined; asked: Array<ApprovalRequest>; cause: Cause | undefined } = { halted: null, failure: undefined, asked: [], cause: undefined }
 			const halts = { filtered: "the filter stopped the run", failed: "an earlier step failed", handled: "the error handler ran instead", waiting: "waits for the approval", declined: "the approver declined" } as const
 			const name = (s: Step) => `${numbers.get(s.id) ?? ""}. ${titleOf(s, all)}`
@@ -487,6 +498,18 @@ export class Workflows extends Context.Service<Workflows, {
 						}
 						continue
 					}
+					// a real run's call starts the other workflow; past the depth limit, the run stops there
+					if (s.app === "subflow" && s.event === "call" && !options.test) {
+						if (chain.length + 1 >= MAX_CALL_DEPTH) {
+							const loop = [...chain.map((c) => c.title), workflow.title, "…"]
+							out.push({ ...base, status: "failed", reason: `Stopped: workflows called each other ${MAX_CALL_DEPTH} deep.`, why: `${loop.join(" → ")}. A workflow that calls itself, directly or through another, never ends. Change a Call a workflow step so the calls stop.`, fix: { label: "Open the step" } })
+							failed(s, `Step ${numbers.get(s.id) ?? ""}, ${titleOf(s, all)}: workflows called each other ${MAX_CALL_DEPTH} deep.`)
+							continue
+						}
+						out.push({ ...base, status: "succeeded" })
+						calls.push({ at: out.length - 1, step: s, target: s.fields["workflow"] ?? "", input: resolve(s.fields["input"] ?? "", all) })
+						continue
+					}
 					const output = outputOf(s)
 					out.push({
 						...base, status: "succeeded",
@@ -498,6 +521,25 @@ export class Workflows extends Context.Service<Workflows, {
 				}
 			}
 			play(all)
+			for (const call of calls) {
+				const callee = (yield* Ref.get(workflows)).find((w) => w.id === call.target)
+				const was = out[call.at]!
+				if (callee === undefined || (callee.status !== "on" && options.seeded !== true)) {
+					const reason = callee === undefined ? "The workflow it calls is gone." : `${callee.title} is off, so it didn’t start.`
+					out[call.at] = { ...was, status: "failed", reason, why: callee === undefined ? "Pick another workflow in the step, publish, then replay." : `Turn ${callee.title} on, then replay from this step.`, fix: { label: "Open the step" } }
+					state.halted = state.halted ?? "failed"
+					state.failure = state.failure ?? `Step ${numbers.get(call.step.id) ?? ""}, ${titleOf(call.step, all)}: ${reason}`
+					continue
+				}
+				const steps = options.seeded === true ? callee.steps : ((yield* liveSteps(callee.id, callee.live)) ?? callee.steps)
+				const child = yield* execute({ ...callee, steps }, at, `Called by ${workflow.title}`, {
+					test: false, ...(options.seeded === true ? { seeded: true } : {}),
+					input: { input: call.input, caller: workflow.title },
+					chain: [...chain, { id: workflow.id, title: workflow.title }],
+					startedBy: { label: `${workflow.title} › ${name(call.step)}`, href: WorkflowRoute.print(runRoute(workflow.id, id)) },
+				})
+				out[call.at] = { ...was, output: JSON.stringify({ run: child.id }, null, 2), started: { label: `${callee.title} · ${child.statusLabel ?? statusWord[child.status]}`, href: WorkflowRoute.print(runRoute(callee.id, child.id)) } }
+			}
 			const sideEffects = out.some((r) => r.status === "succeeded" && appOf(findIn(all, r.id)?.app ?? "")?.builtIn === undefined && findIn(all, r.id)?.kind !== "trigger")
 			const run: RunSummary = {
 				id, title: workflow.title, trigger, startedAt: at, durationMs: out.reduce((t, s) => t + (s.durationMs ?? 0), 180),
@@ -508,6 +550,7 @@ export class Workflows extends Context.Service<Workflows, {
 				...(state.halted === "handled" ? { statusLabel: "Handled" } : {}),
 				...(state.failure === undefined ? {} : { reason: state.failure }),
 				...(options.test ? { test: true } : {}),
+				...(options.startedBy === undefined ? {} : { startedBy: options.startedBy }),
 				...(workflow.live === null ? {} : { version: `v${workflow.live}` }),
 				...(sideEffects ? { sideEffects: true } : {}),
 				cost: tasks(out.filter((r) => r.status === "succeeded" && r.reused !== true && appOf(findIn(all, r.id)?.app ?? "")?.builtIn === undefined).length),
@@ -770,7 +813,7 @@ export class Workflows extends Context.Service<Workflows, {
 			})),
 			publish: (id, note, at) => roundTrip(Effect.gen(function* () {
 				const workflow = yield* find(id)
-				const problems = publishProblemsOf(workflow.steps, yield* Ref.get(connections))
+				const problems = [...publishProblemsOf(workflow.steps, yield* Ref.get(connections)), ...callLoops(id, workflow.steps, (yield* Ref.get(workflows)).filter((w) => w.id !== id), workflow.title)]
 				if (problems.length > 0) return yield* Effect.fail(new NotReadyToPublish({ problems }))
 				const number = (workflow.live ?? 0) + 1
 				const before = ((yield* Ref.get(versions))[id] ?? []).find((v) => v.number === workflow.live)?.steps

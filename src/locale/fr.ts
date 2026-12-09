@@ -2957,6 +2957,8 @@ export const fr: Translation = {
 	"runs.noRunsYet": "Aucune exécution pour l’instant",
 	"runs.noSteps": "Aucune étape",
 	"runs.openTheSetting": "Ouvrir le réglage",
+	"runs.startedBy": "Lancée par",
+	"runs.runsItStarted": "Exécutions lancées",
 	"runs.replay": "Rejouer",
 	"runs.replayFromAStep": "Rejouer depuis une étape",
 	"runs.replayFromFailedStep": "Rejouer depuis l’étape en échec",

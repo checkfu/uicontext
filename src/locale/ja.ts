@@ -2957,6 +2957,8 @@ export const ja: Translation = {
 	"runs.noRunsYet": "まだ実行されていません",
 	"runs.noSteps": "ステップはありません",
 	"runs.openTheSetting": "設定を開く",
+	"runs.startedBy": "開始元",
+	"runs.runsItStarted": "開始した実行",
 	"runs.replay": "再実行",
 	"runs.replayFromAStep": "ステップから再実行",
 	"runs.replayFromFailedStep": "失敗したステップから再実行",

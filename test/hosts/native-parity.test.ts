@@ -174,6 +174,10 @@ describe("native parity", () => {
 				dates: /\bmentionChoicesOf\(props\b/u,
 				// open as the person left it is the core's rule
 				open: /\bisOpen\(model, props\)/u,
+				// a sample email's lines, labelled values and marks come from its core
+				subject: /\b(?:linesOf|labelledOf|selectedOf)\(props\b/u,
+				body: /\b(?:linesOf|labelledOf|selectedOf)\(props\b/u,
+				marked: /\blabelledOf\(props\b/u,
 			}
 			const reads = (key: string) => used(key) || (helpers[key]?.test(source) ?? false)
 			expect(keys.filter((key) => !reads(key) && !(key in skips)), "props the native view ignores without a reason").toEqual([])

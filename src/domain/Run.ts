@@ -47,6 +47,8 @@ export const RunSummary = /* @__PURE__ */ Schema.Struct({
 	trigger: Schema.optional(Schema.String),
 	/** who asked, when an agent ran for someone */
 	onBehalfOf: Schema.optional(Actor),
+	/** the run that started this one, when another workflow called it: "Escalate urgent tickets › 5. Call a workflow" */
+	startedBy: Schema.optional(Schema.Struct({ label: Schema.String, href: Schema.String })),
 	/** ISO 8601 */
 	startedAt: Schema.String,
 	durationMs: Schema.optional(Schema.Number),
@@ -87,6 +89,8 @@ export const RunStep = /* @__PURE__ */ Schema.Struct({
 	output: Schema.optional(Schema.String),
 	/** what would fix a failed step, as a button: "Reconnect the account", "Open the step" */
 	fix: Schema.optional(Schema.Struct({ label: Schema.String })),
+	/** the run this step started, as another workflow's: "Page the on-call · Succeeded" */
+	started: Schema.optional(Schema.Struct({ label: Schema.String, href: Schema.String })),
 })
 export type RunStep = typeof RunStep.Type
 

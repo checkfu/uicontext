@@ -1,3 +1,4 @@
+import { Link } from "@effect/ui-native/kit/Link"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
@@ -9,7 +10,7 @@ import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { StatusBadge } from "../../../../native/StatusBadge.ts"
 import { RowSeparator } from "../../../../native/Separator.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { pressFeedback, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { GetRun } from "../../queries/GetRun.ts"
@@ -54,6 +55,9 @@ const styles = themed((t) => ({
 	change: { ...t.type.meta, color: t.color.muted },
 	after: { color: t.color.fg, fontWeight: t.weight.semibold },
 	offer: { ...t.type.meta, color: t.color.muted },
+	link: { minHeight: 44, justifyContent: "center", gap: 2 },
+	linkText: { ...t.type.body, color: t.color.accent, fontWeight: t.weight.medium },
+	pressed: { opacity: 0.6 },
 } as const))
 
 export const RunScreen = Native.component({
@@ -128,6 +132,12 @@ export const RunScreen = Native.component({
 					}),
 					...(change === null ? {} : { slots: { detail: h.text.style(s.change).children(`${change.field}: ${change.before} → `, h.text.style(s.after).children(change.after)) } }),
 				}))
+		// a run another workflow started, or the run that started this one: a link to it
+		const runLink = (label: string, to: { readonly label: string; readonly href: string }, testID: string) =>
+			Link(h, { href: to.href, props: { ...pressFeedback(s.pressed) } }).style(s.link).prop("role", "link").prop("accessibilityLabel", `${label}: ${to.label}`).prop("testID", testID).children(
+				h.text.style(s.label).children(label),
+				h.text.style(s.linkText).children(to.label),
+			)
 		const block = (label: string, text: string | undefined) =>
 			text === undefined || text === "" ? null : h.view.style({ gap: 4 }).children(h.text.style(s.label).children(label), h.text.style(s.code).prop("selectable", true).children(text))
 		const step = (st: RunStep, last: boolean) =>
@@ -139,6 +149,7 @@ export const RunScreen = Native.component({
 				st.reason === undefined ? null : h.text.style(s.reason).children(st.reason),
 				st.why === undefined ? null : h.text.style(s.note).children(st.why),
 				st.durationMs === undefined ? null : h.text.style(s.meta).children(formatDuration(st.durationMs)),
+				st.started === undefined ? null : runLink("Started", st.started, `run-started-${st.id}`),
 				block("Given", st.input),
 				block("Returned", st.output),
 				!last && RowSeparator(h),
@@ -148,6 +159,7 @@ export const RunScreen = Native.component({
 				h.text.style(s.heading).prop("role", "heading").children(workflow),
 				h.view.style(s.actions).children(RunBadge(h, run), run.version === undefined ? null : h.text.style(s.meta).children(run.version)),
 				h.text.style(s.meta).children(runMeta(run, h.props.now)),
+				run.startedBy === undefined ? null : runLink("Started by", run.startedBy, "run-started-by"),
 				run.reason === undefined ? null : h.text.style(s.reason).prop("accessibilityLiveRegion", "polite").children(run.reason),
 				replayable ? h.view.style(s.actions).children(Button(h, { label: "Replay", tone: "accent", busy: model.busy, busyLabel: "Replaying…", onPress: RunMessage.PressedReplay(), testID: "replay" })) : null,
 			),

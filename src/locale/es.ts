@@ -2957,6 +2957,8 @@ export const es: Translation = {
 	"runs.noRunsYet": "Aún no hay ejecuciones",
 	"runs.noSteps": "No hay pasos",
 	"runs.openTheSetting": "Abrir la configuración",
+	"runs.startedBy": "Iniciada por",
+	"runs.runsItStarted": "Ejecuciones que inició",
 	"runs.replay": "Repetir",
 	"runs.replayFromAStep": "Repetir desde un paso",
 	"runs.replayFromFailedStep": "Repetir desde el paso fallido",

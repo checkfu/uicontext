@@ -462,6 +462,42 @@ export const emptyStep = (id: string, kind: "trigger" | "action" = "action"): St
 export const emptyConditions = JSON.stringify({ match: "all", rules: [{ left: "", op: "", right: "" }] } satisfies MapperConditions)
 
 /** Every step, depth first, in the order a run meets them. */
+/** How deep workflows may call each other in one run; a run stops there, as a loop would never end. */
+export const MAX_CALL_DEPTH = 5
+
+/** The Call a workflow steps that run: each step and the workflow it calls. */
+export const callsOf = (steps: ReadonlyArray<Step>): ReadonlyArray<{ readonly step: string; readonly target: string }> =>
+	flatten(steps).filter((s) => s.app === "subflow" && s.event === "call" && !s.disabled && (s.fields["workflow"] ?? "") !== "").map((s) => ({ step: s.id, target: s.fields["workflow"]! }))
+
+/** The workflows from `from` to `to` through their calls ("b", "c", "a"), or null when its calls never reach it. */
+export const callPath = (from: string, to: string, calls: (id: string) => ReadonlyArray<string>): ReadonlyArray<string> | null => {
+	const seen = new Set([from])
+	const walk = (at: string, path: ReadonlyArray<string>): ReadonlyArray<string> | null => {
+		if (at === to) return path
+		for (const next of calls(at)) {
+			if (seen.has(next)) continue
+			seen.add(next)
+			const found = walk(next, [...path, next])
+			if (found !== null) return found
+		}
+		return null
+	}
+	return walk(from, [from])
+}
+
+/**
+ * Call steps that would loop: each one whose workflow calls back to `id`, directly or through others,
+ * with the loop in words ("Escalate urgent tickets → Page the on-call → Escalate urgent tickets").
+ */
+export const callLoops = (id: string, steps: ReadonlyArray<Step>, others: ReadonlyArray<{ readonly id: string; readonly title: string; readonly steps: ReadonlyArray<Step> }>, title: string) => {
+	const titleOf = (w: string) => (w === id ? title : (others.find((o) => o.id === w)?.title ?? w))
+	const calls = (w: string) => (w === id ? callsOf(steps) : callsOf(others.find((o) => o.id === w)?.steps ?? [])).map((c) => c.target)
+	return callsOf(steps).flatMap((c) => {
+		const path = callPath(c.target, id, calls)
+		return path === null ? [] : [{ step: c.step, text: `Loops: ${[id, ...path].map(titleOf).join(" → ")}. Call a workflow that doesn’t call this one back.` }]
+	})
+}
+
 export const flatten = (steps: ReadonlyArray<Step>): ReadonlyArray<Step> =>
 	steps.flatMap((s) => [s, ...s.paths.flatMap((p) => flatten(p.steps))])
 export const allPaths = (steps: ReadonlyArray<Step>): ReadonlyArray<Path> =>
