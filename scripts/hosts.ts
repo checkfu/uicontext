@@ -506,6 +506,19 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "SuggestProps",
 		skips: { native: { agentId: "agents reach the browser's suggestion; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship" } },
 	},
+	usage: {
+		title: "Usage",
+		core: "src/Usage.core.ts",
+		views: { native: ["src/native/Usage.ts"] },
+		props: "UsageLimitProps",
+		skips: {
+			native: {
+				scope: "UsageMeter(h, props) draws it", period: "UsageMeter(h, props) draws it", held: "UsageMeter(h, props) draws it",
+				warnAt: "UsageMeter(h, props) draws it", resets: "UsageMeter(h, props) draws it", atLimit: "UsageMeter(h, props) draws it",
+				min: "the core's limitProblem(props) checks a new limit against it", max: "the core's limitProblem(props) checks a new limit against it", step: "the core's limitProblem(props) checks a new limit against it",
+			},
+		},
+	},
 	"ai-draft": {
 		title: "AI Draft",
 		core: "src/AiDraft.core.ts",

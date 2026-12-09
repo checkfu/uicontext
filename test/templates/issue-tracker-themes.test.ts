@@ -5,13 +5,14 @@ import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { rankedThemes } from "../../src/templates/issue-tracker/domain/Themes.ts"
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
 import { Themes } from "../../src/templates/issue-tracker/services/Themes.ts"
+import { Credits } from "../../src/templates/issue-tracker/services/Credits.ts"
 
 // Customer feedback themes: the finder proposes, a person decides, and requests that fit a confirmed
 // theme wait as suggestions.
 
-const run = <A, E>(effect: Effect.Effect<A, E, Themes | Issues | TestClock.TestClock>) =>
+const run = <A, E>(effect: Effect.Effect<A, E, Themes | Issues | Credits | TestClock.TestClock>) =>
 	effect.pipe(
-		Effect.provide(Themes.sample.pipe(Layer.provideMerge(Issues.sample))),
+		Effect.provide(Themes.sample.pipe(Layer.provideMerge(Layer.mergeAll(Issues.sample, Credits.sample)))),
 		Effect.provide(Layer.mergeAll(Layer.succeed(SampleLatency, 0), TestClock.layer())),
 		Effect.runPromise,
 	)

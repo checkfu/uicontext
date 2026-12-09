@@ -5,7 +5,8 @@ import type { Item } from "../../../domain/Record.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
 import { type AssistAsk, type AssistDraft, type AssistEntity, type AssistSettle, destinationAllowed, draftTitle, languageName } from "../domain/Assist.ts"
-import { IssueRefused } from "../domain/Issue.ts"
+import { IssueRefused, me } from "../domain/Issue.ts"
+import { Credits, CreditsLive } from "./Credits.ts"
 import { cycleName, type Health, healthLabel, personName, type Workspace } from "../domain/Workspace.ts"
 import { Issues, IssuesLive } from "./Issues.ts"
 
@@ -31,6 +32,7 @@ export class Assist extends Context.Service<Assist, {
 }>()("issue-tracker/Assist") {
 	static readonly sample = Layer.effect(Assist, Effect.gen(function* () {
 		const issues = yield* Issues
+		const credits = yield* Credits
 		/** each draft, with the whole text the writer will write and when it began */
 		const store = yield* Ref.make<ReadonlyArray<{ readonly draft: AssistDraft; readonly full: string; readonly started: number; readonly stopped: number | null }>>([])
 		const counter = yield* Ref.make(0)
@@ -212,6 +214,8 @@ export class Assist extends Context.Service<Assist, {
 
 		return {
 			ask: (ask) => roundTrip(Effect.gen(function* () {
+				// each draft is a run the workspace pays for: admitted first, or refused with why
+				yield* credits.spend({ feature: "writer", person: me.id })
 				const read = yield* factsOf(ask.entity, ask.ref, ask.issues ?? [])
 				const n = yield* Ref.updateAndGet(counter, (c) => c + 1)
 				const started = yield* sampleClock
@@ -246,4 +250,4 @@ export class Assist extends Context.Service<Assist, {
 	}))
 }
 
-export const AssistLive = Assist.sample.pipe(Layer.provide(IssuesLive))
+export const AssistLive = Assist.sample.pipe(Layer.provide(Layer.mergeAll(IssuesLive, CreditsLive)))

@@ -1,16 +1,15 @@
-import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
-import { allows, Can } from "./domain/Permission.ts"
+import { refusalOf } from "./domain/Outcome.ts"
+import { amount, canClear, canEdit, isPending, limitProblem, statusText, tidy, usageLevel, UsageLimitLogic, UsageLimitMessage, type UsageLimitModel, type UsageLimitProps, type UsageNumbers, usageText } from "./Usage.core.ts"
 import { Button, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import type { Style } from "./Sx.ts"
 import { color, corner, font, space, weight } from "./tokens.stylex.ts"
-import { labels, localeSource } from "./Locale.ts"
+import { labels } from "./Locale.ts"
 import { usageLabels } from "./locale/en/usage.ts"
 
 const { t } = labels(usageLabels)
@@ -25,62 +24,7 @@ const { t } = labels(usageLabels)
 // Numbers are plain data: { used, limit, unit, period }. A limit of null means no limit. The app
 // formats dates ("Resets Dec 1"), since it knows the person's time zone.
 
-/** Where usage stands against its limit. */
-export type UsageLevel = "unlimited" | "under" | "near" | "at" | "over"
-
-export const UsageNumbers = /* @__PURE__ */ Schema.Struct({
-	used: Schema.Number,
-	/** null: no limit */
-	limit: Schema.NullOr(Schema.Number),
-	/** plural noun: "tasks", "credits", "USD" */
-	unit: Schema.String,
-	/** "this month", "this week", "this session" */
-	period: Schema.optional(Schema.String),
-	/** reserved by work in flight, not yet settled: "120 on hold" */
-	held: Schema.optional(Schema.Number),
-	/** the fraction of the limit that counts as near it; 0.8 by default */
-	warnAt: Schema.optional(Schema.Number),
-	/** money, as an ISO code ("USD"): amounts read "$12.40 of $20.00" and the unit is left out */
-	currency: Schema.optional(Schema.String),
-})
-export type UsageNumbers = typeof UsageNumbers.Type
-
-export const usageLevel = (usage: {
-	readonly used: number
-	readonly limit: number | null
-	readonly warnAt?: number | undefined
-}): UsageLevel => {
-	if (usage.limit === null) {
-		return "unlimited"
-	}
-	if (usage.used > usage.limit) {
-		return "over"
-	}
-	if (usage.used >= usage.limit) {
-		return "at"
-	}
-	return usage.used >= usage.limit * (usage.warnAt ?? 0.8) ? "near" : "under"
-}
-
-const number = (n: number) => new Intl.NumberFormat().format(n)
-
-/** An amount in the meter's terms: "1,240", or "$12.40" for money. */
-const amount = (usage: { readonly currency?: string | undefined }, n: number) =>
-	usage.currency === undefined ? number(n) : new Intl.NumberFormat(undefined, { style: "currency", currency: usage.currency }).format(n)
-
-/** The unit after an amount: none for money, whose symbol already says it. */
-const unitOf = (usage: { readonly unit: string; readonly currency?: string | undefined }) => (usage.currency === undefined ? ` ${usage.unit}` : "")
-
-/** A sentence with an amount and its unit, without the gap an empty unit leaves. */
-const tidy = (text: string) => text.replace(/ {2,}/gu, " ")
-
-/** "1,240 of 2,000 tasks this month", "$12.40 of $20.00 this month", or "1,240 tasks this month · no limit". */
-export const usageText = (usage: UsageNumbers): string => {
-	const period = usage.period === undefined ? "" : ` ${usage.period}`
-	return usage.limit === null
-		? `${amount(usage, usage.used)}${unitOf(usage)}${period} · no limit`
-		: `${amount(usage, usage.used)} of ${amount(usage, usage.limit)}${unitOf(usage)}${period}`
-}
+export { amount, canClear, canEdit, isPending, limitProblem, statusText, tidy, unitOf, type UsageLevel, usageLevel, UsageLimitEvents, UsageLimitLogic, UsageLimitMessage, UsageLimitModel, UsageLimitProps, UsageNumbers, usageText } from "./Usage.core.ts"
 
 const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", gap: space.sm, minWidth: 0, color: color.fg, fontSize: font.base },
@@ -138,13 +82,6 @@ export interface UsageMeterOptions extends UsageNumbers {
 	readonly style?: Style
 }
 
-const statusText: Record<UsageLevel, string | null> = {
-	unlimited: null,
-	under: null,
-	near: "Near the limit",
-	at: "At the limit",
-	over: "Over the limit",
-}
 
 /** Usage against a limit, as a native <meter> with the figures and what happens at the limit. */
 export const UsageMeter = <M>(h: Html.H<M>, options: UsageMeterOptions) => {
@@ -201,101 +138,6 @@ export const UsageMeter = <M>(h: Html.H<M>, options: UsageMeterOptions) => {
 // UsageLimit: the meter, and a limit editor
 // ---------------------------------------------------------------------------
 
-export const UsageLimitProps = /* @__PURE__ */ Schema.Struct({
-	/** this editor's id for agents, unique on the page: "spend-limit-workspace" */
-	agentId: Schema.optional(Schema.String),
-	/** what is counted: "Tasks", "Monthly spend" */
-	label: Schema.String,
-	/** whose usage, when there are several: "#design", "Workspace" */
-	scope: Schema.optional(Schema.String),
-	/** how much is used so far */
-	used: Schema.Number,
-	/** the limit; null for no limit */
-	limit: Schema.NullOr(Schema.Number),
-	/** plural noun: "tasks", "credits", "USD" */
-	unit: Schema.String,
-	/** "this month", "this week", "this session" */
-	period: Schema.optional(Schema.String),
-	/** reserved by work in flight, not yet settled: "120 on hold" */
-	held: Schema.optional(Schema.Number),
-	/** the fraction of the limit that counts as near it; 0.8 by default */
-	warnAt: Schema.optional(Schema.Number),
-	/** money, as an ISO code ("USD"): amounts read "$12.40 of $20.00" and the unit is left out */
-	currency: Schema.optional(Schema.String),
-	/** when it resets, formatted by the app: "Resets Dec 1" */
-	resets: Schema.optional(Schema.String),
-	/** what happens at the limit: "New runs pause until the 1st. Running work finishes." */
-	atLimit: Schema.optional(Schema.String),
-	/** what this person may do: "edit" sets the limit, "clear" removes it (no limit) */
-	can: Can(["edit", "clear"]),
-	/** bounds for a new limit, also given to the native input */
-	min: Schema.optional(Schema.Number),
-	/** the largest limit allowed */
-	max: Schema.optional(Schema.Number),
-	/** the step a new limit moves in */
-	step: Schema.optional(Schema.Number),
-	/** said under the editor: "Changing a limit applies to the next run." */
-	note: Schema.optional(Schema.String),
-	/**
-	 * the app's answer to the last change: "limit" for `RequestedLimit`, "clear" for
-	 * `RequestedClearLimit`. Pending shows "Saving…"; a refusal shows its reason.
-	 */
-	outcome: Schema.optional(Outcome),
-	/** for people who can't edit: "Request more", and whether a request is already waiting */
-	request: Schema.optional(Schema.Struct({ label: Schema.String, sent: Schema.optional(Schema.Boolean) })),
-})
-export type UsageLimitProps = typeof UsageLimitProps.Type
-
-const canEdit = (props: UsageLimitProps) => allows(props.can, "edit")
-const canClear = (props: UsageLimitProps) => canEdit(props) && allows(props.can, "clear")
-const isPending = (props: UsageLimitProps) => pendingOf(props.outcome) !== null
-
-export const UsageLimitModel = /* @__PURE__ */ Schema.Struct({
-	editing: Schema.Boolean,
-	draft: Schema.String,
-	error: Schema.NullOr(Schema.String),
-})
-export type UsageLimitModel = typeof UsageLimitModel.Type
-
-export const UsageLimitMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
-	ClickedEdit: {},
-	ClickedCancel: {},
-	UpdatedDraft: { value: Schema.String },
-	SubmittedLimit: { limit: Schema.Number },
-	ClickedClearLimit: {},
-	ClickedRequestMore: {},
-})
-
-export const UsageLimitEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
-	/** set this new limit */
-	RequestedLimit: { limit: Schema.Number },
-	/** remove the limit */
-	RequestedClearLimit: {},
-	/** ask an admin for more: the `request` button was pressed */
-	RequestedMore: {},
-})
-
-/** Why a new limit isn't allowed, or undefined. */
-export const limitProblem = (props: UsageLimitProps, limit: number): string | undefined => {
-	if (!Number.isFinite(limit)) {
-		return "Enter a number."
-	}
-	const min = props.min ?? 0
-	if (limit < min) {
-		return `The limit can't be below ${amount(props, min)}.`
-	}
-	if (props.max !== undefined && limit > props.max) {
-		return `The limit can't be above ${amount(props, props.max)}.`
-	}
-	if (
-		props.step !== undefined &&
-		props.step > 0 &&
-		Math.abs(limit / props.step - Math.round(limit / props.step)) > 1e-9
-	) {
-		return `Use a multiple of ${amount(props, props.step)}.`
-	}
-	return undefined
-}
 
 /** Agents read usage and the limit; setting or removing a limit is consequential and names the current limit. */
 const UsageLimitAgent = Agent.contract({
@@ -353,41 +195,8 @@ const UsageLimitAgent = Agent.contract({
 })
 
 /** Usage against a limit, with the editor for people who can change it and "request more" for those who can't. */
-export const UsageLimit = /* @__PURE__ */ Html.component({
-	name: "UsageLimit",
-	props: UsageLimitProps,
-	model: UsageLimitModel,
-	message: UsageLimitMessage,
-	events: UsageLimitEvents,
-	reads: { locale: localeSource },
-}).make({
-	init: () => ({ editing: false, draft: "", error: null }),
+export const UsageLimit = /* @__PURE__ */ Html.component(UsageLimitLogic).make({
 	subscriptions: ($) => [UsageLimitAgent($)],
-	update: {
-		ClickedEdit: ($) =>
-			canEdit($.props)
-				? $.evolve({ editing: true, draft: $.props.limit === null ? "" : String($.props.limit), error: null })
-				: $.model,
-		ClickedCancel: ($) => $.evolve({ editing: false, draft: "", error: null }),
-		UpdatedDraft: ($, { value }) => $.evolve({ draft: value, error: null }),
-		SubmittedLimit: ($, { limit }) => {
-			if (!canEdit($.props) || isPending($.props)) {
-				return $.model
-			}
-			const problem = limitProblem($.props, limit)
-			return problem !== undefined
-				? $.evolve({ error: problem })
-				: $.evolve({ editing: false, draft: "", error: null }).emit(UsageLimitEvents.RequestedLimit({ limit }))
-		},
-		ClickedClearLimit: ($) =>
-			canClear($.props) && $.props.limit !== null && !isPending($.props)
-				? $.evolve({ editing: false, draft: "", error: null }).emit(UsageLimitEvents.RequestedClearLimit())
-				: $.model,
-		ClickedRequestMore: ($) =>
-			$.props.request !== undefined && $.props.request.sent !== true
-				? $.emit(UsageLimitEvents.RequestedMore())
-				: $.model,
-	},
 	view: (h, model) => {
 		const props = h.props
 		const pending = isPending(props)
