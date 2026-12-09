@@ -16,6 +16,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { EmptyState } from "../../../../States.ts"
 import { liveRegion, sx } from "../../../../Sx.ts"
 import { color, corner, density, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { AiMenu } from "../../components/AiMenu.ts"
 import { FavoriteStar } from "../../components/FavoriteStar.ts"
 import { scheduleTone } from "../../domain/Releases.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
@@ -118,6 +119,7 @@ const ReleasePageNoDeps = Html.component(ReleaseLogic).make({
 							),
 						],
 				),
+				AiMenu(h, { key: `ai:${release.id}`, props: { entity: "release", ref: release.id, label: release.name } }),
 			)
 		}
 		return h.div.attrs(sx(frame.page)).children(

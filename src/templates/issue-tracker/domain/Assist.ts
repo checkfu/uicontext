@@ -6,15 +6,15 @@ import { Query } from "effect/ui"
 // and confirms, and then their own write makes the change, through the same rules a click goes through.
 
 /** What the menu offers. */
-export const AssistAction = /* @__PURE__ */ Schema.Literals(["spec", "next_steps", "history", "translate", "risks", "scope_changes", "summary", "missed", "needs"])
+export const AssistAction = /* @__PURE__ */ Schema.Literals(["spec", "next_steps", "history", "translate", "risks", "scope_changes", "customer_summary", "summary", "missed", "needs"])
 export type AssistAction = typeof AssistAction.Type
 
 /** The pages that carry the menu. */
-export const AssistEntity = /* @__PURE__ */ Schema.Literals(["issue", "project", "initiative", "document", "customer", "cycle", "team", "view", "inbox"])
+export const AssistEntity = /* @__PURE__ */ Schema.Literals(["issue", "project", "initiative", "document", "customer", "cycle", "release", "team", "view", "inbox"])
 export type AssistEntity = typeof AssistEntity.Type
 
 /** Where a confirmed draft may be put. */
-export const AssistDestination = /* @__PURE__ */ Schema.Literals(["comment", "description", "update", "document", "content", "issue"])
+export const AssistDestination = /* @__PURE__ */ Schema.Literals(["comment", "description", "update", "document", "content", "issue", "notes"])
 export type AssistDestination = typeof AssistDestination.Type
 
 /** Writing until the text is all in (or stopped); a draft until it's confirmed or thrown away. */
@@ -71,6 +71,7 @@ const offered: Readonly<Record<AssistEntity, ReadonlyArray<AssistAction>>> = {
 	document: ["spec", "next_steps", "history", "translate"],
 	customer: ["needs", "spec", "next_steps", "history", "translate"],
 	cycle: ["spec", "risks", "scope_changes"],
+	release: ["customer_summary", "risks"],
 	team: ["summary"],
 	view: ["summary"],
 	inbox: ["missed"],
@@ -84,13 +85,14 @@ export const actionLabels: Readonly<Record<AssistAction, string>> = {
 	translate: "Translate",
 	risks: "Summarize the risks",
 	scope_changes: "Explain scope changes",
+	customer_summary: "What shipped for customers",
 	summary: "Summarize and flag what looks stuck",
 	missed: "Summarize what I missed",
 	needs: "Summarize their needs",
 }
 
 const nouns: Readonly<Record<AssistEntity, string>> = {
-	issue: "issue", project: "project", initiative: "initiative", document: "document", customer: "customer", cycle: "cycle", team: "team", view: "view", inbox: "Inbox",
+	issue: "issue", project: "project", initiative: "initiative", document: "document", customer: "customer", cycle: "cycle", release: "release", team: "team", view: "view", inbox: "Inbox",
 }
 
 /** What an action is called on a page, and what it does there. */
@@ -104,6 +106,7 @@ export const entryOf = (entity: AssistEntity, action: AssistAction): { readonly 
 		translate: "Into another language",
 		risks: `What could keep this ${noun} from landing`,
 		scope_changes: "What was added or dropped, and what it does to the points",
+		customer_summary: "Its issues in plain words, for the people who use it",
 		summary: `Where this ${noun} stands and what looks stuck`,
 		missed: "What needs you, then the rest",
 		needs: "What they need, in their words, with the requests cited",
@@ -123,6 +126,7 @@ export const writingLabels: Readonly<Record<AssistAction, string>> = {
 	translate: "Translating…",
 	risks: "Looking for risks…",
 	scope_changes: "Reading how the scope changed…",
+	customer_summary: "Reading what shipped…",
 	summary: "Reading what's here and what looks stuck…",
 	missed: "Reading what you missed…",
 	needs: "Reading their requests…",
@@ -143,6 +147,7 @@ const destinations: Readonly<Record<AssistEntity, ReadonlyArray<AssistDestinatio
 	document: ["comment", "content"],
 	customer: ["issue"],
 	cycle: ["document"],
+	release: ["notes", "document"],
 	team: ["document"],
 	view: ["document"],
 	inbox: ["document"],
@@ -157,6 +162,7 @@ export const destinationLabels: Readonly<Record<AssistDestination, string>> = {
 	document: "Save as a document",
 	content: "Replace the document",
 	issue: "File as an issue",
+	notes: "Save as the release notes",
 }
 
 /** The most a confirmed draft may hold: what a comment, a description or a document takes. */

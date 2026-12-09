@@ -183,6 +183,7 @@ export const draftRoute = (draft: Pick<AssistDraft, "entity" | "ref">): IssueTra
 		case "document": return IssueTrackerRoute.Document({ params })
 		case "customer": return IssueTrackerRoute.Customer({ params })
 		case "cycle": return IssueTrackerRoute.Cycle({ params })
+		case "release": return IssueTrackerRoute.Release({ params })
 		case "team": return IssueTrackerRoute.Team({ params: { team: draft.ref } })
 		case "view": return IssueTrackerRoute.View({ params: { view: draft.ref } })
 		case "inbox": return IssueTrackerRoute.Inbox()

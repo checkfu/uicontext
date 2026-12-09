@@ -20,6 +20,7 @@ import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { pressFeedback, themed, themeOf } from "../../../../native/Theme.ts"
 import { scheduleTone } from "../../domain/Releases.ts"
+import { AiMenu } from "../AiMenu.ts"
 import { shortDate } from "../../domain/Workspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListReleases } from "../../queries/Releases.ts"
@@ -209,6 +210,7 @@ const ReleaseScreenNoDeps = Native.component(ReleaseLogic).make({
 						],
 				),
 			),
+			AiMenu(h, { key: `ai:${release.id}`, props: { entity: "release", ref: release.id, label: release.name } }),
 		)
 	},
 })

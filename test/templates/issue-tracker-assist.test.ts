@@ -95,6 +95,29 @@ describe("issue tracker: AI menu", () => {
 			expect(yield* assist.drafts).toHaveLength(0)
 		})))
 
+	it("writes what shipped in a release for customers, and saves it as the release's notes on confirm", () =>
+		run(Effect.gen(function* () {
+			const assist = yield* Assist
+			const issues = yield* Issues
+			expect(actionsOf("release")).toEqual(["customer_summary", "risks"])
+			expect(destinationsOf("release")).toEqual(["notes", "document"])
+			expect(IssueTrackerRoute.print(draftRoute({ entity: "release", ref: "web-2-5" }))).toBe("/releases/web-2-5")
+			const asked = yield* assist.ask({ entity: "release", ref: "web-2-5", label: "", action: "customer_summary", language: "" })
+			yield* TestClock.adjust("30 seconds")
+			const done = yield* assist.draft(asked.id)
+			expect(done.label).toBe("Web 2.5")
+			expect(done.text).toContain("## What's new in Web 2.5")
+			// nothing changes until the person confirms
+			expect((yield* issues.releases).releases.find((r) => r.id === "web-2-5")?.notes.state).toBe("none")
+			expect(yield* assist.settle({ id: asked.id, destination: "notes", text: "Faster checkout.", health: null })).toBe("Saved as the release notes of Web 2.5.")
+			expect((yield* issues.releases).releases.find((r) => r.id === "web-2-5")?.notes).toEqual({ state: "draft", body: "Faster checkout." })
+			// published notes stay as they are
+			const late = yield* assist.ask({ entity: "release", ref: "web-2-3", label: "", action: "risks", language: "" })
+			yield* TestClock.adjust("30 seconds")
+			expect((yield* assist.draft(late.id)).text).toContain("## Risks for Web 2.3")
+			expect((yield* Effect.flip(assist.settle({ id: late.id, destination: "notes", text: "x", health: null }))).reason).toMatch(/published/u)
+		})))
+
 	it("keeps the asker's thumb on a draft, and takes it back", () =>
 		run(Effect.gen(function* () {
 			const assist = yield* Assist
