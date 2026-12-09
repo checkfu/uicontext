@@ -94,6 +94,8 @@ export interface ShapeOptions {
 	/** none by default */
 	readonly fill?: string
 	readonly fillOpacity?: number
+	/** `evenodd` cuts holes where outlines overlap; nonzero by default */
+	readonly fillRule?: "nonzero" | "evenodd"
 	/** none by default */
 	readonly stroke?: string
 	readonly strokeOpacity?: number
@@ -106,7 +108,7 @@ export interface ShapeOptions {
 
 /** One filled or stroked path in a Drawing. */
 export const Shape = <M>(_h: Native.H<M>, o: ShapeOptions): Native.Element<M, never, {}, "svgPath"> => {
-	const propList = ["fill", "stroke", "strokeWidth", "strokeLinecap", "strokeLinejoin", ...(o.fillOpacity === undefined ? [] : ["fillOpacity"]), ...(o.strokeOpacity === undefined ? [] : ["strokeOpacity"]), ...(o.dash === undefined ? [] : ["strokeDasharray"])]
+	const propList = ["fill", "stroke", "strokeWidth", "strokeLinecap", "strokeLinejoin", ...(o.fillOpacity === undefined ? [] : ["fillOpacity"]), ...(o.fillRule === undefined ? [] : ["fillRule"]), ...(o.strokeOpacity === undefined ? [] : ["strokeOpacity"]), ...(o.dash === undefined ? [] : ["strokeDasharray"])]
 	return View.withFields(path as Native.Element<M, never, {}, "svgPath">, {
 		...(o.key === undefined ? {} : { elementKey: o.key }),
 		elementProps: {
@@ -116,6 +118,8 @@ export const Shape = <M>(_h: Native.H<M>, o: ShapeOptions): Native.Element<M, ne
 			strokeWidth: o.strokeWidth ?? 0,
 			propList,
 			...(o.fillOpacity === undefined ? {} : { fillOpacity: o.fillOpacity }),
+			// react-native-svg's enum: 0 even-odd, 1 nonzero
+			...(o.fillRule === undefined ? {} : { fillRule: o.fillRule === "evenodd" ? 0 : 1 }),
 			...(o.strokeOpacity === undefined ? {} : { strokeOpacity: o.strokeOpacity }),
 			...(o.dash === undefined ? {} : { strokeDasharray: o.dash }),
 		},

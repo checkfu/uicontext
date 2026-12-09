@@ -9,7 +9,7 @@ import { type Camera, clampZoom, toScreen, toWorld, visibleBounds, zoomLabel } f
 import { defaultInk, defaultSticky, inkOn, parseHex } from "../../canvas/Color.ts"
 import { type Box, boxFromPoints, intersects, type Point, union } from "../../canvas/Geometry.ts"
 import { sortedStops } from "../../canvas/Paint.ts"
-import { pathData } from "../../canvas/Path.ts"
+import { outlinesData, outlinesOf, pathData } from "../../canvas/Path.ts"
 import { GRID_COLOR, GRID_FILL_OPACITY, GRID_LINE_OPACITY, gridPaths } from "../../canvas/LayoutGrid.ts"
 import { dropGuide, guideOnScreen } from "../../canvas/Rulers.ts"
 import { formatSize, type Measure, measureBetween } from "../../canvas/Snap.ts"
@@ -244,10 +244,10 @@ const drawShape = <M>(h: Native.H<M>, index: SceneIndex, s: Shape, o: Point, ske
 		case "path": {
 			if (s.path === undefined) break
 			const pad = width + PAD
-			const area = s.path.closed ? fill : null
+			const area = outlinesOf(s).some((p) => p.closed) ? fill : null
 			return [h.view.key(s.id).style(place({ x: s.x - pad, y: s.y - pad, w: s.w + pad * 2, h: s.h + pad * 2 }, turn)).prop("testID", ids ? `shape-${s.id}` : undefined).children(
 				Drawing(h, { width: s.w + pad * 2, height: s.h + pad * 2, origin: { x: -pad, y: -pad } }, [
-					Path(h, { key: "vector", d: pathData(s.path), ...(area === null ? {} : { fill: area }), ...(ink === null || width <= 0 ? {} : { stroke: ink, strokeWidth: width }) }),
+					Path(h, { key: "vector", d: outlinesData(outlinesOf(s)), ...(area === null ? {} : { fill: area, ...(s.fillRule === "evenodd" && { fillRule: "evenodd" as const }) }), ...(ink === null || width <= 0 ? {} : { stroke: ink, strokeWidth: width }) }),
 				]),
 			)]
 		}
