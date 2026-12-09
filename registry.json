@@ -73469,6 +73469,7 @@
         "checkfu/uicontext/kbd",
         "checkfu/uicontext/line-chart",
         "checkfu/uicontext/locale",
+        "checkfu/uicontext/members",
         "checkfu/uicontext/menu",
         "checkfu/uicontext/popover",
         "checkfu/uicontext/query-view",
@@ -73477,6 +73478,7 @@
         "checkfu/uicontext/run-history",
         "checkfu/uicontext/run-policy",
         "checkfu/uicontext/segmented-control",
+        "checkfu/uicontext/settings",
         "checkfu/uicontext/sharing",
         "checkfu/uicontext/sheet",
         "checkfu/uicontext/skeleton",
@@ -73522,6 +73524,11 @@
           "path": "src/IconStroke.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Members.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Members.core.ts"
         },
         {
           "path": "src/ReplayInput.core.ts",
@@ -73579,6 +73586,11 @@
           "target": "~/src/ui/uicontext/components/domain/AgentOption.ts"
         },
         {
+          "path": "src/domain/Appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Appearance.ts"
+        },
+        {
           "path": "src/domain/Approval.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Approval.ts"
@@ -73587,6 +73599,11 @@
           "path": "src/domain/Audit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Audit.ts"
+        },
+        {
+          "path": "src/domain/ChangePolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ChangePolicy.ts"
         },
         {
           "path": "src/domain/Chat.ts",
@@ -73694,6 +73711,11 @@
           "target": "~/src/ui/uicontext/components/domain/StepCatalog.ts"
         },
         {
+          "path": "src/domain/Team.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Team.ts"
+        },
+        {
           "path": "src/domain/TextSearch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/TextSearch.ts"
@@ -73702,6 +73724,11 @@
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/domain/WorkspaceAdmin.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/WorkspaceAdmin.ts"
         },
         {
           "path": "src/domain/WorkspaceMap.ts",
@@ -73757,6 +73784,11 @@
           "path": "src/templates/automation-builder/domain/Apps.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Apps.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/domain/Members.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Members.ts"
         },
         {
           "path": "src/templates/automation-builder/domain/Workflow.ts",
@@ -73827,6 +73859,11 @@
           "path": "src/templates/automation-builder/pages/workspace/MapPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/workspace/MapPage.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/pages/workspace/MembersPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/workspace/MembersPage.ts"
         },
         {
           "path": "src/templates/automation-builder/pages/workspace/SendPage.ts",
@@ -73912,6 +73949,11 @@
           "path": "src/templates/automation-builder/queries/ListWorkflows.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/ListWorkflows.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/queries/Members.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/Members.ts"
         },
         {
           "path": "src/templates/automation-builder/queries/Reload.ts",
@@ -82937,6 +82979,11 @@
           "target": "~/src/ui/uicontext/components/HeldRuns.core.ts"
         },
         {
+          "path": "src/Members.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Members.core.ts"
+        },
+        {
           "path": "src/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Mention.ts"
@@ -83042,6 +83089,11 @@
           "target": "~/src/ui/uicontext/components/domain/AgentOption.ts"
         },
         {
+          "path": "src/domain/Appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Appearance.ts"
+        },
+        {
           "path": "src/domain/Approval.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Approval.ts"
@@ -83060,6 +83112,11 @@
           "path": "src/domain/BlockButton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
+        },
+        {
+          "path": "src/domain/ChangePolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ChangePolicy.ts"
         },
         {
           "path": "src/domain/Chat.ts",
@@ -83172,6 +83229,11 @@
           "target": "~/src/ui/uicontext/components/domain/StepCatalog.ts"
         },
         {
+          "path": "src/domain/Team.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Team.ts"
+        },
+        {
           "path": "src/domain/TextSearch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/TextSearch.ts"
@@ -83185,6 +83247,11 @@
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/domain/WorkspaceAdmin.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/WorkspaceAdmin.ts"
         },
         {
           "path": "src/domain/WorkspaceMap.ts",
@@ -83292,6 +83359,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/heldRuns.ts"
         },
         {
+          "path": "src/locale/en/members.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/members.ts"
+        },
+        {
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
@@ -83315,6 +83387,11 @@
           "path": "src/locale/en/runPolicy.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/runPolicy.ts"
+        },
+        {
+          "path": "src/locale/en/settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/settings.ts"
         },
         {
           "path": "src/locale/en/share.ts",
@@ -83512,6 +83589,11 @@
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
         },
         {
+          "path": "src/native/Members.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Members.ts"
+        },
+        {
           "path": "src/native/Menu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Menu.ts"
@@ -83555,6 +83637,11 @@
           "path": "src/native/Separator.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Separator.ts"
+        },
+        {
+          "path": "src/native/Settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Settings.ts"
         },
         {
           "path": "src/native/Share.ts",
@@ -83660,6 +83747,11 @@
           "path": "src/templates/automation-builder/domain/Apps.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Apps.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/domain/Members.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Members.ts"
         },
         {
           "path": "src/templates/automation-builder/domain/Workflow.ts",
@@ -83835,6 +83927,11 @@
           "path": "src/templates/automation-builder/queries/ListWorkflows.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/ListWorkflows.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/queries/Members.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/Members.ts"
         },
         {
           "path": "src/templates/automation-builder/queries/Reload.ts",

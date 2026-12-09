@@ -690,6 +690,7 @@ export const whenInstead: Readonly<Record<string, readonly [instead: string, whe
 	"mode-picker": ["model-picker", "people choose the model"],
 	"flow-diagram": ["step-panel", "you set up one step"],
 	"step-panel": ["flow-diagram", "you show the whole workflow"],
+	"workspace-map": ["flow-diagram", "you show one workflow's steps, not how workflows connect"],
 	"step-picker": ["command-menu", "people run commands, not add steps"],
 	"run-history": ["activity-feed", "you show changes to a record, not runs"],
 	"run-policy": ["run-history", "you show what runs did, not what to do when they fail"],

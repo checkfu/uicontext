@@ -37,8 +37,9 @@ import { ApprovalList } from "./screens/ApprovalList.ts"
 import { ConnectionList } from "./screens/ConnectionList.ts"
 import { TemplateList } from "./screens/TemplateList.ts"
 import { StepScreen } from "./screens/StepScreen.ts"
-import { AuditList, MapList, TriggerList } from "./screens/WorkspaceScreens.ts"
+import { AuditList, MapList, MembersList, TriggerList } from "./screens/WorkspaceScreens.ts"
 import { GetMap, GetWorkspace, ListAudit, ListTriggers } from "../queries/Workspace.ts"
+import { ChangeMembers, GetMembers } from "../queries/Members.ts"
 import { PauseAll, ResumeAll, SendRecords, ShareFolder } from "../writes.ts"
 import { NewWorkflow } from "./screens/NewWorkflow.ts"
 import { SendScreen } from "./screens/SendScreen.ts"
@@ -103,6 +104,7 @@ const screen = (s: Native.H<never>, route: WorkflowRoute, now: string, page?: Pa
 		Send: ({ search }) => SendScreen(s, { key: `send:${search.workflow ?? ""}`, props: { now, ...(search.workflow === undefined ? {} : { workflow: search.workflow }), ...withPage(page) } }),
 		Audit: () => AuditList(s, { key: "audit", props: withPage(page) }),
 		Map: () => MapList(s, { key: "map", props: withPage(page) }),
+		Members: () => MembersList(s, { key: "members", props: withPage(page) }),
 		NotFound: () => list(null),
 	})
 }
@@ -121,6 +123,7 @@ const currentLink = (route: WorkflowRoute): string | undefined => {
 		case "Triggers": return "triggers"
 		case "Audit": return "audit"
 		case "Map": return "map"
+		case "Members": return "members"
 		case "Send": return "send"
 		default: return undefined
 	}
@@ -178,6 +181,7 @@ const BuilderShell = Native.component({
 				{ id: "map", label: "Map", href: WorkflowRoute.print(WorkflowRoute.Map()), icon: "branch" as const },
 				{ id: "send", label: "Send records", href: sendHref(), icon: "send" as const },
 				{ id: "audit", label: "Audit log", href: WorkflowRoute.print(WorkflowRoute.Audit()), icon: "activity" as const },
+				{ id: "members", label: "Members", href: WorkflowRoute.print(WorkflowRoute.Members()), icon: "people" as const },
 			] },
 		]
 		const title = (route: WorkflowRoute): string => {
@@ -193,6 +197,7 @@ const BuilderShell = Native.component({
 				case "Triggers": return "Triggers"
 				case "Audit": return "Audit log"
 				case "Map": return "Map"
+				case "Members": return "Members"
 				case "Send": return "Send records"
 				default: return "Workflows"
 			}
@@ -252,7 +257,7 @@ const BuilderNoDeps = Native.component({
 const services = Layer.mergeAll(
 	SwitchTab.layer,
 	splitPush(isRecord),
-	GetAssistant.layer, AskAssistant.layer, AnswerAssistant.layer, AnswerFix.layer, GetWorkspace.layer, ListTriggers.layer, ListAudit.layer, GetMap.layer, PauseAll.layer, ResumeAll.layer, ShareFolder.layer, ListSends.layer, SendRecords.layer,
+	GetAssistant.layer, AskAssistant.layer, AnswerAssistant.layer, AnswerFix.layer, GetWorkspace.layer, ListTriggers.layer, ListAudit.layer, GetMap.layer, GetMembers.layer, ChangeMembers.layer, PauseAll.layer, ResumeAll.layer, ShareFolder.layer, ListSends.layer, SendRecords.layer,
 	ListWorkflows.layer, ListFolders.layer, GetWorkflow.layer, ListVersions.layer, RestoreVersion.layer, ListRuns.layer, ListHeld.layer, GetRun.layer, ListHistory.layer, ListConnections.layer,
 	SetWorkflowOn.layer, SetRunPolicy.layer, NewTriggerAddress.layer, ReplayWithChanges.layer, RunHeld.layer, DiscardHeld.layer, ListApprovals.layer, DecideApproval.layer, ConnectApp.layer, DisconnectAccount.layer, ListTemplates.layer, UseTemplate.layer, MakeWorkflow.layer, SaveSteps.layer, TestStep.layer, PublishWorkflow.layer, TestWorkflow.layer, ReplayRun.layer,
 )
