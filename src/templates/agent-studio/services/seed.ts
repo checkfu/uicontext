@@ -40,6 +40,14 @@ export const sampleSettings = (list: ReadonlyArray<Repo>): StudioSettings => ({
 		defaultAction: i === 0 ? "dev" : "start",
 		// you administer the web app's repository; on the API's you're a member, who runs its actions
 		admin: i === 0,
+		// tests, git and CI logs run alone; a forced push never does
+		permission: "accept_edits" as const,
+		rules: [
+			{ kind: "command" as const, pattern: "bun", effect: "allow" as const },
+			{ kind: "command" as const, pattern: "git", effect: "allow" as const },
+			{ kind: "tool" as const, pattern: "fetch", effect: "allow" as const },
+			{ kind: "command" as const, pattern: "git push --force", effect: "deny" as const },
+		],
 	})),
 	prompts: [
 		{ name: "review", description: "Review the changes so far", body: "Review the changes on this branch as a careful teammate would. List real problems first, then smaller ones. $ARGUMENTS" },

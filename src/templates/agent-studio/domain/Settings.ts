@@ -30,13 +30,70 @@ export const RepoSettings = /* @__PURE__ */ Schema.Struct({
 	 * workspace's machine, so only owners and admins change actions; members run them. Absent: they do.
 	 */
 	admin: Schema.optional(Schema.Boolean),
+	/** how much its agents do without asking; "accept_edits" when absent (see `decide`) */
+	permission: Schema.optional(Schema.Literals(["read_only", "ask", "accept_edits", "bypass"])),
+	/** commands, tools and hosts always allowed or never allowed; a deny wins */
+	rules: Schema.optional(Schema.Array(Schema.Struct({ kind: Schema.Literals(["command", "tool", "host"]), pattern: Schema.String, effect: Schema.Literals(["allow", "deny"]) }))),
 })
 export type RepoSettings = typeof RepoSettings.Type
+export type Permission = NonNullable<RepoSettings["permission"]>
+export type PermissionRule = NonNullable<RepoSettings["rules"]>[number]
+
+/** The permission modes, from least to most the agent does alone. */
+export const PERMISSIONS: ReadonlyArray<{ readonly value: Permission; readonly label: string; readonly hint: string }> = [
+	{ value: "read_only", label: "Read only", hint: "The agent reads and answers. It can't edit, delete or run commands." },
+	{ value: "ask", label: "Ask first", hint: "Every edit, delete and command waits for a yes." },
+	{ value: "accept_edits", label: "Accept edits", hint: "Edits run; deleting and running commands ask first." },
+	{ value: "bypass", label: "Bypass", hint: "Everything runs without asking, in the workspace's sandbox. Deny rules still apply." },
+]
+
+export const RULE_KINDS: ReadonlyArray<{ readonly value: PermissionRule["kind"]; readonly label: string; readonly placeholder: string }> = [
+	{ value: "command", label: "Command prefix", placeholder: "git push" },
+	{ value: "tool", label: "Tool", placeholder: "fetch" },
+	{ value: "host", label: "Host", placeholder: "registry.npmjs.org" },
+]
+
+/** What a rule reads as: "Never: git push --force". */
+export const ruleWords = (r: PermissionRule): string => `${r.effect === "allow" ? "Always" : "Never"}: ${r.pattern}`
+
+/** Why a rule can't be added, or null. */
+export const ruleProblem = (rules: ReadonlyArray<PermissionRule>, r: PermissionRule): string | null =>
+	r.pattern.trim() === "" ? "Write what the rule matches."
+		: rules.some((x) => x.kind === r.kind && x.pattern === r.pattern.trim()) ? "There's already a rule for that."
+			: null
+
+// reading never asks, nor does looking at the workspace's own preview; these change the worktree or reach outside it
+const ACTING = new Set(["edit", "create", "delete", "run", "fetch"])
+
+const hostOf = (target: string) => target.replace(/^[a-z]+:\/\//u, "").split(/[/:]/u)[0] ?? ""
+
+const matches = (r: PermissionRule, call: { readonly kind: string; readonly target: string }) =>
+	r.kind === "tool" ? r.pattern === call.kind
+		: r.kind === "command" ? call.kind === "run" && (call.target === r.pattern || call.target.startsWith(`${r.pattern} `))
+			: call.kind === "fetch" && (hostOf(call.target) === r.pattern || hostOf(call.target).endsWith(`.${r.pattern}`))
+
+/**
+ * Whether the agent may make a call by itself, must ask, or may not. The mode is the ceiling: an allow
+ * rule lifts an ask to a yes but never past read only, and a deny rule always wins.
+ */
+export const decide = (repo: Pick<RepoSettings, "permission" | "rules"> | undefined, call: { readonly kind: string; readonly target: string }): { readonly verdict: "allow" | "ask" | "deny"; readonly why: string } => {
+	if (!ACTING.has(call.kind)) return { verdict: "allow", why: "Reading" }
+	const rules = repo?.rules ?? []
+	const denied = rules.find((r) => r.effect === "deny" && matches(r, call))
+	if (denied !== undefined) return { verdict: "deny", why: `A rule never allows ${denied.pattern}.` }
+	const mode = repo?.permission ?? "accept_edits"
+	if (mode === "read_only") return { verdict: "deny", why: "This repository is read only for agents." }
+	if (mode === "bypass") return { verdict: "allow", why: "Bypass" }
+	if (rules.some((r) => r.effect === "allow" && matches(r, call))) return { verdict: "allow", why: "A rule allows it" }
+	if (mode === "accept_edits" && (call.kind === "edit" || call.kind === "create")) return { verdict: "allow", why: "Accept edits" }
+	return { verdict: "ask", why: mode === "ask" ? "This repository asks before every change." : "This repository asks before deleting, running commands or reaching the web." }
+}
 
 /** Whether this person may add, change or remove the repository's actions. */
 export const editsActions = (repo: RepoSettings): boolean => repo.admin !== false
 
 export const ACTIONS_ADMIN_ONLY = "Only owners and admins change a repository's actions."
+export const PERMISSIONS_ADMIN_ONLY = "Only owners and admins change what a repository's agents may do."
 
 /** A prompt saved as a slash command: `/name` sends `body`, with what follows the name as `$ARGUMENTS`. */
 export const SavedPrompt = /* @__PURE__ */ Schema.Struct({

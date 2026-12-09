@@ -19,7 +19,7 @@ import { hugeWorkspaces, streamHuge } from "./huge.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import { type SharedWorkspace, sharedOf } from "../domain/Share.ts"
 import { type CatchUp, writeCatchUp } from "../domain/CatchUp.ts"
-import { ACTIONS_ADMIN_ONLY, editsActions, grantProblem, promptNameProblem, type RepoSettings, type SavedPrompt, type StudioSettings, withPrompts } from "../domain/Settings.ts"
+import { ACTIONS_ADMIN_ONLY, decide, PERMISSIONS_ADMIN_ONLY, ruleProblem, editsActions, grantProblem, promptNameProblem, type RepoSettings, type SavedPrompt, type StudioSettings, withPrompts } from "../domain/Settings.ts"
 
 // Every read and write the agent studio makes goes through this service: your runner (worktrees on
 // this computer, cloud sandboxes, a hosted agent API) and your code host behind one interface.
@@ -266,6 +266,8 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		const counter = { workspace: 1, pr: 513, item: 1, chat: 2 }
 		const working = new Map<string, Fiber.Fiber<void>>()
 		const afterGate = new Map<string, ReadonlyArray<Step>>()
+		// the workspaces whose gate the repository's permissions raised, so a yes runs the call as written
+		const permissionGate = new Set<string>()
 		const now = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
 		const wait = (ms: number) => (latency > 0 ? Effect.sleep(Duration.millis(Math.min(Math.max(ms * 0.55, 320), 1600) * (latency / 160))) : Effect.void)
 		const nextId = (prefix: string) => `${prefix}-${counter.item++}`
@@ -334,7 +336,33 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 
 		/** Adds a tool call to the turn: running, then done after `ms`, with its effect on the worktree. */
 		const play = (id: string, steps: ReadonlyArray<Step>, chat: string = MAIN_CHAT): Effect.Effect<void, WorkspaceNotFound> => Effect.gen(function* () {
-			for (const step of steps) {
+			for (const [index, step] of steps.entries()) {
+				// the repository's permissions say whether a call runs alone, waits for a yes, or doesn't run
+				if (step._tag === "Call") {
+					const w = yield* find(id)
+					const { verdict, why } = decide((yield* SubscriptionRef.get(settingsRef)).repos.find((r) => r.repo === w.repo), step.call)
+					if (verdict === "deny") {
+						yield* change(id, (x) => lastTurn(x, (turn) => {
+							const call = { ...step.call, id: nextId("call"), status: "refused" as const, output: why }
+							const last = turn.items.at(-1)
+							return { ...turn, items: last?._tag === "Tools" ? [...turn.items.slice(0, -1), { ...last, calls: [...last.calls, call] }] : [...turn.items, { _tag: "Tools" as const, id: nextId("tools"), calls: [call] }] }
+						}, chat))
+						continue
+					}
+					if (verdict === "ask") {
+						const gate = { id: nextId("gate"), title: step.call.kind === "run" ? "Run this command?" : step.call.kind === "delete" ? "Delete this file?" : step.call.kind === "fetch" ? "Reach this address?" : "Make this change?", command: step.call.target, reason: why }
+						permissionGate.add(id)
+						const settle: Step = {
+							_tag: "Do",
+							apply: (x, at) => {
+								const done = lastTurn(x, (turn) => ({ ...turn, items: turn.items.map((item) => item._tag !== "Tools" ? item : { ...item, calls: item.calls.map((c) => (c.status === "running" ? { ...c, status: "succeeded" as const, duration: step.ms } : c)) }) }), chat)
+								return step.apply === undefined ? done : step.apply(done, at)
+							},
+						}
+						yield* play(id, [{ _tag: "Gate", gate, call: step.call, then: [settle, ...steps.slice(index + 1)] }], chat)
+						return
+					}
+				}
 				switch (step._tag) {
 					case "Say": {
 						yield* wait(700)
@@ -790,6 +818,12 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				const current = (yield* SubscriptionRef.get(settingsRef)).repos.find((r) => r.repo === input.repo)
 				const actionsOf = (r: RepoSettings) => JSON.stringify([(r.actions ?? []).map(draftOfAction), r.defaultAction ?? r.actions?.[0]?.name ?? null])
 				if (current !== undefined && !editsActions(current) && actionsOf(input) !== actionsOf(current)) return yield* refuse(ACTIONS_ADMIN_ONLY)
+				const permissionsOf = (r: RepoSettings) => JSON.stringify([r.permission ?? "accept_edits", r.rules ?? []])
+				if (current !== undefined && !editsActions(current) && permissionsOf(input) !== permissionsOf(current)) return yield* refuse(PERMISSIONS_ADMIN_ONLY)
+				for (const [i, r] of (input.rules ?? []).entries()) {
+					const wrong = ruleProblem((input.rules ?? []).slice(0, i), r)
+					if (wrong !== null) return yield* refuse(wrong)
+				}
 				// who administers the repository is the host's to say, never the form's
 				const { admin: _, ...asked } = input
 				const saved: RepoSettings = current?.admin === undefined ? asked : { ...asked, admin: current.admin }
@@ -942,7 +976,10 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 						...item, calls: item.calls.map((c) => (c.status === "waiting" ? { ...c, status: approve ? "running" as const : "refused" as const } : c)),
 					}),
 				})))
-				if (approve) {
+				const ours = permissionGate.delete(id)
+				if (ours) {
+					yield* background(id, play(id, approve ? then : [say("I won’t do that. Tell me what to do instead.")]))
+				} else if (approve) {
 					yield* background(id, play(id, [
 						{ _tag: "Do", apply: (x) => lastTurn(terminal(command, "Applying 0042_audit_export_index… done in 1.2s")(x), (turn) => ({
 							...turn, items: turn.items.map((item) => item._tag !== "Tools" ? item : { ...item, calls: item.calls.map((c) => (c.status === "running" ? { ...c, status: "succeeded" as const, duration: 1200 } : c)) }),
