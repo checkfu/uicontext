@@ -12,6 +12,7 @@ import type { Comment, CommentThread } from "../../../domain/Comment.ts"
 import { toggleReaction } from "../../../Channel.core.ts"
 import { normalizeUrl, type RecordLink, titleOf } from "../../../RecordLinks.core.ts"
 import { read, roundTrip, sampleFixture, sampleTime, type Unreachable } from "../../shared/sample.ts"
+import { formatCount } from "../../../domain/Format.ts"
 import type { Notification } from "../domain/Inbox.ts"
 import { type DocumentCommentChange, type DocumentDetail, type DocumentHome, DocumentNotFound, type DocumentSummary, titleProblem } from "../domain/Documents.ts"
 import {
@@ -122,6 +123,9 @@ export class Issues extends Context.Service<Issues, {
 	readonly requestReview: (issue: string, pr: string) => Effect.Effect<void, IssueRefused | IssueNotFound>
 	readonly attachLink: (issue: string, link: { readonly url: string; readonly title: string }) => Effect.Effect<void, IssueRefused | IssueNotFound>
 	readonly detachLink: (issue: string, link: string) => Effect.Effect<void, IssueNotFound>
+	/** stores files on an issue: what someone chose, dropped or pasted onto it */
+	readonly addFiles: (issue: string, files: ReadonlyArray<Omit<IssueFile, "by" | "at">>) => Effect.Effect<void, IssueRefused | IssueNotFound>
+	readonly removeFile: (issue: string, file: string) => Effect.Effect<void, IssueNotFound>
 	readonly reactToComment: (issue: string, comment: string, emoji: string, on: boolean) => Effect.Effect<void, IssueNotFound>
 	readonly views: Effect.Effect<ReadonlyArray<SavedView>, Unreachable>
 	readonly saveView: (draft: ViewDraft) => Effect.Effect<SavedView>
@@ -546,6 +550,20 @@ export class Issues extends Context.Service<Issues, {
 				const link: RecordLink = { id: yield* freshId("link"), url, ...(title.trim() === "" ? {} : { title: title.trim() }) }
 				yield* Ref.update(links, (all) => ({ ...all, [found.id]: [...mine, link] }))
 				yield* record(found.id, { action: `linked ${titleOf(link)}` })
+			})),
+			addFiles: (issue, added) => roundTrip(Effect.gen(function* () {
+				const found = yield* find(issue)
+				if (added.length === 0) return
+				const at = yield* now
+				yield* Ref.update(files, (all) => ({ ...all, [found.id]: [...(all[found.id] ?? []), ...added.map((f) => ({ ...f, by: meActor.id, at }))] }))
+				yield* record(found.id, { action: added.length === 1 ? `added ${added[0]!.name}` : `added ${formatCount(added.length, "file")}` })
+			})),
+			removeFile: (issue, file) => roundTrip(Effect.gen(function* () {
+				const found = yield* find(issue)
+				const gone = ((yield* Ref.get(files))[found.id] ?? []).find((f) => f.id === file)
+				if (gone === undefined) return
+				yield* Ref.update(files, (all) => ({ ...all, [found.id]: (all[found.id] ?? []).filter((f) => f.id !== file) }))
+				yield* record(found.id, { action: `removed ${gone.name}` })
 			})),
 			detachLink: (issue, link) => roundTrip(Effect.gen(function* () {
 				const found = yield* find(issue)

@@ -44,6 +44,17 @@ describe("issue tracker: Create with AI", () => {
 			expect(detail.files.map((f) => [f.name, f.by])).toEqual([["Checkout error.png", "kwame"]])
 		})))
 
+	it("adds files to an issue that exists and removes one, each in its activity", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const created = yield* issues.create({ title: "Totals are off by a cent", values: { team: "web" } })
+			yield* issues.addFiles(created.id, [{ id: "f1", name: "Receipt.png", type: "image/png", size: 900, uri: "blob:f1" }, { id: "f2", name: "Rules.pdf", type: "application/pdf", size: 1200, uri: "blob:f2" }])
+			yield* issues.removeFile(created.id, "f1")
+			const detail = yield* issues.get(created.id)
+			expect(detail.files.map((f) => f.name)).toEqual(["Rules.pdf"])
+			expect(detail.activity.map((a) => a.action).slice(-2)).toEqual(["added 2 files", "removed Receipt.png"])
+		})))
+
 	it("Story: proposes, leaves one out, retitles another, and files the rest", () =>
 		runHost(Effect.gen(function* () {
 			const s = yield* Story.make(CreateWithAiNoDeps, { team: "web" })

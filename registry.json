@@ -1270,6 +1270,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/recordChart.ts"
         },
         {
+          "path": "src/locale/en/recordFiles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/recordFiles.ts"
+        },
+        {
           "path": "src/locale/en/recordLinks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/recordLinks.ts"
@@ -2668,6 +2673,11 @@
           "path": "src/locale/en/recordChart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/recordChart.ts"
+        },
+        {
+          "path": "src/locale/en/recordFiles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/recordFiles.ts"
         },
         {
           "path": "src/locale/en/recordLinks.ts",
@@ -4075,6 +4085,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/recordChart.ts"
         },
         {
+          "path": "src/locale/en/recordFiles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/recordFiles.ts"
+        },
+        {
           "path": "src/locale/en/recordLinks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/recordLinks.ts"
@@ -5478,6 +5493,11 @@
           "path": "src/locale/en/recordChart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/recordChart.ts"
+        },
+        {
+          "path": "src/locale/en/recordFiles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/recordFiles.ts"
         },
         {
           "path": "src/locale/en/recordLinks.ts",
@@ -6888,6 +6908,11 @@
           "path": "src/locale/en/recordChart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/recordChart.ts"
+        },
+        {
+          "path": "src/locale/en/recordFiles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/recordFiles.ts"
         },
         {
           "path": "src/locale/en/recordLinks.ts",
@@ -20676,6 +20701,143 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "record-files",
+      "type": "registry:item",
+      "title": "Record Files",
+      "description": "The screenshots, PDFs and recordings a record carries: add, drop or paste them, open or remove one.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/ai-inputs",
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/files"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/FilePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/RecordFiles.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RecordFiles.core.ts"
+        },
+        {
+          "path": "src/RecordFiles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RecordFiles.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/recordFiles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/recordFiles.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/upload/Receive.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/upload/Receive.ts"
         }
       ]
     },
@@ -44123,6 +44285,16 @@
           "target": "~/src/ui/uicontext/components/RecordChart.ts"
         },
         {
+          "path": "src/RecordFiles.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RecordFiles.core.ts"
+        },
+        {
+          "path": "src/RecordFiles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RecordFiles.ts"
+        },
+        {
           "path": "src/RecordKeys.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RecordKeys.ts"
@@ -46761,6 +46933,11 @@
           "path": "src/locale/en/recordChart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/recordChart.ts"
+        },
+        {
+          "path": "src/locale/en/recordFiles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/recordFiles.ts"
         },
         {
           "path": "src/locale/en/recordLinks.ts",
@@ -64470,6 +64647,245 @@
       ]
     },
     {
+      "name": "record-files-core",
+      "type": "registry:item",
+      "title": "Record Files core",
+      "description": "The record files's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/FilePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
+        },
+        {
+          "path": "src/RecordFiles.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RecordFiles.core.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "record-files-native",
+      "type": "registry:item",
+      "title": "Record Files for Effect UI Native",
+      "description": "The record files for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/FilePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
+          "path": "src/RecordFiles.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RecordFiles.core.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/layout/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/filePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/filePicker.ts"
+        },
+        {
+          "path": "src/locale/en/recordFiles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/recordFiles.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/BarActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/BarActions.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/FilePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/FilePicker.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Menu.ts"
+        },
+        {
+          "path": "src/native/RecordFiles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/RecordFiles.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
       "name": "channel-browser-core",
       "type": "registry:item",
       "title": "Channel Browser core",
@@ -77941,7 +78357,6 @@
         "checkfu/uicontext/empty-state",
         "checkfu/uicontext/favorite-button",
         "checkfu/uicontext/fields",
-        "checkfu/uicontext/files",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/inbox",
         "checkfu/uicontext/inline-notice",
@@ -77958,6 +78373,7 @@
         "checkfu/uicontext/radio-group",
         "checkfu/uicontext/reactions",
         "checkfu/uicontext/record-detail",
+        "checkfu/uicontext/record-files",
         "checkfu/uicontext/record-links",
         "checkfu/uicontext/record-list",
         "checkfu/uicontext/route-tabs",
@@ -78052,6 +78468,11 @@
           "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
+          "path": "src/FilePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
+        },
+        {
           "path": "src/IconStroke.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
@@ -78075,6 +78496,11 @@
           "path": "src/NotificationMatrix.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/NotificationMatrix.core.ts"
+        },
+        {
+          "path": "src/RecordFiles.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RecordFiles.core.ts"
         },
         {
           "path": "src/RecordKeys.ts",
@@ -78307,6 +78733,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/domain/Viewers.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Viewers.ts"
@@ -78345,6 +78776,11 @@
           "path": "src/locale/en/hostFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/hostFrame.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -88028,6 +88464,11 @@
           "target": "~/src/ui/uicontext/components/Picker.core.ts"
         },
         {
+          "path": "src/RecordFiles.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RecordFiles.core.ts"
+        },
+        {
           "path": "src/RecordLinks.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RecordLinks.core.ts"
@@ -88473,6 +88914,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/reactions.ts"
         },
         {
+          "path": "src/locale/en/recordFiles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/recordFiles.ts"
+        },
+        {
           "path": "src/locale/en/recordLinks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/recordLinks.ts"
@@ -88786,6 +89232,11 @@
           "path": "src/native/Reactions.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Reactions.ts"
+        },
+        {
+          "path": "src/native/RecordFiles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/RecordFiles.ts"
         },
         {
           "path": "src/native/RecordLinks.ts",

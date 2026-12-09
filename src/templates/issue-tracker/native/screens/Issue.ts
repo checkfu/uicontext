@@ -1,5 +1,6 @@
 import * as Native from "@effect/ui-native/Native"
-import { PickedFiles } from "../../../../native/FilePicker.ts"
+import { RecordFile } from "../../../../RecordFiles.core.ts"
+import { RecordFiles } from "../../../../native/RecordFiles.ts"
 import { Command, Router, Subscription, UiSchema } from "effect/ui"
 import { Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -27,7 +28,7 @@ import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
-import { ChangeAgentWork, ChangeComment, ChangeLinks, ChangePullRequest, SummarizeDiscussion, DecideSuggestion, EditIssue } from "../../writes.ts"
+import { ChangeAgentWork, ChangeComment, ChangeFiles, ChangeLinks, ChangePullRequest, SummarizeDiscussion, DecideSuggestion, EditIssue } from "../../writes.ts"
 import { RecordLinks } from "../../../../native/RecordLinks.ts"
 import { Open } from "@effect/ui-native/kit/Linking"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
@@ -65,6 +66,11 @@ const IssueMessage = UiSchema.TaggedEnum({
 		Schema.TaggedStruct("Detach", { link: Schema.String }),
 	]) },
 	AnsweredLinks: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
+	RequestedFiles: { request: Schema.String, change: Schema.Union([
+		Schema.TaggedStruct("Add", { files: Schema.Array(RecordFile) }),
+		Schema.TaggedStruct("Remove", { file: Schema.String }),
+	]) },
+	AnsweredFiles: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
 	PressedLink: { url: Schema.String },
 	PressedIssue: { id: Schema.String },
 	PressedMerge: { pr: Schema.String },
@@ -121,7 +127,7 @@ const answer = (request: string, write: ReturnType<typeof ChangeComment.make>) =
 export const IssueScreen = Native.component({
 	name: "IssueScreen",
 	props: IssueProps,
-	model: Schema.Struct({ outcomes: Schema.Array(Outcome), reacting: Schema.Array(Reacting), agentOutcome: Schema.NullOr(Outcome), linksOutcome: Schema.NullOr(Outcome),
+	model: Schema.Struct({ outcomes: Schema.Array(Outcome), reacting: Schema.Array(Reacting), agentOutcome: Schema.NullOr(Outcome), linksOutcome: Schema.NullOr(Outcome), filesOutcome: Schema.NullOr(Outcome),
 		/** the pull request merging, and the app's refusal */
 		merging: Schema.NullOr(Schema.String), mergeError: Schema.NullOr(Schema.String),
 		summarizing: Schema.Boolean, summaryError: Schema.NullOr(Schema.String), notices: Schema.Record(Schema.String, Schema.String) }),
@@ -135,7 +141,7 @@ export const IssueScreen = Native.component({
 		suggestions: { query: ListSuggestions, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ outcomes: [], reacting: [], agentOutcome: null, linksOutcome: null, merging: null, mergeError: null, summarizing: false, summaryError: null, notices: {} }),
+	init: () => ({ outcomes: [], reacting: [], agentOutcome: null, linksOutcome: null, filesOutcome: null, merging: null, mergeError: null, summarizing: false, summaryError: null, notices: {} }),
 	// the agent reports as it works: read its session every couple of seconds until it ends
 	subscriptions: ({ queries }) => [
 		working(AsyncResult.getOrElse(queries.agent, () => null)) && Subscription.make("IssueScreen/agent", null, () =>
@@ -196,6 +202,17 @@ export const IssueScreen = Native.component({
 					Command.afterRefetch("3 seconds"),
 				),
 			),
+		RequestedFiles: ($, { request, change }) =>
+			$.evolve({ filesOutcome: pending(request) }).run(
+				ChangeFiles.make({ issue: $.props.id, change }).pipe(
+					Command.match({
+						onSuccess: () => IssueMessage.AnsweredFiles({ request, reason: null }),
+						onFailure: (e) => IssueMessage.AnsweredFiles({ request, reason: reasonOf(e) }),
+					}),
+					Command.afterRefetch("3 seconds"),
+				),
+			),
+		AnsweredFiles: ($, { request, reason }) => $.evolve({ filesOutcome: reason === null ? accepted(request) : refused(request, reason) }),
 		AnsweredLinks: ($, { request, reason }) => $.evolve({ linksOutcome: reason === null ? accepted(request) : refused(request, reason) }),
 		PressedMerge: ($, { pr }) => ($.model.merging !== null ? $.model : $.evolve({ merging: pr, mergeError: null }).run(
 			ChangePullRequest.make({ issue: $.props.id, pr, change: { _tag: "Merge" } }).pipe(Command.match({
@@ -282,8 +299,15 @@ export const IssueScreen = Native.component({
 							onMark: (target) => IssueMessage.RequestedEdit({ request: `similar:${target}:${model.outcomes.length}`, item: issue.id, key: "duplicateOf", value: target }),
 							testID: `similar-${issue.id}`,
 						}),
-						files.length > 0 && h.text.style(s.heading).prop("role", "heading").children("Files"),
-						files.length > 0 && PickedFiles(h, { files, label: `Files on ${issue.id}` }),
+						h.text.style(s.heading).prop("role", "heading").children("Files"),
+						RecordFiles(h, {
+							key: `files:${issue.id}`,
+							props: { id: issue.id, files, can: ["add", "remove"], outcome: model.filesOutcome },
+							onEmit: {
+								RequestedAdd: ({ request, files: added }) => IssueMessage.RequestedFiles({ request, change: { _tag: "Add", files: added } }),
+								RequestedRemove: ({ request, file }) => IssueMessage.RequestedFiles({ request, change: { _tag: "Remove", file } }),
+							},
+						}),
 						pullRequests.length > 0 && h.text.style(s.heading).prop("role", "heading").children("Pull requests"),
 						...pullRequests.map((pr, i) => h.view.key(pr.id).style(s.pull).children(
 							Pressable(h, { onPress: IssueMessage.PressedLink({ url: pr.href }), props: { ...pressFeedback(s.pressed) } })
