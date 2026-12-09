@@ -1,12 +1,7 @@
 import type { Arrangement, ArrangementChange } from "../../../domain/Arrangement.ts"
-<<<<<<< HEAD
-import type { MenuEntry } from "../../../Menu.ts"
+import type { MenuEntry } from "../../../Menu.core.ts"
 import { Schema } from "effect"
 import { CHOSEN_STATUSES, chosenWord, chosenWords } from "../domain/Workspace.ts"
-=======
-import type { MenuEntry } from "../../../Menu.core.ts"
-import { CHOSEN_STATUSES, chosenWords } from "../domain/Workspace.ts"
->>>>>>> a10a2fb22 (Main green: settings pages typecheck, diff fold events, sidebar width, first-load size budget)
 
 // One workspace's place in this person's own sidebar, from its header's menu: pin it or take it off,
 // move it among the pinned, file it in a section, choose its status or go back to the automatic one.
