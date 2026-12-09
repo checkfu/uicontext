@@ -1,5 +1,6 @@
 import type { WorkspaceAdmin } from "../../../domain/WorkspaceAdmin.ts"
 import { membersSeed } from "../members.ts"
+import { type Limits, usedThisMonth } from "../budgets.ts"
 import { nextRun, type Schedule } from "../../../domain/Schedule.ts"
 import type { Bot, BotSecret, BotTeam, Entry, Group, GroupSession, KeptPage, MemoryEntry, Report, Routine, Run, Screen, Session, Skill } from "../domain/Bot.ts"
 import { timeZone, waitsOnPerson } from "../domain/Bot.ts"
@@ -30,6 +31,8 @@ export interface State {
 	readonly shelf: ReadonlyArray<Bot>
 	/** who's in the workspace, who's invited, and the email domain anyone may join from */
 	readonly admin: WorkspaceAdmin
+	/** the team's monthly limit and each bot's that has one, in dollars */
+	readonly limits: Limits
 }
 
 const money = (n: number) => formatNumber(n, "en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })
@@ -594,6 +597,7 @@ export const seed = (now: number): State => {
 			},
 		},
 		admin: membersSeed,
+		limits: limitsSeed(now),
 		shelf: [
 			{
 				id: "tally", name: "Tally", persona: { shape: "hexagon", color: "brown" }, role: "Bookkeeping", owner: "Tomás Lind",
@@ -664,4 +668,17 @@ export const usageSample = (now: number): ReadonlyArray<UsageRow> => {
 				cost: Math.round((tokens / 1000) * w.rate * 100) / 100, unpriced: sessions * (w.unpriced ?? 0),
 			}]
 		})))
+}
+
+/**
+ * The team's limit with room to spare, Wren's close to what its research spent this month (near the
+ * limit), and Juno's well clear: whatever day of the month it is.
+ */
+export const limitsSeed = (now: number): Limits => {
+	const rows = usageSample(now)
+	const roundUp = (n: number, to: number) => Math.max(to, Math.ceil(n / to) * to)
+	return {
+		team: roundUp(usedThisMonth(rows, now) * 1.6, 50),
+		bots: { wren: roundUp(usedThisMonth(rows, now, "wren") / 0.88, 1), juno: roundUp(usedThisMonth(rows, now, "juno") * 3, 10) },
+	}
 }

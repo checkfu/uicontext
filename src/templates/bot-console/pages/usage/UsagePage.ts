@@ -11,6 +11,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { BudgetsPanel } from "../../components/BudgetsPanel.ts"
 import { Bot } from "../../domain/Bot.ts"
 import { GetUsage, ReloadUsage } from "../../queries/GetUsage.ts"
 import { botHref } from "../../routes.ts"
@@ -106,6 +107,7 @@ export const UsagePageNoDeps = Html.component({
 				}),
 			),
 			h.div.attrs(sx(styles.scroll)).children(h.div.attrs(sx(styles.body)).children(
+				BudgetsPanel(h, { key: "budgets", props: { bots: h.props.bots.map((b) => ({ id: b.id, name: b.name })) } }),
 				QueryView(h, h.queries.usage, {
 					label: "Loading usage",
 					copy: { Unreachable: "Couldn’t load usage." },
