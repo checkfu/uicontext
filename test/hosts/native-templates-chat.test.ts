@@ -13,7 +13,7 @@ import { AiChatRoute } from "../../src/templates/ai-chat/routes.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { TeamChatNative } from "../../src/templates/team-chat/native/App.ts"
 import { TeamChatRoute } from "../../src/templates/team-chat/routes.ts"
-import { role } from "./native.ts"
+import { role, styleOf } from "./native.ts"
 
 // The chat templates on a phone, end to end on TestHost: the real screens, queries, Commands and
 // sample service, under the phone's router on a fake device. Each journey is what a person does first.
@@ -234,6 +234,16 @@ describe("team chat on a phone", () => {
 				yield* play.fire(Locator.testId("open-scheduled"), "press", tap)
 				yield* play.expect(role("heading", { name: "Scheduled" })).toExist()
 				yield* play.expect(Locator.text("Crit moves to 10")).toExist()
+			}),
+		))
+
+	it("insets the huddle strip from the screen's edges as Home's rows are", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+				yield* play.expect(Locator.testId("huddle-strip")).toExist()
+				const row = play.root.get(role("link", { name: /^channel design-crit/ }))
+				expect(styleOf(play.root.get(Locator.testId("huddle-strip"))).paddingHorizontal).toBe(styleOf(row).paddingHorizontal)
 			}),
 		))
 

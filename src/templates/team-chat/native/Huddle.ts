@@ -41,7 +41,7 @@ export const HuddleEvents = UiSchema.TaggedEnum({ RequestedLayout: { layout: Cal
 const styles = themed((t) => ({
 	dock: { paddingHorizontal: t.space.sm, paddingVertical: t.space.xs },
 	stage: { flex: 1 },
-	strip: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.md, paddingVertical: t.space.sm, borderTopWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
+	strip: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, borderTopWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	live: { width: 8, height: 8, borderRadius: t.corner.pill, backgroundColor: t.color.success },
 	stripText: { flex: 1, minWidth: 0, ...t.type.meta, color: t.color.fg },
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: 44 },
