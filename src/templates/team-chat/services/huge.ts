@@ -55,7 +55,7 @@ const files = (): ReadonlyArray<MessageAttachment> => Array.from({ length: 50 },
 		const [width, height] = i % 10 === 0 ? [8000, 6000] : [1200, 4800]
 		return { id: `file-${n}`, name: `photo-${n}.png`, type: "image/png", size: 24_000_000 + i * 1_000, href: picture(width, height, i * 7), width, height }
 	}
-	if (i % 5 === 1) return { id: `file-${n}`, name: `screen-recording-${n}.mp4`, type: "video/mp4", size: 480_000_000 + i, href: `#video-${n}` }
+	if (i % 5 === 1) return { id: `file-${n}`, name: `screen-recording-${n}.mp4`, type: "video/mp4", size: 480_000_000 + i, href: `#video-${n}`, preview: picture(1920, 1080, 200 + i), width: 1920, height: 1080 }
 	if (i === 2) return { id: `file-${n}`, name: "full-database-export-2026-06-01.tar.gz", type: "application/gzip", size: 2_147_483_648 }
 	if (i % 5 === 3) return { id: `file-${n}`, name: `quarterly-report-${n}-with-a-very-long-name-that-goes-on-and-on.pdf`, type: "application/pdf", size: 3_400_000 + i }
 	return { id: `file-${n}`, name: `notes-${n}.unknownext`, size: 1_024 * n }

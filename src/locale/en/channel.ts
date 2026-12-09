@@ -38,6 +38,7 @@ export const channelLabels = {
 	"channel.pinned": "Pinned",
 	"channel.pinToChannel": "Pin to channel",
 	"channel.pinnedSavedForLater": "Pinned · Saved for later",
+	"channel.playName": "Play {name}",
 	"channel.react": "React",
 	"channel.reactWithEmoji": "React with {emoji}",
 	"channel.reactWithEmojiname": "React with {emojiName}",

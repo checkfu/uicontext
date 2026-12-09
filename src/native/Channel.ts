@@ -41,6 +41,9 @@ import { Receipt, SeenBy } from "./ReadReceipts.ts"
 import { Sheet } from "./Sheet.ts"
 import { alpha, themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
+import type { MessageAttachment } from "../Conversation.core.ts"
+import { PathIcon } from "./Icon.ts"
+
 
 export { ChannelEvents, ChannelProps } from "../Channel.core.ts"
 
@@ -107,6 +110,17 @@ const ChannelModel = Schema.Struct({
 	asked: Schema.NullOr(Schema.String),
 })
 
+/** The tallest and widest a picture or video shows in a message, in points. */
+const MEDIA = { height: 260, width: 280 } as const
+/** A play mark: a triangle on the icon grid. */
+const PLAY = "M8 5v14l11-7z"
+
+/** A picture or video's box from its known size: its own shape, within MEDIA; 16:10 (16:9 for video) when unknown. */
+const mediaSize = (width: number | undefined, height: number | undefined, video: boolean) => {
+	const ratio = width !== undefined && height !== undefined && width > 0 && height > 0 ? width / height : video ? 16 / 9 : 16 / 10
+	return { aspectRatio: ratio, width: Math.min(MEDIA.width, Math.round(MEDIA.height * ratio)) }
+}
+
 // a link's picture: the platform's image view, clipped by its frame
 const picture = Native.defineView(() => new Native.Element<any, never, {}, "linkPicture">("linkPicture"), {
 	viewName: "RCTImageView",
@@ -163,6 +177,9 @@ const styles = themed((t) => ({
 	linkTitle: { ...t.type.control, fontSize: t.font.base, color: t.color.info },
 	linkText: { ...t.type.meta, color: t.color.muted },
 	file: { ...t.type.meta, color: t.color.muted },
+	media: { maxWidth: "100%", overflow: "hidden", borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised, alignItems: "center", justifyContent: "center" },
+	mediaPicture: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
+	play: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(0, 0, 0, 0.55)", alignItems: "center", justifyContent: "center" },
 	replies: { flexDirection: "row", alignItems: "center", gap: t.space.sm, alignSelf: "flex-start", minHeight: t.density.control },
 	repliesText: { ...t.type.control, color: t.color.info, fontWeight: t.weight.semibold },
 	repliesMeta: { ...t.type.meta, color: t.color.faint },
@@ -291,6 +308,24 @@ export const Channel = Native.component({
 		const props = h.props
 		const theme = themeOf(h)
 		const s = styles(theme)
+		// a picture holds its own shape before it loads; a video shows its poster with a play mark. Either opens
+		// in the phone's own viewer.
+		const media = (f: MessageAttachment) => {
+			const video = f.type?.startsWith("video/") === true
+			const source = video ? f.preview : f.href
+			if (f.href === undefined || (!video && f.type?.startsWith("image/") !== true)) return undefined
+			const size = mediaSize(f.width, f.height, video)
+			return Pressable(h, { onPress: ChannelMessages.PressedLinkPreview({ url: f.href }), props: { ...pressFeedback(s.linkPressed) } })
+				.key(f.id)
+				.style({ ...s.media, ...size })
+				.prop("role", video ? "button" : "imagebutton")
+				.prop("accessibilityLabel", video ? t(h, "channel.playName", { name: f.name }) : f.name)
+				.prop("testID", `media-${f.id}`)
+				.children(
+					source !== undefined && (picture as Native.Element<typeof ChannelMessages.Type, never, {}, "linkPicture">).style(s.mediaPicture).prop("source", [{ uri: source }]),
+					video && h.view.style(s.play).prop("importantForAccessibility", "no-hide-descendants").children(PathIcon(h, PLAY, { size: 20, color: "white" })),
+				)
+		}
 		const format = { locale: props.locale ?? localeRead(h)?.locale, timeZone: props.timeZone ?? localeRead(h)?.timeZone }
 		const messages = uniqueMessages(props.messages).filter((m) => m.ephemeral !== true || props.me !== undefined)
 		const now = channelNow(props.now, messages)
@@ -385,7 +420,7 @@ export const Channel = Native.component({
 									l.image !== undefined && (picture as Native.Element<typeof ChannelMessages.Type, never, {}, "linkPicture">).style(s.linkPicture).prop("source", [{ uri: l.image }]),
 								),
 						),
-						...(m.attachments ?? []).map((f) => h.text.key(f.id).style(s.file).prop("numberOfLines", 1).children(`📎 ${f.name}`)),
+						...(m.attachments ?? []).map((f) => media(f) ?? h.text.key(f.id).style(s.file).prop("numberOfLines", 1).children(`📎 ${f.name}`)),
 						card(m),
 						m.ephemeral === true &&
 							h.view.style(s.ephemeral).children(

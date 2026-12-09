@@ -521,6 +521,7 @@ export const ja: Translation = {
 	"channel.pinned": "ピン留め",
 	"channel.pinToChannel": "チャンネルにピン留め",
 	"channel.pinnedSavedForLater": "ピン留め · 後で見る",
+	"channel.playName": "{name} を再生",
 	"channel.react": "リアクション",
 	"channel.reactWithEmoji": "{emoji}でリアクション",
 	"channel.reactWithEmojiname": "{emojiName}でリアクション",

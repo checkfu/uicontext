@@ -522,6 +522,7 @@ export const ar: Translation = {
 	"channel.pinned": "مثبّتة",
 	"channel.pinToChannel": "تثبيت في القناة",
 	"channel.pinnedSavedForLater": "مثبّتة · محفوظة لوقت لاحق",
+	"channel.playName": "تشغيل {name}",
 	"channel.react": "تفاعل",
 	"channel.reactWithEmoji": "التفاعل بـ {emoji}",
 	"channel.reactWithEmojiname": "التفاعل بـ {emojiName}",

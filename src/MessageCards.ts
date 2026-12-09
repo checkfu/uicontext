@@ -74,6 +74,10 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	img: { display: "block", inlineSize: "100%", blockSize: "auto", maxBlockSize: 260, objectFit: "cover", aspectRatio: "16 / 10" },
+	// a picture or video of known size keeps its own shape, at most 260 tall: its space is there before it loads
+	sized: (ratio: string, inline: string) => ({ aspectRatio: ratio, inlineSize: inline, maxBlockSize: "none" }),
+	frame: (inline: string) => ({ inlineSize: inline, minWidth: 0 }),
+	video: { display: "block", inlineSize: "100%", blockSize: "auto", backgroundColor: "black", aspectRatio: "16 / 9" },
 	caption: { display: "block", paddingInline: space.md, paddingBlock: space.sm, fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	// a link's preview: a rule on the start edge, the site, the title as a link, and a line of text
 	link: {
@@ -176,14 +180,47 @@ const MiddleName = <M>(h: Html.H<M>, name: string) => {
 }
 
 const isImage = (a: MessageAttachment) => a.type?.startsWith("image/") === true && a.href !== undefined
+const isVideo = (a: MessageAttachment) => a.type?.startsWith("video/") === true && a.href !== undefined
 
-/** Files sent with a message: an image as a picture, anything else as a card with its kind and size. */
+/** The tallest a picture or video shows in a message. */
+const MEDIA_HEIGHT = 260
+
+/** A picture or video's shape and width from its known size: as wide as fits, at most MEDIA_HEIGHT tall. */
+const shapeOf = (a: MessageAttachment) =>
+	a.width === undefined || a.height === undefined || a.width <= 0 || a.height <= 0
+		? null
+		: { ratio: `${a.width} / ${a.height}`, inline: `min(100%, ${Math.round((MEDIA_HEIGHT * a.width) / a.height)}px)` }
+
+/** Files sent with a message: an image as a picture, a video as a player, anything else as a card with its kind and size. */
 export const AttachmentCards = <M>(h: Html.H<M>, attachments: ReadonlyArray<MessageAttachment>) =>
 	attachments.length > 0 && h.ul.attrs({ "aria-label": t(h, "messageCards.files"), ...sx(styles.list) }).children(
 		...attachments.map((a) => {
+			const shape = shapeOf(a)
 			if (isImage(a)) {
-				return h.li.key(a.id).children(h.a.attrs({ href: a.href, target: "_blank", rel: "noreferrer", "aria-label": t(h, "messageCards.nameImage", { name: a.name }), ...sx(styles.image) }).children(
-					h.img.attrs({ src: a.href, alt: "", loading: "lazy", ...sx(styles.img) }),
+				return h.li.key(a.id).attrs(sx(shape !== null && styles.frame(shape.inline))).children(h.a.attrs({ href: a.href, target: "_blank", rel: "noreferrer", "aria-label": t(h, "messageCards.nameImage", { name: a.name }), ...sx(styles.image) }).children(
+					h.img.attrs({
+						src: a.href,
+						alt: "",
+						loading: "lazy",
+						...(shape === null ? {} : { width: String(a.width), height: String(a.height) }),
+						...sx(styles.img, shape !== null && styles.sized(shape.ratio, "100%")),
+					}),
+					h.span.attrs(sx(styles.caption)).children(a.name),
+				))
+			}
+			// a video plays in place: its poster, or its first frame, until it's played
+			if (isVideo(a)) {
+				return h.li.key(a.id).attrs(sx(shape !== null && styles.frame(shape.inline))).children(h.div.attrs(sx(styles.image)).children(
+					h.video.attrs({
+						src: a.href,
+						controls: "",
+						playsinline: "",
+						preload: a.preview === undefined ? "metadata" : "none",
+						"aria-label": a.name,
+						...(a.preview === undefined ? {} : { poster: a.preview }),
+						...(shape === null ? {} : { width: String(a.width), height: String(a.height) }),
+						...sx(styles.video, shape !== null && styles.sized(shape.ratio, "100%")),
+					}),
 					h.span.attrs(sx(styles.caption)).children(a.name),
 				))
 			}
