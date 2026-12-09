@@ -183,6 +183,8 @@ export const Blocks = <M>(h: Native.H<M>, options: BlocksOptions<M>) => {
 				const embed = block.embed
 				if (embed === undefined) return h.view
 				const card = h.view.style(s.card).children(
+					// where a link card comes from: its app, or "Link"
+					embed.kind !== "page" && embed.kind !== "file" && h.text.style(s.meta).children(embed.kind),
 					h.text.style(s.cardTitle).children(embed.title),
 					embed.detail !== undefined && h.text.style(s.meta).children(embed.detail),
 				)
@@ -190,7 +192,8 @@ export const Blocks = <M>(h: Native.H<M>, options: BlocksOptions<M>) => {
 					return Pressable(h, { onPress: options.onOpen(embed.id), props: { ...pressFeedback(s.pressed) } }).prop("role", "link").prop("accessibilityLabel", embed.title).children(card)
 				}
 				// a stored file opens; one still uploading is only its card
-				const file = embed.kind === "file" && embed.uploading !== true && embed.href !== undefined && options.onFile !== undefined ? safeHref(embed.href) : undefined
+				// so does a link: a connected app's card, or a bookmark
+				const file = embed.uploading !== true && embed.href !== undefined && options.onFile !== undefined ? safeHref(embed.href) : undefined
 				return file === undefined
 					? card
 					: Pressable(h, { onPress: options.onFile!(file), props: { ...pressFeedback(s.pressed) } }).prop("role", "link").prop("accessibilityLabel", embed.title).children(card)

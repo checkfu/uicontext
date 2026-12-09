@@ -5,9 +5,12 @@ import { Effect, Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Avatar } from "../../../../Avatar.ts"
-import { buttonStyle } from "../../../../Button.ts"
+import { Button, buttonStyle } from "../../../../Button.ts"
+import { FormField, Input } from "../../../../FormControls.ts"
+import { PreviewLink } from "../../queries/Settings.ts"
+import { LINK } from "../../domain/Previews.ts"
 import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
-import { Block, blockPrint, Embed, insertBlocks, insertDatabase, mergeBlocks, othersIn, plainText, Range, storedFile, storedImage, followQuote } from "../../../../Blocks.ts"
+import { Block, blockPrint, Embed, insertBlocks, insertDatabase, insertEmbed, mergeBlocks, othersIn, plainText, Range, storedFile, storedImage, followQuote } from "../../../../Blocks.ts"
 import { writesBelow, writingActionsFor, writingKeepOptions } from "../../../../domain/Writing.ts"
 import { answeredWriter, askWriter, keptWriting, openWriter, revealWords, stopWriter, Writer, WRITER, writerText } from "../../domain/Writer.ts"
 import { SidebarButton } from "../../../../AppShell.ts"
@@ -171,6 +174,11 @@ export const PagePageMessage = UiSchema.TaggedEnum({
 	AddedShare: { ids: Schema.Array(Schema.String), role: Schema.String },
 	// the web
 	ToggledPublish: { open: Schema.Boolean },
+	EditedLink: { link: Schema.String },
+	SubmittedLink: {},
+	ClosedLink: {},
+	GotLink: { block: Schema.String, embed: Embed },
+	RefusedLink: { reason: Schema.String },
 	RequestedPublish: { published: Schema.Boolean, indexing: Schema.Boolean },
 	// a page the person can't open
 	RequestedAccess: { role: Schema.String, note: Schema.String },
@@ -519,6 +527,8 @@ const PagePageModel = Schema.Struct({
 	sharing: Schema.Boolean,
 	/** the Publish to web dialog is open */
 	publishing: Schema.Boolean,
+	/** a link being made a card, after `block`: the address typed so far, and why the last one wasn't */
+	linking: Schema.NullOr(Schema.Struct({ block: Schema.String, link: Schema.String, problem: Schema.NullOr(Schema.String) })),
 	/** what the last Publish to web change asked, for its busy label */
 	publishAsk: Schema.NullOr(Schema.Literals(["make", "stop", "indexing"])),
 	/** the title and body as the person is writing them; null until they change */
@@ -594,6 +604,8 @@ const PageAgent = Agent.contract({
 		ResolvedThread: { description: "Resolve or reopen a comment thread by its id" },
 		ToggledShare: { description: "Open or close the share dialog" },
 		ToggledPublish: { description: "Open or close the Publish to web dialog" },
+		EditedLink: { description: "Type the address of a link to add as a card" },
+		SubmittedLink: { description: "Add the typed link as a card: a connected app's preview, or a bookmark" },
 		RequestedVerify: { description: "Verify the page until an ISO time, or with no end (null)" },
 		RequestedRestoreVersion: { description: "Restore the page to a saved version by its id", consequential: true, reversible: true },
 		PickedTemplate: { description: "Fill an empty page from a template: meeting, spec, postmortem, how-to or decision" },
@@ -627,9 +639,9 @@ export const PagePageNoDeps = Html.component({
 		notify: { query: GetNotify, args: () => ({}) },
 	},
 	// a file being sent when the page went stopped with it: its card offers Retry
-	restore: (model) => ({ ...model, draft: null, outcomes: [], sharing: false, publishing: false, writer: null, uploads: model.uploads.map((u) => (u.failed === undefined ? { ...u, failed: STOPPED } : u)) }),
+	restore: (model) => ({ ...model, draft: null, outcomes: [], sharing: false, publishing: false, linking: null, writer: null, uploads: model.uploads.map((u) => (u.failed === undefined ? { ...u, failed: STOPPED } : u)) }),
 }).make({
-	init: ($) => $.set({ panel: null, active: null, draft: null, outcomes: [], sharing: false, publishing: false, publishAsk: null, title: null, body: null, base: null, sent: [], unsaved: false, edits: 0, restored: 0, commentAsked: 0, writer: null, uploads: [] })
+	init: ($) => $.set({ panel: null, active: null, draft: null, outcomes: [], sharing: false, publishing: false, linking: null, publishAsk: null, title: null, body: null, base: null, sent: [], unsaved: false, edits: 0, restored: 0, commentAsked: 0, writer: null, uploads: [] })
 		.run(ViewPage.make({ id: $.props.id })),
 	subscriptions: ($) => [
 		PageAgent($),
@@ -745,6 +757,7 @@ export const PagePageNoDeps = Html.component({
 				return $.evolve({ draft: null, writer: openWriter($.model.writer, { anchor: end, focus: end }, "", false) })
 			})()
 			: command === "database" ? $.run(CreateCollection.make({ block, source: null }))
+			: command === LINK ? $.evolve({ linking: { block, link: "", problem: null } })
 				: command.startsWith(LINKED) ? $.run(CreateCollection.make({ block, source: command.slice(LINKED.length) }))
 					: command.startsWith(SYNCED) ? (() => {
 						const saved = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.page.blocks : null
@@ -845,6 +858,25 @@ export const PagePageNoDeps = Html.component({
 		ChangedGeneralAccess: ($, { value }) => $.run(ChangeSharing.make({ page: $.props.id, general: value })),
 		AddedShare: ($, { ids, role }) => $.run(ChangeSharing.make({ page: $.props.id, add: { ids, role } })),
 		ToggledPublish: ($, { open }) => $.evolve({ publishing: open }),
+		EditedLink: ($, { link }) => ($.model.linking === null ? $.model : $.evolve({ linking: { ...$.model.linking, link, problem: null } })),
+		SubmittedLink: ($) => {
+			const asked = $.model.linking
+			if (asked === null || asked.link.trim() === "") return $.model
+			return $.run(PreviewLink.make({ link: asked.link }).pipe(Command.match({
+				onSuccess: (embed) => PagePageMessage.GotLink({ block: asked.block, embed }),
+				onFailure: (e) => PagePageMessage.RefusedLink({ reason: e.reason }),
+			})))
+		},
+		ClosedLink: ($) => $.evolve({ linking: null }),
+		RefusedLink: ($, { reason }) => ($.model.linking === null ? $.model : $.evolve({ linking: { ...$.model.linking, problem: reason } })),
+		GotLink: ($, { block, embed }) => {
+			const saved = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.page.blocks : null
+			if (saved === null) return $.evolve({ linking: null })
+			// ids from the card's, so the update stays pure
+			let n = 0
+			const { blocks } = insertEmbed(writing($.model, saved), block, embed, () => `${embed.id}-b${n++}`)
+			return $.evolve({ linking: null, body: blocks, base: othersOf($.model, saved), unsaved: true, edits: (e) => e + 1 })
+		},
 		RequestedPublish: ($, { published, indexing }) => {
 			const was = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.web.published : null
 			return $.evolve({ publishAsk: !published ? "stop" : was === null ? "make" : "indexing" }).run(PublishPage.make({ page: $.props.id, published, indexing }))
@@ -1045,6 +1077,7 @@ export const PagePageNoDeps = Html.component({
 									mentionOptions: mentionOptions(tree),
 									dates: { now, reminders: true },
 									commands: [
+										{ id: LINK, label: "Link preview", description: "A link as a card: a doc or ticket from a connected app, or a bookmark.", group: "Media", glyph: "🔗", keywords: ["link", "bookmark", "preview", "url", "embed"] },
 										{ id: "database", label: "Database", description: "A table of records inside the page.", group: "Databases", glyph: "▦", keywords: ["table", "records", "inline"] },
 										{ id: WRITER, label: "Ask AI", description: "Summarize, brainstorm or keep writing.", group: "AI", glyph: "✦", keywords: ["ai", "write", "summarize", "brainstorm", "continue"] },
 										// a linked view of each database: its records, through views of this page's own
@@ -1231,6 +1264,24 @@ export const PagePageNoDeps = Html.component({
 				}),
 			}),
 			Dialog(h, {
+				key: "link",
+				open: model.linking !== null,
+				title: "Link preview",
+				description: "Links into a connected app show what they are. Any other link shows as a bookmark.",
+				size: "sm",
+				onOpenChange: (open) => (open ? undefined : PagePageMessage.ClosedLink()),
+				onSubmit: PagePageMessage.SubmittedLink(),
+				children: model.linking === null ? [] : [DialogBody(h, [
+					FormField(h, { id: h.id("link"), label: "Link", ...(model.linking.problem === null ? {} : { error: model.linking.problem }) }, (attrs) =>
+						Input(h).attrs({ ...attrs, type: "url", inputmode: "url", autocomplete: "off", placeholder: "https://drive.oakline.example/doc/q1-planning" }).value(model.linking!.link)
+							.on("input", ({ value }) => PagePageMessage.EditedLink({ link: value }))),
+				])],
+				footer: [
+					Button(h, { emphasis: "ghost" }).on("click", PagePageMessage.ClosedLink()).children("Cancel"),
+					Button(h, { tone: "primary", type: "submit" }).disabled(model.linking === null || model.linking.link.trim() === "" || h.isRunning(PreviewLink)).children(h.isRunning(PreviewLink) ? "Adding…" : "Add"),
+				],
+			}),
+			Dialog(h, {
 				key: "publish",
 				open: model.publishing,
 				title: "Publish to web",
@@ -1268,6 +1319,6 @@ export const PagePage = PagePageNoDeps.pipe(Component.provide(
 		GetPage.layer, GetWorkspace.layer, EditPage.layer, ApplyRowTemplate.layer, MoveBlocks.layer, ViewPage.layer, CreateCollection.layer, AddDatabase.layer, EditCollection.layer, AddRecord.layer, EditRecord.layer, SetProperty.layer, FillAi.layer, GenerateRow.layer, ImportRows.layer, SetRowDefault.layer, SubmitForm.layer, GetDatabase.layer,
 		PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, ChangeSharing.layer, WriteWithAi.layer, DecideChange.layer, SettleSuggestion.layer, SetPageStyle.layer,
 		SendFile.layer, VerifyPage.layer, SetOwner.layer, SetWiki.layer, RestoreVersion.layer, FavoriteThisPage.layer, DuplicatePage.layer, ExportPage.layer, TrashPage.layer,
-		PublishPage.layer, RequestAccess.layer, GetMyRequest.layer, GetNotify.layer, SetNotify.layer,
+		PublishPage.layer, PreviewLink.layer, RequestAccess.layer, GetMyRequest.layer, GetNotify.layer, SetNotify.layer,
 	).pipe(Layer.provide(DocsLive)),
 ))

@@ -59,6 +59,7 @@ import {
 	type ImportedRows,
 } from "../domain/Doc.ts"
 import { isEmpty as isEmptyValue } from "../../../domain/RecordQuery.ts"
+import { appHosts, linkCard, LinkRefused, previewApp, webAddress } from "../domain/Previews.ts"
 import { type AdminChange, type AiSettings, type AppChange, applyAppChange, type DocSettings, isAdmin, SettingsRefused } from "../domain/Settings.ts"
 import { applyAdminChange } from "../../../domain/WorkspaceAdmin.ts"
 import { notifyDefault, type NotifyChange, type NotifySettings, type WatchLevel } from "../domain/Notify.ts"
@@ -66,6 +67,7 @@ import { pageHref, publicHref } from "../routes.ts"
 import {
 	analyticsSeed,
 	anchorsSeed,
+	appItemsSeed,
 	collectionsSeed,
 	commentedPage,
 	suggestedPage,
@@ -255,6 +257,8 @@ export class Docs extends Context.Service<Docs, {
 	readonly createToken: (label: string) => Effect.Effect<string, SettingsRefused>
 	/** anything using the token stops at once */
 	readonly revokeToken: (id: string) => Effect.Effect<void>
+	/** a link as a card: what a connected app says it is, or a bookmark of the address */
+	readonly previewLink: (link: string) => Effect.Effect<Embed, LinkRefused>
 	/** the AI's model, how it edits, and its instructions; only owners and admins set the workspace's part */
 	readonly setAi: (ai: AiSettings) => Effect.Effect<void, SettingsRefused>
 }>()("doc-workspace/Docs") {
@@ -1020,6 +1024,15 @@ export class Docs extends Context.Service<Docs, {
 				const secret = sampleToken(tokenId)
 				yield* Ref.update(state, (st) => ({ ...st, settings: { ...st.settings, tokens: [{ id: tokenId, label: name, prefix: secret.slice(0, 7), createdAt: at }, ...st.settings.tokens] } }))
 				return secret
+			})),
+			previewLink: (link) => roundTrip(Effect.gen(function* () {
+				const url = webAddress(link)
+				if (url === null) return yield* new LinkRefused({ reason: "That isn’t a web address." })
+				const { apps } = (yield* Ref.get(state)).settings
+				const app = previewApp(url, apps, me.id)
+				const blocked = app === undefined ? apps.find((a) => appHosts[a.id] === url.hostname.toLowerCase()) : undefined
+				const item = app === undefined ? undefined : appItemsSeed[url.toString().replace(/\/$/u, "")]
+				return linkCard(url, yield* id("link"), app, item, blocked)
 			})),
 			revokeToken: (token) => roundTrip(Ref.update(state, (s) => ({ ...s, settings: { ...s.settings, tokens: s.settings.tokens.filter((t) => t.id !== token) } }))),
 			setAi: (ai) => roundTrip(Effect.gen(function* () {
