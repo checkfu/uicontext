@@ -48,7 +48,12 @@ describe("agent studio template", () => {
 		await until(() => heading(root) === "Export the audit log as CSV", "the workspace opens")
 		expect(root.querySelector('a[href="/w/audit-export"]')?.getAttribute("aria-current")).toBe("page")
 		await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}")
+<<<<<<< HEAD
 		await until(() => heading(root) === "Paginate the invoices table", "Alt+Down opens the next one down the list: the first in your section")
+=======
+		// audit-export is pinned, so the next row down is the first in the December release section
+		await until(() => heading(root) === "Paginate the invoices table", "Alt+Down opens the next workspace")
+>>>>>>> a10a2fb22 (Main green: settings pages typecheck, diff fold events, sidebar width, first-load size budget)
 		await userEvent.keyboard("{Alt>}{ArrowUp}{/Alt}")
 		await until(() => heading(root) === "Export the audit log as CSV", "Alt+Up goes back")
 	})

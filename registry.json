@@ -73776,6 +73776,7 @@
         "checkfu/uicontext/diff",
         "checkfu/uicontext/dropzone",
         "checkfu/uicontext/empty-state",
+        "checkfu/uicontext/files",
         "checkfu/uicontext/flow-diagram",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/held-runs",
@@ -74052,6 +74053,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/domain/WorkspaceAdmin.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/WorkspaceAdmin.ts"
@@ -74070,6 +74076,11 @@
           "path": "src/locale/en/connect.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/connect.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -74110,6 +74121,11 @@
           "path": "src/templates/automation-builder/domain/Apps.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Apps.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/domain/Knowledge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Knowledge.ts"
         },
         {
           "path": "src/templates/automation-builder/domain/Members.ts",
@@ -74187,6 +74203,11 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/workspace/AuditPage.ts"
         },
         {
+          "path": "src/templates/automation-builder/pages/workspace/KnowledgePage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/workspace/KnowledgePage.ts"
+        },
+        {
           "path": "src/templates/automation-builder/pages/workspace/MapPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/workspace/MapPage.ts"
@@ -74235,6 +74256,11 @@
           "path": "src/templates/automation-builder/queries/GetWorkflow.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/GetWorkflow.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/queries/Knowledge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/Knowledge.ts"
         },
         {
           "path": "src/templates/automation-builder/queries/ListApprovals.ts",
@@ -77048,6 +77074,11 @@
           "path": "src/IconStroke.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
         },
         {
           "path": "src/Notifications.ts",
@@ -84011,6 +84042,11 @@
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
         },
         {
+          "path": "src/native/FilePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/FilePicker.ts"
+        },
+        {
           "path": "src/native/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Glyph.ts"
@@ -84201,6 +84237,11 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Apps.ts"
         },
         {
+          "path": "src/templates/automation-builder/domain/Knowledge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Knowledge.ts"
+        },
+        {
           "path": "src/templates/automation-builder/domain/Members.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Members.ts"
@@ -84334,6 +84375,11 @@
           "path": "src/templates/automation-builder/queries/GetWorkflow.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/GetWorkflow.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/queries/Knowledge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/Knowledge.ts"
         },
         {
           "path": "src/templates/automation-builder/queries/ListApprovals.ts",
@@ -89155,7 +89201,6 @@
         "@formatjs/intl-locale@5.5.3",
         "@formatjs/intl-pluralrules@7.2.1",
         "@formatjs/intl-relativetimeformat@13.0.6",
-        "@stylexjs/stylex@0.19.2",
         "effect@4.2.1",
         "react-native-svg"
       ],
@@ -89189,11 +89234,6 @@
           "path": "src/BrowserClipboard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
-        },
-        {
-          "path": "src/Button.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
           "path": "src/ChangeSummary.core.ts",
@@ -89236,11 +89276,6 @@
           "target": "~/src/ui/uicontext/components/DiffReview.core.ts"
         },
         {
-          "path": "src/Direction.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Direction.ts"
-        },
-        {
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
@@ -89251,19 +89286,9 @@
           "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
-          "path": "src/EnterNew.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/EnterNew.ts"
-        },
-        {
           "path": "src/FilePicker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
-        },
-        {
-          "path": "src/Kbd.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Kbd.ts"
         },
         {
           "path": "src/Mention.ts",
@@ -89274,16 +89299,6 @@
           "path": "src/Menu.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Menu.core.ts"
-        },
-        {
-          "path": "src/Menu.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Menu.ts"
-        },
-        {
-          "path": "src/Motion.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
           "path": "src/PlanReview.core.ts",
@@ -89316,11 +89331,6 @@
           "target": "~/src/ui/uicontext/components/SettingList.core.ts"
         },
         {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
           "path": "src/Toast.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
@@ -89329,16 +89339,6 @@
           "path": "src/ToolCallGroup.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ToolCallGroup.core.ts"
-        },
-        {
-          "path": "src/Truncated.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Truncated.ts"
-        },
-        {
-          "path": "src/button.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/button.stylex.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -90099,16 +90099,6 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
-        },
-        {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
           "path": "src/variants.ts",

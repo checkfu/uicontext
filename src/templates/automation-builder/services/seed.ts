@@ -155,9 +155,16 @@ const supportSummaryAgent: ReadonlyArray<Step> = [
 	supportSummary[0]!,
 	supportSummary[1]!,
 	step({ id: "triage", kind: "action", app: "ai", event: "agent", title: "Read the queue", test: tested("2026-11-21T08:31:30Z"),
-		fields: { task: "Read the {{open.count}} open tickets. Say in two lines what changed since yesterday and what needs a person.", remember: "true" } }),
+		fields: { knowledge: "all", task: "Read the {{open.count}} open tickets. Say in two lines what changed since yesterday and what needs a person.", remember: "true" } }),
 	step({ id: "post", kind: "action", app: "chat", event: "send-channel", account: "chat-northwind", test: tested("2026-11-21T08:32:00Z"),
 		fields: { channel: "#customer-success", message: "Good morning. {{open.count}} tickets are open; the oldest has waited {{open.oldest}}.\n{{triage.answer}}", notify: "false" } }),
+]
+
+/** The builder's knowledge files, which AI steps answer from. */
+export const seedKnowledge: ReadonlyArray<{ readonly id: string; readonly name: string; readonly size: number; readonly added: string; readonly reads: number }> = [
+	{ id: "kf-1", name: "Support playbook 2026.pdf", size: 1_840_000, added: "2026-11-20T15:12:00Z", reads: 9 },
+	{ id: "kf-2", name: "Refund policy.docx", size: 96_000, added: "2026-11-20T15:13:00Z", reads: 4 },
+	{ id: "kf-3", name: "Plan limits by tier.xlsx", size: 41_000, added: "2026-11-27T10:02:00Z", reads: 0 },
 ]
 
 /** What agent steps remember, per workflow: notes they saved with "Remember across runs" on. */

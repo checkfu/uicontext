@@ -37,6 +37,7 @@ const kinds = [
 	{ value: "run", label: "Runs" },
 	{ value: "member", label: "Members" },
 	{ value: "memory", label: "Agent notes" },
+	{ value: "knowledge", label: "Knowledge" },
 ]
 
 /** A filter per person who appears in the log, and one per kind of change. */

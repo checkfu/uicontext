@@ -103,7 +103,8 @@ export interface PickedFilesOptions<M> {
 	readonly label?: string
 }
 
-const extension = (name: string) => (name.includes(".") ? name.split(".").at(-1)!.slice(0, 4).toUpperCase() : "")
+// three letters fit the tile: DOC, XLS, PPT
+const extension = (name: string) => (name.includes(".") ? name.split(".").at(-1)!.slice(0, 3).toUpperCase() : "")
 
 /** What was chosen: photos as square tiles, other files as rows with their size. */
 export const PickedFiles = <M>(h: Native.H<M>, options: PickedFilesOptions<M>) => {

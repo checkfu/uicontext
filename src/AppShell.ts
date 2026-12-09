@@ -584,7 +584,7 @@ const styles = stylex.create({
 		insetInlineStart: { default: "auto", [narrowQuery]: 0 },
 		insetInlineEnd: "auto",
 		// a kept width gives way on a smaller frame, so the page keeps its room, and comes back on a wider one
-		width: { default: `min(${shellVars.sidebar}, max(200px, 28cqi))`, [narrowQuery]: "min(320px, 86vw)" },
+		width: { default: `min(${shellVars.sidebar}, max(200px, 40cqi))`, [narrowQuery]: "min(320px, 86vw)" },
 		height: "100%",
 		maxHeight: "none",
 		margin: 0,
@@ -1273,7 +1273,7 @@ const statusStyles = stylex.create({
 		gap: space.xs,
 		minWidth: 0,
 		// a finger's height in a phone's drawer
-		height: { default: 22, [narrowQuery]: 32 },
+		height: { default: 22, [narrowQuery]: density.control },
 		paddingInline: space.xs,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
