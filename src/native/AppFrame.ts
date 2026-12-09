@@ -91,6 +91,8 @@ export interface AppFrameOptions<M, Main = never, Panel = never, Top = never, St
 	readonly tabBar?: ReadonlyArray<FrameLink> | undefined
 	/** a strip over the tab bar: a call you're in, a sync state */
 	readonly status?: Native.NoTextInput<M, Status>
+	/** over the page's foot, clear of the tab bar: pass the Toaster's toasts here (`children: (toasts) => AppFrame(h, { overlay: toasts })`) */
+	readonly overlay?: Native.NoTextInput<M, Status>
 	/** the top screen's title, in the bar; leave it out for a screen that draws its own header */
 	readonly title?: string | undefined
 	/**
@@ -389,6 +391,7 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side>(
 				}),
 		header,
 		status: options.status,
+		overlay: options.overlay,
 		bottomBar: options.bottomBar,
 		...(grouped ? { ground: "grouped" as const } : {}),
 		tabs: options.tabBar === undefined || options.tabBar.length === 0 ? undefined : tabBar(options.tabBar),

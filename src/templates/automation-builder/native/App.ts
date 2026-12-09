@@ -201,8 +201,9 @@ const BuilderShell = Native.component({
 		// a list of workflows offers a new one, filed in its folder
 		const listing = top._tag === "Workflows" ? top : undefined
 		return Toaster(h, {
-			children: h.view.style({ flex: 1 }).children(
+			children: (toasts) => h.view.style({ flex: 1 }).children(
 				AppFrame(h, {
+					overlay: toasts,
 					app: { name: "Relay", mark: "R", href: homeHref() },
 					sections,
 					tabBar: places.items,

@@ -36,6 +36,8 @@ export interface AppShellOptions<M, Main = never, Head = never, Tabs = never, St
 	readonly tabs?: Native.NoTextInput<M, Tabs>
 	/** a strip under the page, over the tab bar: a call you're in, a sync state */
 	readonly status?: Native.NoTextInput<M, Status>
+	/** drawn over the page's foot, above the status and the tab bar: the Toaster's toasts */
+	readonly overlay?: Native.NoTextInput<M, Status>
 	/** the app's navigation, in a drawer from the start edge; the caller keeps whether it's open */
 	readonly navigation?: {
 		readonly open: boolean
@@ -108,7 +110,7 @@ export const shellAt = <M, Main = never, Head = never, Tabs = never, Status = ne
 	const spread = hinge !== null && detail === undefined
 	// the navigation as a column beside the page, or undefined for a drawer
 	const beside = navigation !== undefined && navigationBeside(layout, detail !== undefined) ? navigation : undefined
-	const page = h.view.key("page").style(s.main).prop("role", "main").prop("accessibilityLabel", options.mainLabel).children(options.main)
+	const page = h.view.key("page").style(s.main).prop("role", "main").prop("accessibilityLabel", options.mainLabel).children(options.main, options.overlay)
 	const tabs = beside === undefined && options.tabs
 	// the bottom inset shows the panel color under a tab bar or the screen's own bar
 	const barBelow = tabs || options.bottomBar === true

@@ -243,8 +243,9 @@ const DocShell = Native.component({
 		const link = DocWorkspaceRoute.print
 		return Toaster(h, {
 			// one view around the frame and search, so the toaster sees what both need
-			children: h.view.style({ flex: 1 }).children(
+			children: (toasts) => h.view.style({ flex: 1 }).children(
 				AppFrame(h, {
+					overlay: toasts,
 					app: { name: company, mark: "O", href: link(DocWorkspaceRoute.Home()) },
 					sections,
 					tabBar: places,

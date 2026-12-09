@@ -234,7 +234,8 @@ const AnalyticsShell = Native.component({
 					])
 					: null,
 			)
-		return Toaster(h, { children: h.view.style({ flex: 1 }).children(AppFrame(h, {
+		return Toaster(h, { children: (toasts) => h.view.style({ flex: 1 }).children(AppFrame(h, {
+			overlay: toasts,
 			app: { name: project.name, mark: "L", href: link(AnalyticsRoute.Overview()) },
 			sections: [places],
 			tabBar: places.items,

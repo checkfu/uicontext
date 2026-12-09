@@ -209,8 +209,9 @@ const BotsShell = Native.component({
 		return Toaster(h, {
 			action: (toast) => (toast.id.startsWith("created:") ? { label: "Open", message: BotsMessage.PressedOpenBot({ bot: toast.id.slice("created:".length) }) } : undefined),
 			// one view around the frame and the sheet, so the toaster sees what both need
-			children: h.view.style({ flex: 1 }).children(
+			children: (toasts) => h.view.style({ flex: 1 }).children(
 				AppFrame(h, {
+					overlay: toasts,
 					app: { name: company, mark: "B", href: todayHref() },
 					sections,
 					tabBar: places.items,

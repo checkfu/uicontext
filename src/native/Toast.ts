@@ -146,8 +146,12 @@ export interface ToastAction<M> {
 }
 
 export interface ToasterOptions<M, R = never> {
-	/** the app's body: components inside it can send to the provider */
-	readonly children: Native.NoTextInput<M, R>
+	/**
+	 * the app's body: components inside it can send to the provider. As a function it gets the toasts to
+	 * place, such as AppFrame's `overlay`, which keeps them clear of the tab bar; otherwise they sit at the
+	 * screen's bottom edge.
+	 */
+	readonly children: Native.NoTextInput<M, R> | ((toasts: Native.NoTextInput<M> | undefined) => Native.NoTextInput<M, R>)
 	/** the action button a toast offers, from its id or variant; none by default */
 	readonly action?: (toast: ToastItem) => ToastAction<M> | undefined
 	/** a toast closed by the person or by its timer */
@@ -210,50 +214,49 @@ export const Toaster = <M, R = never>(h: Native.H<M>, options: ToasterOptions<M,
 			const s = styles(theme)
 			// newest at the bottom, nearest the thumb
 			const shown = provider.toasts.filter((toast) => !toast.limited).reverse()
-			return h.view.style(s.root).children(
-				options.children,
-				shown.length > 0 &&
-					h.view
-						.style(s.viewport)
-						.prop("pointerEvents", "box-none")
-						.prop("accessibilityLabel", options.label ?? t(h, "toast.notifications"))
-						.prop("accessibilityLiveRegion", "polite")
-						.children(
-							SafeArea(h).prop("pointerEvents", "box-none").children(
-								h.view.style(s.stack).prop("pointerEvents", "box-none").children(
-									shown.map((toast) => {
-										const variant = variantOf(toast)
-										const action = options.action?.(toast)
-										return Animation.style(
-											h.view.key(toast.id).style(s.toast).prop("testID", `toast-${toast.id}`),
-											{ opacity: 1, transform: [{ translateY: 0 }] },
-											Animation.timing({ duration: theme.motion.enter }),
-											{ opacity: 0, transform: [{ translateY: theme.motion.shift * 2 }] },
-										).children(
-											variant === "success" && Icon(h, "check", { size: 18, color: theme.color.success }),
-											variant === "danger" && Icon(h, "alert", { size: 18, color: theme.color.danger }),
-											h.view.style(s.text).children(
-												toast.title !== undefined && h.text.style(s.title).children(toast.title),
-												toast.description !== undefined && h.text.style(s.description).children(toast.description),
-											),
-											action !== undefined &&
-												provider
-													.action(h.view, toast.id, s.pressed)
-													.style(s.action)
-													.prop("role", "button")
-													.prop("accessibilityLabel", action.label)
-													.children(h.text.style(s.actionLabel).children(action.label)),
-											provider
-												.close(h.view, toast.id, s.pressed)
-												.style(s.close)
-												.prop("role", "button")
-												.prop("accessibilityLabel", t(h, "toast.dismissNotification"))
-												.children(Icon(h, "close", { size: 16, color: theme.color.muted })),
-										)
-									}),
-								),
-							),
+			if (shown.length === 0) return h.view.style(s.root).children(typeof options.children === "function" ? options.children(undefined) : options.children)
+			const stack = h.view.style(s.stack).prop("pointerEvents", "box-none").children(
+				shown.map((toast) => {
+					const variant = variantOf(toast)
+					const action = options.action?.(toast)
+					return Animation.style(
+						h.view.key(toast.id).style(s.toast).prop("testID", `toast-${toast.id}`),
+						{ opacity: 1, transform: [{ translateY: 0 }] },
+						Animation.timing({ duration: theme.motion.enter }),
+						{ opacity: 0, transform: [{ translateY: theme.motion.shift * 2 }] },
+					).children(
+						variant === "success" && Icon(h, "check", { size: 18, color: theme.color.success }),
+						variant === "danger" && Icon(h, "alert", { size: 18, color: theme.color.danger }),
+						h.view.style(s.text).children(
+							toast.title !== undefined && h.text.style(s.title).children(toast.title),
+							toast.description !== undefined && h.text.style(s.description).children(toast.description),
 						),
+						action !== undefined &&
+							provider
+								.action(h.view, toast.id, s.pressed)
+								.style(s.action)
+								.prop("role", "button")
+								.prop("accessibilityLabel", action.label)
+								.children(h.text.style(s.actionLabel).children(action.label)),
+						provider
+							.close(h.view, toast.id, s.pressed)
+							.style(s.close)
+							.prop("role", "button")
+							.prop("accessibilityLabel", t(h, "toast.dismissNotification"))
+							.children(Icon(h, "close", { size: 16, color: theme.color.muted })),
+					)
+				}),
 			)
+			const viewport = (inset: boolean) =>
+				h.view
+					.style(s.viewport)
+					.prop("pointerEvents", "box-none")
+					.prop("accessibilityLabel", options.label ?? t(h, "toast.notifications"))
+					.prop("accessibilityLiveRegion", "polite")
+					.children(inset ? SafeArea(h).prop("pointerEvents", "box-none").children(stack) : stack)
+			// placed by the body (over its page, clear of the tab bar), or at the screen's bottom edge
+			return typeof options.children === "function"
+				? h.view.style(s.root).children(options.children(viewport(false)))
+				: h.view.style(s.root).children(options.children, viewport(true))
 		},
 	}) as View.Content<M, Inside<R>>

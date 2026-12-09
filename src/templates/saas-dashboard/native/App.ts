@@ -133,8 +133,9 @@ const DashboardShell = Native.component({
 			{ id: "help", label: "Help", href: link(DashboardRoute.Docs()), icon: "doc" },
 		] }
 		return Toaster(h, {
-			children: h.view.style({ flex: 1 }).children(
+			children: (toasts) => h.view.style({ flex: 1 }).children(
 				AppFrame(h, {
+					overlay: toasts,
 					app: { name: company.name, mark: company.mark, href: link(DashboardRoute.Overview()) },
 					sections: [places, workspace],
 					tabBar: places.items,

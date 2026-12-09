@@ -107,7 +107,8 @@ const AssistantShell = Native.component({
 		const under = model.stack[model.stack.length - 2]?.route
 		const current = top._tag === "Settings" ? "settings" : top._tag === "Channel" || top._tag === "Thread" ? `channel:${top.params.channel}` : "home"
 		return Toaster(h, {
-			children: AppFrame(h, {
+			children: (toasts) => AppFrame(h, {
+				overlay: toasts,
 				app: { name: "Commons", mark: "C", href: homeHref() },
 				sections: [
 					{ items: tabs },
