@@ -42,6 +42,8 @@ const Host = Html.component({ name: "MediaHost", model: Schema.Struct({}), messa
 						RequestedUpload: () => undefined,
 						RequestedPressButton: () => undefined,
 						RequestedMoveBlocks: () => undefined,
+						RequestedCancelUpload: () => undefined,
+						RequestedRetryUpload: () => undefined,
 					},
 				}),
 			),

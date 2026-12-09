@@ -29,6 +29,8 @@ import {
 	frameSrc,
 	indentBlocks,
 	insertImage,
+	insertEmbed,
+	fileEmbed,
 	linkAt,
 	inlineShortcut,
 	toInlineMath,
@@ -175,7 +177,21 @@ export const EditorArgs = /* @__PURE__ */ Schema.Struct({
 	/** the written-in table cell's menu button: placed at the cell's top end */
 	cellMenuId: Schema.optional(Schema.String),
 	/** the words drawn inside the document, in the reader's language */
-	words: Schema.Struct({ contents: Schema.String, contentsEmpty: Schema.String, database: Schema.String, button: Schema.String, editButton: Schema.String, addRow: Schema.String, addColumn: Schema.String }),
+	words: Schema.Struct({
+		contents: Schema.String,
+		contentsEmpty: Schema.String,
+		database: Schema.String,
+		button: Schema.String,
+		editButton: Schema.String,
+		addRow: Schema.String,
+		addColumn: Schema.String,
+		uploading: Schema.String,
+		cancel: Schema.String,
+		retry: Schema.String,
+		remove: Schema.String,
+	}),
+	/** files on their way in: how far each got (0 to 1) in words, or why it stopped */
+	uploads: Schema.Array(Schema.Struct({ block: Schema.String, fraction: Schema.Number, status: Schema.String, failed: Schema.Boolean })),
 	/** the PageTitle above the body (its `id`): ArrowUp on the first line goes into its title */
 	pageTitle: Schema.optional(Schema.String),
 })
@@ -207,13 +223,16 @@ export type EditorReport =
 	/** whole blocks chosen with Escape, Shift+click or the handle; empty when back to text */
 	| { readonly _tag: "SelectedBlocks"; readonly blocks: ReadonlyArray<string> }
 	| { readonly _tag: "OpenedComment"; readonly comment: string }
-	/** a picture was pasted, dropped or chosen: the app stores it and sends back its address */
-	| { readonly _tag: "AddedImage"; readonly block: string; readonly file: ImageFile }
+	/** a picture or another file was pasted, dropped or chosen: the app stores it and sends back its address */
+	| { readonly _tag: "AddedFile"; readonly block: string; readonly file: ImageFile }
+	/** Cancel or Remove on a file's card (its block is already gone), or Retry */
+	| { readonly _tag: "CanceledUpload"; readonly block: string }
+	| { readonly _tag: "RetriedUpload"; readonly block: string }
 	/** a button block was pressed, or the small button beside it that edits its steps */
 	| { readonly _tag: "PressedButton"; readonly block: string }
 	| { readonly _tag: "OpenedButton"; readonly block: string }
 
-/** A picture the person added, for the app to store: plain facts, and a local preview to read it from. */
+/** A picture or file the person added, for the app to store: plain facts, and a local preview to read it from. */
 export const ImageFile = /* @__PURE__ */ Schema.Struct({
 	name: Schema.String,
 	size: Schema.Number,
@@ -298,22 +317,30 @@ const BUBBLE_ROOM = 12
 
 type Snapshot = { readonly blocks: ReadonlyArray<Block>; readonly selection: Range | null }
 
-/** Pictures the app has stored since `before`: each preview's address, with the picture that replaces it. */
+type Stored = { readonly image?: Block["image"]; readonly embed?: Block["embed"] }
+
+/** Pictures and files the app has stored since `before`: each preview's address, with what replaces it. */
 const storedPictures = (before: ReadonlyArray<Block>, after: ReadonlyArray<Block>) => {
-	const now = new Map(after.map((b) => [b.id, b]))
-	const stored = new Map<string, NonNullable<Block["image"]>>()
+	const stored = new Map<string, Stored>()
+	let now: Map<string, Block> | undefined
 	for (const b of before) {
-		const image = now.get(b.id)?.image
-		if (b.image?.uploading === true && image !== undefined && image.uploading !== true && image.src !== b.image.src) stored.set(b.image.src, image)
+		if (b.image?.uploading !== true && b.embed?.uploading !== true) continue
+		now ??= new Map(after.map((a) => [a.id, a]))
+		const { image, embed } = now.get(b.id) ?? {}
+		if (b.image?.uploading === true && image !== undefined && image.uploading !== true && image.src !== b.image.src) stored.set(b.image.src, { image })
+		const preview = b.embed?.href
+		if (b.embed?.uploading === true && preview !== undefined && embed !== undefined && embed.uploading !== true && embed.href !== preview) stored.set(preview, { embed })
 	}
 	return stored
 }
 
-/** Puts stored pictures in place of their previews. */
-const swapPictures = (blocks: ReadonlyArray<Block>, stored: ReadonlyMap<string, NonNullable<Block["image"]>>) =>
+/** Puts stored pictures and files in place of their previews. */
+const swapPictures = (blocks: ReadonlyArray<Block>, stored: ReadonlyMap<string, Stored>) =>
 	blocks.map((b) => {
-		const image = b.image === undefined ? undefined : stored.get(b.image.src)
-		return image === undefined ? b : { ...b, image }
+		const image = b.image === undefined ? undefined : stored.get(b.image.src)?.image
+		if (image !== undefined) return { ...b, image }
+		const embed = b.embed?.uploading !== true || b.embed.href === undefined ? undefined : stored.get(b.embed.href)?.embed
+		return embed === undefined ? b : { ...b, embed }
 	})
 
 const typePlaceholder: Partial<Record<BlockType, string>> = {
@@ -524,6 +551,49 @@ const englishWords: EditorArgs["words"] = {
 	addColumn: "Add a column",
 }
 
+/**
+ * Under a file's card while it uploads: a bar, how far it got, and Cancel; once it stops, why, with
+ * Retry and Remove. `paintUpload` fills it in from the app's `uploads`.
+ */
+const uploadRow = (words: EditorArgs["words"]) => {
+	const row = el("div", classOf(blockStyles.uploadRow))
+	row.dataset.upload = ""
+	const track = el("span", classOf(blockStyles.uploadTrack))
+	const fill = el("span", classOf(blockStyles.uploadFill))
+	fill.dataset.fill = ""
+	track.append(fill)
+	const status = el("span", classOf(blockStyles.uploadStatus))
+	status.dataset.status = ""
+	status.setAttribute("role", "status")
+	status.textContent = words.uploading
+	const button = (action: string, label: string) => {
+		const b = el("button", classOf(blockStyles.uploadButton))
+		b.type = "button"
+		b.dataset.action = action
+		b.textContent = label
+		return b
+	}
+	const retry = button("retry-upload", words.retry)
+	retry.hidden = true
+	row.append(track, status, retry, button("cancel-upload", words.cancel))
+	return row
+}
+
+/** Shows a file's progress, or why it stopped, in its `uploadRow`. */
+const paintUpload = (row: HTMLElement, upload: EditorArgs["uploads"][number] | undefined, words: EditorArgs["words"]) => {
+	const failed = upload?.failed === true
+	row.toggleAttribute("data-failed", failed)
+	const fill = row.querySelector<HTMLElement>("[data-fill]")
+	if (fill !== null) fill.style.transform = `scaleX(${failed ? 0 : Math.min(1, Math.max(0, upload?.fraction ?? 0))})`
+	const status = row.querySelector<HTMLElement>("[data-status]")
+	const text = upload?.status ?? words.uploading
+	if (status !== null && status.textContent !== text) status.textContent = text
+	const retry = row.querySelector<HTMLButtonElement>('[data-action="retry-upload"]')
+	if (retry !== null) retry.hidden = !failed
+	const cancel = row.querySelector<HTMLButtonElement>('[data-action="cancel-upload"]')
+	if (cancel !== null) cancel.textContent = failed ? words.remove : words.cancel
+}
+
 const drawBlock = (
 	block: Block,
 	first: boolean,
@@ -647,8 +717,8 @@ const drawBlock = (
 				node.append(box)
 				return node
 			}
-			// a video, a recording, a PDF or a web page plays or opens in the page, above its card
-			const media = e.media === undefined || e.href === undefined ? undefined : e.media === "frame" ? frameSrc(e.href) : mediaSrc(e.href)
+			// a video, a recording, a PDF or a web page plays or opens in the page, above its card; a file still uploading only shows its card
+			const media = e.media === undefined || e.href === undefined || e.uploading === true ? undefined : e.media === "frame" ? frameSrc(e.href) : mediaSrc(e.href)
 			if (e.media !== undefined && media !== undefined) {
 				if (e.media === "frame") {
 					const page = el("iframe", classOf(blockStyles.media, blockStyles.mediaFrame))
@@ -676,7 +746,7 @@ const drawBlock = (
 					node.append(player)
 				}
 			}
-			const href = e.href === undefined ? undefined : safeHref(e.href)
+			const href = e.href === undefined || e.uploading === true ? undefined : safeHref(e.href)
 			const card = el(href === undefined ? "span" : "a", classOf(blockStyles.embed))
 			if (href !== undefined) card.setAttribute("href", href)
 			card.dataset.embed = ""
@@ -691,6 +761,7 @@ const drawBlock = (
 				card.append(detail)
 			}
 			node.append(card)
+			if (e.uploading === true) node.append(uploadRow(words))
 			return node
 		}
 		case "todo": {
@@ -1022,6 +1093,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		headings: ReadonlyArray<Heading>,
 	) => JSON.stringify([block, numbers.get(block.id) ?? 0, hidden.has(block.id), index === 0, block.type === "toc" ? headings : 0])
 
+	/** file blocks the app is still storing */
+	let uploadingBlocks: ReadonlyArray<string> = []
 	const draw = () => {
 		const inCell = cellCaret()
 		drawBlocks()
@@ -1032,6 +1105,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const hidden = hiddenBlocks(doc)
 		const headings = headingsOf(doc)
 		byId = new Map(doc.map((b) => [b.id, b]))
+		uploadingBlocks = doc.flatMap((b) => (b.embed?.uploading === true ? [b.id] : []))
 		const seen = new Set<string>()
 		/** `inPlace`: a block drawn again takes its old element's place there, when that's at the top level */
 		const element = (block: Block, index: number, inPlace = true) => {
@@ -1103,6 +1177,16 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		placeholders()
 		markSelected()
 		placeDatabases()
+		paintUploads()
+	}
+
+	/** Each uploading file's card shows how far it got, from the app's `uploads`. */
+	const paintUploads = () => {
+		const byBlock = args.uploads.length === 0 ? undefined : new Map(args.uploads.map((u) => [u.block, u]))
+		for (const id of uploadingBlocks) {
+			const row = nodes.get(id)?.el.querySelector<HTMLElement>("[data-upload]")
+			if (row !== null && row !== undefined) paintUpload(row, byBlock?.get(id), args.words)
+		}
 	}
 
 	// ---- whole blocks ----
@@ -1627,31 +1711,40 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 
 	/**
 	 * Pictures become image blocks after `at` (or fill it, when it's an image block with no picture
-	 * yet), shown at once from a local preview; the app stores each and sends back its address.
+	 * yet), and other files become file cards, in the order they came, each shown at once from a local
+	 * preview; the app stores each and sends back its address. `images`: only pictures, for an image
+	 * block's own picker.
 	 */
-	const addImages = (files: ReadonlyArray<File>, at: string) => {
-		const images = files.filter((file) => file.type.startsWith("image/"))
-		if (images.length === 0) return false
+	const addFiles = (files: ReadonlyArray<File>, at: string, images = false) => {
+		const taken = images ? files.filter((file) => file.type.startsWith("image/")) : files
+		if (taken.length === 0) return false
 		let blocks = doc
 		let after = at
 		const added: Array<{ readonly block: string; readonly file: File; readonly preview: string }> = []
-		for (const file of images) {
+		for (const file of taken) {
 			const preview = URL.createObjectURL(file)
-			const image = { src: preview, uploading: true }
-			const target = blocks.find((b) => b.id === after)
-			if (target?.type === "image" && target.image === undefined) {
-				blocks = blocks.map((b) => (b.id === target.id ? { ...b, image } : b))
+			if (file.type.startsWith("image/")) {
+				const image = { src: preview, uploading: true }
+				const target = blocks.find((b) => b.id === after)
+				if (target?.type === "image" && target.image === undefined) {
+					blocks = blocks.map((b) => (b.id === target.id ? { ...b, image } : b))
+				} else {
+					const edit = insertImage(blocks, after, image)
+					blocks = edit.blocks
+					after = edit.caret.block
+				}
 			} else {
-				const edit = insertImage(blocks, after, image)
+				const edit = insertEmbed(blocks, after, fileEmbed(file, preview))
 				blocks = edit.blocks
-				after = edit.caret.block
+				// the card sits just before the line the caret goes to
+				after = blocks[blocks.findIndex((b) => b.id === edit.caret.block) - 1]!.id
 			}
 			added.push({ block: after, file, preview })
 		}
-		// the caret goes on below the pictures, not into a caption
+		// the caret goes on below the files, not into a caption
 		apply(lineAfter(blocks, after), "paste")
 		for (const { block, file, preview } of added) {
-			report({ _tag: "AddedImage", block, file: { name: file.name, size: file.size, type: file.type, preview } })
+			report({ _tag: "AddedFile", block, file: { name: file.name, size: file.size, type: file.type, preview } })
 		}
 		return true
 	}
@@ -2958,7 +3051,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const input = event.target as HTMLInputElement | null
 		if (input?.dataset.action === "image-file") {
 			const id = blockElementOf(input)?.dataset.block
-			if (id !== undefined) addImages(Array.from(input.files ?? []), id)
+			if (id !== undefined) addFiles(Array.from(input.files ?? []), id, true)
 			input.value = ""
 			return
 		}
@@ -2989,6 +3082,18 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			const id = blockElementOf(action)?.dataset.block
 			if (id !== undefined) report({ _tag: action.dataset.action === "press-button" ? "PressedButton" : "OpenedButton", block: id })
 			return
+		}
+		if ((action?.dataset.action === "cancel-upload" || action?.dataset.action === "retry-upload") && root.contains(action)) {
+			event.preventDefault()
+			const id = blockElementOf(action)?.dataset.block
+			if (id === undefined || !byId.has(id)) return
+			if (action.dataset.action === "retry-upload") return report({ _tag: "RetriedUpload", block: id })
+			// the file goes from the page; the caret goes where it was
+			const index = doc.findIndex((b) => b.id === id)
+			const blocks = deleteBlocks(doc, [id])
+			const near = blocks[Math.min(index, blocks.length - 1)]!
+			apply({ blocks, caret: { block: near.id, offset: 0 } }, "delete", document.activeElement === root)
+			return report({ _tag: "CanceledUpload", block: id })
 		}
 		if (action?.dataset.action === "toc" && root.contains(action)) {
 			// a heading in the table of contents: scroll to it and put the caret at its start
@@ -3033,8 +3138,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const sel = read()
 		if (data === null || sel === null) return
 		event.preventDefault()
-		// a picture (a screenshot, a copied image file) becomes an image block
-		if (addImages(Array.from(data.files), sel.focus.block)) return
+		// a picture (a screenshot, a copied image file) becomes an image block, and any other file a file's card
+		if (addFiles(Array.from(data.files), sel.focus.block)) return
 		const block = byId.get(sel.anchor.block)
 		const text = data.getData("text/plain")
 		if (block?.type === "code") return apply(insertText(doc, sel, text), "paste")
@@ -3095,7 +3200,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		if (files.length > 0) {
 			const over = event.target as Node | null
 			const target = (over === null ? null : blockElementOf(over))?.dataset.block ?? read()?.focus.block ?? doc.at(-1)?.id
-			if (target !== undefined) addImages(files, target)
+			if (target !== undefined) addFiles(files, target)
 			return
 		}
 		const text = event.dataTransfer?.getData("text/plain") ?? ""
@@ -3772,6 +3877,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 				setTrigger({ kind: "slash", block: at.block, from: Math.max(0, at.offset - 1), query: "" })
 			}
 		}
+		paintUploads()
 		// chosen blocks that are gone are no longer chosen
 		if (blockSel.some((id) => !byId.has(id))) {
 			const kept = blockSel.filter((id) => byId.has(id))

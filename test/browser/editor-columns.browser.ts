@@ -41,6 +41,8 @@ const Host = Html.component({ name: "ColumnsHost", model: Schema.Struct({ blocks
 						RequestedUpload: () => undefined,
 						RequestedPressButton: () => undefined,
 						RequestedMoveBlocks: () => undefined,
+						RequestedCancelUpload: () => undefined,
+						RequestedRetryUpload: () => undefined,
 					},
 				}),
 			),

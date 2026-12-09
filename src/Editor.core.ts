@@ -115,6 +115,19 @@ export const mentionChoicesOf = (props: Pick<EditorProps, "mentionOptions" | "da
 	...(props.dates === undefined ? [] : dateMentions(query, new Date(props.dates.now), props.dates.reminders === true ? { reminders: true } : {})),
 ]
 
+/** A file on its way into the page: how much of it the app has sent, or why it stopped. */
+export const EditorUpload = /* @__PURE__ */ Schema.Struct({
+	/** the file's block */
+	block: Schema.String,
+	/** bytes sent so far */
+	loaded: Schema.Number,
+	/** in bytes */
+	size: Schema.Number,
+	/** it stopped: why, in a few words ("You're offline"); the card offers Retry */
+	failed: Schema.optional(Schema.String),
+})
+export type EditorUpload = typeof EditorUpload.Type
+
 export const EditorProps = /* @__PURE__ */ Schema.Struct({
 	/** this editor's id for agents, unique on the page; `editor:<id>` by default */
 	agentId: Schema.optional(Schema.String),
@@ -181,6 +194,8 @@ export const EditorProps = /* @__PURE__ */ Schema.Struct({
 	recent: Schema.optional(Schema.Array(Schema.String)),
 	/** the `id` of the PageTitle above this body: ArrowUp on the first line goes back into the title */
 	pageTitle: Schema.optional(Schema.String),
+	/** files on their way in, by block: each file's card shows how far it got, or why it stopped */
+	uploads: Schema.optional(Schema.Array(EditorUpload)),
 })
 export type EditorProps = typeof EditorProps.Type
 
@@ -212,9 +227,10 @@ export const EditorEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	 */
 	RequestedPressButton: { id: Schema.String, block: Schema.String, steps: Schema.Array(ButtonStep) },
 	/**
-	 * A picture was pasted, dropped or chosen. Its block shows the local `preview` while uploading;
-	 * store the file (fetch it from `preview`), then send the block back with its address and without
-	 * `uploading`. A refused upload: remove the block, or keep it with a caption saying why.
+	 * A picture or another file was pasted, dropped or chosen. Its block shows the local `preview`
+	 * while uploading; store the file (fetch it from `preview`), then send the block back with its
+	 * address (`storedImage`, `storedFile`). A file's card shows `uploads`: send its progress there,
+	 * and why it stopped when it fails.
 	 */
 	RequestedUpload: {
 		id: Schema.String,
@@ -224,6 +240,10 @@ export const EditorEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 		type: Schema.String,
 		preview: Schema.String,
 	},
+	/** Cancel or Remove on a file's card: stop sending it. Its block is already gone, with a `RequestedChange` */
+	RequestedCancelUpload: { id: Schema.String, block: Schema.String },
+	/** Retry on a file that stopped: send it again from its `preview` */
+	RequestedRetryUpload: { id: Schema.String, block: Schema.String },
 })
 
 // ---------------------------------------------------------------------------

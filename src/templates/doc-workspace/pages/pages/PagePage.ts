@@ -7,7 +7,7 @@ import * as Agent from "../../../../agent/Agent.ts"
 import { Avatar } from "../../../../Avatar.ts"
 import { buttonStyle } from "../../../../Button.ts"
 import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
-import { Block, blockPrint, Embed, insertBlocks, insertDatabase, mergeBlocks, othersIn, plainText, Range, storedImage, followQuote } from "../../../../Blocks.ts"
+import { Block, blockPrint, Embed, insertBlocks, insertDatabase, mergeBlocks, othersIn, plainText, Range, storedFile, storedImage, followQuote } from "../../../../Blocks.ts"
 import { writesBelow, writingActionsFor, writingKeepOptions } from "../../../../domain/Writing.ts"
 import { answeredWriter, askWriter, keptWriting, openWriter, revealWords, stopWriter, Writer, WRITER, writerText } from "../../domain/Writer.ts"
 import { SidebarButton } from "../../../../AppShell.ts"
@@ -70,6 +70,7 @@ import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { DuplicatePage, ExportPage } from "../../components/PagesSidebar.ts"
 import { DocWorkspaceRoute, homeHref, pageHref, pageRoute, SIDEBAR, teamspaceHref } from "../../routes.ts"
 import { Docs, DocsLive } from "../../services/Docs.ts"
+import { addUpload, cancelUpload, changeUpload, editorUploads, PageUpload, retryUpload, SendFile, SendStep, STOPPED } from "../../services/Files.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
 import { only } from "../../../../Emit.ts"
@@ -103,8 +104,14 @@ export const PagePageMessage = UiSchema.TaggedEnum({
 	MovedBlocks: { to: Schema.String, blocks: Schema.Array(Block) },
 	/** a button block in the body was pressed: the rows it adds */
 	PressedButton: { steps: Schema.Array(ButtonStep) },
-	/** a picture pasted or dropped in the body: `preview` is the browser's copy of it */
-	AddedPicture: { block: Schema.String, preview: Schema.String },
+	/** a picture or another file pasted, dropped or chosen in the body: `preview` is the browser's copy of it */
+	AddedFile: { block: Schema.String, name: Schema.String, size: Schema.Number, type: Schema.String, preview: Schema.String },
+	/** a file's upload went a step further: on its way, stored, or stopped */
+	SentFile: { block: Schema.String, step: SendStep },
+	CanceledUpload: { block: Schema.String },
+	RetriedUpload: { block: Schema.String },
+	/** a click on a card, or Mod+click on a link in the text */
+	OpenedLink: { href: Schema.String },
 	/** the picture is stored: `src` replaces its preview */
 	StoredPicture: { block: Schema.String, src: Schema.String },
 	/** typing paused, or focus left the body: save what changed */
@@ -368,6 +375,14 @@ const StorePicture = Command.make("doc-workspace/StorePicture", { args: { block:
 		Effect.orElseSucceed(() => PagePageMessage.StoredPicture({ block, src: preview })),
 	))
 
+/** Sends a file to storage; each step comes back as `SentFile`. */
+const send = (block: string, size: number, preview: string) =>
+	SendFile.make({ block, size, preview }).pipe(Command.map((step) => PagePageMessage.SentFile({ block, step })))
+
+/** Opens a stored file in a new tab. */
+const OpenFile = Command.make("doc-workspace/OpenFile", { args: { href: Schema.String } }, ({ href }) =>
+	Effect.sync(() => void window.open(href, "_blank", "noopener")).pipe(Effect.as(Component.noop)))
+
 const editorId = (page: string) => `page-body-${page}`
 const push = (id: string, block?: string | null) => Router.push(DocWorkspaceRoute, pageRoute(id, block)).pipe(Command.asNoop)
 
@@ -518,6 +533,8 @@ const PagePageModel = Schema.Struct({
 	commentAsked: Schema.Number,
 	/** Ask AI: the text it works on, where the run stands and the answer, shown a few words at a time */
 	writer: Schema.NullOr(Writer),
+	/** files on their way to storage, each shown on its card */
+	uploads: Schema.Array(PageUpload),
 })
 type PagePageModel = typeof PagePageModel.Type
 /** what the autosave would send: the title and body as written */
@@ -602,9 +619,10 @@ export const PagePageNoDeps = Html.component({
 		request: { query: GetMyRequest, args: ({ props }) => ({ page: props.id }) },
 		notify: { query: GetNotify, args: () => ({}) },
 	},
-	restore: (model) => ({ ...model, draft: null, outcomes: [], sharing: false, publishing: false, writer: null }),
+	// a file being sent when the page went stopped with it: its card offers Retry
+	restore: (model) => ({ ...model, draft: null, outcomes: [], sharing: false, publishing: false, writer: null, uploads: model.uploads.map((u) => (u.failed === undefined ? { ...u, failed: STOPPED } : u)) }),
 }).make({
-	init: ($) => $.set({ panel: null, active: null, draft: null, outcomes: [], sharing: false, publishing: false, publishAsk: null, title: null, body: null, base: null, sent: [], unsaved: false, edits: 0, restored: 0, commentAsked: 0, writer: null })
+	init: ($) => $.set({ panel: null, active: null, draft: null, outcomes: [], sharing: false, publishing: false, publishAsk: null, title: null, body: null, base: null, sent: [], unsaved: false, edits: 0, restored: 0, commentAsked: 0, writer: null, uploads: [] })
 		.run(ViewPage.make({ id: $.props.id })),
 	subscriptions: ($) => [
 		PageAgent($),
@@ -632,7 +650,31 @@ export const PagePageNoDeps = Html.component({
 			const saved = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.page.blocks : null
 			return $.evolve({ body: blocks, base: saved === null ? $.model.base : othersOf($.model, saved), unsaved: true, edits: (n) => n + 1 })
 		},
-		AddedPicture: ($, { block, preview }) => $.run(StorePicture.make({ block, preview })),
+		AddedFile: ($, { block, name, size, type, preview }) =>
+			type.startsWith("image/")
+				? $.run(StorePicture.make({ block, preview }))
+				: $.evolve({ uploads: (u) => addUpload(u, { block, name, size, type, preview }) }).run(send(block, size, preview)),
+		SentFile: ($, { block, step }) => {
+			const upload = $.model.uploads.find((u) => u.block === block)
+			if (upload === undefined) return $.model
+			if (step._tag === "Sent") return $.evolve({ uploads: (u) => changeUpload(u, block, (one) => ({ ...one, loaded: step.loaded })) })
+			if (step._tag === "Failed") return $.evolve({ uploads: (u) => changeUpload(u, block, (one) => ({ ...one, failed: step.reason })) })
+			const saved = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.page.blocks : null
+			if (saved === null) return $.model
+			// the stored file's address replaces the preview, and its card links there
+			const shown = storedFile(writing($.model, saved), block, step.href, upload.type)
+			return $.evolve({ body: shown, base: othersOf($.model, saved), unsaved: true, edits: (e) => e + 1, uploads: (u) => changeUpload(u, block, () => null) })
+		},
+		CanceledUpload: ($, { block }) => $.evolve({ uploads: (u) => changeUpload(u, block, cancelUpload) }).run(Command.interrupt(SendFile, { block })),
+		RetriedUpload: ($, { block }) => {
+			const upload = $.model.uploads.find((u) => u.block === block)
+			return upload === undefined ? $.model : $.evolve({ uploads: (u) => changeUpload(u, block, retryUpload) }).run(send(block, upload.size, upload.preview))
+		},
+		OpenedLink: ($, { href }) => {
+			const blocks = $.model.body ?? (AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.page.blocks : [])
+			// a file opens on its own, in a new tab
+			return blocks.some((b) => b.embed?.kind === "file" && b.embed.href === href) ? $.run(OpenFile.make({ href })) : $.model
+		},
 		StoredPicture: ($, { block, src }) => {
 			const saved = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.page.blocks : null
 			if (saved === null) return $.model
@@ -1007,6 +1049,7 @@ export const PagePageNoDeps = Html.component({
 										return found === undefined ? [] : [{ id: block.embed!.id, title: found.title, fields: fieldsOf(found) }]
 									}),
 									syncs: true,
+									uploads: editorUploads(model.uploads),
 									emptyPlaceholder: "Write something, press ‘/’ for blocks, or ‘@’ to mention…",
 								},
 								onEmit: only({
@@ -1020,7 +1063,10 @@ export const PagePageNoDeps = Html.component({
 									RequestedOpenComment: ({ comment }) => PagePageMessage.OpenedComment({ comment }),
 									RequestedMoveBlocks: ({ to, blocks }) => PagePageMessage.MovedBlocks({ to, blocks }),
 									RequestedPressButton: ({ steps }) => PagePageMessage.PressedButton({ steps }),
-									RequestedUpload: ({ block, preview }) => PagePageMessage.AddedPicture({ block, preview }),
+									RequestedUpload: ({ block, name, size, type, preview }) => PagePageMessage.AddedFile({ block, name, size, type, preview }),
+									RequestedCancelUpload: ({ block }) => PagePageMessage.CanceledUpload({ block }),
+									RequestedRetryUpload: ({ block }) => PagePageMessage.RetriedUpload({ block }),
+									RequestedOpenLink: ({ href }) => PagePageMessage.OpenedLink({ href }),
 									Blurred: () => PagePageMessage.RequestedSave(),
 								}),
 								slots: {
@@ -1186,7 +1232,7 @@ export const PagePage = PagePageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(
 		GetPage.layer, GetWorkspace.layer, EditPage.layer, MoveBlocks.layer, ViewPage.layer, CreateCollection.layer, AddDatabase.layer, EditCollection.layer, AddRecord.layer, EditRecord.layer, SetProperty.layer, FillAi.layer, GenerateRow.layer, ImportRows.layer, SetRowDefault.layer, SubmitForm.layer, GetDatabase.layer,
 		PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, ChangeSharing.layer, WriteWithAi.layer, DecideChange.layer, SettleSuggestion.layer, SetPageStyle.layer,
-		VerifyPage.layer, SetOwner.layer, SetWiki.layer, RestoreVersion.layer, FavoriteThisPage.layer, DuplicatePage.layer, ExportPage.layer, TrashPage.layer,
+		SendFile.layer, VerifyPage.layer, SetOwner.layer, SetWiki.layer, RestoreVersion.layer, FavoriteThisPage.layer, DuplicatePage.layer, ExportPage.layer, TrashPage.layer,
 		PublishPage.layer, RequestAccess.layer, GetMyRequest.layer, GetNotify.layer, SetNotify.layer,
 	).pipe(Layer.provide(DocsLive)),
 ))

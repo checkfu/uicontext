@@ -47,6 +47,8 @@ const Host = Html.component({
 					RequestedUpload: () => undefined,
 					RequestedPressButton: () => undefined,
 					RequestedMoveBlocks: () => undefined,
+					RequestedCancelUpload: () => undefined,
+					RequestedRetryUpload: () => undefined,
 				},
 			}),
 			// what the app holds: each block's type and text
@@ -85,6 +87,8 @@ const MentionHost = Html.component({
 					RequestedUpload: () => undefined,
 					RequestedPressButton: () => undefined,
 					RequestedMoveBlocks: () => undefined,
+					RequestedCancelUpload: () => undefined,
+					RequestedRetryUpload: () => undefined,
 				},
 			}),
 			h.output.children(model.blocks.map((b) => JSON.stringify(b.content.map((i) => i.text))).join(" | ")),
@@ -177,6 +181,8 @@ const RevisionsHost = Html.component({
 					RequestedUpload: () => undefined,
 					RequestedPressButton: () => undefined,
 					RequestedMoveBlocks: () => undefined,
+					RequestedCancelUpload: () => undefined,
+					RequestedRetryUpload: () => undefined,
 				},
 			}),
 			h.output.attrs({

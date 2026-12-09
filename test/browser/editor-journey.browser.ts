@@ -42,6 +42,8 @@ const Host = Html.component({
 					RequestedUpload: () => undefined,
 					RequestedPressButton: () => undefined,
 					RequestedMoveBlocks: () => undefined,
+					RequestedCancelUpload: () => undefined,
+					RequestedRetryUpload: () => undefined,
 				},
 			}),
 			// what the app holds: each block's type, text, and its marks and links
@@ -146,6 +148,8 @@ const TitledHost = Html.component({
 					RequestedUpload: () => undefined,
 					RequestedPressButton: () => undefined,
 					RequestedMoveBlocks: () => undefined,
+					RequestedCancelUpload: () => undefined,
+					RequestedRetryUpload: () => undefined,
 				},
 			}),
 		),

@@ -387,6 +387,59 @@ export const blockStyles = stylex.create({
 		textTransform: "capitalize",
 	},
 	embedTitle: { fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis" },
+	/** under a file's card while it uploads: a bar, how far it got, and Cancel; Retry and Remove once it stops */
+	uploadRow: {
+		display: "flex",
+		alignItems: "center",
+		gap: space.sm,
+		marginBlockEnd: "4px",
+		paddingInline: space.lg,
+		minHeight: density.control,
+		fontSize: font.xs,
+		userSelect: "none",
+	},
+	uploadTrack: {
+		flexGrow: 1,
+		minWidth: 48,
+		height: 4,
+		overflow: "hidden",
+		borderRadius: corner.pill,
+		backgroundColor: color.selected,
+		display: { default: null, ":is([data-failed] *)": "none" },
+	},
+	uploadFill: {
+		display: "block",
+		height: "100%",
+		backgroundColor: color.accent,
+		transform: "scaleX(0)",
+		transformOrigin: "left",
+		transitionProperty: "transform",
+		transitionDuration: motion.move,
+		transitionTimingFunction: motion.easeOut,
+	},
+	uploadStatus: {
+		flexShrink: 0,
+		color: { default: color.muted, ":is([data-failed] *)": color.danger },
+		fontVariantNumeric: "tabular-nums",
+		flexGrow: { default: null, ":is([data-failed] *)": 1 },
+	},
+	uploadButton: {
+		flexShrink: 0,
+		paddingBlock: 0,
+		paddingInline: space.sm,
+		height: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": density.control },
+		borderWidth: 0,
+		borderRadius: corner.control,
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		color: color.fg,
+		fontSize: font.xs,
+		fontWeight: weight.medium,
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		transitionProperty: "background-color",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+	},
 	/** a table of contents: one link per heading, indented by level */
 	toc: { display: "flex", flexDirection: "column", paddingBlock: "2px" },
 	tocEmpty: { color: color.muted, fontSize: "0.9em", paddingBlock: space.xs },
@@ -1045,13 +1098,14 @@ export const BlocksView = <M>(
 								: h.div.attrs({ "aria-hidden": "true", ...sx(blockStyles.math) }).children(layTex(kit, tex, true)),
 						)
 				}
-				const href = e.href === undefined ? undefined : safeHref(e.href)
+				// a file still uploading is only its card: its address is a preview on someone else's screen
+				const href = e.href === undefined || e.uploading === true ? undefined : safeHref(e.href)
 				const inner = [
 					h.span.attrs(sx(blockStyles.embedKind)).children(e.kind),
 					h.span.attrs(sx(blockStyles.embedTitle)).children(e.title),
 					e.detail !== undefined && h.span.attrs(sx(blockStyles.embedDetail)).children(e.detail),
 				]
-				const media = e.media === undefined || e.href === undefined ? undefined : e.media === "frame" ? frameSrc(e.href) : mediaSrc(e.href)
+				const media = e.media === undefined || e.href === undefined || e.uploading === true ? undefined : e.media === "frame" ? frameSrc(e.href) : mediaSrc(e.href)
 				const player =
 					e.media === undefined || media === undefined
 						? false
