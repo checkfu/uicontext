@@ -1,3 +1,4 @@
+import { TestDevice } from "@effect/ui-native/testing"
 import { Locator, Play } from "effect/ui/testing"
 import { Effect } from "effect"
 import { describe, expect, it } from "vitest"
@@ -47,6 +48,22 @@ describe("canvas on native", () => {
 		run(
 			Effect.gen(function* () {
 				const { play, at } = yield* start(props)
+				const p = at(50, 50)
+				yield* play.fire(canvas, "panStart", touch(p.x, p.y))
+				yield* play.fire(canvas, "panEnd", touch(p.x, p.y))
+				expect(play.root.emitted.filter((e) => e._tag === "RequestedSelect").at(-1)).toMatchObject({ ids: ["a"] })
+			}),
+		))
+
+	it("finds its place on screen again once a screen sliding in comes to rest", () =>
+		run(
+			Effect.gen(function* () {
+				const device = yield* TestDevice.TestDevice
+				// mid-slide, the canvas is still off to the right
+				device.setMeasure(() => ({ x: 400, y: 100, width: 400, height: 600 }))
+				const { play, at } = yield* start(props)
+				device.setMeasure(() => ({ x: 0, y: 0, width: 400, height: 600 }))
+				yield* Effect.sleep("600 millis")
 				const p = at(50, 50)
 				yield* play.fire(canvas, "panStart", touch(p.x, p.y))
 				yield* play.fire(canvas, "panEnd", touch(p.x, p.y))
