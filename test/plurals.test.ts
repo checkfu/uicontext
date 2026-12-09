@@ -10,7 +10,7 @@ import { formatCount } from "../src/domain/Format.ts"
 const root = join(import.meta.dirname, "..")
 const scanned = [
 	"src", "src/chat", "src/agent", "src/charts", "src/forms", "src/upload", "src/dates", "src/schedule",
-	...["ai-chat", "work", "agent-studio", "saas-dashboard", "scheduling", "email", "doc-workspace", "crm", "analytics", "storefront", "shared"]
+	...["ai-chat", "work", "agent-studio", "saas-dashboard", "scheduling", "email", "doc-workspace", "crm", "analytics", "storefront", "issue-tracker", "team-chat", "shared"]
 		.map((dir) => `src/templates/${dir}`),
 ]
 

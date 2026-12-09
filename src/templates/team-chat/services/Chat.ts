@@ -1195,7 +1195,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 				foreign: list.map((m) => seed.translations[m.id]?.from).find((from) => from !== undefined) ?? null,
 				lastRead: state.lastRead[id] ?? null,
 				readers: readersOf(id, shown),
-				notify: state.notify[id] ?? (isDirect(conversation) ? "all" : "all"),
+				notify: state.notify[id] ?? "all",
 				...pushOf(state, id),
 				muted: state.muted.includes(id),
 				draft: state.drafts[id] ?? "",

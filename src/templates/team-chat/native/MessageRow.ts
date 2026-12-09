@@ -5,6 +5,7 @@ import { formatTime } from "../../../domain/Time.ts"
 import { Avatar } from "../../../native/Avatar.ts"
 import { Prose } from "../../../native/Prose.ts"
 import { themed, themeOf, pressFeedback } from "../../../native/Theme.ts"
+import { formatCount } from "../../../domain/Format.ts"
 
 // A message in a list on a phone, as Unreads shows them: who wrote it, when, what, and a button into
 // its thread. A run of messages from one person within five minutes shows their name once.
@@ -45,7 +46,7 @@ export const MessageRow = <M>(h: Native.H<M>, message: ChannelMessage, before: C
 	const joined = follows(message, before)
 	const replies = message.replies
 	const open = options.onOpenThread
-	const count = replies === undefined ? "" : `${replies.count} ${replies.count === 1 ? "reply" : "replies"}`
+	const count = replies === undefined ? "" : formatCount(replies.count, "reply", "replies")
 	const thread = replies !== undefined && replies.count > 0 && open !== undefined &&
 		Pressable(h, { onPress: open(message.id), props: { ...pressFeedback(s.repliesPressed) } })
 			.style(s.replies)

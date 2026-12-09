@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../Button.ts"
-import { formatMoney } from "../../../domain/Format.ts"
+import { formatCount, formatMoney } from "../../../domain/Format.ts"
 import { FormField, Select, Textarea } from "../../../FormControls.ts"
 import { liveRegion, sx } from "../../../Sx.ts"
 import { color, corner, font, space, stroke, weight } from "../../../tokens.stylex.ts"
@@ -90,7 +90,7 @@ export const CustomerRequestsNoDeps = Html.component({
 				h.h2.attrs({ id: headingId, ...sx(styles.title) }).children("Customer requests"),
 				draft === null && Button(h, { size: "sm", emphasis: "ghost" }).attr("type", "button").on("click", CustomerRequestsMessage.ClickedAdd()).children("Add request"),
 			),
-			demand.customers > 0 && h.p.attrs(sx(styles.demand)).children(`${demand.customers} ${demand.customers === 1 ? "customer" : "customers"} · ${usd(demand.revenue)} a year`),
+			demand.customers > 0 && h.p.attrs(sx(styles.demand)).children(`${formatCount(demand.customers, "customer")} · ${usd(demand.revenue)} a year`),
 			draft !== null && h.form.attrs({ "aria-label": "New customer request", novalidate: "", ...sx(styles.form) })
 				.on("submit", CustomerRequestsMessage.Submitted(), { preventDefault: true })
 				.on("keydown", ({ key }) => (key === "Escape" ? CustomerRequestsMessage.Canceled() : undefined))

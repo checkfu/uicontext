@@ -16,6 +16,7 @@ import { CancelWorkflowRun, GetWorkflowRuns, GetWorkflows, SetWorkflowStage } fr
 import { TeamChatRoute } from "../../routes.ts"
 import { Loaded } from "../Loaded.ts"
 import { conversationTitle } from "./ConversationScreen.ts"
+import { formatCount } from "../../../../domain/Format.ts"
 
 // Workflows on a phone: one card each, with what starts it, its steps, Publish or Pause, and its last
 // runs; a run that's waiting can be canceled. New workflow and Edit open the builder. The same list as
@@ -96,7 +97,7 @@ export const WorkflowsScreen = Native.component({
 				),
 				h.text.style(s.meta).children(starts),
 				...w.steps.map((step, i) => h.text.key(String(i)).style(s.step).children(`${i + 1}. ${stepLine(step, where)}`)),
-				h.text.style(s.meta).children(w.runs === 0 ? `${w.ownerName} · Hasn't run yet` : `${w.ownerName} · ${w.runs} ${w.runs === 1 ? "run" : "runs"}`),
+				h.text.style(s.meta).children(w.runs === 0 ? `${w.ownerName} · Hasn’t run yet` : `${w.ownerName} · ${formatCount(w.runs, "run")}`),
 				recent.length > 0 && h.view.style(s.runs).children(...recent.map(runRow)),
 				h.view.style(s.buttons).children(
 					h.view.style(s.half).children(Button(h, { label: "Edit", emphasis: "ghost", onPress: WorkflowsScreenMessage.PressedEdit({ id: w.id }), testID: `edit-${w.id}` })),

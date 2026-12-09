@@ -18,6 +18,7 @@ import { conversationHref, workflowHref } from "../../routes.ts"
 import { ChatLive } from "../../services/Chat.ts"
 import { whenLabel, whenPhrase } from "../../domain/Schedule.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { formatCount } from "../../../../domain/Format.ts"
 
 // `/workflows`: what runs on its own here. Each workflow says what starts it (a shortcut in the
 // composer, someone joining, a reaction, a schedule, a connected app), its steps in order, and how
@@ -103,7 +104,7 @@ export const WorkflowsPageNoDeps = Html.component({
 				),
 				h.p.attrs(sx(styles.meta)).children(
 					`${triggerLine(w, where)}${w.stage === "published" && w.nextAt != null ? `, next ${whenPhrase(w.nextAt, h.props.now, locale)}` : ""} · ${w.ownerName} · `,
-					w.runs === 0 ? "Hasn’t run yet" : `${w.runs} ${w.runs === 1 ? "run" : "runs"}${w.lastRunAt === null ? "" : `, last ${whenLabel(w.lastRunAt, h.props.now, locale)}`}`,
+					w.runs === 0 ? "Hasn’t run yet" : `${formatCount(w.runs, "run")}${w.lastRunAt === null ? "" : `, last ${whenLabel(w.lastRunAt, h.props.now, locale)}`}`,
 				),
 				h.ol.attrs({ "aria-label": `Steps of ${w.name}`, ...sx(styles.steps) }).children(...w.steps.map((step, i) => h.li.key(String(i)).children(stepLine(step, where)))),
 				mine.length > 0 && h.ul.attrs({ "aria-label": `Recent runs of ${w.name}`, ...sx(styles.runs) }).children(...mine.map(runRow)),

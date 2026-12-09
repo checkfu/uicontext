@@ -3,7 +3,7 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Component, UiSchema } from "effect/ui"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { formatMoney } from "../../../../domain/Format.ts"
+import { formatCount, formatMoney } from "../../../../domain/Format.ts"
 import { pushTo } from "../../../../layout/stack.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
@@ -30,7 +30,7 @@ import { AiMenu } from "../AiMenu.ts"
 
 const push = pushTo(IssueTrackerRoute)
 const usd = (n: number) => formatMoney(n, "USD", { maximumFractionDigits: 0 })
-const requestsWord = (n: number) => `${n} ${n === 1 ? "request" : "requests"}`
+const requestsWord = (n: number) => formatCount(n, "request")
 const noGlyph = { _tag: "Text", text: "" } as const
 
 const styles = themed((t) => ({
@@ -109,7 +109,7 @@ const CustomerRequestsNoDeps = Native.component({
 				h.text.style(s.heading).prop("role", "heading").children("Customer requests"),
 				draft === null && Button(h, { label: "Add request", size: "sm", emphasis: "ghost", onPress: RequestsMessage.PressedAdd(), testID: "add-request" }),
 			),
-			demand.customers > 0 && h.text.style(s.meta).children(`${demand.customers} ${demand.customers === 1 ? "customer" : "customers"} · ${usd(demand.revenue)} a year`),
+			demand.customers > 0 && h.text.style(s.meta).children(`${formatCount(demand.customers, "customer")} · ${usd(demand.revenue)} a year`),
 			draft !== null && h.view.style(s.form).children(
 				Combobox(h, {
 					key: "customer",
@@ -229,7 +229,7 @@ const CustomerScreenNoDeps = Native.component({
 					h.view.style(s.section).children(
 						h.text.style(s.title).prop("role", "heading").children(customer.name),
 						h.text.style(s.meta).children(`${tierLabel[customer.tier]} · ${usd(customer.revenue)} a year · ${personName(customer.owner)}`),
-						h.text.style(s.meta).children(`${summary.issues} ${summary.issues === 1 ? "issue" : "issues"} asked for, ${summary.open} still open`),
+						h.text.style(s.meta).children(`${formatCount(summary.issues, "issue")} asked for, ${summary.open} still open`),
 					),
 					AiMenu(h, { key: `ai:${customer.id}`, props: { entity: "customer", ref: customer.id, label: customer.name } }),
 					h.text.style(s.heading).prop("role", "heading").children("Requests"),

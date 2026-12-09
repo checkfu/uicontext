@@ -33,6 +33,7 @@ import { IssueScope, IssueTrackerRoute, MINE, viewRoute } from "../../routes.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { AiMenu } from "../AiMenu.ts"
 import { IssueRow } from "./rows.ts"
+import { formatCount } from "../../../../domain/Format.ts"
 
 // A list of issues on a phone: the scope's saved views as tabs, each view's issues in its groups
 // (by status, most often), every row with its status ring, key, title, priority and assignee. A
@@ -298,7 +299,7 @@ export const IssueList = Native.component({
 				key: "bulk-picker",
 				open: property !== undefined,
 				title: property?.label ?? "",
-				description: `${items.length} ${items.length === 1 ? "issue" : "issues"}`,
+				description: formatCount(items.length, "issue"),
 				onOpenChange: (open) => (open ? undefined : IssueListMessage.ClosedPicker()),
 				children: [h.view.style(s.options).prop("role", many ? "list" : "radiogroup").prop("accessibilityLabel", property?.label).children(choices.map((o) => {
 					const on = holds(o.value)

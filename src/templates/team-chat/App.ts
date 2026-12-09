@@ -44,7 +44,7 @@ import { ReloadChat } from "./queries/ReloadChat.ts"
 import { activityHref, channelsHref, newMessageHref, conversationHref, dmsHref, homeHref, savedHref, scheduledHref, workflowsHref, searchHref, settingsHref, signOutHref, TeamChatRoute, threadsHref, unreadsHref, youHref } from "./routes.ts"
 import { Chat, ChatLive } from "./services/Chat.ts"
 import { iconStroke } from "../../IconStroke.ts"
-import { formatNumber } from "../../domain/Format.ts"
+import { formatCount, formatNumber } from "../../domain/Format.ts"
 import { anchorName } from "../../Anchor.ts"
 import { only } from "../../Emit.ts"
 import { given, localeOf, localeSource } from "../../Locale.ts"
@@ -467,7 +467,7 @@ export const TeamChatNoDeps = Html.component({
 		const wants = (c: Conversation) => {
 			const row = rowsById.get(c.id)
 			const n = row?.mentions ?? 0
-			if (n > 0) return c.kind === "dm" || c.kind === "group" ? `${n} new` : `${n} ${n === 1 ? "mention" : "mentions"}`
+			if (n > 0) return c.kind === "dm" || c.kind === "group" ? `${n} new` : formatCount(n, "mention")
 			return row?.unread === true && row.muted !== true ? "Unread" : undefined
 		}
 		const switcherRow = (c: Conversation, group: string): CommandItem => {
@@ -566,7 +566,7 @@ export const TeamChatNoDeps = Html.component({
 				h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(iconStroke.w180, styles.placeIcon) })
 					.children(h.path.attrs({ d: placeIcons[id] })),
 				h.span.attrs(sx(styles.placeLabel)).children(text),
-				count > 0 && h.span.attrs({ "aria-label": `${count} ${count === 1 ? "item" : "items"}`, ...sx(styles.placeCount) }).children(formatNumber(count, localeOf(h, undefined) ?? "en-US")),
+				count > 0 && h.span.attrs({ "aria-label": formatCount(count, "item"), ...sx(styles.placeCount) }).children(formatNumber(count, localeOf(h, undefined) ?? "en-US")),
 			)
 		const views = (key: string) => h.nav.key(key).attrs({ "aria-label": "Views", ...sx(styles.places) }).children(
 			place("unreads", unreadsHref(), "Unreads", workspace?.unreads ?? 0, route._tag === "Unreads"),

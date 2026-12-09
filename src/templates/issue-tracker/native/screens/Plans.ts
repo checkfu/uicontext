@@ -34,6 +34,7 @@ import { AiMenu } from "../AiMenu.ts"
 import { ChangeCycle, ChangeInitiative } from "../../writes.ts"
 import { ProjectSheet } from "./ProjectSheet.ts"
 import { IssueRow } from "./rows.ts"
+import { formatCount } from "../../../../domain/Format.ts"
 
 // Cycles, projects and initiatives on a phone. Each list is a column of cards with what to know at a glance (a
 // cycle's dates, days left and how much is done; a project's status, health, lead and target), and a
@@ -88,7 +89,7 @@ type S = ReturnType<typeof styles>
 const doneOf = (done: number, all: number) => `${done} of ${all} done`
 
 /** "4 of 9 points done", as the web counts a cycle. */
-const pointsDone = (done: number, all: number) => `${done} of ${all} ${all === 1 ? "point" : "points"} done`
+const pointsDone = (done: number, all: number) => `${done} of ${formatCount(all, "point")} done`
 
 /** The issues as rows under their status headings. */
 const issuesByStatus = <M>(h: Native.H<M>, s: S, issues: ReadonlyArray<Item>, all: ReadonlyArray<Item>, workspace: Workspace, open: (id: string) => M) => {
