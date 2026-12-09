@@ -14,7 +14,7 @@ import { EDGE_FADE, EdgeFade } from "../../../../native/EdgeFade.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
-import { appMentions, type Bot, type Entry, mentionedIn, questionProps, skillCommands, timeZone } from "../../domain/Bot.ts"
+import { appMentions, type Bot, type Entry, mentionedIn, newestFrom, questionProps, skillCommands, timeZone } from "../../domain/Bot.ts"
 import { WatchSession } from "../../queries/WatchSession.ts"
 import { WatchBots } from "../../queries/WatchBots.ts"
 import { ListSkills } from "../../queries/ListSkills.ts"
@@ -48,6 +48,8 @@ const BotScreenMessage = UiSchema.TaggedEnum({
 	RequestedControl: { who: Schema.Literals(["person", "agent"]) },
 	CompletedControl: { request: Schema.String },
 	FailedControl: { request: Schema.String, reason: Schema.String },
+	/** the reader scrolled near the top of what's drawn: draw a page of older messages */
+	ScrolledConversation: { first: Schema.Number, scrolling: Schema.Boolean },
 })
 
 const BotScreenModel = Schema.Struct({
@@ -60,7 +62,13 @@ const BotScreenModel = Schema.Struct({
 	watching: Schema.Boolean,
 	/** taking or handing back the computer */
 	control: Schema.NullOr(Outcome),
+	/** pages of older messages drawn above the newest, for the bot they were drawn for */
+	older: Schema.optional(Schema.Struct({ bot: Schema.String, pages: Schema.Number })),
 })
+
+const olderPages = (model: typeof BotScreenModel.Type, bot: string) => (model.older?.bot === bot ? model.older.pages : 0)
+/** Older pages load while this many drawn messages are still above the reader, so the scroll doesn't stop at a wall. */
+const NEAR_START = 10
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.panel },
@@ -131,6 +139,12 @@ export const BotScreen = Native.component({
 		},
 		CompletedControl: ($, { request }) => $.evolve({ control: accepted(request) }),
 		FailedControl: ($, { request, reason }) => $.evolve({ control: refused(request, reason) }),
+		// only the reader's own scroll loads more: the list opening at the end passes the top on its way
+		ScrolledConversation: ($, { first, scrolling }) => {
+			const pages = olderPages($.model, $.props.bot)
+			const count = AsyncResult.isSuccess($.queries.session) ? $.queries.session.value.entries.length : 0
+			return !scrolling || first >= NEAR_START || newestFrom(count, pages) === 0 ? $.model : $.evolve({ older: { bot: $.props.bot, pages: pages + 1 } })
+		},
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
@@ -183,7 +197,9 @@ export const BotScreen = Native.component({
 			}
 		}
 
-		const entries = session.entries
+		// thousands of messages draw a page at a time; older ones are drawn above as the reader nears the top
+		const from = newestFrom(session.entries.length, olderPages(model, h.props.bot))
+		const entries = from === 0 ? session.entries : session.entries.slice(from)
 		const screen = session.screen
 		const name = bot?.name ?? "The bot"
 		// while you drive, the screen stays until you hand it back
@@ -226,7 +242,9 @@ export const BotScreen = Native.component({
 				showScreen ? computer : entries.length === 0
 					? h.view.style(s.list).children(EmptyState(h, { title: `Say hello to ${bot?.name ?? "this bot"}`, hint: bot?.role ?? "Ask it anything it can do.", headingLevel: 2 }))
 					: VirtualList(h, {
-						props: { keys: entries.map((e) => e.id), itemSize: 96, initialCount: 30, overscan: 8, followEnd: true, scrollTo: { target: { _tag: "End" } } },
+						// keys keep the reader's place as a page lands above; the space held there keeps the scroll going meanwhile
+						props: { keys: entries.map((e) => e.id), itemSize: 96, initialCount: 30, overscan: 8, followEnd: true, scrollTo: { target: { _tag: "End" } }, reserveStart: from === 0 ? 0 : 96 * NEAR_START },
+						onEmit: { Scrolled: ({ first, scrolling }) => BotScreenMessage.ScrolledConversation({ first, scrolling }) },
 						view: (v) => v.list(h.scroll.style(s.list).contentContainerStyle(s.content).prop("accessibilityLabel", "Conversation")).children(
 							v.items.map((index) => v.item({ element: entry(entries[index]!), index })),
 						),
