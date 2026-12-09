@@ -2,7 +2,7 @@ import { Component } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Button } from "./Button.ts"
-import { iconPaths } from "./icons/paths.ts"
+import { copyMark } from "./icons/paths.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { color, font, icon, space } from "./tokens.stylex.ts"
@@ -44,7 +44,7 @@ export const CopyButton = /* @__PURE__ */ Html.component(CopyButtonLogic).make({
 					iconOnly
 						? h.span.attrs({ "aria-hidden": "true", ...sx(styles.labels) }).children(
 							h.span.attrs(sx(styles.label, copied && styles.hidden)).children(
-								h.svg.attrs({ viewBox: "0 0 24 24", ...sx(styles.glyph) }).children(h.path.attrs({ d: iconPaths.copy, ...sx(styles.stroke) })),
+								h.svg.attrs({ viewBox: "0 0 24 24", ...sx(styles.glyph) }).children(h.path.attrs({ d: copyMark, ...sx(styles.stroke) })),
 							),
 							h.span.attrs(sx(styles.label, !copied && styles.hidden)).children(check),
 						)
