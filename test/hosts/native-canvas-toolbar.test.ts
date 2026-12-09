@@ -1,13 +1,16 @@
 import * as Native from "@effect/ui-native/Native"
-import { Locator, Scene } from "effect/ui/testing"
-import { Schema } from "effect"
+import { TestDevice } from "@effect/ui-native/testing"
+import { Locator, Play, Scene, TestHost } from "effect/ui/testing"
+import { Effect, Layer, Schema } from "effect"
 import { UiSchema } from "effect/ui"
 import { describe, expect, it } from "vitest"
 import { boardTools } from "../../src/canvas/tools.ts"
 import { Toolbar } from "../../src/native/canvas/Toolbar.ts"
 import { EDGE_FADE } from "../../src/native/EdgeFade.ts"
 import { parseHex } from "../../src/canvas/Color.ts"
-import { themeFor, themeSource } from "../../src/native/Theme.ts"
+import { ThemeProvider, themeFor, themeSource } from "../../src/native/Theme.ts"
+import { ReadingDirectionProvider } from "../../src/native/Direction.ts"
+import { DirectionKey } from "../../src/direction/key.ts"
 
 // A canvas's tools on a phone are a row that scrolls sideways. A tool cut at either edge fades, so
 // the row reads as more to scroll: the start only once the row has left it, the end over the
@@ -20,15 +23,34 @@ const Bar = Native.component({ name: "Bar", props: Schema.Struct({}), model: Sch
 	view: (h) => Toolbar(h, { tool: "select", groups: boardTools, onToolChange: (tool) => Message.Picked({ tool }) }),
 })
 
+// the bar in a right-to-left app, on an iPhone
+const RightToLeft = Native.component({ name: "RightToLeft", props: Schema.Struct({}), model: Schema.Null, message: Message }).make({
+	init: () => null,
+	update: { Picked: ($) => $.model },
+	view: (h) => ThemeProvider(h, { props: { scheme: "light" }, view: () => ReadingDirectionProvider(h, { props: { direction: "rtl" }, view: () => Bar(h, { key: "bar", props: {} }) }) }),
+})
+
 const everything = Locator.make("all", (root) => Locator.elements(root))
 
-const start = (scheme: "light" | "dark", os: "ios" | "android") => {
+const begin = (scheme: "light" | "dark", os: "ios" | "android", direction: "ltr" | "rtl" = "ltr") => {
 	const value = { name: "default", scheme, reduceMotion: false, fonts: {}, os } as const
 	const s = Scene.start(Bar, {})
 	s.shared(themeSource.provider, value)
-	return { nodes: s.all(everything), theme: themeFor(value) }
+	s.shared(DirectionKey, direction)
+	return { s, theme: themeFor(value) }
+}
+const start = (scheme: "light" | "dark", os: "ios" | "android", direction: "ltr" | "rtl" = "ltr") => {
+	const { s, theme } = begin(scheme, os, direction)
+	return { nodes: s.all(everything), theme }
+}
+const angle = (node: Locator.Node) => ((node.props ?? {}).backgroundImage as ReadonlyArray<{ readonly direction: { readonly value: number } }>)[0]!.direction.value
+const fadesOf = (nodes: ReadonlyArray<Locator.Node>) => {
+	const fades = nodes.filter((n) => n.props?.width === EDGE_FADE && n.props?.pointerEvents === "none")
+	return { first: fades.find((n) => n.props?.start === 0)!, last: fades.find((n) => n.props?.end === 0)! }
 }
 
+/** a fade's opacity, as it animates to it */
+const opacityOf = (node: Locator.Node) => ((node.props ?? {}).animation as { readonly opacity: { readonly value: number } }).opacity.value
 // the solid end of a fade's gradient, as native reads it
 const solid = (node: Locator.Node) => ((node.props ?? {}).backgroundImage as ReadonlyArray<{ readonly colorStops: ReadonlyArray<{ readonly color: number }> }>)[0]!.colorStops[1]!.color
 const processed = (hex: string) => {
@@ -53,6 +75,43 @@ describe("a canvas's toolbar on native", () => {
 			for (const fade of [first, last]) expect(solid(fade)).toBe(processed(theme.color.panel))
 		})
 	}
+
+	it("lays out left to right, each fade solid toward its edge", () => {
+		const { nodes } = start("light", "ios")
+		const { first, last } = fadesOf(nodes)
+		expect(nodes.find((n) => n.props?.role === "toolbar")?.props?.onScroll).toBeUndefined()
+		// the start on the left goes solid leftward, the end on the right rightward
+		expect([angle(first), angle(last)]).toEqual([270, 90])
+	})
+
+	it("right to left, flips each fade and shows the start once the row has left it", () => {
+		const { s } = begin("light", "ios", "rtl")
+		const toolbar = Locator.make("row", (root) => Locator.elements(root).filter((n) => n.props?.role === "toolbar"))
+		// the row lays out in the reading direction, whichever way the device does
+		expect(s.all(everything).filter((n) => n.props?.direction !== undefined).map((n) => n.props?.direction)).toEqual(["rtl"])
+		const fades = () => fadesOf(s.all(everything))
+		// the start, now on the right, goes solid rightward; the end, on the left, leftward
+		expect([angle(fades().first), angle(fades().last)]).toEqual([90, 270])
+		expect(opacityOf(fades().first)).toBe(0)
+		expect(s.all(toolbar)).toHaveLength(1)
+	})
+
+	it("right to left, shows the start once the row has scrolled from it, and hides it back there", () =>
+		Effect.gen(function* () {
+			const play = yield* Play.make(RightToLeft, {})
+			const toolbar = Locator.make("row", (root) => Locator.elements(root).filter((n) => n.props?.role === "toolbar"))
+			yield* play.expect(toolbar).toExist()
+			const shown = () => opacityOf(fadesOf(Locator.elements(play.root.container)).first)
+			expect(shown()).toBe(0)
+			// right to left, the offset counts from the left: 600 is the start of a row 1,000 wide in 400
+			const at = (x: number) => play.fire(toolbar, "scroll", { x, y: 0, width: 400, height: 60, contentWidth: 1000, contentHeight: 60 })
+			yield* at(560)
+			expect(shown()).toBe(1)
+			yield* at(0)
+			expect(shown()).toBe(1)
+			yield* at(600)
+			expect(shown()).toBe(0)
+		}).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"))), Effect.runPromise))
 
 	it("leaves the fades to Android's own scroll view", () => {
 		const { nodes } = start("dark", "android")
