@@ -92979,6 +92979,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
         },
         {
+          "path": "src/locale/en/cite.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/cite.ts"
+        },
+        {
           "path": "src/locale/en/composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/composer.ts"
@@ -93192,6 +93197,11 @@
           "path": "src/native/Chip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Chip.ts"
+        },
+        {
+          "path": "src/native/Cite.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Cite.ts"
         },
         {
           "path": "src/native/Clipboard.ts",
@@ -93482,6 +93492,11 @@
           "path": "src/templates/team-chat/native/MessageRow.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/native/MessageRow.ts"
+        },
+        {
+          "path": "src/templates/team-chat/native/RecapSheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/native/RecapSheet.ts"
         },
         {
           "path": "src/templates/team-chat/native/main.ts",

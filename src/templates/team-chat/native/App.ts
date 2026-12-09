@@ -12,6 +12,10 @@ import { appearanceTheme } from "../../../native/Appearance.ts"
 import { resolveAppearance } from "../../../domain/Appearance.ts"
 import { CallLayout } from "../../../Call.core.ts"
 import { Huddle } from "./Huddle.ts"
+import { RecapSheet } from "./RecapSheet.ts"
+import { Button } from "../../../native/Button.ts"
+import { Icon } from "../../../native/Icon.ts"
+import { GetRecap } from "../queries/GetRecap.ts"
 import { switchTab, SwitchTab, topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { GetActivity } from "../queries/GetActivity.ts"
@@ -71,7 +75,14 @@ export const TeamChatNativeMessage = UiSchema.TaggedEnum({
 	HeardChange: {},
 	Ticked: { now: Schema.String },
 	RequestedCallLayout: { layout: CallLayout },
+	PressedSummarize: { conversation: Schema.String, parent: Schema.NullOr(Schema.String) },
+	ClosedRecap: {},
+	RequestedRecapAgain: {},
+	OpenedRecapSource: { href: Schema.String },
 })
+
+/** What the summary sheet reads, and whether it shows: kept after it closes so it slides away whole. */
+const RecapAsk = Schema.Struct({ open: Schema.Boolean, conversation: Schema.String, parent: Schema.NullOr(Schema.String), asked: Schema.String })
 
 const tab = (id: string, label: string, href: string, icon: FrameLink["icon"], count?: number): FrameLink =>
 	({ id, label, href, icon, ...(count === undefined || count === 0 ? {} : { count }) })
@@ -145,12 +156,14 @@ const TeamChatShell = Native.component({
 		now: Schema.String,
 		/** the huddle docked over the tab bar, or filling the screen */
 		call: CallLayout,
+		/** the summary asked for from the bar */
+		recap: Schema.NullOr(RecapAsk),
 	}),
 	message: TeamChatNativeMessage,
 	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
 	queries: { workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
-	init: ($) => ({ stack: $.props.stack, drawer: false, now: sampleNow, call: "bar" as const }),
+	init: ($) => ({ stack: $.props.stack, drawer: false, now: sampleNow, call: "bar" as const, recap: null }),
 	update: {
 		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(TeamChatRoute, stack, navigation), drawer: () => false }),
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: () => open }),
@@ -165,6 +178,15 @@ const TeamChatShell = Native.component({
 		Ticked: ($, { now }) => $.evolve({ now: () => now }),
 		HeardChange: ($) => $.run(Refetch.make()),
 		RequestedCallLayout: ($, { layout }) => $.evolve({ call: () => layout }),
+		PressedSummarize: ($, { conversation, parent }) => $.evolve({ recap: () => ({ open: true, conversation, parent, asked: $.model.now }) }),
+		ClosedRecap: ($) => $.evolve({ recap: (r) => (r === null ? null : { ...r, open: false }) }),
+		RequestedRecapAgain: ($) => $.evolve({ recap: (r) => (r === null ? null : { ...r, asked: new Date(Math.max(Date.parse($.model.now), Date.parse(r.asked) + 1000)).toISOString() }) }),
+		// a cited message: the sheet goes, and the conversation opens at it
+		OpenedRecapSource: ($, { href }) =>
+			Option.match(TeamChatRoute.parse(href), {
+				onNone: () => $.model,
+				onSome: (route) => $.evolve({ recap: (r) => (r === null ? null : { ...r, open: false }) }).run(Router.push(TeamChatRoute, route).pipe(Command.asNoop)),
+			}),
 	},
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(TeamChatRoute, model.stack, (navigation) => TeamChatNativeMessage.Navigated({ navigation })),
@@ -230,6 +252,24 @@ const TeamChatShell = Native.component({
 		const phone = !sidebarShows(layoutOf(h))
 		// on a phone a conversation or a thread takes the screen down to its composer, without the tabs
 		const composing = phone && (top._tag === "Conversation" || top._tag === "Thread")
+		// a conversation or a thread can be summed up from the bar, in a sheet
+		const here = top._tag === "Conversation" || top._tag === "Thread" ? { conversation: top.params.id, parent: top._tag === "Thread" ? top.params.thread : null } : undefined
+		const recap = model.recap
+		const actions = here === undefined ? undefined : h.view.style({ flexDirection: "row", alignItems: "center" }).children(
+			Button(h, {
+				label: here.parent === null ? "Summarize" : "Summarize thread", iconOnly: true, emphasis: "ghost", icon: Icon(h, "spark", 20),
+				onPress: TeamChatNativeMessage.PressedSummarize(here), testID: "summarize",
+			}),
+			recap !== null && RecapSheet(h, {
+				key: "recap",
+				props: { ...recap, open: recap.open && recap.conversation === here.conversation && recap.parent === here.parent },
+				onEmit: {
+					RequestedClose: () => TeamChatNativeMessage.ClosedRecap(),
+					RequestedAgain: () => TeamChatNativeMessage.RequestedRecapAgain(),
+					OpenedSource: ({ href }) => TeamChatNativeMessage.OpenedRecapSource({ href }),
+				},
+			}),
+		)
 		return AppFrame(h, {
 			app: { name: workspace?.name ?? "Team chat", mark: (workspace?.name ?? "T").slice(0, 1), href: homeHref() },
 			sections: [{ items: tabs }],
@@ -237,6 +277,7 @@ const TeamChatShell = Native.component({
 			bottomBar: composing,
 			current: tabOf(topOf(model.stack), dms),
 			title: titleOf(top),
+			...(actions === undefined ? {} : { actions }),
 			page: panes.list.length === 1 ? pageFor(panes.list[0]!) : undefined,
 			// a phone has the tab bar alone; a tablet lists the places beside the page
 			...(!phone ? { drawer: { open: false, onOpenChange: (open: boolean) => TeamChatNativeMessage.ChangedDrawer({ open }) } } : { sidebar: false as const }),
@@ -277,7 +318,7 @@ export const TeamChatNative = TeamChatNativeNoDeps.pipe(
 			PostMessage.layer, AskAgent.layer, ReactToMessage.layer, ChangeMessage.layer, ForwardMessage.layer, ChangeMembership.layer, CreateChannel.layer, JoinConversation.layer, ChangeChannelMembers.layer, RunSlash.layer, ChangeChannel.layer, ActOnCard.layer, TranslateConversation.layer, OpenDm.layer,
 			GetUnreads.layer, MarkConversationRead.layer, MarkAllRead.layer, GetThreads.layer, ReadThread.layer, ReadAllThreads.layer, GetSaved.layer, CompleteSaved.layer, Unsave.layer,
 			GetScheduled.layer, SendScheduledNow.layer, CancelScheduled.layer, SearchChat.layer, MarkActivityRead.layer,
-			ScheduleMessage.layer, GetTools.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, GetSettings.layer, ChangeSettings.layer,
+			ScheduleMessage.layer, GetTools.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, GetSettings.layer, ChangeSettings.layer, GetRecap.layer,
 		).pipe(Layer.provideMerge(ChatLive)),
 	),
 )
