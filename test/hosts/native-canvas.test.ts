@@ -84,6 +84,20 @@ describe("canvas on native", () => {
 			}),
 		))
 
+	it("moves a thin layer a drag starts inside, not resizing it from an edge", () =>
+		run(
+			Effect.gen(function* () {
+				const thin = { ...props, shapes: [...props.shapes, rect("t", 0, 200, 300, 12)], selection: ["t"] }
+				const { play, at, camera } = yield* start(thin)
+				const p = at(150, 206)
+				yield* play.fire(canvas, "panStart", touch(p.x, p.y))
+				yield* play.fire(canvas, "pan", touch(p.x, p.y, 0, 40))
+				yield* play.fire(canvas, "panEnd", touch(p.x, p.y, 0, 40))
+				const change = play.root.emitted.find((e) => e._tag === "RequestedChange")
+				expect(change?._tag === "RequestedChange" && change.changes[0]?._tag === "Patch" ? change.changes[0].patches[0] : null).toMatchObject({ id: "t", patch: { y: 200 + Math.round(40 / camera.zoom) } })
+			}),
+		))
+
 	it("resizes from a corner handle a finger's reach away", () =>
 		run(
 			Effect.gen(function* () {

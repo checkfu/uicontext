@@ -181,8 +181,14 @@ export const handleAt = (camera: Camera, b: Box, rotation: number, screen: Point
 		const hit = corners.find((name) => near(at[name], reach))
 		if (hit !== undefined) return hit
 		const edges: ReadonlyArray<readonly [HandleName, Point, Point]> = [["n", at.nw, at.ne], ["e", at.ne, at.se], ["s", at.se, at.sw], ["w", at.sw, at.nw]]
-		// a small box keeps its edges for moving: only a box wide enough on screen gives them up
-		const edge = edges.find(([, a, z]) => Math.hypot(z.x - a.x, z.y - a.y) > reach * 4 && nearSegment(screen, a, z, reach / 2 + 2))
+		// a small box keeps its edges for moving: only a box wide enough on screen gives them up, and a
+		// thin one takes a press inside it as a move, not a resize from the edge
+		const len = (a: Point, z: Point) => Math.hypot(z.x - a.x, z.y - a.y)
+		const inside = containsPoint(b, rotatePoint(toWorld(camera, screen), center(b), -rotation))
+		const edge = edges.find(([name, a, z]) => {
+			const across = name === "n" || name === "s" ? len(at.ne, at.se) : len(at.nw, at.ne)
+			return len(a, z) > reach * 4 && (!inside || across > reach * 4) && nearSegment(screen, a, z, reach / 2 + 2)
+		})
 		if (edge !== undefined) return edge[0]
 	}
 	// the rotate zones lie outside the box: a press inside it moves
