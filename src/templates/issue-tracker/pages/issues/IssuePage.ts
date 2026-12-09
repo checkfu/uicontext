@@ -1,4 +1,6 @@
 import { Command, Component, Router, Subscription, UiSchema } from "effect/ui"
+import { FileList } from "../../../../FileList.ts"
+import { clockOf } from "../../../../domain/AiInput.ts"
 import { FavoriteStar } from "../../components/FavoriteStar.ts"
 import { Html, HtmlKeyboard } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
@@ -459,7 +461,7 @@ export const IssuePageNoDeps = Html.component({
 		const team = teamIn(workspace, issue === undefined ? "" : (issueValues(issue).team ?? ""))
 		const teamHref = team === undefined ? IssueTrackerRoute.print(IssueTrackerRoute.Issues()) : IssueTrackerRoute.print(IssueTrackerRoute.Team({ params: { team: team.id } }))
 		const position = h.props.position
-		const detail = ({ issue, description, threads, activity, links, pullRequests, summary }: IssueDetail) => {
+		const detail = ({ issue, description, threads, activity, links, pullRequests, summary, files }: IssueDetail) => {
 			const comments = commentCount(threads)
 			const newSince = summary === null ? 0 : comments - summary.comments
 			const children = issues.filter((i) => i.values["parent"] === issue.id)
@@ -541,6 +543,10 @@ export const IssuePageNoDeps = Html.component({
 								),
 							),
 							model.subError !== null && h.p.attrs({ role: "alert", ...sx(styles.subError) }).children(model.subError),
+						),
+						files.length > 0 && h.section.attrs({ "aria-labelledby": `issue-${issue.id}-files`, ...sx(styles.section) }).children(
+							h.h2.attrs({ id: `issue-${issue.id}-files`, ...sx(styles.heading) }).children("Files"),
+							FileList(h, { label: `Files on ${issue.id}`, files: files.map((f) => ({ id: f.id, name: f.name, size: f.size, href: f.uri, ...(f.seconds === undefined ? {} : { detail: clockOf(f.seconds) }) })) }),
 						),
 						pullRequests.length > 0 && h.section.attrs({ "aria-labelledby": `issue-${issue.id}-pulls`, ...sx(styles.section) }).children(
 							h.h2.attrs({ id: `issue-${issue.id}-pulls`, ...sx(styles.heading) }).children("Pull requests"),

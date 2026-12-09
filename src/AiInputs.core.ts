@@ -1,7 +1,7 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Effect, Layer, Schema } from "effect"
 import { admit, AI_INPUTS_MAX, AiInput, aiInputAccept, type AiInputProblem, VOICE_NOTE_MAX_SECONDS } from "./domain/AiInput.ts"
-import { PickedFile, PickFailure, PickFiles } from "./FilePicker.core.ts"
+import { PickedFile, PickFailure, PickFiles, type SampleFile, sampleFiles } from "./FilePicker.core.ts"
 import { localeSource } from "./locale/key.ts"
 import { themeSource } from "./theme/key.ts"
 
@@ -113,6 +113,9 @@ export const sampleVoiceNotes = (): Layer.Layer<RecordVoiceNote | StopVoiceNote>
 		stop: () => Promise.resolve({ uri: silence, type: "audio/wav", size: 48_000, name: `Voice note ${++n}.wav` }),
 	})
 }
+
+/** The sample photo library as the AI sees it: its photos are drawn, but read as the JPEGs they're named. */
+export const sampleAiFiles: ReadonlyArray<SampleFile> = sampleFiles.map((f) => (f.type === "image/svg+xml" ? { ...f, type: "image/jpeg" } : f))
 
 // ---- the component ---------------------------------------------------------------------------------
 

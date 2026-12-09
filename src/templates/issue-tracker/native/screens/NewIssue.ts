@@ -23,6 +23,8 @@ import { similarIssues } from "../../domain/Similar.ts"
 import { settledText } from "../../../../domain/Similarity.ts"
 import { SimilarList } from "../../../../native/SimilarList.ts"
 import { CreateIssue } from "../../writes.ts"
+import { formatCount } from "../../../../domain/Format.ts"
+import { CreateWithAi } from "../CreateWithAi.ts"
 
 // A new issue, in a sheet over any screen: the template it starts from, a title, its team, a few words
 // of description, and whether it's yours. Create files it and says so in a toast with a way to open it.
@@ -39,6 +41,8 @@ const NewIssueMessage = UiSchema.TaggedEnum({
 	RequestedClose: {},
 	SucceededCreate: { id: Schema.String },
 	FailedCreate: { reason: Schema.String },
+	PickedMode: { mode: Schema.String },
+	CreatedWithAi: { keys: Schema.Array(Schema.String) },
 })
 
 export const NewIssueEvents = UiSchema.TaggedEnum({
@@ -62,6 +66,8 @@ const NewIssueModel = Schema.Struct({
 	mine: Schema.Boolean,
 	error: Schema.NullOr(Schema.String),
 	busy: Schema.Boolean,
+	/** writing it by hand, or handing the AI what you have */
+	mode: Schema.Literals(["write", "ai"]),
 })
 
 export const NewIssue = Native.component({
@@ -82,6 +88,7 @@ export const NewIssue = Native.component({
 		mine: false,
 		error: null,
 		busy: false,
+		mode: "write" as const,
 	}),
 	update: {
 		ChangedTitle: ($, { value }) => $.evolve({ title: value, error: null }),
@@ -116,41 +123,59 @@ export const NewIssue = Native.component({
 		SucceededCreate: ($, { id }) =>
 			$.evolve({ busy: false }).send(ToastProvider, showToast({ id: `created:${id}`, title: `Created ${id}`, variant: "success" })).emit(NewIssueEvents.Created({ id })),
 		FailedCreate: ($, { reason }) => $.evolve({ busy: false, error: reason }),
+		PickedMode: ($, { mode }) => $.evolve({ mode: mode === "ai" ? "ai" : "write" }),
+		CreatedWithAi: ($, { keys }) => $.send(ToastProvider, showToast({ id: `created:${keys.join(",")}`, title: keys.length === 1 ? `Created ${keys[0]} in triage` : `Created ${formatCount(keys.length, "issue")} in triage`, variant: "success" })),
 		PressedSimilar: ($, { id }) => $.evolve({}).emit(NewIssueEvents.Closed()).run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id } })).pipe(Command.asNoop)),
 	},
 	view: (h, model) => {
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const templates = templatesFor(workspace.templates, model.team)
+		const teamControl = SegmentedControl(h, {
+			key: "team",
+			label: "Team",
+			value: model.team,
+			fullWidth: true,
+			options: activeTeams(workspace).map((t) => ({ value: t.id, label: t.name })),
+			onChange: (team) => NewIssueMessage.PickedTeam({ team }),
+		})
 		return h.view.children(Sheet(h, {
 			open: true,
 			title: "New issue",
 			onOpenChange: (open) => (open ? undefined : NewIssueMessage.RequestedClose()),
 			children: [
-				templates.length > 0 && ChipList(h, { label: "Start from" }, [
-					Chip(h, { label: "Blank", selected: model.template === null, onPress: NewIssueMessage.PickedTemplate({ id: null }) }).key(":blank"),
-					...templates.map((t) => Chip(h, { label: t.name, selected: model.template === t.id, onPress: NewIssueMessage.PickedTemplate({ id: t.id }) }).key(t.id)),
-				]),
-				TextField(h, { key: "title", label: "Title", value: model.title, placeholder: "What needs doing?", onChange: (value) => NewIssueMessage.ChangedTitle({ value }), returnKey: "next", autoFocus: true, testID: "new-issue-title", ...(model.error === null ? {} : { error: model.error }) }),
 				SegmentedControl(h, {
-					key: "team",
-					label: "Team",
-					value: model.team,
+					key: "mode",
+					label: "How",
+					value: model.mode,
 					fullWidth: true,
-					options: activeTeams(workspace).map((t) => ({ value: t.id, label: t.name })),
-					onChange: (team) => NewIssueMessage.PickedTeam({ team }),
+					options: [{ value: "write", label: "Write it" }, { value: "ai", label: "Create with AI" }],
+					onChange: (mode) => NewIssueMessage.PickedMode({ mode }),
 				}),
-				// likely duplicates, from the words typed so far
-				SimilarList(h, {
-					items: similarIssues(AsyncResult.getOrElse(h.queries.issues, () => []), workspace.states, settledText(model.title), model.description),
-					onOpen: (id) => NewIssueMessage.PressedSimilar({ id }),
-					testID: "new-issue-similar",
-				}),
-				TextField(h, { key: "description", label: "Description", value: model.description, optional: true, multiline: true, onChange: (value) => NewIssueMessage.ChangedDescription({ value }), testID: "new-issue-description" }),
-				Switch(h, { checked: model.mine, label: "Assign to me", onToggle: (on) => NewIssueMessage.ToggledMine({ on }) }),
+				...(model.mode === "ai"
+					? [
+						teamControl,
+						CreateWithAi(h, { key: "ai", props: { team: model.team }, onEmit: { Created: ({ keys }) => NewIssueMessage.CreatedWithAi({ keys }), Opened: ({ key }) => NewIssueMessage.PressedSimilar({ id: key }) } }),
+					]
+					: [
+						templates.length > 0 && ChipList(h, { label: "Start from" }, [
+							Chip(h, { label: "Blank", selected: model.template === null, onPress: NewIssueMessage.PickedTemplate({ id: null }) }).key(":blank"),
+							...templates.map((t) => Chip(h, { label: t.name, selected: model.template === t.id, onPress: NewIssueMessage.PickedTemplate({ id: t.id }) }).key(t.id)),
+						]),
+						TextField(h, { key: "title", label: "Title", value: model.title, placeholder: "What needs doing?", onChange: (value) => NewIssueMessage.ChangedTitle({ value }), returnKey: "next", autoFocus: true, testID: "new-issue-title", ...(model.error === null ? {} : { error: model.error }) }),
+						teamControl,
+						// likely duplicates, from the words typed so far
+						SimilarList(h, {
+							items: similarIssues(AsyncResult.getOrElse(h.queries.issues, () => []), workspace.states, settledText(model.title), model.description),
+							onOpen: (id) => NewIssueMessage.PressedSimilar({ id }),
+							testID: "new-issue-similar",
+						}),
+						TextField(h, { key: "description", label: "Description", value: model.description, optional: true, multiline: true, onChange: (value) => NewIssueMessage.ChangedDescription({ value }), testID: "new-issue-description" }),
+						Switch(h, { checked: model.mine, label: "Assign to me", onToggle: (on) => NewIssueMessage.ToggledMine({ on }) }),
+					]),
 			],
-			footer: [
+			...(model.mode === "ai" ? {} : { footer: [
 				Button(h, { label: "Create issue", tone: "accent", busy: model.busy, busyLabel: "Creating…", onPress: NewIssueMessage.PressedCreate(), testID: "new-issue-create" }),
-			],
+			] }),
 		}))
 	},
 })
