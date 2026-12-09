@@ -5,9 +5,9 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Subscription, UiSchema } from "effect/ui"
 import * as Renderer from "effect/ui/Renderer"
 import { Effect, Option, Schema, Stream } from "effect"
-import { type Camera, clampZoom, toScreen, toWorld, zoomLabel } from "../../canvas/Camera.ts"
+import { type Camera, clampZoom, toScreen, toWorld, visibleBounds, zoomLabel } from "../../canvas/Camera.ts"
 import { defaultInk, defaultSticky, inkOn, parseHex } from "../../canvas/Color.ts"
-import { type Box, boxFromPoints, type Point, union } from "../../canvas/Geometry.ts"
+import { type Box, boxFromPoints, intersects, type Point, union } from "../../canvas/Geometry.ts"
 import { sortedStops } from "../../canvas/Paint.ts"
 import { pathData } from "../../canvas/Path.ts"
 import { GRID_COLOR, GRID_FILL_OPACITY, GRID_LINE_OPACITY, gridPaths } from "../../canvas/LayoutGrid.ts"
@@ -720,7 +720,12 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 
 		const top = (index.children.get(null) ?? [])
 		const named = top.filter((f) => (f.kind === "frame" || f.kind === "component") && f.hidden !== true)
-		const shapes = top.flatMap((shape) => drawShape(h, live, live.byId.get(shape.id) ?? shape, { x: 0, y: 0 }, sketch, model.editing))
+		// only the layers on or near the screen are built: a 1,000-layer page pans without building them all
+		const view = visibleBounds(camera, model.size)
+		const margin = 200 / camera.zoom
+		const near = { x: view.x - margin, y: view.y - margin, w: view.w + 2 * margin, h: view.h + 2 * margin }
+		const onScreen = (shape: Shape) => model.size.w === 0 || preview.has(shape.id) || shape.id === model.editing || intersects(boundsOf(live, live.byId.get(shape.id) ?? shape), near)
+		const shapes = top.filter(onScreen).flatMap((shape) => drawShape(h, live, live.byId.get(shape.id) ?? shape, { x: 0, y: 0 }, sketch, model.editing))
 		const names = named.map((f) => {
 			const p = toScreen(camera, live.byId.get(f.id) ?? f)
 			// on a whiteboard's paper the name reads in a paper-side gray, whatever the theme
