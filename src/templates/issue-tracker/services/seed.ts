@@ -175,6 +175,18 @@ const C25 = { start: "2026-12-07", end: "2026-12-20" }
 
 const statusMix = ["done", "done", "done", "started", "review", "todo", "todo", "backlog", "backlog", "started", "done", "todo", "canceled", "backlog", "done", "started"] as const
 
+// open work's SLA clocks start a whole number of hours before noon on the sample's today: under 30
+// distinct times across 10,000 issues, each worked out once
+const slaNoon = Date.parse("2026-11-30T12:00:00.000Z")
+const slaStarts = new Map<number, string>()
+const hoursBefore = (hours: number) => {
+	const known = slaStarts.get(hours)
+	if (known !== undefined) return known
+	const at = new Date(slaNoon - hours * 3_600_000).toISOString()
+	slaStarts.set(hours, at)
+	return at
+}
+
 const build = (team: string, key: string, rows: ReadonlyArray<Row>, time: SampleTime): ReadonlyArray<Item> =>
 	rows.map(([title, project, labels], index) => {
 		const n = rows.length - index + 10
@@ -222,7 +234,7 @@ const build = (team: string, key: string, rows: ReadonlyArray<Row>, time: Sample
 		// clocks stand at every stage; done work started it when it was created
 		const slaStart = status === "backlog" || status === "canceled" ? null
 			: status === "done" ? time.instant(`${created}T09:00:00.000Z`)
-			: time.instant(new Date(Date.parse("2026-11-30T12:00:00.000Z") - (values["priority"] === "urgent" ? seed % 30 : (seed % 5) * 24) * 3_600_000).toISOString())
+			: time.instant(hoursBefore(values["priority"] === "urgent" ? seed % 30 : (seed % 5) * 24))
 		return { id, prefix: id, title, values: slaStart === null ? values : { ...values, ...slaValues(id, values["priority"] ?? null, slaStart, slaRulesOf(defaultSlaRules, values["team"])) } }
 	})
 

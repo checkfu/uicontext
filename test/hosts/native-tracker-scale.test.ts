@@ -7,7 +7,8 @@ import { viewOrder } from "../../src/templates/issue-tracker/components/scope.ts
 import { IssueTrackerNative } from "../../src/templates/issue-tracker/native/App.ts"
 import { IssueTrackerRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { IssuesFixture } from "../../src/templates/issue-tracker/services/Issues.ts"
-import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import { hugeIssues } from "../../src/templates/issue-tracker/services/seed.ts"
+import { SampleLatency, sampleTimeAt } from "../../src/templates/shared/sample.ts"
 
 // a view's order over all 10,000 issues, spied on to see when the list builds it
 vi.mock("../../src/templates/issue-tracker/components/scope.ts", async (original) => {
@@ -39,4 +40,17 @@ describe("issue tracker on a phone at scale", () => {
 			Effect.provide(huge),
 			Effect.runPromise,
 		))
+
+	it("builds the 10,000 issues without parsing a date for each", () => {
+		// Date.parse and toISOString on every date of every issue took 4 s on an Android phone before the list could show
+		const parse = vi.spyOn(Date, "parse")
+		try {
+			const issues = hugeIssues(sampleTimeAt(Date.parse("2026-12-09T12:00:00.000Z")))
+			expect(issues).toHaveLength(10_000)
+			expect(issues.find((i) => i.id === "WEB-2010")?.values["created"]).toMatch(/^\d{4}-\d{2}-\d{2}$/u)
+			expect(parse.mock.calls.length).toBeLessThan(5_000)
+		} finally {
+			parse.mockRestore()
+		}
+	})
 })

@@ -1,4 +1,5 @@
 import { Context, Duration, Effect, Schema } from "effect"
+import { addDays, type IsoDate } from "../../dates/DateMath.ts"
 import { sampleClock, sampleNow } from "./clock.ts"
 
 // What the in-memory sample services share: a little latency, so loading states and optimistic edits
@@ -97,12 +98,19 @@ export interface SampleTime {
 export const sampleTimeAt = (now: number): SampleTime => {
 	const written = Date.parse(sampleNow)
 	const days = Math.floor(now / DAY) - Math.floor(written / DAY)
+	// a huge sample moves tens of thousands of times, mostly the same few thousand: each is worked out
+	// once, and calendar days in whole-day steps rather than through a parsed Date
+	const instants = new Map<string, string>()
+	const moved = (iso: string, by: number) => new Date(Date.parse(iso) + by).toISOString()
 	return {
-		instant: (iso) => new Date(Date.parse(iso) + now - written).toISOString(),
-		day: (date) => {
-			const moved = new Date(Date.parse(date.length === 10 ? `${date}T00:00:00.000Z` : date) + days * DAY).toISOString()
-			return date.length === 10 ? moved.slice(0, 10) : moved
+		instant: (iso) => {
+			const known = instants.get(iso)
+			if (known !== undefined) return known
+			const out = moved(iso, now - written)
+			instants.set(iso, out)
+			return out
 		},
+		day: (date) => (date.length === 10 ? addDays(date as IsoDate, days) : moved(date, days * DAY)),
 	}
 }
 
