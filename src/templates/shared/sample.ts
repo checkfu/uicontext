@@ -7,9 +7,14 @@ import { sampleClock, sampleNow } from "./clock.ts"
 //
 //   Layer.succeed(SampleLatency, 0)
 
-/** Milliseconds a sample service waits before it answers. */
+// `?fixture=` in the page's URL, in development in the browser. A phone has no location, and Metro
+// leaves `import.meta` unset, so the check for a location comes first.
+const fixtureParam = (): string | null =>
+	typeof location !== "undefined" && import.meta.env?.DEV === true ? new URLSearchParams(location.search).get("fixture") : null
+
+/** Milliseconds a sample service waits before it answers: 160, or 2.5 s with `?fixture=slow` in development. */
 export const SampleLatency: Context.Reference<number> = Context.Reference<number>("templates/SampleLatency", {
-	defaultValue: () => 160,
+	defaultValue: () => (fixtureParam() === "slow" ? 2_500 : 160),
 })
 
 /** Waits the sample latency, then runs `effect`: a stand-in for a round trip to the server. */
@@ -18,11 +23,6 @@ export const roundTrip = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effec
 
 /** The server didn't answer. Reads that can fail this way show it, rather than loading forever. */
 export class Unreachable extends Schema.TaggedError<Unreachable>()("Unreachable", {}) {}
-
-// `?fixture=` in the page's URL, in development in the browser. A phone has no location, and Metro
-// leaves `import.meta` unset, so the check for a location comes first.
-const fixtureParam = (): string | null =>
-	typeof location !== "undefined" && import.meta.env?.DEV === true ? new URLSearchParams(location.search).get("fixture") : null
 
 /**
  * In development, `?fixture=worst`, `?fixture=empty` or `?fixture=huge` in the page's URL: the data a
