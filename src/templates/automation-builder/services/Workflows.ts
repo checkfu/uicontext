@@ -8,7 +8,7 @@ import { sampleClock, sampleNow } from "../../shared/clock.ts"
 import type { ConversationMessage } from "../../../Conversation.core.ts"
 import { read, roundTrip, sampleHuge, type Unreachable } from "../../shared/sample.ts"
 import { hugeAudit, hugeRuns, hugeWorkflow } from "./huge.ts"
-import { accountChoices, apps, appOf, type Connection, eventOf, kindOf } from "../domain/Apps.ts"
+import { accountChoices, apps, appOf, type Connection, eventOf, fieldShown, kindOf } from "../domain/Apps.ts"
 import { workspaceMap, type WorkspaceMapData } from "../workspaceMap.ts"
 import { MemoryRefused, type WorkflowMemory } from "../domain/Memory.ts"
 import { type KnowledgeFile, KnowledgeRefused, keepProblem } from "../domain/Knowledge.ts"
@@ -348,7 +348,7 @@ export class Workflows extends Context.Service<Workflows, {
 					const app = appOf(s.app)
 					const event = eventOf(s.app, s.event)
 					// what the step was given, shown for a failed step too, so its input can be checked
-					const input = Object.fromEntries((event?.fields ?? []).filter((f) => f.kind !== "conditions").map((f) => [f.label, resolve(s.fields[f.id] ?? "", all)]))
+					const input = Object.fromEntries((event?.fields ?? []).filter((f) => f.kind !== "conditions" && fieldShown(f, s.fields)).map((f) => [f.label, resolve(s.fields[f.id] ?? "", all)]))
 					const problem = problemOf(s, all, accounts, blockedApps)
 					if (problem !== undefined) {
 						const account = accounts.find((c) => c.id === s.account)
@@ -656,7 +656,7 @@ export class Workflows extends Context.Service<Workflows, {
 				const accounts = yield* Ref.get(connections)
 				const problem = step === undefined ? "The step was removed" : problemOf(step, workflow.steps, accounts)
 				const event = step === undefined ? undefined : eventOf(step.app, step.event)
-				const input = step === undefined ? {} : Object.fromEntries((event?.fields ?? []).filter((f) => f.kind !== "conditions").map((f) => [f.id, resolve(step.fields[f.id] ?? "", workflow.steps)]))
+				const input = step === undefined ? {} : Object.fromEntries((event?.fields ?? []).filter((f) => f.kind !== "conditions" && fieldShown(f, step.fields)).map((f) => [f.id, resolve(step.fields[f.id] ?? "", workflow.steps)]))
 				const result: StepTest = problem !== undefined || step === undefined
 					? { status: "failed", at, input, output: {}, error: problem === "Reconnect the account" ? `${appOf(step?.app ?? "")?.name ?? "The app"} refused the request: the account’s sign-in expired. Reconnect it and test again.` : `${problem ?? "Set up the step"} before testing it.`, stale: false }
 					: stuckAt(id, step) !== undefined

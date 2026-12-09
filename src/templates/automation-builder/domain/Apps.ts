@@ -51,6 +51,71 @@ export interface FieldSpec {
 	readonly options?: ReadonlyArray<{ readonly value: string; readonly label: string }>
 	readonly fromAccount?: boolean
 	readonly mappable?: boolean
+	/** shown, and checked, only while another field holds one of these values */
+	readonly shownWhen?: { readonly field: string; readonly is: ReadonlyArray<string> }
+	/** what a new step starts with */
+	readonly initial?: string
+}
+
+/** Whether a field shows, given the step's other fields. */
+export const fieldShown = (field: FieldSpec, values: Readonly<Record<string, string>>) =>
+	field.shownWhen === undefined || field.shownWhen.is.includes(values[field.shownWhen.field] ?? "")
+
+const paged = ["cursor", "page", "offset"]
+
+/** An API request's fields: what to call, how, what to do with an error answer, and how to walk pages. */
+const requestFields: ReadonlyArray<FieldSpec> = [
+	{ id: "method", label: "Method", kind: "select", required: true, initial: "GET", options: ["GET", "POST", "PUT", "PATCH", "DELETE"].map((m) => ({ value: m, label: m })) },
+	{ id: "path", label: "Path", kind: "text", required: true, placeholder: "/v1/orders", hint: "Under the connection’s address; its sign-in is added for you." },
+	{ id: "query", label: "Query", kind: "long", placeholder: "status=open", hint: "One name=value per line." },
+	{ id: "headers", label: "Headers", kind: "long", placeholder: "Accept: application/json", hint: "One Name: value per line. The connection’s own header wins." },
+	{ id: "body", label: "Body", kind: "long", type: "text", shownWhen: { field: "method", is: ["POST", "PUT", "PATCH"] }, hint: "JSON, with data from earlier steps." },
+	{ id: "allowErrors", label: "Keep going on an error answer", kind: "boolean", hint: "Off: a 4xx or 5xx answer fails the step. On: its status and body come out for a later step. A refused sign-in always fails." },
+	{ id: "retries", label: "Retries", kind: "text", placeholder: "2", hint: "When the app is busy (429) or fails for a moment (5xx). A call that changes something is retried only on 429. Up to 5." },
+	{
+		id: "paging", label: "Paging", kind: "select", initial: "none",
+		options: [{ value: "none", label: "One request" }, { value: "link", label: "Follow the Link header" }, { value: "cursor", label: "A cursor in the answer" }, { value: "page", label: "Page numbers" }, { value: "offset", label: "Offsets" }],
+		hint: "Collects every page’s list into Items. Up to 20 pages and 2,000 items.",
+	},
+	{ id: "itemsPath", label: "Where the list is", kind: "text", placeholder: "data.items", shownWhen: { field: "paging", is: ["link", ...paged] }, hint: "Its place in each answer, with dots. Empty when the answer is the list." },
+	{ id: "cursorPath", label: "Where the next cursor is", kind: "text", required: true, placeholder: "meta.next", shownWhen: { field: "paging", is: ["cursor"] }, hint: "No cursor ends the walk." },
+	{ id: "pageParam", label: "Page query name", kind: "text", placeholder: "page", shownWhen: { field: "paging", is: paged }, hint: "The query name the next request carries." },
+	{ id: "pageSize", label: "Page size", kind: "text", placeholder: "100", shownWhen: { field: "paging", is: ["page", "offset"] }, hint: "A shorter page ends the walk." },
+	{ id: "maxPages", label: "Most pages", kind: "text", placeholder: "5", shownWhen: { field: "paging", is: ["link", ...paged] }, hint: "Up to 20." },
+]
+const requestOutputs: ReadonlyArray<OutputSpec> = [
+	{ path: "status", label: "Status", type: "number", sample: "200" },
+	{ path: "body", label: "Response body", type: "object", sample: "{ \"data\": { \"items\": [ … ] } }" },
+	{ path: "items", label: "Items", type: "object", sample: "[{ \"id\": \"ord_1042\" }, …]" },
+	{ path: "pages", label: "Pages read", type: "number", sample: "3" },
+]
+
+/** What the sample API answers: one page, or up to three when paging, with the request's method. */
+export const requestOutput = (fields: Readonly<Record<string, string>>): Readonly<Record<string, string>> => {
+	const paging = fields["paging"] ?? "none"
+	const pages = paging === "none" || paging === "" ? 1 : Math.min(3, Number(fields["maxPages"] || "5") || 5)
+	const items = Array.from({ length: pages * 2 }, (_, i) => ({ id: `ord_${1042 + i}` }))
+	return {
+		status: fields["method"] === "POST" ? "201" : "200",
+		items: JSON.stringify(items),
+		pages: String(pages),
+		body: JSON.stringify({ data: { items: items.slice(-2) }, meta: { next: null } }),
+	}
+}
+
+/** Why an API request's settings can't run, beyond an empty required field. */
+export const requestProblem = (fields: Readonly<Record<string, string>>): string | undefined => {
+	const path = (fields["path"] ?? "").trim()
+	if (path !== "" && !path.startsWith("/") && !path.startsWith("{{")) return "Start the path with /"
+	const whole = (id: string, most: number) => {
+		const raw = (fields[id] ?? "").trim()
+		return raw === "" || (/^\d+$/u.test(raw) && Number(raw) <= most)
+	}
+	if (!whole("retries", 5)) return "Retries go up to 5"
+	if ((fields["paging"] ?? "none") !== "none" && !whole("maxPages", 20)) return "Most pages goes up to 20"
+	if (fields["paging"] === "offset" && (fields["pageSize"] ?? "").trim() === "") return "Fill in Page size"
+	if (!whole("pageSize", 1000)) return "Page size is a whole number"
+	return undefined
 }
 export interface OutputSpec {
 	readonly path: string
@@ -176,11 +241,21 @@ export const apps: ReadonlyArray<AppSpec> = [
 	},
 	{
 		id: "code", name: "Code", category: "Built-in tools", builtIn: "code", auth: false, emoji: "{}",
-		description: "Run a short script on the data.",
+		description: "Run a little JavaScript or Python on the data, with no network.",
 		events: [{
-			id: "run", label: "Run script", kind: "action", description: "Returns whatever the script returns.",
-			fields: [{ id: "script", label: "Script", kind: "long", required: true, placeholder: "return { domain: input.email.split(\"@\")[1] }" }],
-			outputs: [{ path: "result", label: "Result", type: "object", sample: "{ \"domain\": \"morrow.example\" }" }],
+			id: "run", label: "Run JavaScript", kind: "action", description: "Runs your code with the input data you name. Return an object; each key becomes data later steps can use.", testNote: "Testing runs the code on the sample data.",
+			fields: [
+				{ id: "input", label: "Input data", kind: "long", placeholder: "email: {{1.email}}", hint: "One name: value per line. The code reads them as input.email." },
+				{ id: "script", label: "Code", kind: "long", required: true, placeholder: "return { domain: input.email.split(\"@\")[1] }", hint: "The body of an async function. No network; up to 10 seconds." },
+			],
+			outputs: [{ path: "result", label: "Everything returned", type: "object", sample: "{ \"domain\": \"morrow.example\" }" }],
+		}, {
+			id: "python", label: "Run Python", kind: "action", description: "Runs your Python with the input data you name. Return a dict; each key becomes data later steps can use.", testNote: "Testing runs the code on the sample data.",
+			fields: [
+				{ id: "input", label: "Input data", kind: "long", placeholder: "email: {{1.email}}", hint: "One name: value per line. The code reads them as input_data[\"email\"]." },
+				{ id: "script", label: "Code", kind: "long", required: true, placeholder: "return {\"domain\": input_data[\"email\"].split(\"@\")[1]}", hint: "The body of a function, with the standard library. No network; up to 10 seconds." },
+			],
+			outputs: [{ path: "result", label: "Everything returned", type: "object", sample: "{ \"domain\": \"morrow.example\" }" }],
 		}],
 	},
 	{
@@ -469,6 +544,14 @@ export const apps: ReadonlyArray<AppSpec> = [
 				outputs: [{ path: "link", label: "Event link", type: "url", sample: "https://cal.northwind.example/e/8812" }],
 			},
 		],
+	},
+	{
+		id: "api", name: "API request", category: "Developer tools", auth: true, emoji: "↯",
+		description: "Call any app’s API with a saved sign-in, with retries and paging.",
+		events: [{
+			id: "request", label: "API request", kind: "action", description: "Calls a path under the connection’s address with its sign-in. The sign-in never shows in run history.",
+			testNote: "Testing makes a real request.", fields: requestFields, outputs: requestOutputs,
+		}],
 	},
 	{
 		id: "warehouse", name: "Data Warehouse", category: "Databases", auth: true, emoji: "⛁",

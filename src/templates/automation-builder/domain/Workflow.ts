@@ -9,7 +9,7 @@ import { RunStep, RunSummary } from "../../../domain/Run.ts"
 import { RunPolicy } from "../../../domain/RunPolicy.ts"
 import { ConversationMessage } from "../../../Conversation.core.ts"
 import { ReplayField } from "../../../ReplayInput.core.ts"
-import { appOf, type Connection, eventOf, operatorLabel, scheduleOf } from "./Apps.ts"
+import { appOf, type Connection, eventOf, fieldShown, operatorLabel, requestOutput, requestProblem, scheduleOf } from "./Apps.ts"
 import { parseClock, scheduleSentence } from "../../../domain/Schedule.ts"
 import { formatMoney, formatNumber } from "../../../domain/Format.ts"
 import { fieldKey } from "../../../domain/PastedRecords.ts"
@@ -581,7 +581,7 @@ export const outputOf = (step: Step): Readonly<Record<string, string>> => {
 	const event = eventOf(step.app, step.event)
 	if (event === undefined) return {}
 	const sample = event.samples?.find((r) => r.id === step.sample)
-	const base = Object.fromEntries(event.outputs.map((o) => [o.path, o.sample]))
+	const base = step.app === "api" ? requestOutput(step.fields) : Object.fromEntries(event.outputs.map((o) => [o.path, o.sample]))
 	// the record the person chose wins over whatever the last test happened to find
 	return { ...base, ...(step.test?.status === "succeeded" ? step.test.output : {}), ...(sample?.values ?? {}) }
 }
@@ -648,8 +648,10 @@ export const problemOf = (step: Step, all: ReadonlyArray<Step>, connections: Rea
 		if (account === undefined) return "Choose an account"
 		if (account.status === "expired") return "Reconnect the account"
 	}
-	const empty = event.fields.find((f) => f.required === true && (f.kind === "conditions" ? !hasRules(step.fields[f.id] ?? "") : (step.fields[f.id] ?? "").trim() === ""))
+	const empty = event.fields.find((f) => f.required === true && fieldShown(f, step.fields) && (f.kind === "conditions" ? !hasRules(step.fields[f.id] ?? "") : (step.fields[f.id] ?? "").trim() === ""))
 	if (empty !== undefined) return `Fill in ${empty.label}`
+	const request = app.id === "api" ? requestProblem(step.fields) : undefined
+	if (request !== undefined) return request
 	const schedule = scheduleOf(step)
 	if (schedule !== undefined && parseClock(schedule.time) === undefined) return "Fix the time"
 	const earlier = earlierSteps(all, step.id) ?? []

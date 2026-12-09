@@ -2,7 +2,7 @@ import type { MapperData, MapperField, StepPanelProps } from "../../StepPanel.co
 import type { StepPickerApp } from "../../domain/StepCatalog.ts"
 import { formatRun, parseClock, upcomingRuns } from "../../domain/Schedule.ts"
 import { formatTime } from "../../domain/Time.ts"
-import { accountChoices, appOf, apps, type Connection, eventOf, kindOf, operators, scheduleOf } from "./domain/Apps.ts"
+import { accountChoices, appOf, apps, type Connection, eventOf, fieldShown, kindOf, operators, scheduleOf } from "./domain/Apps.ts"
 import { handlesErrors, ROOT } from "../../domain/Flow.ts"
 import {
 	earlierSteps, editSequence, editStep, emptyConditions, ERROR_OUTPUT, errorSample, findPath, findStep, flatten, handlerOf, outputOf, type Path, placeOf, type Step, type StepTest, titleOf,
@@ -72,7 +72,7 @@ export const setupOf = (step: Step, steps: ReadonlyArray<Step>, numbers: Readonl
 	const event = eventOf(step.app, step.event)
 	const accounts = connections.filter((c) => c.app === step.app)
 	const account = accounts.find((c) => c.id === step.account)
-	const fields: ReadonlyArray<MapperField> = (event?.fields ?? []).map((f) => {
+	const fields: ReadonlyArray<MapperField> = (event?.fields ?? []).filter((f) => fieldShown(f, step.fields)).map((f) => {
 		const fromAccount = f.fromAccount === true
 		const options = fromAccount ? (account === undefined ? [] : (accountChoices[`${step.app}.${f.id}`] ?? [])) : (f.options ?? [])
 		return {
@@ -166,7 +166,7 @@ export const pickStep = (
 	const trimmed = after.length === 0 ? steps : editSequence(steps, place!.path, (seq) => seq.slice(0, place!.index + 1))
 	return editStep(trimmed, pick.id, (s) => ({
 		...s, kind, app: app.id, event: event.id, account, title: null, test: null, sample: null,
-		fields: Object.fromEntries(event.fields.flatMap((f) => (f.kind === "boolean" ? [[f.id, "false"]] : f.kind === "conditions" ? [[f.id, emptyConditions]] : []))),
+		fields: Object.fromEntries(event.fields.flatMap((f) => (f.initial !== undefined ? [[f.id, f.initial]] : f.kind === "boolean" ? [[f.id, "false"]] : f.kind === "conditions" ? [[f.id, emptyConditions]] : []))),
 		paths: kind === "paths"
 			? (s.paths.length >= 2 ? s.paths : [
 				{ id: fresh(0), label: "Path A", conditions: emptyConditions, steps: after },
