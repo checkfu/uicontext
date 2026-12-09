@@ -47,7 +47,7 @@ const styles = stylex.create({
 		transitionProperty: "opacity", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 	},
 	pending: { opacity: 0.6 },
-	main: { position: "relative", display: "grid", gap: space.xxs, minWidth: 0 },
+	main: { position: "relative", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.xxs, minWidth: 0 },
 	open: {
 		display: "inline-flex", alignItems: "center", gap: space.xs, justifySelf: "start", maxWidth: "100%",
 		padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit",
@@ -57,7 +57,7 @@ const styles = stylex.create({
 		// the name is one short line: a tap anywhere on the channel's text, to the row's edges, opens it
 		"::before": { content: '""', position: "absolute", insetInline: 0, insetBlock: `calc(-1 * ${space.sm})` },
 	},
-	name: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	name: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	mark: { flexShrink: 0, color: color.faint },
 	// one line: what you are in and how many, then the topic cut to fit
 	meta: { display: "flex", gap: space.sm, color: color.faint, fontSize: font.xs, minWidth: 0 },
@@ -161,7 +161,7 @@ export const ChannelBrowser = /* @__PURE__ */ Html.component(ChannelBrowserLogic
 							h.div.attrs(sx(styles.main)).children(
 								h.button.attrs({ type: "button", ...sx(styles.open) }).on("click", ChannelBrowserMessage.ClickedOpen({ channel: c.id })).children(
 									Mark(h, c.private === true),
-									h.span.attrs(sx(styles.name)).children(c.name),
+									h.span.attrs({ title: c.name, ...sx(styles.name) }).children(c.name),
 									c.private === true && h.span.attrs(sx(visuallyHidden)).children(` (${t(h, "channelBrowser.private")})`),
 								),
 								h.div.attrs(sx(styles.meta)).children(
