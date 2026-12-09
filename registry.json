@@ -84264,6 +84264,7 @@
         "checkfu/uicontext/approval",
         "checkfu/uicontext/audit-log",
         "checkfu/uicontext/avatar",
+        "checkfu/uicontext/badge",
         "checkfu/uicontext/bar-list",
         "checkfu/uicontext/button",
         "checkfu/uicontext/checkbox",
