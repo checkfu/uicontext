@@ -21,6 +21,9 @@ import {
 	rangeColor,
 	syncBlocks,
 	setTableHeader,
+	removeTableRow,
+	removeTableColumn,
+	tableRows,
 	deleteBlocks,
 	duplicateBlocks,
 	moveBlocks,
@@ -147,6 +150,8 @@ const EditorModel = /* @__PURE__ */ Schema.Struct({
 	nonce: Schema.Number,
 	/** the block the gutter is beside */
 	hovered: Schema.NullOr(Schema.String),
+	/** the table cell written in last: the block menu deletes its row or column */
+	cell: Schema.NullOr(Schema.Struct({ block: Schema.String, row: Schema.Number, column: Schema.Number })),
 	/** the page has room left of the gutter: the block menu opens there, else below the handle */
 	menuBeside: Schema.Boolean,
 	/** whole blocks chosen with Escape, Shift+click or the handle */
@@ -175,6 +180,7 @@ export const EditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedLink: { href: Schema.String },
 	ClickedMention: { mention: MentionRef },
 	HoveredBlock: { block: Schema.String },
+	FocusedCell: { block: Schema.String, row: Schema.Number, column: Schema.Number },
 	PlacedGutter: { roomBeside: Schema.Boolean },
 	PickedBlocks: { blocks: Schema.Array(Schema.String) },
 	/** a button block was pressed: its steps run */
@@ -696,7 +702,12 @@ const menuTargets = (model: EditorModel) =>
 	model.hovered === null ? model.chosen : model.chosen.includes(model.hovered) ? model.chosen : [model.hovered]
 
 /** The block menu, for the blocks it acts on. */
-export const blockMenuEntries = (props: EditorProps, targets: ReadonlyArray<string>, from: object = {}): ReadonlyArray<MenuEntry> => {
+export const blockMenuEntries = (
+	props: EditorProps,
+	targets: ReadonlyArray<string>,
+	from: object = {},
+	cell: { readonly block: string; readonly row: number; readonly column: number } | null = null,
+): ReadonlyArray<MenuEntry> => {
 	const blocks = targets.flatMap((id) => props.blocks.filter((b) => b.id === id))
 	const types = new Set(blocks.map((b) => b.type))
 	const colors = new Set(blocks.map((b) => b.color ?? "default"))
@@ -734,9 +745,15 @@ export const blockMenuEntries = (props: EditorProps, targets: ReadonlyArray<stri
 				},
 			],
 		},
-		// a table's first row can name its columns
+		// a table's first row can name its columns; the cell written in last gives its row and column
 		...(blocks.length === 1 && blocks[0]!.type === "table"
 			? [
+					...(cell?.block === blocks[0]!.id
+						? [
+								{ _tag: "Item" as const, value: `delete-row:${cell.row}`, label: t(from, "editor.deleteRow"), disabled: tableRows(blocks[0]!).length <= 1 },
+								{ _tag: "Item" as const, value: `delete-column:${cell.column}`, label: t(from, "editor.deleteColumn"), disabled: (tableRows(blocks[0]!)[0]?.length ?? 0) <= 1 },
+							]
+						: []),
 					blocks[0]!.table?.header === true
 						? { _tag: "Item" as const, value: "header-row:off", label: t(from, "editor.removeHeaderRow") }
 						: { _tag: "Item" as const, value: "header-row:on", label: t(from, "editor.addHeaderRow") },
@@ -867,6 +884,8 @@ const reportToMessage = (report: EditorReport): EditorMessage => {
 			return EditorMessage.ClickedMention({ mention: report.mention })
 		case "Hovered":
 			return EditorMessage.HoveredBlock({ block: report.block })
+		case "FocusedCell":
+			return EditorMessage.FocusedCell({ block: report.block, row: report.row, column: report.column })
 		case "PlacedGutter":
 			return EditorMessage.PlacedGutter({ roomBeside: report.roomBeside })
 		case "SelectedBlocks":
@@ -953,6 +972,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 		select: null,
 		nonce: 0,
 		hovered: null,
+		cell: null,
 		menuBeside: true,
 		chosen: [],
 		recent: [],
@@ -1102,6 +1122,8 @@ export const Editor = /* @__PURE__ */ Html.component({
 				return $.model.hovered === message.block ? $.model : $.evolve({ hovered: message.block })
 			case "PlacedGutter":
 				return $.evolve({ menuBeside: message.roomBeside })
+			case "FocusedCell":
+				return $.evolve({ cell: { block: message.block, row: message.row, column: message.column } })
 			case "PickedBlocks":
 				return $.evolve({ chosen: message.blocks })
 			case "ClickedComment":
@@ -1138,6 +1160,12 @@ export const Editor = /* @__PURE__ */ Html.component({
 					$.evolve({ select: putBack(caretAt(caret, blocks)), nonce: (n) => n + 1, chosen: [] }).emit(
 						changed(blocks),
 					)
+				if (message.value.startsWith("delete-row:") || message.value.startsWith("delete-column:")) {
+					const [what, at] = message.value.split(":")
+					const index = Number(at)
+					const next = what === "delete-row" ? removeTableRow(p.blocks, first, index) : removeTableColumn(p.blocks, first, index)
+					return next === p.blocks ? $.model : settle(next, first).evolve({ cell: null })
+				}
 				if (message.value.startsWith("move-to:")) {
 					const to = message.value.slice("move-to:".length)
 					const going = new Set(withChildren(p.blocks, targets))
@@ -1445,6 +1473,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 								editButton: t(h, "editor.editButton"),
 								addRow: t(h, "editor.addRow"),
 								addColumn: t(h, "editor.addColumn"),
+								cellActions: t(h, "editor.cellActions"),
 							},
 							...(p.pageTitle === undefined ? {} : { pageTitle: p.pageTitle }),
 						}).pipe(Mount.map(reportToMessage)),
@@ -1484,7 +1513,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 										key: "block-menu",
 										props: {
 											label: model.chosen.length > 1 && model.hovered !== null && model.chosen.includes(model.hovered) ? t(h, "editor.actionsForLengthBlocks", { length: model.chosen.length }) : t(h, "editor.blockActions"),
-											entries: blockMenuEntries(p, menuTargets(model), h),
+											entries: blockMenuEntries(p, menuTargets(model), h, model.cell),
 											search: { placeholder: t(h, "editor.searchActions"), empty: t(h, "editor.noResults") },
 											iconOnly: true,
 											icon: "grip",

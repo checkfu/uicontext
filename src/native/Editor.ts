@@ -39,6 +39,8 @@ import {
 	textIn,
 	toMarkdown,
 	addTableColumn,
+	removeTableRow,
+	removeTableColumn,
 	addTableRow,
 	setCell,
 	tableRows,
@@ -147,6 +149,8 @@ const EditorModel = /* @__PURE__ */ Schema.Struct({
 	drag: Schema.NullOr(Schema.Struct({ block: Schema.String, dx: Schema.Number, dy: Schema.Number, moved: Schema.Boolean, released: Schema.Boolean })),
 	seed: Schema.String,
 	minted: Schema.Number,
+	/** the table cell written in last: Delete row and Delete column act on it */
+	cell: Schema.NullOr(Schema.Struct({ block: Schema.String, row: Schema.Number, column: Schema.Number })),
 })
 type EditorModel = typeof EditorModel.Type
 
@@ -198,6 +202,11 @@ const EditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** + under a table: a row, or a column */
 	PressedAddRow: { block: Schema.String },
 	PressedAddColumn: { block: Schema.String },
+	FocusedCell: { block: Schema.String, row: Schema.Number, column: Schema.Number },
+	/** Backspace in a cell: a row with nothing written goes */
+	PressedCellBackspace: { block: Schema.String, row: Schema.Number },
+	PressedDeleteRow: { block: Schema.String },
+	PressedDeleteColumn: { block: Schema.String },
 	/** a kind the actions' search found ("Turn into Heading 1"): the block becomes it */
 	PickedTurnType: { type: Schema.String },
 	/** Tab or Escape from a hardware keyboard, in a field */
@@ -362,7 +371,7 @@ export const Editor = Native.component({
 	events: EditorEvents,
 	reads: { locale: localeSource, theme: themeSource, layout: layoutSource },
 }).make({
-	init: ($) => $.set({ local: null, draft: null, trigger: null, sheet: null, target: null, recent: $.props.recent ?? [], boxes: {}, units: {}, drag: null, seed: "", minted: 0 }).run(SeedIds.make({})),
+	init: ($) => $.set({ local: null, draft: null, trigger: null, sheet: null, target: null, recent: $.props.recent ?? [], boxes: {}, units: {}, drag: null, seed: "", minted: 0, cell: null }).run(SeedIds.make({})),
 	update: ($, message) => {
 		const props = $.props
 		const model = $.model
@@ -643,6 +652,23 @@ export const Editor = Native.component({
 			},
 			PressedAddRow: ({ block }) => (props.readOnly === true ? $.model : change(addTableRow(blocks, block), null)),
 			PressedAddColumn: ({ block }) => (props.readOnly === true ? $.model : change(addTableColumn(blocks, block), null)),
+			FocusedCell: (cell) => $.evolve({ cell: { block: cell.block, row: cell.row, column: cell.column } }),
+			PressedCellBackspace: ({ block, row }) => {
+				const table = find(block)
+				const rows = table?.type === "table" ? tableRows(table) : []
+				if (props.readOnly === true || rows.length <= 1 || !rows[row]!.every((c) => plainText(c) === "")) return $.model
+				return change(removeTableRow(blocks, block, row), null, { cell: { block, row: Math.max(0, row - 1), column: model.cell?.column ?? 0 } })
+			},
+			PressedDeleteRow: ({ block }) => {
+				const cell = model.cell
+				if (props.readOnly === true || cell?.block !== block) return $.model
+				return change(removeTableRow(blocks, block, cell.row), null, { cell: null })
+			},
+			PressedDeleteColumn: ({ block }) => {
+				const cell = model.cell
+				if (props.readOnly === true || cell?.block !== block) return $.model
+				return change(removeTableColumn(blocks, block, cell.column), null, { cell: null })
+			},
 			PressedButton: ({ block }) => {
 				if (props.readOnly === true) return $.model
 				// its blocks go in here; the rows it adds are the app's to make
@@ -974,6 +1000,8 @@ export const Editor = Native.component({
 							.prop("accessibilityLabel", label)
 							.prop("testID", `cell-${block.id}-${row}-${column}`)
 							.on("input", ({ value }) => EditorMessage.EditedCell({ block: block.id, row, column, text: value }))
+							.on("focus", EditorMessage.FocusedCell({ block: block.id, row, column }))
+							.on("keyPress", ({ key }) => (key === "Backspace" ? EditorMessage.PressedCellBackspace({ block: block.id, row }) : undefined))
 						return h.view.key(String(column)).style(s.cellBox).children(model.target === block.id && row === 0 && column === 0 ? input.ref(Target) : input)
 					}
 					const add = (label: string, message: EditorMessage, id: string) =>
@@ -983,6 +1011,13 @@ export const Editor = Native.component({
 							.prop("accessibilityLabel", label)
 							.prop("testID", `${id}-${block.id}`)
 							.children(Icon(h, "plus", { size: 14, color: theme.color.muted }), h.text.style(s.tableAddText).children(label))
+					const remove = (label: string, message: EditorMessage, id: string) =>
+						Pressable(h, { onPress: message, props: { hitSlop: 6, ...pressFeedback(s.pressed) } })
+							.style(s.tableAdd)
+							.prop("role", "button")
+							.prop("accessibilityLabel", label)
+							.prop("testID", `${id}-${block.id}`)
+							.children(h.text.style(s.tableAddText).children(label))
 					return h.view.style({ ...pad, paddingVertical: theme.space.xs }).children(
 						h.scroll.horizontal(true).keyboardShouldPersistTaps("always").children(
 							h.view.style(s.table).children(
@@ -992,6 +1027,9 @@ export const Editor = Native.component({
 						editable && h.view.style(s.tableAdds).children(
 							add(t(h, "editor.addRow"), EditorMessage.PressedAddRow({ block: block.id }), "add-row"),
 							add(t(h, "editor.addColumn"), EditorMessage.PressedAddColumn({ block: block.id }), "add-column"),
+							// the cell written in last: its row or its column can go, while the table keeps one
+							model.cell?.block === block.id && rows.length > 1 && remove(t(h, "editor.deleteRow"), EditorMessage.PressedDeleteRow({ block: block.id }), "delete-row"),
+							model.cell?.block === block.id && (rows[0]?.length ?? 0) > 1 && remove(t(h, "editor.deleteColumn"), EditorMessage.PressedDeleteColumn({ block: block.id }), "delete-column"),
 						),
 					)
 				}

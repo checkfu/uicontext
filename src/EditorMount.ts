@@ -62,6 +62,7 @@ import {
 	setType,
 	setCell,
 	addTableRow,
+	removeTableRow,
 	addTableColumn,
 	tableRows,
 	textIn,
@@ -155,7 +156,7 @@ export const EditorArgs = /* @__PURE__ */ Schema.Struct({
 	/** where the app's database views are: elements with `data-database-for`, placed over their blocks */
 	databasesId: Schema.String,
 	/** the words drawn inside the document, in the reader's language */
-	words: Schema.Struct({ contents: Schema.String, contentsEmpty: Schema.String, database: Schema.String, button: Schema.String, editButton: Schema.String, addRow: Schema.String, addColumn: Schema.String }),
+	words: Schema.Struct({ contents: Schema.String, contentsEmpty: Schema.String, database: Schema.String, button: Schema.String, editButton: Schema.String, addRow: Schema.String, addColumn: Schema.String, cellActions: Schema.String }),
 	/** the PageTitle above the body (its `id`): ArrowUp on the first line goes into its title */
 	pageTitle: Schema.optional(Schema.String),
 })
@@ -180,6 +181,8 @@ export type EditorReport =
 	| { readonly _tag: "OpenedMention"; readonly mention: MentionRef }
 	/** the block the gutter is beside now */
 	| { readonly _tag: "Hovered"; readonly block: string }
+	/** the table cell written in last: the block menu acts on its row and column */
+	| { readonly _tag: "FocusedCell"; readonly block: string; readonly row: number; readonly column: number }
 	/** whether the page leaves room left of the gutter for the block menu; without it, the menu opens below */
 	| { readonly _tag: "PlacedGutter"; readonly roomBeside: boolean }
 	/** whole blocks chosen with Escape, Shift+click or the handle; empty when back to text */
@@ -477,6 +480,7 @@ const englishWords: EditorArgs["words"] = {
 	editButton: "Edit button",
 	addRow: "Add a row",
 	addColumn: "Add a column",
+	cellActions: "Row and column actions",
 }
 
 const drawBlock = (
@@ -572,7 +576,16 @@ const drawBlock = (
 				button.textContent = "+"
 				return button
 			}
-			frame.append(scroll, add("add-column", words.addColumn), add("add-row", words.addRow))
+			// the written-in cell's menu: its row and column, in the block menu; placed on focus
+			const menu = el("button", classOf(blockStyles.cellMenu))
+			menu.type = "button"
+			menu.tabIndex = -1
+			menu.dataset.action = "cell-menu"
+			menu.setAttribute("aria-label", words.cellActions)
+			menu.title = words.cellActions
+			menu.textContent = "⋯"
+			menu.hidden = true
+			frame.append(scroll, add("add-column", words.addColumn), add("add-row", words.addRow), menu)
 			node.append(frame)
 			return node
 		}
@@ -2030,6 +2043,16 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			event.preventDefault()
 			return focusCell(block.id, Math.floor(index / width), index % width, back ? "end" : 0)
 		}
+		if (key === "Backspace" && !mod && !event.altKey && rows.length > 1 && rows[at.row]!.every((c) => plainText(c) === "")) {
+			// Backspace in a row with nothing written takes the row away, as on an empty line
+			event.preventDefault()
+			return reshape(removeTableRow(doc, block.id, at.row), block.id, Math.max(0, at.row - 1), at.column)
+		}
+		if (mod && key === "/" && !event.altKey && args.handles) {
+			event.preventDefault()
+			editCell(cell)
+			return cellMenu(block.id)
+		}
 		if (key === "Escape") {
 			// Escape chooses the table as a whole block
 			event.preventDefault()
@@ -2038,6 +2061,27 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			document.getSelection()?.removeAllRanges()
 			if (args.handles) selectBlocks([block.id], block.id)
 		}
+	}
+	/** The ⋯ at the written-in cell's top end; hidden while no cell has focus. */
+	const placeCellMenu = (cell: HTMLElement | null) => {
+		for (const menu of root.querySelectorAll<HTMLElement>('[data-action="cell-menu"]')) {
+			const frame = menu.closest<HTMLElement>("[data-table]")
+			const td = cell !== null && frame?.contains(cell) ? cell.parentElement : null
+			menu.hidden = td === null
+			if (td === null || frame === null) continue
+			const box = td.getBoundingClientRect()
+			const outer = frame.getBoundingClientRect()
+			menu.style.top = `${box.top - outer.top + 4}px`
+			menu.style.left = `${box.right - outer.left - 4 - menu.offsetWidth}px`
+		}
+	}
+	/** Opens the table's block menu for the cell written in last: Delete row and Delete column are there. */
+	const cellMenu = (id: string) => {
+		if (lastCell?.block !== id) {
+			lastCell = { block: id, row: 0, column: 0 }
+			report({ _tag: "FocusedCell", ...lastCell })
+		}
+		openBlockMenu(id)
 	}
 	const tableEvent = (event: Event) => {
 		const target = event.target as Node | null
@@ -2057,6 +2101,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			if (event.type !== "click") return
 			const rows = tableRows(block)
 			const from = lastCell?.block === id ? lastCell : { row: 0, column: 0 }
+			if (action.dataset.action === "cell-menu") return cellMenu(id)
 			if (action.dataset.action === "add-row") reshape(addTableRow(doc, id), id, rows.length, from.column)
 			else if (action.dataset.action === "add-column") reshape(addTableColumn(doc, id), id, from.row, rows[0]!.length)
 			return
@@ -2065,13 +2110,22 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		switch (event.type) {
 			case "focusin": {
 				const at = placeOf(cell)
-				if (at !== null) lastCell = at
+				if (at !== null) {
+					lastCell = at
+					report({ _tag: "FocusedCell", ...at })
+				}
+				placeCellMenu(cell)
 				const caret = { block: id, offset: 0 }
 				if (selection === null || selection.focus.block !== id || !isCollapsed(selection)) {
 					selection = { anchor: caret, focus: caret }
 					report({ _tag: "Selected", selection })
 				}
 				clearBlocks()
+				return
+			}
+			case "focusout": {
+				const next = (event as FocusEvent).relatedTarget as Node | null
+				if (cellOf(next) === null) placeCellMenu(null)
 				return
 			}
 			case "input":
@@ -2091,7 +2145,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 				return
 		}
 	}
-	for (const type of ["beforeinput", "input", "keydown", "keyup", "paste", "copy", "cut", "drop", "dragstart", "compositionstart", "compositionend", "mousedown", "click", "focusin"]) {
+	for (const type of ["beforeinput", "input", "keydown", "keyup", "paste", "copy", "cut", "drop", "dragstart", "compositionstart", "compositionend", "mousedown", "click", "focusin", "focusout"]) {
 		on(
 			root,
 			type,
@@ -2099,7 +2153,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 				const target = event.target as Element | null
 				if (target?.closest?.("[data-table]") == null) return
 				// the page's own handlers leave a table to this one
-				if (type !== "focusin") event.stopPropagation()
+				if (type !== "focusin" && type !== "focusout") event.stopPropagation()
 				tableEvent(event)
 			},
 			{ capture: true },

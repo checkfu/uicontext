@@ -579,6 +579,17 @@ describe("a table block on native", () => {
 					["", "", "", ""],
 				])
 				yield* play.expect(Locator.testId(`cell-${table.id}-3-3`)).toHaveCount(1)
+				const shape = () => latest(play).find((b) => b.type === "table")!.table!.rows.map((r) => r.map((c) => plainTextOf({ id: "", type: "paragraph", content: c })))
+				// the cell written in last: its column, then its row, can go
+				yield* play.fire(Locator.testId(`cell-${table.id}-1-2`), "focus", {})
+				yield* play.fire(Locator.testId(`delete-column-${table.id}`), "press", press)
+				expect(shape()).toEqual([["Name", "", ""], ["", "", ""], ["", "", ""], ["", "", ""]])
+				yield* play.fire(Locator.testId(`cell-${table.id}-0-0`), "focus", {})
+				yield* play.fire(Locator.testId(`delete-row-${table.id}`), "press", press)
+				expect(shape()).toEqual([["", "", ""], ["", "", ""], ["", "", ""]])
+				// Backspace in a row with nothing written takes it away
+				yield* play.fire(Locator.testId(`cell-${table.id}-2-0`), "keyPress", { key: "Backspace" })
+				expect(shape()).toHaveLength(2)
 			}),
 		))
 })
