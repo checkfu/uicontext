@@ -149,6 +149,10 @@ describe("standing approvals", () => {
 		phone(Effect.gen(function* () {
 			const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
 			yield* (yield* Router.Router).navigate("/connections")
+			// the step is one row that opens the steps in a sheet, not a radio per step on the page
+			yield* play.fire(role("button", { name: "Step: Failed payment follow-up: Send email" }), "press", { x: 0, y: 0 })
+			yield* play.fire(role("radio", { name: "New hire onboarding: Create task" }), "press", { x: 0, y: 0 })
+			yield* play.expect(role("button", { name: "Step: New hire onboarding: Create task" })).toExist()
 			yield* play.fire(Locator.testId("limit-runs"), "input", { value: "3" })
 			yield* play.fire(Locator.testId("limit-give"), "press", { x: 0, y: 0 })
 			yield* play.expect(Locator.text("Gave your yes for 3 runs.")).toExist()

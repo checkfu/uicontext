@@ -169,6 +169,16 @@ describe("workflow builder template", () => {
 		expect(crumbs.map((c) => c.textContent)).not.toContain("New lead intake")
 	})
 
+	for (const width of [390, 1280]) it(`lines the board up with the workflow's name at ${width}px`, async () => {
+		const root = start(lead, width)
+		await until(() => text(root).includes("Split by company size"), "the editor loads")
+		const seen = (e: Element) => e.getClientRects().length > 0
+		const name = [...root.querySelectorAll("h1")].find(seen)!
+		const bar = [...root.querySelectorAll('p[role="status"]')].find((e) => seen(e) && /setup/u.test(e.textContent ?? ""))
+		expect(bar).toBeDefined()
+		expect(Math.round(bar!.getBoundingClientRect().left)).toBe(Math.round(name.getBoundingClientRect().left))
+	})
+
 	it("shows not-found pages for an unknown workflow and an unknown path", async () => {
 		const root = start(WorkflowRoute.Workflow({ params: { id: "nope" } }))
 		await until(() => text(root).includes("This workflow doesn’t exist"), "the workflow is missing")

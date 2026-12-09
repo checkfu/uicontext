@@ -107,7 +107,8 @@ const styles = stylex.create({
 	alertHead: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm },
 	alertTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, color: color.danger },
 	alertList: { margin: 0, paddingInlineStart: space.lg, display: "grid", gap: space.xxs, fontSize: font.sm },
-	link: { color: color.fg, textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: color.lineStrong,
+	link: { color: color.fg, textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: { default: color.lineStrong, ":hover": { default: null, [hover]: color.fg } },
+		transitionProperty: "text-decoration-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
 	group: { display: "grid", gap: space.sm },
 	groupHead: { display: "flex", alignItems: "center", gap: space.sm, margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.muted },
@@ -117,7 +118,8 @@ const styles = stylex.create({
 	row: { position: "relative", display: "grid", gridTemplateColumns: { default: columns, [narrow]: "minmax(0, 1fr) auto" }, alignItems: "center",
 		gap: space.lg, paddingBlock: space.md, paddingInline: space.lg, color: color.fg,
 		borderTopWidth: { default: 1, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line,
-		backgroundColor: { default: "transparent", [hover]: { default: "transparent", ":hover": color.hover } },
+		// pressed rows darken on every pointer, hovered ones only where a mouse hovers
+		backgroundColor: { default: "transparent", [hover]: { default: "transparent", ":hover": color.hover }, ":active": color.selected },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut },
 	name: { display: "grid", gap: space.xxs, minWidth: 0 },
 	// the whole row opens the workflow: the title's link stretches over it

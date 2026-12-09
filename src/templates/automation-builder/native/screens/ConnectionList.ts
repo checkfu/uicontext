@@ -16,7 +16,7 @@ import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { GetWorkspace } from "../../queries/Workspace.ts"
 import { ConnectApp, DisconnectAccount, LimitStanding, SetStanding, ShareConnection } from "../../writes.ts"
 import { Button } from "../../../../native/Button.ts"
-import { RadioGroup } from "../../../../native/RadioGroup.ts"
+import { Combobox } from "../../../../native/Picker.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { ListStandings } from "../../queries/Standings.ts"
 import { ListWorkflows } from "../../queries/ListWorkflows.ts"
@@ -50,7 +50,11 @@ const noLimit = { key: null, runs: "", days: "", busy: false }
 
 const styles = themed((t) => ({
 	body: { gap: t.space.lg, paddingHorizontal: t.space.lg },
+	field: { gap: t.space.xs },
+	label: { ...t.type.control, color: t.color.fg },
 } as const))
+
+const noGlyph = { _tag: "Text", text: "" } as const
 
 export const ConnectionList = Native.component({
 	name: "ConnectionList",
@@ -165,7 +169,15 @@ export const ConnectionList = Native.component({
 				const runs = limitOf(model.limit.runs, MAX_RUNS, "runs")
 				const days = limitOf(model.limit.days, MAX_DAYS, "days")
 				return h.view.style(s.body).children(
-					RadioGroup(h, { key: "limit-step", label: "Step", value: model.limit.key ?? standings[0]?.id ?? null, options: standings.map((x) => ({ value: x.id, label: x.label })), onChange: (key) => ConnectionListMessage.PickedLimitStep({ key }), testID: "limit-step" }),
+					// one row that opens the steps in a sheet, as the web's select does, rather than a radio per step
+					h.view.style(s.field).children(
+						h.text.style(s.label).prop("importantForAccessibility", "no").children("Step"),
+						Combobox(h, {
+							key: "limit-step",
+							props: { name: "Step", options: standings.map((x) => ({ value: x.id, label: x.label, glyph: noGlyph })), selected: model.limit.key ?? standings[0]?.id ?? null, empty: { value: "", label: "Choose a step", glyph: noGlyph } },
+							onEmit: only({ RequestedChange: ({ value }) => ConnectionListMessage.PickedLimitStep({ key: value }) }),
+						}),
+					),
 					TextField(h, { label: "Runs", value: model.limit.runs, placeholder: "Any number", keyboard: "numeric", onChange: (value) => ConnectionListMessage.TypedLimit({ field: "runs", value }), ...(runs.problem === undefined ? {} : { error: runs.problem }), testID: "limit-runs" }),
 					TextField(h, { label: "Days", value: model.limit.days, placeholder: "No end", keyboard: "numeric", onChange: (value) => ConnectionListMessage.TypedLimit({ field: "days", value }), ...(days.problem === undefined ? {} : { error: days.problem }), testID: "limit-days" }),
 					Button(h, { label: "Give yes", tone: "accent", busy: model.limit.busy, busyLabel: "Giving…", disabled: runs.problem !== undefined || days.problem !== undefined, onPress: ConnectionListMessage.PressedLimit(), testID: "limit-give" }),
