@@ -12,6 +12,7 @@ import { ReplayField } from "../../../ReplayInput.core.ts"
 import { SharingPolicy } from "../../../domain/ConnectionSharing.ts"
 import { CaseResult } from "../../../domain/AiStepQuality.ts"
 import { aiOutputs, aiProblem } from "./AiSteps.ts"
+import { emailOutputs, emailProblem, emailValues } from "./EmailIn.ts"
 import { turnsProblem } from "../../../domain/AgentTools.ts"
 import { appOf, type Connection, eventOf, type OutputSpec, fieldShown, operatorLabel, requestOutput, requestProblem, scheduleOf } from "./Apps.ts"
 import { parseClock, scheduleSentence } from "../../../domain/Schedule.ts"
@@ -616,7 +617,7 @@ export const sendInput = (trigger: Step | undefined, record: Readonly<Record<str
 }
 
 /** What a step gives later steps: its event's outputs, or an AI step's schema properties. */
-export const outputsOf = (step: Step): ReadonlyArray<OutputSpec> => aiOutputs(step) ?? eventOf(step.app, step.event)?.outputs ?? []
+export const outputsOf = (step: Step): ReadonlyArray<OutputSpec> => emailOutputs(step) ?? aiOutputs(step) ?? eventOf(step.app, step.event)?.outputs ?? []
 
 /** What a step returns, by path: its last test's output, or the trigger's chosen sample, or the catalog's samples. */
 export const outputOf = (step: Step): Readonly<Record<string, string>> => {
@@ -625,7 +626,7 @@ export const outputOf = (step: Step): Readonly<Record<string, string>> => {
 	const sample = event.samples?.find((r) => r.id === step.sample)
 	const base = step.app === "api" ? requestOutput(step.fields) : Object.fromEntries(outputsOf(step).map((o) => [o.path, o.sample]))
 	// the record the person chose wins over whatever the last test happened to find
-	return { ...base, ...(step.test?.status === "succeeded" ? step.test.output : {}), ...(sample?.values ?? {}) }
+	return { ...base, ...(step.test?.status === "succeeded" ? step.test.output : {}), ...(sample?.values ?? {}), ...(sample === undefined ? {} : emailValues(step, sample.values)) }
 }
 
 const TOKEN = /\{\{([^{}.]+)\.([^{}]+)\}\}/gu
@@ -692,7 +693,7 @@ export const problemOf = (step: Step, all: ReadonlyArray<Step>, connections: Rea
 	}
 	const empty = event.fields.find((f) => f.required === true && fieldShown(f, step.fields) && (f.kind === "conditions" ? !hasRules(step.fields[f.id] ?? "") : (step.fields[f.id] ?? "").trim() === ""))
 	if (empty !== undefined) return `Fill in ${empty.label}`
-	const request = app.id === "api" ? requestProblem(step.fields) : app.id === "ai" ? (aiProblem(step) ?? (step.event === "agent" && turnsProblem(step.fields["maxTurns"]) !== undefined ? "Fix the most turns" : undefined)) : undefined
+	const request = app.id === "api" ? requestProblem(step.fields) : app.id === "email-in" ? emailProblem(step) : app.id === "ai" ? (aiProblem(step) ?? (step.event === "agent" && turnsProblem(step.fields["maxTurns"]) !== undefined ? "Fix the most turns" : undefined)) : undefined
 	if (request !== undefined) return request
 	const schedule = scheduleOf(step)
 	if (schedule !== undefined && parseClock(schedule.time) === undefined) return "Fix the time"

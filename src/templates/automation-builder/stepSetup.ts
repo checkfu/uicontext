@@ -8,6 +8,7 @@ import {
 	earlierSteps, editSequence, editStep, emptyConditions, ERROR_OUTPUT, errorSample, findPath, findStep, flatten, handlerOf, outputOf, outputsOf, type Path, placeOf, type Step, type StepTest, titleOf,
 } from "./domain/Workflow.ts"
 import { aiFieldError, modelLabel } from "./domain/AiSteps.ts"
+import { emailFieldError, emailTaken } from "./domain/EmailIn.ts"
 import { askChoices, toolChoices } from "./agentTools.ts"
 import { turnsProblem } from "../../domain/AgentTools.ts"
 import type { CaseResult } from "../../domain/AiStepQuality.ts"
@@ -98,6 +99,7 @@ export const setupOf = (step: Step, steps: ReadonlyArray<Step>, numbers: Readonl
 			...(fromAccount && account === undefined ? { hint: "Choose an account to see its choices." } : f.hint === undefined ? {} : { hint: f.hint }),
 			...(f.id === "time" ? clockReading(step, state.now) : {}),
 			...(aiFieldError(step, f.id) === undefined ? {} : { error: aiFieldError(step, f.id)! }),
+			...(emailFieldError(step, f.id) === undefined ? {} : { error: emailFieldError(step, f.id)! }),
 			...(agent && f.id === "maxTurns" && turnsProblem(step.fields["maxTurns"]) !== undefined ? { error: turnsProblem(step.fields["maxTurns"])! } : {}),
 		}
 	})
@@ -130,7 +132,7 @@ export const setupOf = (step: Step, steps: ReadonlyArray<Step>, numbers: Readonl
 				...(step.test?.error === undefined ? {} : { error: step.test.error }),
 				// a trigger finds records to choose from; until its first test there are none to show
 				...(isTrigger && event.samples !== undefined
-					? { samples: { value: step.sample, options: step.test === null ? [] : event.samples.map((r) => ({ id: r.id, label: r.label, detail: r.detail })) } }
+					? { samples: { value: step.sample, options: step.test === null ? [] : event.samples.filter((r) => emailTaken(step, r.values)).map((r) => ({ id: r.id, label: r.label, detail: r.detail })) } }
 					: {}),
 				// the chosen record, as data later steps map from
 				...(isTrigger && step.test?.status === "succeeded" && event.outputs.length > 0

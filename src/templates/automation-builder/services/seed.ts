@@ -381,8 +381,8 @@ const storeOrders: ReadonlyArray<Step> = [
 	step({ id: "post", kind: "action", app: "chat", event: "send-channel", fields: { channel: "#sales", message: "New order {{order.order}}", notify: "false" } }),
 ]
 const billingInbox: ReadonlyArray<Step> = [
-	step({ id: "mail", kind: "trigger", app: "email-in", event: "receive" }),
-	step({ id: "task", kind: "action", app: "tasks", event: "create-task", fields: { title: "{{mail.subject}} (from {{mail.from}})" } }),
+	step({ id: "mail", kind: "trigger", app: "email-in", event: "receive", fields: { fromContains: "", pull: "Invoice number = NW-4471\nAmount due = $1,290.00" } }),
+	step({ id: "task", kind: "action", app: "tasks", event: "create-task", fields: { title: "Pay {{mail.invoice_number}}: {{mail.amount_due}} (from {{mail.from}})" } }),
 ]
 
 // Each new ticket sorted by an AI step, with test cases on two models, then posted where it belongs

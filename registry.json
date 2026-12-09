@@ -41370,6 +41370,11 @@
           "target": "~/src/ui/uicontext/components/domain/EditHistory.ts"
         },
         {
+          "path": "src/domain/EmailParser.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/EmailParser.ts"
+        },
+        {
           "path": "src/domain/EventTrigger.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/EventTrigger.ts"
@@ -44193,6 +44198,11 @@
           "path": "src/domain/EditHistory.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/EditHistory.ts"
+        },
+        {
+          "path": "src/domain/EmailParser.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/EmailParser.ts"
         },
         {
           "path": "src/domain/EventTrigger.ts",
@@ -76035,6 +76045,11 @@
           "target": "~/src/ui/uicontext/components/domain/Csv.ts"
         },
         {
+          "path": "src/domain/EmailParser.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/EmailParser.ts"
+        },
+        {
           "path": "src/domain/Flow.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Flow.ts"
@@ -76228,6 +76243,11 @@
           "path": "src/templates/automation-builder/domain/Clients.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Clients.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/domain/EmailIn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/EmailIn.ts"
         },
         {
           "path": "src/templates/automation-builder/domain/Knowledge.ts",
@@ -86294,6 +86314,11 @@
           "target": "~/src/ui/uicontext/components/domain/Csv.ts"
         },
         {
+          "path": "src/domain/EmailParser.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/EmailParser.ts"
+        },
+        {
           "path": "src/domain/Flow.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Flow.ts"
@@ -86982,6 +87007,11 @@
           "path": "src/templates/automation-builder/domain/Clients.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Clients.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/domain/EmailIn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/EmailIn.ts"
         },
         {
           "path": "src/templates/automation-builder/domain/Knowledge.ts",
