@@ -35,6 +35,8 @@ import { BackgroundTasks } from "../../src/native/BackgroundTasks.ts"
 import { PlanReview } from "../../src/native/PlanReview.ts"
 import { MemoryViewer } from "../../src/native/Memory.ts"
 import { SkillLibrary } from "../../src/native/Skills.ts"
+import { AgentEditor } from "../../src/native/AgentEditor.ts"
+import { AgentList, AgentRow } from "../../src/native/AgentList.ts"
 import { ComputerView } from "../../src/native/Computer.ts"
 import { screenImage } from "../../src/templates/bot-console/domain/screen.ts"
 import { DiffReview } from "../../src/native/DiffReview.ts"
@@ -1613,6 +1615,23 @@ export const demos: Readonly<Record<string, Demo>> = {
 			can: ["enable", "accept", "delete", "edit"],
 		},
 	})),
+	"agent-settings": padded((h) => AgentEditor(h, {
+		props: {
+			id: "digest",
+			name: "Weekly digest",
+			instructions: { value: "Every Friday, summarize what changed in the pages you can open, at the top of Weekly notes.", tokens: [{ insert: "{Page}", label: "Page" }] },
+			choices: [{ id: "trigger", label: "Runs", value: "schedule", options: [{ value: "manual", label: "When you run it" }, { value: "schedule", label: "On a schedule" }] }],
+			tools: { items: [{ id: "comment", label: "Comment", on: true }, { id: "edit", label: "Edit pages", description: "Each edit waits for your answer.", on: false }] },
+			knowledge: { label: "Pages it can open", items: [{ id: "weekly", label: "Weekly notes", detail: "Can edit" }, { id: "launches", label: "Launches", detail: "Can view" }], addLabel: "Share a page" },
+			version: { state: "published", label: "v3" },
+			can: ["edit", "delete"],
+		},
+	})),
+	"agent-list": padded((h) => AgentList(h, { label: "Agents" }, [
+		AgentRow(h, { key: "digest", name: "Weekly digest", persona: { shape: "drop", color: "teal" }, state: "waiting", stamp: "Fri", preview: "Every week · Needs you", unread: true }),
+		AgentRow(h, { key: "incidents", name: "Incident tidy-up", persona: { shape: "hexagon", color: "amber" }, role: "Ops", stamp: "Nov 19", preview: "When a page is added under Incidents · Paused" }),
+		AgentRow(h, { key: "glossary", name: "Glossary keeper with a very long name that needs to be cut", persona: { shape: "cloud", color: "purple" }, stamp: "Yesterday", preview: "When you run it", last: true }),
+	])),
 	memory: padded((h) => MemoryViewer(h, {
 		props: {
 			id: "tally",
