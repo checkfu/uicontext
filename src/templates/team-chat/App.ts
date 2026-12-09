@@ -95,9 +95,9 @@ export const TeamChatMessage = UiSchema.TaggedEnum({
 	EndedRing: {},
 	CalledAgain: { video: Schema.Boolean },
 	PickedUp: { video: Schema.Boolean, problem: Schema.NullOr(Schema.String) },
-	StartedDevice: { device: Device },
-	RefusedDevice: { reason: Schema.String },
 	DismissedCallProblem: {},
+	/** the browser stopped the camera or the screen: refused (with why), or the reader ended it there */
+	StoppedDevice: { device: Device, reason: Schema.optional(Schema.String) },
 	MessagedRing: {},
 	FailedRing: { reason: Schema.String },
 	Rang: {},
@@ -189,10 +189,6 @@ const push = (route: TeamChatRoute) => Router.push(TeamChatRoute, route).pipe(Co
 
 // one screen at a time below this width: the shell's own narrow width
 const phone = "@container (max-width: 639px)"
-
-/** Turns on the camera or the screen, back as a message: on, or why not. */
-const useDevice = (device: Device) =>
-	UseDevice.make({ device }).pipe(Command.match({ onSuccess: () => TeamChatMessage.StartedDevice({ device }), onFailure: ({ reason }) => TeamChatMessage.RefusedDevice({ reason }) }))
 
 const answer = (accept: boolean, video: boolean, at: string) =>
 	AnswerRing.make({ accept, video, at }).pipe(Command.match({ onSuccess: () => TeamChatMessage.Rang(), onFailure: ({ reason }) => TeamChatMessage.FailedRing({ reason }) }))
@@ -371,10 +367,10 @@ export const TeamChatNoDeps = Html.component({
 		ToggledStatusPopover: ($, { open }) => $.evolve({ statusOpen: open }),
 		RequestedMuteCall: ($, { muted }) => $.evolve({ call: (c) => ({ ...c, muted }) }),
 		// turning a device on asks it first; off needs no one's leave
-		RequestedVideoCall: ($, { on }) => (on ? $.run(useDevice("camera")) : $.evolve({ call: (c) => ({ ...c, video: false }) })),
-		RequestedShareCall: ($, { on }) => (on ? $.run(useDevice("screen")) : $.evolve({ call: (c) => ({ ...c, sharing: false }) })),
-		StartedDevice: ($, { device }) => $.evolve({ call: (c) => ({ ...c, problem: null, ...(device === "camera" ? { video: true } : { sharing: true }) }) }),
-		RefusedDevice: ($, { reason }) => $.evolve({ call: (c) => ({ ...c, problem: reason }) }),
+		// the browser itself asks for the camera and the screen when the call plays them
+		RequestedVideoCall: ($, { on }) => $.evolve({ call: (c) => ({ ...c, video: on, ...(on ? { problem: null } : {}) }) }),
+		RequestedShareCall: ($, { on }) => $.evolve({ call: (c) => ({ ...c, sharing: on, ...(on ? { problem: null } : {}) }) }),
+		StoppedDevice: ($, { device, reason }) => $.evolve({ call: (c) => ({ ...c, ...(device === "camera" ? { video: false } : { sharing: false }), problem: reason ?? null }) }),
 		DismissedCallProblem: ($) => $.evolve({ call: (c) => ({ ...c, problem: null }) }),
 		RequestedLayoutCall: ($, { layout }) => $.evolve({ call: (c) => ({ ...c, layout }) }),
 		RequestedInviteCall: ($) => $.evolve({ inviting: "" }),
@@ -530,7 +526,7 @@ export const TeamChatNoDeps = Html.component({
 			key: `call:${layout}`,
 			props: { layout, title: callTitle, ...(conversations.find((c) => c.id === call.conversation)?.kind === "dm" ? { noun: "call", direct: true } : { noun: "huddle" }), participants: call.participants.map((p) => (p.id === me.id ? { ...p, muted: model.call.muted, video: model.call.video, sharing: model.call.sharing, speaking: false } : p)),
 				invited: ringing(call, people), invite: true, ...(call.chat === undefined ? {} : { chat: call.said ?? 0 }),
-				muted: model.call.muted, video: model.call.video, sharing: model.call.sharing, startedAt: call.startedAt, now, ...(model.call.problem === null ? {} : { problem: model.call.problem }), agentId: `team-chat-call-${layout}` },
+				muted: model.call.muted, video: model.call.video, sharing: model.call.sharing, startedAt: call.startedAt, now, ...(model.call.problem === null ? {} : { problem: model.call.problem }), me: me.id, live: true, agentId: `team-chat-call-${layout}` },
 			onEmit: {
 				RequestedMute: ({ muted }) => TeamChatMessage.RequestedMuteCall({ muted }),
 				RequestedVideo: ({ on }) => TeamChatMessage.RequestedVideoCall({ on }),
@@ -540,6 +536,7 @@ export const TeamChatNoDeps = Html.component({
 				RequestedInvite: () => TeamChatMessage.RequestedInviteCall(),
 				RequestedChat: () => TeamChatMessage.RequestedChatCall(),
 				RequestedDismissProblem: () => TeamChatMessage.DismissedCallProblem(),
+				MediaStopped: ({ device, reason }) => TeamChatMessage.StoppedDevice({ device, ...(reason === undefined ? {} : { reason }) }),
 			},
 		})
 		const conversationCall = (id: string) => call === null || call.conversation !== id ? null : { people: call.participants.length, joined: inCall, names: call.participants.map((p) => p.name), ids: call.participants.map((p) => p.id) }
@@ -552,6 +549,7 @@ export const TeamChatNoDeps = Html.component({
 			key: `conversation:${id}`,
 			props: { id, thread, ...(focus === undefined ? {} : { focus }), ...(tab === undefined ? {} : { tab }), ...given("presence", dmLine(id)), now, me: { id: me.id, name: me.name }, people, conversations, call: conversationCall(id) },
 			onEmit: {
+				RequestedOpenCall: () => TeamChatMessage.RequestedLayoutCall({ layout: "stage" }),
 				RequestedRecap: ({ conversation, parent }) => TeamChatMessage.RequestedRecapConversation({ conversation, parent }),
 				RequestedAsk: ({ conversation, parent }) => TeamChatMessage.RequestedAsk({ conversation, parent }),
 				RequestedSaveDraft: (draft) => TeamChatMessage.DraftedConversation(draft),

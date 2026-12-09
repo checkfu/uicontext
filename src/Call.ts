@@ -1,7 +1,7 @@
-import { UiSchema } from "effect/ui"
+import { Mount, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
+import { Effect, Queue, Schema, Stream } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Avatar } from "./Glyph.ts"
 import { type Style, sx } from "./Sx.ts"
@@ -26,6 +26,10 @@ const { t } = labels(callLabels)
 //
 // `invited` adds ringing faces for people asked in, `invite` an Invite button, and `chat` a button to
 // the call's own chat with its message count.
+//
+// `live` with `me` plays the reader's real camera in their own face and their real screen in the
+// screen tile: the browser asks when the control turns on, and the stream stops when it turns off. A
+// refusal, or a share stopped from the browser's own bar, comes back as `MediaStopped`.
 
 const CallMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedMute: {},
@@ -36,7 +40,102 @@ const CallMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedInvite: {},
 	ClickedChat: {},
 	ClickedDismissProblem: {},
+	/** a live stream stopped on its own: the browser's error name, or null when the reader ended it */
+	MediaStopped: { device: Schema.Literals(["camera", "screen"]), error: Schema.NullOr(Schema.String) },
 })
+
+type Device = "camera" | "screen"
+
+// One stream per device however many tiles play it. A tile that moves (the bar opening into the
+// stage) takes the same stream back before it stops, so the browser doesn't ask twice.
+type Held = { readonly ask: Promise<MediaStream>; users: number; stop: ReturnType<typeof setTimeout> | undefined }
+const held = new Map<Device, Held>()
+
+const request = (device: Device): Promise<MediaStream> => {
+	const devices = typeof navigator === "undefined" ? undefined : navigator.mediaDevices
+	if (devices === undefined) return Promise.reject(new DOMException("No camera or screen here", "NotSupportedError"))
+	return device === "camera" ? devices.getUserMedia({ video: true, audio: false }) : devices.getDisplayMedia({ video: true, audio: false })
+}
+
+const stopAll = (stream: MediaStream) => stream.getTracks().forEach((track) => track.stop())
+
+const forget = (device: Device, ask: Promise<MediaStream>) => {
+	if (held.get(device)?.ask === ask) held.delete(device)
+}
+
+const take = (device: Device): Promise<MediaStream> => {
+	const found = held.get(device)
+	if (found !== undefined) {
+		clearTimeout(found.stop)
+		found.stop = undefined
+		found.users += 1
+		return found.ask
+	}
+	const ask = request(device)
+	held.set(device, { ask, users: 1, stop: undefined })
+	ask.catch(() => forget(device, ask))
+	return ask
+}
+
+const give = (device: Device) => {
+	const found = held.get(device)
+	if (found === undefined) return
+	found.users -= 1
+	if (found.users > 0) return
+	found.stop = setTimeout(() => {
+		forget(device, found.ask)
+		found.ask.then(stopAll, () => undefined)
+	}, 400)
+}
+
+/** Plays the reader's camera or screen in a video, and says when it stops on its own. */
+const LiveMedia = /* @__PURE__ */ Mount.makeStream(
+	"Call.LiveMedia",
+	{ args: { device: Schema.Literals(["camera", "screen"]) } },
+	(node: HTMLElement, args) =>
+		Stream.callback<string | null>((queue) =>
+			Effect.acquireRelease(
+				Effect.sync(() => {
+					const video = node as HTMLVideoElement
+					video.muted = true
+					let gone = false
+					let track: MediaStreamTrack | undefined
+					const ask = take(args.device)
+					const ended = () => {
+						forget(args.device, ask)
+						Queue.offerUnsafe(queue, null)
+					}
+					ask.then((stream) => {
+						if (gone) return
+						video.srcObject = stream
+						void video.play().catch(() => undefined)
+						track = stream.getVideoTracks()[0]
+						track?.addEventListener("ended", ended)
+					}, (error: unknown) => {
+						if (!gone) Queue.offerUnsafe(queue, error instanceof DOMException ? error.name : "Error")
+					})
+					return () => {
+						gone = true
+						track?.removeEventListener("ended", ended)
+						video.srcObject = null
+						give(args.device)
+					}
+				}),
+				(cleanup) => Effect.sync(cleanup),
+			),
+		).pipe(Stream.map((error) => CallMessage.MediaStopped({ device: args.device, error }))),
+)
+
+/** Why a live camera or screen stopped, in the reader's words; nothing when they stopped it or closed the picker. */
+const stoppedReason = (from: object, device: Device, error: string | null): string | undefined => {
+	if (error === null) return undefined
+	if (error === "NotSupportedError" || error === "TypeError") return t(from, "call.noLiveMedia")
+	if (device === "screen") return error === "NotAllowedError" ? undefined : t(from, "call.screenFailed")
+	if (error === "NotAllowedError" || error === "SecurityError") return t(from, "call.cameraBlocked")
+	if (error === "NotFoundError" || error === "OverconstrainedError") return t(from, "call.noCamera")
+	if (error === "NotReadableError" || error === "AbortError") return t(from, "call.cameraBusy")
+	return t(from, "call.cameraFailed")
+}
 
 const CallAgent = Agent.contract({
 	component: "Call",
@@ -216,7 +315,17 @@ const styles = stylex.create({
 		transitionDuration: motion.base,
 	},
 	tileStage: { aspectRatio: "16 / 10" },
-	tileSpeaking: { boxShadow: `inset 0 0 0 3px ${color.success}` },
+	// a live camera or screen fills its tile; the reader sees their own camera as in a mirror
+	feed: { position: "absolute", inset: 0, inlineSize: "100%", blockSize: "100%", objectFit: "cover", borderRadius: "inherit", backgroundColor: color.raised },
+	mirror: { transform: "scaleX(-1)" },
+	feedRound: { borderRadius: corner.pill },
+	faceFeed: { position: "relative", display: "block", inlineSize: 28, blockSize: 28, borderRadius: corner.pill, overflow: "hidden" },
+	screenFeed: { objectFit: "contain" },
+	// a live screen holds a screen's shape, short enough that the faces stay in view
+	screenLive: { blockSize: "min(55svh, 52cqi)" },
+	barScreen: { position: "relative", aspectRatio: "16 / 9", borderRadius: corner.control, overflow: "hidden", backgroundColor: color.raised },
+	// an outline, drawn over a live camera as over a face
+	tileSpeaking: { outline: `3px solid ${color.success}`, outlineOffset: -3 },
 	screen: { gridColumnStart: "1", gridColumnEnd: "-1", gridRowEnd: "span 2", backgroundColor: color.selected },
 	screenText: { fontSize: font.sm, color: color.muted },
 	tileName: {
@@ -299,6 +408,10 @@ export const Call = /* @__PURE__ */ Html.component({
 		ClickedInvite: ($) => $.emit(CallEvents.RequestedInvite()),
 		ClickedChat: ($) => $.emit(CallEvents.RequestedChat()),
 		ClickedDismissProblem: ($) => $.emit(CallEvents.RequestedDismissProblem()),
+		MediaStopped: ($, { device, error }) => {
+			const reason = stoppedReason($, device, error)
+			return $.emit(CallEvents.MediaStopped({ device, ...(reason === undefined ? {} : { reason }) }))
+		},
 	},
 	view: (h) => {
 		const props = h.props
@@ -327,6 +440,14 @@ export const Call = /* @__PURE__ */ Html.component({
 				.on("click", CallMessage.ClickedLeave()).children(Icon(h, icons.leave)),
 		]
 		const announcement = speakingLine(people, t(h, "call.speaking"))
+		// the reader's own camera and screen, played from this browser
+		const live = props.live === true && props.me !== undefined
+		const myCamera = live && props.video
+		const myScreen = live && props.sharing
+		const camera = (round: boolean) => h.video.key("camera").attrs({ autoplay: "", muted: "", playsinline: "", "aria-hidden": "true", ...sx(styles.feed, styles.mirror, round && styles.feedRound) })
+			.onMount(LiveMedia({ device: "camera" }))
+		const screen = h.video.key("screen").attrs({ autoplay: "", muted: "", playsinline: "", "aria-hidden": "true", ...sx(styles.feed, styles.screenFeed) })
+			.onMount(LiveMedia({ device: "screen" }))
 		// a camera or screen that couldn't start: said at once, above the controls
 		const problem = props.problem !== undefined && h.div.key("problem").attrs({ role: "alert", ...sx(styles.problem) }).children(
 			h.span.attrs(sx(styles.problemText)).children(props.problem),
@@ -347,7 +468,7 @@ export const Call = /* @__PURE__ */ Html.component({
 						"aria-label": withNotes(h, p.name, [p.muted === true && t(h, "call.muted"), p.speaking === true && p.muted !== true && t(h, "call.speaking")]),
 						...sx(styles.face, p.speaking === true && p.muted !== true && [styles.speaking, ring]),
 					}).children(
-						Avatar(h, { id: p.id, name: p.name, agent: p.agent === true }, 28),
+						myCamera && p.id === props.me ? h.span.attrs(sx(styles.faceFeed)).children(camera(true)) : Avatar(h, { id: p.id, name: p.name, agent: p.agent === true }, 28),
 						p.muted === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.mutedMark) }).children(Icon(h, icons.micOff, 9)),
 					)),
 					...invited.slice(0, Math.max(0, BAR_FACES - people.length)).map((p) => h.li.key(`invited:${p.id}`).attrs({
@@ -356,11 +477,12 @@ export const Call = /* @__PURE__ */ Html.component({
 					}).children(Avatar(h, { id: p.id, name: p.name }, 28))),
 					people.length > BAR_FACES && h.li.key("more").attrs(sx(styles.more)).children(`+${people.length - BAR_FACES}`),
 				),
+				myScreen && h.div.key("screen").attrs({ role: "img", "aria-label": t(h, "call.yourScreen"), ...sx(styles.barScreen) }).children(screen),
 				problem,
 				h.div.attrs({ role: "group", "aria-label": t(h, "call.nounofControls", { nounOf: nounOf(props, true) }), ...sx(styles.controls) }).children(...controls, ...rest),
 			)
 		}
-		const sharer = people.find((p) => p.sharing === true)
+		const sharer = myScreen ? people.find((p) => p.id === props.me) : people.find((p) => p.sharing === true)
 		// the stage is always dark, as a room with the lights down
 		return h.section.attrs({ "aria-label": t(h, props.direct === true ? "call.nounofWithTitle" : "call.nounofInTitle", { nounOf: nounOf(props, true), title: props.title }), ...sx(scheme.dark, styles.stage) }).children(
 			h.div.attrs(sx(styles.stageHead)).children(
@@ -370,14 +492,14 @@ export const Call = /* @__PURE__ */ Html.component({
 				h.span.attrs({ role: "status", "aria-live": "polite", ...sx(styles.stageMeta) }).children(announcement),
 			),
 			h.ul.attrs({ "aria-label": t(h, "call.inTheNounof", { nounOf: nounOf(props) }), ...sx(styles.tiles) }).children(
-				sharer !== undefined && h.li.key("screen").attrs({ "aria-label": t(h, "call.nameSScreen", { name: sharer.name }), ...sx(styles.tile, styles.screen) }).children(
-					h.span.attrs(sx(styles.screenText)).children(t(h, "call.nameIsSharingTheir", { name: sharer.name })),
+				sharer !== undefined && h.li.key("screen").attrs({ "aria-label": t(h, "call.nameSScreen", { name: sharer.name }), ...sx(styles.tile, styles.screen, myScreen && sharer.id === props.me && styles.screenLive) }).children(
+					myScreen && sharer.id === props.me ? screen : h.span.attrs(sx(styles.screenText)).children(t(h, "call.nameIsSharingTheir", { name: sharer.name })),
 				),
 				...people.map((p) => h.li.key(p.id).attrs({
 					"aria-label": withNotes(h, p.name, [p.muted === true && t(h, "call.muted"), p.speaking === true && p.muted !== true && t(h, "call.speaking")]),
 					...sx(styles.tile, styles.tileStage, p.speaking === true && p.muted !== true && styles.tileSpeaking),
 				}).children(
-					Avatar(h, { id: p.id, name: p.name, agent: p.agent === true }, 64),
+					myCamera && p.id === props.me ? camera(false) : Avatar(h, { id: p.id, name: p.name, agent: p.agent === true }, 64),
 					h.span.attrs(sx(styles.tileName)).children(p.muted === true && Icon(h, icons.micOff, 12), p.name),
 				)),
 				...invited.map((p) => h.li.key(`invited:${p.id}`).attrs({ "aria-label": withNotes(h, p.name, [t(h, "call.ringing")]), ...sx(styles.tile, styles.tileStage) }).children(

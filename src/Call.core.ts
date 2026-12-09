@@ -39,6 +39,13 @@ export const CallProps = /* @__PURE__ */ Schema.Struct({
 	chat: Schema.optional(Schema.Number),
 	/** why the camera or the screen couldn't start, from the app: shown over the controls until put away */
 	problem: Schema.optional(Schema.String),
+	/** the reader's id: their own tile, and the screen they share */
+	me: Schema.optional(Schema.String),
+	/**
+	 * play the reader's real camera and screen: the browser asks for them when `video` or `sharing`
+	 * turns on, and stops them when it turns off. A phone has no camera here and shows faces.
+	 */
+	live: Schema.optional(Schema.Boolean),
 	agentId: Schema.optional(Schema.String),
 })
 export type CallProps = typeof CallProps.Type
@@ -56,6 +63,11 @@ export const CallEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedChat: {},
 	/** put away the problem line */
 	RequestedDismissProblem: {},
+	/**
+	 * a `live` camera or screen stopped on its own: the browser refused it (with why), or the reader
+	 * stopped it from the browser's own bar (no reason). Turn that control off.
+	 */
+	MediaStopped: { device: Schema.Literals(["camera", "screen"]), reason: Schema.optional(Schema.String) },
 })
 export type CallEvents = typeof CallEvents.Type
 
