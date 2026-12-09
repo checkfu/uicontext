@@ -18,8 +18,17 @@ const samplesOf = (step: EmailStep) => eventOf(step.app, step.event)?.samples ??
 export const emailPulls = (step: EmailStep): { readonly pulls: ReadonlyArray<EmailPull>; readonly problem?: string } =>
 	isEmailIn(step) ? pullsFrom(step.fields["pull"] ?? "", samplesOf(step)[0]?.values ?? {}) : { pulls: [] }
 
+const isParsed = (step: EmailStep) => step.app === "email-in" && step.event === "parsed"
+const humane = (path: string) => path.replaceAll("_", " ").replace(/^./u, (c) => c.toUpperCase())
+
 /** The trigger's outputs: the email's own fields, then each one pulled out; undefined for other steps. */
-export const emailOutputs = (step: EmailStep): ReadonlyArray<OutputSpec> | undefined => {
+export const emailOutputs = (step: EmailStep & { readonly test?: { readonly status: string; readonly output: Readonly<Record<string, string>> } | null }): ReadonlyArray<OutputSpec> | undefined => {
+	if (isParsed(step)) {
+		// a mailbox's fields are known once a test reads an email: they follow the email's own
+		const base = eventOf(step.app, step.event)?.outputs ?? []
+		const found = step.test?.status === "succeeded" ? Object.entries(step.test.output).filter(([path]) => !base.some((o) => o.path === path)) : []
+		return [...base, ...found.map(([path, sample]): OutputSpec => ({ path, label: humane(path), type: "text", sample }))]
+	}
 	if (!isEmailIn(step)) return undefined
 	const base = eventOf(step.app, step.event)?.outputs ?? []
 	const first = samplesOf(step)[0]?.values ?? {}

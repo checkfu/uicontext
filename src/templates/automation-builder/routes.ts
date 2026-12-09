@@ -44,6 +44,8 @@ export const WorkflowRoute = Route.union({
 	Members: Route.make("/members"),
 	/** what agent steps remember, per workflow */
 	Memory: Route.make("/memory"),
+	/** email parser mailboxes and their templates; `mailbox` opens one */
+	Parser: Route.make("/parser", { search: { mailbox: Schema.optional(Schema.String) } }),
 	/** the files AI steps answer from */
 	Knowledge: Route.make("/knowledge"),
 	/** outside AI clients: their grants, and the calls that wait for a yes */

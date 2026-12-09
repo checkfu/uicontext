@@ -384,7 +384,7 @@ export const apps: ReadonlyArray<AppSpec> = [
 	},
 	{
 		id: "email-in", name: "Email in", category: "Built-in tools", builtIn: "trigger", auth: false, emoji: "✉",
-		description: "Start when an email arrives at the workflow’s address.",
+		description: "Start when an email arrives at the workflow’s address, or a mailbox’s templates read one.",
 		events: [{
 			id: "receive", label: "New email", kind: "trigger", description: "Starts when an email arrives at the workflow’s address.",
 			fields: [
@@ -397,6 +397,12 @@ export const apps: ReadonlyArray<AppSpec> = [
 				{ id: "mail-1", label: "From billing@harbor.example", detail: "Invoice NW-4471 overdue", values: { from: "billing@harbor.example", subject: "Invoice NW-4471 overdue", body: harborBody("NW-4471", "$1,290.00", "Nov 18, 2026") } },
 				{ id: "mail-2", label: "From billing@harbor.example", detail: "Invoice NW-4502 overdue", values: { from: "billing@harbor.example", subject: "Invoice NW-4502 overdue", body: harborBody("NW-4502", "$86.40", "Dec 1, 2026") } },
 			],
+		}, {
+			id: "parsed", label: "New parsed email", kind: "trigger", description: "Starts for each email a mailbox’s templates read, with the fields they pull out.",
+			fields: [
+				{ id: "mailbox", label: "Mailbox", kind: "select", required: true, options: [], hint: "Make mailboxes and their templates on the Email parser page. Test this step to map the fields its templates pull out." },
+			],
+			outputs: [{ path: "from", label: "From", type: "email", sample: "billing@harbor.example" }, { path: "subject", label: "Subject", type: "text", sample: "Invoice NW-4471 overdue" }, { path: "body", label: "Body", type: "text", sample: harborBody("NW-4471", "$1,290.00", "Nov 18, 2026") }, { path: "template", label: "Template", type: "text", sample: "Overdue notices" }],
 		}],
 	},
 	{

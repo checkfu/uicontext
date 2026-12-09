@@ -36,6 +36,8 @@ export interface SetupState {
 	readonly now?: string
 	/** the workspace's workflows, for a Call a workflow step's choice */
 	readonly workflows?: ReadonlyArray<{ readonly id: string; readonly title: string; readonly callable?: boolean | undefined }>
+	/** the email parser's mailboxes, for a New parsed email trigger's choice */
+	readonly mailboxes?: ReadonlyArray<{ readonly id: string; readonly name: string; readonly templates: ReadonlyArray<unknown> }>
 }
 
 /**
@@ -85,6 +87,7 @@ export const setupOf = (step: Step, steps: ReadonlyArray<Step>, numbers: Readonl
 	const fields: ReadonlyArray<MapperField> = (event?.fields ?? []).filter((f) => fieldShown(f, step.fields) && !(agent && f.id === "approve" && asks.length === 0)).map((f) => {
 		const fromAccount = f.fromAccount === true
 		const options = agent && f.id === "tools" ? toolChoices(connections) : agent && f.id === "approve" ? asks
+			: step.app === "email-in" && f.id === "mailbox" ? (state.mailboxes ?? []).map((b) => ({ value: b.id, label: b.name, ...(b.templates.length === 0 ? { note: "no templates yet" } : {}) }))
 			: step.app === "subflow" && f.id === "workflow" ? (state.workflows ?? []).filter((w) => w.callable === true && w.id !== workflowId).map((w) => ({ value: w.id, label: w.title }))
 			: fromAccount ? (account === undefined ? [] : (accountChoices[`${step.app}.${f.id}`] ?? [])) : (f.options ?? [])
 		return {

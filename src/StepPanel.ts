@@ -800,7 +800,7 @@ const styles = stylex.create({
 	checks: { display: "grid", gap: space.sm, margin: 0, padding: 0, listStyle: "none", fontSize: font.sm },
 	caseCheck: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", columnGap: space.md, rowGap: space.xxs },
 	checkLabel: { minWidth: 0, overflowWrap: "anywhere" },
-	checkDetail: { gridColumn: "1 / -1", color: color.muted, fontSize: font.xs, overflowWrap: "anywhere" },
+	checkDetail: { gridColumnStart: "1", gridColumnEnd: "-1", color: color.muted, fontSize: font.xs, overflowWrap: "anywhere" },
 	output: {
 		margin: 0,
 		marginTop: space.sm,

@@ -37,6 +37,8 @@ import { ApprovalList } from "./screens/ApprovalList.ts"
 import { ConnectionList } from "./screens/ConnectionList.ts"
 import { TemplateList } from "./screens/TemplateList.ts"
 import { StepScreen } from "./screens/StepScreen.ts"
+import { mailboxLayers } from "../queries/Mailboxes.ts"
+import { ParserScreen } from "./screens/ParserScreen.ts"
 import { AuditList, KnowledgeList, MapList, MembersList, MemoryList, TriggerList } from "./screens/WorkspaceScreens.ts"
 import { ClientActivityList, ClientsScreen } from "./screens/ClientsScreen.ts"
 import { AppsScreen } from "./screens/AppsScreen.ts"
@@ -113,6 +115,7 @@ const screen = (s: Native.H<never>, route: WorkflowRoute, now: string, page?: Pa
 		Members: () => MembersList(s, { key: "members", props: withPage(page) }),
 		Memory: () => MemoryList(s, { key: "memory", props: withPage(page) }),
 		Knowledge: () => KnowledgeList(s, { key: "knowledge", props: withPage(page) }),
+		Parser: ({ search }) => ParserScreen(s, { key: "parser", props: { now, ...(search.mailbox === undefined ? {} : { mailbox: search.mailbox }), ...withPage(page) } }),
 		Apps: () => AppsScreen(s, { key: "apps", props: withPage(page) }),
 		Clients: () => ClientsScreen(s, { key: "clients", props: { now, ...withPage(page) } }),
 		ClientActivity: () => ClientActivityList(s, { key: "client-activity", props: withPage(page) }),
@@ -137,6 +140,7 @@ const currentLink = (route: WorkflowRoute): string | undefined => {
 		case "Members": return "members"
 		case "Memory": return "memory"
 		case "Knowledge": return "knowledge"
+		case "Parser": return "parser"
 		case "Clients":
 		case "ClientActivity": return "clients"
 		case "Apps": return "apps"
@@ -197,6 +201,7 @@ const BuilderShell = Native.component({
 				{ id: "map", label: "Map", href: WorkflowRoute.print(WorkflowRoute.Map()), icon: "branch" as const },
 				{ id: "send", label: "Send records", href: sendHref(), icon: "send" as const },
 				{ id: "audit", label: "Audit log", href: WorkflowRoute.print(WorkflowRoute.Audit()), icon: "activity" as const },
+				{ id: "parser", label: "Email parser", href: WorkflowRoute.print(WorkflowRoute.Parser({ search: {} })), icon: "mail" as const },
 				{ id: "knowledge", label: "Knowledge files", href: WorkflowRoute.print(WorkflowRoute.Knowledge()), icon: "archive" as const },
 				{ id: "memory", label: "Memory", href: WorkflowRoute.print(WorkflowRoute.Memory()), icon: "brain" as const },
 				{ id: "members", label: "Members", href: WorkflowRoute.print(WorkflowRoute.Members()), icon: "people" as const },
@@ -220,6 +225,7 @@ const BuilderShell = Native.component({
 				case "Members": return "Members"
 				case "Memory": return "Memory"
 				case "Knowledge": return "Knowledge files"
+				case "Parser": return "Email parser"
 				case "Clients": return "AI clients"
 				case "Apps": return "Allowed apps"
 				case "ClientActivity": return "AI activity"
@@ -283,6 +289,7 @@ const services = Layer.mergeAll(
 	SwitchTab.layer,
 	splitPush(isRecord),
 	GetAssistant.layer, AskAssistant.layer, AnswerAssistant.layer, AnswerFix.layer, GetWorkspace.layer, ListTriggers.layer, ListAudit.layer, GetMap.layer, GetMembers.layer, ChangeMembers.layer, GetMemory.layer, ForgetNotes.layer, ListKnowledge.layer, AddKnowledge.layer, RemoveKnowledge.layer, ListClients.layer, ListClientActivity.layer, MakeGrant.layer, RevokeGrant.layer, AnswerCall.layer, PauseAll.layer, ResumeAll.layer, SetAppBlocked.layer, SetSharing.layer, ShareConnection.layer, ShareFolder.layer, ListSends.layer, SendRecords.layer,
+	...mailboxLayers,
 	ListWorkflows.layer, ListFolders.layer, GetWorkflow.layer, ListVersions.layer, RestoreVersion.layer, ListRuns.layer, ListHeld.layer, GetRun.layer, ListHistory.layer, ListConnections.layer,
 	// the sample's files to pick; an app gives its own picker with `filePickerLayer`
 	sampleFilePicker([sampleTextFile("Escalation contacts.md", "text/markdown", "# Escalation contacts\n\n- Billing: Priya Sethi\n- Outages: Dev Patel\n")]),

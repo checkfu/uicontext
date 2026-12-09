@@ -149,3 +149,49 @@ export const parseWith = (pulls: ReadonlyArray<EmailPull>, email: ParsedEmail): 
 /** Whether an email is one the step takes: its sender contains `fromContains` ("" = any). */
 export const fromMatches = (fromContains: string, email: ParsedEmail) =>
 	fromContains.trim() === "" || (email["from"] ?? "").toLowerCase().includes(fromContains.trim().toLowerCase())
+
+/**
+ * A mailbox's template: the emails it reads (by sender and subject) and the fields it pulls out of
+ * them. A mailbox tries its templates in order; the first that takes an email reads it.
+ */
+export interface ParserTemplate {
+	readonly id: string
+	readonly name: string
+	/** reads senders containing this ("" = any) */
+	readonly fromContains: string
+	/** and subjects containing this ("" = any) */
+	readonly subjectContains: string
+	readonly pulls: ReadonlyArray<EmailPull>
+}
+export const MAX_TEMPLATES = 20
+
+const holds = (text: string, part: string) => part.trim() === "" || text.toLowerCase().includes(part.trim().toLowerCase())
+
+/** Whether a template reads an email: it has fields, and the sender and subject fit. */
+export const applies = (template: ParserTemplate, email: ParsedEmail) =>
+	template.pulls.length > 0 && holds(email["from"] ?? "", template.fromContains) && holds(email["subject"] ?? "", template.subjectContains)
+
+/** What a mailbox's templates make of an email: the first that reads it, and its values; null when none does. */
+export const parseEmail = (templates: ReadonlyArray<ParserTemplate>, email: ParsedEmail): { readonly template: ParserTemplate | null; readonly values: Readonly<Record<string, string>> } => {
+	const template = templates.find((t) => applies(t, email)) ?? null
+	return { template, values: template === null ? {} : parseWith(template.pulls, email) }
+}
+
+/** A pull for the text a person selected, from `start` to `end` of the email's part; null when no mark finds it again. */
+export const pullAt = (label: string, part: EmailPart, email: ParsedEmail, start: number, end: number): EmailPull | null => {
+	const mark = markAt(email[part] ?? "", start, end)
+	return mark === null ? null : { name: pullName(label), label: label.trim(), part, ...mark }
+}
+
+/** Why a mailbox's templates can't be saved, or undefined when they can. */
+export const templatesProblem = (templates: ReadonlyArray<ParserTemplate>): string | undefined => {
+	if (templates.length > MAX_TEMPLATES) return `A mailbox takes up to ${MAX_TEMPLATES} templates.`
+	for (const t of templates) {
+		if (t.name.trim() === "") return "Name every template."
+		if (t.pulls.length > MAX_PULLS) return `${t.name} pulls out more than ${MAX_PULLS} fields.`
+		const names = t.pulls.map((p) => p.name)
+		if (names.some((n) => n === "" || (EMAIL_FIELDS as ReadonlyArray<string>).includes(n) || n === "template")) return `${t.name} has a field named like one every email has.`
+		if (new Set(names).size < names.length) return `${t.name} has two fields with the same name.`
+	}
+	return undefined
+}
