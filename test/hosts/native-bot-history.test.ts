@@ -61,5 +61,5 @@ describe("bot group on native, 4,700 messages", () => {
 			const first = Math.min(...drawn(play.root.container))
 			expect(first).toBeGreaterThan(4500)
 			expect(first).toBeLessThan(4850)
-		}).pipe(Effect.scoped, Effect.provide(layers), Effect.runPromise))
+		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
 })
