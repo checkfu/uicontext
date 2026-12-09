@@ -1010,15 +1010,16 @@ const prefixes: ReadonlyArray<readonly [string, BlockType, Partial<Block>?]> = [
 	["[]", "todo", { checked: false }],
 	["[ ]", "todo", { checked: false }],
 	["[x]", "todo", { checked: true }],
-	[">", "quote"],
-	['"', "quote"],
+	// `>` folds (a toggle), `"` quotes
+	[">", "toggle"],
 	["|>", "toggle"],
+	['"', "quote"],
 	["!", "callout"],
 ]
 
 /**
  * After a space is typed: a Markdown prefix at the start of a paragraph turns it into that block
- * (`# `, `- `, `1. `, `[] `, `> `). After a third backtick or dash on an empty line: a code block or a
+ * (`# `, `- `, `1. `, `[] `, `> `, `" `). After a third backtick or dash on an empty line: a code block or a
  * divider. Returns null when the text isn't a shortcut.
  */
 export const blockShortcut = (

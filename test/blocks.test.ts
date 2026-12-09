@@ -92,6 +92,8 @@ describe("K-EDITOR's block model", () => {
 		const divider = blockShortcut([p("a", "---")], { block: "a", offset: 3 }, ids())
 		expect(texts(divider!.blocks)).toEqual(["divider:", "paragraph:"])
 		expect(blockShortcut([p("a", "```")], { block: "a", offset: 3 })?.blocks[0]?.type).toBe("code")
+		expect(blockShortcut([p("a", "> ")], { block: "a", offset: 2 })?.blocks[0]?.type).toBe("toggle")
+		expect(blockShortcut([p("a", '" ')], { block: "a", offset: 2 })?.blocks[0]?.type).toBe("quote")
 		expect(blockShortcut([p("a", "no shortcut")], { block: "a", offset: 3 })).toBeNull()
 		// a heading doesn't turn into a list by typing in it
 		expect(blockShortcut([p("a", "- x", { type: "heading1" })], { block: "a", offset: 2 })).toBeNull()
