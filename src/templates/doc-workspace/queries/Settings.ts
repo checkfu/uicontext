@@ -4,6 +4,8 @@ import { AdminChange, AiSettings, AppChange, applyAppChange, DocSettings, isAdmi
 import { me } from "../domain/Doc.ts"
 import { Docs } from "../services/Docs.ts"
 import { Unreachable } from "../../shared/sample.ts"
+import { Embed } from "../../../Blocks.ts"
+import { LinkRefused } from "../domain/Previews.ts"
 
 /** Who's here and who's invited, how the workspace looks, and what its AI may do. */
 export class GetSettings extends Query.Service<GetSettings>()("doc-workspace/GetSettings", {
@@ -47,6 +49,15 @@ export class ChangeApp extends Command.Service<ChangeApp>()("doc-workspace/Chang
 	})],
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ change }) => docs.changeApp(change)))
+}
+
+/** A link as a card: what a connected app says it is, or a bookmark of its address. */
+export class PreviewLink extends Command.Service<PreviewLink>()("doc-workspace/PreviewLink", {
+	args: { link: Schema.String },
+	success: Embed,
+	error: LinkRefused,
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ link }) => docs.previewLink(link)))
 }
 
 /** Makes a token for an outside AI tool; answers the whole token, which shows once. */

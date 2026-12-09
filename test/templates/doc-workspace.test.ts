@@ -604,6 +604,16 @@ describe("company brain: routes", () => {
 		expect(s.current.model.canvas?.shapes).toEqual([])
 	})
 
+	it("previews a link through a connected app, or bookmarks it and says why not", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			expect(yield* docs.previewLink("drive.oakline.example/doc/q1-planning")).toMatchObject({ kind: "Shared drive", title: "Q1 planning", detail: "Slides · Freya Lindgren · edited Nov 27", href: "https://drive.oakline.example/doc/q1-planning" })
+			// the code host's sign-in expired: a bookmark that says so
+			expect(yield* docs.previewLink("https://code.oakline.example/oakline/app/pull/312")).toMatchObject({ kind: "Link", title: "312", detail: "code.oakline.example · Code host: Sign-in expired Dec 2" })
+			expect(yield* docs.previewLink("https://example.com/blog/shared-calendars-launch")).toMatchObject({ kind: "Link", title: "Shared calendars launch", detail: "example.com" })
+			expect(yield* Effect.flip(docs.previewLink("not a link"))).toMatchObject({ reason: "That isn’t a web address." })
+		})))
+
 	it("makes a token for an outside AI tool, shown once, and revokes it", () =>
 		run(Effect.gen(function* () {
 			const docs = yield* Docs

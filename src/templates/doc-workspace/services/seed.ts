@@ -7,6 +7,7 @@ import type { SampleTime } from "../../shared/sample.ts"
 import { aiWritten, fieldsOf, type AccessRequest, type Collection, me, nameOf, type Page, type PageAnalytics, type PageSuggestion, type PageVersion, people, type Sharing, type Teamspace } from "../domain/Doc.ts"
 import { pageHref } from "../routes.ts"
 import type { DocSettings } from "../domain/Settings.ts"
+import type { AppItem } from "../domain/Previews.ts"
 import { defaultAppearance, defaultPersonal } from "../../../domain/Appearance.ts"
 import { type SeedPage, seedPages } from "./seedPages.ts"
 import { journeyBoard } from "./seedBoard.ts"
@@ -376,4 +377,11 @@ export const settingsSeed: DocSettings = {
 		{ id: "token-laptop", label: "Assistant on my laptop", prefix: "bt_7Kq2", createdAt: "2026-11-03T09:12:00.000Z", usedAt: "2026-11-28T16:40:00.000Z" },
 		{ id: "token-editor", label: "Code editor", prefix: "bt_m3Xa", createdAt: "2026-11-24T11:05:00.000Z" },
 	],
+}
+
+/** What the sample apps say about some of their links, for previews. */
+export const appItemsSeed: Readonly<Record<string, AppItem>> = {
+	"https://drive.oakline.example/doc/q1-planning": { title: "Q1 planning", detail: "Slides · Freya Lindgren · edited Nov 27" },
+	"https://drive.oakline.example/sheet/clinic-pilots": { title: "Clinic pilots", detail: "Sheet · Sam Okafor · edited Nov 24" },
+	"https://help.oakline.example/tickets/4821": { title: "Calendar invites land in spam", detail: "Ticket 4821 · Open · Riverside Pediatrics" },
 }

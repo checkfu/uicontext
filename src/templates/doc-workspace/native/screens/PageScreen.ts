@@ -3,7 +3,9 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Effect, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Block, plainText, Range, storedFile, storedImage } from "../../../../Blocks.ts"
+import { Block, Embed, insertEmbed, plainText, Range, storedFile, storedImage } from "../../../../Blocks.ts"
+import { LINK } from "../../domain/Previews.ts"
+import { PreviewLink } from "../../queries/Settings.ts"
 import { Open } from "@effect/ui-native/kit/Linking"
 import { addUpload, cancelUpload, changeUpload, editorUploads, PageUpload, retryUpload, SendFile, SendStep } from "../../services/Files.ts"
 import { writesBelow, writingActionsFor, writingKeepOptions } from "../../../../domain/Writing.ts"
@@ -109,6 +111,11 @@ const PageMessage = UiSchema.TaggedEnum({
 	/** Ask AI on the picked text, or from `/` on an empty line */
 	OpenedWriter: { range: Range, text: Schema.String, picked: Schema.Boolean },
 	PickedEditorCommand: { command: Schema.String, block: Schema.String },
+	ChangedLink: { link: Schema.String },
+	PressedAddLink: {},
+	ClosedLink: {},
+	GotLink: { block: Schema.String, embed: Embed },
+	RefusedLink: { reason: Schema.String },
 	AskedWriter: { prompt: Schema.String, preset: Schema.NullOr(Schema.String) },
 	WroteAnswer: { run: Schema.Number, answer: Schema.String },
 	RevealedWords: { run: Schema.Number },
@@ -143,6 +150,8 @@ const PageModel = Schema.Struct({
 	open: Schema.Array(Schema.String),
 	draft: Schema.NullOr(Draft),
 	sheet: Schema.NullOr(Schema.Literals(["comments", "more", "share", "publish"])),
+	/** a link being made a card, after `block`: the address typed so far, and why the last one wasn't */
+	linking: Schema.NullOr(Schema.Struct({ block: Schema.String, link: Schema.String, problem: Schema.NullOr(Schema.String) })),
 	/** what the last Publish to web change asked, for its busy label */
 	publishAsk: Schema.NullOr(Schema.Literals(["make", "stop", "indexing"])),
 	outcomes: Schema.Array(Outcome),
@@ -214,7 +223,7 @@ export const PageScreen = Native.component({
 		notify: { query: GetNotify, args: () => ({}) },
 	},
 }).make({
-	init: ($) => $.set({ editing: false, open: [], draft: null, sheet: null, publishAsk: null, outcomes: [], seq: 0, writer: null, uploads: [] }).run(ViewPage.make({ id: $.props.id })),
+	init: ($) => $.set({ editing: false, open: [], draft: null, sheet: null, linking: null, publishAsk: null, outcomes: [], seq: 0, writer: null, uploads: [] }).run(ViewPage.make({ id: $.props.id })),
 	update: {
 		PressedRetry: ($) => $.run(ReloadDocs.make()),
 		PressedOpen: ($, { page }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page)).pipe(Command.asNoop)),
@@ -268,9 +277,27 @@ export const PageScreen = Native.component({
 		OpenedWriter: ($, { range, text, picked }) => $.evolve({ writer: openWriter($.model.writer, range, text, picked) }),
 		PickedEditorCommand: ($, { command, block }) => {
 			const found = AsyncResult.getOrElse($.queries.detail, () => null)?.page.blocks.find((b) => b.id === block)
+			if (command === LINK) return $.evolve({ linking: { block, link: "", problem: null } })
 			if (command !== WRITER) return $.model
 			const end = { block, offset: found === undefined ? 0 : plainText(found.content).length }
 			return $.evolve({ writer: openWriter($.model.writer, { anchor: end, focus: end }, "", false) })
+		},
+		ChangedLink: ($, { link }) => ($.model.linking === null ? $.model : $.evolve({ linking: { ...$.model.linking, link, problem: null } })),
+		PressedAddLink: ($) => {
+			const asked = $.model.linking
+			if (asked === null || asked.link.trim() === "") return $.model
+			return $.run(PreviewLink.make({ link: asked.link }).pipe(Command.match({
+				onSuccess: (embed) => PageMessage.GotLink({ block: asked.block, embed }),
+				onFailure: (e) => PageMessage.RefusedLink({ reason: e.reason }),
+			})))
+		},
+		ClosedLink: ($) => $.evolve({ linking: null }),
+		RefusedLink: ($, { reason }) => ($.model.linking === null ? $.model : $.evolve({ linking: { ...$.model.linking, problem: reason } })),
+		GotLink: ($, { block, embed }) => {
+			const page = AsyncResult.getOrElse($.queries.detail, () => null)?.page
+			if (page === undefined) return $.evolve({ linking: null })
+			let n = 0
+			return $.evolve({ linking: null }).run(EditPage.make({ id: $.props.id, patch: { blocks: insertEmbed(page.blocks, block, embed, () => `${embed.id}-b${n++}`).blocks } }))
 		},
 		AskedWriter: ($, { prompt, preset }) => {
 			const w = $.model.writer
@@ -445,7 +472,10 @@ export const PageScreen = Native.component({
 					// pictures and files from the phone, each sent to storage from its card
 					files: true,
 					uploads: editorUploads(model.uploads),
-					commands: [{ id: WRITER, label: "Ask AI", description: "Summarize, brainstorm or keep writing.", group: "AI", glyph: "✦", keywords: ["ai", "write", "summarize", "brainstorm", "continue"] }],
+					commands: [
+						{ id: WRITER, label: "Ask AI", description: "Summarize, brainstorm or keep writing.", group: "AI", glyph: "✦", keywords: ["ai", "write", "summarize", "brainstorm", "continue"] },
+						{ id: LINK, label: "Link preview", description: "A link as a card: a doc or ticket from a connected app, or a bookmark.", group: "Media", glyph: "🔗", keywords: ["link", "bookmark", "preview", "url", "embed"] },
+					],
 					buttonTargets: page.blocks.flatMap((block) => {
 						const found = block.type === "database" && block.embed !== undefined ? collections[block.embed.id] : undefined
 						return found === undefined ? [] : [{ id: block.embed!.id, title: found.title, fields: fieldsOf(found) }]
@@ -584,6 +614,17 @@ export const PageScreen = Native.component({
 						},
 					}),
 				],
+			}),
+			Sheet(h, {
+				key: "link",
+				open: model.linking !== null,
+				title: "Link preview",
+				onOpenChange: (o) => (o ? undefined : PageMessage.ClosedLink()),
+				children: model.linking === null ? [] : [
+					TextField(h, { key: "link", label: "Link", value: model.linking.link, placeholder: "https://drive.oakline.example/doc/q1-planning", autoCapitalize: "none", keyboard: "url", onSubmit: PageMessage.PressedAddLink(), onChange: (link) => PageMessage.ChangedLink({ link }), testID: "link-address",
+						...(model.linking.problem === null ? {} : { error: model.linking.problem }) }),
+				],
+				footer: [Button(h, { label: h.isRunning(PreviewLink) ? "Adding…" : "Add", tone: "primary", disabled: model.linking === null || model.linking.link.trim() === "" || h.isRunning(PreviewLink), onPress: PageMessage.PressedAddLink(), testID: "link-add" })],
 			}),
 			Sheet(h, {
 				key: "draft",
