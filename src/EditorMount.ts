@@ -62,7 +62,7 @@ import {
 	run,
 	safeHref,
 	setLink,
-	setType,
+	setTypes,
 	pasteCells,
 	setCell,
 	addTableRow,
@@ -2136,12 +2136,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const sel = selection ?? read()
 		if (sel === null) return
 		record("format")
-		let next = doc
-		for (const id of idsIn(doc, sel)) {
-			const block = byId.get(id)
-			if (block !== undefined && isTextBlock(block)) next = setType(next, id, type)
-		}
-		doc = next
+		doc = setTypes(doc, idsIn(doc, sel), type)
 		draw()
 		write(sel)
 		emit()
