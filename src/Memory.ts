@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import {
 	canReset, canStartCorrection, canSubmit, canSwitch, correctionHidden, entryOf, hasResetScope, idle, may, MemoryAction, MemoryEntry, memoryMatches,
-	MemoryResetScope, MemoryViewerEvents, MemoryViewerLogic, MemoryViewerMessage, type MemoryViewerModel, MemoryViewerProps, resetCount, resetDescription,
+	memoryPage, MemoryResetScope, MemoryViewerEvents, MemoryViewerLogic, MemoryViewerMessage, type MemoryViewerModel, MemoryViewerProps, resetCount, resetDescription,
 	resetTarget, savingCorrection,
 } from "./Memory.core.ts"
 import * as Agent from "./agent/Agent.ts"
@@ -19,6 +19,7 @@ import { ConfirmDialog } from "./Dialog.ts"
 import { formatDateTime } from "./domain/Time.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Callout } from "./Callout.ts"
+import { LoadMore } from "./QueryView.ts"
 import { labels, withLocale } from "./Locale.ts"
 import { memoryLabels } from "./locale/en/memory.ts"
 
@@ -91,6 +92,7 @@ const MemoryViewerAgent = Agent.contract({
 			check: (_m, p, message: { readonly entry: string }) =>
 				may(p, "approve", message.entry) ? undefined : `${message.entry} isn't waiting for approval.`,
 		},
+		ClickedMore: { description: "Show the next page of entries", enabled: (m, p) => memoryPage(m, p).more > 0 },
 		ToggledMemory: { description: "Turn memory on or off", enabled: (_m, p) => canSwitch(p) },
 		ClickedReset: { description: "Ask to reset all memory (asks twice)", enabled: (m, p) => m.resetting === 0 && canReset(p) },
 		ContinuedReset: { description: "Answer the first reset question", enabled: (m, p) => m.resetting === 1 && canReset(p) },
@@ -218,15 +220,8 @@ export const MemoryViewer = /* @__PURE__ */ Html.component(MemoryViewerLogic).ma
 		const pending = p.pending ?? null
 		const saving = savingCorrection(model)
 		const forgetting = model.forgetting === null ? undefined : entryOf(p, model.forgetting)
-		const shown = p.entries.filter((e) => memoryMatches(e, model.query))
-		const proposed = shown.filter((e) => e.state === "proposed")
-		const remembered = shown.filter((e) => e.state === "remembered")
-		const groups: Array<{ readonly name: string | undefined; readonly entries: Array<MemoryEntry> }> = []
-		for (const e of remembered) {
-			const found = groups.find((g) => g.name === e.group)
-			if (found !== undefined) found.entries.push(e)
-			else groups.push({ name: e.group, entries: [e] })
-		}
+		const page = memoryPage(model, p)
+		const { proposed, groups } = page
 		const busy = (action: string, entry: string) => pending?.action === action && pending.entry === entry
 
 		const entryView = (e: MemoryEntry) => {
@@ -324,7 +319,7 @@ export const MemoryViewer = /* @__PURE__ */ Html.component(MemoryViewerLogic).ma
 				? SkeletonList(h, { label: t(h, "memory.loadingLabel", { label: p.label.toLowerCase() }), shape: "rows", count: 4 })
 				: p.entries.length === 0
 					? EmptyState(h, p.empty ?? { title: t(h, "memory.nothingRememberedYet") })
-					: shown.length === 0
+					: page.shown === 0
 						? h.div.attrs(sx(styles.row)).children(
 								h.p.attrs({ role: "status", ...sx(styles.sub) }).children(t(h, "memory.nothingRememberedMatchesQuery", { query: model.query.trim() })),
 								Button(h, { size: "sm", emphasis: "ghost" }).on("click", MemoryViewerMessage.ClickedClearQuery()).children(t(h, "memory.clearSearch")),
@@ -335,7 +330,7 @@ export const MemoryViewer = /* @__PURE__ */ Html.component(MemoryViewerLogic).ma
 									.key("review")
 									.attrs({ "aria-label": t(h, "memory.toReview"), ...sx(styles.group) })
 									.children(
-										h.h4.attrs(sx(styles.groupHead)).children(t(h, "memory.toReviewLength", { length: proposed.length })),
+										h.h4.attrs(sx(styles.groupHead)).children(t(h, "memory.toReviewLength", { length: page.review })),
 										h.ul.attrs(sx(styles.list)).children(...proposed.map(entryView)),
 									),
 							...groups.map((g, i) =>
@@ -347,6 +342,7 @@ export const MemoryViewer = /* @__PURE__ */ Html.component(MemoryViewerLogic).ma
 										h.ul.attrs(sx(styles.list)).children(...g.entries.map(entryView)),
 									),
 							),
+							LoadMore(h, { hasMore: page.more > 0, onMore: MemoryViewerMessage.ClickedMore(), label: t(h, "memory.showMore", { count: page.more }) }),
 						)
 
 		const hidden = p.hideLabel === true

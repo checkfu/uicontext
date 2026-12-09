@@ -33,6 +33,7 @@ export const memoryLabels = {
 	"memory.saving": "Saving…",
 	"memory.savingCorrection": "Saving correction…",
 	"memory.searchMemory": "Search memory",
+	"memory.showMore": "Show {count} more",
 	"memory.toReview": "To review",
 	"memory.toReviewLength": "To review ({length})",
 	"memory.useMemory": "Use memory",

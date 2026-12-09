@@ -55,4 +55,17 @@ describe("memory on native", () => {
 				yield* play.expect(role("heading", { name: "Suppliers" })).toExist()
 			}),
 		))
+
+	it("draws hundreds of entries a page at a time", () =>
+		run(
+			Effect.gen(function* () {
+				const entries = Array.from({ length: 250 }, (_, i) => ({ id: `n${i}`, text: `Note ${i + 1}.`, state: "remembered" as const }))
+				const play = yield* Play.make(MemoryViewer, { ...props, entries })
+				yield* play.expect(Locator.text("Note 100.")).toExist()
+				yield* play.expect(Locator.text("Note 101.")).toBeAbsent()
+				yield* play.fire(role("button", { name: "Show 150 more" }), "press", press)
+				yield* play.expect(Locator.text("Note 200.")).toExist()
+				yield* play.expect(role("button", { name: "Show 50 more" })).toExist()
+			}),
+		))
 })

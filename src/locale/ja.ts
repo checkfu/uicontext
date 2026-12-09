@@ -2231,6 +2231,7 @@ export const ja: Translation = {
 	"memory.saving": "保存中…",
 	"memory.savingCorrection": "修正を保存中…",
 	"memory.searchMemory": "メモリを検索",
+	"memory.showMore": "さらに{count}件を表示",
 	"memory.toReview": "確認待ち",
 	"memory.toReviewLength": "確認待ち（{length}）",
 	"memory.useMemory": "メモリを使用",
