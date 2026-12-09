@@ -1225,6 +1225,8 @@ export const de: Translation = {
 	"diff.changedSinceViewed": "Seit dem Ansehen geändert",
 	"diff.copyPath": "Pfad kopieren",
 	"diff.copyPathOf": "Pfad von {path} kopieren",
+	"diff.download": "Herunterladen",
+	"diff.downloadOf": "{path} in der neuen Fassung herunterladen",
 	"diff.openAtLine": "{path} in Zeile {line} öffnen",
 	"diff.changes": "Änderungen",
 	"diff.commentOnLine": "Zeile {line} kommentieren",

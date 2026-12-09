@@ -24,8 +24,8 @@ export const DiffReviewProps = /* @__PURE__ */ Schema.Struct({
 	files: Schema.Array(ReviewFile),
 	comments: Schema.Array(ReviewComment),
 	layout: Schema.optional(Schema.Literals(["unified", "split"])),
-	/** "comment" lets the person write on lines; "send" sends the drafts; "view" lets them mark a file viewed; "open" opens a file at its first change; "copy" copies a file's path */
-	can: Schema.Array(Schema.Literals(["comment", "send", "view", "open", "copy"])),
+	/** "comment" lets the person write on lines; "send" sends the drafts; "view" lets them mark a file viewed; "open" opens a file at its first change; "copy" copies a file's path; "download" saves a file as it reads after */
+	can: Schema.Array(Schema.Literals(["comment", "send", "view", "open", "copy", "download"])),
 	/** the files the person marked, by path: viewed folds away, changed says it reads differently now (see `viewedStates`) */
 	viewed: Schema.optional(Schema.Record(Schema.String, ViewedState)),
 	/** "Send to agent" by default */

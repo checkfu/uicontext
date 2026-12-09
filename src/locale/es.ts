@@ -1225,6 +1225,8 @@ export const es: Translation = {
 	"diff.changedSinceViewed": "Cambió desde que lo viste",
 	"diff.copyPath": "Copiar ruta",
 	"diff.copyPathOf": "Copiar la ruta de {path}",
+	"diff.download": "Descargar",
+	"diff.downloadOf": "Descargar {path} tal como queda",
 	"diff.openAtLine": "Abrir {path} en la línea {line}",
 	"diff.changes": "Cambios",
 	"diff.commentOnLine": "Comentar la línea {line}",

@@ -1518,6 +1518,8 @@ export const ar: Translation = {
 	"diff.changedSinceViewed": "تغيّر منذ أن شاهدته",
 	"diff.copyPath": "نسخ المسار",
 	"diff.copyPathOf": "نسخ مسار {path}",
+	"diff.download": "تنزيل",
+	"diff.downloadOf": "تنزيل {path} بصيغته الحالية",
 	"diff.openAtLine": "فتح {path} عند السطر {line}",
 	"diff.changes": "التغييرات",
 	"diff.commentOnLine": "التعليق على السطر {line}",

@@ -19,7 +19,10 @@ describe("a workspace's file on native", () => {
 			const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
 			yield* play.fire(Locator.testId("open-src/config.ts"), "press", press)
 			yield* play.expect(Locator.testId("file-back")).toExist()
+			// shared through the device's sheet, to Files or anywhere; not while it's being edited
+			yield* play.expect(Locator.testId("file-share")).toExist()
 			yield* play.fire(Locator.testId("file-edit"), "press", press)
+			yield* play.expect(Locator.testId("file-share")).toBeAbsent()
 			const text = String(play.root.get(Locator.testId("file-text")).props?.value ?? "")
 			yield* play.fire(Locator.testId("file-text"), "input", { value: `${text}// tuned\n` })
 			yield* play.fire(Locator.testId("file-commit"), "press", press)

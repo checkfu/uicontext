@@ -44,6 +44,8 @@ const tiny = "@container diff (max-width: 420px)"
 const coarse = "@media (pointer: coarse)"
 
 const styles = stylex.create({
+	// quiet beside Copy path: muted, inks on hover, a finger gets 44px around it
+	download: { position: "relative", "::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach }, height: { default: 22, "@media (pointer: coarse)": 32 }, paddingInline: space.xs, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } } },
 	frame: {
 		containerName: "diff",
 		containerType: "inline-size",
@@ -425,6 +427,15 @@ const Chevron = <M>(h: Html.H<M>, folded: boolean) =>
 		.attrs({ width: "12", height: "12", viewBox: "0 0 12 12", "aria-hidden": "true", ...sx(styles.chevron, folded && styles.chevronFolded) })
 		.children(h.path.attrs({ d: "M3 4.5 6 7.5 9 4.5", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w150) }))
 
+// saves the file as it reads after the change, named as in the repository; a plain link, so it works before scripts load
+const downloadLink = <M>(h: Html.H<M>, path: string, text: string) => {
+	const name = path.split("/").at(-1) ?? path
+	return h.a
+		.attrs({ href: `data:text/plain;charset=utf-8,${encodeURIComponent(text)}`, download: name, "aria-label": t(h, "diff.downloadOf", { path }), title: t(h, "diff.download"), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true }), styles.download) })
+		.children(h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", "aria-hidden": "true" })
+			.children(h.path.attrs({ d: "M8 2.5v8M4.75 7.25 8 10.5l3.25-3.25M3 13h10", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w150) })))
+}
+
 const CommentGlyph = <M>(h: Html.H<M>) =>
 	h.svg
 		.attrs({ width: "11", height: "11", viewBox: "0 0 16 16", "aria-hidden": "true" })
@@ -492,8 +503,8 @@ export const DiffProps = /* @__PURE__ */ Schema.Struct({
 	comments: Schema.optional(Schema.Array(DiffComment)),
 	/** the line whose thread shows under it, in the `thread` slot */
 	openComment: Schema.optional(Schema.NullOr(DiffLineRef)),
-	/** "comment" offers a button on each line to start a discussion; "view" a Viewed mark on the header; "open" makes the path open the file at its first change; "copy" a button that copies the path */
-	can: Schema.optional(Schema.Array(Schema.Literals(["comment", "view", "open", "copy"]))),
+	/** "comment" offers a button on each line to start a discussion; "view" a Viewed mark on the header; "open" makes the path open the file at its first change; "copy" a button that copies the path; "download" a link that saves the after text as the file */
+	can: Schema.optional(Schema.Array(Schema.Literals(["comment", "view", "open", "copy", "download"]))),
 	/** the person's mark: viewed as it reads now, or changed since they viewed it */
 	viewed: Schema.optional(ViewedState),
 })
@@ -1210,6 +1221,7 @@ export const Diff = /* @__PURE__ */ Html.component({
 				),
 				(p.can ?? []).includes("copy") && (p.path ?? p.title) !== undefined &&
 					CopyButton(h, { props: { value: p.path ?? p.title ?? "", label: t(h, "diff.copyPath"), accessibleName: t(h, "diff.copyPathOf", { path: p.path ?? p.title ?? "" }), emphasis: "ghost", iconOnly: true } }),
+				(p.can ?? []).includes("download") && (p.path ?? p.title) !== undefined && downloadLink(h, p.path ?? p.title ?? "", p.after),
 				diffed !== null &&
 					h.span
 						.attrs(sx(styles.counts))
@@ -1290,8 +1302,8 @@ export const ChangedFilesProps = /* @__PURE__ */ Schema.Struct({
 	layout: Schema.optional(Schema.Literals(["unified", "split"])),
 	/** unchanged lines around each change; 3 by default */
 	context: Schema.optional(Schema.Number),
-	/** "comment" offers a button on each line; "view" a Viewed mark on each file; "open" makes each path open its file at the first change; "copy" a button that copies each path */
-	can: Schema.optional(Schema.Array(Schema.Literals(["comment", "view", "open", "copy"]))),
+	/** "comment" offers a button on each line; "view" a Viewed mark on each file; "open" makes each path open its file at the first change; "copy" a button that copies each path; "download" a link that saves each file as it reads after */
+	can: Schema.optional(Schema.Array(Schema.Literals(["comment", "view", "open", "copy", "download"]))),
 	/** the line whose thread shows under it, in the `thread` slot */
 	openComment: Schema.optional(Schema.NullOr(FileLineRef)),
 })
