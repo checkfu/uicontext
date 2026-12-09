@@ -40,6 +40,43 @@ export const stageWords = (r: Run): string =>
 		: r.stage === "failed" ? `Failed with exit code ${r.exitCode ?? 1}`
 		: "Stopped"
 
+/** An action as a form holds it: the port as typed. */
+export interface ActionDraft {
+	readonly name: string
+	readonly command: string
+	readonly port: string
+}
+
+/** Why an action can't be saved, or null. `before` names the actions above it. */
+export const actionProblem = (a: ActionDraft, before: ReadonlyArray<string> = []): string | null => {
+	const name = a.name.trim()
+	if (name === "") return "Name the action, like dev or test."
+	if (name.length > 40) return "An action's name is 40 characters at most."
+	if (name.includes("#")) return "An action's name can't hold #."
+	if (before.includes(name)) return `There's already an action called ${name}.`
+	if (a.command.trim() === "") return "Write the command to run."
+	const port = a.port.trim()
+	if (port !== "" && (!/^\d{1,5}$/u.test(port) || Number(port) < 1 || Number(port) > 65535)) return "A port is a number from 1 to 65535, or empty."
+	return null
+}
+
+export const draftOfAction = (a: RepoAction): ActionDraft => ({ name: a.name, command: a.command, port: a.port === undefined ? "" : String(a.port) })
+
+/** The saved action, from a form that has no problem. */
+export const actionOf = (a: ActionDraft): RepoAction => {
+	const port = a.port.trim()
+	return { name: a.name.trim(), command: a.command.trim(), ...(port === "" ? {} : { port: Number(port) }) }
+}
+
+/** The first problem among a repository's actions, named, or null. */
+export const actionsProblem = (actions: ReadonlyArray<ActionDraft>): string | null => {
+	for (const [i, a] of actions.entries()) {
+		const problem = actionProblem(a, actions.slice(0, i).map((x) => x.name.trim()))
+		if (problem !== null) return a.name.trim() === "" || problem.startsWith("There's") ? problem : `${a.name.trim()}: ${problem}`
+	}
+	return null
+}
+
 /** The action Run runs: the one picked, else the repository's default, else the first. */
 export const actionToRun = (actions: ReadonlyArray<RepoAction>, fallback: string | undefined, picked: string | null): RepoAction | undefined =>
 	actions.find((a) => a.name === picked) ?? actions.find((a) => a.name === fallback) ?? actions[0]

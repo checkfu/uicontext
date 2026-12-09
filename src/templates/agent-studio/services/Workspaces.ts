@@ -1,7 +1,7 @@
 import { Context, Duration, Effect, Fiber, Layer, Redacted, Stream, SubscriptionRef } from "effect"
 import { checksSummary } from "../../../domain/Checks.ts"
 import { changeCount, type DiffSide, textFingerprint } from "../../../domain/Diff.ts"
-import { liveRun, type RepoAction, type Run, RUN_TABS } from "../domain/Run.ts"
+import { actionsProblem, draftOfAction, liveRun, type RepoAction, type Run, RUN_TABS } from "../domain/Run.ts"
 import type { Checkpoint } from "../../../domain/Checkpoint.ts"
 import type { ToolCall } from "../../../domain/ToolCall.ts"
 import { type BackgroundTask, endTasks } from "../../../domain/BackgroundTask.ts"
@@ -758,6 +758,9 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				const keys = input.env.map((v) => v.key)
 				if (keys.some((k, i) => k === "" || keys.indexOf(k) !== i)) return yield* refuse("Each variable needs its own name.")
 				if ((input.budget !== null && input.budget <= 0) || (input.turnCap !== null && input.turnCap <= 0)) return yield* refuse("Spend limits are dollars above zero, or blank for none.")
+				const actionsWrong = actionsProblem((input.actions ?? []).map(draftOfAction))
+				if (actionsWrong !== null) return yield* refuse(actionsWrong)
+				if (input.defaultAction !== undefined && !(input.actions ?? []).some((x) => x.name === input.defaultAction)) return yield* refuse("The default action isn't one of the repository's actions.")
 				return yield* SubscriptionRef.updateAndGet(settingsRef, (s) => ({ ...s, repos: s.repos.map((r) => (r.repo === input.repo ? input : r)) }))
 			})),
 			savePrompts: (prompts) => roundTrip(Effect.gen(function* () {

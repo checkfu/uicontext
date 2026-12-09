@@ -15,11 +15,17 @@ import { WorkspaceRefused } from "../../domain/Workspace.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListRepos } from "../../queries/ListRepos.ts"
 import { Workspaces } from "../../services/Workspaces.ts"
+import { actionOf, actionsProblem, draftOfAction } from "../../domain/Run.ts"
+import { RepoSettings } from "../../domain/Settings.ts"
+import { Sheet } from "../../../../native/Sheet.ts"
+import { TextField } from "../../../../native/TextField.ts"
+import { Switch } from "../../../../native/Switch.ts"
 import { cost } from "../words.ts"
 
 // The studio's settings on a phone: each repository's setup and spend limits and the saved prompts
 // to read, the apps to connect or disconnect, and the outside AI tools let in, to revoke. Setup,
-// environment, prompts and new tokens are made on a computer, where the tools that use them run.
+// environment, prompts and new tokens are made on a computer, where the tools that use them run. A
+// repository's actions (dev, test, lint) are edited here too, since a phone runs them in its terminal.
 
 const SettingsMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
@@ -28,7 +34,46 @@ const SettingsMessage = UiSchema.TaggedEnum({
 	ConfirmedRevoke: { id: Schema.String },
 	Settled: {},
 	Failed: { reason: Schema.String },
+	/** an action to edit, or a new one at index -1 */
+	PressedAction: { repo: Schema.String, index: Schema.Number },
+	EditedAction: { field: Schema.Literals(["name", "command", "port"]), text: Schema.String },
+	ToggledDefault: { on: Schema.Boolean },
+	ClosedAction: {},
+	PressedSaveAction: { remove: Schema.Boolean },
+	SavedAction: {},
+	RefusedAction: { reason: Schema.String },
 })
+
+const ActionForm = Schema.Struct({ repo: Schema.String, index: Schema.Number, name: Schema.String, command: Schema.String, port: Schema.String, isDefault: Schema.Boolean })
+type ActionForm = typeof ActionForm.Type
+
+/** Saves a repository's settings with its actions changed, then reads the settings again. */
+export class SaveActions extends Command.Service<SaveActions>()("agent-studio/native/SaveActions", {
+	args: { repo: RepoSettings },
+	success: Schema.Void,
+	error: WorkspaceRefused,
+}) {
+	static readonly layer = this.toLayer(Workspaces.useSync((ws) => ({ repo }) =>
+		ws.saveRepoSettings === undefined ? Effect.fail(new WorkspaceRefused({ reason: "This runner can’t do that." }))
+			: ws.saveRepoSettings(repo).pipe(Effect.andThen(GetSettings.invalidate()), Effect.asVoid, Effect.mapError((e) => (e._tag === "WorkspaceRefused" ? e : new WorkspaceRefused({ reason: "That repository is gone." }))))))
+}
+
+/** The repository with the form's action saved into it, or removed; a problem in words instead. */
+const withAction = (repo: RepoSettings, form: ActionForm, remove: boolean): RepoSettings | string => {
+	const drafts = (repo.actions ?? []).map(draftOfAction)
+	const before = drafts[form.index]
+	const next = remove ? drafts.filter((_, i) => i !== form.index)
+		: form.index < 0 ? [...drafts, form] : drafts.map((a, i) => (i === form.index ? form : a))
+	const problem = remove ? null : actionsProblem(next)
+	if (problem !== null) return problem
+	const actions = next.map(actionOf)
+	const named = form.name.trim()
+	const fallback = !remove && form.isDefault ? named
+		: repo.defaultAction !== undefined && repo.defaultAction !== before?.name ? repo.defaultAction
+			: actions[0]?.name
+	const { defaultAction: _, ...rest } = repo
+	return { ...rest, actions, ...(fallback === undefined || !actions.some((a) => a.name === fallback) ? {} : { defaultAction: fallback }) }
+}
 
 /** Connects an app or disconnects it, then reads the settings again. */
 export class SetConnection extends Command.Service<SetConnection>()("agent-studio/native/SetConnection", {
@@ -68,7 +113,10 @@ const limit = (dollars: number | null, none: string) => (dollars === null ? none
 export const Settings = Native.component({
 	name: "Settings",
 	props: Schema.Struct({ page: Schema.optional(PageProp) }),
-	model: Schema.Struct({ busy: Schema.NullOr(Schema.String), revoking: Schema.optional(Schema.NullOr(Schema.String)) }),
+	model: Schema.Struct({
+		busy: Schema.NullOr(Schema.String), revoking: Schema.optional(Schema.NullOr(Schema.String)),
+		action: Schema.optional(Schema.NullOr(ActionForm)), actionError: Schema.optional(Schema.NullOr(Schema.String)),
+	}),
 	message: SettingsMessage,
 	reads: { theme: themeSource },
 	queries: { settings: { query: GetSettings, args: () => ({}) }, repos: { query: ListRepos, args: () => ({}) } },
@@ -86,6 +134,31 @@ export const Settings = Native.component({
 			onFailure: (e) => SettingsMessage.Failed({ reason: e.reason }),
 		})))),
 		Settled: ($) => $.evolve({ busy: null }),
+		PressedAction: ($, { repo, index }) => {
+			const settings = AsyncResult.isSuccess($.queries.settings) ? $.queries.settings.value : null
+			const r = settings?.repos.find((x) => x.repo === repo)
+			if (r === undefined) return $.model
+			const a = (r.actions ?? [])[index]
+			const isDefault = a !== undefined && (r.defaultAction ?? r.actions?.[0]?.name) === a.name
+			return $.evolve({ action: { repo, index: a === undefined ? -1 : index, ...(a === undefined ? { name: "", command: "", port: "" } : draftOfAction(a)), isDefault: a === undefined ? (r.actions ?? []).length === 0 : isDefault }, actionError: null })
+		},
+		EditedAction: ($, { field, text }) => ($.model.action == null ? $.model : $.evolve({ action: { ...$.model.action, [field]: text }, actionError: null })),
+		ToggledDefault: ($, { on }) => ($.model.action == null ? $.model : $.evolve({ action: { ...$.model.action, isDefault: on } })),
+		ClosedAction: ($) => $.evolve({ action: null, actionError: null }),
+		PressedSaveAction: ($, { remove }) => {
+			const form = $.model.action
+			const settings = AsyncResult.isSuccess($.queries.settings) ? $.queries.settings.value : null
+			const r = settings?.repos.find((x) => x.repo === form?.repo)
+			if (form == null || r === undefined || $.model.busy !== null) return $.model
+			const next = withAction(r, form, remove)
+			return typeof next === "string" ? $.evolve({ actionError: next })
+				: $.evolve({ busy: "action", actionError: null }).run(SaveActions.make({ repo: next }).pipe(Command.match({
+					onSuccess: () => SettingsMessage.SavedAction(),
+					onFailure: (e) => SettingsMessage.RefusedAction({ reason: e.reason }),
+				})))
+		},
+		SavedAction: ($) => $.evolve({ busy: null, action: null, actionError: null }),
+		RefusedAction: ($, { reason }) => $.evolve({ busy: null, actionError: reason }),
 		Failed: ($, { reason }) => $.evolve({ busy: null }).send(ToastProvider, showToast({ id: "settings-failed", title: "That didn't work", description: reason, variant: "danger" })),
 	},
 	view: (h, model) => {
@@ -113,6 +186,27 @@ export const Settings = Native.component({
 							h.text.style(s.line).children(`${r.env.length === 1 ? "1 variable" : `${r.env.length} variables`} · ${limit(r.budget, "No monthly limit")} a month · ${limit(r.turnCap, "no cap")} a turn`),
 						)),
 					}),
+				...settings.repos.map((r) => {
+					const actions = r.actions ?? []
+					const fallback = r.defaultAction ?? actions[0]?.name
+					const repoName = names.find((n) => n.id === r.repo)?.name ?? r.repo
+					return GroupedSection(h, {
+						key: `actions-${r.repo}`,
+						title: settings.repos.length > 1 ? `Actions · ${repoName}` : "Actions",
+						note: actions.length === 0 ? "No actions yet. Add dev, test or lint to run them from the terminal." : "Run runs the default one. Give a server its port.",
+						rows: [
+							...actions.map((a, i) => GroupedRow(h, {
+								key: a.name,
+								label: a.name,
+								detail: [a.command.split("\n")[0] ?? "", a.port === undefined ? null : `port ${a.port}`].filter((x) => x !== null && x !== "").join(" · "),
+								...(a.name === fallback ? { value: "Default" } : {}),
+								onPress: SettingsMessage.PressedAction({ repo: r.repo, index: i }),
+								testID: `action-${r.repo}-${a.name}`,
+							})),
+							GroupedRow(h, { key: "add", label: "Add action", icon: "plus", tone: "accent", role: "button", onPress: SettingsMessage.PressedAction({ repo: r.repo, index: -1 }), testID: `action-add-${r.repo}` }),
+						],
+					})
+				}),
 				GroupedSection(h, {
 					key: "prompts",
 					title: "Saved prompts",
@@ -157,6 +251,20 @@ export const Settings = Native.component({
 							onPress: SettingsMessage.PressedRevoke({ id: g.id }), testID: `revoke-${g.id}`,
 						}),
 					})),
+				}),
+				Sheet(h, {
+					key: "action", open: model.action != null, title: model.action == null || model.action.index < 0 ? "New action" : `Edit ${model.action.name.trim() || "action"}`, size: "lg",
+					onOpenChange: (open) => (open ? undefined : SettingsMessage.ClosedAction()),
+					children: model.action == null ? [] : [
+						TextField(h, { key: "name", label: "Name", value: model.action.name, placeholder: "dev", autoCapitalize: "none", onChange: (text) => SettingsMessage.EditedAction({ field: "name", text: text.slice(0, 40) }), testID: "action-name" }),
+						TextField(h, { key: "command", label: "Command", value: model.action.command, placeholder: "bun run dev", multiline: true, autoCapitalize: "none", onChange: (text) => SettingsMessage.EditedAction({ field: "command", text }), testID: "action-command" }),
+						TextField(h, { key: "port", label: "Port", description: "For a server: the port it listens on.", value: model.action.port, placeholder: "5173", keyboard: "numeric", optional: true, onChange: (text) => SettingsMessage.EditedAction({ field: "port", text }), testID: "action-port", ...(model.actionError == null ? {} : { error: model.actionError }) }),
+						Switch(h, { key: "default", label: "Default", description: "Run runs this one when none is picked.", checked: model.action.isDefault, onToggle: (on) => SettingsMessage.ToggledDefault({ on }), testID: "action-default" }),
+					],
+					footer: [
+						model.action != null && model.action.index >= 0 && Button(h, { label: "Remove", tone: "danger", emphasis: "outline", disabled: model.busy !== null, onPress: SettingsMessage.PressedSaveAction({ remove: true }), testID: "action-remove" }),
+						Button(h, { label: "Save", tone: "accent", busy: model.busy === "action", busyLabel: "Saving…", onPress: SettingsMessage.PressedSaveAction({ remove: false }), testID: "action-save" }),
+					],
 				}),
 				ConfirmDialog(h, {
 					key: "revoke-grant",

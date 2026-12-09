@@ -6,7 +6,7 @@ import { changeCount } from "../../src/DiffStat.ts"
 import { toolCallSummary } from "../../src/ToolCallGroup.ts"
 import { rowOf } from "../../src/templates/agent-studio/App.ts"
 import { textFingerprint, viewedStates } from "../../src/domain/Diff.ts"
-import { freeTab, stageWords } from "../../src/templates/agent-studio/domain/Run.ts"
+import { actionOf, actionProblem, actionsProblem, freeTab, stageWords } from "../../src/templates/agent-studio/domain/Run.ts"
 import { harnessOf, ownerOf, pullRequestLinksIn, pullRequestUrl, relayWords, turnFiles, watchedOf } from "../../src/templates/agent-studio/domain/Workspace.ts"
 import { modelOptions } from "../../src/templates/agent-studio/components/Pickers.ts"
 import { AI_REVIEWER, Model, modelName, models, setModels, chatOf, chatsOf, diffSize, MAIN_CHAT, running, statusOf, type Workspace } from "../../src/templates/agent-studio/domain/Workspace.ts"
@@ -739,6 +739,26 @@ describe("agent studio: settings", () => {
 			const done = (yield* until(created.id, idle))!
 			const sent = yield* ws.send({ id: done.id, text: "/explain src/router.ts", mode: "ask", model: done.model, effort: done.effort })
 			expect(sent.turns.at(-1)?.prompt).toBe("Explain src/router.ts in plain words.")
+		})))
+
+	it("saves a repository's actions and the default Run runs, refusing a broken one", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const web = (yield* ws.settings!).repos.find((r) => r.repo === "fieldwork/web")!
+			expect(actionProblem({ name: "", command: "x", port: "" })).toBe("Name the action, like dev or test.")
+			expect(actionProblem({ name: "a#b", command: "x", port: "" })).toBe("An action's name can't hold #.")
+			expect(actionProblem({ name: "dev", command: "  ", port: "" })).toBe("Write the command to run.")
+			expect(actionProblem({ name: "dev", command: "x", port: "0" })).toBe("A port is a number from 1 to 65535, or empty.")
+			expect(actionsProblem([{ name: "dev", command: "a", port: "" }, { name: "dev", command: "b", port: "" }])).toBe("There's already an action called dev.")
+			expect(reasonOf(yield* Effect.flip(ws.saveRepoSettings!({ ...web, actions: [{ name: "dev", command: "" }] })))).toBe("dev: Write the command to run.")
+			expect(reasonOf(yield* Effect.flip(ws.saveRepoSettings!({ ...web, defaultAction: "storybook" })))).toBe("The default action isn't one of the repository's actions.")
+			const storybook = actionOf({ name: " storybook ", command: "bun run storybook", port: "6006" })
+			expect(storybook).toEqual({ name: "storybook", command: "bun run storybook", port: 6006 })
+			yield* ws.saveRepoSettings!({ ...web, actions: [...web.actions!, storybook], defaultAction: "storybook" })
+			const created = yield* ws.create({ repo: "fieldwork/web", base: "main", task: "Tidy the button stories", model: "quill-4", effort: "medium", mode: "code" })
+			const run = yield* ws.actionsFor!(created.id)
+			expect(run.fallback).toBe("storybook")
+			expect(run.actions.map((a) => a.name)).toContain("storybook")
 		})))
 
 	it("connects and disconnects an app", () =>

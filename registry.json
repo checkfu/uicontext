@@ -69632,6 +69632,11 @@
           "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
         },
         {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -81191,6 +81196,7 @@
         "checkfu/uicontext/popover",
         "checkfu/uicontext/public-link",
         "checkfu/uicontext/query-view",
+        "checkfu/uicontext/radio-group",
         "checkfu/uicontext/resizable-panels",
         "checkfu/uicontext/search-list",
         "checkfu/uicontext/secrets",
@@ -91811,6 +91817,11 @@
           "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
         },
         {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -94542,6 +94553,11 @@
           "path": "src/domain/Checks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Checks.ts"
+        },
+        {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
         },
         {
           "path": "src/domain/Diff.ts",
