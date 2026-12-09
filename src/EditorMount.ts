@@ -59,6 +59,7 @@ import {
 	setType,
 	textIn,
 	toggleMark,
+	toHtml,
 	toMarkdown,
 	updateBlock,
 	withChildren,
@@ -2426,6 +2427,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		event.preventDefault()
 		const part = blocksIn(doc, sel)
 		event.clipboardData.setData("text/plain", part.length === 1 ? textIn(doc, sel) : toMarkdown(part))
+		// other apps (mail, other documents) take the formatting from HTML
+		event.clipboardData.setData("text/html", toHtml(part))
 		event.clipboardData.setData(BLOCKS_MIME, JSON.stringify(part))
 		if (cut) apply(deleteRange(doc, sel), "cut")
 	}

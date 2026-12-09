@@ -1237,6 +1237,72 @@ export const toMarkdown = (blocks: ReadonlyArray<Block>): string => {
 	return lines.join("")
 }
 
+// ---------------------------------------------------------------------------
+// HTML, for what's copied out to other apps (mail, other documents)
+// ---------------------------------------------------------------------------
+
+const escapeHtml = (text: string) =>
+	text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;")
+
+const inlineHtml = (content: ReadonlyArray<Inline>) =>
+	content
+		.map((inline) => {
+			const href = safeHref(inline.mention?.href ?? inline.href ?? "")
+			let html = escapeHtml(inline.mention === undefined ? inline.text : `@${inline.mention.label}`).replaceAll("\n", "<br>")
+			for (const [mark, tag] of [["code", "code"], ["strike", "s"], ["underline", "u"], ["italic", "em"], ["bold", "strong"]] as const) {
+				if (inline.marks?.includes(mark) === true) html = `<${tag}>${html}</${tag}>`
+			}
+			return href === undefined ? html : `<a href="${escapeHtml(href)}">${html}</a>`
+		})
+		.join("")
+
+const htmlTags: Partial<Record<BlockType, string>> = { heading1: "h1", heading2: "h2", heading3: "h3", quote: "blockquote", callout: "blockquote" }
+
+/**
+ * The blocks as plain HTML: headings, paragraphs, nested lists, quotes, code, rules, pictures and
+ * links. Words from one line are just their text and marks, to land inside the line they're pasted in.
+ */
+export const toHtml = (blocks: ReadonlyArray<Block>): string => {
+	const one = blocks.length === 1 ? blocks[0]! : undefined
+	if (one !== undefined && isTextBlock(one) && one.type !== "code") return inlineHtml(one.content)
+	const out: Array<string> = []
+	const lists: Array<{ readonly tag: "ul" | "ol"; readonly depth: number }> = []
+	const closeTo = (keep: (list: { readonly tag: "ul" | "ol"; readonly depth: number }) => boolean) => {
+		while (lists.length > 0 && !keep(lists.at(-1)!)) out.push(`</${lists.pop()!.tag}>`)
+	}
+	for (const block of blocks) {
+		const text = inlineHtml(block.content)
+		const tag = block.type === "numbered" ? "ol" : isListLike(block.type) ? "ul" : null
+		if (tag === null) {
+			closeTo(() => false)
+			if (block.type === "code") out.push(`<pre><code>${escapeHtml(plainText(block.content))}</code></pre>`)
+			else if (block.type === "divider") out.push("<hr>")
+			else if (block.type === "image") {
+				const src = block.image === undefined ? undefined : imageSrc(block.image.src)
+				if (src !== undefined) out.push(`<img src="${escapeHtml(src)}" alt="${escapeHtml(plainText(block.content) || (block.image?.alt ?? ""))}">`)
+			} else if (block.embed !== undefined) {
+				const href = safeHref(block.embed.href ?? "")
+				const title = escapeHtml(block.embed.title)
+				out.push(`<p>${href === undefined ? title : `<a href="${escapeHtml(href)}">${title}</a>`}</p>`)
+			} else if (text !== "" || block.type === "paragraph") {
+				const element = htmlTags[block.type] ?? "p"
+				out.push(`<${element}>${text}</${element}>`)
+			}
+			continue
+		}
+		const depth = indentOf(block)
+		closeTo((list) => list.depth < depth || (list.depth === depth && list.tag === tag))
+		if (lists.length === 0 || lists.at(-1)!.depth < depth) {
+			out.push(`<${tag}>`)
+			lists.push({ tag, depth })
+		}
+		const box = block.type === "todo" ? (block.checked === true ? "☑ " : "☐ ") : ""
+		out.push(`<li>${box}${text}</li>`)
+	}
+	closeTo(() => false)
+	return out.join("")
+}
+
 /** Reads `**bold**`, `_italic_`, `` `code` ``, `~~strike~~` and `[text](url)`. Anything else is text. */
 export const parseInline = (source: string, marks: ReadonlyArray<Mark> = []): ReadonlyArray<Inline> => {
 	const out: Array<Inline> = []
