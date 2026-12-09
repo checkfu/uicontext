@@ -3,7 +3,7 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
 import { Effect, Option, Schema } from "effect"
-import { type ComposerFile, type ComposerFormat, ComposerEvents, ComposerLogic, ComposerMessageFields, canSubmit, fileUpload, hasContent, isSending, showsStop, type Typeahead, typeahead } from "../Composer.core.ts"
+import { type ComposerFile, type ComposerFormat, ComposerEvents, ComposerLogic, ComposerMessageFields, canSubmit, fileUpload, hasContent, isSending, recalling, showsStop, type Typeahead, typeahead } from "../Composer.core.ts"
 import { isImage, PickedFile, PickFailure, PickFiles } from "../FilePicker.core.ts"
 import { formatBytes } from "../domain/Upload.ts"
 import { filePickerLabels } from "../locale/en/filePicker.ts"
@@ -23,6 +23,15 @@ export { ComposerEvents, ComposerProps } from "../Composer.core.ts"
 
 const { t } = labels(composerLabels)
 const picker = labels(filePickerLabels)
+
+/** How many earlier messages a phone lists. */
+const RECALL_LISTED = 5
+
+/** A sent message as one line of a list: its first line, cut at about 60 characters. */
+const oneLine = (text: string) => {
+	const line = text.trim().split("\n")[0] ?? ""
+	return line.length > 60 ? `${line.slice(0, 59).trimEnd()}…` : line
+}
 
 /** What only a phone hears: where to attach from, what the app's picker answered, and Remove. */
 const ComposerPhoneFields = {
@@ -395,6 +404,21 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 							onPress: ComposerMessage.ClickedFormatting(),
 							icon: h.text.style(s.glyph).prop("importantForAccessibility", "no").children(t(h, "composer.aa")),
 						}).key("formatting"),
+					// what the person sent before, newest first: a phone has no Up key, so it lists them
+					(props.history ?? []).length > 0 && !blocked && (model.draft === "" || recalling(model, props.history)) &&
+						Menu(h, {
+							key: "recall",
+							props: {
+								label: t(h, "composer.earlierMessages"),
+								iconOnly: true,
+								icon: "clock",
+								emphasis: "ghost",
+								size: "sm",
+								disabled: sending,
+								entries: (props.history ?? []).slice(-RECALL_LISTED).reverse().map((text, at): MenuEntry => ({ _tag: "Item", value: String(at), label: oneLine(text) })),
+							},
+							onEmit: only({ RequestedPick: ({ value }) => ComposerMessage.PickedRecall({ at: Number(value) }) }),
+						}),
 					(props.shortcuts ?? []).length > 0 && !blocked &&
 						Menu(h, {
 							key: "shortcuts",

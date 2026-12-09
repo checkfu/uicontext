@@ -33,7 +33,7 @@ import { TurnPlan } from "../../components/TurnPlan.ts"
 import { effortOptions, modelOptions, ModeSwitch, PillSelect } from "../../components/Pickers.ts"
 import { BrowserPreview } from "../../components/BrowserPreview.ts"
 import { Prose } from "../../../../Prose.ts"
-import { Attachment, changedFiles, findPartsOf, harnesses, harnessOf, chatOf, chatRunning, chatsOf, diffSize, Effort, MAIN_CHAT, Mode, Model, models, planWaiting, running, statusOf, tasksOf, type Workspace } from "../../domain/Workspace.ts"
+import { Attachment, changedFiles, findPartsOf, sentIn, harnesses, harnessOf, chatOf, chatRunning, chatsOf, diffSize, Effort, MAIN_CHAT, Mode, Model, models, planWaiting, running, statusOf, tasksOf, type Workspace } from "../../domain/Workspace.ts"
 import { type Capabilities, GetCapabilities, noCapabilities } from "../../queries/GetCapabilities.ts"
 import { ListModels } from "../../queries/ListModels.ts"
 import { ReloadStudio } from "../../queries/Reload.ts"
@@ -1114,6 +1114,7 @@ export const WorkspacePageNoDeps = Html.component({
 						label: "Message the agent",
 						...(returned === undefined ? {} : { returned }),
 						agentId: `agent-studio-composer:${w.id}`,
+						history: sentIn(chat),
 						placeholder: w.archived ? (can.reopen ? "Reopen the workspace to keep working" : "Restore the workspace to keep working") : locked !== undefined ? "Read only" : onMain && (w.gate !== null || planWaiting(w)) ? "Answer the agent above first" : chatBusy ? "Queue another message…" : mode === "ask" ? "Ask about the code…" : "Tell the agent what to do next…",
 						busy: chatBusy,
 						running: chatBusy,

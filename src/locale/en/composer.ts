@@ -34,6 +34,7 @@ export const composerLabels = {
 	"composer.send": "Send",
 	"composer.sending": "Sending…",
 	"composer.shortcuts": "Shortcuts",
+	"composer.earlierMessages": "Earlier messages",
 	"composer.showFormatting": "Show formatting",
 	"composer.stop": "Stop",
 	"composer.strikethrough": "Strikethrough",

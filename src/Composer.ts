@@ -30,6 +30,7 @@ import {
 	formatKey,
 	hasContent,
 	isSending,
+	recalling,
 	showsStop,
 	pathActor,
 	typeahead,
@@ -810,6 +811,8 @@ export const Composer = /* @__PURE__ */ Html.component(ComposerLogic, { message:
 									? ComposerMessage.PressedFormatKey({ format: formatKey({ key, shift, ctrl, meta, alt })!, start: selectionStart, end: selectionEnd })
 								: choices.length > 0 && ["ArrowDown", "ArrowUp", "Enter", "Tab", "Escape"].includes(key)
 									? ComposerMessage.PressedMentionKey({ key })
+									: (h.props.history ?? []).length > 0 && ((key === "ArrowUp" && (model.draft === "" || recalling(model, h.props.history))) || (key === "ArrowDown" && recalling(model, h.props.history)))
+										? ComposerMessage.PressedRecallKey({ direction: key === "ArrowUp" ? "up" : "down" })
 									: key === "ArrowUp" && model.draft === "" && h.props.editLast === true
 										? ComposerMessage.PressedEditLastKey()
 									: key === "Enter" && (meta || ctrl) && !hasContent(model)

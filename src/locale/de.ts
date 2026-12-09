@@ -791,6 +791,7 @@ export const de: Translation = {
 	"composer.send": "Senden",
 	"composer.sending": "Wird gesendet…",
 	"composer.shortcuts": "Tastenkürzel",
+	"composer.earlierMessages": "Frühere Nachrichten",
 	"composer.showFormatting": "Formatierung anzeigen",
 	"composer.stop": "Stopp",
 	"composer.strikethrough": "Durchgestrichen",
