@@ -35,6 +35,7 @@ import {
 } from "../../domain/Workflow.ts"
 import { GetAssistant } from "../../queries/GetAssistant.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
+import { stepsWithCases } from "../../domain/AiSteps.ts"
 import { ListFolders } from "../../queries/ListFolders.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
 import { ListWorkflows } from "../../queries/ListWorkflows.ts"
@@ -111,6 +112,8 @@ export const WorkflowPageMessage = UiSchema.TaggedEnum({
 	SucceededSaveSteps: {},
 	SucceededTestStep: { step: Schema.String, result: StepTest },
 	SucceededTestWorkflow: { run: Schema.String },
+	ClickedRunCases: {},
+	SucceededRunCases: { summary: Schema.String },
 	SucceededConnectAccount: { step: Schema.String, account: Schema.String },
 	SucceededPublish: { version: Schema.Number },
 	FailedPublish: { problems: Schema.Array(Problem) },
@@ -130,6 +133,17 @@ export class TestWorkflow extends Command.Service<TestWorkflow>()("automation-bu
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, steps, at }) =>
 		workflows.saveSteps(id, steps).pipe(Effect.andThen(workflows.test(id, at)), Effect.orDie,
 			Effect.map((run) => WorkflowPageMessage.SucceededTestWorkflow({ run: run.id })))))
+}
+
+/** Saves the draft, then tests every AI step that has test cases and says how each model did. */
+export class RunCases extends Command.Service<RunCases>()("automation-builder/RunCases", {
+	args: { id: Schema.String, steps: Schema.Array(Step), at: Schema.String },
+	success: WorkflowPageMessage,
+	invalidates: () => [WorkflowsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, steps, at }) =>
+		workflows.saveSteps(id, steps).pipe(Effect.andThen(workflows.runCases(id, at)), Effect.orDie,
+			Effect.map((summary) => WorkflowPageMessage.SucceededRunCases({ summary })))))
 }
 
 export class UpdateWorkflow extends Command.Service<UpdateWorkflow>()("automation-builder/UpdateWorkflow", {
@@ -210,6 +224,7 @@ const WorkflowPageModel = Schema.Struct({
 	nextId: Schema.Number,
 	saving: Schema.Number,
 	testingWorkflow: Schema.Boolean,
+	runningCases: Schema.Boolean,
 	/** steps whose test is running */
 	testing: Schema.Array(Schema.String),
 	/** the step whose account is being connected */
@@ -259,6 +274,7 @@ const WorkflowPageAgent = Agent.contract({
 		UpdatedField: { description: "Set a step's field; map data with {{step.path}} tokens" },
 		TestedStep: { description: "Test one step with the sample data before it" },
 		ClickedTestWorkflow: { description: "Run the whole workflow as a test and open the run" },
+		ClickedRunCases: { description: "Test every AI step that has test cases, on each model it names, and say which pass" },
 		ClickedPublish: { description: "Open the publish dialog, which lists any steps that need setup" },
 		SubmittedPublish: { description: "Publish the draft as the next live version", enabled: (model) => model.publish.state === "open" && model.publish.problems.length === 0 },
 		ToggledOn: { description: "Turn the published workflow on or off" },
@@ -327,13 +343,13 @@ export const WorkflowPageNoDeps = Html.component({
 		versions: { query: ListVersions, args: ({ props, model }) => (model.versions.open || model.publish.state !== "closed" ? { id: props.id } : undefined) },
 	},
 	restore: (model) => ({
-		...model, draft: null, saving: 0, testingWorkflow: false, testing: [], connecting: null, settingOn: false, notice: null,
+		...model, draft: null, saving: 0, testingWorkflow: false, runningCases: false, testing: [], connecting: null, settingOn: false, notice: null,
 		publish: { state: "closed" as const, note: "", problems: [] }, versions: { open: false, restoring: null }, details: null, templating: false,
 		assistant: { ...model.assistant, asking: false, outcomes: [] },
 	}),
 }).make({
 	init: ($) => ({
-		selected: $.props.step ?? null, detail: $.props.step !== undefined || $.props.assistant === true, draft: null, nextId: 1, saving: 0, testingWorkflow: false, testing: [],
+		selected: $.props.step ?? null, detail: $.props.step !== undefined || $.props.assistant === true, draft: null, nextId: 1, saving: 0, testingWorkflow: false, runningCases: false, testing: [],
 		connecting: null, publish: { state: "closed", note: "", problems: [] }, settingOn: false, notice: null,
 		versions: { open: false, restoring: null }, details: null, recent: [], assistant: { open: $.props.step === undefined && $.props.assistant === true, mode: "build", asking: false, outcomes: [] },
 	}),
@@ -450,6 +466,11 @@ export const WorkflowPageNoDeps = Html.component({
 			case "ClickedTestWorkflow":
 				return m.testingWorkflow || workflow === undefined ? m
 					: $.evolve({ testingWorkflow: true }).run(TestWorkflow.make({ id, steps, at: $.props.now }).pipe(Command.afterRefetch("3 seconds")))
+			case "ClickedRunCases":
+				return m.runningCases || workflow === undefined ? m
+					: $.evolve({ runningCases: true, notice: null }).run(RunCases.make({ id, steps, at: $.props.now }))
+			case "SucceededRunCases":
+				return $.evolve({ runningCases: false, notice: message.summary })
 			case "SucceededTestWorkflow":
 				return $.evolve({ testingWorkflow: false }).run(Router.push(WorkflowRoute, runRoute(id, message.run)).pipe(Command.asNoop))
 			case "PickedMore":
@@ -600,6 +621,8 @@ export const WorkflowPageNoDeps = Html.component({
 						.children(FrameIcon(h, "chat"), h.span.attrs(sx(styles.label)).children("Assistant")),
 					!viewOnly && Button(h, { size: "sm" }).attrs({ "aria-label": "Test workflow", disabled: model.testingWorkflow || workflow === undefined ? "" : undefined })
 						.on("click", WorkflowPageMessage.ClickedTestWorkflow()).children(FrameIcon(h, "pulse"), h.span.attrs(sx(styles.label)).children(model.testingWorkflow ? "Testing…" : "Test")),
+					!viewOnly && stepsWithCases(flatten(steps)).length > 0 && Button(h, { size: "sm" }).attrs({ "aria-label": "Run test cases", disabled: model.runningCases || workflow === undefined ? "" : undefined })
+						.on("click", WorkflowPageMessage.ClickedRunCases()).children(FrameIcon(h, "check"), h.span.attrs(sx(styles.label)).children(model.runningCases ? "Running cases…" : "Test cases")),
 					// once the draft matches the live version there's nothing to publish
 					!viewOnly && Button(h, { tone: "primary", size: "sm" }).attrs({ disabled: workflow === undefined || publishing.state === "sending" || upToDate ? "" : undefined })
 						.on("click", WorkflowPageMessage.ClickedPublish()).children(live === null ? "Publish" : upToDate ? "Published" : "Publish changes"),
@@ -807,7 +830,7 @@ export const WorkflowPageNoDeps = Html.component({
 })
 
 export const WorkflowPage = WorkflowPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(GetWorkflow.layer, GetAssistant.layer, ListConnections.layer, ListFolders.layer, ListVersions.layer, SaveSteps.layer, TestStep.layer, TestWorkflow.layer,
+	Layer.mergeAll(GetWorkflow.layer, GetAssistant.layer, ListConnections.layer, ListFolders.layer, ListVersions.layer, SaveSteps.layer, TestStep.layer, TestWorkflow.layer, RunCases.layer,
 		ConnectApp.layer, MakeWorkflow.layer, SaveAsTemplate.layer, PublishWorkflow.layer, SetWorkflowOn.layer, NewTriggerAddress.layer, RestoreVersion.layer, UpdateWorkflow.layer, AskAssistant.layer, AnswerAssistant.layer)
 		.pipe(Layer.provide(WorkflowsLive)),
 ))

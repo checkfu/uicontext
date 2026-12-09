@@ -18,7 +18,7 @@ import { type ClientCall, ClientRefused, type ClientsView } from "../domain/Clie
 import { type ClientGrant, type GrantRequest, grantStands } from "../../../domain/ClientGrant.ts"
 import { type AdminChange, memberChangeWords, MembersRefused, membersSeed, type WorkspaceAdmin } from "../domain/Members.ts"
 import { applyAdminChange, isAdmin } from "../../../domain/WorkspaceAdmin.ts"
-import { answer, isQualityStep, runCases, styleOf } from "../domain/AiSteps.ts"
+import { answer, casesSummary, isQualityStep, runCases, stepsWithCases, styleOf } from "../domain/AiSteps.ts"
 import { planAgentTools, toolSettingsOf, turnsOf } from "../../../domain/AgentTools.ts"
 import { connectedTools, pickTools } from "../agentTools.ts"
 import { shareRefusal, type SharingPolicy, sharingPolicies, visibleTo } from "../../../domain/ConnectionSharing.ts"
@@ -172,6 +172,8 @@ export class Workflows extends Context.Service<Workflows, {
 	readonly connect: (app: string, account: string | null) => Effect.Effect<Connection>
 	/** shares one of your connections with the workspace, or takes it back; the workspace's policy says who may share */
 	readonly shareConnection: (account: string, shared: boolean) => Effect.Effect<Connection, NotAllowed>
+	/** tests every AI step that has test cases, on each model it names, and says how they did */
+	readonly runCases: (id: string, at: string) => Effect.Effect<string, WorkflowNotFound>
 	/** runs the whole workflow as a test, at `at`; the new run */
 	readonly test: (id: string, at: string) => Effect.Effect<RunSummary, WorkflowNotFound>
 	readonly runs: (id: string) => Effect.Effect<ReadonlyArray<RunSummary>, WorkflowNotFound | Unreachable>
@@ -811,6 +813,14 @@ export class Workflows extends Context.Service<Workflows, {
 				return after
 			})),
 			saveSteps: (id, steps) => roundTrip(saveSteps(id, steps)),
+			// each AI step with cases is tested as its own Test would, so its results show on the step too
+			runCases: (id, at) => Effect.gen(function* () {
+				const workflow = yield* find(id)
+				const numbers = numbering(workflow.steps)
+				const results = yield* Effect.forEach(stepsWithCases(flatten(workflow.steps)), (s) =>
+					Effect.map(service.testStep(id, s.id, at), (test) => ({ step: `${numbers.get(s.id) ?? ""}. ${titleOf(s, workflow.steps)}`, results: test.cases ?? [] })))
+				return casesSummary(results)
+			}),
 			testStep: (id, stepId, at) => roundTrip(Effect.gen(function* () {
 				const workflow = yield* find(id)
 				const step = flatten(workflow.steps).find((s) => s.id === stepId)

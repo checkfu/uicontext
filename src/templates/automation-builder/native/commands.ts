@@ -17,6 +17,16 @@ export class TestWorkflow extends Command.Service<TestWorkflow>()("automation-bu
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, at }) => workflows.test(id, at)))
 }
 
+/** Tests every AI step that has test cases; how each model did comes back. */
+export class RunCases extends Command.Service<RunCases>()("automation-builder/native/RunCases", {
+	args: { id: Schema.String, at: Schema.String },
+	success: Schema.String,
+	error: WorkflowNotFound,
+	invalidates: () => [WorkflowsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, at }) => workflows.runCases(id, at)))
+}
+
 /** Runs a failed run again from the step that failed, with the current steps. */
 export class ReplayRun extends Command.Service<ReplayRun>()("automation-builder/native/ReplayRun", {
 	args: { id: Schema.String, run: Schema.String, at: Schema.String },

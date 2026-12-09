@@ -1,4 +1,9 @@
-import { Effect, Layer } from "effect"
+import { TestDevice } from "@effect/ui-native/testing"
+import { Router, RouterStack } from "effect/ui"
+import { Locator, Play, TestHost } from "effect/ui/testing"
+import { Effect, Layer, type Scope } from "effect"
+import { AutomationBuilderNative } from "../src/templates/automation-builder/native/App.ts"
+import { WorkflowRoute } from "../src/templates/automation-builder/routes.ts"
 import { describe, expect, it } from "vitest"
 import { casesProblem, judge, modelsFor, overCap, parseCases, parseSchema, passCounts, replyCapOf, replyCapProblem, schemaProblem, styleLines } from "../src/domain/AiStepQuality.ts"
 import { aiOutputs, answer, styleOf } from "../src/templates/automation-builder/domain/AiSteps.ts"
@@ -13,6 +18,9 @@ import { SampleLatency } from "../src/templates/shared/sample.ts"
 
 const run = <A, E>(effect: Effect.Effect<A, E, Workflows>) =>
 	Effect.runPromise(effect.pipe(Effect.provide(Workflows.sample.pipe(Layer.provide(Layer.succeed(SampleLatency, 0))))))
+
+const layers = Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"), RouterStack.layer({ routes: WorkflowRoute }), Layer.succeed(SampleLatency, 0))
+const phone = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | Layer.Success<typeof layers>>) => effect.pipe(Effect.scoped, Effect.provide(layers), Effect.runPromise)
 
 const schema = '{"properties": {"sentiment": {"type": "string", "enum": ["good", "bad"]}, "score": {"type": "number"}}}'
 
@@ -95,5 +103,26 @@ describe("AI step quality", () => {
 			const odd = setupOf({ ...capped, fields: { ...capped.fields, maxTokens: "lots" } }, made.steps, new Map([["sort", "2"]]), seedConnections, { testing: [], recent: [], connecting: null }, made.id)
 			expect(odd.fields?.find((f) => f.id === "maxTokens")?.error).toContain("whole number of tokens")
 			expect(problemOf({ ...capped, fields: { ...capped.fields, maxTokens: "lots" } }, made.steps, seedConnections)).toBe("Fix the longest reply")
+		})))
+
+	it("runs every AI step's test cases from the editor, and says how each model did", () =>
+		run(Effect.gen(function* () {
+			const workflows = yield* Workflows
+			const made = yield* workflows.useTemplate("sort-tickets", "ops")
+			const summary = yield* workflows.runCases(made.id, "2026-11-30T14:00:00Z")
+			expect(summary).toBe("Test cases: Standard 3 of 3 pass; Fast 1 of 3 pass. 2. Sort the ticket fails case 2 on Fast and case 3 on Fast.")
+			const after = yield* workflows.get(made.id)
+			expect(after.steps.find((s) => s.id === "sort")?.test?.cases).toHaveLength(6)
+			expect(yield* workflows.runCases("urgent-tickets", "2026-11-30T14:00:00Z")).toBe("No AI step has test cases yet.")
+		})))
+
+	it("runs the test cases from a phone", () =>
+		phone(Effect.gen(function* () {
+			const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+			const router = yield* Router.Router
+			yield* router.navigate("/templates")
+			yield* play.fire(Locator.testId("use-sort-tickets"), "press", { x: 0, y: 0 })
+			yield* play.fire(Locator.testId("run-cases"), "press", { x: 0, y: 0 })
+			yield* play.expect(Locator.text("Standard 3 of 3 pass; Fast 1 of 3 pass.", { exact: false })).toExist()
 		})))
 })

@@ -22,10 +22,11 @@ import { Icon } from "../../../../native/Icon.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
 import { ListFolders } from "../../queries/ListFolders.ts"
 import { mayEdit, viewOnlyReason } from "../../domain/Workflow.ts"
+import { stepsWithCases } from "../../domain/AiSteps.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
 import { ListRuns } from "../../queries/ListRuns.ts"
 import { assistantRoute, runRoute, stepRoute, WorkflowRoute } from "../../routes.ts"
-import { TestWorkflow } from "../commands.ts"
+import { RunCases, TestWorkflow } from "../commands.ts"
 import { SaveTemplateSheet } from "./SaveTemplateSheet.ts"
 import { Row, RunBadge, runMeta, runWords, styles as shared } from "../parts.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
@@ -53,6 +54,8 @@ const WorkflowMessage = UiSchema.TaggedEnum({
 	PressedTest: {},
 	Tested: { run: Schema.String },
 	FailedTest: {},
+	PressedRunCases: {},
+	RanCases: { summary: Schema.String },
 	PressedRuns: {},
 	PressedRun: { run: Schema.String },
 	UpdatedPolicy: { policy: RunPolicyValue },
@@ -214,6 +217,12 @@ export const WorkflowScreen = Native.component({
 			}))),
 		Tested: ($, { run }) => $.evolve({ busy: false }).run(Router.push(WorkflowRoute, runRoute($.props.id, run)).pipe(Command.asNoop)),
 		FailedTest: ($) => $.evolve({ busy: false }).send(ToastProvider, showToast({ id: `test-failed:${$.props.id}`, title: "Couldn't run the test", variant: "danger" })),
+		PressedRunCases: ($) =>
+			$.model.busy ? $.model : $.evolve({ busy: true }).run(RunCases.make({ id: $.props.id, at: $.props.now }).pipe(Command.match({
+				onSuccess: (summary) => WorkflowMessage.RanCases({ summary }),
+				onFailure: () => WorkflowMessage.FailedTest(),
+			}))),
+		RanCases: ($, { summary }) => $.evolve({ busy: false }).send(ToastProvider, showToast({ id: `cases:${$.props.id}:${summary}`, title: "Test cases", description: summary.replace(/^Test cases: /u, ""), variant: summary.includes(" fails ") ? "danger" : "success" })),
 		PressedRuns: ($) => $.run(Router.push(WorkflowRoute, WorkflowRoute.Runs({ params: { id: $.props.id } })).pipe(Command.asNoop)),
 		PressedRun: ($, { run }) => $.run(Router.push(WorkflowRoute, runRoute($.props.id, run)).pipe(Command.asNoop)),
 		UpdatedPolicy: ($, { policy }) =>
@@ -436,6 +445,7 @@ export const WorkflowScreen = Native.component({
 					: h.view.style(s.actions).children(Badge(h, { label: "Draft", tone: "info", size: "sm" }), h.text.style({ ...s.note, flexShrink: 1 }).children("Set up and test each step, then publish it to turn it on.")),
 				h.view.style(s.actions).children(
 					!viewOnly && Button(h, { label: "Run a test", busy: model.busy, busyLabel: "Testing…", onPress: WorkflowMessage.PressedTest(), testID: "run-test" }),
+					!viewOnly && stepsWithCases(flatten(workflow.steps)).length > 0 && Button(h, { label: "Run test cases", disabled: model.busy, onPress: WorkflowMessage.PressedRunCases(), testID: "run-cases" }),
 					!viewOnly && (!published || workflow.changed) && Button(h, { label: published ? `Publish version ${(workflow.live ?? 0) + 1}` : "Publish", tone: "accent", disabled: model.busy, onPress: WorkflowMessage.PressedPublish(), testID: "publish" }),
 				),
 				model.problems.length > 0 && h.view.prop("testID", "publish-problems").children(Callout(h, { tone: "warning", title: `${model.problems.length} ${model.problems.length === 1 ? "step isn’t" : "steps aren’t"} ready` },
