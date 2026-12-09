@@ -4496,4 +4496,8 @@ export const ar: Translation = {
 	"chatFind.previous": "التطابق السابق",
 	"chatFind.next": "التطابق التالي",
 	"chatFind.close": "أغلق البحث",
+	"favoriteButton.add": "أضف إلى المفضلة",
+	"favoriteButton.remove": "أزل من المفضلة",
+	"favoriteButton.favorite": "مفضلة",
+	"favoriteButton.favorited": "في المفضلة",
 }

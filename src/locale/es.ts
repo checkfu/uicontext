@@ -4203,4 +4203,8 @@ export const es: Translation = {
 	"chatFind.previous": "Coincidencia anterior",
 	"chatFind.next": "Coincidencia siguiente",
 	"chatFind.close": "Cerrar búsqueda",
+	"favoriteButton.add": "Añadir a favoritos",
+	"favoriteButton.remove": "Quitar de favoritos",
+	"favoriteButton.favorite": "Favorito",
+	"favoriteButton.favorited": "En favoritos",
 }

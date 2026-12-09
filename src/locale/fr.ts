@@ -4203,4 +4203,8 @@ export const fr: Translation = {
 	"chatFind.previous": "Résultat précédent",
 	"chatFind.next": "Résultat suivant",
 	"chatFind.close": "Fermer la recherche",
+	"favoriteButton.add": "Ajouter aux favoris",
+	"favoriteButton.remove": "Retirer des favoris",
+	"favoriteButton.favorite": "Favori",
+	"favoriteButton.favorited": "En favori",
 }

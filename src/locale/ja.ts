@@ -4203,4 +4203,8 @@ export const ja: Translation = {
 	"chatFind.previous": "前の一致",
 	"chatFind.next": "次の一致",
 	"chatFind.close": "検索を閉じる",
+	"favoriteButton.add": "お気に入りに追加",
+	"favoriteButton.remove": "お気に入りから削除",
+	"favoriteButton.favorite": "お気に入り",
+	"favoriteButton.favorited": "お気に入り済み",
 }
