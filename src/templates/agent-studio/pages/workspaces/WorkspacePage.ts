@@ -1027,7 +1027,7 @@ export const WorkspacePageNoDeps = Html.component({
 				h.button.attrs({ type: "button", "aria-label": model.wide ? "Close the pane" : "Back to the conversation", title: model.wide ? "Close" : "Back", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.close })) })
 					.on("click", WorkspacePageMessage.ClickedClosePane()).children(FrameIcon(h, model.wide ? "close" : "back", 15)),
 			),
-			h.div.attrs(sx(styles.paneBody, (p === "files" || p === "terminal" || p === "browser") && styles.flush)).children(paneBody(p)),
+			h.div.attrs(sx(styles.paneBody, (p === "files" || p === "browser") && styles.flush)).children(paneBody(p)),
 		)
 
 		return h.div.attrs(sx(styles.page)).children(h.div.attrs(sx(styles.measure)).onMount(TrackWidth({ at: 1100 }).pipe(Mount.map((wide) => WorkspacePageMessage.MeasuredWidth({ wide })))).children(
