@@ -97,6 +97,12 @@ describe("design tool on a phone", () => {
 				yield* play.fire(role("button", { name: "Actions for Marketing site — spring launch landing page, hero and pricing explorations" }), "press", press)
 				yield* play.expect(role("menuitem", { name: "Rename" })).toBeAbsent()
 				yield* play.expect(role("menuitem", { name: "Duplicate" })).toExist()
+				// a team file the person isn't on says so, and opening it joins it as an editor
+				yield* play.expect(role("button", { name: "Streak sharing, Team file · open to join" })).toExist()
+				yield* play.fire(Locator.testId("file-streaks"), "press", press)
+				yield* play.expect(role("heading", { name: "Share" })).toExist()
+				yield* (yield* Router.Router).back
+				yield* play.expect(role("button", { name: /^Streak sharing, Edited .* · Can edit$/u })).toExist()
 				// a file opens on top of the list, on its first page
 				yield* play.fire(Locator.testId("file-habit-app"), "press", press)
 				yield* play.expect(role("heading", { name: "Cover" })).toExist()

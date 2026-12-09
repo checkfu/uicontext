@@ -28,6 +28,8 @@ export const FilesPageMessage = UiSchema.TaggedEnum({
 	AskedFolder: { name: Schema.String },
 	Made: { file: Schema.String },
 	Copied: {},
+	/** joined a team file on opening it */
+	Joined: { file: Schema.String },
 	Failed: { note: Schema.String },
 	Settled: {},
 	Retried: {},
@@ -44,14 +46,20 @@ const styles = stylex.create({
 export const FilesPage = Html.component({
 	name: "DesignFiles",
 	props: Schema.Struct({ folder: Schema.NullOr(Schema.String), now: Schema.String }),
-	model: Schema.Struct({ copying: Schema.NullOr(Schema.String), note: Schema.NullOr(Schema.String), nonce: Schema.String, made: Schema.Number, creating: Schema.Boolean }),
+	model: Schema.Struct({ copying: Schema.NullOr(Schema.String), opening: Schema.NullOr(Schema.String), note: Schema.NullOr(Schema.String), nonce: Schema.String, made: Schema.Number, creating: Schema.Boolean }),
 	message: FilesPageMessage,
 	queries: { library: { query: GetLibrary, args: () => ({}) } },
 }).make({
-	init: () => ({ copying: null, note: null, nonce: makeRequestNonce().slice(0, 6), made: 0, creating: false }),
+	init: () => ({ copying: null, opening: null, note: null, nonce: makeRequestNonce().slice(0, 6), made: 0, creating: false }),
 	update: {
 		Browsed: ($, { place }) => $.run(Router.push(DesignRoute, DesignRoute.Files({ search: place === null ? {} : { folder: place } })).pipe(Command.asNoop)),
-		Opened: ($, { id }) => $.run(Router.push(DesignRoute, DesignRoute.File({ params: { file: id } })).pipe(Command.asNoop)),
+		Opened: ($, { id }) => {
+			// a team file the person isn't on yet: join it, then open it
+			const file = AsyncResult.getOrElse($.queries.library, () => undefined)?.files.find((f) => f.id === id)
+			if (file?.joined === false) return $.model.opening !== null ? $.model : $.evolve({ opening: id, note: null }).run(change({ _tag: "JoinFile", id }, $.props.now, FilesPageMessage.Joined({ file: id })))
+			return $.run(Router.push(DesignRoute, DesignRoute.File({ params: { file: id } })).pipe(Command.asNoop))
+		},
+		Joined: ($, { file }) => $.evolve({ opening: null }).run(Router.push(DesignRoute, DesignRoute.File({ params: { file } })).pipe(Command.asNoop)),
 		AskedNewFile: ($, { folder }) => {
 			const id = `file-${$.model.nonce}-${$.model.made}`
 			return $.evolve({ note: null, made: $.model.made + 1, creating: true }).run(change({ _tag: "CreateFile", id, name: "Untitled", page: "page-1", folder }, $.props.now, FilesPageMessage.Made({ file: id })))
@@ -63,7 +71,7 @@ export const FilesPage = Html.component({
 		Changed: ($, { change: c }) => $.evolve({ note: null }).run(change(c, $.props.now, FilesPageMessage.Settled())),
 		Made: ($, { file }) => $.evolve({ creating: false }).run(Router.push(DesignRoute, DesignRoute.File({ params: { file } })).pipe(Command.asNoop)),
 		Copied: ($) => $.evolve({ copying: null }),
-		Failed: ($, { note }) => $.evolve({ copying: null, creating: false, note }),
+		Failed: ($, { note }) => $.evolve({ copying: null, opening: null, creating: false, note }),
 		Settled: ($) => $.model,
 		Retried: ($) => $.run(ReloadLibrary.make()),
 	},
@@ -85,7 +93,7 @@ export const FilesPage = Html.component({
 						ready: (lib) =>
 							FileLibrary(h, {
 								key: "library",
-								props: { label: "Files", files: lib.files, folders: lib.folders, place: folder, now: h.props.now, creating: model.creating, copying: model.copying },
+								props: { label: "Files", files: lib.files, folders: lib.folders, place: folder, now: h.props.now, creating: model.creating, copying: model.copying, opening: model.opening },
 								onEmit: {
 									RequestedPlace: ({ place }) => FilesPageMessage.Browsed({ place }),
 									RequestedOpen: ({ id }) => FilesPageMessage.Opened({ id }),

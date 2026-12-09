@@ -297,7 +297,8 @@ export const seedFolders: ReadonlyArray<{ readonly id: string; readonly name: st
 const owner = (c: Collaborator) => ({ id: c.id, name: c.name, kind: "person" as const, role: "owner", lockedReason: "Owner" })
 
 /** A file with the habit app's tokens and team, its own pages, and one autosave `ago` minutes back. */
-export const teamFile = (id: string, name: string, project: string, filePages: ReadonlyArray<DesignPage>, ago: number, by: Collaborator, myRole: "owner" | "edit" | "view"): DesignFile => ({
+/** `myRole` "none": a team file the person has no seat on yet; opening it joins it. */
+export const teamFile = (id: string, name: string, project: string, filePages: ReadonlyArray<DesignPage>, ago: number, by: Collaborator, myRole: "owner" | "edit" | "view" | "none"): DesignFile => ({
 	...seedFile,
 	id,
 	name,
@@ -312,7 +313,9 @@ export const teamFile = (id: string, name: string, project: string, filePages: R
 		general: "restricted",
 		entries: myRole === "owner"
 			? [{ ...owner(me), you: true }]
-			: [owner(by), { id: me.id, name: me.name, kind: "person", role: myRole, you: true }],
+			: myRole === "none"
+				? [owner(by)]
+				: [owner(by), { id: me.id, name: me.name, kind: "person", role: myRole, you: true }],
 	},
 })
 
@@ -359,6 +362,7 @@ export const seedFiles: ReadonlyArray<DesignFile> = [
 	},
 	teamFile("onboarding", "Onboarding explorations", "Mobile", [{ id: "explorations", name: "Explorations", shapes: [...welcome, ...empty] }], 60 * 50, me, "owner"),
 	teamFile("landing", "Marketing site — spring launch landing page, hero and pricing explorations", "Website", [{ id: "landing", name: "Landing", shapes: site }], 60 * 24 * 9, collaborators[2]!, "view"),
+	teamFile("streaks", "Streak sharing", "Mobile", [{ id: "share", name: "Share", shapes: homeScreen("share-home", 0, "Home — light", false) }], 60 * 26, collaborators[1]!, "none"),
 	teamFile("untitled", "Untitled", "Drafts", [{ id: "page-1", name: "Page 1", shapes: [] }], 60 * 24 * 5, me, "owner"),
 	teamFile("icons", "Old icon set", "Foundations", [{ id: "icons", name: "Icons", shapes: icons }], 60 * 24 * 40, me, "owner"),
 ]
@@ -370,5 +374,6 @@ export const seedPlaces: Readonly<Record<string, { readonly folder: string | nul
 	onboarding: { folder: "mobile", trashed: false },
 	landing: { folder: "web", trashed: false },
 	untitled: { folder: null, trashed: false },
+	streaks: { folder: "mobile", trashed: false },
 	icons: { folder: null, trashed: true },
 }

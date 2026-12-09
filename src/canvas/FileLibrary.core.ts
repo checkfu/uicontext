@@ -13,6 +13,7 @@ const { t } = labels(fileLibraryLabels)
 // folders, with a trash. A search looks through every folder; a folder or the trash narrows the
 // list. Every member sees every file; a file's role says what they may do with it (a viewer opens
 // and copies, an editor also renames and moves, an owner also trashes, restores and deletes for good).
+// A team file the person has no seat on only opens, and opening it joins it.
 // The app owns the files and which place is open; the library asks for each change. ./FileLibrary.ts
 // draws it in the browser, ../native/canvas/FileLibrary.ts on a phone.
 
@@ -34,6 +35,8 @@ export const LibraryFile = /* @__PURE__ */ Schema.Struct({
 	role: LibraryRole,
 	/** its first page's layers, drawn small on the card */
 	cover: Schema.Array(Shape),
+	/** false for a team file the person has no seat on yet: opening it joins it */
+	joined: Schema.optional(Schema.Boolean),
 	/** how the cover draws: a design file's layers (the default), or a board's sketchy shapes */
 	look: Schema.optional(Schema.Literals(["design", "board"])),
 })
@@ -55,6 +58,8 @@ export const FileLibraryProps = /* @__PURE__ */ Schema.Struct({
 	creating: Schema.optional(Schema.Boolean),
 	/** a file being copied */
 	copying: Schema.optional(Schema.NullOr(Schema.String)),
+	/** a team file being joined, on its way open */
+	opening: Schema.optional(Schema.NullOr(Schema.String)),
 })
 export type FileLibraryProps = typeof FileLibraryProps.Type
 
@@ -154,6 +159,7 @@ export const fileEntries = (from: object, file: LibraryFile, folders: ReadonlyAr
 					{ _tag: "Item", value: "delete", label: t(from, "fileLibrary.deleteForever"), tone: "danger" },
 				]
 			: []
+	if (file.joined === false) return [{ _tag: "Item", value: "open", label: t(from, "fileLibrary.open") }]
 	const at = folderOf(file, folders) ?? ""
 	return [
 		{ _tag: "Item", value: "open", label: t(from, "fileLibrary.open") },
@@ -182,6 +188,17 @@ export const folderEntries = (from: object): ReadonlyArray<MenuEntry> => [
 /** "Edited 2 hours ago", as a card's quiet line. */
 export const fileMeta = (from: object, edited: string) => t(from, "fileLibrary.meta", { edited })
 
+/**
+ * A card's quiet line: what's happening to it, else when it changed and what the person may do
+ * with it ("Edited 2 hours ago · Can view"); an owner's says only when. A team file not joined yet says so.
+ */
+export const cardMeta = (from: object, file: LibraryFile, edited: string, props: Pick<FileLibraryProps, "copying" | "opening">) =>
+	props.opening === file.id ? t(from, "fileLibrary.joining")
+		: props.copying === file.id ? t(from, "fileLibrary.copying")
+		: file.joined === false ? t(from, "fileLibrary.teamFile")
+		: file.role === "owner" ? fileMeta(from, edited)
+		: t(from, file.role === "editor" ? "fileLibrary.canEdit" : "fileLibrary.canView", { meta: fileMeta(from, edited) })
+
 const FileLibraryDefinition = /* @__PURE__ */ Component.define({
 	name: "FileLibrary",
 	props: FileLibraryProps,
@@ -198,7 +215,7 @@ export const FileLibraryLogic = /* @__PURE__ */ FileLibraryDefinition.logic({
 		FileLibraryMessage.match(message, {
 			TypedQuery: ({ query }) => $.evolve({ query }),
 			PickedPlace: ({ place }) => $.evolve({ naming: null, confirming: null }).emit(FileLibraryEvents.RequestedPlace({ place })),
-			PressedFile: ({ id }) => ($.model.naming === id ? $.model : $.emit(FileLibraryEvents.RequestedOpen({ id }))),
+			PressedFile: ({ id }) => ($.model.naming === id || $.props.opening === id ? $.model : $.emit(FileLibraryEvents.RequestedOpen({ id }))),
 			PressedNewFile: () => ($.props.creating === true ? $.model : $.emit(FileLibraryEvents.RequestedNewFile({ folder: $.props.place === TRASH ? null : $.props.place }))),
 			PickedFileAction: ({ id, value }) => {
 				const file = $.props.files.find((f) => f.id === id)

@@ -195,10 +195,15 @@ export const LibraryChange = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("CreateFolder", { id: Schema.String, name: Schema.String }),
 	Schema.TaggedStruct("RenameFolder", { id: Schema.String, name: Schema.String }),
 	Schema.TaggedStruct("DeleteFolder", { id: Schema.String }),
+	/** a seat on a team file, as an editor: what opening one the person isn't on does */
+	Schema.TaggedStruct("JoinFile", { id: Schema.String }),
 ])
 export type LibraryChange = typeof LibraryChange.Type
 
 /** What the person may do with a file, from the share entry that is theirs. */
+/** Whether the person has a seat on the file; a team file without one joins on open. */
+export const joinedOf = (sharing: FileSharing) => sharing.entries.some((e) => e.you === true)
+
 export const roleOf = (sharing: FileSharing): LibraryRole => {
 	const role = sharing.entries.find((e) => e.you === true)?.role
 	return role === "owner" ? "owner" : role === "edit" ? "editor" : "viewer"

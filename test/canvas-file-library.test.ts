@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { emptyNote, fileEntries, folderOf, type LibraryFile, shownFiles, TRASH } from "../src/canvas/FileLibrary.core.ts"
-import { copyName, roleOf } from "../src/templates/design-tool/domain/Design.ts"
+import { cardMeta, emptyNote, fileEntries, folderOf, type LibraryFile, shownFiles, TRASH } from "../src/canvas/FileLibrary.core.ts"
+import { copyName, joinedOf, roleOf } from "../src/templates/design-tool/domain/Design.ts"
 
 const file = (id: string, over: Partial<LibraryFile> = {}): LibraryFile =>
 	({ id, name: id, folder: null, trashed: false, edited: "2026-12-01T10:00:00Z", pages: 1, role: "owner", cover: [], ...over })
@@ -39,6 +39,17 @@ describe("file library", () => {
 		expect(values(file("a", { role: "owner" }))).toEqual(["open", "rename", "duplicate", "move", "trash"])
 		expect(values(file("a", { trashed: true }))).toEqual(["restore", "delete"])
 		expect(values(file("a", { trashed: true, role: "editor" }))).toEqual([])
+	})
+
+	it("tells a team file not joined yet apart, and only opens it; a card says what the person may do", () => {
+		const team = file("t", { role: "viewer", joined: false })
+		expect(fileEntries({}, team, folders).map((e) => (e._tag === "Item" ? e.value : e._tag))).toEqual(["open"])
+		expect(cardMeta({}, team, "2 hours ago", {})).toBe("Team file · open to join")
+		expect(cardMeta({}, team, "2 hours ago", { opening: "t" })).toBe("Joining…")
+		expect(cardMeta({}, file("v", { role: "viewer" }), "2 hours ago", {})).toBe("Edited 2 hours ago · Can view")
+		expect(cardMeta({}, file("e", { role: "editor" }), "2 hours ago", {})).toBe("Edited 2 hours ago · Can edit")
+		expect(cardMeta({}, file("o"), "2 hours ago", {})).toBe("Edited 2 hours ago")
+		expect(joinedOf({ general: "restricted", entries: [{ id: "a", name: "A", kind: "person", role: "owner" }] })).toBe(false)
 	})
 
 	it("says why the list is empty", () => {
