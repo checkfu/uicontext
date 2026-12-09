@@ -14,7 +14,7 @@ import {
 import type { ChangePolicy } from "../../../domain/ChangePolicy.ts"
 import { runScript } from "./runs.ts"
 import { aiReviewOf, answerFor, sampleRoutines, squashMessageFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, pullRequestBody, replyTo, repos as sampleRepos, sampleArrangement, sampleSettings, segmentedText, servedPreview, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, textOf, titleFor, treeOf } from "./seed.ts"
-import { worstRepos, worstWorkspaces } from "./worst.ts"
+import { worstRepos, worstRoutines, worstWorkspaces } from "./worst.ts"
 import { hugeWorkspaces, streamHuge } from "./huge.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import { type SharedWorkspace, sharedOf } from "../domain/Share.ts"
@@ -770,7 +770,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		const drafts = new Set<string>()
 		const settingsRef = yield* SubscriptionRef.make<StudioSettings>(sampleSettings(repos))
 		const arrangementRef = yield* SubscriptionRef.make<Arrangement>(fixture === "sample" ? sampleArrangement : emptyArrangement)
-		const routinesRef = yield* SubscriptionRef.make<ReadonlyArray<Routine>>(fixture === "sample" ? sampleRoutines(repos) : [])
+		const routinesRef = yield* SubscriptionRef.make<ReadonlyArray<Routine>>(fixture === "sample" ? sampleRoutines(repos) : fixture === "worst" ? worstRoutines() : [])
 		const routineOf = (id: string) => Effect.flatMap(SubscriptionRef.get(routinesRef), (all) => {
 			const r = all.find((x) => x.id === id)
 			return r === undefined ? refuse("That routine was deleted.") : Effect.succeed(r)

@@ -313,7 +313,7 @@ const styles = stylex.create({
 	},
 	dt: { fontSize: font.sm, color: color.muted },
 	dd: { margin: 0, fontSize: font.sm, minWidth: 0, overflowWrap: "anywhere" },
-	parsed: { marginInlineStart: space.md, fontFamily: family.mono, fontVariantLigatures: "none", fontSize: font.xs, color: color.faint },
+	parsed: { marginInlineStart: space.md, fontFamily: family.mono, fontVariantLigatures: "none", fontSize: font.xs, color: color.faint, display: "inline-block", whiteSpace: "nowrap", direction: "ltr" },
 	zone: { color: color.muted },
 	list: { display: "flex", flexDirection: "column", gap: space.lg },
 	results: { display: "flex", flexWrap: "wrap", gap: `${space.xs} ${space.lg}`, margin: 0, padding: 0, listStyle: "none" },

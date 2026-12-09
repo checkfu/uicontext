@@ -1,6 +1,7 @@
 import type { CheckRun } from "../../../domain/Checks.ts"
 import type { SampleTime } from "../../shared/sample.ts"
-import type { Repo, Turn, Workspace } from "../domain/Workspace.ts"
+import { me, type Repo, type Turn, type Workspace } from "../domain/Workspace.ts"
+import type { Routine, RoutineRun } from "../domain/Routine.ts"
 import { repos, settingsAfter, settingsBefore } from "./seed.ts"
 
 // The stress case and an empty studio, beside the sample in seed.ts. The worst case has very long
@@ -82,4 +83,30 @@ export const worstWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => {
 		archived: i % 9 === 0,
 	}))
 	return [...featured, ...rest]
+}
+
+/** The worst case's routines: a very long name and prompt on the long repository, a schedule cron can't put in words, and fifty runs. */
+export const worstRoutines = (): Array<Routine> => {
+	const runs: Array<RoutineRun> = Array.from({ length: 50 }, (_, i) => ({
+		id: `run-w${i}`,
+		cause: i % 7 === 0 ? "manual" : "schedule",
+		at: new Date(now - (i + 1) * 3_600_000).toISOString(),
+		state: i % 9 === 4 ? "refused" : i % 11 === 6 ? "skipped" : i % 5 === 2 ? "failed" : "finished",
+		...(i % 9 === 4 ? { reason: `The repository’s monthly budget is spent. ${longUrl}` } : i % 5 === 2 ? { reason: `${longPath} failed to compile.` } : {}),
+		...(i % 9 === 4 || i % 11 === 6 ? {} : { workspace: "w-long" }),
+		endedAt: new Date(now - (i + 1) * 3_600_000 + 600_000).toISOString(),
+	}))
+	return [
+		{
+			id: "routine-worst", owner: me.id, ownerName: me.name, repo: longRepo.id,
+			name: "Synchronize Benachrichtigungseinstellungen for every tenant override and reconcile the billing ledger",
+			prompt: `Read ${longPath}. ${"Check every tenant override against the ledger, reconcile what drifted, and open one pull request per tenant. ".repeat(12)}Mail ${longEmail} when done.`,
+			trigger: { _tag: "Schedule", cron: "15 3 1-7 * 1" }, model: "quill-4-deep", effort: "high", reuse: true, on: true, refusals: 2, runs,
+		},
+		{
+			id: "routine-worst-event", owner: "aleksandra", ownerName: "Aleksandra Wiśniewska-Kowalczyk", repo: longRepo.id,
+			name: "🔥", prompt: "Triage.", trigger: { _tag: "Event", on: "issue_labelled", label: "needs-triage-before-the-quarterly-billing-close" },
+			model: "ember-pro", effort: "low", reuse: false, on: false, offReason: "owner_lost_access", refusals: 0, runs: [],
+		},
+	]
 }
