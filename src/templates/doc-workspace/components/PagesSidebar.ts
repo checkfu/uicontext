@@ -1,4 +1,5 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
+import { zipFiles } from "../../../domain/Zip.ts"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
@@ -60,6 +61,35 @@ export class DuplicatePage extends Command.Service<DuplicatePage>()("doc-workspa
 	invalidates: () => [TreeTag],
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page }) => Effect.ignore(docs.duplicatePage(page))))
+}
+
+/**
+ * Downloads a page and the pages under it as a zip of Markdown and CSV, named as the page. A failure
+ * says why.
+ */
+export class ExportPage extends Command.Service<ExportPage>()("doc-workspace/ExportPage", {
+	args: { page: Schema.String },
+	error: Schema.String,
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page }) =>
+		docs.exportPage(page).pipe(
+			Effect.mapError(() => "The page is gone."),
+			Effect.flatMap((files) => Effect.try({
+				try: () => {
+					const zip = zipFiles(files, new Date())
+					const name = (files.find((f) => f.path.endsWith(".md") && !f.path.includes("/"))?.path ?? "Export.md").replace(/\.md$/u, ".zip")
+					const url = URL.createObjectURL(new Blob([zip], { type: "application/zip" }))
+					const a = document.createElement("a")
+					a.href = url
+					a.download = name
+					document.body.append(a)
+					a.click()
+					a.remove()
+					setTimeout(() => URL.revokeObjectURL(url), 1000)
+				},
+				catch: () => "The browser didn’t save the file.",
+			})),
+		)))
 }
 
 /** Copies a page's link. Nothing to report. */

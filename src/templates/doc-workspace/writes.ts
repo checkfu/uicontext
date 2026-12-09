@@ -295,6 +295,17 @@ export class GenerateRow extends Command.Service<GenerateRow>()("doc-workspace/G
 		Effect.map(docs.generateRow(collection, request, template), ({ item, skipped }) => ({ title: item.title, skipped }))))
 }
 
+/** A CSV file's rows, added to a database: how many, and which columns it left out. */
+export class ImportRows extends Command.Service<ImportRows>()("doc-workspace/ImportRows", {
+	args: { collection: Schema.String, file: Schema.instanceOf(File) },
+	success: Schema.Struct({ added: Schema.Number, ignored: Schema.Array(Schema.String), untitled: Schema.Number }),
+	error: PageNotFound,
+	invalidates: () => [PagesTag],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ collection, file }) =>
+		Effect.promise(() => file.text()).pipe(Effect.flatMap((text) => docs.importRows(collection, text)))))
+}
+
 /** One response to a database's form: a new record with its answers. */
 export class SubmitForm extends Command.Service<SubmitForm>()("doc-workspace/SubmitForm", {
 	args: { collection: Schema.String, view: Schema.String, values: Schema.Record(Schema.String, Value) },

@@ -100,6 +100,57 @@ export const csvTable = (csv: ParsedCsv, idOf: (row: number) => string): { reado
 	return { title, fields, items }
 }
 
+/** What a CSV brings into a database that already has its fields. */
+export interface CsvRecords {
+	/** a record per row with a title, its cells in the fields their columns name */
+	readonly records: ReadonlyArray<{ readonly title: string; readonly values: Readonly<Record<string, Value>> }>
+	/** the columns no field matched, left out */
+	readonly ignored: ReadonlyArray<string>
+	/** rows with no title, left out */
+	readonly untitled: number
+}
+
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+
+/** A choice by its label or value; a cell no choice matches is left empty. */
+const choiceOf = (property: Property, raw: string) => property.options?.find((o) => same(o.label, raw) || same(o.value, raw))?.value
+
+const cellOf = (property: Property, raw: string): Value => {
+	const v = raw.trim()
+	if (property.kind === "select") return v === "" ? null : (choiceOf(property, v) ?? null)
+	if (property.kind === "multiSelect" || property.kind === "person") {
+		const picked = v.split(/[,;]/u).map((x) => x.trim()).filter((x) => x !== "").flatMap((x) => choiceOf(property, x) ?? [])
+		return property.kind === "person" && picked.length <= 1 ? (picked[0] ?? null) : picked
+	}
+	const value = valueOf(property.kind, v)
+	return typeof value === "number" && !Number.isFinite(value) ? null : value
+}
+
+/**
+ * The rows of a CSV as records of a database with these fields: the column named as its title column
+ * (`title`) holds titles, the first column when none is; every other column fills the field of the
+ * same name, as that field reads it. Choices match by name; ones the field doesn't have stay empty.
+ */
+export const csvRecords = (csv: ParsedCsv, title: string, fields: ReadonlyArray<Property>): CsvRecords => {
+	const titleAt = Math.max(0, csv.headers.findIndex((h) => same(h, title)))
+	const columns = csv.headers.map((h, i) => (i === titleAt ? undefined : fields.find((f) => same(f.label, h) || same(f.key, h))))
+	const ignored = csv.headers.filter((_, i) => i !== titleAt && columns[i] === undefined)
+	let untitled = 0
+	const records = csv.rows.flatMap((row) => {
+		const name = (row[titleAt] ?? "").trim()
+		if (name === "") {
+			untitled += 1
+			return []
+		}
+		const values: Record<string, Value> = {}
+		columns.forEach((field, i) => {
+			if (field !== undefined) values[field.key] = cellOf(field, row[i] ?? "")
+		})
+		return [{ title: name, values }]
+	})
+	return { records, ignored, untitled }
+}
+
 /**
  * A cell as a spreadsheet reads it back: quoted when it holds a comma, a quote or a line break, and
  * text that starts like a formula ("=", "+", "-", "@") kept as text with a leading quote, so opening

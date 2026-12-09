@@ -6,6 +6,7 @@ import { verificationLabel, verificationState } from "../../src/templates/doc-wo
 import { isQuestion } from "../../src/templates/doc-workspace/components/SearchModal.ts"
 import { browsable, fieldsOf, me, nameOf, outsidePages, shareCandidates, standingOf } from "../../src/templates/doc-workspace/domain/Doc.ts"
 import { appConnector, applyAppChange, visibleApps } from "../../src/templates/doc-workspace/domain/Settings.ts"
+import { databaseCsv } from "../../src/templates/doc-workspace/domain/Export.ts"
 import { digestOn, hourLabel, ownLevel } from "../../src/templates/doc-workspace/domain/Notify.ts"
 import { DocWorkspaceRoute, formHref, notificationsHref, settingsHref, pageHref } from "../../src/templates/doc-workspace/routes.ts"
 import { Docs, DocsFixture } from "../../src/templates/doc-workspace/services/Docs.ts"
@@ -525,6 +526,39 @@ describe("company brain: routes", () => {
 			const ana = appConnector(apps.find((a) => a.id === "tickets")!, { me: "theo", admin: false }, nameOf)
 			expect([ana.owner, ana.can, ana.appliesTo?.options[0]?.lockedReason]).toEqual(["Ana Ruiz’s, shared with the workspace", [], "Set by Ana Ruiz"])
 			expect(applyAppChange(apps, { _tag: "Disconnect", id: "tickets" }, { me: "theo", email: "theo@oakline.example", admin: false })).toContain("Only who connected it")
+		})))
+
+	it("exports a page and the pages under it as Markdown, with its databases as CSV", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const tree = (yield* docs.workspace).pages
+			const withDatabase = tree.find((p) => p.id === "p-spec")!
+			const files = yield* docs.exportPage(withDatabase.id)
+			const md = files.find((f) => f.path === "Shared calendars spec.md")
+			expect(md?.data).toContain("# 📝 Shared calendars spec")
+			const csv = files.find((f) => f.path.startsWith("Shared calendars spec/") && f.path.endsWith(".csv"))
+			expect(csv?.data).toMatch(/^Task,Status,Owner/u)
+			expect(md?.data).toContain(`](Shared%20calendars%20spec/${encodeURIComponent(csv!.path.split("/")[1]!)})`)
+			const pto = yield* docs.exportPage("p-pto")
+			expect(pto.length).toBeGreaterThan(0)
+			expect(yield* Effect.flip(docs.exportPage("nope"))).toMatchObject({ _tag: "PageNotFound" })
+		})))
+
+	it("imports a CSV's rows into a database by column name, and says what it left out", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const before = (yield* docs.database("tasks")).collection.items.length
+			const csv = "Task,Owner,Status,Mood\r\nShip the beta,Ana Ruiz,In progress,great\r\n,Theo Lambert,Done,\r\nWrite the FAQ,,Nope,\r\n"
+			const result = yield* docs.importRows("tasks", csv)
+			expect(result).toEqual({ added: 2, ignored: ["Mood"], untitled: 1 })
+			const items = (yield* docs.database("tasks")).collection.items
+			expect(items).toHaveLength(before + 2)
+			const beta = items.find((i) => i.title === "Ship the beta")!
+			expect([beta.values.owner, beta.values.status]).toEqual(["ana", "doing"])
+			expect(items.find((i) => i.title === "Write the FAQ")?.values.status).toBeNull()
+			// what an export writes comes back in
+			const again = yield* docs.importRows("tasks", databaseCsv((yield* docs.database("tasks")).collection))
+			expect([again.added, again.ignored]).toEqual([before + 2, []])
 		})))
 
 	it("keeps a page's style", () =>

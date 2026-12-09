@@ -67,7 +67,7 @@ import { ownLevel, watchChoices, WatchLevel } from "../../domain/Notify.ts"
 import { GetPage } from "../../queries/GetPage.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
-import { DuplicatePage } from "../../components/PagesSidebar.ts"
+import { DuplicatePage, ExportPage } from "../../components/PagesSidebar.ts"
 import { DocWorkspaceRoute, homeHref, pageHref, pageRoute, SIDEBAR, teamspaceHref } from "../../routes.ts"
 import { Docs, DocsLive } from "../../services/Docs.ts"
 import { formatCount } from "../../../../domain/Format.ts"
@@ -75,7 +75,7 @@ import { iconStroke } from "../../../../IconStroke.ts"
 import { only } from "../../../../Emit.ts"
 import { TitleDrafts, TitleDraftsMessage } from "../../components/TitleDrafts.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { AddRecord, ChangeSharing, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, FillAi, GenerateRow, MoveBlocks, SetProperty, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion, SetPageStyle } from "../../writes.ts"
+import { AddRecord, ChangeSharing, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, FillAi, GenerateRow, ImportRows, MoveBlocks, SetProperty, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion, SetPageStyle } from "../../writes.ts"
 
 // `/pages/:id` (and `/`, the company wiki): one page. A cover, an icon, a big title and, for a page
 // that is a record, its properties; a wiki page's owner and verification; then blocks you move with
@@ -130,6 +130,7 @@ export const PagePageMessage = UiSchema.TaggedEnum({
 	ClickedFavorite: {},
 	PickedPageMenu: { value: Schema.String },
 	TrashedPage: { next: Schema.NullOr(Schema.String) },
+	FailedExport: { reason: Schema.String },
 	OpenedWikiPage: { page: Schema.String },
 	// panels
 	ToggledPanel: { panel: PanelKind },
@@ -682,6 +683,7 @@ export const PagePageNoDeps = Html.component({
 			onSuccess: () => PagePageMessage.FoundConflict({ conflict: null }),
 			onFailure: () => PagePageMessage.FoundConflict({ conflict: "missing" }),
 		}))),
+		FailedExport: ($, { reason }) => $.send(ToastProvider, showToast({ id: `export:${$.props.id}`, title: "Couldn’t export", description: reason, variant: "neutral" })),
 		FoundConflict: ($, { conflict }) =>
 			conflict === null ? $.model : $.send(ToastProvider, showToast(conflict === "missing"
 				? { id: `conflict:${$.model.edits}`, title: "This page is gone", description: "It may be in the trash.", variant: "neutral" }
@@ -741,6 +743,7 @@ export const PagePageNoDeps = Html.component({
 			if (value === "history" || value === "analytics" || value === "comments") return $.evolve({ ...closedPanel, panel: value })
 			// the sidebar's tree had the only way to duplicate or trash a page; a host frame draws no tree
 			if (value === "duplicate") return $.run(DuplicatePage.make({ page: $.props.id }))
+			if (value === "export") return $.run(ExportPage.make({ page: $.props.id }).pipe(Command.match({ onSuccess: () => Component.noop, onFailure: (reason) => PagePageMessage.FailedExport({ reason }) })))
 			if (value === "trash") return $.run(TrashPage.make({ page: $.props.id }).pipe(
 				Command.map((next) => PagePageMessage.TrashedPage({ next })),
 			))
@@ -861,6 +864,7 @@ export const PagePageNoDeps = Html.component({
 							{ _tag: "Item", value: "history", label: "Page history" },
 							{ _tag: "Item", value: "analytics", label: "Page analytics" },
 							{ _tag: "Separator" },
+							{ _tag: "Item", value: "export", label: "Export as Markdown & CSV" },
 							{ _tag: "Item", value: "duplicate", label: "Duplicate" },
 							{ _tag: "Item", value: "trash", label: "Move to trash" },
 						],
@@ -1180,9 +1184,9 @@ export const PagePageNoDeps = Html.component({
 /** The page with its queries and Commands, over the root's `Docs`. */
 export const PagePage = PagePageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(
-		GetPage.layer, GetWorkspace.layer, EditPage.layer, MoveBlocks.layer, ViewPage.layer, CreateCollection.layer, AddDatabase.layer, EditCollection.layer, AddRecord.layer, EditRecord.layer, SetProperty.layer, FillAi.layer, GenerateRow.layer, SubmitForm.layer, GetDatabase.layer,
+		GetPage.layer, GetWorkspace.layer, EditPage.layer, MoveBlocks.layer, ViewPage.layer, CreateCollection.layer, AddDatabase.layer, EditCollection.layer, AddRecord.layer, EditRecord.layer, SetProperty.layer, FillAi.layer, GenerateRow.layer, ImportRows.layer, SubmitForm.layer, GetDatabase.layer,
 		PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, ChangeSharing.layer, WriteWithAi.layer, DecideChange.layer, SettleSuggestion.layer, SetPageStyle.layer,
-		VerifyPage.layer, SetOwner.layer, SetWiki.layer, RestoreVersion.layer, FavoriteThisPage.layer, DuplicatePage.layer, TrashPage.layer,
+		VerifyPage.layer, SetOwner.layer, SetWiki.layer, RestoreVersion.layer, FavoriteThisPage.layer, DuplicatePage.layer, ExportPage.layer, TrashPage.layer,
 		PublishPage.layer, RequestAccess.layer, GetMyRequest.layer, GetNotify.layer, SetNotify.layer,
 	).pipe(Layer.provide(DocsLive)),
 ))

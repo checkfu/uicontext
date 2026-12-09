@@ -15,7 +15,7 @@ import { GetDatabase } from "../../queries/GetDatabase.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { homeHref, pageHref, SIDEBAR } from "../../routes.ts"
 import { DocsLive } from "../../services/Docs.ts"
-import { AddRecord, EditCollection, EditRecord, FillAi, GenerateRow, SetProperty, SubmitForm } from "../../writes.ts"
+import { AddRecord, EditCollection, EditRecord, FillAi, GenerateRow, ImportRows, SetProperty, SubmitForm } from "../../writes.ts"
 
 // `/databases/:id`: a database on a page of its own, from an inline database's Open. The same views,
 // toolbar and records as in its page, with the room to see them; the trail leads back to that page.
@@ -68,5 +68,5 @@ export const DatabasePageNoDeps = Html.component({
 
 /** The page with its query and writes. */
 export const DatabasePage = DatabasePageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(GetDatabase.layer, EditCollection.layer, AddRecord.layer, EditRecord.layer, SetProperty.layer, FillAi.layer, GenerateRow.layer, SubmitForm.layer).pipe(Layer.provide(DocsLive)),
+	Layer.mergeAll(GetDatabase.layer, EditCollection.layer, AddRecord.layer, EditRecord.layer, SetProperty.layer, FillAi.layer, GenerateRow.layer, ImportRows.layer, SubmitForm.layer).pipe(Layer.provide(DocsLive)),
 ))

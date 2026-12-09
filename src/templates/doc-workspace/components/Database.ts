@@ -30,7 +30,8 @@ import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
 import { FormConfig } from "../../../domain/Record.ts"
 import { Collection, type DatabaseSchema, fieldsOf, firstMonth, formConfigOf, schemaOf, shownView, tabsOf, timelineRange, viewsOf, withView } from "../domain/Doc.ts"
 import { databaseRoute, DocWorkspaceRoute, formHref } from "../routes.ts"
-import { AddRecord, EditCollection, EditRecord, FillAi, GenerateRow, SetProperty, SubmitForm } from "../writes.ts"
+import { AddRecord, EditCollection, EditRecord, FillAi, GenerateRow, ImportRows, SetProperty, SubmitForm } from "../writes.ts"
+import { Dropzone } from "../../../upload/Dropzone.ts"
 import { MOST_IN_PAGE, ROW, stageHeight, viewHeight } from "./DatabaseLazy.ts"
 
 // A database, in a page or on a screen of its own: the inline database's frame with its views as
@@ -64,6 +65,10 @@ const DatabaseMessage = UiSchema.TaggedEnum({
 	SubmittedRowRequest: {},
 	GeneratedRow: { title: Schema.String, skipped: Schema.Array(Schema.String) },
 	FailedRow: {},
+	ClosedImport: {},
+	PickedCsv: { files: Schema.Array(Schema.instanceOf(File)) },
+	ImportedRows: { added: Schema.Number, ignored: Schema.Array(Schema.String), untitled: Schema.Number },
+	FailedImport: {},
 })
 
 const DatabaseProps = Schema.Struct({
@@ -99,6 +104,7 @@ const styles = stylex.create({
 /** The New menu's options: a row template by id, and a row the AI writes. */
 const TEMPLATE = "template:"
 const GENERATE = "generate"
+const IMPORT = "import-csv"
 
 /** The view as the record views take it: the tab's query, with the schema's column order and widths. */
 const recordView = (view: View, schema: DatabaseSchema): View => ({
@@ -128,11 +134,13 @@ export const Database = Html.component({
 		rowRequest: Schema.NullOr(Schema.Struct({ text: Schema.String, template: Schema.NullOr(Schema.String), busy: Schema.Boolean })),
 		/** what the last AI-written row came to: "Added “…”. Left out: …" */
 		rowNote: Schema.NullOr(Schema.String),
+		/** the CSV import's dialog: closed, open, or reading a file */
+		importing: Schema.Literals(["closed", "open", "busy"]),
 	}),
 	message: DatabaseMessage,
 	reads: { locale: localeSource },
 }).make({
-	init: () => ({ month: null, view: null, formOutcome: null, building: false, range: null, scale: "day" as const, aiDraft: null, rowRequest: null, rowNote: null }),
+	init: () => ({ month: null, view: null, formOutcome: null, building: false, range: null, scale: "day" as const, aiDraft: null, rowRequest: null, rowNote: null, importing: "closed" as const }),
 	// a read-only database changes nothing but the tab it shows
 	update: {
 		PickedView: ($, { view }) => ($.props.readOnly !== undefined ? $.evolve({ view }) : $.run(EditCollection.make({ collection: $.props.collection, view }))),
@@ -181,6 +189,7 @@ export const Database = Html.component({
 		PickedCreateOption: ($, { option }) => {
 			if ($.props.readOnly !== undefined) return $.model
 			if (option === GENERATE) return $.evolve({ rowRequest: { text: "", template: null, busy: false }, rowNote: null })
+			if (option === IMPORT) return $.evolve({ importing: "open", rowNote: null })
 			const template = option.startsWith(TEMPLATE) ? option.slice(TEMPLATE.length) : undefined
 			return template === undefined ? $.model : $.run(AddRecord.make({ collection: $.props.collection, template }))
 		},
@@ -195,6 +204,24 @@ export const Database = Html.component({
 			})))
 		},
 		GeneratedRow: ($, { title, skipped }) => $.evolve({ rowRequest: null, rowNote: `Added “${title}”.${skipped.length === 0 ? "" : ` Left out: ${skipped.join("; ")}.`}` }),
+		ClosedImport: ($) => ($.model.importing === "busy" ? $.model : $.evolve({ importing: "closed" })),
+		PickedCsv: ($, { files }) => {
+			const file = files[0]
+			if (file === undefined || $.model.importing !== "open") return $.model
+			return $.evolve({ importing: "busy" }).run(ImportRows.make({ collection: $.props.collection, file }).pipe(Command.match({
+				onSuccess: (result) => DatabaseMessage.ImportedRows(result),
+				onFailure: () => DatabaseMessage.FailedImport(),
+			})))
+		},
+		ImportedRows: ($, { added, ignored, untitled }) => $.evolve({
+			importing: "closed",
+			rowNote: [
+				added === 0 ? "No rows added." : `Added ${added} ${added === 1 ? "row" : "rows"}.`,
+				ignored.length === 0 ? "" : `Left out ${ignored.length === 1 ? "the column" : "the columns"} ${ignored.map((c) => `“${c}”`).join(", ")}: no property has ${ignored.length === 1 ? "that name" : "those names"}.`,
+				untitled === 0 ? "" : `Skipped ${untitled} ${untitled === 1 ? "row" : "rows"} with no name.`,
+			].filter((x) => x !== "").join(" "),
+		}),
+		FailedImport: ($) => $.evolve({ importing: "closed", rowNote: "Couldn’t import that file: the database is gone." }),
 		FailedRow: ($) => $.evolve({ rowRequest: (r) => (r === null ? null : { ...r, busy: false }), rowNote: "Couldn’t write that row. Try again." }),
 		PressedAddProperty: ($) => $.props.readOnly !== undefined ? $.model : $.evolve({ aiDraft: aiDraftFor(null, "summary") }),
 		EditedAiDraft: ($, change) => {
@@ -325,7 +352,30 @@ export const Database = Html.component({
 		const createOptions = [
 			...templates.map((t) => ({ id: `${TEMPLATE}${t.id}`, label: t.label })),
 			{ id: GENERATE, label: "Generate with AI…", description: "Describe the row; the AI fills it in." },
+			{ id: IMPORT, label: "Import CSV…", description: "Add a file’s rows; columns fill the properties they’re named after." },
 		]
+		// a CSV whose rows join this database
+		const importDialog = () => Dialog(h, {
+			key: `${block}:import`,
+			open: model.importing !== "closed",
+			onOpenChange: (open) => (open ? undefined : DatabaseMessage.ClosedImport()),
+			title: `Import CSV into ${h.props.found.title || "this database"}`,
+			children: model.importing === "closed" ? [] : DialogBody(h, h.div.attrs(sx(styles.aiForm)).children(
+				h.p.attrs(sx(styles.aiNote)).children(`The column named “${schema.title}”, or the first one, names each row. Other columns fill the property with the same name.`),
+				Dropzone(h, {
+					key: "csv",
+					props: {
+						label: "CSV file",
+						prompt: model.importing === "busy" ? "Importing…" : "Drop a CSV here, or choose one",
+						accept: { types: [".csv", ".tsv", ".txt"], typeLabel: "CSV", typeNoun: "a CSV file", maxFiles: 1, maxSize: 5 * 1024 * 1024 },
+						multiple: false,
+						disabledReason: model.importing === "busy" ? "Importing…" : null,
+					},
+					onEmit: only({ RequestedPick: ({ files }) => DatabaseMessage.PickedCsv({ files }) }),
+				}),
+			)),
+			footer: [Button(h, { emphasis: "ghost" }).disabled(model.importing === "busy").on("click", DatabaseMessage.ClosedImport()).children("Cancel")],
+		})
 		// a request for the AI's row, and the template it follows
 		const rowDialog = () => {
 			const asked = model.rowRequest
@@ -417,6 +467,7 @@ export const Database = Html.component({
 					records_(),
 					aiDialog(),
 					rowDialog(),
+					importDialog(),
 				),
 			},
 		})
