@@ -45,8 +45,8 @@ const styles = stylex.create({
 	thumb: {
 		display: "inline-grid",
 		placeItems: "center",
-		inlineSize: { default: 28, "@media (pointer: coarse)": 40 },
-		blockSize: { default: 28, "@media (pointer: coarse)": 40 },
+		inlineSize: { default: 28, "@media (pointer: coarse)": 44 },
+		blockSize: { default: 28, "@media (pointer: coarse)": 44 },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: corner.control,
