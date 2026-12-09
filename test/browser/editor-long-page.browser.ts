@@ -5,10 +5,12 @@ import { afterEach, describe, expect, it } from "vitest"
 import { Block, makeBlock } from "../../src/Blocks.ts"
 import { Editor } from "../../src/Editor.ts"
 import { only } from "../../src/Emit.ts"
-import { find, mount, until } from "./harness.ts"
+import { userEvent } from "vitest/browser"
+import { caretAtEnd, find, mount, until } from "./harness.ts"
 
 // A long page: a block drawn again (a box checked, a stored picture coming back) takes its old
-// element's place. The thousands of blocks after it stay put rather than each being moved.
+// element's place. The thousands of blocks after it stay put rather than each being moved. Every
+// block chosen at once lights up at once, without a fade for each.
 
 const blocks: ReadonlyArray<Block> = Array.from({ length: 2_000 }, (_, i) =>
 	i === 5 ? makeBlock(`b${i}`, "todo", [{ text: "Ship it" }], { checked: false }) : makeBlock(`b${i}`, "paragraph", [{ text: `Line ${i} of a long page.` }]))
@@ -41,5 +43,32 @@ describe("a long page", () => {
 		watch.disconnect()
 		expect(root.children).toHaveLength(2_000)
 		expect(added.length).toBeLessThan(5)
+	})
+
+	it("chooses every block with Mod+A twice, starting no fade on each", async () => {
+		const mounted = mount(Host, {}, { width: 900, height: 700 })
+		dispose = mounted.dispose
+		const text = await find(mounted.root, '[contenteditable="true"] [data-block="b1"] [data-text]')
+		const root = mounted.root.querySelector<HTMLElement>('[contenteditable="true"]')!
+		root.focus()
+		caretAtEnd(text)
+		// a plain color for a chosen block, whatever the page's theme
+		const look = document.createElement("style")
+		look.textContent = "[data-block][data-selected] { background-color: rgb(28 74 205 / 0.14) }"
+		document.head.append(look)
+		// the fades the choosing starts, counted as the blocks are marked, before any of them ends
+		let started = -1
+		const watch = new MutationObserver(() => {
+			if (started !== -1 || root.querySelectorAll("[data-block][data-selected]").length < 2_000) return
+			started = document.getAnimations().filter((a) => a instanceof CSSTransition && a.transitionProperty === "background-color").length
+		})
+		watch.observe(root, { subtree: true, attributes: true, attributeFilter: ["data-selected"] })
+		const mod = /Mac/u.test(navigator.platform) ? "Meta" : "Control"
+		await userEvent.keyboard(`{${mod}>}a{/${mod}}`)
+		await userEvent.keyboard(`{${mod}>}a{/${mod}}`)
+		await until(() => started !== -1, "every block is chosen")
+		watch.disconnect()
+		look.remove()
+		expect(started).toBe(0)
 	})
 })
