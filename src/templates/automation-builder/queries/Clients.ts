@@ -1,5 +1,6 @@
 import { Command, Query } from "effect/ui"
 import { Schema } from "effect"
+import { AuditEntry } from "../../../domain/Audit.ts"
 import { GrantRequest } from "../../../domain/ClientGrant.ts"
 import { WorkflowsTag } from "../domain/Workflow.ts"
 import { ClientRefused, ClientsTag, ClientsView } from "../domain/Clients.ts"
@@ -14,6 +15,16 @@ export class ListClients extends Query.Service<ListClients>()("automation-builde
 	tags: [ClientsTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => () => workflows.clients))
+}
+
+/** What AI clients did for the builder, call by call, newest first. */
+export class ListClientActivity extends Query.Service<ListClientActivity>()("automation-builder/ListClientActivity", {
+	success: Schema.Array(AuditEntry),
+	error: Unreachable,
+	staleTime: "30 seconds",
+	tags: [ClientsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => () => workflows.clientActivity))
 }
 
 /** Makes a grant and answers with its token, once. */

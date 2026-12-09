@@ -60,9 +60,10 @@ export const MembersPageNoDeps = Html.component({
 		Refused: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
 		TypedDomain: ($, { domain }) => $.evolve({ domain, outcome: $.model.outcome?.request === "domain" ? null : $.model.outcome }),
 		SubmittedDomain: ($) => {
-			const saved = AsyncResult.getOrElse($.queries.members, () => null)?.joinDomain ?? ""
+			const admin = AsyncResult.getOrElse($.queries.members, () => null)
+			const saved = admin?.joinDomain ?? ""
 			const domain = cleanDomain($.model.domain ?? saved)
-			const problem = joinDomainProblem(domain)
+			const problem = joinDomainProblem(domain, admin?.publicMail)
 			if (problem !== undefined) return $.evolve({ outcome: refused("domain", problem) })
 			if (domain === saved) return $.evolve({ domain: null })
 			return $.evolve({ outcome: pending("domain") }).run(changed("domain", { _tag: "JoinDomain", domain }))

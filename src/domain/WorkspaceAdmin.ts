@@ -21,6 +21,8 @@ export const WorkspaceAdmin = /* @__PURE__ */ Schema.Struct({
 	personal: PersonalAppearance,
 	/** anyone with an email at this domain may join as a member, without an invitation; left out, only invitations let people in */
 	joinDomain: Schema.optional(Schema.String),
+	/** mail domains anyone can get an address at, which can't be the join domain; the app's list */
+	publicMail: Schema.optional(Schema.Array(Schema.String)),
 })
 export type WorkspaceAdmin = typeof WorkspaceAdmin.Type
 
@@ -58,15 +60,14 @@ const peopleChanges: ReadonlySet<AdminChange["_tag"]> = new Set(["Invite", "Role
 /** A join domain as people type it, "@Northwind.example", made plain: "northwind.example". */
 export const cleanDomain = (domain: string) => domain.trim().toLowerCase().replace(/^@/u, "")
 
-/** Why a join domain can't be used, or undefined: it needs a name and a dot, and a public mail domain would let anyone in. */
-export const joinDomainProblem = (domain: string): string | undefined => {
+/** Why a join domain can't be used, or undefined: it needs a name and a dot, and a public mail domain (one of `publicMail`) would let anyone in. */
+export const joinDomainProblem = (domain: string, publicMail: ReadonlyArray<string> = []): string | undefined => {
 	const clean = cleanDomain(domain)
 	if (clean === "") return undefined
 	if (!/^(?=.{3,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/u.test(clean)) return `${clean} isn't a domain. Write it as example.com.`
-	if (publicMail.has(clean)) return `Anyone can get an @${clean} address. Use your company's domain.`
+	if (publicMail.includes(clean)) return `Anyone can get an @${clean} address. Use your company's domain.`
 	return undefined
 }
-const publicMail: ReadonlySet<string> = new Set(["gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com", "yahoo.com", "icloud.com", "me.com", "proton.me", "protonmail.com", "aol.com", "gmx.com", "mail.com"])
 const teamChanges: ReadonlySet<AdminChange["_tag"]> = new Set(["CreateTeam", "RenameTeam", "ArchiveTeam", "TeamMember"])
 
 const without = <A extends object, K extends keyof A>(value: A, key: K): Omit<A, K> => {
@@ -122,7 +123,7 @@ export const applyAdminChange = (
 		case "Revoke":
 			return set({ invitations: admin.invitations.filter((i) => i.id !== change.id) })
 		case "JoinDomain": {
-			const problem = joinDomainProblem(change.domain)
+			const problem = joinDomainProblem(change.domain, admin.publicMail)
 			if (problem !== undefined) return refuse(problem)
 			const domain = cleanDomain(change.domain)
 			return { _tag: "Changed", admin: domain === "" ? without(admin, "joinDomain") : { ...admin, joinDomain: domain } } as const

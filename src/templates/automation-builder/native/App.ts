@@ -38,8 +38,8 @@ import { ConnectionList } from "./screens/ConnectionList.ts"
 import { TemplateList } from "./screens/TemplateList.ts"
 import { StepScreen } from "./screens/StepScreen.ts"
 import { AuditList, KnowledgeList, MapList, MembersList, MemoryList, TriggerList } from "./screens/WorkspaceScreens.ts"
-import { ClientsScreen } from "./screens/ClientsScreen.ts"
-import { AnswerCall, ListClients, MakeGrant, RevokeGrant } from "../queries/Clients.ts"
+import { ClientActivityList, ClientsScreen } from "./screens/ClientsScreen.ts"
+import { AnswerCall, ListClientActivity, ListClients, MakeGrant, RevokeGrant } from "../queries/Clients.ts"
 import { GetMap, GetWorkspace, ListAudit, ListTriggers } from "../queries/Workspace.ts"
 import { ChangeMembers, GetMembers } from "../queries/Members.ts"
 import { ForgetNotes, GetMemory } from "../queries/Memory.ts"
@@ -113,6 +113,7 @@ const screen = (s: Native.H<never>, route: WorkflowRoute, now: string, page?: Pa
 		Memory: () => MemoryList(s, { key: "memory", props: withPage(page) }),
 		Knowledge: () => KnowledgeList(s, { key: "knowledge", props: withPage(page) }),
 		Clients: () => ClientsScreen(s, { key: "clients", props: { now, ...withPage(page) } }),
+		ClientActivity: () => ClientActivityList(s, { key: "client-activity", props: withPage(page) }),
 		NotFound: () => list(null),
 	})
 }
@@ -134,7 +135,8 @@ const currentLink = (route: WorkflowRoute): string | undefined => {
 		case "Members": return "members"
 		case "Memory": return "memory"
 		case "Knowledge": return "knowledge"
-		case "Clients": return "clients"
+		case "Clients":
+		case "ClientActivity": return "clients"
 		case "Send": return "send"
 		default: return undefined
 	}
@@ -215,6 +217,7 @@ const BuilderShell = Native.component({
 				case "Memory": return "Memory"
 				case "Knowledge": return "Knowledge files"
 				case "Clients": return "AI clients"
+				case "ClientActivity": return "AI activity"
 				case "Send": return "Send records"
 				default: return "Workflows"
 			}
@@ -274,7 +277,7 @@ const BuilderNoDeps = Native.component({
 const services = Layer.mergeAll(
 	SwitchTab.layer,
 	splitPush(isRecord),
-	GetAssistant.layer, AskAssistant.layer, AnswerAssistant.layer, AnswerFix.layer, GetWorkspace.layer, ListTriggers.layer, ListAudit.layer, GetMap.layer, GetMembers.layer, ChangeMembers.layer, GetMemory.layer, ForgetNotes.layer, ListKnowledge.layer, AddKnowledge.layer, RemoveKnowledge.layer, ListClients.layer, MakeGrant.layer, RevokeGrant.layer, AnswerCall.layer, PauseAll.layer, ResumeAll.layer, ShareFolder.layer, ListSends.layer, SendRecords.layer,
+	GetAssistant.layer, AskAssistant.layer, AnswerAssistant.layer, AnswerFix.layer, GetWorkspace.layer, ListTriggers.layer, ListAudit.layer, GetMap.layer, GetMembers.layer, ChangeMembers.layer, GetMemory.layer, ForgetNotes.layer, ListKnowledge.layer, AddKnowledge.layer, RemoveKnowledge.layer, ListClients.layer, ListClientActivity.layer, MakeGrant.layer, RevokeGrant.layer, AnswerCall.layer, PauseAll.layer, ResumeAll.layer, ShareFolder.layer, ListSends.layer, SendRecords.layer,
 	ListWorkflows.layer, ListFolders.layer, GetWorkflow.layer, ListVersions.layer, RestoreVersion.layer, ListRuns.layer, ListHeld.layer, GetRun.layer, ListHistory.layer, ListConnections.layer,
 	// the sample's files to pick; an app gives its own picker with `filePickerLayer`
 	sampleFilePicker([sampleTextFile("Escalation contacts.md", "text/markdown", "# Escalation contacts\n\n- Billing: Priya Sethi\n- Outages: Dev Patel\n")]),
