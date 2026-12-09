@@ -1,16 +1,24 @@
 import { describe, expect, it } from "vitest"
-import { applySettingsChange, heldOf } from "../src/templates/design-tool/domain/Settings.ts"
+import { applySettingsChange, heldOf, standingGrants } from "../src/templates/design-tool/domain/Settings.ts"
 import { seedSettings } from "../src/templates/design-tool/services/seedSettings.ts"
 
 const as = (me: string) => ({ me, fresh: "made-1", at: "2026-11-30T13:45:00.000Z" })
 
 describe("the design team's settings", () => {
-	it("connects and disconnects an app or an AI client", () => {
+	it("connects and disconnects an app", () => {
 		const on = applySettingsChange(seedSettings, { _tag: "Connection", id: "chat", connected: true }, as("alex"))
 		expect(on._tag === "Changed" && on.settings.apps.find((a) => a.id === "chat")?.status).toBe("connected")
-		const off = applySettingsChange(seedSettings, { _tag: "Connection", id: "client-coder", connected: false }, as("alex"))
-		expect(off._tag === "Changed" && off.settings.clients.find((a) => a.id === "client-coder")).toMatchObject({ status: "disconnected" })
 		expect(applySettingsChange(seedSettings, { _tag: "Connection", id: "repo", connected: false }, as("alex"))).toEqual({ _tag: "Refused", reason: "Code repository isn't connected." })
+	})
+
+	it("lets an AI client act for the reader until its grant ends or is revoked", () => {
+		const at = as("alex").at
+		expect(standingGrants(seedSettings, at).map((g) => g.id)).toEqual(["grant-coder"])
+		const made = applySettingsChange(seedSettings, { _tag: "Grant", id: "g1", request: { client: "Desktop assistant", level: 2, reach: ["Habit app — v2"], lifetime: 3_600_000 } }, as("alex"))
+		expect(made._tag === "Changed" && made.settings.grants[0]).toMatchObject({ id: "g1", level: 2, reach: ["Habit app — v2"], issuedAt: at, expiresAt: "2026-11-30T14:45:00.000Z" })
+		const revoked = applySettingsChange(seedSettings, { _tag: "RevokeGrant", id: "grant-coder" }, as("alex"))
+		expect(revoked._tag === "Changed" && standingGrants(revoked.settings, at)).toEqual([])
+		expect(applySettingsChange(seedSettings, { _tag: "RevokeGrant", id: "grant-script" }, as("alex"))).toEqual({ _tag: "Refused", reason: "That grant has already ended." })
 	})
 
 	it("lets owners and admins set the month's limit, in whole tokens", () => {
