@@ -409,8 +409,10 @@ export class Workflows extends Context.Service<Workflows, {
 			const reuseAt = options.reuseBefore === undefined ? -1 : order.indexOf(options.reuseBefore)
 			const out: Array<RunStep> = []
 			// Call a workflow steps start their workflow once the run's own steps are played
-			const calls: Array<{ readonly at: number; readonly step: Step; readonly target: string; readonly input: string }> = []
+			const calls: Array<{ readonly at: number; readonly step: Step; readonly callee: Workflow; readonly input: string }> = []
 			const chain = options.chain ?? []
+			// a call is admitted at its own step: a called workflow that's off or gone fails that step there
+			const callable = yield* Ref.get(workflows)
 			const state: { halted: "failed" | "filtered" | "handled" | "waiting" | "declined" | null; failure: string | undefined; asked: Array<ApprovalRequest>; cause: Cause | undefined } = { halted: null, failure: undefined, asked: [], cause: undefined }
 			const halts = { filtered: "the filter stopped the run", failed: "an earlier step failed", handled: "the error handler ran instead", waiting: "waits for the approval", declined: "the approver declined" } as const
 			const name = (s: Step) => `${numbers.get(s.id) ?? ""}. ${titleOf(s, all)}`
@@ -523,8 +525,16 @@ export class Workflows extends Context.Service<Workflows, {
 							failed(s, `Step ${numbers.get(s.id) ?? ""}, ${titleOf(s, all)}: workflows called each other ${MAX_CALL_DEPTH} deep.`)
 							continue
 						}
+						const callee = callable.find((w) => w.id === s.fields["workflow"])
+						if (callee === undefined || (callee.status !== "on" && options.seeded !== true)) {
+							const reason = callee === undefined ? "The workflow it calls is gone." : `${callee.title} is off, so it didn’t start.`
+							out.push({ ...base, status: "failed", reason, why: callee === undefined ? "Pick another workflow in the step, publish, then replay." : `Turn ${callee.title} on, then replay from this step.`, fix: { label: "Open the step" } })
+							failed(s, `Step ${numbers.get(s.id) ?? ""}, ${titleOf(s, all)}: ${reason}`)
+							continue
+						}
+						// it starts here and runs on its own; this run goes on without waiting for it
 						out.push({ ...base, status: "succeeded" })
-						calls.push({ at: out.length - 1, step: s, target: s.fields["workflow"] ?? "", input: resolve(s.fields["input"] ?? "", all) })
+						calls.push({ at: out.length - 1, step: s, callee, input: resolve(s.fields["input"] ?? "", all) })
 						continue
 					}
 					const output = outputOf(s)
@@ -539,15 +549,8 @@ export class Workflows extends Context.Service<Workflows, {
 			}
 			play(all)
 			for (const call of calls) {
-				const callee = (yield* Ref.get(workflows)).find((w) => w.id === call.target)
+				const callee = call.callee
 				const was = out[call.at]!
-				if (callee === undefined || (callee.status !== "on" && options.seeded !== true)) {
-					const reason = callee === undefined ? "The workflow it calls is gone." : `${callee.title} is off, so it didn’t start.`
-					out[call.at] = { ...was, status: "failed", reason, why: callee === undefined ? "Pick another workflow in the step, publish, then replay." : `Turn ${callee.title} on, then replay from this step.`, fix: { label: "Open the step" } }
-					state.halted = state.halted ?? "failed"
-					state.failure = state.failure ?? `Step ${numbers.get(call.step.id) ?? ""}, ${titleOf(call.step, all)}: ${reason}`
-					continue
-				}
 				const steps = options.seeded === true ? callee.steps : ((yield* liveSteps(callee.id, callee.live)) ?? callee.steps)
 				const child = yield* execute({ ...callee, steps }, at, `Called by ${workflow.title}`, {
 					test: false, ...(options.seeded === true ? { seeded: true } : {}),

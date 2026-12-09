@@ -92,4 +92,16 @@ describe("sub-workflow runs", () => {
 			yield* play.expect(Locator.text("Called by Escalate urgent tickets", { exact: false })).toExist()
 		}))
 	})
+
+	it("fails the call step itself when the workflow it calls is off", async () => {
+		const page = await run(Effect.gen(function* () {
+			const w = yield* Workflows
+			yield* w.setOn("on-call", false)
+			const first = (yield* w.runs("urgent-tickets")).find((r) => r.test !== true)!
+			const [again] = yield* w.replay("urgent-tickets", [first.id], "start", at)
+			return { run: again!, step: (yield* w.run("urgent-tickets", again!.id))!.steps.find((s) => s.id === "page")! }
+		}))
+		expect(page.step).toMatchObject({ status: "failed", reason: "Page the on-call is off, so it didn’t start." })
+		expect(page.run.status).toBe("failed")
+	})
 })
