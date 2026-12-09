@@ -16,7 +16,7 @@ import { appOf } from "../../domain/Apps.ts"
 import { assistant, changesBetween, findPath, findStep, flatten, handlerLabel, handlerOf, numbering, placeOf, triggerAddressOf, problemOf, type Step, titleOf } from "../../domain/Workflow.ts"
 import { ROOT } from "../../../../domain/Flow.ts"
 import { addPath, addStep, dropPlace, duplicateStep, freshId, moveStep, removeStep, setDisabled } from "../../flowEdits.ts"
-import { editPath } from "../../domain/Workflow.ts"
+import { editPath, heldReason } from "../../domain/Workflow.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
@@ -82,6 +82,7 @@ const WorkflowMessage = UiSchema.TaggedEnum({
 	PressedDuplicateWorkflow: {},
 	DuplicatedWorkflow: { id: Schema.String },
 	PressedAssistant: {},
+	PressedSend: {},
 	ClosedVersions: {},
 	PressedRestore: { version: Schema.Number },
 	ConfirmedRestore: {},
@@ -91,6 +92,9 @@ const WorkflowMessage = UiSchema.TaggedEnum({
 	Published: { version: Schema.Number },
 	Refused: { problems: Schema.Array(Schema.Struct({ step: Schema.String, text: Schema.String })) },
 })
+
+/** The step number's column, before each title. */
+const NUMBER_WIDTH = 36
 
 const styles = themed((t) => ({
 	head: { padding: t.space.xl, gap: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
@@ -108,7 +112,7 @@ const styles = themed((t) => ({
 	versions: { gap: t.space.sm },
 	version: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingVertical: t.space.sm },
 	versionText: { flex: 1, minWidth: 0, gap: 2 },
-	number: { ...t.type.meta, width: 36, color: t.color.muted, fontVariant: ["tabular-nums"], textAlign: "right" },
+	number: { ...t.type.meta, width: NUMBER_WIDTH, color: t.color.muted, fontVariant: ["tabular-nums"], textAlign: "right" },
 	stepText: { flex: 1, minWidth: 0, gap: 2 },
 	path: { ...t.type.meta, color: t.color.fg, fontWeight: t.weight.semibold, paddingVertical: t.space.sm, paddingEnd: t.space.xl },
 	handler: { color: t.color.danger },
@@ -273,6 +277,7 @@ export const WorkflowScreen = Native.component({
 		},
 		DuplicatedWorkflow: ($, { id }) => $.evolve({ busy: false }).run(Router.push(WorkflowRoute, WorkflowRoute.Workflow({ params: { id } })).pipe(Command.asNoop)),
 		PressedAssistant: ($) => $.run(Router.push(WorkflowRoute, assistantRoute($.props.id)).pipe(Command.asNoop)),
+		PressedSend: ($) => $.run(Router.push(WorkflowRoute, WorkflowRoute.Send({ search: { workflow: $.props.id } })).pipe(Command.asNoop)),
 		ClosedVersions: ($) => $.evolve({ versions: false, restoring: null }),
 		PressedRestore: ($, { version }) => {
 			const workflow = AsyncResult.isSuccess($.queries.workflow) ? $.queries.workflow.value : undefined
@@ -313,6 +318,8 @@ export const WorkflowScreen = Native.component({
 		const published = workflow.live !== null
 		const viewOnly = !mayEdit(workflow.access)
 		const indent = (depth: number) => ({ paddingStart: depth * 16 })
+		// where a step's title starts: past its number's column and the gap after it; paths and adds line up there
+		const titleStart = (depth: number) => NUMBER_WIDTH + theme.space.md + depth * 16
 		const more = (target: string, name: string) => Button(h, {
 			label: `More for ${name}`, iconOnly: true, emphasis: "ghost", size: "sm",
 			icon: Icon(h, "more", { size: 18, color: theme.color.muted }), onPress: WorkflowMessage.PressedActions({ target }), testID: `more-${target}`,
@@ -321,7 +328,7 @@ export const WorkflowScreen = Native.component({
 		const drawn = listed.map((line) => {
 			if (line.kind === "add" || line.kind === "addPath") {
 				const key = line.kind === "add" ? `add-${line.path}` : `add-path-${line.step}`
-				return h.view.key(key).style({ ...s.add, paddingStart: 44 + line.depth * 16 }).children(Button(h, {
+				return h.view.key(key).style({ ...s.add, paddingStart: titleStart(line.depth) }).children(Button(h, {
 					label: line.kind === "add" ? "Add a step" : "Add a path", size: "sm", emphasis: "ghost",
 					icon: Icon(h, "plus", { size: 16, color: theme.color.accent }),
 					onPress: line.kind === "add" ? WorkflowMessage.PressedAddStep({ path: line.path, index: line.index }) : WorkflowMessage.PressedAddPath({ step: line.step }),
@@ -329,7 +336,7 @@ export const WorkflowScreen = Native.component({
 				}))
 			}
 			if (line.kind === "path") {
-				const label = h.text.style({ ...s.path, ...(line.handler ? s.handler : {}), paddingStart: 52 + line.depth * 16 }).children(`${numbers.get(line.id) ?? ""} ${line.label}`)
+				const label = h.text.style({ ...s.path, ...(line.handler ? s.handler : {}), paddingStart: titleStart(line.depth) }).children(`${numbers.get(line.id) ?? ""} ${line.label}`)
 				// a split's path opens its name and rules; an error path has none to set
 				return line.handler ? label.key(line.id).prop("role", "heading")
 					: h.view.key(line.id).style(s.line).children(
@@ -357,7 +364,7 @@ export const WorkflowScreen = Native.component({
 					.prop("accessibilityLabel", [`Step ${numbers.get(step.id) ?? ""}`, titleOf(step, workflow.steps), meta, problem].filter((x) => x !== undefined && x !== "").join(". "))
 					.prop("testID", `step-${step.id}`)
 					.children(
-						h.text.style({ ...s.number, ...indent(line.depth), width: 36 + line.depth * 16 }).children(numbers.get(step.id) ?? ""),
+						h.text.style({ ...s.number, ...indent(line.depth), width: NUMBER_WIDTH + line.depth * 16 }).children(numbers.get(step.id) ?? ""),
 						h.view.style(s.stepText).children(
 							h.text.style(s.title).children(titleOf(step, workflow.steps)),
 							meta === "" ? null : h.text.style(s.meta).children(meta),
@@ -432,7 +439,7 @@ export const WorkflowScreen = Native.component({
 			),
 			held.length > 0 && h.view.style(s.policy).children(HeldRuns(h, {
 				key: "held",
-				props: { count: held.length, reason: "They arrived while the workflow was off.", oldest: relativeTime(held[0]!.at, h.props.now), busy: model.busy },
+				props: { count: held.length, reason: heldReason(held), oldest: relativeTime(held[0]!.at, h.props.now), busy: model.busy },
 				onEmit: { RequestedRun: () => WorkflowMessage.PressedRunHeld(), RequestedDiscard: () => WorkflowMessage.PressedDiscardHeld() },
 			})),
 			address !== null && h.view.style(s.policy).children(TriggerAddress(h, {
@@ -468,7 +475,12 @@ export const WorkflowScreen = Native.component({
 				meta: "A draft copy, to try changes on",
 				onPress: WorkflowMessage.PressedDuplicateWorkflow(),
 				testID: "duplicate",
-			})),
+			}), workflow.status === "on" ? Row(h, {
+				title: "Send records",
+				meta: "Run it once for each record you paste",
+				onPress: WorkflowMessage.PressedSend(),
+				testID: "send-records-row",
+			}) : null),
 			sheet,
 			Sheet(h, {
 				key: "versions",

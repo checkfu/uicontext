@@ -12,7 +12,7 @@ import {
 	allPaths, type AssistantState, assistant, builder, changesBetween, changesNote, editSequence, editStep, emptyStep, flatten, type Folder, ApprovalGone, type ApprovalRequest, type HeldRun, type HistoryEntry, holds, needsLook, NeverPublished, NotReadyToPublish,
 	handlerOf, numbering, outputOf, triggerFields, problemOf, problemsOf, publishProblemsOf, resolve, resolveReadable, labeledValue, type RunFix, type RunRecord, type RunSettings, type Step, type StepTest, type TaskUsage, titleOf, type Version,
 	type Workflow, WorkflowNotFound, type WorkflowSummary, type WorkflowTemplate,
-	pausedReason, type TriggerEntry, type Workspace, triggerAddressOf,
+	pausedReason, type TriggerEntry, type Workspace, triggerAddressOf, type RecordSend, SEND_AT_ONCE, sendInput, sendSummary,
 	type Access, folderAccess, type FolderChange, mayShare, NotAllowed, personName, workflowAccess,
 } from "../domain/Workflow.ts"
 import {
@@ -112,6 +112,13 @@ export class Workflows extends Context.Service<Workflows, {
 	readonly runHeld: (id: string, at: string) => Effect.Effect<ReadonlyArray<RunSummary>, WorkflowNotFound>
 	/** drops the held events; they won't run */
 	readonly discardHeld: (id: string) => Effect.Effect<void, WorkflowNotFound>
+	/**
+	 * runs a published workflow once for each record, as if its trigger had just seen it: the first
+	 * `SEND_AT_ONCE` now, the rest held for a person to run or discard; what became of them
+	 */
+	readonly send: (id: string, records: ReadonlyArray<Readonly<Record<string, string>>>, at: string) => Effect.Effect<RecordSend, WorkflowNotFound | NeverPublished>
+	/** every send, newest first */
+	readonly sends: Effect.Effect<ReadonlyArray<RecordSend>, Unreachable>
 	/** runs one again from a step, reusing what the steps before it returned */
 	readonly replayFromStep: (id: string, run: string, step: string, at: string) => Effect.Effect<RunSummary, WorkflowNotFound>
 	readonly deleteRuns: (id: string, runs: ReadonlyArray<string>) => Effect.Effect<void>
@@ -145,6 +152,7 @@ export class Workflows extends Context.Service<Workflows, {
 		const runs =yield* Ref.make<Readonly<Record<string, ReadonlyArray<RunSummary>>>>({})
 		const runSteps = yield* Ref.make<Readonly<Record<string, ReadonlyArray<RunStep>>>>({})
 		const held = yield* Ref.make(seedHeld)
+		const sendLog = yield* Ref.make<ReadonlyArray<RecordSend>>([])
 		const approvals = yield* Ref.make<ReadonlyArray<ApprovalRequest>>([])
 		const runDecisions = yield* Ref.make<Readonly<Record<string, Readonly<Record<string, Decision>>>>>({})
 		// what each run's trigger received, by output path
@@ -709,7 +717,7 @@ export class Workflows extends Context.Service<Workflows, {
 			})),
 			held: (id) => read(Effect.gen(function* () {
 				yield* find(id)
-				return ((yield* Ref.get(held))[id] ?? []).map(({ id, at, label }) => ({ id, at, label }))
+				return ((yield* Ref.get(held))[id] ?? []).map(({ id, at, label, cause }) => ({ id, at, label, cause }))
 			})),
 			runHeld: (id, at) => roundTrip(Effect.gen(function* () {
 				const workflow = yield* find(id)
@@ -717,6 +725,24 @@ export class Workflows extends Context.Service<Workflows, {
 				yield* Ref.update(held, (all) => ({ ...all, [id]: [] }))
 				return yield* Effect.forEach(waiting, (event) => execute(workflow, at, "Held while off", { test: false, input: event.values }))
 			})),
+			send: (id, records, at) => roundTrip(Effect.gen(function* () {
+				const workflow = yield* find(id)
+				if (workflow.live === null) return yield* Effect.fail(new NeverPublished())
+				const n = yield* Ref.getAndUpdate(next, (x) => x + 1)
+				const trigger = workflow.steps[0]
+				const inputs = records.map((r) => sendInput(trigger, r))
+				const now = inputs.slice(0, SEND_AT_ONCE)
+				const later = inputs.slice(SEND_AT_ONCE)
+				yield* Effect.forEach(now, (input) => execute(workflow, at, "Sent records", { test: false, input }))
+				yield* Ref.update(held, (all) => ({ ...all, [id]: [...(all[id] ?? []), ...later.map((values, i) => ({
+					id: `held-send-${n}-${i}`, at, cause: "send" as const, values, label: Object.values(values).find((v) => v.trim() !== "") ?? `Record ${SEND_AT_ONCE + i + 1}`,
+				}))] }))
+				const sent: RecordSend = { id: `send-${n}`, workflow: id, title: workflow.title, at, by: builder.name, total: records.length, started: now.length, held: later.length }
+				yield* Ref.update(sendLog, (all) => [sent, ...all])
+				yield* record({ at, action: `Sent ${records.length === 1 ? "a record" : `${records.length} records`}`, kind: "workflow", target: targetOf(workflow), result: { status: "info" }, detail: sendSummary(sent) })
+				return sent
+			})),
+			sends: read(Ref.get(sendLog)),
 			discardHeld: (id) => roundTrip(Effect.gen(function* () {
 				yield* find(id)
 				yield* Ref.update(held, (all) => ({ ...all, [id]: [] }))

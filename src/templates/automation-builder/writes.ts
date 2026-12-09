@@ -1,6 +1,6 @@
 import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
-import { ApprovalGone, ApprovalRequest, ApprovalsTag, AssistantTag, ConnectionsTag, NeverPublished, NotReadyToPublish, RunFix, RunsTag, Step, StepTest, Workflow, WorkflowNotFound, WorkflowsTag, Workspace, WorkspaceTag, Folder, FolderChange, FoldersTag, NotAllowed } from "./domain/Workflow.ts"
+import { ApprovalGone, ApprovalRequest, RecordSend, ApprovalsTag, AssistantTag, ConnectionsTag, NeverPublished, NotReadyToPublish, RunFix, RunsTag, Step, StepTest, Workflow, WorkflowNotFound, WorkflowsTag, Workspace, WorkspaceTag, Folder, FolderChange, FoldersTag, NotAllowed } from "./domain/Workflow.ts"
 import { RunSummary } from "../../domain/Run.ts"
 import { Connection } from "./domain/Apps.ts"
 import { Workflows } from "./services/Workflows.ts"
@@ -49,6 +49,16 @@ export class RunHeld extends Command.Service<RunHeld>()("automation-builder/RunH
 	invalidates: () => [RunsTag, WorkflowsTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, at }) => workflows.runHeld(id, at)))
+}
+
+/** Runs a published workflow once for each record, as if its trigger had just seen it; what became of them. */
+export class SendRecords extends Command.Service<SendRecords>()("automation-builder/SendRecords", {
+	args: { id: Schema.String, records: Schema.Array(Schema.Record(Schema.String, Schema.String)), at: Schema.String },
+	success: RecordSend,
+	error: Schema.Union([WorkflowNotFound, NeverPublished]),
+	invalidates: () => [RunsTag, WorkflowsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, records, at }) => workflows.send(id, records, at)))
 }
 
 /** Drops the events a workflow held; they won't run. */

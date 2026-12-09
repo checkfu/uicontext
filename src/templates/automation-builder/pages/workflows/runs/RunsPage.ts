@@ -16,7 +16,7 @@ import { color, font, space } from "../../../../../tokens.stylex.ts"
 import { timeZone } from "../../../../shared/clock.ts"
 import { frame, PageBar, FrameIcon } from "../../../../../AppFrame.ts"
 import { WorkflowHeader } from "../../../components/WorkflowHeader.ts"
-import { assistant, ConnectionsTag, findStep, RunsTag, WorkflowsTag } from "../../../domain/Workflow.ts"
+import { assistant, ConnectionsTag, findStep, heldReason, RunsTag, WorkflowsTag } from "../../../domain/Workflow.ts"
 import { RunFix } from "../../../components/RunFix.ts"
 import { GetAssistant } from "../../../queries/GetAssistant.ts"
 import { GetRun } from "../../../queries/GetRun.ts"
@@ -308,7 +308,7 @@ export const RunsPageNoDeps = Html.component({
 							Button(h, { size: "sm" }).on("click", RunsPageMessage.ClickedTurnOn()).children("Turn on"))),
 					held.length > 0 && h.div.attrs(sx(styles.paused)).children(HeldRuns(h, {
 						key: "held",
-						props: { count: held.length, reason: "They arrived while the workflow was off.", oldest: relativeTime(held[0]!.at, h.props.now), busy },
+						props: { count: held.length, reason: heldReason(held), oldest: relativeTime(held[0]!.at, h.props.now), busy },
 						onEmit: only({ RequestedRun: () => RunsPageMessage.RequestedRunHeld(), RequestedDiscard: () => RunsPageMessage.RequestedDiscardHeld() }),
 					})),
 					h.div.attrs({ ...sx(liveRegion.quiet), role: "status" }).children(reconnected ? Callout(h, { tone: "success" }, "Reconnected. Replay the run to try the step again.") : null),

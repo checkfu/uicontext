@@ -38,6 +38,8 @@ export const WorkflowRoute = Route.union({
 	Connections: Route.make("/connections"),
 	/** every workflow's trigger, and the switch that pauses them all */
 	Triggers: Route.make("/triggers"),
+	/** run a workflow once for each record you already have; `workflow` picks it */
+	Send: Route.make("/send", { search: { workflow: Schema.optional(Schema.String) } }),
 	/** who changed what in the workspace */
 	Audit: Route.make("/audit"),
 	NotFound: Route.make("/*"),
@@ -53,6 +55,7 @@ export const folderHref = (folder?: string) => WorkflowRoute.print(WorkflowRoute
 export type HistoryRoute = Extract<WorkflowRoute, { readonly _tag: "History" }>
 export const historyHref = (search: HistoryRoute["search"] = {}) => WorkflowRoute.print(WorkflowRoute.History({ search }))
 export const homeHref = () => folderHref()
+export const sendHref = (workflow?: string) => WorkflowRoute.print(WorkflowRoute.Send({ search: workflow === undefined ? {} : { workflow } }))
 
 /** The sidebar's id: on a phone it is a drawer, opened from the button that leads each page's header */
 export const SIDEBAR = "automation-builder-sidebar"
