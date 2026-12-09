@@ -94771,7 +94771,6 @@
         "@formatjs/intl-locale@5.5.3",
         "@formatjs/intl-pluralrules@7.2.1",
         "@formatjs/intl-relativetimeformat@13.0.6",
-        "@stylexjs/stylex@0.19.2",
         "effect@4.2.1",
         "react-native-svg"
       ],
@@ -94797,11 +94796,6 @@
           "target": "~/src/ui/uicontext/components/Ask.core.ts"
         },
         {
-          "path": "src/Audit.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Audit.ts"
-        },
-        {
           "path": "src/Blocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Blocks.ts"
@@ -94810,11 +94804,6 @@
           "path": "src/BrowserClipboard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
-        },
-        {
-          "path": "src/Button.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
           "path": "src/Clipboard.ts",
@@ -94842,11 +94831,6 @@
           "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
         },
         {
-          "path": "src/Direction.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Direction.ts"
-        },
-        {
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
@@ -94857,34 +94841,9 @@
           "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
-          "path": "src/FieldMessage.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/FieldMessage.ts"
-        },
-        {
           "path": "src/FilePicker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
-        },
-        {
-          "path": "src/FormControls.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/FormControls.ts"
-        },
-        {
-          "path": "src/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Glyph.ts"
-        },
-        {
-          "path": "src/IconStroke.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/IconStroke.ts"
-        },
-        {
-          "path": "src/Locale.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
           "path": "src/Members.core.ts",
@@ -94917,11 +94876,6 @@
           "target": "~/src/ui/uicontext/components/PublicLink.core.ts"
         },
         {
-          "path": "src/QueryView.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/QueryView.ts"
-        },
-        {
           "path": "src/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
@@ -94942,49 +94896,14 @@
           "target": "~/src/ui/uicontext/components/SettingList.core.ts"
         },
         {
-          "path": "src/Skeleton.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Skeleton.ts"
-        },
-        {
           "path": "src/Skills.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Skills.core.ts"
         },
         {
-          "path": "src/States.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/States.ts"
-        },
-        {
-          "path": "src/StatusBadge.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/StatusBadge.ts"
-        },
-        {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
           "path": "src/Toast.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
-        },
-        {
-          "path": "src/Truncated.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Truncated.ts"
-        },
-        {
-          "path": "src/agent/Agent.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
-        },
-        {
-          "path": "src/button.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/button.stylex.ts"
         },
         {
           "path": "src/canvas/Color.ts",
@@ -95060,11 +94979,6 @@
           "path": "src/domain/Computer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Computer.ts"
-        },
-        {
-          "path": "src/domain/Csv.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Csv.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -95272,11 +95186,6 @@
           "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
         },
         {
-          "path": "src/locale/en/locale.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
-        },
-        {
           "path": "src/locale/en/members.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/members.ts"
@@ -95320,11 +95229,6 @@
           "path": "src/locale/en/skills.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/skills.ts"
-        },
-        {
-          "path": "src/locale/en/states.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/states.ts"
         },
         {
           "path": "src/locale/en/toast.ts",
@@ -95950,16 +95854,6 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
-        },
-        {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
           "path": "src/variants.ts",
