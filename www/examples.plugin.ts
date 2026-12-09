@@ -1,10 +1,13 @@
 // What the docs need to know about each example file before loading it: its title and order for the
 // page's headings and table of contents, and the sample-data files it imports, for its Code tabs.
-// `import.meta.glob("./*/*.ts", { query: "?example-meta", eager: true })` reads every file's
-// metadata this way, a few bytes each, while the examples themselves stay in their own chunks.
+// `virtual:uicontext/example-metas` holds every file's metadata, a few bytes each, in one module, so
+// the development server sends one file rather than one per example; the examples themselves stay in
+// their own chunks.
 import { parse } from "@babel/parser"
 import type * as T from "@babel/types"
-import { readFileSync } from "node:fs"
+import { readFileSync, readdirSync } from "node:fs"
+import { join } from "node:path"
+import { fileURLToPath } from "node:url"
 import type { Plugin } from "vite"
 
 /** An example file's `export const example = { … }`. */
@@ -73,16 +76,39 @@ export const exampleMetaOf = (source: string, file: string): ExampleFileMeta => 
 	return { example: example as ExampleInfo | null, imports }
 }
 
-const query = "?example-meta"
+const id = "virtual:uicontext/example-metas"
+const resolved = `\0${id}`
+const folder = fileURLToPath(new URL("src/examples", import.meta.url))
 
-/** Serves `file.ts?example-meta` as the file's metadata, and reloads it when the file changes. */
+/** Every example file but `*.still.ts`, keyed as `import.meta.glob` keys them: "./button/sizes.ts". */
+const exampleFiles = (): ReadonlyArray<string> =>
+	readdirSync(folder, { withFileTypes: true })
+		.filter((entry) => entry.isDirectory())
+		.flatMap((dir) => readdirSync(join(folder, dir.name)).filter((name) => name.endsWith(".ts") && !name.endsWith(".still.ts")).map((name) => `./${dir.name}/${name}`))
+		.sort()
+
+/** Serves `virtual:uicontext/example-metas`: each example file's metadata, rebuilt when a file changes, is added or goes. */
 export const exampleMeta = (): Plugin => ({
 	name: "uicontext-example-meta",
 	enforce: "pre",
-	load(id) {
-		if (!id.endsWith(query)) return null
-		const file = id.slice(0, -query.length)
-		this.addWatchFile(file)
-		return `export default ${JSON.stringify(exampleMetaOf(readFileSync(file, "utf8"), file))}\n`
+	resolveId: (source) => (source === id ? resolved : null),
+	load(source) {
+		if (source !== resolved) return null
+		const metas: Record<string, ExampleFileMeta> = {}
+		for (const key of exampleFiles()) {
+			const file = join(folder, key)
+			this.addWatchFile(file)
+			metas[key] = exampleMetaOf(readFileSync(file, "utf8"), file)
+		}
+		return `export default ${JSON.stringify(metas)}\n`
+	},
+	configureServer(server) {
+		const changed = (file: string) => {
+			if (!file.startsWith(folder) || !file.endsWith(".ts")) return
+			const module = server.moduleGraph.getModuleById(resolved)
+			if (module !== undefined) void server.reloadModule(module)
+		}
+		server.watcher.on("add", changed)
+		server.watcher.on("unlink", changed)
 	},
 })
