@@ -25,7 +25,7 @@ import { PagePage } from "./pages/pages/PagePage.ts"
 import { Toaster } from "../../Toast.ts"
 import { GetInbox } from "./queries/GetInbox.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
-import { DocWorkspaceRoute, homeHref, importHref, inboxHref, notificationsHref, pageHref, SIDEBAR, teamspacesHref, todayHref, trashHref } from "./routes.ts"
+import { DocWorkspaceRoute, homeHref, importHref, inboxHref, pageHref, settingsHref, SIDEBAR, teamspacesHref, todayHref, trashHref } from "./routes.ts"
 import { DocsFixture, DocsLive } from "./services/Docs.ts"
 import { formatCount } from "../../domain/Format.ts"
 import { labels, localeSource } from "../../Locale.ts"
@@ -35,7 +35,7 @@ import { CreatePage } from "./writes.ts"
 // start page doesn't wait for them.
 const AskPanel = Component.lazy("AskPanel", () => import("./components/AskPanel.ts").then((module) => module.AskPanel))
 const InboxPage = Component.lazy("InboxPage", () => import("./pages/inbox/InboxPage.ts").then((module) => module.InboxPage))
-const NotificationsPage = Component.lazy("NotificationsPage", () => import("./pages/settings/NotificationsPage.ts").then((module) => module.NotificationsPage))
+const SettingsPage = Component.lazy("SettingsPage", () => import("./pages/settings/SettingsPage.ts").then((module) => module.SettingsPage))
 const DatabasePage = Component.lazy("DatabasePage", () => import("./pages/databases/DatabasePage.ts").then((module) => module.DatabasePage))
 const PublicPage = Component.lazy("PublicPage", () => import("./pages/public/PublicPage.ts").then((module) => module.PublicPage))
 const FormPage = Component.lazy("FormPage", () => import("./pages/forms/FormPage.ts").then((module) => module.FormPage))
@@ -274,7 +274,9 @@ export const DocWorkspaceNoDeps = Html.component({
 			Teamspace: (route) => TeamspacePage(h, { key: `teamspace:${route.params.id}`, props: { id: route.params.id } }),
 			Trash: () => TrashPage(h, { key: "trash" }),
 			Import: () => ImportPage(h, { key: "import" }),
-			Notifications: () => NotificationsPage(h, { key: "notifications" }),
+			Notifications: () => SettingsPage(h, { key: "settings", props: { tab: "notifications" } }),
+			Settings: () => SettingsPage(h, { key: "settings", props: { tab: "ai" } }),
+			SettingsTab: (route) => SettingsPage(h, { key: "settings", props: { tab: route.params.tab } }),
 			Today: () => TodayPage(h, { key: "today" }),
 			Public: () => null,
 			Form: () => null,
@@ -345,7 +347,7 @@ export const DocWorkspaceNoDeps = Html.component({
 						agentId: "doc-workspace-shell",
 						sidebarId: SIDEBAR,
 						account: h.props.account ?? { name: me.name, meta: "Head of Product" },
-						current: route._tag === "Trash" ? "trash" : route._tag === "Import" ? "import" : daily ? "today" : route._tag === "Teamspaces" ? "teamspaces" : route._tag === "Notifications" ? "notifications" : undefined,
+						current: route._tag === "Trash" ? "trash" : route._tag === "Import" ? "import" : daily ? "today" : route._tag === "Teamspaces" ? "teamspaces" : route._tag === "Notifications" || route._tag === "Settings" || route._tag === "SettingsTab" ? "settings" : undefined,
 						sidebarTop: [
 							h.nav.key("top").attrs({ "aria-label": "Workspace", ...sx(styles.nav) }).children(
 								h.button.key("search").attrs({ type: "button", "aria-keyshortcuts": "Control+K Meta+K", ...sx(styles.item) }).on("click", search)
@@ -366,7 +368,7 @@ export const DocWorkspaceNoDeps = Html.component({
 							{ id: "today", label: "Today", href: todayHref(), icon: "calendar" },
 							{ id: "import", label: "Import", href: importHref(), icon: "upload" },
 							{ id: "trash", label: "Trash", href: trashHref(), icon: "trash", count: trashed },
-							{ id: "notifications", label: "Notifications", href: notificationsHref(), icon: "bell" },
+							{ id: "settings", label: "Settings", href: settingsHref(), icon: "settings" },
 						] }],
 						main,
 						panel: { open: askOpen && !askHere, label: "Ask AI", header: false, closed: DocWorkspaceMessage.RequestedCloseAsk(), content: askPanel("panel") },

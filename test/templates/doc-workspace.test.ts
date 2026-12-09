@@ -6,7 +6,7 @@ import { verificationLabel, verificationState } from "../../src/templates/doc-wo
 import { isQuestion } from "../../src/templates/doc-workspace/components/SearchModal.ts"
 import { browsable, fieldsOf, me, outsidePages, shareCandidates, standingOf } from "../../src/templates/doc-workspace/domain/Doc.ts"
 import { digestOn, hourLabel, ownLevel } from "../../src/templates/doc-workspace/domain/Notify.ts"
-import { DocWorkspaceRoute, formHref, notificationsHref, pageHref } from "../../src/templates/doc-workspace/routes.ts"
+import { DocWorkspaceRoute, formHref, notificationsHref, settingsHref, pageHref } from "../../src/templates/doc-workspace/routes.ts"
 import { Docs, DocsFixture } from "../../src/templates/doc-workspace/services/Docs.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 
@@ -442,6 +442,19 @@ describe("company brain: pieces", () => {
 })
 
 describe("company brain: routes", () => {
+	it("invites, refuses a second invite to the same address, and keeps the AI's instructions", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			yield* docs.changeSettings({ _tag: "Invite", email: "Sol@Oakline.example", role: "member" })
+			const invited = yield* docs.settings
+			expect(invited.admin.invitations.some((i) => i.email === "sol@oakline.example")).toBe(true)
+			const again = yield* Effect.flip(docs.changeSettings({ _tag: "Invite", email: "sol@oakline.example", role: "guest" }))
+			expect(again.reason).toContain("already invited")
+			yield* docs.setAi({ ...invited.ai, mode: "own", personal: "Answer in bullets." })
+			const ai = (yield* docs.settings).ai
+			expect([ai.mode, ai.personal]).toEqual(["own", "Answer in bullets."])
+		})))
+
 	it("prints and parses every screen", () => {
 		expect(DocWorkspaceRoute.print(DocWorkspaceRoute.Home())).toBe("/")
 		expect(pageHref("p-spec")).toBe("/pages/p-spec")
@@ -450,6 +463,10 @@ describe("company brain: routes", () => {
 		expect(DocWorkspaceRoute.print(DocWorkspaceRoute.Public({ params: { link: "handbook-k3v9" }, search: { page: "p-pto" } }))).toBe("/public/handbook-k3v9?page=p-pto")
 		expect(DocWorkspaceRoute.print(DocWorkspaceRoute.Teamspace({ params: { id: "t-eng" } }))).toBe("/teamspaces/t-eng")
 		expect(notificationsHref()).toBe("/settings/notifications")
+		expect(settingsHref()).toBe("/settings")
+		expect(settingsHref("members")).toBe("/settings/members")
+		const notify = DocWorkspaceRoute.parse("/settings/notifications")
+		expect(notify._tag === "Some" && notify.value._tag).toBe("Notifications")
 		expect(formHref("tasks", "form")).toBe("/forms/tasks?view=form")
 		const parsed = DocWorkspaceRoute.parse("/pages/p-roadmap?block=x")
 		expect(parsed._tag === "Some" && parsed.value._tag === "Page" && parsed.value.search.block).toBe("x")

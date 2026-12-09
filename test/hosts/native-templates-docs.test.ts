@@ -747,6 +747,21 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("sets the agent to edit owned pages, and opens members and appearance", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/settings")
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* play.fire(role("radio", { name: /^Edit pages I have full access to/u }), "press", press)
+				yield* play.expect(role("radio", { name: /^Edit pages I have full access to/u, checked: true })).toExist()
+				yield* play.fire(Locator.testId("settings-tabs-members"), "press", press)
+				yield* play.expect(Locator.text("Ana Ruiz")).toExist()
+				yield* play.fire(Locator.testId("settings-tabs-appearance"), "press", press)
+				yield* play.expect(Locator.text("Ana Ruiz")).toBeAbsent()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("imports a Markdown file as a page", () =>
 		run(
 			Effect.gen(function* () {

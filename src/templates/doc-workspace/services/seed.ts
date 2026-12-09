@@ -6,6 +6,8 @@ import type { CommentThread, EditorComment } from "../../../domain/Comment.ts"
 import type { SampleTime } from "../../shared/sample.ts"
 import { type AccessRequest, type Collection, me, nameOf, type Page, type PageAnalytics, type PageSuggestion, type PageVersion, people, type Sharing, type Teamspace } from "../domain/Doc.ts"
 import { pageHref } from "../routes.ts"
+import type { DocSettings } from "../domain/Settings.ts"
+import { defaultAppearance, defaultPersonal } from "../../../domain/Appearance.ts"
 import { type SeedPage, seedPages } from "./seedPages.ts"
 
 // The sample workspace the in-memory service starts from: Oakline, an 80-person company, with five
@@ -324,4 +326,26 @@ export const versionsSeed = (page: Page, edited: string): ReadonlyArray<PageVers
 		{ id: `${page.id}:v2`, at: new Date(at - 2 * 86_400_000 - 3 * 3_600_000).toISOString(), author: author === "theo" ? "ana" : "theo", title: page.title, blocks: page.blocks.slice(0, -1) },
 		{ id: `${page.id}:v1`, at: created, author, title: page.title, blocks: page.blocks.slice(0, Math.max(2, Math.ceil(page.blocks.length / 2))), note: "Created" },
 	]
+}
+
+/** Who's in the workspace and who's invited, how it looks, and what its AI may do. */
+export const settingsSeed: DocSettings = {
+	admin: {
+		members: people.map((p) => p.kind === "agent"
+			? { id: p.id, name: p.name, kind: "agent" as const, role: "member" }
+			: { id: p.id, name: p.name, kind: "person" as const, email: `${p.id}@oakline.example`, role: p.id === me.id ? "owner" : p.id === "ana" ? "admin" : p.id === "grace" ? "guest" : "member" }),
+		invitations: [
+			{ id: "invite-mila", email: "mila@oakline.example", role: "member", sent: "Sent Nov 28 by Ana" },
+			{ id: "invite-rui", email: "rui@fieldnotes.example", role: "guest", sent: "Sent Nov 12 by Freya", expired: true },
+		],
+		teams: [],
+		appearance: defaultAppearance,
+		personal: defaultPersonal,
+	},
+	ai: {
+		model: "",
+		mode: "suggest",
+		personal: "I lead Product. Keep answers short and link the pages you used.",
+		workspace: "Oakline makes field tools for farms. Policies live under Company; how-tos under each team. Say \"teamspace\", not \"space\".",
+	},
 }
