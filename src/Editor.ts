@@ -1646,7 +1646,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 										.on("change", ({ value }) => EditorMessage.PickedTurnInto({ type: value as BlockType }))
 										.children(
 											currentType === null &&
-												h.option.key("mixed").attrs({ value: "", disabled: true, hidden: true }).selected(true).children(t(h, "editor.mixed")),
+												h.option.key("mixed").attrs({ value: "", disabled: "", hidden: "" }).selected(true).children(t(h, "editor.mixed")),
 											...turnable.flatMap((i) =>
 												(p.blockTypes ?? blockItems.map((x) => x.type)).includes(i.type)
 													? [h.option.key(i.type).attrs({ value: i.type }).selected(i.type === currentType).children(t(h, blockWords[itemKey(i)]![0]))]
