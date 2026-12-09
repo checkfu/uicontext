@@ -95,7 +95,8 @@ describe("design tool", () => {
 		await expect.element(page.getByRole("button", { name: "Keep only Paywall / Dark" })).toBeVisible()
 		await userEvent.click(page.getByRole("button", { name: "Keep only Paywall / Dark" }))
 		// the run's frames are `run-<nonce>-<n>-<theme>`: only the dark one stays
-		const frames = () => [...root.querySelectorAll("[data-shape]")].map((e) => e.getAttribute("data-shape")!).filter((id) => /^run-[^-]+-\d+-\d$/u.test(id))
+		// (a frame's name carries its id too)
+		const frames = () => [...new Set([...root.querySelectorAll("[data-shape]")].map((e) => e.getAttribute("data-shape")!))].filter((id) => /^run-[^-]+-\d+-\d$/u.test(id))
 		await until(() => frames().length === 1 && frames()[0]!.endsWith("-1"), "the other variations are reverted")
 	})
 

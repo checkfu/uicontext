@@ -1,4 +1,4 @@
-import { Command, Router, UiSchema } from "effect/ui"
+import { Command, Router, UiSchema, type View } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Redacted, Schema } from "effect"
@@ -82,7 +82,8 @@ export const SettingsPage = Html.component({
 		const admin = (request: string, change: AdminChange) => ask(request, { _tag: "Admin", change })
 		const connection = (id: string, connected: boolean) => ask(id, { _tag: "Connection", id, connected })
 		const lead = settingsTabs.find((t) => t.value === tab)!.hint
-		const panel = (value: SettingsTab) => QueryView(h, h.queries.settings, {
+		// every tab needs nothing the app doesn't provide
+		const panel = (value: SettingsTab): View.Input<typeof SettingsPageMessage.Type, never> => QueryView(h, h.queries.settings, {
 			label: "Loading settings",
 			loading: () => SkeletonList(h, { label: "Loading settings", shape: "rows", count: 5 }),
 			copy: { Unreachable: "Couldn’t load settings." },
