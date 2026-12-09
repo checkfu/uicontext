@@ -60,6 +60,7 @@ import { issueValues } from "./domain/IssueValues.ts"
 import { DraftsPage } from "./pages/drafts/DraftsPage.ts"
 import { AssistLive } from "./services/Assist.ts"
 import { ThemesLive } from "./services/Themes.ts"
+import { CreditsLive } from "./services/Credits.ts"
 import { ThemesPage } from "./pages/customers/ThemesPage.ts"
 
 // The issue tracker's root: it holds the route and the clock, draws the app frame (Inbox, My issues
@@ -397,8 +398,8 @@ export const IssueTrackerNoDeps = Html.component({
 			Drafts: () => DraftsPage(h, { key: "drafts", props: { now } }),
 			Themes: () => ThemesPage(h, { key: "themes", props: {} }),
 			Search: (r) => SearchPage(h, { key: "search", props: { query: r.search.q ?? "", now }, onEmit: onCreate }),
-			Settings: () => SettingsPage(h, { key: "settings", props: { tab: "members" } }),
-			SettingsTab: (r) => SettingsPage(h, { key: "settings", props: { tab: r.params.tab } }),
+			Settings: () => SettingsPage(h, { key: "settings", props: { tab: "members", now } }),
+			SettingsTab: (r) => SettingsPage(h, { key: "settings", props: { tab: r.params.tab, now } }),
 			SignIn: (r) => SignInScreen(h, { key: "sign-in", props: { app: "Northstar", ...(r.search.out === undefined ? {} : { signedOut: true }) }, onEmit: { SignedIn: () => IssueTrackerMessage.FollowedLink({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) }) } }),
 			// the backend looks the invitation up from its link; the sample knows every token
 			Join: (r) => SignInScreen(h, { key: "join", props: { app: "Northstar", invitation: { workspace: "Northstar", inviter: me.name, role: "Member", token: r.params.token } }, onEmit: { SignedIn: () => IssueTrackerMessage.FollowedLink({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) }) } }),
@@ -508,7 +509,7 @@ export const IssueTrackerNoDeps = Html.component({
 	},
 })
 
-const rootLayers = Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, ListNotifications.layer, GetSettings.layer, CreateIssue.layer, TrashProject.layer, SetIssueValues.layer).pipe(Layer.provideMerge(Layer.mergeAll(AssistLive, ThemesLive, IssuesLive)))
+const rootLayers = Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, ListNotifications.layer, GetSettings.layer, CreateIssue.layer, TrashProject.layer, SetIssueValues.layer).pipe(Layer.provideMerge(Layer.mergeAll(AssistLive, ThemesLive, IssuesLive, CreditsLive)))
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const IssueTrackerApp = IssueTrackerNoDeps.pipe(Component.provide(rootLayers))

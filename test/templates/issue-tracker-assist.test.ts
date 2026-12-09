@@ -5,15 +5,16 @@ import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { actionsOf, destinationsOf, parsePick } from "../../src/templates/issue-tracker/domain/Assist.ts"
 import { Assist } from "../../src/templates/issue-tracker/services/Assist.ts"
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
+import { Credits } from "../../src/templates/issue-tracker/services/Credits.ts"
 import { draftRoute } from "../../src/templates/issue-tracker/ai-menu.ts"
 import { IssueTrackerRoute } from "../../src/templates/issue-tracker/routes.ts"
 
 // The AI menu: the AI writes a draft the page reads as it fills in; nothing changes until the person
 // confirms, and then their own write puts it where they picked, by the same rules a click goes through.
 
-const run = <A, E>(effect: Effect.Effect<A, E, Assist | Issues | TestClock.TestClock>) =>
+const run = <A, E>(effect: Effect.Effect<A, E, Assist | Issues | Credits | TestClock.TestClock>) =>
 	effect.pipe(
-		Effect.provide(Assist.sample.pipe(Layer.provideMerge(Issues.sample))),
+		Effect.provide(Assist.sample.pipe(Layer.provideMerge(Layer.mergeAll(Issues.sample, Credits.sample)))),
 		Effect.provide(Layer.mergeAll(Layer.succeed(SampleLatency, 0), TestClock.layer())),
 		Effect.runPromise,
 	)

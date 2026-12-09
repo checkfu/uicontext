@@ -1,7 +1,8 @@
 import { Context, Effect, Layer, Ref } from "effect"
 import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
 import { emptyCustomers } from "../domain/Customers.ts"
-import { IssueRefused } from "../domain/Issue.ts"
+import { IssueRefused, me } from "../domain/Issue.ts"
+import { Credits, CreditsLive } from "./Credits.ts"
 import { type FeedbackTheme, type ThemeBook, type ThemeChange, themeNameProblem, type ThemeSuggestion } from "../domain/Themes.ts"
 import { Issues, IssuesLive } from "./Issues.ts"
 
@@ -24,6 +25,7 @@ export class Themes extends Context.Service<Themes, {
 	 */
 	static readonly sample = Layer.effect(Themes, Effect.gen(function* () {
 		const issues = yield* Issues
+		const credits = yield* Credits
 		const state = yield* Ref.make<{ readonly themes: ReadonlyArray<FeedbackTheme>; readonly declined: ReadonlyArray<string>; readonly lastRun: ThemeBook["lastRun"]; readonly n: number }>({ themes: [], declined: [], lastRun: null, n: 0 })
 		const requests = issues.customers.pipe(Effect.orElseSucceed(() => emptyCustomers), Effect.map((c) => c.requests))
 		const held = (themes: ReadonlyArray<FeedbackTheme>) => new Set(themes.flatMap((t) => t.requests))
@@ -49,6 +51,7 @@ export class Themes extends Context.Service<Themes, {
 			find: roundTrip(Effect.gen(function* () {
 				const s = yield* Ref.get(state)
 				if (s.lastRun?.finding === true) return yield* new IssueRefused({ reason: "The finder is already looking." })
+				yield* credits.spend({ feature: "theme_finder", person: me.id })
 				yield* Ref.update(state, (x) => ({ ...x, lastRun: { finding: true, proposed: 0 } }))
 				yield* Effect.sleep("1200 millis")
 				const all = yield* requests
@@ -104,4 +107,4 @@ const clusters: ReadonlyArray<{ readonly id: string; readonly name: string; read
 	{ id: "printing", name: "Printing invoices", about: "printed invoices", summary: "Printed invoices lose their header and totals.", match: /print|invoice/iu },
 ]
 
-export const ThemesLive = Themes.sample.pipe(Layer.provide(IssuesLive))
+export const ThemesLive = Themes.sample.pipe(Layer.provide(Layer.mergeAll(IssuesLive, CreditsLive)))
