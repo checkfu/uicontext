@@ -160,6 +160,8 @@ import { ToggleGroup } from "../../src/native/ToggleGroup.ts"
 import { PersonaAvatar } from "../../src/native/Persona.ts"
 import { CanvasViewport } from "../../src/native/canvas/Viewport.ts"
 import { LayerTree } from "../../src/native/canvas/LayerTree.ts"
+import { Properties } from "../../src/native/canvas/Properties.ts"
+import { applyChanges } from "../../src/canvas/Scene.ts"
 import { Toolbar as CanvasToolbar } from "../../src/native/canvas/Toolbar.ts"
 import { designTools } from "../../src/canvas/tools.ts"
 import type { Shape as CanvasShape } from "../../src/canvas/Scene.ts"
@@ -739,6 +741,11 @@ export const demos: Readonly<Record<string, Demo>> = {
 	),
 	"pull-to-refresh": scene((h) => PullDemo(h, {})),
 	"file-picker": padded(PickDemo),
+	// the card picked on the canvas: each edit applies to the scene the screen keeps
+	properties: padded((h, s) => {
+		const shapes = s.get<ReadonlyArray<CanvasShape>>("shapes", canvasShapes)
+		return Properties(h, { shapes, selection: ["card"], palette: ["#5B5BD6", "#E5484D", "#30A46C", "#F5D90A", "#18181B"], onChange: (changes) => s.to("shapes", applyChanges(shapes, changes)) })
+	}),
 	"audit-log": scene((h) => h.scroll.children(h.view.style({ paddingVertical: 12 }).children(AuditLog(h, {
 		label: "Audit log",
 		timeZone: "UTC",
