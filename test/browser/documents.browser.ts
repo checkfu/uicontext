@@ -86,6 +86,22 @@ describe("block handles from the keyboard", () => {
 		await until(() => held().includes("paragraph:One!"), "typing goes on at the end of the last block")
 	})
 
+	it("after a second Escape, typing lands nowhere; the arrows choose the block again and Enter writes at its end", async () => {
+		const { editor, held, caretIn } = await setupDoc()
+		caretIn("three")
+		await userEvent.keyboard("{Escape}")
+		await until(() => editor.querySelector('[data-block="three"]')?.hasAttribute("data-selected") === true, "the block is chosen")
+		await userEvent.keyboard("{Escape}")
+		await until(() => editor.querySelectorAll("[data-selected]").length === 0, "nothing is chosen")
+		await userEvent.keyboard("z")
+		await new Promise((resolve) => setTimeout(resolve, 100))
+		expect(held()).toBe("paragraph:One | paragraph:Two | paragraph:Three")
+		await userEvent.keyboard("{Shift>}{ArrowUp}{/Shift}")
+		await until(() => editor.querySelector('[data-block="three"]')?.hasAttribute("data-selected") === true, "the arrows choose it again")
+		await userEvent.keyboard("{Escape}{Escape}{Enter}!")
+		await until(() => held() === "paragraph:One | paragraph:Two | paragraph:Three!", "Enter writes at its end")
+	})
+
 	it("reaches the handle with Escape and Tab, and its menu duplicates the block", async () => {
 		const { root, held, caretIn } = await setupDoc()
 		caretIn("one")
