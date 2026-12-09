@@ -94,7 +94,8 @@ const termStyles = stylex.create({
 	},
 	log: { display: "flex", flexDirection: "column", gap: space.md, margin: 0, padding: 0, listStyle: "none" },
 	entry: { display: "flex", flexDirection: "column", gap: space.xxs },
-	prompt: { display: "flex", alignItems: "baseline", gap: space.sm, margin: 0, overflowWrap: "anywhere" },
+	// a command too long for the line starts on its own line under the folder, not in a sliver beside it
+	prompt: { display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: space.sm, margin: 0, overflowWrap: "anywhere" },
 	cwd: { color: color.info, whiteSpace: "nowrap" },
 	dollar: { color: color.faint, userSelect: "none" },
 	command: { color: color.fg, fontWeight: weight.semibold },
