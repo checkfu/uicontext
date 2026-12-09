@@ -567,8 +567,8 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 			? union((index.children.get(null) ?? []).filter((s) => !isHidden(index, s)).map((s) => boundsOf(index, s)))
 			: index.byId.has(target) ? boundsOf(index, index.byId.get(target)!) : null
 		if (bounds === null || size.w === 0) return null
-		// a tall, narrow viewport fits a wide board by its width
-		const narrow = size.w < 560 && size.h > size.w && bounds.w / bounds.h > size.w / size.h
+		// a tall, narrow viewport fits a wide board by its width; a design's frames fit whole, as drawn
+		const narrow = props.sketch !== undefined && size.w < 560 && size.h > size.w && bounds.w / bounds.h > size.w / size.h
 		// …but not below half size: a wide board fitted whole on a phone is too small to read
 		if (target === "all" && narrow) return fitWidth(bounds, size, { maxZoom: 1, minZoom: 0.5 })
 		return fitBounds(bounds, size, { maxZoom: target === "all" ? 1 : 8, padding: Math.min(64, size.w / 8), insets })
