@@ -4,6 +4,7 @@ import { Toolbar as KitToolbar } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { formatKeys, spokenKeys } from "../Kbd.ts"
 import { Menu } from "../Menu.ts"
+import { ScrollArea } from "../ScrollArea.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { type Style, sx } from "../Sx.ts"
 import { color, corner, density, elevation, motion, space } from "../tokens.stylex.ts"
@@ -32,17 +33,16 @@ export const ToolIcon = <M>(h: Html.H<M>, tool: CanvasTool) =>
 const styles = stylex.create({
 	bar: {
 		display: "flex",
-		alignItems: "center",
-		gap: space.xxs,
 		maxWidth: "100%",
 		padding: space.xs,
 		borderRadius: corner.popover,
 		backgroundColor: color.overlay,
 		boxShadow: elevation.menu,
-		overflowX: "auto",
-		scrollbarWidth: "none",
 		pointerEvents: "auto",
 	},
+	// too wide for its bar, the row scrolls sideways and each end fades while more lies past it
+	scroller: { minWidth: 0, borderRadius: corner.control },
+	row: { display: "flex", alignItems: "center", gap: space.xxs, width: "max-content" },
 	group: { display: "flex", alignItems: "center", flexShrink: 0 },
 	tool: {
 		display: "grid",
@@ -97,7 +97,7 @@ export const Toolbar = <M, E extends View.Input<M, unknown> = never>(h: Html.H<M
 	KitToolbar(h, {
 		key: "tools",
 		props: { items: options.groups.map((group) => ({ value: group.id })) },
-		view: (toolbar) => toolbar.root(h.div.attrs({ "aria-label": t(h, "toolbar.tools"), ...sx(styles.bar, options.style) })).children(
+		view: (toolbar) => toolbar.root(h.div.attrs({ "aria-label": t(h, "toolbar.tools"), ...sx(styles.bar, options.style) })).children(ScrollArea(h, { key: "row", orientation: "horizontal", style: styles.scroller, children: h.div.attrs({ "data-toolbar-row": "", ...sx(styles.row) }).children(
 		options.groups.map((group) => {
 			const active = group.tools.find((t) => t.tool === options.tool)
 			const shownTool = active ?? group.tools.find((t) => t.tool === options.shown?.[group.id]) ?? group.tools[0]!
@@ -137,7 +137,7 @@ export const Toolbar = <M, E extends View.Input<M, unknown> = never>(h: Html.H<M
 		})),
 		options.end !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.sep) }),
 		options.end,
-	),
+	) })),
 	})
 
 export { boardTools, designTools, type ToolbarGroup, type ToolbarTool } from "./tools.ts"
