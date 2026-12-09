@@ -42,6 +42,8 @@ const Host = Html.component({ name: "ChannelSidebarLongHost", model: Model, mess
 				onEmit: {
 					RequestedOpen: ({ row }) => Message.Opened({ row }),
 					RequestedMove: (move) => Message.Moved(move),
+					RequestedToggleSection: () => undefined,
+					RequestedUnreadsOnly: () => undefined,
 				},
 			}),
 		),

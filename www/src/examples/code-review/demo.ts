@@ -93,6 +93,7 @@ export const ReviewForAgent = Html.component({
 			RequestedSend: () => Message.RequestedSendReview(),
 			RequestedLayout: ({ layout }) => Message.RequestedLayoutReview({ layout }),
 			RequestedViewed: () => undefined,
+			RequestedOpen: () => undefined,
 		},
 	})),
 })
