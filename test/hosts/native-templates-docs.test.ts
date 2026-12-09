@@ -1020,6 +1020,21 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("reopens a past Ask chat from History, and asks within a teamspace", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* (yield* Router.Router).navigate("/ask")
+				yield* play.fire(role("button", { name: "History" }), "press", press)
+				yield* play.fire(role("menuitem", { name: /^How do I file an expense\?/u }), "press", press)
+				yield* play.expect(Locator.text("What's the limit for meals?")).toExist()
+				yield* play.fire(role("button", { name: "All sources" }), "press", press)
+				yield* play.fire(role("radio", { name: /Engineering/u }), "press", press)
+				yield* play.expect(role("button", { name: "Engineering" })).toExist()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("sets a page in serif from its More sheet", () =>
 		run(
 			Effect.gen(function* () {

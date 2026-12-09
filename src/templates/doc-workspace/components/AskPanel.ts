@@ -11,9 +11,9 @@ import { sx, visuallyHidden } from "../../../Sx.ts"
 import { color, corner, density, elevation, family, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { parseInline, plainText } from "../../../Blocks.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
-import { AskScope, type AskTurn, askStarters, everywhere, teamspaceOf } from "../domain/Brain.ts"
+import { AskScope, type AskTurn, askStarters, everywhere, historyEntries, teamspaceOf } from "../domain/Brain.ts"
 import { company } from "../domain/Doc.ts"
-import { GetChat } from "../queries/GetChat.ts"
+import { GetChat, GetChats } from "../queries/GetChat.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { askHref, pageHref } from "../routes.ts"
 import { Docs, DocsLive } from "../services/Docs.ts"
@@ -21,7 +21,7 @@ import { formatCount, formatNumber } from "../../../domain/Format.ts"
 import { iconStroke } from "../../../IconStroke.ts"
 import { only } from "../../../Emit.ts"
 import { localeSource } from "../../../Locale.ts"
-import { AskQuestion, ClearChat } from "../writes.ts"
+import { AskQuestion, ClearChat, DeleteChat, OpenChat } from "../writes.ts"
 
 // Ask: questions answered from the workspace. Each answer cites the pages it read with `[n]`
 // markers, and lists them as cards that open the page at the cited block. Follow-ups, Copy and Try
@@ -39,6 +39,7 @@ export const AskPanelMessage = UiSchema.TaggedEnum({
 	ClickedCopy: { turn: Schema.String, text: Schema.String },
 	CompletedCopyAnswer: { turn: Schema.String },
 	ClickedNewChat: {},
+	PickedHistory: { value: Schema.String },
 	ClickedClose: {},
 	SucceededAskQuestion: { turn: Schema.String },
 })
@@ -202,6 +203,7 @@ export const AskPanelNoDeps = Html.component({
 	reads: { locale: localeSource },
 	queries: {
 		chat: { query: GetChat, args: () => ({}) },
+		chats: { query: GetChats, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 	restore: (model) => ({ ...model, pending: null, copied: null }),
@@ -247,12 +249,19 @@ export const AskPanelNoDeps = Html.component({
 		ClickedCopy: ($, { turn, text }) => $.run(CopyAnswer.make({ turn, text })),
 		CompletedCopyAnswer: ($, { turn }) => $.evolve({ copied: turn }),
 		ClickedNewChat: ($) => $.evolve({ pending: null, draft: "", copied: null }).run(ClearChat.make()).run(HtmlCommand.focus(Composer, silent)),
+		PickedHistory: ($, { value }) => {
+			const [action, ...rest] = value.split(":")
+			const id = rest.join(":")
+			if (action === "delete") return $.evolve({ pending: null, copied: null }).run(DeleteChat.make({ id }))
+			return $.model.pending !== null ? $.model : $.evolve({ copied: null }).run(OpenChat.make({ id })).run(HtmlCommand.focus(Composer, silent))
+		},
 		ClickedClose: ($) => $.emit(AskPanelEvents.RequestedClose()),
 		SucceededAskQuestion: ($) => $.evolve({ pending: null }).run(HtmlCommand.focus(Composer, silent)),
 	},
 	view: (h, model) => {
 		const { layout, page } = h.props
 		const chat = AsyncResult.isSuccess(h.queries.chat) ? h.queries.chat.value : []
+		const chats = AsyncResult.isSuccess(h.queries.chats) ? h.queries.chats.value : []
 		const workspace = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value : null
 		const onPage = page === null ? undefined : workspace?.pages.find((p) => p.id === page)
 		const teamspace = page === null || workspace === null ? undefined : teamspaceOf({ tree: workspace.pages, teamspaces: workspace.teamspaces }, page)
@@ -319,9 +328,14 @@ export const AskPanelNoDeps = Html.component({
 			] },
 		]
 		return h.div.attrs(sx(styles.root)).children(
-			// as a page, the bar above already says Ask AI: the header shows only once there's a chat to start over
-			h.header.attrs(sx(styles.head, ...(layout === "page" && chat.length === 0 ? [visuallyHidden, styles.headHidden] : []))).children(
+			// as a page, the bar above already says Ask AI: the header shows only once there's a chat to start over or reopen
+			h.header.attrs(sx(styles.head, ...(layout === "page" && chat.length === 0 && chats.length === 0 ? [visuallyHidden, styles.headHidden] : []))).children(
 				h.h2.attrs(sx(styles.headTitle)).children(Spark(h), layout === "page" ? "Ask" : "Ask AI"),
+				chats.length > 0 && Menu(h, {
+					key: "history",
+					props: { label: "History", entries: historyEntries(chats), emphasis: "ghost", size: "sm", align: "end" },
+					onEmit: only({ RequestedPick: ({ value }) => AskPanelMessage.PickedHistory({ value }) }),
+				}),
 				chat.length > 0 && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", AskPanelMessage.ClickedNewChat()).children("New chat"),
 				layout === "panel" && h.a.attrs({ href: askHref(), "aria-label": "Open as a full page", title: "Open as a full page", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
 					.children(FrameIcon(h, "stage", 15)),
@@ -370,5 +384,5 @@ export const AskPanelNoDeps = Html.component({
 
 /** Ask with its queries and Commands, over the root's `Docs`. */
 export const AskPanel = AskPanelNoDeps.pipe(Component.provide(
-	Layer.mergeAll(GetChat.layer, GetWorkspace.layer, AskQuestion.layer, ClearChat.layer).pipe(Layer.provide(DocsLive)),
+	Layer.mergeAll(GetChat.layer, GetChats.layer, GetWorkspace.layer, AskQuestion.layer, ClearChat.layer, OpenChat.layer, DeleteChat.layer).pipe(Layer.provide(DocsLive)),
 ))

@@ -11,15 +11,20 @@ import { Icon } from "../../../../native/Icon.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
-import { type AskTurn, askStarters, everywhere } from "../../domain/Brain.ts"
-import { GetChat } from "../../queries/GetChat.ts"
+import { AskScope, type AskTurn, askStarters, everywhere, historyEntries } from "../../domain/Brain.ts"
+import { GetChat, GetChats } from "../../queries/GetChat.ts"
+import { GetWorkspace } from "../../queries/GetWorkspace.ts"
+import { me } from "../../domain/Doc.ts"
+import { Menu } from "../../../../native/Menu.ts"
+import { only } from "../../../../Emit.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
 
-import { AskQuestion, ClearChat } from "../../writes.ts"
+import { AskQuestion, ClearChat, DeleteChat, OpenChat } from "../../writes.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 
 // Ask on a phone: a question to the whole workspace, answered from its pages with numbered sources.
-// A source opens its page at the cited block; a follow-up asks it next. New chat starts over.
+// A source opens its page at the cited block; a follow-up asks it next. Above, where it looks (all
+// pages or one teamspace), past chats to reopen, and New chat.
 
 const AskMessage = UiSchema.TaggedEnum({
 	ChangedQuestion: { text: Schema.String },
@@ -28,6 +33,8 @@ const AskMessage = UiSchema.TaggedEnum({
 	Answered: {},
 	PressedSource: { page: Schema.String, block: Schema.NullOr(Schema.String) },
 	PressedNewChat: {},
+	PickedHistory: { value: Schema.String },
+	PickedScope: { value: Schema.String },
 })
 
 const styles = themed((t) => ({
@@ -52,41 +59,73 @@ const styles = themed((t) => ({
 	starters: { borderRadius: t.corner.card, backgroundColor: t.color.panel, overflow: "hidden" },
 	starter: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.lg },
 	starterText: { ...t.type.body, flex: 1, color: t.color.fg },
+	tools: { flexDirection: "row", alignItems: "center", gap: t.space.xs, paddingHorizontal: t.space.md, paddingVertical: t.space.xs, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	grow: { flex: 1 },
 } as const))
 
 export const AskScreen = Native.component({
 	name: "AskScreen",
 	/** a question search handed over, asked as the screen opens */
 	props: Schema.Struct({ question: Schema.NullOr(Schema.String) }),
-	model: Schema.Struct({ question: Schema.String, asking: Schema.Boolean }),
+	model: Schema.Struct({ question: Schema.String, asking: Schema.Boolean, scope: AskScope }),
 	message: AskMessage,
 	reads: { theme: themeSource },
-	queries: { chat: { query: GetChat, args: () => ({}) } },
+	queries: { chat: { query: GetChat, args: () => ({}) }, chats: { query: GetChats, args: () => ({}) }, workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
 	init: ($) => {
 		const question = $.props.question?.trim() ?? ""
 		return question === ""
-			? $.set({ question: "", asking: false })
-			: $.set({ question: "", asking: true }).run(AskQuestion.make({ question, scope: everywhere }).pipe(Command.map(() => AskMessage.Answered())))
+			? $.set({ question: "", asking: false, scope: everywhere })
+			: $.set({ question: "", asking: true, scope: everywhere }).run(AskQuestion.make({ question, scope: everywhere }).pipe(Command.map(() => AskMessage.Answered())))
 	},
 	update: {
 		ChangedQuestion: ($, { text }) => $.evolve({ question: text }),
 		PressedAsk: ($) => {
 			const question = $.model.question.trim()
 			if (question === "" || $.model.asking) return $.model
-			return $.evolve({ question: "", asking: true }).run(AskQuestion.make({ question, scope: everywhere }).pipe(Command.map(() => AskMessage.Answered())))
+			return $.evolve({ question: "", asking: true }).run(AskQuestion.make({ question, scope: $.model.scope }).pipe(Command.map(() => AskMessage.Answered())))
 		},
 		PressedFollowUp: ($, { question }) =>
-			$.model.asking ? $.model : $.evolve({ asking: true }).run(AskQuestion.make({ question, scope: everywhere }).pipe(Command.map(() => AskMessage.Answered()))),
+			$.model.asking ? $.model : $.evolve({ asking: true }).run(AskQuestion.make({ question, scope: $.model.scope }).pipe(Command.map(() => AskMessage.Answered()))),
 		Answered: ($) => $.evolve({ asking: false }),
 		PressedSource: ($, { page, block }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page, block)).pipe(Command.asNoop)),
 		PressedNewChat: ($) => $.run(ClearChat.make()),
+		PickedHistory: ($, { value }) => {
+			const [action, ...rest] = value.split(":")
+			const id = rest.join(":")
+			if (action === "delete") return $.run(DeleteChat.make({ id }))
+			return $.model.asking ? $.model : $.run(OpenChat.make({ id }))
+		},
+		PickedScope: ($, { value }) => {
+			const [kind, ...rest] = value.split(":")
+			return $.evolve({ scope: kind === "teamspace" ? { kind, id: rest.join(":") } : everywhere })
+		},
 	},
 	view: (h, model) => {
 		const theme = themeOf(h)
 		const s = styles(theme)
 		const chat = h.queries.chat
 		const turns = AsyncResult.getOrElse(chat, () => [])
+		const chats = AsyncResult.getOrElse(h.queries.chats, () => [])
+		const teamspaces = AsyncResult.getOrElse(h.queries.workspace, () => null)?.teamspaces.filter((t) => t.members.some((m) => m.person === me.id)) ?? []
+		const scopeName = model.scope.kind === "all" ? "All sources" : (teamspaces.find((t) => t.id === model.scope.id)?.name ?? "Teamspace")
+		const tools = h.view.key("tools").style(s.tools).children(
+			Menu(h, {
+				key: "scope",
+				props: { label: scopeName, emphasis: "ghost", size: "sm", entries: [{ _tag: "Radio", group: "scope", label: "Answer from", value: model.scope.kind === "all" ? "all" : `teamspace:${model.scope.id}`, options: [
+					{ value: "all", label: "All sources" },
+					...teamspaces.map((t) => ({ value: `teamspace:${t.id}`, label: `${t.icon} ${t.name}` })),
+				] }] },
+				onEmit: only({ RequestedPickRadio: ({ value }) => AskMessage.PickedScope({ value }) }),
+			}),
+			h.view.style(s.grow),
+			chats.length > 0 && Menu(h, {
+				key: "history",
+				props: { label: "History", emphasis: "ghost", size: "sm", align: "end", entries: historyEntries(chats) },
+				onEmit: only({ RequestedPick: ({ value }) => AskMessage.PickedHistory({ value }) }),
+			}),
+			turns.length > 0 && Button(h, { label: "New chat", size: "sm", emphasis: "ghost", icon: Icon(h, "plus", 14), onPress: AskMessage.PressedNewChat(), testID: "ask-new-chat" }),
+		)
 
 		const turn = (t: AskTurn, last: boolean) =>
 			h.view.key(t.id).style(s.turn).children(
@@ -115,6 +154,7 @@ export const AskScreen = Native.component({
 			)
 
 		return h.view.style(s.screen).children(
+			tools,
 			AsyncResult.isInitial(chat)
 				? h.view.style(s.loading).children(Skeleton(h, { lines: 3 }))
 				: turns.length === 0 && !model.asking
@@ -130,7 +170,6 @@ export const AskScreen = Native.component({
 								.children(Icon(h, q.icon, { size: 16, color: theme.color.muted }), h.text.style(s.starterText).children(q.question)))),
 					)
 					: h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
-						turns.length > 0 && Button(h, { label: "New chat", size: "sm", emphasis: "ghost", icon: Icon(h, "plus", 14), onPress: AskMessage.PressedNewChat() }),
 						...turns.map((t, i) => turn(t, i === turns.length - 1)),
 						model.asking && h.view.style(s.turn).children(Skeleton(h, { lines: 3 })),
 					),
