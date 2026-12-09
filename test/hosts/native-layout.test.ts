@@ -270,6 +270,20 @@ describe("a sheet at each size", () => {
 				expect(play.root.all(styled("Android corners", (s) => s["borderTopStartRadius"] === 28))).toHaveLength(1)
 			}), { sheet: true, os: "android" }))
 
+	it("opens on Android with no band above the handle: the screen takes the insets, not the panel", () =>
+		at(phone, (play) =>
+			Effect.gen(function* () {
+				const android = styled("Android handle", (s) => s["width"] === 32 && s["height"] === 4)
+				yield* play.expect(android).toExist()
+				const insets = Locator.make("safe area", (root) => Locator.elements(root).filter((n) => n.tag === "safeArea"))
+				const panels = play.root.all(styled("Android corners", (s) => s["borderTopStartRadius"] === 28))
+				expect(panels).toHaveLength(1)
+				// nothing inside the panel pads for the status bar
+				expect(Locator.elements(panels[0]!).some((n) => n.tag === "safeArea")).toBe(false)
+				// the panel sits inside the screen's safe area, on its bottom inset
+				expect(play.root.all(insets).some((area) => Locator.elements(area).includes(panels[0]!))).toBe(true)
+			}), { sheet: true, os: "android" }))
+
 	it("stands in the middle of a tablet, as a dialog", () =>
 		at(tablet, (play) =>
 			Effect.gen(function* () {

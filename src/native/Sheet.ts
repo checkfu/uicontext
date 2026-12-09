@@ -68,6 +68,9 @@ const styles = themed((t) => ({
 	},
 	panelBottom: { maxHeight: "90%", borderTopStartRadius: t.os === "android" ? 28 : t.corner.modal, borderTopEndRadius: t.os === "android" ? 28 : t.corner.modal, borderCurve: "continuous" },
 	panelSide: { height: "100%", flexDirection: "column" },
+	// Android: the panel's color carries on under the navigation bar, below the screen's safe area
+	flat: { elevation: 0, shadowOpacity: 0 },
+	skirt: { position: "absolute", bottom: 0, start: 0, end: 0, height: 96, backgroundColor: t.color.overlay },
 	handle: t.os === "android"
 		? { alignSelf: "center" as const, width: 32, height: 4, borderRadius: 2, marginTop: 16, backgroundColor: alpha(t.color.muted, 0.4) }
 		: { alignSelf: "center" as const, width: 36, height: 5, borderRadius: 3, marginTop: t.space.sm, backgroundColor: t.color.lineStrong },
@@ -106,30 +109,38 @@ const panelFor = <M, R>(h: Native.H<M>, options: SheetOptions<M, R>, layout: Lay
 		.style(s.scrim)
 		.prop("accessibilityLabel", t(h, "sheet.close"))
 		.prop("importantForAccessibility", "no")
+	// Android's safe area pads every system bar wherever it sits, so a panel at the bottom would open on
+	// a blank band the status bar's height. There the whole screen takes the insets, the panel sits on
+	// the bottom one, and a dialog in the middle needs none; iOS pads only what a view overlaps.
+	const android = themeOf(h).os === "android"
+	const sheet = side === "bottom" && !center
+	const contents = [
+		side === "bottom" && !center && h.view.style(s.handle).prop("importantForAccessibility", "no"),
+		h.view.style(s.header).children(
+			h.view.style(s.headings).children(
+				options.title !== "" && options.titleHidden !== true && h.text.style(s.title).prop("role", "heading").children(options.title),
+				options.description !== undefined && h.text.style(s.description).children(options.description),
+			),
+			Pressable(h, { ...(close === undefined ? {} : { onPress: close }), props: { ...pressFeedback(s.closePressed), hitSlop: 4 } })
+				.style(s.close)
+				.prop("role", "button")
+				.prop("accessibilityLabel", t(h, "sheet.close"))
+				.children(h.text.style(s.x).prop("importantForAccessibility", "no").children("✕")),
+		),
+		h.scroll.style(side === "bottom" ? s.scrollBottom : s.scrollSide).keyboardShouldPersistTaps("handled").contentContainerStyle(s.body).children(options.children),
+		options.footer !== undefined && h.view.style(s.footer).children(options.footer),
+	]
 	const panel = h.view
 		.style({
 			...s.panel,
+			// its shadow would fall on the color under the navigation bar
+			...(android && sheet ? s.flat : {}),
 			...(center ? s.panelCenter : side === "bottom" ? s.panelBottom : { ...s.panelSide, width: (wide ? wideWidths : widths)[options.size ?? "md"] }),
 		})
 		.prop("accessibilityViewIsModal", true)
 		.prop("accessibilityLabel", options.title === "" ? undefined : options.title)
 		.children(
-			SafeArea(h).style(side === "bottom" ? s.scrollBottom : s.scrollSide).children(
-				side === "bottom" && !center && h.view.style(s.handle).prop("importantForAccessibility", "no"),
-				h.view.style(s.header).children(
-					h.view.style(s.headings).children(
-						options.title !== "" && options.titleHidden !== true && h.text.style(s.title).prop("role", "heading").children(options.title),
-						options.description !== undefined && h.text.style(s.description).children(options.description),
-					),
-					Pressable(h, { ...(close === undefined ? {} : { onPress: close }), props: { ...pressFeedback(s.closePressed), hitSlop: 4 } })
-						.style(s.close)
-						.prop("role", "button")
-						.prop("accessibilityLabel", t(h, "sheet.close"))
-						.children(h.text.style(s.x).prop("importantForAccessibility", "no").children("✕")),
-				),
-				h.scroll.style(side === "bottom" ? s.scrollBottom : s.scrollSide).keyboardShouldPersistTaps("handled").contentContainerStyle(s.body).children(options.children),
-				options.footer !== undefined && h.view.style(s.footer).children(options.footer),
-			),
+			android && side === "bottom" ? h.view.style(s.scrollBottom).children(...contents) : SafeArea(h).style(side === "bottom" ? s.scrollBottom : s.scrollSide).children(...contents),
 		)
 	const modal = Modal(h, {
 		onRequestClose: () => options.onOpenChange(false),
@@ -148,7 +159,7 @@ const panelFor = <M, R>(h: Native.H<M>, options: SheetOptions<M, R>, layout: Lay
 						avoiding
 							.root(h.view.style({ ...(center ? s.center : side === "bottom" ? s.bottom : s.side), ...(side === "end" ? s.sideEnd : {}) }))
 							.prop("pointerEvents", "box-none")
-							.children(panel),
+							.children(...(android && sheet ? [h.view.style(s.skirt).prop("importantForAccessibility", "no"), SafeArea(h).style(s.bottom).prop("pointerEvents", "box-none").children(panel)] : [panel])),
 				}),
 			),
 	)
