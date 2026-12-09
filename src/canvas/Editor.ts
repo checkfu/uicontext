@@ -59,10 +59,13 @@ export const pasteCanvas = (state: CanvasState, clipboard: CanvasClipboard, pref
 	const copied = new Set(clipboard.shapes.map((s) => s.id))
 	const rootShapes = clipboard.shapes.filter((s) => !copied.has(s.parent ?? ""))
 	const picked = state.selection.length === 1 ? index.byId.get(state.selection[0]!) : undefined
-	const into = picked !== undefined && isContainer(picked) && picked.kind !== "instance" && !copied.has(picked.id) && !ancestorsOf(index, picked.id).some((a) => copied.has(a.id)) ? picked : undefined
+	const b = union(rootShapes.map((s) => box(s.x, s.y, s.w, s.h)))!
+	// a frame takes what's pasted when it's selected and bigger than the copy: a copy pasted over its
+	// twin lands beside it, not inside
+	const roomy = (c: Shape) => b.w <= c.w && b.h <= c.h && (b.w < c.w || b.h < c.h)
+	const into = picked !== undefined && isContainer(picked) && picked.kind !== "instance" && roomy(picked) && !copied.has(picked.id) && !ancestorsOf(index, picked.id).some((a) => copied.has(a.id)) ? picked : undefined
 	let dx = 0, dy = 0
 	if (into !== undefined && rootShapes.some((s) => (s.parent ?? null) !== into.id)) {
-		const b = union(rootShapes.map((s) => box(s.x, s.y, s.w, s.h)))!
 		const old = index.byId.get(rootShapes[0]!.parent ?? "")
 		const kept = old === undefined ? null : { x: b.x + into.x - old.x, y: b.y + into.y - old.y }
 		const inside = kept !== null && kept.x >= into.x && kept.y >= into.y && kept.x + b.w <= into.x + into.w && kept.y + b.h <= into.y + into.h

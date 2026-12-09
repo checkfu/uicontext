@@ -32,7 +32,7 @@ describe("design agent", () => {
 describe("copy and paste", () => {
 	const shapes = [shape("f", null, 0, 0, 100, 100, { kind: "frame" }), shape("r", "f", 10, 10, 20, 20)]
 
-	it("pastes a copy with new ids on top of the original, and into the pasted frame next time", () => {
+	it("pastes a copy with new ids on top of the original, and beside it next time", () => {
 		const state = { ...canvasState(shapes), selection: ["f"] }
 		const clip = copyShapes(shapes, ["f"])
 		const once = pasteCanvas(state, clip, "p")
@@ -43,10 +43,10 @@ describe("copy and paste", () => {
 		expect([root.x, root.y]).toEqual([0, 0])
 		expect(added.find((s) => s.parent === root.id)).toBeDefined()
 		expect(once.canvas.selection).toEqual([root.id])
-		// the copy is selected, and a frame: the next paste goes into it
+		// the copy is selected, but no bigger than what's pasted: the next paste lands beside it
 		const twice = pasteCanvas(once.canvas, once.clipboard, "p")
-		expect(twice.canvas.shapes.filter((s) => s.parent === null).map((s) => s.id)).toEqual(["f", root.id])
-		expect(twice.canvas.shapes.filter((s) => s.parent === root.id)).toHaveLength(2)
+		expect(twice.canvas.shapes.filter((s) => s.parent === null)).toHaveLength(3)
+		expect(twice.canvas.shapes.filter((s) => s.parent === root.id)).toHaveLength(1)
 		expect(undoCanvas(twice.canvas).shapes).toHaveLength(4)
 	})
 })

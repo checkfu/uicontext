@@ -29,7 +29,7 @@ describe("layers on the system clipboard", () => {
 		expect(clipboardWith(own, [{ ...card, id: "d" }])).toEqual({ shapes: [{ ...card, id: "d" }], pastes: 0 })
 	})
 
-	it("pastes in place, and into a selected frame where the layers sat in their old one", () => {
+	it("pastes in place, and into a selected frame with room, where the layers sat in their old one", () => {
 		const a: Shape = { id: "a", kind: "frame", name: "A", parent: null, x: 0, y: 0, w: 400, h: 400 }
 		const b: Shape = { id: "b", kind: "frame", name: "B", parent: null, x: 500, y: 0, w: 400, h: 400 }
 		const small: Shape = { id: "s", kind: "frame", name: "S", parent: null, x: 0, y: 500, w: 50, h: 50 }
@@ -40,8 +40,12 @@ describe("layers on the system clipboard", () => {
 		expect(here.shapes.at(-1)).toMatchObject({ parent: "a", x: 40, y: 30 })
 		const there = pasteCanvas({ ...state, selection: ["b"] }, clip, "p").canvas
 		expect(there.shapes.at(-1)).toMatchObject({ parent: "b", x: 540, y: 30 })
-		// too big to sit where it was: the middle
-		const centred = pasteCanvas({ ...state, selection: ["s"] }, clip, "p").canvas
-		expect(centred.shapes.at(-1)).toMatchObject({ parent: "s", x: -25, y: 495 })
+		// a frame smaller than the copy doesn't take it: it lands where it was
+		const kept = pasteCanvas({ ...state, selection: ["s"] }, clip, "p").canvas
+		expect(kept.shapes.at(-1)).toMatchObject({ parent: "a", x: 40, y: 30 })
+		// room for it, but not where it sat: the middle
+		const mid: Shape = { ...small, id: "m", w: 120, h: 80 }
+		const centred = pasteCanvas({ ...state, shapes: [...state.shapes, mid], selection: ["m"] }, clip, "p").canvas
+		expect(centred.shapes.at(-1)).toMatchObject({ parent: "m", x: 10, y: 510 })
 	})
 })
