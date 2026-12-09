@@ -25,6 +25,7 @@ export const PhoneAction = Schema.Union([
 	Schema.TaggedStruct("EditCommitMessage", { message: Schema.String }),
 	Schema.TaggedStruct("UpdateBranch", {}),
 	Schema.TaggedStruct("Archive", { archived: Schema.Boolean }),
+	Schema.TaggedStruct("Reopen", {}),
 	Schema.TaggedStruct("AddComment", { path: Schema.String, side: DiffSide, line: Schema.Number, body: Schema.String }),
 	Schema.TaggedStruct("DeleteComment", { comment: Schema.String }),
 	Schema.TaggedStruct("MarkViewed", { path: Schema.String, viewed: Schema.Boolean }),
@@ -38,7 +39,7 @@ export const PhoneAction = Schema.Union([
 ])
 export type PhoneAction = typeof PhoneAction.Type
 
-/** One action on one workspace; a refusal carries the sentence to show. A fork answers with the workspace it started. */
+/** One action on one workspace; a refusal carries the sentence to show. A fork or a reopen answers with the workspace it started. */
 export class ActOnWorkspace extends Command.Service<ActOnWorkspace>()("agent-studio/native/ActOnWorkspace", {
 	args: { id: Schema.String, action: PhoneAction },
 	success: Schema.NullOr(Schema.String),
@@ -46,14 +47,15 @@ export class ActOnWorkspace extends Command.Service<ActOnWorkspace>()("agent-stu
 	mode: "queue",
 }) {
 	static readonly layer = this.toLayer(Workspaces.useSync((ws) => ({ id, action }): Effect.Effect<string | null, WorkspaceRefused | WorkspaceNotFound> =>
-		action._tag !== "Fork" ? Effect.as(act(ws, id, action), null)
+		action._tag === "Reopen" ? (ws.reopen === undefined ? missing : Effect.map(ws.reopen(id), (w) => w.id))
+			: action._tag !== "Fork" ? Effect.as(act(ws, id, action), null)
 			: ws.forkWorkspace === undefined ? missing
 				: Effect.map(ws.forkWorkspace({ id, checkpoint: action.checkpoint }), (w) => w.id)))
 }
 
 const missing = Effect.fail(new WorkspaceRefused({ reason: "This runner can’t do that." }))
 
-const act = (ws: WorkspacesShape, id: string, action: Exclude<PhoneAction, { readonly _tag: "Fork" }>): Effect.Effect<void, WorkspaceRefused | WorkspaceNotFound> => {
+const act = (ws: WorkspacesShape, id: string, action: Exclude<PhoneAction, { readonly _tag: "Fork" | "Reopen" }>): Effect.Effect<void, WorkspaceRefused | WorkspaceNotFound> => {
 	switch (action._tag) {
 	case "Send": return Effect.asVoid(ws.send({ id, text: action.text, mode: action.mode, model: action.model, effort: action.effort }))
 	case "Stop": return Effect.asVoid(ws.stop(id))
