@@ -769,7 +769,7 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 		const onScreen = (shape: Shape) => model.size.w === 0 || preview.has(shape.id) || shape.id === model.editing || intersects(boundsOf(live, live.byId.get(shape.id) ?? shape), near)
 		const shapes = top.filter(onScreen).flatMap((shape) => drawShape(h, live, live.byId.get(shape.id) ?? shape, { x: 0, y: 0 }, sketch, model.editing))
 		const namedNear = named.filter((f) => intersects(boundsOf(live, live.byId.get(f.id) ?? f), near))
-		const roomy = namedFrames(namedNear.map((f) => ({ id: f.id, ...boundsOf(live, live.byId.get(f.id) ?? f) })), camera.zoom, 18, props.selection)
+		const roomy = namedFrames(namedNear.map((f) => ({ id: f.id, ...boundsOf(live, live.byId.get(f.id) ?? f) })), camera.zoom, 10, props.selection)
 		const names = namedNear.filter((f) => roomy.has(f.id)).map((f) => {
 			const p = toScreen(camera, live.byId.get(f.id) ?? f)
 			// on a whiteboard's paper the name reads in a paper-side gray, whatever the theme
