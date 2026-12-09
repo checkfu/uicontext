@@ -183,6 +183,8 @@ export const ConversationPageEvents = UiSchema.TaggedEnum({
 	RequestedAsk: { conversation: Schema.String, parent: Schema.NullOr(Schema.String) },
 	/** the composer's text changed: keep it as this conversation's draft. The app saves it, so leaving mid-word loses nothing. */
 	RequestedSaveDraft: { conversation: Schema.String, text: Schema.String },
+	/** the reader is in this conversation's call and pressed it in the header: open the call full size */
+	RequestedOpenCall: {},
 })
 
 // --- commands ----------------------------------------------------------------------------------------
@@ -845,7 +847,7 @@ export const ConversationPageNoDeps = Html.component({
 		RequestedCloseThreadPane: ($) => $.run(routeTo(TeamChatRoute.Conversation({ params: { id: $.props.id } }))),
 		RequestedTabHeader: ($, { tab }) => $.evolve({ tab }),
 		// a DM calls the person; anywhere else it's a huddle
-		RequestedCallHeader: ($, { video }) => $.props.call?.joined === true ? $.model : direct($.props) ? $.run(callPerson($.props, video)) : $.run(JoinCall.make({ conversation: $.props.id, at: $.props.now })),
+		RequestedCallHeader: ($, { video }) => $.props.call?.joined === true ? $.emit(ConversationPageEvents.RequestedOpenCall()) : direct($.props) ? $.run(callPerson($.props, video)) : $.run(JoinCall.make({ conversation: $.props.id, at: $.props.now })),
 		FailedCall: ($, { reason }) => $.evolve({ error: reason }),
 		Rang: ($) => $.model,
 		ClickedCallPerson: ($) => $.run(JoinCall.make({ conversation: $.props.id, at: $.props.now })),
