@@ -85,4 +85,18 @@ describe("design tool layers panel", () => {
 		await userEvent.keyboard("Hello habits{Escape}")
 		await until(() => [...root.querySelectorAll("[role=treeitem]")].some((r) => r.textContent?.includes("Hello habits")), "the layer is named by its text")
 	})
+
+	it("keeps the rows a selection opened open after it's cleared", async () => {
+		const mounted = mount(DesignTool, { route: DesignRoute.Page({ params: { page: "flows" } }) }, { width: 1440, height: 900, layer: Layer.succeed(SampleLatency, 0) })
+		dispose = mounted.dispose
+		const root = mounted.root
+		await userEvent.click(await find(root, '[data-shape="welcome-sun"]'))
+		await until(() => root.querySelector("[data-canvas] [role=status]")?.textContent === "Sun selected", "the sun is selected")
+		const sunRow = () => [...root.querySelectorAll("[role=treeitem]")].some((r) => /Sun/u.test(r.textContent ?? ""))
+		await until(sunRow, "the sun's row shows")
+		await userEvent.keyboard("{Escape}")
+		await until(() => root.querySelector("[data-canvas] [role=status]")?.textContent !== "Sun selected", "the selection clears")
+		await new Promise((resolve) => setTimeout(resolve, 200))
+		expect(sunRow()).toBe(true)
+	})
 })
