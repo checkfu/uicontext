@@ -1218,7 +1218,7 @@ export const Board = /* @__PURE__ */ Html.component({
 		const actionBar =
 			selectable && selected.size > 0
 				? h.div.attrs({ role: "toolbar", "aria-label": t(h, "board.labelSelectedCards", { label: props.label }), ...sx(styles.floatingBar) }).children(
-						h.span.attrs(sx(styles.barCount)).children(t(h, "board.sizeSelected", { size: selected.size })),
+						h.span.attrs(sx(styles.barCount)).children(t(h, "board.sizeSelected", { size: formatNumber(selected.size, localeOf(h, props.locale)) })),
 						...(props.actions ?? []).map((a) =>
 							h.button
 								.key(a.id)

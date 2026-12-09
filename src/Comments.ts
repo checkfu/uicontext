@@ -9,6 +9,7 @@ import { Kbd, KeyHint } from "./Kbd.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import type { Actor } from "./domain/Actor.ts"
 import type { Comment, CommentThread } from "./domain/Comment.ts"
 import { isSettledOutcome, outcomeFor, refusalOf } from "./domain/Outcome.ts"
 import {
@@ -445,6 +446,206 @@ const DeleteButton = /* @__PURE__ */ Html.ref("Comments.deleteButton", "button")
 const ResolvedToggle = /* @__PURE__ */ Html.ref("Comments.resolvedToggle", "button")
 const silent = () => Component.noop
 
+type CommentsH = Html.H<typeof CommentsMessage.Type>
+
+/** No one to mention: one array, so a resting comment's `h.lazy` call matches render to render. */
+const noActors: ReadonlyArray<Actor> = []
+
+/** What's going on with a comment that isn't at rest. */
+interface CommentState {
+	/** the edit's text so far, while it's being edited */
+	readonly draft: string | null
+	/** an edit or delete on its way, or refused */
+	readonly changed: { readonly request: string; readonly body: string | null } | undefined
+	readonly refused: string | null
+	readonly deleting: boolean
+	readonly picker: boolean
+}
+
+const commentBody = (h: CommentsH, text: string, actors: ReadonlyArray<Actor>) =>
+	Prose(h, text, {
+		views: {
+			Text: (hh, node) => {
+				const value = node.value
+				const named = actors.filter((a) => value.includes(`@${a.name}`))
+				if (named.length === 0) return value
+				const pattern = new RegExp(
+					`(${named.map((a) => `@${a.name}`.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`)).join("|")})`,
+					"u",
+				)
+				return hh.span.children(
+					...value.split(pattern).map((part, i) => {
+						const actor = named.find((a) => `@${a.name}` === part)
+						return actor === undefined
+							? part
+							: hh.span
+									.key(String(i))
+									.attrs(sx(styles.mention, actor.kind !== "person" && styles.mentionAgent))
+									.children(part)
+					}),
+				)
+			},
+		},
+	})
+
+/**
+ * One comment. `state` is what's going on with it (an edit, a change on its way, a delete to confirm,
+ * its picker open); null when it's at rest, as most are, and then `restingComment` builds it.
+ */
+const commentArticle = (h: CommentsH, comment: Comment, state: CommentState | null, now: string | undefined, locale: string | undefined, timeZone: string | undefined, canReact: boolean, actors: ReadonlyArray<Actor>) => {
+	const editing = state !== null && state.draft !== null
+	const agentLike = comment.actor.kind !== "person"
+	const changed = state?.changed
+	const refused = state?.refused ?? null
+	const saving = changed !== undefined && refused === null
+	// an edit shows its new text while it saves; a refused one shows the text the app kept
+	const body = saving && changed.body !== null ? changed.body : comment.body
+	const deleting = state?.deleting === true
+	const reactions = comment.reactions ?? []
+	const pickerId = h.id("react", comment.id)
+	const reactionsView = Reactions(h, {
+		reactions,
+		can: canReact ? ["react"] : [],
+		onToggle: (emoji, on) => CommentsMessage.PickedReaction({ comment: comment.id, emoji, on }),
+		picker: {
+			id: pickerId,
+			open: state?.picker === true,
+			onOpenChange: (open) => CommentsMessage.ToggledPicker({ comment: comment.id, open }),
+		},
+	})
+	// with no reactions yet, "Add a reaction" sits with the comment's tools instead of holding an
+	// empty row under every comment
+	const idleReactions = reactions.length === 0 && canReact && !editing
+	const ownTools = comment.mine === true && !editing && !deleting && !saving
+	return h.article
+		.key(comment.id)
+		.attrs({
+			"aria-label": t(h, "comments.nameSComment", { name: comment.actor.name }),
+			"aria-busy": saving ? "true" : undefined,
+			...sx(stylex.defaultMarker(), styles.comment, saving && changed.body === null && styles.commentPending),
+		})
+		.children(
+			h.span
+				.attrs({ "aria-hidden": "true", ...sx(styles.markSlot) })
+				.children(
+					agentLike
+						? h.span.attrs(sx(styles.agentName)).children(MARKS[comment.actor.kind])
+						: Avatar(h, { id: comment.actor.id, name: comment.actor.name }, 24),
+				),
+			h.div.attrs(sx(styles.main)).children(
+				h.div.attrs(sx(styles.head)).children(
+					h.span.attrs({ title: comment.actor.name, ...sx(styles.name, agentLike && styles.agentName) }).children(comment.actor.name),
+					comment.onBehalfOf !== undefined &&
+						h.span.attrs(sx(styles.meta)).children(t(h, "comments.forName", { name: comment.onBehalfOf.name })),
+					h.time
+						.attrs({ datetime: comment.at, title: timeText(comment.at, undefined, locale, timeZone), ...sx(styles.meta) })
+						.children(timeText(comment.at, now, locale, timeZone)),
+					saving
+						? h.span.attrs(sx(styles.meta)).children(changed.body === null ? t(h, "comments.deleting") : t(h, "comments.saving"))
+						: comment.edited && h.span.attrs(sx(styles.meta)).children(t(h, "comments.edited")),
+					// the picker and the tools stay together, as one group
+					(idleReactions || ownTools) &&
+						h.span.attrs(sx(styles.tools)).children(
+							idleReactions && h.span.attrs(sx(styles.idleReact)).children(reactionsView),
+							ownTools &&
+								h.button
+									.ref(EditButton.at(comment.id))
+									.attrs({ type: "button", "aria-label": t(h, "comments.editComment"), ...sx(styles.tool) })
+									.on("click", CommentsMessage.ClickedEdit({ comment: comment.id }))
+									.children(t(h, "comments.edit")),
+							ownTools &&
+								h.button
+									.ref(DeleteButton.at(comment.id))
+									.attrs({ type: "button", "aria-label": t(h, "comments.deleteComment"), ...sx(styles.tool) })
+									.on("click", CommentsMessage.ClickedDelete({ comment: comment.id }))
+									.children(t(h, "comments.delete")),
+						),
+				),
+				editing
+					? h.form
+							.attrs(sx(styles.main))
+							.on("submit", CommentsMessage.SavedEdit())
+							.children(
+								h.textarea
+									.ref(EditBox)
+									.attrs({ "aria-label": t(h, "comments.editComment"), rows: "2", dir: "auto", ...sx(styles.textarea) })
+									.value(state!.draft!)
+									.on("input", ({ value }) => CommentsMessage.UpdatedEditDraft({ text: value }))
+									.on(
+										"keydown",
+										({ key, ctrl, meta, composing }) =>
+											!composing && key === "Escape"
+												? CommentsMessage.CanceledEdit()
+												: !composing && key === "Enter" && (ctrl || meta)
+													? CommentsMessage.SavedEdit()
+													: undefined,
+										{ preventDefault: true },
+									),
+								h.div.attrs(sx(styles.boxRow)).children(
+									h.span.attrs(sx(styles.hint)).children(t(h, "comments.escToCancel")),
+									h.button
+										.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+										.on("click", CommentsMessage.CanceledEdit())
+										.children(t(h, "comments.cancel")),
+									h.button
+										.attrs({
+											type: "submit",
+											disabled: state!.draft!.trim() === "" ? "" : undefined,
+											...sx(...buttonStyle({ size: "sm", tone: "primary" })),
+										})
+										.children(t(h, "comments.save")),
+								),
+							)
+					: h.div.attrs(sx(styles.body)).children(
+							commentBody(h, body, actors),
+							comment.streaming === true && h.span.attrs({ role: "img", "aria-label": t(h, "comments.stillWriting"), ...sx(styles.caret) }),
+						),
+				deleting &&
+					h.div
+						.attrs({ role: "group", "aria-label": t(h, "comments.deleteThisComment"), ...sx(styles.confirm) })
+						.on("keydown", ({ key }) => (key === "Escape" ? CommentsMessage.CanceledDelete() : undefined))
+						.children(
+							h.span.attrs(sx(styles.confirmText)).children(t(h, "comments.deleteThisCommentThis")),
+							h.button
+								.ref(KeepButton)
+								.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+								.on("click", CommentsMessage.CanceledDelete())
+								.children(t(h, "comments.keep")),
+							h.button
+								.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", tone: "danger" })) })
+								.on("click", CommentsMessage.ConfirmedDelete({ comment: comment.id }))
+								.children(t(h, "comments.delete")),
+						),
+				changed !== undefined &&
+					refused !== null &&
+					h.div
+						.attrs({ role: "alert", ...sx(styles.refusal) })
+						.children(
+							h.span.children(`${(changed.body === null ? t(h, "comments.notDeleted") : t(h, "comments.notSaved"))}: ${refused}`),
+							changed.body !== null &&
+								h.button
+									.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+									.on("click", CommentsMessage.ClickedEditAgain({ request: changed.request }))
+									.children(t(h, "comments.editAgain")),
+							h.button
+								.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+								.on("click", CommentsMessage.ClickedDismissChange({ request: changed.request }))
+								.children(t(h, "comments.dismiss")),
+						),
+				reactions.length > 0 && !editing && h.div.attrs(sx(styles.reactions)).children(reactionsView),
+				comment.streaming === true &&
+					h.button
+						.attrs({ type: "button", ...sx(styles.stop, ...buttonStyle({ size: "sm", emphasis: "outline" })) })
+						.on("click", CommentsMessage.ClickedStop({ comment: comment.id }))
+						.children(t(h, "comments.stop")),
+			),
+		)
+}
+
+/** A comment at rest: `h.lazy` builds it again only when it, or the time, locale or people it shows, changes. */
+const restingComment = (h: CommentsH, comment: Comment, now: string | undefined, locale: string | undefined, timeZone: string | undefined, canReact: boolean, actors: ReadonlyArray<Actor>) =>
+	commentArticle(h, comment, null, now, locale, timeZone, canReact, actors)
+
 export const Comments = /* @__PURE__ */ Html.component(CommentsLogic).make({
 	subscriptions: ($) => [CommentsAgent($)],
 	// the browser moves focus and the caret; the rules ran in the core first
@@ -472,189 +673,35 @@ export const Comments = /* @__PURE__ */ Html.component(CommentsLogic).make({
 	},
 	view: (h, model) => {
 		const props = h.props
-		const actors = props.mentionables ?? []
+		const actors = props.mentionables ?? noActors
 		const outcomeOf = (request: string) => outcomeFor(props.outcomes, request)
 		const shownPending = model.pending.filter(
 			(p) => !model.dismissed.includes(p.request) && outcomeOf(p.request)?._tag !== "Accepted",
 		)
 
-		const bodyView = (text: string) =>
-			Prose(h, text, {
-				views: {
-					Text: (hh, node) => {
-						const value = node.value
-						const named = actors.filter((a) => value.includes(`@${a.name}`))
-						if (named.length === 0) return value
-						const pattern = new RegExp(
-							`(${named.map((a) => `@${a.name}`.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`)).join("|")})`,
-							"u",
-						)
-						return hh.span.children(
-							...value.split(pattern).map((part, i) => {
-								const actor = named.find((a) => `@${a.name}` === part)
-								return actor === undefined
-									? part
-									: hh.span
-											.key(String(i))
-											.attrs(sx(styles.mention, actor.kind !== "person" && styles.mentionAgent))
-											.children(part)
-							}),
-						)
-					},
-				},
-			})
-
+		const bodyView = (text: string) => commentBody(h, text, actors)
+		const locale = localeOf(h, props.locale)
+		const timeZone = timeZoneOf(h, props.timeZone)
+		const canReact = may(props, "react")
 		const commentView = (comment: Comment) => {
-			const editing = model.editing?.comment === comment.id
-			const agentLike = comment.actor.kind !== "person"
 			// settled when the app answers, or when the comment it sends back already has the new text
 			const changed = model.changes.findLast(
 				(c) => c.comment === comment.id && outcomeOf(c.request)?._tag !== "Accepted" && (c.body === null || c.body !== comment.body),
 			)
-			const refused = changed === undefined ? null : refusalOf(outcomeOf(changed.request))
-			const saving = changed !== undefined && refused === null
-			// an edit shows its new text while it saves; a refused one shows the text the app kept
-			const body = saving && changed.body !== null ? changed.body : comment.body
+			const editing = model.editing?.comment === comment.id
 			const deleting = model.deleting === comment.id
-			const reactions = comment.reactions ?? []
-			const pickerId = h.id("react", comment.id)
-			const reactionsView = Reactions(h, {
-				reactions,
-				can: may(props, "react") ? ["react"] : [],
-				onToggle: (emoji, on) => CommentsMessage.PickedReaction({ comment: comment.id, emoji, on }),
-				picker: {
-					id: pickerId,
-					open: model.picker === comment.id,
-					onOpenChange: (open) => CommentsMessage.ToggledPicker({ comment: comment.id, open }),
-				},
-			})
-			// with no reactions yet, "Add a reaction" sits with the comment's tools instead of holding an
-			// empty row under every comment
-			const idleReactions = reactions.length === 0 && may(props, "react") && !editing
-			const ownTools = comment.mine === true && !editing && !deleting && !saving
-			return h.article
-				.key(comment.id)
-				.attrs({
-					"aria-label": t(h, "comments.nameSComment", { name: comment.actor.name }),
-					"aria-busy": saving ? "true" : undefined,
-					...sx(stylex.defaultMarker(), styles.comment, saving && changed.body === null && styles.commentPending),
-				})
-				.children(
-					h.span
-						.attrs({ "aria-hidden": "true", ...sx(styles.markSlot) })
-						.children(
-							agentLike
-								? h.span.attrs(sx(styles.agentName)).children(MARKS[comment.actor.kind])
-								: Avatar(h, { id: comment.actor.id, name: comment.actor.name }, 24),
-						),
-					h.div.attrs(sx(styles.main)).children(
-						h.div.attrs(sx(styles.head)).children(
-							h.span.attrs({ title: comment.actor.name, ...sx(styles.name, agentLike && styles.agentName) }).children(comment.actor.name),
-							comment.onBehalfOf !== undefined &&
-								h.span.attrs(sx(styles.meta)).children(t(h, "comments.forName", { name: comment.onBehalfOf.name })),
-							h.time
-								.attrs({ datetime: comment.at, title: timeText(comment.at, undefined, localeOf(h, props.locale), timeZoneOf(h, props.timeZone)), ...sx(styles.meta) })
-								.children(timeText(comment.at, props.now, localeOf(h, props.locale), timeZoneOf(h, props.timeZone))),
-							saving
-								? h.span.attrs(sx(styles.meta)).children(changed.body === null ? t(h, "comments.deleting") : t(h, "comments.saving"))
-								: comment.edited && h.span.attrs(sx(styles.meta)).children(t(h, "comments.edited")),
-							// the picker and the tools stay together, as one group
-							(idleReactions || ownTools) &&
-								h.span.attrs(sx(styles.tools)).children(
-									idleReactions && h.span.attrs(sx(styles.idleReact)).children(reactionsView),
-									ownTools &&
-										h.button
-											.ref(EditButton.at(comment.id))
-											.attrs({ type: "button", "aria-label": t(h, "comments.editComment"), ...sx(styles.tool) })
-											.on("click", CommentsMessage.ClickedEdit({ comment: comment.id }))
-											.children(t(h, "comments.edit")),
-									ownTools &&
-										h.button
-											.ref(DeleteButton.at(comment.id))
-											.attrs({ type: "button", "aria-label": t(h, "comments.deleteComment"), ...sx(styles.tool) })
-											.on("click", CommentsMessage.ClickedDelete({ comment: comment.id }))
-											.children(t(h, "comments.delete")),
-								),
-						),
-						editing
-							? h.form
-									.attrs(sx(styles.main))
-									.on("submit", CommentsMessage.SavedEdit())
-									.children(
-										h.textarea
-											.ref(EditBox)
-											.attrs({ "aria-label": t(h, "comments.editComment"), rows: "2", dir: "auto", ...sx(styles.textarea) })
-											.value(model.editing!.draft)
-											.on("input", ({ value }) => CommentsMessage.UpdatedEditDraft({ text: value }))
-											.on(
-												"keydown",
-												({ key, ctrl, meta, composing }) =>
-													!composing && key === "Escape"
-														? CommentsMessage.CanceledEdit()
-														: !composing && key === "Enter" && (ctrl || meta)
-															? CommentsMessage.SavedEdit()
-															: undefined,
-												{ preventDefault: true },
-											),
-										h.div.attrs(sx(styles.boxRow)).children(
-											h.span.attrs(sx(styles.hint)).children(t(h, "comments.escToCancel")),
-											h.button
-												.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
-												.on("click", CommentsMessage.CanceledEdit())
-												.children(t(h, "comments.cancel")),
-											h.button
-												.attrs({
-													type: "submit",
-													disabled: model.editing!.draft.trim() === "" ? "" : undefined,
-													...sx(...buttonStyle({ size: "sm", tone: "primary" })),
-												})
-												.children(t(h, "comments.save")),
-										),
-									)
-							: h.div.attrs(sx(styles.body)).children(
-									bodyView(body),
-									comment.streaming === true && h.span.attrs({ role: "img", "aria-label": t(h, "comments.stillWriting"), ...sx(styles.caret) }),
-								),
-						deleting &&
-							h.div
-								.attrs({ role: "group", "aria-label": t(h, "comments.deleteThisComment"), ...sx(styles.confirm) })
-								.on("keydown", ({ key }) => (key === "Escape" ? CommentsMessage.CanceledDelete() : undefined))
-								.children(
-									h.span.attrs(sx(styles.confirmText)).children(t(h, "comments.deleteThisCommentThis")),
-									h.button
-										.ref(KeepButton)
-										.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
-										.on("click", CommentsMessage.CanceledDelete())
-										.children(t(h, "comments.keep")),
-									h.button
-										.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", tone: "danger" })) })
-										.on("click", CommentsMessage.ConfirmedDelete({ comment: comment.id }))
-										.children(t(h, "comments.delete")),
-								),
-						changed !== undefined &&
-							refused !== null &&
-							h.div
-								.attrs({ role: "alert", ...sx(styles.refusal) })
-								.children(
-									h.span.children(`${(changed.body === null ? t(h, "comments.notDeleted") : t(h, "comments.notSaved"))}: ${refused}`),
-									changed.body !== null &&
-										h.button
-											.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
-											.on("click", CommentsMessage.ClickedEditAgain({ request: changed.request }))
-											.children(t(h, "comments.editAgain")),
-									h.button
-										.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
-										.on("click", CommentsMessage.ClickedDismissChange({ request: changed.request }))
-										.children(t(h, "comments.dismiss")),
-								),
-						reactions.length > 0 && !editing && h.div.attrs(sx(styles.reactions)).children(reactionsView),
-						comment.streaming === true &&
-							h.button
-								.attrs({ type: "button", ...sx(styles.stop, ...buttonStyle({ size: "sm", emphasis: "outline" })) })
-								.on("click", CommentsMessage.ClickedStop({ comment: comment.id }))
-								.children(t(h, "comments.stop")),
-					),
-				)
+			const picker = model.picker === comment.id
+			if (!editing && changed === undefined && !deleting && !picker && comment.streaming !== true) {
+				return h.lazy(restingComment, comment, props.now, locale, timeZone, canReact, actors)
+			}
+			const state: CommentState = {
+				draft: editing ? model.editing!.draft : null,
+				changed,
+				refused: changed === undefined ? null : refusalOf(outcomeOf(changed.request)),
+				deleting,
+				picker,
+			}
+			return commentArticle(h, comment, state, props.now, locale, timeZone, canReact, actors)
 		}
 
 		const boxView = (box: string, placeholder: string, alone: boolean) => {
