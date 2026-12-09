@@ -2239,6 +2239,8 @@ export const ar: Translation = {
 	"inlineDatabase.loadingTitle": "جارٍ تحميل {title}",
 	"inlineDatabase.new": "جديد",
 	"inlineDatabase.moreWaysToAdd": "طرق أخرى للإضافة",
+	"inlineDatabase.startFrom": "تبدأ الصفوف الجديدة من",
+	"inlineDatabase.blank": "فارغ",
 	"inlineDatabase.openAsAPage": "فتح كصفحة",
 	"inlineDatabase.openTitleAsA": "فتح {title} كصفحة",
 	"inlineDatabase.rename": "إعادة تسمية",

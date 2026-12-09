@@ -1,7 +1,7 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { formatNumber } from "../domain/Format.ts"
-import { type DatabaseLayout, InlineDatabaseLogic, InlineDatabaseMessage, may } from "../InlineDatabase.core.ts"
+import { type DatabaseLayout, InlineDatabaseLogic, InlineDatabaseMessage, createEntries, may } from "../InlineDatabase.core.ts"
 import { labels } from "../locale/labels.ts"
 import { inlineDatabaseLabels } from "../locale/en/inlineDatabase.ts"
 import { Button } from "./Button.ts"
@@ -161,13 +161,16 @@ export const InlineDatabase = Native.component(InlineDatabaseLogic).make({
 					key: "create-options",
 					props: {
 						label: t(h, "inlineDatabase.moreWaysToAdd"),
-						entries: (props.createOptions ?? []).map((o) => ({ _tag: "Item" as const, value: o.id, label: o.label, ...(o.description === undefined ? {} : { description: o.description }) })),
+						entries: createEntries(props, { startFrom: t(h, "inlineDatabase.startFrom"), blank: t(h, "inlineDatabase.blank") }),
 						iconOnly: true,
 						icon: "chevron",
 						emphasis: "ghost",
 						size: "sm",
 					},
-					onEmit: only({ RequestedPick: ({ value }) => InlineDatabaseMessage.PickedCreateOption({ option: value }) }),
+					onEmit: only({
+						RequestedPick: ({ value }) => InlineDatabaseMessage.PickedCreateOption({ option: value }),
+						RequestedPickRadio: ({ value }) => InlineDatabaseMessage.PickedStartFrom({ value }),
+					}),
 				}),
 			),
 		)

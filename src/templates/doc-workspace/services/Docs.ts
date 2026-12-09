@@ -149,7 +149,9 @@ export class Docs extends Context.Service<Docs, {
 	readonly database: (id: string) => Effect.Effect<DatabaseDetail, PageNotFound | Unreachable>
 	/** renames a database, shows another of its views, or saves its views */
 	readonly editCollection: (id: string, change: { readonly title?: string | undefined; readonly view?: string | undefined; readonly views?: ReadonlyArray<SavedView> | undefined; readonly automations?: ReadonlyArray<Automation> | undefined }) => Effect.Effect<void>
-	/** a new record: blank, with fields a button sets, or from one of the database's row templates */
+	/** the row template New starts each record from; null: blank */
+	readonly setRowDefault: (collection: string, template: string | null) => Effect.Effect<void>
+	/** a new record: blank, with fields a button sets, or from one of the database's row templates (its default when none is named) */
 	readonly addRecord: (collection: string, set?: ReadonlyArray<FieldSet>, template?: string) => Effect.Effect<Item>
 	/** the model writes one new row from `request`, following a row template when there's one; what didn't fit is said */
 	readonly generateRow: (collection: string, request: string, template: string | null) => Effect.Effect<{ readonly item: Item; readonly skipped: ReadonlyArray<string> }, PageNotFound>
@@ -571,6 +573,13 @@ export class Docs extends Context.Service<Docs, {
 				const page = s.pages.find((p) => p.blocks.some((b) => b.type === "database" && b.embed?.id === collection))
 				return { id: collection, collection: found, page: page === undefined ? null : { id: page.id, title: page.title, ...(page.icon === undefined ? {} : { icon: page.icon }) } }
 			})),
+			setRowDefault: (to, template) => roundTrip(Ref.update(state, (s) => {
+				const collection = home(s, to)
+				const found = s.collections[collection]
+				if (found === undefined || (template !== null && !(found.templates ?? []).some((t) => t.id === template))) return s
+				const { rowDefault: _was, ...rest } = found
+				return { ...s, collections: { ...s.collections, [collection]: template === null ? rest : { ...rest, rowDefault: template } } }
+			})),
 			editCollection: (collection, { title, view, views, automations }) => roundTrip(Ref.update(state, (s) => {
 				// a linked view's automations are its source's
 				const target = automations === undefined ? collection : home(s, collection)
@@ -586,7 +595,8 @@ export class Docs extends Context.Service<Docs, {
 				const schema = schemaOf(s0.collections[collection] ?? {})
 				const today = (yield* now).slice(0, 10)
 				const fields = fieldsOf(s0.collections[collection] ?? { title: "", items: [] })
-				const from = s0.collections[collection]?.templates?.find((t) => t.id === template)
+				const home0 = s0.collections[collection]
+				const from = home0?.templates?.find((t) => t.id === (template ?? home0.rowDefault))
 				const started = from === undefined ? { title: schema.create, values: {} } : rowFromTemplate(from, schema.create)
 				const made: Item = { id: yield* id("record"), title: started.title, values: { ...schema.blank, owner: me.id, ...started.values, ...setValues(fields, set, { today, me: me.id }) } }
 				const item = aiRefreshed(runAutomations(s0.collections[collection]?.automations ?? [], fields, null, made, { today, me: me.id }).item, fields, null)

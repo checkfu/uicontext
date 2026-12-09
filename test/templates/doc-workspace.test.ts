@@ -317,6 +317,20 @@ describe("company brain: sample Docs service", () => {
 			expect((yield* Effect.flip(docs.generateRow("nowhere", "x", null)))._tag).toBe("PageNotFound")
 		})))
 
+	it("starts new tasks from the database's default row template, and blank when asked", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			yield* docs.setRowDefault("tasks", "review")
+			expect((yield* docs.database("tasks")).collection.rowDefault).toBe("review")
+			expect(yield* docs.addRecord("tasks")).toMatchObject({ title: "Review", values: { owner: "iris" } })
+			expect((yield* docs.addRecord("tasks", [], "")).title).toBe("New task")
+			// only a template the database has
+			yield* docs.setRowDefault("tasks", "gone")
+			expect((yield* docs.database("tasks")).collection.rowDefault).toBe("review")
+			yield* docs.setRowDefault("tasks", null)
+			expect((yield* docs.database("tasks")).collection.rowDefault).toBeUndefined()
+		})))
+
 	it("nests launch tasks under their parent, refuses loops, and moves what a task blocks when its end moves", () =>
 		run(Effect.gen(function* () {
 			const docs = yield* Docs

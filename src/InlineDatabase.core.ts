@@ -1,4 +1,5 @@
 import { Component, UiSchema } from "effect/ui"
+import type { MenuEntry } from "./Menu.core.ts"
 import { Schema } from "effect"
 import { Can } from "./domain/Permission.ts"
 import { DatabaseLayout, DatabaseView } from "./domain/Database.ts"
@@ -32,6 +33,11 @@ export const InlineDatabaseProps = /* @__PURE__ */ Schema.Struct({
 	 * one emits `RequestedCreateFrom`.
 	 */
 	createOptions: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, label: Schema.String, description: Schema.optional(Schema.String) }))),
+	/**
+	 * what New starts a record from, chosen in the same menu: none (`value` null) or one of `options`
+	 * (row templates). Picking one emits `RequestedStartFrom`.
+	 */
+	startFrom: Schema.optional(Schema.Struct({ value: Schema.NullOr(Schema.String), options: Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String })) })),
 	/** the records are on their way: the view says so instead of looking empty */
 	loading: Schema.optional(Schema.Boolean),
 	/** offers Open, to show the collection as a page of its own; true by default. Off on that page */
@@ -60,6 +66,7 @@ export const InlineDatabaseMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedOpen: {},
 	ClickedCreate: {},
 	PickedCreateOption: { option: Schema.String },
+	PickedStartFrom: { value: Schema.String },
 })
 
 export const InlineDatabaseEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
@@ -73,7 +80,23 @@ export const InlineDatabaseEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedCreate: { block: Schema.String },
 	/** add a record one of `createOptions`' ways */
 	RequestedCreateFrom: { block: Schema.String, option: Schema.String },
+	/** New starts records from this template from now on; null: blank */
+	RequestedStartFrom: { block: Schema.String, template: Schema.NullOr(Schema.String) },
 })
+
+const BLANK = ""
+
+/**
+ * The create menu's entries: the ways to add a record, then, when there's a choice, a "New rows
+ * start from" group of blank and each template.
+ */
+export const createEntries = (props: Pick<InlineDatabaseProps, "createOptions" | "startFrom">, words: { readonly startFrom: string; readonly blank: string }): ReadonlyArray<MenuEntry> => [
+	...(props.createOptions ?? []).map((o) => ({ _tag: "Item" as const, value: o.id, label: o.label, ...(o.description === undefined ? {} : { description: o.description }) })),
+	...(props.startFrom === undefined || props.startFrom.options.length === 0 ? [] : [
+		{ _tag: "Separator" as const },
+		{ _tag: "Radio" as const, group: "start-from", label: words.startFrom, value: props.startFrom.value ?? BLANK, options: [{ value: BLANK, label: words.blank }, ...props.startFrom.options] },
+	]),
+]
 
 /** Leaving `can` out allows both. */
 export const may = (props: InlineDatabaseProps, action: "edit" | "create") => props.can === undefined || props.can.includes(action)
@@ -122,6 +145,12 @@ export const InlineDatabaseLogic = /* @__PURE__ */ InlineDatabaseDefinition.logi
 			ClickedCreate: () => (may($.props, "create") ? $.emit(InlineDatabaseEvents.RequestedCreate({ block: $.props.block })) : $.model),
 			PickedCreateOption: ({ option }) =>
 				may($.props, "create") && ($.props.createOptions ?? []).some((o) => o.id === option) ? $.emit(InlineDatabaseEvents.RequestedCreateFrom({ block: $.props.block, option })) : $.model,
+			PickedStartFrom: ({ value }) => {
+				const choice = $.props.startFrom
+				if (!may($.props, "create") || choice === undefined) return $.model
+				const template = value === BLANK ? null : choice.options.some((o) => o.value === value) ? value : undefined
+				return template === undefined || template === choice.value ? $.model : $.emit(InlineDatabaseEvents.RequestedStartFrom({ block: $.props.block, template }))
+			},
 		})
 	},
 })

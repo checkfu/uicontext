@@ -31,7 +31,7 @@ import { fieldsOf, firstMonth, ImportedRows, importNote, formConfigOf, schemaOf,
 import { GetDatabase } from "../../queries/GetDatabase.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
-import { AddRecord, EditCollection, EditRecord, FillAi, GenerateRow, ImportRows, SetProperty, SubmitForm } from "../../writes.ts"
+import { AddRecord, EditCollection, EditRecord, FillAi, GenerateRow, ImportRows, SetProperty, SetRowDefault, SubmitForm } from "../../writes.ts"
 import { FilePicker } from "../../../../native/FilePicker.ts"
 import { PickedFile } from "../../../../FilePicker.core.ts"
 import { Menu } from "../../../../native/Menu.ts"
@@ -71,6 +71,7 @@ const DatabaseMessage = UiSchema.TaggedEnum({
 	PressedSaveAi: {},
 	PressedStopAi: {},
 	PickedNew: { option: Schema.String },
+	PickedRowDefault: { value: Schema.String },
 	EditedRowRequest: { text: Schema.optional(Schema.String), template: Schema.optional(Schema.NullOr(Schema.String)) },
 	ClosedRowRequest: {},
 	PressedGenerate: {},
@@ -194,10 +195,12 @@ export const DatabaseScreen = Native.component({
 		},
 		PickedNew: ($, { option }) => {
 			if (option === GENERATE) return $.evolve({ rowRequest: { text: "", template: null, busy: false }, rowNote: null })
-			if (option === BLANK) return $.run(AddRecord.make({ collection: $.props.id }))
+			// blank even when the database starts rows from a template
+			if (option === BLANK) return $.run(AddRecord.make({ collection: $.props.id, template: "" }))
 			if (option === IMPORT) return $.evolve({ importing: "open", rowNote: null })
 			return option.startsWith(TEMPLATE) ? $.run(AddRecord.make({ collection: $.props.id, template: option.slice(TEMPLATE.length) })) : $.model
 		},
+		PickedRowDefault: ($, { value }) => $.run(SetRowDefault.make({ collection: $.props.id, template: value === "" ? null : value })),
 		EditedRowRequest: ($, { text, template }) => {
 			const asked = $.model.rowRequest
 			return asked === null || asked.busy ? $.model : $.evolve({ rowRequest: { text: text ?? asked.text, template: template === undefined ? asked.template : template, busy: false } })
@@ -401,10 +404,17 @@ export const DatabaseScreen = Native.component({
 										...templates.map((t) => ({ _tag: "Item" as const, value: `${TEMPLATE}${t.id}`, label: t.label })),
 										{ _tag: "Item" as const, value: GENERATE, label: "Generate with AI…", description: "Describe it; the AI fills it in." },
 										{ _tag: "Item" as const, value: IMPORT, label: "Import CSV…", description: "Columns fill the properties they’re named after." },
+										...(templates.length === 0 ? [] : [
+											{ _tag: "Separator" as const },
+											{ _tag: "Radio" as const, group: "start-from", label: "New rows start from", value: collection.rowDefault ?? "", options: [{ value: "", label: "Blank" }, ...templates.map((t) => ({ value: t.id, label: t.label }))] },
+										]),
 									],
 									size: "sm",
 								},
-								onEmit: only({ RequestedPick: ({ value }) => DatabaseMessage.PickedNew({ option: value }) }),
+								onEmit: only({
+									RequestedPick: ({ value }) => DatabaseMessage.PickedNew({ option: value }),
+									RequestedPickRadio: ({ value }) => DatabaseMessage.PickedRowDefault({ value }),
+								}),
 							}),
 							model.rowNote !== null && h.text.style(s.note).prop("role", "status").prop("accessibilityLiveRegion", "polite").prop("numberOfLines", 2).children(model.rowNote),
 						),
