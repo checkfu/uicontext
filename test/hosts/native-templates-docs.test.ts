@@ -1517,7 +1517,7 @@ describe("doc workspace on a phone", () => {
 
 				yield* play.fire(role("button", { name: "Open Launch tasks as a page" }), "press", press)
 				const screen = Locator.testId("database-screen-tasks")
-				yield* play.expect(role("heading", { name: "Launch tasks" }).pipe(Locator.inside(screen))).toExist()
+				yield* play.expect(role("heading", { name: "Launch tasks" })).toExist()
 				yield* play.expect(Locator.text("Pilot with two clinics").pipe(Locator.inside(screen))).toExist()
 				yield* play.fire(role("button", { name: "All tasks" }).pipe(Locator.inside(screen)), "press", press)
 				yield* play.expect(Locator.text("Conflict detection on drag").pipe(Locator.inside(screen))).toExist()
@@ -1553,6 +1553,14 @@ describe("doc workspace on a phone", () => {
 				const screen = Locator.testId("database-screen-tasks")
 				yield* play.fire(role("button", { name: "All tasks" }).pipe(Locator.inside(screen)), "press", press)
 				yield* play.expect(Locator.text("Detect double-booked rooms").pipe(Locator.inside(screen))).toExist()
+				// the bar names the database, and the screen doesn't say it again
+				yield* play.expect(role("heading", { name: "Database" })).toBeAbsent()
+				yield* play.expect(role("heading", { name: "Launch tasks" }).pipe(Locator.inside(screen))).toBeAbsent()
+				expect(play.root.all(role("heading", { name: "Launch tasks" }))).toHaveLength(1)
+				// a row's title starts at its edge: only a parent has a fold, after its text
+				const kids = (id: string) => (play.root.get(Locator.testId(`record-${id}`)) as { readonly children: ReadonlyArray<{ readonly props?: Record<string, unknown> }> }).children.map((c) => c.props?.["testID"])
+				expect(kids("task-1")).not.toContain("fold-task-1")
+				expect(kids("task-2").at(-1)).toBe("fold-task-2")
 				yield* play.fire(Locator.testId("fold-task-2"), "press", press)
 				yield* play.expect(Locator.text("Detect double-booked rooms").pipe(Locator.inside(screen))).toBeAbsent()
 				yield* play.expect(Locator.text("Conflict detection on drag").pipe(Locator.inside(screen))).toExist()
