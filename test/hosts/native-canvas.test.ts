@@ -258,4 +258,14 @@ describe("canvas on native", () => {
 				yield* play.fire(canvas, "panEnd", touch(p.x, p.y))
 			}),
 		))
+
+	it("opens a wide frame fitted whole on a phone, not cut off at half size", () =>
+		run(
+			Effect.gen(function* () {
+				const { at, camera } = yield* start({ ...props, shapes: [rect("cover", 0, 0, 1440, 960)] })
+				expect(camera.zoom).toBeLessThan(0.5)
+				expect(at(0, 0).x).toBeGreaterThanOrEqual(0)
+				expect(at(1440, 960).x).toBeLessThanOrEqual(400)
+			}),
+		))
 })
