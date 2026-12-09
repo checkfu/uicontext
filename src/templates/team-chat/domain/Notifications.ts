@@ -150,7 +150,8 @@ interface PushInput {
 	readonly prefs: NotificationPrefs
 	readonly me: { readonly name: string; readonly timeZone?: string | undefined }
 	readonly pausedUntil: string | null
-	readonly conversation: { readonly id: string; readonly name: string; readonly kind: string; readonly notify: string; readonly muted: boolean }
+	/** `push`, when set, is the conversation's own say over pushes, in place of `notify` and the device's choice */
+	readonly conversation: { readonly id: string; readonly name: string; readonly kind: string; readonly notify: string; readonly muted: boolean; readonly push?: string | undefined }
 	readonly message: { readonly id: string; readonly author: string; readonly body: string }
 	readonly parent: string | null
 	/** following the thread a reply is in */
@@ -163,11 +164,12 @@ const direct = (kind: string) => kind === "dm" || kind === "group"
 /** The push a new message makes on this device, or null when it shouldn't push. */
 export const pushFor = (x: PushInput): Push | null => {
 	if (x.device.permission !== "granted" || !x.device.on) return null
-	if (x.conversation.muted || x.conversation.notify === "nothing") return null
+	const level = x.conversation.push ?? x.conversation.notify
+	if (x.conversation.muted || level === "nothing") return null
 	if (isQuiet(x.prefs.quiet, x.now, x.me.timeZone) || (x.pausedUntil !== null && x.pausedUntil > x.now)) return null
 	const named = x.message.body.includes(`@${x.me.name}`) || keywordIn(x.message.body, x.prefs.keywords) !== null
 	const pointed = direct(x.conversation.kind) || named || (x.parent !== null && x.following)
-	if (!pointed && (x.conversation.notify === "mentions" || x.device.what === "direct")) return null
+	if (!pointed && (level === "mentions" || (x.conversation.push === undefined && x.device.what === "direct"))) return null
 	const where = direct(x.conversation.kind) ? x.conversation.name : `#${x.conversation.name}`
 	const title = direct(x.conversation.kind) ? x.message.author : `${x.message.author} in ${where}`
 	return {

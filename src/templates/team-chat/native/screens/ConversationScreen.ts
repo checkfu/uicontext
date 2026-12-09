@@ -3,7 +3,7 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import { Command, Router, Subscription, UiSchema } from "effect/ui"
 import { Duration, Effect, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { ChannelMessage, toggleReaction } from "../../../../Channel.core.ts"
+import { ChannelMessage, NotifyLevel, toggleReaction } from "../../../../Channel.core.ts"
 import { Actor } from "../../../../domain/Actor.ts"
 import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../locale/key.ts"
@@ -33,6 +33,7 @@ import { GetScheduled } from "../../queries/GetScheduled.ts"
 import { GetDraft, KeepDraft } from "../../queries/SaveDraft.ts"
 import { ActOnCard } from "../../queries/ActOnMessage.ts"
 import { TranslateConversation } from "../../queries/Translate.ts"
+import { SetNotify, SetPush } from "../../queries/Notify.ts"
 import { chatEvents } from "../../queries/ChatEvents.ts"
 import { GetConversation } from "../../queries/GetConversation.ts"
 import { GetMe } from "../../queries/GetMe.ts"
@@ -84,6 +85,8 @@ export const ConversationScreenMessage = UiSchema.TaggedEnum({
 	PressedJoin: {},
 	PressedDetails: {},
 	PressedFiles: {},
+	PickedNotify: { value: Schema.String },
+	PickedPush: { value: Schema.String },
 	ClosedDetails: {},
 	PickedNewMembers: { people: Schema.Array(Schema.String) },
 	PressedAddMembers: {},
@@ -307,6 +310,9 @@ export const ConversationScreen = Native.component({
 		details: Schema.NullOr(Schema.Struct({ adding: Schema.Array(Schema.String), busy: Schema.Boolean, error: Schema.NullOr(Schema.String), editing: Schema.NullOr(ChannelEdit), confirmDelete: Schema.Boolean })),
 		/** "Unarchive" from the archived band: on its way */
 		unarchiving: Schema.Boolean,
+		/** notify and push levels on their way to the server: push `level` null follows the notify level */
+		notify: Schema.NullOr(NotifyLevel),
+		push: Schema.NullOr(Schema.Struct({ level: Schema.NullOr(NotifyLevel) })),
 		/** the run whose form is open in a sheet, its answers on their way, and why they were refused */
 		workflowForm: Schema.NullOr(Schema.Struct({ run: Schema.String, busy: Schema.Boolean, problem: Schema.NullOr(Schema.String) })),
 		tab: Tab,
@@ -333,7 +339,7 @@ export const ConversationScreen = Native.component({
 		forms: { query: GetWorkflowForms, args: ($) => ($.props.thread === null ? {} : undefined) },
 	},
 }).make({
-	init: () => ({ posts: [], typing: [], sent: 0, toggles: [], reactions: 0, gone: [], forwarding: null, joining: false, joinError: null, details: null, unarchiving: false, workflowForm: null,
+	init: () => ({ posts: [], typing: [], sent: 0, toggles: [], reactions: 0, gone: [], forwarding: null, joining: false, joinError: null, details: null, unarchiving: false, notify: null, push: null, workflowForm: null,
 		tab: "messages" as const, scheduling: null, draft: { text: "", version: 0 }, note: null, problem: null, limit: PAGE, after: PAGE }),
 	update: {
 		// the conversation's own composer keeps a draft; a thread's reply doesn't
@@ -409,6 +415,14 @@ export const ConversationScreen = Native.component({
 		Forwarded: ($) => $.evolve({ forwarding: null }),
 		PressedDetails: ($) => $.evolve({ details: { adding: [], busy: false, error: null, editing: null, confirmDelete: false } }),
 		PressedFiles: ($) => $.evolve({ details: null }).run(Router.push(TeamChatRoute, TeamChatRoute.Files({ params: { id: $.props.id } })).pipe(Command.asNoop)),
+		PickedNotify: ($, { value }) => {
+			const level = NotifyLevel.literals.find((l) => l === value)
+			return level === undefined ? $.model : $.evolve({ notify: level }).run(SetNotify.make({ conversation: $.props.id, level }))
+		},
+		PickedPush: ($, { value }) => {
+			const level = value === "same" ? null : NotifyLevel.literals.find((l) => l === value)
+			return level === undefined ? $.model : $.evolve({ push: { level } }).run(SetPush.make({ conversation: $.props.id, level }))
+		},
 		ClosedDetails: ($) => ($.model.details?.busy === true ? $.model : $.evolve({ details: null })),
 		PickedNewMembers: ($, { people }) => $.evolve({ details: (d) => (d === null ? null : { ...d, adding: people, error: null }) }),
 		PressedAddMembers: ($) => {
@@ -724,7 +738,8 @@ export const ConversationScreen = Native.component({
 			),
 		})
 		const d = model.details
-		const detailsSheet = (c: Conversation, files: number) => {
+		const levels = [{ value: "all", label: "Every new message" }, { value: "mentions", label: "Mentions only" }, { value: "nothing", label: "Nothing" }]
+		const detailsSheet = (c: Conversation, files: number, notify: NotifyLevel, push: NotifyLevel | null) => {
 			const everyone = c.id === "general"
 			const members = c.members.flatMap((id) => people.filter((p) => p.id === id))
 				.sort((a, b) => (a.id === me?.id ? -1 : b.id === me?.id ? 1 : a.name.localeCompare(b.name)))
@@ -768,6 +783,13 @@ export const ConversationScreen = Native.component({
 					),
 					edit,
 					Button(h, { label: files === 0 ? "Files" : `Files · ${files}`, emphasis: "outline", icon: Icon(h, "files", 16), onPress: ConversationScreenMessage.PressedFiles(), testID: "channel-files" }),
+					e === null && RadioGroup(h, { label: "Notify me about", value: model.notify ?? notify, options: levels, onChange: (value) => ConversationScreenMessage.PickedNotify({ value }), testID: "notify-level" }),
+					e === null && RadioGroup(h, {
+						label: "Push notifications", value: (model.push === null ? push : model.push.level) ?? "same",
+						options: [{ value: "same", label: "Same as above" }, ...levels],
+						onChange: (value) => ConversationScreenMessage.PickedPush({ value }),
+						testID: "push-level",
+					}),
 					h.text.style(s.detailsHeading).prop("role", "heading").children(`${c.memberCount} members`),
 					h.view.children(
 						...members.map((p) => h.view.key(p.id).style(s.memberRow).children(
@@ -880,7 +902,7 @@ export const ConversationScreen = Native.component({
 							return h.view.style(model.tab === "messages" ? s.screen : {}).children(
 								model.tab === "messages" ? body : null,
 								// built only while open: its member list and "Add people" run to hundreds of rows
-								...(model.details === null ? [] : detailsSheet(detail.conversation, sharedFiles(detail.messages).length)),
+								...(model.details === null ? [] : detailsSheet(detail.conversation, sharedFiles(detail.messages).length, detail.notify, detail.push ?? null)),
 							)
 						}
 						const ws = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value : undefined

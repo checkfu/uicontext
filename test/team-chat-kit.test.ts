@@ -107,6 +107,16 @@ describe("channel header", () => {
 		expect(channel.current.emitted).toEqual([])
 	})
 
+	it("picks what pushes from here apart from what notifies, and only where asked", () => {
+		const s = Story.start(ChannelHeader, header({ push: null }))
+		s.send(ChannelHeaderMessage.PickedNotifyLevel({ group: "push", value: "nothing" })).emitted(ChannelHeaderEvents.RequestedPush({ level: "nothing" }))
+		const quiet = Story.start(ChannelHeader, header({ push: "mentions" }))
+		quiet.send(ChannelHeaderMessage.PickedNotifyLevel({ group: "push", value: "same" })).emitted(ChannelHeaderEvents.RequestedPush({ level: null }))
+		const plain = Story.start(ChannelHeader, header())
+		plain.send(ChannelHeaderMessage.PickedNotifyLevel({ group: "push", value: "nothing" }))
+		expect(plain.current.emitted).toEqual([])
+	})
+
 	it("moves between its tabs with the arrow keys, wrapping at the ends", () => {
 		const s = Story.start(ChannelHeader, header())
 		s.send(ChannelHeaderMessage.PressedTabKey({ key: "ArrowRight" })).emitted(ChannelHeaderEvents.RequestedTab({ tab: "canvas" }))

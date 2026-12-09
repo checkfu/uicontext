@@ -605,6 +605,8 @@ export const ar: Translation = {
 	"channelHeader.mute": "كتم",
 	"channelHeader.nothing": "لا شيء",
 	"channelHeader.notifyMeAbout": "إشعاري بشأن",
+	"channelHeader.pushNotifications": "الإشعارات الفورية",
+	"channelHeader.sameAsAbove": "كما في الأعلى",
 	"channelHeader.startACallword": "بدء {callWord}",
 	"channelHeader.summarize": "تلخيص",
 	"channelHeader.views": "طرق العرض",

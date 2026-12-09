@@ -604,6 +604,8 @@ export const es: Translation = {
 	"channelHeader.mute": "Silenciar",
 	"channelHeader.nothing": "Nada",
 	"channelHeader.notifyMeAbout": "Notificarme sobre",
+	"channelHeader.pushNotifications": "Notificaciones push",
+	"channelHeader.sameAsAbove": "Igual que arriba",
 	"channelHeader.startACallword": "Iniciar {callWord}",
 	"channelHeader.summarize": "Resumir",
 	"channelHeader.views": "Vistas",

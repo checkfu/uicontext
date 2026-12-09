@@ -11,6 +11,8 @@ export const channelHeaderLabels = {
 	"channelHeader.mute": "Mute",
 	"channelHeader.nothing": "Nothing",
 	"channelHeader.notifyMeAbout": "Notify me about",
+	"channelHeader.pushNotifications": "Push notifications",
+	"channelHeader.sameAsAbove": "Same as above",
 	"channelHeader.startACallword": "Start a {callWord}",
 	"channelHeader.summarize": "Summarize",
 	"channelHeader.views": "Views",

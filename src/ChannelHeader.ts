@@ -48,6 +48,11 @@ export const ChannelHeaderProps = /* @__PURE__ */ Schema.Struct({
 	/** a call in this conversation: who's in it, and whether the reader is */
 	call: Schema.NullOr(Schema.Struct({ people: Schema.Number, joined: Schema.Boolean })),
 	notify: NotifyLevel,
+	/**
+	 * with it, the menu also picks what pushes to the reader's devices from here: null follows
+	 * `notify`, a level overrides it
+	 */
+	push: Schema.optional(Schema.NullOr(NotifyLevel)),
 	muted: Schema.Boolean,
 	tab: ChannelTab,
 	/** the tabs to show, in order; Messages, Files and Pins by default */
@@ -88,6 +93,8 @@ export const ChannelHeaderEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedCall: { video: Schema.optional(Schema.Boolean) },
 	RequestedMembers: {},
 	RequestedNotify: { level: NotifyLevel },
+	/** with `push`: what pushes from here; null follows the notify level */
+	RequestedPush: { level: Schema.NullOr(NotifyLevel) },
 	RequestedMute: { muted: Schema.Boolean },
 	/** copy the conversation's link */
 	RequestedCopyLink: {},
@@ -238,7 +245,7 @@ const HeaderAgent = Agent.contract({
 	actions: {
 		ClickedTab: { description: "Show the conversation's messages, canvas, list, files or pins (the tabs it has)", consequential: false },
 		ClickedCall: { description: "Start a call in this conversation, or join the one going on" },
-		PickedNotifyLevel: { description: "Set notifications: group \"notify\", value all, mentions or nothing", consequential: false },
+		PickedNotifyLevel: { description: "Set notifications: group \"notify\", value all, mentions or nothing; with push, group \"push\", value same, all, mentions or nothing", consequential: false },
 	},
 })
 
@@ -275,8 +282,12 @@ export const ChannelHeader = /* @__PURE__ */ Html.component({
 			value === "mute" ? $.emit(ChannelHeaderEvents.RequestedMute({ muted: checked }))
 			: value === "translate" && $.props.translate !== undefined ? $.emit(ChannelHeaderEvents.RequestedTranslate({ on: checked }))
 			: $.model,
-		PickedNotifyLevel: ($, { value }) => {
+		PickedNotifyLevel: ($, { group, value }) => {
 			const level = NotifyLevel.literals.find((l) => l === value)
+			if (group === "push") {
+				const push = value === "same" ? null : level
+				return push === undefined || $.props.push === undefined || push === $.props.push ? $.model : $.emit(ChannelHeaderEvents.RequestedPush({ level: push }))
+			}
 			return level === undefined || level === $.props.notify ? $.model : $.emit(ChannelHeaderEvents.RequestedNotify({ level }))
 		},
 	},
@@ -331,6 +342,12 @@ export const ChannelHeader = /* @__PURE__ */ Html.component({
 									{ value: "mentions", label: t(h, "channelHeader.mentionsOnly") },
 									{ value: "nothing", label: t(h, "channelHeader.nothing") },
 								] },
+								...(props.push === undefined ? [] : [{ _tag: "Radio" as const, group: "push", label: t(h, "channelHeader.pushNotifications"), value: props.push ?? "same", options: [
+									{ value: "same", label: t(h, "channelHeader.sameAsAbove") },
+									{ value: "all", label: t(h, "channelHeader.everyNewMessage") },
+									{ value: "mentions", label: t(h, "channelHeader.mentionsOnly") },
+									{ value: "nothing", label: t(h, "channelHeader.nothing") },
+								] }]),
 								{ _tag: "Separator" },
 								...(props.summarize === true ? [{ _tag: "Item" as const, value: "summarize", label: t(h, "channelHeader.summarize") }] : []),
 								...(props.ask === undefined ? [] : [{ _tag: "Item" as const, value: "ask", label: props.ask }]),
