@@ -1771,6 +1771,7 @@ export const FilePageNoDeps = Html.component({
 			case "SucceededSaveVersion":
 				return $.set(m)
 			case "PickedFileMenu":
+				if (message.value === "files") return $.set(m).run(Router.push(DesignRoute, DesignRoute.Files({ search: {} })).pipe(Command.asNoop))
 				if (message.value === "history") return $.set({ ...m, right: "history" })
 				if (message.value === "save-version") return $.set({ ...m, right: "history", naming: "" })
 				if (message.value === "comments") return $.set({ ...m, right: "comments" })
@@ -1944,7 +1945,7 @@ export const FilePageNoDeps = Html.component({
 				Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ClickedCopyImage()).children("Copy as PNG"),
 			),
 			// as code a developer starts from: the page with its CSS, or a component
-			SegmentedControl(h, { key: "code-target", label: "Code", size: "sm", fullWidth: true, value: m.codeTarget, options: codeTargets.map((c) => ({ value: c, label: c === "webcomponent" ? "Element" : codeNames[c] })), onChange: (target) => FilePageMessage.PickedCodeTarget({ target: codeTargets.find((c) => c === target) ?? "html" }) }),
+			SegmentedControl(h, { key: "code-target", label: "Code", size: "sm", fullWidth: true, value: m.codeTarget, options: codeTargets.map((c) => ({ value: c, label: c === "webcomponent" ? "Element" : c === "effect" ? "Effect" : codeNames[c] })), onChange: (target) => FilePageMessage.PickedCodeTarget({ target: codeTargets.find((c) => c === target) ?? "html" }) }),
 			h.div.attrs(sx(styles.actionsRow)).children(
 				Button(h, { size: "sm" }).on("click", FilePageMessage.ClickedExportCode({ copy: false })).children(`Export ${m.codeTarget === "webcomponent" ? "web component" : codeNames[m.codeTarget]}`),
 				Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ClickedExportCode({ copy: true })).children("Copy code"),
@@ -2126,6 +2127,8 @@ export const FilePageNoDeps = Html.component({
 						emphasis: "ghost",
 						size: "sm",
 						entries: [
+							{ _tag: "Item", value: "files", label: "Back to files" },
+							{ _tag: "Separator" },
 							{ _tag: "Item", value: "history", label: "Version history" },
 							{ _tag: "Item", value: "save-version", label: "Save version…", disabled: phone },
 							{ _tag: "Item", value: "comments", label: "Comments" },
