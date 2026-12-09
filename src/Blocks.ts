@@ -2358,11 +2358,20 @@ export const unstackColumns = (blocks: ReadonlyArray<Block>, id: string): Readon
 export const settleColumns = (before: ReadonlyArray<Block>, after: ReadonlyArray<Block>): ReadonlyArray<Block> => {
 	const known = new Set(before.map((b) => b.id))
 	if (!after.some((b) => b.column === undefined && !known.has(b.id))) return after
+	// the first block after each place that was there before or sits in a column, found in one pass
+	// from the end: 5,000 pasted blocks once looked down the rest of the page each
+	const nextFixed: Array<Block | undefined> = Array.from({ length: after.length })
+	let fixed: Block | undefined
+	for (let i = after.length - 1; i >= 0; i--) {
+		nextFixed[i] = fixed
+		const b = after[i]!
+		if (known.has(b.id) || b.column !== undefined) fixed = b
+	}
 	const out: Array<Block> = []
 	after.forEach((block, index) => {
 		if (block.column !== undefined || known.has(block.id)) return out.push(block)
 		const previous = out.at(-1)
-		const next = after.slice(index + 1).find((b) => known.has(b.id) || b.column !== undefined)
+		const next = nextFixed[index]
 		const joins = previous?.column !== undefined && next?.column !== undefined && next.column >= previous.column
 		out.push(joins ? { ...block, column: previous.column } : block)
 	})
