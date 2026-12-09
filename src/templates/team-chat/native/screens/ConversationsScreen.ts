@@ -1,4 +1,5 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
+import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Option, Schema } from "effect"
@@ -19,7 +20,8 @@ import { Loaded } from "../Loaded.ts"
 // Home and DMs on a phone: the workspace's conversations by section, each a row that opens it.
 // Home starts with Search, Unreads, Threads, Saved and Scheduled.
 // Unread names are bold and mentions are counted; muted ones stay grey. DMs shows only the
-// direct and group messages, each a taller row with its last message and when it came.
+// direct and group messages, each a taller row with its last message and when it came. The rows
+// sit in a virtual list, so a workspace with hundreds of channels builds a screenful.
 
 export const ConversationsScreenMessage = UiSchema.TaggedEnum({
 	PressedRow: { href: Schema.String },
@@ -59,6 +61,10 @@ const styles = themed((t) => ({
 	preview: { ...t.type.meta, fontSize: t.font.sm, color: t.color.muted, flex: 1, minWidth: 0 },
 	previewUnread: { color: t.color.fg },
 } as const))
+
+/** A section's heading and a DM's taller row, in points, until each lays out. */
+const SECTION = 36
+const DM = 64
 
 const isDm = (row: SidebarRow) => row.kind === "dm" || row.kind === "group"
 
@@ -153,14 +159,7 @@ export const ConversationsScreen = Native.component({
 					count > 0 && h.text.style(s.jumpCount).children(String(count)),
 				)
 		const rowsOf = (group: SidebarSection) => (h.props.only === "dms" ? group.rows.filter(isDm) : group.rows)
-		// a lone group needs no heading: the screen's title names it
-		const section = (group: SidebarSection, headed: boolean) => {
-			const rows = rowsOf(group)
-			return rows.length === 0 ? null : h.view.key(group.id).children(
-				headed && h.text.style(s.section).prop("role", "heading").children(group.label),
-				...rows.map(row),
-			)
-		}
+		const heading = (group: SidebarSection) => h.text.style(s.section).prop("role", "heading").children(group.label)
 		return h.view.style(s.screen).children(
 			Loaded(h, h.queries.workspace, {
 				label: "Loading conversations",
@@ -178,11 +177,33 @@ export const ConversationsScreen = Native.component({
 								jump("Browse channels", channelsHref(), "grid"),
 							)]
 						: [h.view.key("jump").style(s.jump).children(jump("New message", newMessageHref(), "pencil"))]
-					const headed = workspace.sections.filter((group) => rowsOf(group).length > 0).length > 1
-					const sections = workspace.sections.map((group) => section(group, headed)).filter((group) => group !== null)
-					return sections.length === 0 && top.length === 0
-						? h.view.style(s.list).children(LargeTitle(h, h.props.page), EmptyState(h, { title: "No direct messages yet", headingLevel: 2 }))
-						: h.scroll.style(s.list).contentContainerStyle(s.content).pipe(pageScroll(h, h.props.page)).children(LargeTitle(h, h.props.page), ...top, ...sections)
+					const groups = workspace.sections.map((group) => ({ group, rows: rowsOf(group) })).filter((g) => g.rows.length > 0)
+					// a lone group needs no heading: the screen's title names it
+					const headed = groups.length > 1
+					const entries = groups.flatMap(({ group, rows }) => [
+						...(headed ? [{ key: `section:${group.id}`, group } as const] : []),
+						...rows.map((item) => ({ key: item.id, item }) as const),
+					])
+					const dms = h.props.only === "dms"
+					return VirtualList(h, {
+						key: h.props.only,
+						props: {
+							keys: entries.map((e) => e.key),
+							itemSize: theme.density.row,
+							sizes: entries.map((e) => ("group" in e ? SECTION : dms && isDm(e.item) ? DM : theme.density.row)),
+							initialCount: 40,
+						},
+						view: (vl) =>
+							vl.list(h.scroll.style(s.list).contentContainerStyle(s.content).pipe(pageScroll(h, h.props.page))).children(
+								LargeTitle(h, h.props.page),
+								...top,
+								entries.length === 0 && EmptyState(h, { title: dms ? "No direct messages yet" : "No conversations yet", headingLevel: 2 }),
+								...vl.items.map((index) => {
+									const entry = entries[index]!
+									return vl.item({ element: h.view.key(entry.key), index }).children("group" in entry ? heading(entry.group) : row(entry.item))
+								}),
+							),
+					})
 				},
 			}),
 		)
