@@ -11,6 +11,7 @@ import { themed, themeOf, themeSource } from "../../../native/Theme.ts"
 import { conversationLabel, Device } from "../domain/Chat.ts"
 import { callInviteState, ringing } from "../domain/Presence.ts"
 import { InviteToCall, JoinCall, LeaveCall, UseDevice } from "../queries/Calls.ts"
+import { hasCamera } from "../../../native/Camera.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { TeamChatRoute } from "../routes.ts"
 import { ChatLive } from "../services/Chat.ts"
@@ -26,6 +27,7 @@ const HuddleMessage = UiSchema.TaggedEnum({
 	PressedJoin: {},
 	RequestedMute: { muted: Schema.Boolean },
 	RequestedVideo: { on: Schema.Boolean },
+	StoppedCamera: { reason: Schema.optional(Schema.String) },
 	RequestedShare: { on: Schema.Boolean },
 	RequestedLeave: {},
 	RequestedLayout: { layout: CallLayout },
@@ -39,7 +41,12 @@ const HuddleMessage = UiSchema.TaggedEnum({
 	DismissedProblem: {},
 })
 
-export const HuddleEvents = UiSchema.TaggedEnum({ RequestedLayout: { layout: CallLayout }, DismissedProblem: {} })
+/** The reader's mic, camera and screen in the call: the app keeps them, so they last from the bar to the full screen. */
+export const CallMedia = /* @__PURE__ */ Schema.Struct({ muted: Schema.Boolean, video: Schema.NullOr(Schema.Boolean), sharing: Schema.Boolean })
+export type CallMedia = typeof CallMedia.Type
+export const noCallMedia: CallMedia = { muted: false, video: null, sharing: false }
+
+export const HuddleEvents = UiSchema.TaggedEnum({ RequestedLayout: { layout: CallLayout }, DismissedProblem: {}, ChangedMedia: { media: CallMedia } })
 
 const styles = themed((t) => ({
 	dock: { paddingHorizontal: t.space.sm, paddingVertical: t.space.xs },
@@ -58,31 +65,35 @@ const styles = themed((t) => ({
 const useDevice = (device: Device) =>
 	UseDevice.make({ device }).pipe(Command.match({ onSuccess: () => HuddleMessage.StartedDevice({ device }), onFailure: ({ reason }) => HuddleMessage.RefusedDevice({ reason }) }))
 
+const media = (now: CallMedia, change: Partial<CallMedia>) => HuddleEvents.ChangedMedia({ media: { ...now, ...change } })
+
 const HuddleNoDeps = Native.component({
 	name: "Huddle",
 	/** `problem`: why the camera didn't start as the call was picked up, from the app */
-	props: Schema.Struct({ now: Schema.String, layout: CallLayout, problem: Schema.optional(Schema.NullOr(Schema.String)) }),
-	model: Schema.Struct({ muted: Schema.Boolean, video: Schema.NullOr(Schema.Boolean), sharing: Schema.Boolean, inviting: Schema.NullOr(Schema.String), problem: Schema.NullOr(Schema.String) }),
+	props: Schema.Struct({ now: Schema.String, layout: CallLayout, media: CallMedia, problem: Schema.optional(Schema.NullOr(Schema.String)) }),
+	model: Schema.Struct({ inviting: Schema.NullOr(Schema.String), problem: Schema.NullOr(Schema.String) }),
 	message: HuddleMessage,
 	events: HuddleEvents,
 	reads: { theme: themeSource },
 	queries: { workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
 	// the camera starts as the call began, picked up with video or not, until the reader turns it
-	init: () => ({ muted: false, video: null, sharing: false, inviting: null, problem: null }),
+	init: () => ({ inviting: null, problem: null }),
 	update: {
 		PressedJoin: ($) => {
 			const call = AsyncResult.getOrElse($.queries.workspace, () => undefined)?.call
-			return call === null || call === undefined ? $.model : $.run(JoinCall.make({ conversation: call.conversation, at: $.props.now }))
+			return call === null || call === undefined ? $.model : $.emit(HuddleEvents.ChangedMedia({ media: noCallMedia })).run(JoinCall.make({ conversation: call.conversation, at: $.props.now }))
 		},
-		RequestedMute: ($, { muted }) => $.evolve({ muted }),
+		RequestedMute: ($, { muted }) => $.emit(media($.props.media, { muted })),
 		// turning a device on asks it first; off needs no one's leave
-		RequestedVideo: ($, { on }) => (on ? $.run(useDevice("camera")) : $.evolve({ video: false })),
-		RequestedShare: ($, { on }) => (on ? $.run(useDevice("screen")) : $.evolve({ sharing: false })),
-		StartedDevice: ($, { device }) => $.evolve(device === "camera" ? { video: true, problem: null } : { sharing: true, problem: null }),
+		// built with the camera module, the call asks the phone itself; without it, the sample's gate
+		RequestedVideo: ($, { on }) => (!on ? $.emit(media($.props.media, { video: false })) : hasCamera() ? $.evolve({ problem: null }).emit(media($.props.media, { video: true })) : $.run(useDevice("camera"))),
+		StoppedCamera: ($, { reason }) => $.evolve({ problem: reason ?? null }).emit(media($.props.media, { video: false })),
+		RequestedShare: ($, { on }) => (on ? $.run(useDevice("screen")) : $.emit(media($.props.media, { sharing: false }))),
+		StartedDevice: ($, { device }) => $.evolve({ problem: null }).emit(media($.props.media, device === "camera" ? { video: true } : { sharing: true })),
 		RefusedDevice: ($, { reason }) => $.evolve({ problem: reason }),
 		DismissedProblem: ($) => $.evolve({ problem: null }).emit(HuddleEvents.DismissedProblem()),
-		RequestedLeave: ($) => $.evolve({ muted: false, video: null, sharing: false }).emit(HuddleEvents.RequestedLayout({ layout: "bar" })).run(LeaveCall.make({})),
+		RequestedLeave: ($) => $.emit(HuddleEvents.ChangedMedia({ media: noCallMedia })).emit(HuddleEvents.RequestedLayout({ layout: "bar" })).run(LeaveCall.make({})),
 		RequestedLayout: ($, { layout }) => $.emit(HuddleEvents.RequestedLayout({ layout })),
 		RequestedInvite: ($) => $.evolve({ inviting: "" }),
 		ClosedInvite: ($) => $.evolve({ inviting: null }),
@@ -112,6 +123,7 @@ const HuddleNoDeps = Native.component({
 				Button(h, { label: "Join", size: "sm", tone: "primary", onPress: HuddleMessage.PressedJoin(), testID: "join-huddle" }),
 			)
 		}
+		const mine = h.props.media
 		const inviteProblem = model.inviting === null || model.inviting === "" ? null : model.inviting
 		const problem = model.problem ?? h.props.problem ?? null
 		return h.view.style(h.props.layout === "stage" ? s.stage : s.dock).children(
@@ -119,10 +131,11 @@ const HuddleNoDeps = Native.component({
 				key: `call:${h.props.layout}`,
 				props: {
 					layout: h.props.layout, title, ...(where?.kind === "dm" ? { noun: "call", direct: true } : { noun: "huddle" }), now: h.props.now, startedAt: call.startedAt,
-					participants: call.participants.map((p) => (p.id === ME ? { ...p, muted: model.muted, video: model.video ?? p.video === true, sharing: model.sharing, speaking: false } : p)),
+					participants: call.participants.map((p) => (p.id === ME ? { ...p, muted: mine.muted, video: mine.video ?? p.video === true, sharing: mine.sharing, speaking: false } : p)),
 					invited: ringing(call, ws.people), invite: true, ...(call.chat === undefined ? {} : { chat: call.said ?? 0 }),
-					muted: model.muted, video: model.video ?? call.participants.some((p) => p.id === ME && p.video === true), sharing: model.sharing,
+					muted: mine.muted, video: mine.video ?? call.participants.some((p) => p.id === ME && p.video === true), sharing: mine.sharing,
 					...(problem === null ? {} : { problem }),
+					me: ME, live: true,
 				},
 				onEmit: {
 					RequestedMute: ({ muted }) => HuddleMessage.RequestedMute({ muted }),
@@ -133,8 +146,8 @@ const HuddleNoDeps = Native.component({
 					RequestedInvite: () => HuddleMessage.RequestedInvite(),
 					RequestedChat: () => HuddleMessage.RequestedChat(),
 					RequestedDismissProblem: () => HuddleMessage.DismissedProblem(),
-					// a phone plays no live camera or screen, so none stops
-					MediaStopped: () => undefined,
+					// the camera refused or failed: it turns off, saying why (a phone shares no screen here)
+					MediaStopped: ({ device, reason }) => (device === "camera" ? HuddleMessage.StoppedCamera(reason === undefined ? {} : { reason }) : undefined),
 				},
 			}),
 			Sheet(h, {

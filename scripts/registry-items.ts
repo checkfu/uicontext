@@ -63,6 +63,8 @@ const nativeModules: Readonly<Record<string, ReadonlyArray<string>>> = {
 	"src/native/canvas/Pdf.ts": ["expo-print"],
 	// plays in place through react-native-video's RCTVideo view
 	"src/native/Video.ts": ["react-native-video"],
+	// the reader's camera, live, through expo-camera's view and its module in Expo's host
+	"src/native/Camera.ts": ["expo-camera"],
 }
 
 /** Files every item installs: `only()`, which handles some of any piece's events, and the locale every piece reads. */

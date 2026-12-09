@@ -11,7 +11,7 @@ import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { appearanceTheme } from "../../../native/Appearance.ts"
 import { resolveAppearance } from "../../../domain/Appearance.ts"
 import { CallLayout } from "../../../Call.core.ts"
-import { Huddle } from "./Huddle.ts"
+import { CallMedia, Huddle, noCallMedia } from "./Huddle.ts"
 import { RecapSheet } from "./RecapSheet.ts"
 import { CallRing } from "../../../native/CallRing.ts"
 import { AnswerRing, CallPerson, EndRing, UseDevice } from "../queries/Calls.ts"
@@ -86,6 +86,7 @@ export const TeamChatNativeMessage = UiSchema.TaggedEnum({
 	HeardChange: {},
 	Ticked: { now: Schema.String },
 	RequestedCallLayout: { layout: CallLayout },
+	ChangedCallMedia: { media: CallMedia },
 	PressedSummarize: { conversation: Schema.String, parent: Schema.NullOr(Schema.String) },
 	ClosedRecap: {},
 	RequestedRecapAgain: {},
@@ -186,12 +187,14 @@ const TeamChatShell = Native.component({
 		recap: Schema.NullOr(RecapAsk),
 		/** why the camera didn't start as a call was picked up with video */
 		callProblem: Schema.NullOr(Schema.String),
+		/** the reader's mic, camera and screen in the call, kept from the bar to the full screen */
+		callMedia: CallMedia,
 	}),
 	message: TeamChatNativeMessage,
 	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
 	queries: { workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
-	init: ($) => ({ stack: $.props.stack, drawer: false, now: sampleNow, call: "bar" as const, recap: null, callProblem: null }),
+	init: ($) => ({ stack: $.props.stack, drawer: false, now: sampleNow, call: "bar" as const, recap: null, callProblem: null, callMedia: noCallMedia }),
 	update: {
 		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(TeamChatRoute, stack, navigation), drawer: () => false }),
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: () => open }),
@@ -206,15 +209,16 @@ const TeamChatShell = Native.component({
 		Ticked: ($, { now }) => $.evolve({ now: () => now }),
 		HeardChange: ($) => $.run(Refetch.make()),
 		RequestedCallLayout: ($, { layout }) => $.evolve({ call: () => layout }),
+		ChangedCallMedia: ($, { media }) => $.evolve({ callMedia: () => media }),
 		PressedCall: ($, { conversation, video }) => $.run(CallPerson.make({ conversation, video, at: $.model.now }).pipe(Command.match({ onSuccess: () => TeamChatNativeMessage.Rang(), onFailure: ({ reason }) => TeamChatNativeMessage.FailedRing({ reason }) }))),
 		// picking up with video asks for the camera first; with it off, the call starts without and says why
 		AnsweredRing: ($, { accept, video }) => {
-			if (!accept || !video) return $.evolve({ call: (layout) => (accept ? "stage" as const : layout), callProblem: null }).run(AnswerRing.make({ accept, video: false, at: $.model.now }).pipe(Command.match({ onSuccess: () => TeamChatNativeMessage.Rang(), onFailure: ({ reason }) => TeamChatNativeMessage.FailedRing({ reason }) })))
+			if (!accept || !video) return $.evolve({ call: (layout) => (accept ? "stage" as const : layout), callProblem: null, callMedia: () => noCallMedia }).run(AnswerRing.make({ accept, video: false, at: $.model.now }).pipe(Command.match({ onSuccess: () => TeamChatNativeMessage.Rang(), onFailure: ({ reason }) => TeamChatNativeMessage.FailedRing({ reason }) })))
 			return $.run(UseDevice.make({ device: "camera" }).pipe(
 				Command.match({ onSuccess: () => TeamChatNativeMessage.PickedUp({ video: true, problem: null }), onFailure: ({ reason }) => TeamChatNativeMessage.PickedUp({ video: false, problem: reason }) }),
 			))
 		},
-		PickedUp: ($, { video, problem }) => $.evolve({ call: () => "stage" as const, callProblem: problem }).run(AnswerRing.make({ accept: true, video, at: $.model.now }).pipe(Command.match({ onSuccess: () => TeamChatNativeMessage.Rang(), onFailure: ({ reason }) => TeamChatNativeMessage.FailedRing({ reason }) }))),
+		PickedUp: ($, { video, problem }) => $.evolve({ call: () => "stage" as const, callProblem: problem, callMedia: () => noCallMedia }).run(AnswerRing.make({ accept: true, video, at: $.model.now }).pipe(Command.match({ onSuccess: () => TeamChatNativeMessage.Rang(), onFailure: ({ reason }) => TeamChatNativeMessage.FailedRing({ reason }) }))),
 		DismissedCallProblem: ($) => $.evolve({ callProblem: null }),
 		EndedRing: ($) => $.run(EndRing.make({})),
 		CalledAgain: ($, { video }) => {
@@ -312,8 +316,8 @@ const TeamChatShell = Native.component({
 		})
 		const huddle = (layout: CallLayout) => Huddle(h, {
 			key: `huddle:${layout}`,
-			props: { now: model.now, layout, problem: model.callProblem },
-			onEmit: { RequestedLayout: ({ layout }) => TeamChatNativeMessage.RequestedCallLayout({ layout }), DismissedProblem: () => TeamChatNativeMessage.DismissedCallProblem() },
+			props: { now: model.now, layout, media: model.callMedia, problem: model.callProblem },
+			onEmit: { RequestedLayout: ({ layout }) => TeamChatNativeMessage.RequestedCallLayout({ layout }), DismissedProblem: () => TeamChatNativeMessage.DismissedCallProblem(), ChangedMedia: ({ media }) => TeamChatNativeMessage.ChangedCallMedia({ media }) },
 		})
 		const top = panes.list[panes.list.length - 1]!.route
 		const under = panes.list[panes.list.length - 2]?.route

@@ -454,6 +454,7 @@ export const ja: Translation = {
 	"call.cameraBlocked": "ブラウザがカメラをブロックしました。このサイトで許可してから、もう一度お試しください。",
 	"call.cameraBusy": "別のアプリがカメラを使用中です。閉じてから、もう一度お試しください。",
 	"call.cameraFailed": "カメラを開始できませんでした。もう一度お試しください。",
+	"call.cameraOffInSettings": "このアプリのカメラへのアクセスがオフです。設定でオンにしてから、もう一度お試しください。",
 	"call.noCamera": "カメラが見つかりません。",
 	"call.noLiveMedia": "このページではカメラも画面共有も使えません。",
 	"call.screenFailed": "画面共有を開始できませんでした。もう一度お試しください。",
