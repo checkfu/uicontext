@@ -36,6 +36,8 @@ const ios = {
 		}
 		// the simulator prompts before a link opens an app, so the template goes in the app's defaults
 		sh("xcrun", ["simctl", "spawn", "booted", "defaults", "write", bundleId, "captureTemplate", "-string", template])
+		// captures show the plain sample, whatever fixture a run by hand left (`captureFixture`)
+		sh("xcrun", ["simctl", "spawn", "booted", "defaults", "write", bundleId, "captureFixture", "-string", ""])
 		sh("xcrun", ["simctl", "launch", "booted", bundleId])
 	},
 	shoot: (file: string) => {

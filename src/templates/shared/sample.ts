@@ -8,9 +8,20 @@ import { sampleClock, sampleNow } from "./clock.ts"
 //   Layer.succeed(SampleLatency, 0)
 
 // `?fixture=` in the page's URL, in development in the browser. A phone has no location, and Metro
-// leaves `import.meta` unset, so the check for a location comes first.
+// leaves `import.meta` unset, so the check for a location comes first. There an app launched to show
+// a fixture says which with `launchWithFixture` before the services start.
+let launched: string | null = null
 const fixtureParam = (): string | null =>
-	typeof location !== "undefined" && import.meta.env?.DEV === true ? new URLSearchParams(location.search).get("fixture") : null
+	(typeof location !== "undefined" && import.meta.env?.DEV === true ? new URLSearchParams(location.search).get("fixture") : null) ?? launched
+
+/**
+ * On a device, where no URL can ask: the fixture the sample services start from (`worst`, `empty`,
+ * `huge`, `offline`), as `?fixture=` does in the browser. Call it before the app's services start,
+ * as the capture app does from its launch settings.
+ */
+export const launchWithFixture = (fixture: string | null): void => {
+	launched = fixture
+}
 
 /** Milliseconds a sample service waits before it answers: 160, or 2.5 s with `?fixture=slow` in development. */
 export const SampleLatency: Context.Reference<number> = Context.Reference<number>("templates/SampleLatency", {
@@ -25,8 +36,9 @@ export const roundTrip = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effec
 export class Unreachable extends Schema.TaggedError<Unreachable>()("Unreachable", {}) {}
 
 /**
- * In development, `?fixture=worst`, `?fixture=empty` or `?fixture=huge` in the page's URL: the data a
- * sample service starts from. `huge` is the scale check: tens of thousands of records.
+ * In development, `?fixture=worst`, `?fixture=empty` or `?fixture=huge` in the page's URL (on a
+ * device, `launchWithFixture`): the data a sample service starts from. `huge` is the scale check:
+ * tens of thousands of records.
  */
 export const sampleFixture = (): "worst" | "empty" | "huge" | undefined => {
 	const fixture = fixtureParam()
