@@ -33,7 +33,7 @@ const styles = stylex.create({
 	body: { resize: "vertical", minBlockSize: "6rem", paddingBlock: space.sm },
 	list: { display: "flex", flexWrap: "wrap", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
 	chip: {
-		display: "inline-flex", alignItems: "center", gap: space.xs, maxInlineSize: "100%", minBlockSize: `calc(${density.control} - 4px)`, paddingInline: space.sm,
+		display: "inline-flex", alignItems: "center", gap: space.xs, maxInlineSize: "100%", minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control }, paddingInline: space.sm,
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.lineStrong, borderRadius: corner.pill,
 		backgroundColor: { default: color.panel, ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg, font: "inherit", fontSize: font.xs, cursor: { default: "pointer", ":disabled": "default" }, textAlign: "start",
