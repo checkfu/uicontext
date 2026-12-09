@@ -26,6 +26,7 @@ import { WhiteboardNative } from "../../src/templates/whiteboard/native/App.ts"
 import { BoardRoute } from "../../src/templates/whiteboard/routes.ts"
 import { seedBoards } from "../../src/templates/whiteboard/services/seed.ts"
 import { role } from "./native.ts"
+import { iconPaths } from "../../src/icons/paths.ts"
 
 // The data and canvas templates on a phone, driven as a person would: the screens over the browser's
 // routes, queries and sample services, on a native stack.
@@ -621,6 +622,18 @@ describe("automation builder on a phone", () => {
 					yield* play.expect(role("button", { name: "Try again" })).toExist()
 				}
 			}).pipe(Effect.provideService(SampleOutage, true)),
+			{ routes: WorkflowRoute },
+		))
+
+	it("marks the Approvals tab with a tray its count can sit on, not a check the count hides", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+				const tab = role("button", { name: /^Approvals/u })
+				yield* play.expect(tab).toExist()
+				const drawn = play.root.get(Locator.tag("svgPath").pipe(Locator.inside(tab)))
+				expect(drawn.props?.d).toBe(iconPaths.inbox)
+			}),
 			{ routes: WorkflowRoute },
 		))
 

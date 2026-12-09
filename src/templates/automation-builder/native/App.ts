@@ -144,7 +144,7 @@ const BuilderShell = Native.component({
 		const asking = AsyncResult.getOrElse(h.queries.approvals, () => []).filter((a) => a.state._tag === "Pending").length
 		const places: FrameSection = { items: [
 			{ id: "all", label: "Workflows", href: homeHref(), icon: "flow" },
-			{ id: "approvals", label: "Approvals", href: WorkflowRoute.print(WorkflowRoute.Approvals()), icon: "check", ...(asking === 0 ? {} : { count: asking }) },
+			{ id: "approvals", label: "Approvals", href: WorkflowRoute.print(WorkflowRoute.Approvals()), icon: "inbox", ...(asking === 0 ? {} : { count: asking }) },
 			{ id: "history", label: "Run history", href: historyHref(), icon: "clock" },
 		] }
 		const sections: ReadonlyArray<FrameSection> = [
