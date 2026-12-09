@@ -53,6 +53,7 @@ export const iconPaths = {
 	upload: "M12 16V4m0 0-5 5m5-5 5 5M4 16v4h16v-4",
 	target: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Zm-4 0a6 6 0 1 1-12 0 6 6 0 0 1 12 0Zm-4 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z",
 	download: "M12 4v12m0 0-5-5m5 5 5-5M4 20h16",
+	lock: "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z",
 	key: "M15 7a4 4 0 1 1-3.9 4.9L3 20v-3l2-2v-2h2l2.1-2.1A4 4 0 0 1 15 7Zm1 0h.01",
 	filter: "M4 5h16l-6 7v6l-4 2v-8L4 5Z",
 	funnel: "M3 4h18l-7 9v6l-4 2v-8L3 4Z",

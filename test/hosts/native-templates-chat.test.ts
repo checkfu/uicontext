@@ -86,6 +86,17 @@ describe("team chat on a phone", () => {
 		))
 
 	// on a held clock the save's pause never ends: leaving cuts it short
+	it("marks a private channel on Home with the line lock, as # marks a public one", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+				const row = role("link", { name: /^private channel launch-q3/ })
+				yield* play.expect(row).toExist()
+				yield* play.expect(Locator.tag("svgIcon").pipe(Locator.inside(row))).toExist()
+				yield* play.expect(Locator.text("🔒")).toHaveCount(0)
+			}),
+		))
+
 	it("keeps a channel's draft when the reader leaves mid-word, and Home shows it", () =>
 		on(TeamChatRoute, 0, true)(
 			Effect.gen(function* () {
