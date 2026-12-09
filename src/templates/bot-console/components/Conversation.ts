@@ -15,7 +15,7 @@ import { buttonStyle } from "../../../Button.ts"
 import { sx, liveRegion } from "../../../Sx.ts"
 import { color, font, space, weight } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
-import { askedBefore, planSteps, type Bot, type Entry, questionProps, type Report, timeZone, turnState, waitsOnPerson } from "../domain/Bot.ts"
+import { askedBefore, CONVERSATION_PAGE, newestFrom, planSteps, type Bot, type Entry, questionProps, type Report, timeZone, turnState, waitsOnPerson } from "../domain/Bot.ts"
 import { botHref, reportHref, routineHref } from "../routes.ts"
 import { ReportCard } from "./Report.ts"
 import { tint } from "./tint.ts"
@@ -96,8 +96,7 @@ export const blocksOf = (entries: ReadonlyArray<Entry>): ReadonlyArray<Block> =>
 /** The element id of an entry in the conversation, so the view can open on it. */
 export const entryDomId = (entry: string) => `bot-entry-${entry}`
 
-/** How many messages are drawn at first, and how many more each time the reader reaches the top. */
-export const CONVERSATION_PAGE = 150
+export { CONVERSATION_PAGE }
 
 /**
  * Where the drawn messages start: the newest page and the `pages` older ones the reader scrolled back
@@ -105,7 +104,7 @@ export const CONVERSATION_PAGE = 150
  * thousands draws a page at a time.
  */
 export const drawnFrom = (entries: ReadonlyArray<Entry>, pages: number, unread: string | undefined): number => {
-	const newest = Math.max(0, entries.length - (pages + 1) * CONVERSATION_PAGE)
+	const newest = newestFrom(entries.length, pages)
 	const at = unread === undefined ? -1 : entries.findIndex((e) => entryDomId(e.id) === unread)
 	return at === -1 ? newest : Math.min(newest, Math.max(0, at - 10))
 }

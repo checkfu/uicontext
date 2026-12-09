@@ -680,3 +680,9 @@ export const groupNameOf = (typed: string, members: ReadonlyArray<string>, bots:
 
 /** Who a new group starts with until the person picks: the primary bot, so a question nobody owns gets an answer. */
 export const startingMembers = (bots: ReadonlyArray<{ readonly id: string; readonly primary: boolean }>) => bots.filter((b) => b.primary).map((b) => b.id)
+
+/** How many messages a conversation draws at first, and how many more each time the reader reaches the top. */
+export const CONVERSATION_PAGE = 150
+
+/** Where the drawn messages start: the newest page and the `pages` older ones the reader scrolled back through. */
+export const newestFrom = (length: number, pages: number) => Math.max(0, length - (pages + 1) * CONVERSATION_PAGE)
