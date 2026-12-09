@@ -41,6 +41,7 @@ import { SearchScreen } from "./screens/Search.ts"
 import { UsageScreen } from "./screens/Usage.ts"
 import { MembersScreen } from "./screens/Members.ts"
 import { ActivityScreen } from "./screens/Activity.ts"
+import { RoutineScreen } from "./screens/Routine.ts"
 import { AutoReviewScreen } from "./screens/AutoReview.ts"
 import { JoinScreen } from "./screens/Join.ts"
 import { GetUsage } from "../queries/GetUsage.ts"
@@ -121,8 +122,7 @@ const screen = (s: Native.H<never>, route: BotsRoute, now: string, page?: Page) 
 		Directory: () => Directory(s, { key: "bots", props: { now, ...withPage(page) } }),
 		Schedule: () => ScheduleScreen(s, { key: "routines", props: { now, ...withPage(page) } }),
 		Bot: ({ params }) => BotScreen(s, { key: `bot:${params.bot}`, props: { bot: params.bot, now } }),
-		// a routine's editor stays in the browser for now: a phone opens its bot
-		Routine: ({ params }) => BotScreen(s, { key: `bot:${params.bot}`, props: { bot: params.bot, now } }),
+		Routine: ({ params }) => RoutineScreen(s, { key: `routine:${params.routine}`, props: { bot: params.bot, routine: params.routine, now } }),
 		Report: ({ params }) => ReportScreen(s, { key: `report:${params.report}`, props: { report: params.report } }),
 		Memory: ({ params }) => Learned(s, { key: `memory:${params.bot}`, props: { bot: params.bot, show: "memory" } }),
 		Skills: ({ params }) => Learned(s, { key: `skills:${params.bot}`, props: { bot: params.bot, show: "skills" } }),
@@ -204,7 +204,8 @@ const BotsShell = Native.component({
 				case "Pages": return "Pages"
 				case "Search": return "Search"
 				case "Page": return "Page"
-				case "Bot": case "Routine": return nameOf(route.params.bot)
+				case "Routine": return "Routine"
+				case "Bot": return nameOf(route.params.bot)
 				case "Report": return "Report"
 				case "Memory": return `${nameOf(route.params.bot)}'s memory`
 				case "Skills": return `${nameOf(route.params.bot)}'s skills`
