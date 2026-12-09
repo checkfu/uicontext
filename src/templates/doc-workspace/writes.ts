@@ -4,6 +4,7 @@ import { Effect, Schema } from "effect"
 import { Block } from "../../Blocks.ts"
 import { applyBlockChange } from "../../domain/BlockChanges.ts"
 import { aiWriting, ChatTag, ImportedRows, type Collection, PageNotFound, type DatabaseDetail, me, NewComment, type PageDetail, PageStyle, shareEntryFor, PagePatch, PagesTag, type Teamspace, TeamspaceAccess, TeamspaceRole, TrashTag, TreeTag, withProperty } from "./domain/Doc.ts"
+import { SettingsTag } from "./domain/Settings.ts"
 import { GetDatabase } from "./queries/GetDatabase.ts"
 import { Property, SavedView, Value } from "../../domain/Record.ts"
 import { GetChat, GetChats } from "./queries/GetChat.ts"
@@ -171,7 +172,8 @@ export class ResolveThread extends Command.Service<ResolveThread>()("doc-workspa
 export class CreatePage extends Command.Service<CreatePage>()("doc-workspace/CreatePage", {
 	args: { parent: Schema.NullOr(Schema.String), section: PageSection },
 	success: Schema.String,
-	invalidates: () => [TreeTag],
+	// agents watching a page above it run on it
+	invalidates: () => [TreeTag, SettingsTag],
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => (place) => Effect.map(docs.createPage(place), (page) => page.id)))
 }

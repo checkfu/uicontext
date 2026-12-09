@@ -669,6 +669,24 @@ describe("company brain: routes", () => {
 			expect((yield* docs.settings).agents.some((a) => a.id === id)).toBe(false)
 		})))
 
+	it("runs a scheduled agent when it comes due, and a watching agent on a page added under its page", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			// the hourly agent last ran an hour and ten minutes ago: reading settings starts the run it owes, dated when it came due
+			const owed = (yield* docs.settings).runs.filter((r) => r.agent === "agent-launches")
+			expect(owed.map((r) => r.cause)).toEqual(["schedule", "schedule"])
+			expect(owed[0]!.at).toBe("2026-11-30T13:35:00.000Z")
+			// once only: the next is an hour off
+			expect((yield* docs.settings).runs.filter((r) => r.agent === "agent-launches")).toHaveLength(2)
+			// a page under Incidents gets a comment from the agent watching it; one elsewhere starts nothing
+			const before = (yield* docs.settings).runs.length
+			const incident = yield* docs.createPage({ parent: "p-incidents", section: "workspace" })
+			const runs = (yield* docs.settings).runs
+			expect(runs[0]).toMatchObject({ agent: "agent-incidents", cause: "page", page: incident.id, stage: "done", note: "Commented on the new page." })
+			yield* docs.createPage({ parent: null, section: "private" })
+			expect((yield* docs.settings).runs).toHaveLength(before + 1)
+		})))
+
 	it("exports a page and the pages under it as Markdown, with its databases as CSV", () =>
 		run(Effect.gen(function* () {
 			const docs = yield* Docs

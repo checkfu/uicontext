@@ -61,7 +61,7 @@ import {
 import { isEmpty as isEmptyValue } from "../../../domain/RecordQuery.ts"
 import { appHosts, linkCard, LinkRefused, previewApp, webAddress } from "../domain/Previews.ts"
 import { type AdminChange, type AiSettings, type AppChange, applyAppChange, type DocSettings, isAdmin, SettingsRefused } from "../domain/Settings.ts"
-import { type AgentChange, applyAgentChange } from "../domain/Agents.ts"
+import { type AgentChange, applyAgentChange, runPageAdded, runSchedules } from "../domain/Agents.ts"
 import { applyAdminChange } from "../../../domain/WorkspaceAdmin.ts"
 import { notifyDefault, type NotifyChange, type NotifySettings, type WatchLevel } from "../domain/Notify.ts"
 import { pageHref, publicHref } from "../routes.ts"
@@ -445,6 +445,16 @@ export class Docs extends Context.Service<Docs, {
 			] },
 			{ id: "chat-oncall", turns: [answerQuestion(corpusOf(s), { id: "turn-oncall-1", question: "Who is on call this week?", scope: { kind: "all", id: null }, at: daysAgo(9) })] },
 		] }))
+		/** the state with the runs schedules came to owe since it was last read */
+		const catchUp = Effect.gen(function* () {
+			const at = yield* now
+			const fresh = yield* id("run")
+			let n = 0
+			return yield* Ref.updateAndGet(state, (s) => {
+				const agents = runSchedules(s.settings, at, { fresh: () => `${fresh}-${++n}`, titleOf: (page) => s.pages.find((p) => p.id === page)?.title ?? "" })
+				return agents === s.settings ? s : { ...s, settings: { ...s.settings, agents: agents.agents, runs: agents.runs } }
+			})
+		})
 		const descendants = (pages: ReadonlyArray<Page>, page: string) => pages.filter((p) => ancestorsOf(pages, p.id).includes(page))
 		const editThreads = (change: (thread: CommentThread) => CommentThread) =>
 			Ref.update(state, (s) => ({ ...s, threads: s.threads.map((t) => ({ ...t, thread: change(t.thread) })) }))
@@ -542,7 +552,14 @@ export class Docs extends Context.Service<Docs, {
 			createPage: ({ parent, section }) => roundTrip(Effect.gen(function* () {
 				const at = yield* now
 				const page: Page = { id: yield* id("page"), title: "", blocks: [], author: me.id, createdAt: at, ...(parent === null ? { section } : { parent }) }
-				yield* Ref.update(state, (s) => ({ ...s, pages: [...s.pages, page], edited: { ...s.edited, [page.id]: at } }))
+				const fresh = yield* id("run")
+				let n = 0
+				yield* Ref.update(state, (s) => {
+					const pages = [...s.pages, page]
+					// agents watching a page above it run on it
+					const agents = runPageAdded(s.settings, { id: page.id, title: page.title, above: ancestorsOf(pages, page.id) }, { fresh: () => `${fresh}-${++n}`, at })
+					return { ...s, pages, edited: { ...s.edited, [page.id]: at }, settings: { ...s.settings, agents: agents.agents, runs: agents.runs } }
+				})
 				return page
 			})),
 			importFile: (name, text) => roundTrip(Effect.gen(function* () {
@@ -1042,7 +1059,7 @@ export class Docs extends Context.Service<Docs, {
 					return page === undefined ? [] : [{ ...p, title: page.title || "Untitled" }]
 				}),
 			}))),
-			settings: read(Effect.map(Ref.get(state), (s) => ({
+			settings: read(Effect.map(catchUp, (s) => ({
 				...s.settings,
 				// what may be shared with an agent: the pages the person can open, by title
 				shareable: s.pages.filter((p) => p.row === undefined).map((p) => ({ id: p.id, title: p.title || "Untitled" })).sort((a, b) => a.title.localeCompare(b.title)),

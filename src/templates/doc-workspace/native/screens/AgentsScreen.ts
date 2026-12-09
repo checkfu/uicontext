@@ -20,7 +20,8 @@ import { Sheet } from "../../../../native/Sheet.ts"
 import { StatusBadge } from "../../../../native/StatusBadge.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
-import { AgentChange, agentEditorProps, causeOf, type CustomAgent, levelChoices, live, runApproval, whenOf } from "../../domain/Agents.ts"
+import { timeZone } from "../../../shared/clock.ts"
+import { AgentChange, agentEditorProps, causeOf, type CustomAgent, levelChoices, live, runApproval, nextLabel, whenOf } from "../../domain/Agents.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { ChangeAgent, GetSettings } from "../../queries/Settings.ts"
 
@@ -165,7 +166,7 @@ export const AgentsScreen = Native.component({
 									name: a.name,
 									persona: personaFor(a.id),
 									state: a.paused ? "idle" : last?.stage === "waiting" ? "waiting" : last?.stage === "running" ? "working" : "idle",
-									preview: [whenOf(a, titleOf), a.paused ? "Paused" : undefined, last?.stage === "waiting" ? "Needs you" : undefined].filter((x) => x !== undefined).join(" · "),
+									preview: [whenOf(a, titleOf), nextLabel(a, runs, timeZone), a.paused ? "Paused" : undefined, last?.stage === "waiting" ? "Needs you" : undefined].filter((x) => x !== undefined).join(" · "),
 									onSelect: AgentsMessage.Opened({ agent: a.id }),
 									last: i === agents.length - 1,
 								})

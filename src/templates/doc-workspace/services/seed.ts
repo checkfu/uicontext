@@ -384,12 +384,19 @@ export const settingsSeed: DocSettings = {
 			pages: [{ page: "p-weekly", level: "edit" }, { page: "p-launches", level: "view" }, { page: "p-incidents", level: "view" }],
 		},
 		{
-			id: "agent-incidents", name: "Incident tidy-up", trigger: "page_added", every: 0, watch: "p-incidents", version: 0, paused: true,
+			id: "agent-incidents", name: "Incident tidy-up", trigger: "page_added", every: 0, watch: "p-incidents", version: 0, paused: false,
 			instructions: "When a new incident page appears, check it has an owner, a timeline and follow-ups. Comment with what's missing.",
 			pages: [{ page: "p-incidents", level: "comment" }],
 		},
+		{
+			id: "agent-launches", name: "Launch watch", trigger: "schedule", every: 60, watch: "", version: 1, paused: false,
+			instructions: "Every hour, read the launch pages and note any date that slipped.",
+			pages: [{ page: "p-launches", level: "view" }],
+		},
 	],
 	runs: [
+		// an hour and ten minutes before the sample's now: the next run comes due as it opens
+		{ id: "run-launches-1", agent: "agent-launches", version: 1, cause: "schedule", page: "", stage: "done", at: "2026-11-30T12:35:00.000Z", note: "Read 1 page. It can’t edit any, so it changed nothing." },
 		{ id: "run-digest-2", agent: "agent-digest", version: 2, cause: "schedule", page: "p-weekly", stage: "done", at: "2026-11-28T17:00:00.000Z", note: "Wrote to Weekly notes." },
 		{ id: "run-digest-1", agent: "agent-digest", version: 1, cause: "now", page: "p-weekly", stage: "done", at: "2026-11-21T17:02:00.000Z", note: "You denied the edit to Weekly notes, so it changed nothing." },
 		{ id: "run-incidents-1", agent: "agent-incidents", version: 0, cause: "page", page: "p-incidents", stage: "failed", at: "2026-11-19T08:40:00.000Z", note: "Couldn’t open the new page: it wasn’t shared with the agent." },

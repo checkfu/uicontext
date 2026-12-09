@@ -12,7 +12,8 @@ import { AgentChange } from "../domain/Agents.ts"
 export class GetSettings extends Query.Service<GetSettings>()("doc-workspace/GetSettings", {
 	success: DocSettings,
 	error: Unreachable,
-	staleTime: "5 minutes",
+	// a schedule that comes due shows within the minute
+	staleTime: "1 minute",
 	tags: [SettingsTag],
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => () => docs.settings))
