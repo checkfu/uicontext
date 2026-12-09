@@ -2383,6 +2383,76 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	 * ArrowDown on the last line of the last block, when that block is code, a list item, a heading or
 	 * anything but a plain line: down onto a new line after it, so a page never ends where the caret can't leave.
 	 */
+	/** The place in a text block nearest `x` on its first or last line. */
+	const placeAtX = (id: string, x: number, line: "first" | "last"): Range["anchor"] | null => {
+		const container = containerOf(id)
+		const block = byId.get(id)
+		if (container === null || block === undefined) return null
+		const box = container.getBoundingClientRect()
+		const fallback = { block: id, offset: line === "first" ? 0 : contentLength(block.content) }
+		if (box.height === 0) return fallback
+		const y = line === "first" ? box.top + 4 : box.bottom - 4
+		const at = document.caretRangeFromPoint?.(Math.min(Math.max(x, box.left + 1), box.right - 1), y)
+		if (at === null || at === undefined || !container.contains(at.startContainer)) return fallback
+		const point = toPoint(at.startContainer, at.startOffset)
+		return point?.block === id ? point : fallback
+	}
+
+	/**
+	 * Columns read down: ArrowDown on the last line of a column goes below the columns, and ArrowUp
+	 * on the first line below them goes into the last line of the column nearest the caret.
+	 */
+	const acrossColumns = (event: KeyboardEvent) => {
+		if ((event.key !== "ArrowDown" && event.key !== "ArrowUp") || event.shiftKey || event.altKey || event.metaKey || event.ctrlKey || blockSel.length > 0) return false
+		const sel = read()
+		if (sel === null || !isCollapsed(sel)) return false
+		const up = event.key === "ArrowUp"
+		const index = doc.findIndex((b) => b.id === sel.focus.block)
+		const runs = columnRuns(doc)
+		const shown = (i: number) => nodes.get(doc[i]!.id)?.el.offsetParent != null
+		const caret = caretRect(sel)
+		const box = (containerOf(sel.focus.block) ?? nodes.get(sel.focus.block)?.el)?.getBoundingClientRect()
+		if (caret === null || box === undefined) return false
+		const go = (id: string, line: "first" | "last") => {
+			const target = byId.get(id)
+			if (target === undefined) return false
+			event.preventDefault()
+			if (target.type === "table") {
+				focusCell(id, line === "first" ? 0 : tableRows(target).length - 1, 0)
+				return true
+			}
+			const point = isTextBlock(target) ? placeAtX(id, caret.left, line) : { block: id, offset: 0 }
+			if (point === null) return false
+			write({ anchor: point, focus: point })
+			reveal()
+			return true
+		}
+		if (!up) {
+			const run = runs.find((r) => index >= r.start && index < r.end)
+			if (run === undefined || box.bottom - caret.bottom > caret.height * 0.75) return false
+			// the last block shown in its column
+			const column = run.columns.find((c) => c.includes(index))!
+			if (column.filter(shown).at(-1) !== index) return false
+			const below = doc[run.end]
+			if (below !== undefined) return go(below.id, "first")
+			event.preventDefault()
+			writeAtEnd()
+			return true
+		}
+		const run = runs.find((r) => r.end === index)
+		if (run === undefined || doc[index]!.column !== undefined || caret.top - box.top > caret.height * 0.75) return false
+		// the column whose span is nearest the caret
+		const spans = run.columns.flatMap((column) => {
+			const last = column.filter(shown).at(-1)
+			const el = last === undefined ? undefined : nodes.get(doc[last]!.id)?.el.parentElement
+			if (last === undefined || el == null) return []
+			const r = el.getBoundingClientRect()
+			return [{ last, gap: caret.left < r.left ? r.left - caret.left : caret.left > r.right ? caret.left - r.right : 0 }]
+		})
+		const nearest = spans.sort((a, b) => a.gap - b.gap)[0]
+		return nearest === undefined ? false : go(doc[nearest.last]!.id, "last")
+	}
+
 	/** ArrowDown on a block's last line into the table below it, ArrowUp on its first line into the table above. */
 	const intoTable = (event: KeyboardEvent) => {
 		if ((event.key !== "ArrowDown" && event.key !== "ArrowUp") || event.shiftKey || event.altKey || event.metaKey || event.ctrlKey || blockSel.length > 0) return false
@@ -2428,6 +2498,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		if (event.target instanceof HTMLButtonElement && event.target !== root && (event.key === "Enter" || event.key === " ")) return
 		if (upIntoTitle(event)) return
 		if (intoTable(event)) return
+		if (acrossColumns(event)) return
 		if (downPastEnd(event)) return
 		const mod = isMac() ? event.metaKey : event.ctrlKey
 		const key = event.key
