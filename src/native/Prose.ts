@@ -89,6 +89,25 @@ export const ProseProps = /* @__PURE__ */ Schema.Struct({
 })
 export type ProseProps = typeof ProseProps.Type
 
+// a plain web address in the words, as the web's Markdown links one; a sentence's last mark stays outside
+const ADDRESS = /https?:\/\/[^\s<>()\]]*[^\s<>()\].,;:!?*_'"]/gu
+
+/** Plain runs split so each web address in them is a link run of its own. Code and links stay as they are. */
+const withAddresses = (content: ReadonlyArray<Inline>): ReadonlyArray<Inline> =>
+	content.flatMap((run) => {
+		if (run.href !== undefined || run.marks?.includes("code") === true) return [run]
+		const out: Array<Inline> = []
+		let at = 0
+		for (const found of run.text.matchAll(ADDRESS)) {
+			if (found.index > at) out.push({ ...run, text: run.text.slice(at, found.index) })
+			out.push({ ...run, text: found[0], href: found[0] })
+			at = found.index + found[0].length
+		}
+		if (out.length === 0) return [run]
+		if (at < run.text.length) out.push({ ...run, text: run.text.slice(at) })
+		return out
+	})
+
 export const Prose = Native.component({
 	name: "Prose",
 	props: ProseProps,
@@ -119,7 +138,7 @@ export const Prose = Native.component({
 				return part.unavailable === true ? marker : TextLink(h, marker, () => ProseMessage.PressedCitation({ id: part.id }))
 			})
 		const inline = (content: ReadonlyArray<Inline>) =>
-			content.flatMap((run, i) => {
+			withAddresses(content).flatMap((run, i) => {
 				const marks = run.marks ?? []
 				if (marks.length === 0 && run.href === undefined) return cited(run.text, i)
 				const style = Object.assign({}, ...marks.map((mark) => s[mark]), run.href === undefined ? {} : s.link)
