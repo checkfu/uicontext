@@ -28,7 +28,7 @@ import {
 import { parseTex, type Tex } from "./Tex.ts"
 import { editor } from "./editor.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { labels, localeSource } from "./Locale.ts"
+import { labels } from "./Locale.ts"
 import { editorBlocksLabels } from "./locale/en/editorBlocks.ts"
 
 const { t } = labels(editorBlocksLabels)
