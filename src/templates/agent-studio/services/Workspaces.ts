@@ -8,7 +8,7 @@ import { type BackgroundTask, endTasks } from "../../../domain/BackgroundTask.ts
 import { arrange, type Arrangement, type ArrangementChange, emptyArrangement } from "../../../domain/Arrangement.ts"
 import { read, roundTrip, sampleFixture, sampleHuge, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {
-	AI_REVIEWER, type Attachment, type Budget, changedFiles, CHOSEN_STATUSES, type Chat, chatRunning, harnesses, lockOf, planWaiting, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type PullRequest, type PullRequestLink, pullRequestUrl, type Relay, type Repo, running, sampleBudget, type Turn, type Workspace, type WorkspaceFile,
+	AI_REVIEWER, type Attachment, type Budget, changedFiles, CHOSEN_STATUSES, type Chat, EDITED_MARK, chatRunning, harnesses, lockOf, planWaiting, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type PullRequest, type PullRequestLink, pullRequestUrl, type Relay, type Repo, running, sampleBudget, type Turn, type Workspace, type WorkspaceFile,
 	withLock, WorkspaceNotFound, WorkspaceRefused,
 } from "../domain/Workspace.ts"
 import type { ChangePolicy } from "../../../domain/ChangePolicy.ts"
@@ -540,6 +540,10 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			if (state === "passed" && openedHere.has(id) && !relayed.has(`comment:${id}:${pr.number}`) && (yield* find(id)).pullRequest?.state === "open") {
 				relayed.add(`comment:${id}:${pr.number}`)
 				yield* Effect.forkIn(Effect.ignore(whenFree(id, answerComment(id))), scope)
+			} else if (state === "passed" && relayed.has(`comment:${id}:${pr.number}`) && !relayed.has(`comment:${id}:${pr.number}@edited`) && (yield* find(id)).turns.some((t) => t.relay?.source === "pr_comment")) {
+				// the teammate changes the comment after it was answered: it comes again, marked edited, as it reads now
+				relayed.add(`comment:${id}:${pr.number}@edited`)
+				yield* Effect.forkIn(Effect.ignore(whenFree(id, answerComment(id, true))), scope)
 			}
 		})
 
@@ -581,20 +585,23 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 
 		const reviewer = "Sam Ortiz"
 		const changelog = "CHANGELOG.md"
-		const answerComment = (id: string) => Effect.gen(function* () {
+		const comment = "Looks good. Can you add a line about this to the changelog?"
+		const answerComment = (id: string, edited = false) => Effect.gen(function* () {
 			const w = yield* find(id)
 			if (w.pullRequest === null || w.pullRequest.state !== "open") return
 			const known = w.files.find((f) => f.path === changelog)
 			const before = known?.after ?? "# Changelog\n\n## Unreleased\n"
-			const after = `${before.trimEnd()}\n- ${w.title}\n`
-			yield* startTurn(id, "Looks good. Can you add a line about this to the changelog?", "code", w.model, { relay: { source: "pr_comment", author: reviewer, pullRequest: w.pullRequest.number } })
+			const line = `- ${w.title}`
+			const after = edited ? before.replace(line, `${line} (#212)`) : `${before.trimEnd()}\n${line}\n`
+			const text = edited ? `${EDITED_MARK} ${comment.replace("?", ", with the issue it closes, #212?")}` : comment
+			yield* startTurn(id, text, "code", w.model, { relay: { source: "pr_comment", author: reviewer, pullRequest: w.pullRequest.number, ...(edited ? { edited: true } : {}) } })
 			yield* background(id, play(id, [
 				doCall({ kind: "read", target: changelog }, 400),
 				doCall({ kind: "edit", target: changelog, ...changeCount(known?.after ?? "", after) }, 1200, writeFile(changelog, known?.before ?? null, after)),
 				doCall({ kind: "run", target: `git push origin ${w.branch}` }, 1000, (x) => x.pullRequest === null ? x : {
 					...x, pullRequest: { ...x.pullRequest, checks: pushed(x), ...(x.pullRequest.commitMessage?.state === "edited" ? {} : { commitMessage: { state: "writing" as const, text: "" } }) },
 				}),
-				say(`Added it under Unreleased in \`${changelog}\` and pushed; the checks are running again.`),
+				say(edited ? `Linked #212 on its line in \`${changelog}\` and pushed; the checks are running again.` : `Added it under Unreleased in \`${changelog}\` and pushed; the checks are running again.`),
 			]).pipe(Effect.andThen(Effect.forkIn(Effect.ignore(writeCommitMessage(id)), scope)), Effect.andThen(runChecks(id))))
 		})
 
