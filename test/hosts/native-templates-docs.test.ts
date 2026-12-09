@@ -716,7 +716,8 @@ describe("agent studio on a phone", () => {
 			Effect.gen(function* () {
 				const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
 				yield* (yield* Router.Router).navigate("/w/audit-export")
-				yield* play.fire(Locator.testId("share"), "press", press)
+				yield* play.fire(role("button", { name: "Workspace actions" }), "press", press)
+				yield* play.fire(role("menuitem", { name: /^Share,/u }), "press", press)
 				yield* play.fire(role("button", { name: "Make a link" }), "press", press)
 				yield* play.expect(role("button", { name: "Turn off link" })).toExist()
 				yield* play.fire(role("button", { name: "Turn off link" }), "press", press)
@@ -732,10 +733,13 @@ describe("agent studio on a phone", () => {
 				const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
 				yield* (yield* Router.Router).navigate("/w/date-picker-zone")
 				yield* play.expect(Locator.text("Only Sam Ortiz can change this workspace.")).toExist()
-				yield* play.expect(role("button", { name: "Archive" })).toBeAbsent()
-				yield* play.expect(Locator.testId("share")).toBeAbsent()
+				yield* play.fire(role("button", { name: "Workspace actions" }), "press", press)
+				yield* play.expect(role("menuitem", { name: /^Organize,/u })).toExist()
+				yield* play.expect(role("menuitem", { name: "Archive" })).toBeAbsent()
+				yield* play.expect(role("menuitem", { name: /^Share,/u })).toBeAbsent()
 				yield* (yield* Router.Router).navigate("/w/dark-mode")
-				yield* play.fire(Locator.testId("share"), "press", press)
+				yield* play.fire(role("button", { name: "Workspace actions" }).pipe(Locator.inside(Locator.testId("workspace-dark-mode"))), "press", press)
+				yield* play.fire(role("menuitem", { name: /^Share,/u }), "press", press)
 				yield* play.expect(Locator.text("Who can change it")).toExist()
 			}),
 			{ routes: StudioRoute },
