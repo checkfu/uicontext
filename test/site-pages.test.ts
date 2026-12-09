@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { catalog } from "../scripts/catalog.ts"
 import { starters } from "../scripts/starters.ts"
+import { installation } from "../www/src/guides.ts"
 import { allPaths, itemGuides, pageAt, redirectsFile, robotsTxt, sitemapPaths, sitemapXml } from "../www/src/pages.ts"
 import { templateRouteAt } from "../www/src/templateRoots.ts"
 
@@ -48,5 +49,11 @@ describe("site pages", () => {
 		expect(sitemapXml()).toContain("<loc>https://uicontext.com/docs/components/input</loc>")
 		expect(sitemapPaths()).toContain("/docs/ai-interfaces")
 		expect(robotsTxt()).toContain("Sitemap: https://uicontext.com/sitemap.xml")
+	})
+
+	it("tells a native install how to turn on the pointer events pinch needs", () => {
+		const text = JSON.stringify(installation)
+		expect(text).toContain("RCTSetDispatchW3CPointerEvents(true)")
+		expect(text).toContain("ReactFeatureFlags.dispatchPointerEvents = true")
 	})
 })

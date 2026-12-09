@@ -429,6 +429,10 @@ export const installation: Guide = {
 					{ words: "The CLI installs packages with npm. Let Expo move native modules, such as the icons' `react-native-svg`, to the builds its SDK supports, then build and run. Build again after a piece brings a new native module." },
 					{ command: "npx expo install --fix && npx expo run:ios", label: "Copy the run command" },
 				] },
+				{ title: "Turn on pointer events for pinch", blocks: [
+					{ words: "Two-finger pinch, as on the canvas, needs React Native's pointer events to tell the fingers apart. Turn them on before the app starts, then build again:" },
+					{ code: "// ios/<app>/AppDelegate.swift, first line of application(_:didFinishLaunchingWithOptions:)\nRCTSetDispatchW3CPointerEvents(true)\n\n// android/app/src/main/java/<app>/MainApplication.kt, first line of onCreate()\ncom.facebook.react.config.ReactFeatureFlags.dispatchPointerEvents = true", label: "pointer events" },
+				] },
 			] },
 		] },
 	],
