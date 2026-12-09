@@ -47,10 +47,87 @@ export const SearchHit = /* @__PURE__ */ Schema.Struct({
 })
 export type SearchHit = typeof SearchHit.Type
 
-/** Where an answer may look: everything, one teamspace, or one page. */
-export const AskScope = /* @__PURE__ */ Schema.Struct({ kind: Schema.Literals(["all", "teamspace", "page"]), id: Schema.NullOr(Schema.String) })
+/** Where an answer may look: everything, one teamspace, one page, or one database with its rows. */
+export const AskScope = /* @__PURE__ */ Schema.Struct({ kind: Schema.Literals(["all", "teamspace", "page", "database"]), id: Schema.NullOr(Schema.String) })
 export type AskScope = typeof AskScope.Type
 export const everywhere: AskScope = { kind: "all", id: null }
+
+/** A scope as a menu value, "all" or "teamspace:eng", and back. */
+export const scopeValue = (scope: AskScope) => (scope.kind === "all" || scope.id === null ? "all" : `${scope.kind}:${scope.id}`)
+export const scopeOfValue = (value: string): AskScope => {
+	const [kind, ...rest] = value.split(":")
+	const id = rest.join(":")
+	return (kind === "teamspace" || kind === "page" || kind === "database") && id !== "" ? { kind, id } : everywhere
+}
+
+/** What narrows the pages a question may draw on, besides its scope: how recent, whose, which teamspace. */
+export const AskSources = /* @__PURE__ */ Schema.Struct({
+	/** edited in the last this many days; null for any time */
+	sinceDays: Schema.NullOr(Schema.Number),
+	/** created by this person */
+	author: Schema.NullOr(Schema.String),
+	/** in this teamspace, when the scope is everything */
+	teamspace: Schema.NullOr(Schema.String),
+})
+export type AskSources = typeof AskSources.Type
+export const openSources: AskSources = { sinceDays: null, author: null, teamspace: null }
+
+const WINDOWS: ReadonlyArray<{ readonly value: string; readonly label: string; readonly days: number | null }> = [
+	{ value: "any", label: "Any time", days: null },
+	{ value: "1", label: "Last day", days: 1 },
+	{ value: "7", label: "Last 7 days", days: 7 },
+	{ value: "30", label: "Last 30 days", days: 30 },
+	{ value: "90", label: "Last 90 days", days: 90 },
+]
+
+/** Who and where the sources menu offers. */
+export interface SourceChoices {
+	readonly people: ReadonlyArray<{ readonly id: string; readonly name: string }>
+	readonly teamspaces: ReadonlyArray<Pick<Teamspace, "id" | "name" | "icon">>
+	/** the scope is everything: a teamspace can narrow it */
+	readonly everywhere: boolean
+}
+
+/** The sources menu: when edited inline; who created it and which teamspace each in a menu of their own, as those lists grow. */
+export const sourceEntries = (sources: AskSources, choices: SourceChoices): ReadonlyArray<MenuEntry> => {
+	const author = choices.people.find((p) => p.id === sources.author)?.name ?? "Anyone"
+	const teamspace = choices.teamspaces.find((t) => t.id === sources.teamspace)?.name ?? "All"
+	return [
+		{ _tag: "Radio", group: "since", label: "Edited", value: WINDOWS.find((w) => w.days === sources.sinceDays)?.value ?? "any", options: WINDOWS.map((w) => ({ value: w.value, label: w.label })) },
+		{ _tag: "Separator" },
+		{ _tag: "Submenu", value: "author", label: `Created by · ${author}`, entries: [
+			{ _tag: "Radio", group: "author", value: sources.author ?? "anyone", options: [{ value: "anyone", label: "Anyone" }, ...choices.people.map((p) => ({ value: p.id, label: p.name }))] },
+		] },
+		...(choices.everywhere && choices.teamspaces.length > 1
+			? [{ _tag: "Submenu", value: "teamspace", label: `Teamspace · ${teamspace}`, entries: [
+				{ _tag: "Radio", group: "teamspace", value: sources.teamspace ?? "any", options: [
+					{ value: "any", label: "All teamspaces" },
+					...choices.teamspaces.map((t) => ({ value: t.id, label: `${t.icon} ${t.name}` })),
+				] },
+			] } as const]
+			: []),
+	]
+}
+
+/** The sources after a pick in their menu. */
+export const pickedSource = (sources: AskSources, group: string, value: string): AskSources =>
+	group === "since" ? { ...sources, sinceDays: WINDOWS.find((w) => w.value === value)?.days ?? null }
+		: group === "author" ? { ...sources, author: value === "anyone" ? null : value }
+		: group === "teamspace" ? { ...sources, teamspace: value === "any" ? null : value }
+		: sources
+
+/** How far a question reaches, in words: ["Engineering", "last 30 days", "by Ana Ruiz"]; empty when nothing narrows it. */
+export const reachOf = (sources: AskSources, teamspaces: ReadonlyArray<Pick<Teamspace, "id" | "name">>): ReadonlyArray<string> => [
+	sources.teamspace === null ? null : (teamspaces.find((t) => t.id === sources.teamspace)?.name ?? null),
+	sources.sinceDays === null ? null : `last ${sources.sinceDays === 1 ? "day" : `${sources.sinceDays} days`}`,
+	sources.author === null ? null : `by ${nameOf(sources.author)}`,
+].filter((x): x is string => x !== null)
+
+/** The sources menu's button: "Sources", or "Sources · 2" when two things narrow it. */
+export const sourcesLabel = (sources: AskSources) => {
+	const n = [sources.sinceDays, sources.author, sources.teamspace].filter((x) => x !== null).length
+	return n === 0 ? "Sources" : `Sources · ${n}`
+}
 
 /** Questions to start a chat with, before there is one: what the workspace's pages can answer. */
 export const askStarters: ReadonlyArray<{ readonly icon: "clock" | "search" | "person"; readonly question: string }> = [
@@ -88,6 +165,8 @@ export const AskTurn = /* @__PURE__ */ Schema.Struct({
 	followUps: Schema.Array(Schema.String),
 	/** nothing in scope answered it */
 	found: Schema.Boolean,
+	/** how far the question reached, when its sources narrowed it: "Engineering · last 30 days" */
+	reach: Schema.optional(Schema.String),
 })
 export type AskTurn = typeof AskTurn.Type
 
@@ -286,11 +365,16 @@ export const searchWorkspace = (corpus: Corpus, query: string, filters: SearchFi
 
 // --- answers -------------------------------------------------------------------------------------
 
-/** The pages a scope covers. */
-const inScope = (corpus: Corpus, scope: AskScope) => corpus.pages.filter((page) =>
-	scope.kind === "all" || scope.id === null ? true
-		: scope.kind === "page" ? page.id === scope.id || ancestorsOf(corpus.tree, page.id).includes(scope.id)
-		: teamspaceOf(corpus, page.id)?.id === scope.id)
+/** The pages a scope covers, narrowed by the sources: edited lately, by someone, in a teamspace. */
+const inScope = (corpus: Corpus, scope: AskScope, sources: AskSources = openSources, at = "") => corpus.pages.filter((page) => {
+	const info = corpus.info[page.id]
+	if (sources.author !== null && info?.author !== sources.author) return false
+	if (sources.sinceDays !== null && (info === undefined || Date.parse(at) - Date.parse(info.editedAt) > sources.sinceDays * DAY)) return false
+	if (sources.teamspace !== null && scope.kind === "all" && teamspaceOf(corpus, page.id)?.id !== sources.teamspace) return false
+	return scope.kind === "all" || scope.id === null ? true
+		: scope.kind === "page" || scope.kind === "database" ? page.id === scope.id || ancestorsOf(corpus.tree, page.id).includes(scope.id)
+		: teamspaceOf(corpus, page.id)?.id === scope.id
+})
 
 /** What a scope is called in a sentence: "the workspace", "Engineering", "Expense policy". */
 export const scopeName = (corpus: Pick<Corpus, "pages" | "teamspaces">, scope: AskScope) =>
@@ -357,10 +441,12 @@ const followUpsFor = (corpus: Corpus, question: string, pages: ReadonlyArray<str
  * from other blocks, each cited. "Summarize", "what changed" and "who owns" questions read the page,
  * the edit dates and the owners instead.
  */
-export const answerQuestion = (corpus: Corpus, input: { readonly id: string; readonly question: string; readonly scope: AskScope; readonly at: string }): AskTurn => {
+export const answerQuestion = (corpus: Corpus, input: { readonly id: string; readonly question: string; readonly scope: AskScope; readonly at: string; readonly sources?: AskSources | undefined }): AskTurn => {
 	const { question, scope } = input
-	const pages = inScope(corpus, scope)
-	const base = { id: input.id, question, scope, at: input.at, searched: pages.length }
+	const narrow = { ...(input.sources ?? openSources), ...(scope.kind === "all" ? {} : { teamspace: null }) }
+	const pages = inScope(corpus, scope, narrow, input.at)
+	const reach = reachOf(narrow, corpus.teamspaces)
+	const base = { id: input.id, question, scope, at: input.at, searched: pages.length, ...(reach.length === 0 ? {} : { reach: reach.join(" · ") }) }
 	const { sources, cite } = citer(corpus)
 	const lower = question.toLowerCase()
 	const done = (answer: string, cited: ReadonlyArray<string>): AskTurn => ({
@@ -439,7 +525,8 @@ export const answerQuestion = (corpus: Corpus, input: { readonly id: string; rea
 	}).filter((x) => x.covered > 0).sort((a, b) => b.score - a.score)
 	const best = scored[0]
 	if (best === undefined || best.score < 1.2 || terms.length === 0) {
-		return { ...base, answer: `I couldn’t find anything about that in ${scopeName(corpus, scope)}. Try other words, or ask across the whole workspace.`, sources: [], found: false, followUps: [] }
+		const widen = reach.length === 0 ? "ask across the whole workspace" : "widen the sources"
+		return { ...base, answer: `I couldn’t find anything about that in ${scopeName(corpus, scope)}. Try other words, or ${widen}.`, sources: [], found: false, followUps: [] }
 	}
 	const picked: Array<(typeof scored)[number]> = [best]
 	for (const x of scored.slice(1)) {

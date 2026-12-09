@@ -13,7 +13,7 @@ import { draftRowReply, draftWriting } from "../domain/Writer.ts"
 import { rowTemplateBlocks } from "../domain/Templates.ts"
 import { parseGeneratedRow, rowFromTemplate } from "../../../domain/RowTemplate.ts"
 import { applyBlockChange, type ChangeConflict, conflictOf } from "../../../domain/BlockChanges.ts"
-import { answerQuestion, type AskScope, type AskTurn, type Corpus, type PastChat, pastChats, type SearchFilters, type SearchHit, searchWorkspace } from "../domain/Brain.ts"
+import { answerQuestion, type AskScope, type AskSources, type AskTurn, type Corpus, type PastChat, pastChats, type SearchFilters, type SearchHit, searchWorkspace } from "../domain/Brain.ts"
 import {
 	type AccessRequest,
 	type Collection,
@@ -200,7 +200,7 @@ export class Docs extends Context.Service<Docs, {
 	/** the Ask conversation, oldest first */
 	readonly chat: Effect.Effect<ReadonlyArray<AskTurn>>
 	/** answers a question from the pages in scope; `again` replaces that turn's answer */
-	readonly ask: (question: { readonly question: string; readonly scope: AskScope; readonly again?: string | undefined }) => Effect.Effect<AskTurn>
+	readonly ask: (question: { readonly question: string; readonly scope: AskScope; readonly sources?: AskSources | undefined; readonly again?: string | undefined }) => Effect.Effect<AskTurn>
 	/** an answer for search to show above its results; it isn't kept in the conversation */
 	readonly preview: (question: string) => Effect.Effect<AskTurn>
 	/** starts a new conversation; the one before stays in the history */
@@ -900,11 +900,11 @@ export class Docs extends Context.Service<Docs, {
 				return searchWorkspace(corpusOf(s), query, filters, yield* now).slice(0, 40)
 			})),
 			chat: roundTrip(Effect.map(Ref.get(state), (s) => s.chat)),
-			ask: ({ question, scope, again }) => Effect.gen(function* () {
+			ask: ({ question, scope, sources, again }) => Effect.gen(function* () {
 				// a model takes a moment to read and write
 				if ((yield* Effect.service(SampleLatency)) > 0) yield* Effect.sleep("900 millis")
 				const at = yield* now
-				const turn = answerQuestion(corpusOf(yield* Ref.get(state)), { id: again ?? (yield* id("turn")), question, scope, at })
+				const turn = answerQuestion(corpusOf(yield* Ref.get(state)), { id: again ?? (yield* id("turn")), question, scope, sources, at })
 				yield* Ref.update(state, (s) => ({ ...s, chat: again === undefined ? [...s.chat, turn] : s.chat.map((t) => (t.id === again ? turn : t)) }))
 				return turn
 			}),

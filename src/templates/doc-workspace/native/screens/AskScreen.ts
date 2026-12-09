@@ -11,20 +11,20 @@ import { Icon } from "../../../../native/Icon.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
-import { AskScope, type AskTurn, askStarters, everywhere, historyEntries } from "../../domain/Brain.ts"
+import { AskScope, AskSources, type AskTurn, askStarters, everywhere, historyEntries, openSources, pickedSource, scopeOfValue, scopeValue, sourceEntries, sourcesLabel } from "../../domain/Brain.ts"
 import { GetChat, GetChats } from "../../queries/GetChat.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
-import { me } from "../../domain/Doc.ts"
+import { me, people } from "../../domain/Doc.ts"
 import { Menu } from "../../../../native/Menu.ts"
 import { only } from "../../../../Emit.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
-
 import { AskQuestion, ClearChat, DeleteChat, OpenChat } from "../../writes.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 
 // Ask on a phone: a question to the whole workspace, answered from its pages with numbered sources.
 // A source opens its page at the cited block; a follow-up asks it next. Above, where it looks (all
-// pages or one teamspace), past chats to reopen, and New chat.
+// pages or one teamspace) and what narrows it (edited lately, by someone), past chats to reopen, and
+// New chat.
 
 const AskMessage = UiSchema.TaggedEnum({
 	ChangedQuestion: { text: Schema.String },
@@ -35,6 +35,7 @@ const AskMessage = UiSchema.TaggedEnum({
 	PressedNewChat: {},
 	PickedHistory: { value: Schema.String },
 	PickedScope: { value: Schema.String },
+	PickedSource: { group: Schema.String, value: Schema.String },
 })
 
 const styles = themed((t) => ({
@@ -67,7 +68,7 @@ export const AskScreen = Native.component({
 	name: "AskScreen",
 	/** a question search handed over, asked as the screen opens */
 	props: Schema.Struct({ question: Schema.NullOr(Schema.String) }),
-	model: Schema.Struct({ question: Schema.String, asking: Schema.Boolean, scope: AskScope }),
+	model: Schema.Struct({ question: Schema.String, asking: Schema.Boolean, scope: AskScope, sources: AskSources }),
 	message: AskMessage,
 	reads: { theme: themeSource },
 	queries: { chat: { query: GetChat, args: () => ({}) }, chats: { query: GetChats, args: () => ({}) }, workspace: { query: GetWorkspace, args: () => ({}) } },
@@ -75,18 +76,18 @@ export const AskScreen = Native.component({
 	init: ($) => {
 		const question = $.props.question?.trim() ?? ""
 		return question === ""
-			? $.set({ question: "", asking: false, scope: everywhere })
-			: $.set({ question: "", asking: true, scope: everywhere }).run(AskQuestion.make({ question, scope: everywhere }).pipe(Command.map(() => AskMessage.Answered())))
+			? $.set({ question: "", asking: false, scope: everywhere, sources: openSources })
+			: $.set({ question: "", asking: true, scope: everywhere, sources: openSources }).run(AskQuestion.make({ question, scope: everywhere }).pipe(Command.map(() => AskMessage.Answered())))
 	},
 	update: {
 		ChangedQuestion: ($, { text }) => $.evolve({ question: text }),
 		PressedAsk: ($) => {
 			const question = $.model.question.trim()
 			if (question === "" || $.model.asking) return $.model
-			return $.evolve({ question: "", asking: true }).run(AskQuestion.make({ question, scope: $.model.scope }).pipe(Command.map(() => AskMessage.Answered())))
+			return $.evolve({ question: "", asking: true }).run(AskQuestion.make({ question, scope: $.model.scope, sources: $.model.sources }).pipe(Command.map(() => AskMessage.Answered())))
 		},
 		PressedFollowUp: ($, { question }) =>
-			$.model.asking ? $.model : $.evolve({ asking: true }).run(AskQuestion.make({ question, scope: $.model.scope }).pipe(Command.map(() => AskMessage.Answered()))),
+			$.model.asking ? $.model : $.evolve({ asking: true }).run(AskQuestion.make({ question, scope: $.model.scope, sources: $.model.sources }).pipe(Command.map(() => AskMessage.Answered()))),
 		Answered: ($) => $.evolve({ asking: false }),
 		PressedSource: ($, { page, block }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page, block)).pipe(Command.asNoop)),
 		PressedNewChat: ($) => $.run(ClearChat.make()),
@@ -96,10 +97,8 @@ export const AskScreen = Native.component({
 			if (action === "delete") return $.run(DeleteChat.make({ id }))
 			return $.model.asking ? $.model : $.run(OpenChat.make({ id }))
 		},
-		PickedScope: ($, { value }) => {
-			const [kind, ...rest] = value.split(":")
-			return $.evolve({ scope: kind === "teamspace" ? { kind, id: rest.join(":") } : everywhere })
-		},
+		PickedScope: ($, { value }) => $.evolve({ scope: scopeOfValue(value) }),
+		PickedSource: ($, { group, value }) => $.evolve({ sources: pickedSource($.model.sources, group, value) }),
 	},
 	view: (h, model) => {
 		const theme = themeOf(h)
@@ -109,14 +108,21 @@ export const AskScreen = Native.component({
 		const chats = AsyncResult.getOrElse(h.queries.chats, () => [])
 		const teamspaces = AsyncResult.getOrElse(h.queries.workspace, () => null)?.teamspaces.filter((t) => t.members.some((m) => m.person === me.id)) ?? []
 		const scopeName = model.scope.kind === "all" ? "All sources" : (teamspaces.find((t) => t.id === model.scope.id)?.name ?? "Teamspace")
+		// a teamspace narrows only an answer from everything
+		const narrow = model.scope.kind === "all" ? model.sources : { ...model.sources, teamspace: null }
 		const tools = h.view.key("tools").style(s.tools).children(
 			Menu(h, {
 				key: "scope",
-				props: { label: scopeName, emphasis: "ghost", size: "sm", entries: [{ _tag: "Radio", group: "scope", label: "Answer from", value: model.scope.kind === "all" ? "all" : `teamspace:${model.scope.id}`, options: [
+				props: { label: scopeName, emphasis: "ghost", size: "sm", entries: [{ _tag: "Radio", group: "scope", label: "Answer from", value: scopeValue(model.scope), options: [
 					{ value: "all", label: "All sources" },
 					...teamspaces.map((t) => ({ value: `teamspace:${t.id}`, label: `${t.icon} ${t.name}` })),
 				] }] },
 				onEmit: only({ RequestedPickRadio: ({ value }) => AskMessage.PickedScope({ value }) }),
+			}),
+			Menu(h, {
+				key: "sources",
+				props: { label: sourcesLabel(narrow), emphasis: "ghost", size: "sm", entries: sourceEntries(model.sources, { people: people.filter((p) => p.kind === "person"), teamspaces, everywhere: model.scope.kind === "all" }) },
+				onEmit: only({ RequestedPickRadio: ({ group, value }) => AskMessage.PickedSource({ group, value }) }),
 			}),
 			h.view.style(s.grow),
 			chats.length > 0 && Menu(h, {
@@ -134,7 +140,8 @@ export const AskScreen = Native.component({
 				t.found
 					? h.view.prop("accessibilityLiveRegion", last ? "polite" : "none").children(Prose(h, { key: `answer:${t.id}`, props: { text: t.answer, size: "reading" } }))
 					: h.text.style(s.missing).prop("accessibilityLiveRegion", last ? "polite" : "none").children(t.answer),
-				t.sources.length > 0 && h.text.style(s.meta).children(`${formatCount(t.sources.length, "source")} from ${formatCount(t.searched, "page")}`),
+				(t.sources.length > 0 || t.reach !== undefined) && h.text.style(s.meta).children(
+					[...(t.sources.length > 0 ? [`${formatCount(t.sources.length, "source")} from ${formatCount(t.searched, "page")}`] : []), ...(t.reach === undefined ? [] : [t.reach])].join(" · ")),
 				...t.sources.map((src) =>
 					Pressable(h, { onPress: AskMessage.PressedSource({ page: src.page, block: src.block }), props: { ...pressFeedback(s.sourcePressed) } })
 						.key(`${t.id}-${src.n}`)
