@@ -2524,6 +2524,7 @@ export const ar: Translation = {
 	"memory.saving": "جارٍ الحفظ…",
 	"memory.savingCorrection": "جارٍ حفظ التصحيح…",
 	"memory.searchMemory": "البحث في الذاكرة",
+	"memory.showMore": "عرض {count} أخرى",
 	"memory.toReview": "للمراجعة",
 	"memory.toReviewLength": "للمراجعة ({length})",
 	"memory.useMemory": "استخدام الذاكرة",

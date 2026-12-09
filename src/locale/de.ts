@@ -2231,6 +2231,7 @@ export const de: Translation = {
 	"memory.saving": "Wird gespeichert…",
 	"memory.savingCorrection": "Korrektur wird gespeichert…",
 	"memory.searchMemory": "Erinnerungen durchsuchen",
+	"memory.showMore": "{count} weitere anzeigen",
 	"memory.toReview": "Zu prüfen",
 	"memory.toReviewLength": "Zu prüfen ({length})",
 	"memory.useMemory": "Gedächtnis verwenden",

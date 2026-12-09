@@ -222,6 +222,28 @@ describe("MemoryViewer's agent contract", () => {
 		})))
 
 
+	it("draws five hundred entries a page at a time, and a search starts from its first page", () =>
+		scoped(
+			Effect.gen(function* () {
+				const many: MemoryViewerProps = {
+					...props,
+					entries: Array.from({ length: 500 }, (_, i) => ({ id: `n${i}`, text: `Note ${i + 1}.`, state: i < 3 ? "proposed" as const : "remembered" as const, group: `Group ${i % 4}` })),
+				}
+				const { html } = yield* HtmlServer.renderToHtml(MemoryViewer, many)
+				expect(html).toContain("Note 100.")
+				expect(html).not.toContain("Note 101.")
+				expect(html).toContain("To review (3)")
+				expect(html).toContain("Show 400 more")
+				const s = yield* Story.make(MemoryViewer, many)
+				s.send({ _tag: "ClickedMore" }).send({ _tag: "ClickedMore" }).send({ _tag: "ClickedMore" }).send({ _tag: "ClickedMore" })
+				expect(s.model.pages).toBe(4)
+				s.send({ _tag: "ClickedMore" })
+				expect(s.model.pages).toBe(4)
+				s.send({ _tag: "UpdatedQuery", query: "note" })
+				expect(s.model.pages).toBe(0)
+			}),
+		))
+
 	it("searches text, group, source and author, and imports files only when allowed", () =>
 		scoped(
 			Effect.gen(function* () {

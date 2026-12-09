@@ -1,6 +1,6 @@
 import * as Native from "@effect/ui-native/Native"
 import {
-	canReset, canStartCorrection, canSubmit, canSwitch, correctionHidden, entryOf, hasResetScope, type MemoryEntry, memoryMatches, MemoryViewerLogic,
+	canReset, canStartCorrection, canSubmit, canSwitch, correctionHidden, entryOf, hasResetScope, type MemoryEntry, memoryPage, MemoryViewerLogic,
 	MemoryViewerMessage, may, resetCount, resetDescription, savingCorrection,
 } from "../Memory.core.ts"
 import { formatDateTime } from "../domain/Time.ts"
@@ -10,6 +10,7 @@ import { Button } from "./Button.ts"
 import { Callout } from "./Callout.ts"
 import { ConfirmDialog } from "./Dialog.ts"
 import { EmptyState } from "./EmptyState.ts"
+import { LoadMore } from "./QueryView.ts"
 import { SkeletonList } from "./Skeleton.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Switch } from "./Switch.ts"
@@ -50,14 +51,8 @@ export const MemoryViewer = Native.component(MemoryViewerLogic).make({
 		const pending = props.pending ?? null
 		const busy = (action: string, entry: string) => pending?.action === action && pending.entry === entry
 		const forgetting = model.forgetting === null ? undefined : entryOf(props, model.forgetting)
-		const shown = props.entries.filter((e) => memoryMatches(e, model.query))
-		const proposed = shown.filter((e) => e.state === "proposed")
-		const groups: Array<{ readonly name: string | undefined; readonly entries: Array<MemoryEntry> }> = []
-		for (const e of shown.filter((x) => x.state === "remembered")) {
-			const found = groups.find((g) => g.name === e.group)
-			if (found !== undefined) found.entries.push(e)
-			else groups.push({ name: e.group, entries: [e] })
-		}
+		const page = memoryPage(model, props)
+		const { proposed, groups } = page
 
 		const entryView = (e: MemoryEntry) => {
 			const editing = model.editing?.id === e.id ? model.editing : null
@@ -111,20 +106,21 @@ export const MemoryViewer = Native.component(MemoryViewerLogic).make({
 			? SkeletonList(h, { label: t(h, "memory.loadingLabel", { label: props.label.toLowerCase() }), shape: "rows", count: 4 })
 			: props.entries.length === 0
 				? EmptyState(h, { title: props.empty?.title ?? t(h, "memory.nothingRememberedYet"), ...(props.empty?.hint === undefined ? {} : { hint: props.empty.hint }), density: "compact" })
-				: shown.length === 0
+				: page.shown === 0
 					? h.view.style(s.group).children(
 							h.text.style(s.sub).prop("accessibilityLiveRegion", "polite").children(t(h, "memory.nothingRememberedMatchesQuery", { query: model.query.trim() })),
 							h.view.style(s.actions).children(Button(h, { label: t(h, "memory.clearSearch"), size: "sm", emphasis: "ghost", onPress: MemoryViewerMessage.ClickedClearQuery() })),
 						)
 					: h.view.style(s.root).children(
 							proposed.length > 0 && h.view.key("review").style(s.group).children(
-								h.text.style(s.groupHead).prop("role", "heading").children(t(h, "memory.toReviewLength", { length: proposed.length })),
+								h.text.style(s.groupHead).prop("role", "heading").children(t(h, "memory.toReviewLength", { length: page.review })),
 								...proposed.map(entryView),
 							),
 							...groups.map((g, i) => h.view.key(g.name ?? `group-${i}`).style(s.group).children(
 								g.name !== undefined && h.text.style(s.groupHead).prop("role", "heading").children(g.name),
 								...g.entries.map(entryView),
 							)),
+							LoadMore(h, { hasMore: page.more > 0, onMore: MemoryViewerMessage.ClickedMore(), label: t(h, "memory.showMore", { count: page.more }) }),
 						)
 
 		return h.view.style(s.root).prop("testID", `memory-${props.id}`).children(

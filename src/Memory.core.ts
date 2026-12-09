@@ -91,6 +91,8 @@ export const MemoryViewerModel = /* @__PURE__ */ Schema.Struct({
 	resetting: Schema.Number,
 	/** what the person typed in the search box: entries whose text, group, source or author match */
 	query: Schema.String,
+	/** pages drawn past the first: hundreds of entries draw a page at a time */
+	pages: Schema.optional(Schema.Number),
 })
 export type MemoryViewerModel = typeof MemoryViewerModel.Type
 
@@ -112,6 +114,7 @@ export const MemoryViewerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedCancel: {},
 	UpdatedQuery: { query: Schema.String },
 	ClickedClearQuery: {},
+	ClickedMore: {},
 	PickedImport: { files: Schema.Array(PickedFile) },
 })
 
@@ -143,6 +146,27 @@ export const memoryMatches = (entry: MemoryEntry, query: string) => {
 	const q = query.trim().toLowerCase()
 	if (q === "") return true
 	return [entry.text, entry.group, entry.source?.label, entry.author].some((v) => v !== undefined && v.toLowerCase().includes(q))
+}
+
+/** Entries drawn at first, and how many more each Show more draws. */
+export const MEMORY_PAGE = 100
+
+/**
+ * What the list draws: the entries matching the search, those to review first, then the rest under
+ * their groups, a page at a time. `more` counts the matching entries not drawn yet.
+ */
+export const memoryPage = (m: MemoryViewerModel, p: MemoryViewerProps) => {
+	const shown = p.entries.filter((e) => memoryMatches(e, m.query))
+	const review = shown.filter((e) => e.state === "proposed")
+	const drawn = [...review, ...shown.filter((e) => e.state === "remembered")].slice(0, ((m.pages ?? 0) + 1) * MEMORY_PAGE)
+	const groups: Array<{ readonly name: string | undefined; readonly entries: Array<MemoryEntry> }> = []
+	for (const e of drawn) {
+		if (e.state !== "remembered") continue
+		const found = groups.find((g) => g.name === e.group)
+		if (found !== undefined) found.entries.push(e)
+		else groups.push({ name: e.group, entries: [e] })
+	}
+	return { shown: shown.length, review: review.length, proposed: drawn.filter((e) => e.state === "proposed"), groups, more: shown.length - drawn.length }
 }
 
 export const idle = (p: MemoryViewerProps) => (p.pending ?? null) === null
@@ -302,12 +326,13 @@ export const MemoryViewerLogic = /* @__PURE__ */ MemoryViewerDefinition.logic({
 					? $.evolve({ resetting: 0 }).emit(MemoryViewerEvents.RequestedReset({ id: $.props.id }))
 					: $.evolve({ resetting: 0 }),
 			ClickedCancel: () => $.evolve({ forgetting: null, resetting: 0 }),
-			UpdatedQuery: ({ query }) => $.evolve({ query }),
-			ClickedClearQuery: () => $.evolve({ query: "" }),
+			// a new search starts from its first page
+			UpdatedQuery: ({ query }) => $.evolve({ query, pages: 0 }),
+			ClickedClearQuery: () => $.evolve({ query: "", pages: 0 }),
+			ClickedMore: () => (memoryPage($.model, $.props).more > 0 ? $.evolve({ pages: ($.model.pages ?? 0) + 1 }) : $.model),
 			PickedImport: ({ files }) =>
 				files.length > 0 && $.props.can.includes("import") && idle($.props)
 					? $.emit(MemoryViewerEvents.RequestedImport({ id: $.props.id, files }))
 					: $.model,
-		
 		}),
 })
