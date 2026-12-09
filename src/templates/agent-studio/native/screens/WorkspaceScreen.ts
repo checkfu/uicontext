@@ -35,7 +35,7 @@ import { StatusBadge } from "../../../../native/StatusBadge.ts"
 import { alpha, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
-import { changedFiles, chatRunning, harnesses, harnessOf, fileStats, modelName, planWaiting, pullRequestLinksIn, relayWords, running, statusOf, type Turn, turnFiles, type Workspace } from "../../domain/Workspace.ts"
+import { changedFiles, chatOf, chatRunning, chatsOf, harnesses, harnessOf, fileStats, modelName, MAIN_CHAT, planWaiting, pullRequestLinksIn, relayWords, running, statusOf, type Turn, turnFiles, type Workspace } from "../../domain/Workspace.ts"
 import { PullRequestChips } from "../PullRequestChips.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadStudio } from "../../queries/Reload.ts"
@@ -45,7 +45,7 @@ import { PublicLink } from "../../../../native/PublicLink.ts"
 import { SettingList } from "../../../../native/SettingList.ts"
 import { changePolicySetting, isChangePolicy, ownerOrAnyone } from "../../../../domain/ChangePolicy.ts"
 import { webUrl } from "../../../shared/native/WebOnly.ts"
-import { ActOnWorkspace, MarkSeen, PhoneAction } from "../commands.ts"
+import { ActOnWorkspace, MarkSeen, OpenPhoneChat, PhoneAction } from "../commands.ts"
 import { emptyArrangement } from "../../../../domain/Arrangement.ts"
 import { Arrange, GetArrangement } from "../../queries/GetArrangement.ts"
 import { organizeChange, organizeSettings } from "../../components/Organize.ts"
@@ -68,6 +68,11 @@ const WorkspaceScreenMessage = UiSchema.TaggedEnum({
 	PickedRunAction: { name: Schema.String },
 	Acted: { action: PhoneAction },
 	ToggledShare: {},
+	/** a pick from the chat menu: a chat's id, "new" or "rename" */
+	PickedChat: { chat: Schema.String },
+	OpenedChat: { chat: Schema.String },
+	/** the open chat's name while the person edits it; null puts it away */
+	EditedChatName: { title: Schema.NullOr(Schema.String) },
 	ToggledOrganize: {},
 	/** Pin, a section or a status for this person's own list; the group says which choice */
 	PickedOrganize: { value: Schema.String, group: Schema.optional(Schema.String) },
@@ -188,6 +193,10 @@ export const WorkspaceScreen = Native.component({
 		file: Schema.optional(Schema.NullOr(Schema.Struct({ path: Schema.String, line: Schema.Number }))),
 		/** the person's edit of it, until Commit; null while reading */
 		fileDraft: Schema.optional(Schema.NullOr(Schema.String)),
+		/** the chat the conversation shows; the first when left out */
+		chat: Schema.optional(Schema.String),
+		/** the open chat's name, while the person edits it */
+		chatName: Schema.optional(Schema.NullOr(Schema.String)),
 	}),
 	message: WorkspaceScreenMessage,
 	reads: { theme: themeSource },
@@ -197,6 +206,21 @@ export const WorkspaceScreen = Native.component({
 	subscriptions: ($) => [watchUnread($.props.id, AsyncResult.isSuccess($.queries.workspace) && $.queries.workspace.value.unread)],
 	update: {
 		ToggledShare: ($) => $.evolve({ sharing: $.model.sharing !== true }),
+		PickedChat: ($, { chat }) => {
+			if (chat === "new") {
+				return $.model.busy === "OpenChat" ? $.model : $.evolve({ busy: "OpenChat" }).run(OpenPhoneChat.make({ id: $.props.id }).pipe(Command.match({
+					onSuccess: (opened) => WorkspaceScreenMessage.OpenedChat({ chat: opened }),
+					onFailure: (e) => WorkspaceScreenMessage.Failed({ reason: e._tag === "WorkspaceRefused" ? e.reason : "This workspace no longer exists." }),
+				})))
+			}
+			if (chat === "rename") {
+				const w = AsyncResult.isSuccess($.queries.workspace) ? $.queries.workspace.value : undefined
+				return w === undefined ? $.model : $.evolve({ chatName: chatOf(w, $.model.chat).title })
+			}
+			return $.evolve({ chat, chatName: null, behind: false })
+		},
+		OpenedChat: ($, { chat }) => $.evolve({ busy: null, chat, chatName: null, behind: false }),
+		EditedChatName: ($, { title }) => $.evolve({ chatName: title }),
 		PickedRunTab: ($, { tab }) => $.evolve({ runTab: tab }),
 		PickedRunAction: ($, { name }) => $.evolve({ runPick: name }),
 		ToggledOrganize: ($) => $.evolve({ organizing: $.model.organizing !== true }),
@@ -215,7 +239,8 @@ export const WorkspaceScreen = Native.component({
 			const busy = action._tag === "Restore" ? `restore:${action.checkpoint}` : action._tag === "Fork" ? `fork:${action.checkpoint}` : action._tag === "RerunCheck" ? `rerun:${action.check}` : action._tag === "AnswerPlan" ? (action.approve ? "approve" : "revise") : action._tag
 			const w = AsyncResult.isSuccess($.queries.workspace) ? $.queries.workspace.value : undefined
 			// Stop drops the queue: what was waiting goes back in the field rather than vanishing
-			const taking = action._tag === "Stop" && w !== undefined && w.queued.length > 0 ? w.queued.join("\n\n") : $.model.taking ?? null
+			const queued = action._tag === "Stop" && w !== undefined ? chatOf(w, action.chat).queued : []
+			const taking = queued.length > 0 ? queued.join("\n\n") : $.model.taking ?? null
 			// once sent, what a Stop gave back is gone from the field
 			const returned = action._tag === "Send" ? null : $.model.returned ?? null
 			const sending = action._tag === "Send" ? action.text : $.model.sending ?? null
@@ -228,7 +253,7 @@ export const WorkspaceScreen = Native.component({
 			// a fork opens the workspace it started
 			if (opened !== null) return $.evolve({ busy: null }).run(Router.push(StudioRoute, workspaceRoute(opened)).pipe(Command.asNoop))
 			const taken = $.model.busy === "Stop" ? $.model.taking ?? null : null
-			const done = taken === null ? $.evolve({ busy: null, sending: null, ...($.model.busy === "SaveFile" ? { fileDraft: null } : {}) }) : $.evolve({ busy: null, taking: null, stops: ($.model.stops ?? 0) + 1, returned: { id: `stop-${($.model.stops ?? 0) + 1}`, text: taken } })
+			const done = taken === null ? $.evolve({ busy: null, sending: null, ...($.model.busy === "SaveFile" ? { fileDraft: null } : {}), ...($.model.busy === "RenameChat" ? { chatName: null } : {}) }) : $.evolve({ busy: null, taking: null, stops: ($.model.stops ?? 0) + 1, returned: { id: `stop-${($.model.stops ?? 0) + 1}`, text: taken } })
 			return what === "" ? done : done.send(ToastProvider, showToast({ id: `done:${$.props.id}:${what}`, title: what, variant: "success" }))
 		},
 		Failed: ($, { reason }) => {
@@ -271,6 +296,12 @@ export const WorkspaceScreen = Native.component({
 		const status = statusOf(w)
 		const changed = fileStats(w)
 		const pr = w.pullRequest
+		// the chat the conversation shows: the first holds the branch, the gate and plans; another only answers
+		const chats = chatsOf(w)
+		const conv = chatOf(w, model.chat)
+		const onMain = conv.id === MAIN_CHAT
+		const inChat = onMain ? {} : { chat: conv.id }
+		const waiting = onMain && (w.gate !== null || planWaiting(w))
 
 		// the chat is rows on a VirtualList: a turn's prompt, each answer and tool group, and what
 		// follows them, so thousands of tool calls build only the rows near the view
@@ -286,7 +317,7 @@ export const WorkspaceScreen = Native.component({
 			)], true),
 			...turn.items.map((item, i) => row(`${turn.id}:${item.id}`, () => item._tag === "Text"
 				? [
-					Prose(h, { key: `${turn.id}:${item.id}`, props: { text: item.body, size: "reading", ...(turn.state === "running" && w.gate === null && !planWaiting(w) && i === turn.items.length - 1 ? { streaming: true } : {}) } }),
+					Prose(h, { key: `${turn.id}:${item.id}`, props: { text: item.body, size: "reading", ...(turn.state === "running" && !waiting && i === turn.items.length - 1 ? { streaming: true } : {}) } }),
 					pullRequestLinksIn(item.body).length > 0 && PullRequestChips(h, { key: `${turn.id}:${item.id}:prs`, props: { text: item.body } }),
 				]
 				// item ids repeat across turns: the key names the turn too
@@ -304,7 +335,7 @@ export const WorkspaceScreen = Native.component({
 					steps: turn.plan.steps,
 					...(turn.plan.summary === undefined ? {} : { summary: turn.plan.summary }),
 					state: turn.plan.state,
-					can: turn === w.turns.at(-1) && mayChange ? ["answer"] : [],
+					can: onMain && turn === w.turns.at(-1) && mayChange ? ["answer"] : [],
 					outcome: model.busy === "approve" || model.busy === "revise" ? { _tag: "Pending", request: model.busy } : null,
 				},
 				onEmit: only({
@@ -321,7 +352,7 @@ export const WorkspaceScreen = Native.component({
 				}),
 			})])] : []),
 			// while the agent waits on an approval the card says so; a running clock would say it's still working
-			...(turn.state === "running" && w.gate !== null ? [] : [row(`${turn.id}:footer`, () => [TurnFooter(h, {
+			...(turn.state === "running" && onMain && w.gate !== null ? [] : [row(`${turn.id}:footer`, () => [TurnFooter(h, {
 				key: `${w.id}:${turn.id}`,
 				elapsed: Math.max(0, Date.parse(turn.endedAt ?? h.props.now) - Date.parse(turn.startedAt)),
 				at: turn.endedAt ?? undefined,
@@ -334,12 +365,12 @@ export const WorkspaceScreen = Native.component({
 
 		const gate = w.gate
 		const rows = [
-			...(w.turns.length === 0 && w.setup.length > 0 ? [row("setup", () => [
+			...(onMain && w.turns.length === 0 && w.setup.length > 0 ? [row("setup", () => [
 				h.text.style(s.section).prop("role", "heading").children("Setting up"),
 				...w.setup.map((step, i) => h.text.key(`setup-${i}`).style(s.line).children(`${step.state === "done" ? "✓" : step.state === "failed" ? "✕" : "…"} ${step.command}`)),
 			])] : []),
-			...w.turns.flatMap(turnRows),
-			...(gate === null ? [] : [row(`gate-${gate.id}`, () => [h.view.prop("testID", "gate").children(Approval(h, {
+			...conv.turns.flatMap(turnRows),
+			...(gate === null || !onMain ? [] : [row(`gate-${gate.id}`, () => [h.view.prop("testID", "gate").children(Approval(h, {
 				key: `${w.id}:${gate.id}`,
 				props: {
 					id: `${w.id}:${gate.id}`, title: gate.title, tool: "shell.run", actor: { id: "agent", name: "Agent", kind: "agent" },
@@ -352,17 +383,17 @@ export const WorkspaceScreen = Native.component({
 				onEmit: only({ RequestedPick: ({ choice }) => act({ _tag: "AnswerGate", approve: choice === "approve" }) }),
 			}))], true)]),
 			// a queued message waits for the turn to end; removing it drops it before the agent reads it
-			...w.queued.map((text, i) => row(`q-${i}:${text}`, () => [h.view.style(s.queuedRow).children(
+			...conv.queued.map((text, i) => row(`q-${i}:${text}`, () => [h.view.style(s.queuedRow).children(
 				h.text.style(s.queued).children(`Queued: ${text}`),
 				can?.unqueue === true && mayChange && Button(h, {
 					label: `Remove from queue: ${text}`, iconOnly: true, emphasis: "ghost", size: "sm",
-					icon: Icon(h, "close", { size: 14, color: themeOf(h).color.muted }), onPress: act({ _tag: "Unqueue", text }),
+					icon: Icon(h, "close", { size: 14, color: themeOf(h).color.muted }), onPress: act({ _tag: "Unqueue", text, ...inChat }),
 				}),
 			)])),
 		]
 		// sending (a new turn or a queued message) and Jump to latest each scroll to the end once; the
 		// list follows what streams in while the reader is there, and holds their row when they aren't
-		const latest = `${w.turns.at(-1)?.id ?? ""}:${w.queued.length}:${model.jumps ?? 0}`
+		const latest = `${conv.id}:${conv.turns.at(-1)?.id ?? ""}:${conv.queued.length}:${model.jumps ?? 0}`
 		const chat = [
 			h.view.key(`chat-${w.id}`).style(s.body).children(
 				VirtualList(h, {
@@ -380,30 +411,31 @@ export const WorkspaceScreen = Native.component({
 			),
 			h.view.key("composer").style(s.composer).children(
 				// what the latest turn left running: one line that opens, each task's output under its row
-				(w.turns.at(-1)?.tasks ?? []).length > 0 && BackgroundTasks(h, {
+				(conv.turns.at(-1)?.tasks ?? []).length > 0 && BackgroundTasks(h, {
 					key: `tasks-${w.id}`,
 					props: {
-						id: w.id, tasks: w.turns.at(-1)?.tasks ?? [], now: h.props.now,
-						can: mayChange && chatRunning(w) ? ["stop"] : [],
+						id: w.id, tasks: conv.turns.at(-1)?.tasks ?? [], now: h.props.now,
+						can: mayChange && chatRunning(conv) ? ["stop"] : [],
 						outcome: model.busy === "Stop" ? { _tag: "Pending", request: "stop" } : null,
 					},
-					onEmit: only({ RequestedStop: () => act({ _tag: "Stop" }) }),
+					onEmit: only({ RequestedStop: () => act({ _tag: "Stop", ...inChat }) }),
 				}),
 				Composer(h, {
-				key: `composer-${w.id}`,
+				key: `composer-${w.id}-${conv.id}`,
 				props: {
 					label: "Message the agent",
 					...(model.returned == null ? {} : { returned: model.returned }),
-					placeholder: locked !== undefined ? "Read only" : w.gate !== null || planWaiting(w) ? "Answer the agent above first" : chatRunning(w) ? "Queue a follow-up" : "Ask for a change",
+					placeholder: locked !== undefined ? "Read only" : waiting ? "Answer the agent above first" : chatRunning(conv) ? "Queue a follow-up" : onMain ? "Ask for a change" : "Ask a side question",
 					// while the agent works, a message waits its turn: the button says Queue
-					busy: chatRunning(w),
-					running: chatRunning(w) && mayChange,
+					busy: chatRunning(conv),
+					running: chatRunning(conv) && mayChange,
 					disabledReason: locked ?? null,
-					modes: [{ id: "code", label: "Code" }, { id: "plan", label: "Plan" }, { id: "ask", label: "Ask" }],
+					// a side chat only reads and answers
+					modes: conv.mode === "ask" ? [{ id: "ask", label: "Ask" }] : [{ id: "code", label: "Code" }, { id: "plan", label: "Plan" }, { id: "ask", label: "Ask" }],
 				},
 				onEmit: only({
-					RequestedSend: ({ text, mode }) => act({ _tag: "Send", text, mode: mode === "ask" || mode === "plan" ? mode : "code", model: w.model, effort: w.effort }),
-					RequestedStop: () => act({ _tag: "Stop" }),
+					RequestedSend: ({ text, mode }) => act({ _tag: "Send", text, mode: conv.mode ?? (mode === "ask" || mode === "plan" ? mode : "code"), model: w.model, effort: w.effort, ...inChat }),
+					RequestedStop: () => act({ _tag: "Stop", ...inChat }),
 				}),
 			})),
 		]
@@ -596,6 +628,14 @@ export const WorkspaceScreen = Native.component({
 			...(mayChange && w.archived && can?.reopen === true && w.reopenedAs === undefined ? [{ _tag: "Item" as const, value: "reopen", label: "Reopen", description: "Continue on its branch in a new workspace" }] : []),
 		]
 
+		// the chats in this worktree: pick one, start another, name a side chat
+		const chatMenu: Array<MenuEntry> = [
+			...(chats.length > 1 ? [{ _tag: "Radio" as const, group: "chat", label: "Chats", value: conv.id, options: chats.map((c) => ({ value: c.id, label: chatRunning(c) ? `${c.title} •` : c.title })) }] : []),
+			...(can?.chats === true && mayChange && !w.archived ? [{ _tag: "Item" as const, value: "new", label: "New chat", description: "Another agent in this worktree, for a side question" }] : []),
+			...(!onMain && can?.renameChats === true && mayChange && !w.archived ? [{ _tag: "Item" as const, value: "rename", label: "Rename chat" }] : []),
+		]
+		const naming = model.chatName ?? null
+
 		// the composer rises above the keyboard, so what's typed stays in sight
 		return KeyboardAvoidingView(h, {
 			props: { behavior: "padding" },
@@ -606,12 +646,27 @@ export const WorkspaceScreen = Native.component({
 						// to the top of a column, so here a view centers it on the row
 						status !== "idle" && h.view.children(StatusBadge(h, { tone: statusTone(status), label: statusWords[status] })),
 						h.text.style(s.branch).prop("numberOfLines", 1).children([w.owner, w.branch, harnesses.length > 1 ? harnessOf(w)?.name : undefined].filter((x) => x !== undefined && x !== "").join(" · ")),
+						pane === "chat" && chatMenu.length > 0 && Menu(h, {
+							key: `chats:${w.id}`,
+							props: { label: conv.title, title: "Chats", emphasis: "ghost", size: "sm", disabled: model.busy === "OpenChat", entries: chatMenu },
+							onEmit: only({
+								RequestedPick: ({ value }) => WorkspaceScreenMessage.PickedChat({ chat: value }),
+								RequestedPickRadio: ({ value }) => WorkspaceScreenMessage.PickedChat({ chat: value }),
+							}),
+						}),
 						// the branch keeps the row; what's done to the workspace waits behind one button
 						actions.length > 0 && Menu(h, {
 							key: `actions:${w.id}`,
 							props: { label: "Workspace actions", title: w.title, iconOnly: true, icon: "more", emphasis: "ghost", size: "sm", entries: actions },
 							onEmit: only({ RequestedPick: ({ value }) => value === "organize" ? WorkspaceScreenMessage.ToggledOrganize() : value === "share" ? WorkspaceScreenMessage.ToggledShare() : value === "archive" ? act({ _tag: "Archive", archived: !w.archived }) : value === "reopen" ? act({ _tag: "Reopen" }) : undefined }),
 						}),
+					),
+					naming !== null && !onMain && h.view.key("chat-name").style(s.organize).children(
+						TextField(h, { key: `chat-name:${conv.id}`, label: "Chat name", value: naming, autoFocus: true, returnKey: "done", onSubmit: act({ _tag: "RenameChat", chat: conv.id, title: naming }), onChange: (title) => WorkspaceScreenMessage.EditedChatName({ title }), testID: "chat-name" }),
+						h.view.style(s.actions).children(
+							Button(h, { label: "Save", size: "sm", tone: "accent", busy: model.busy === "RenameChat", disabled: naming.trim() === "" || naming.trim() === conv.title, onPress: act({ _tag: "RenameChat", chat: conv.id, title: naming }), testID: "chat-name-save" }),
+							Button(h, { label: "Cancel", size: "sm", emphasis: "ghost", onPress: WorkspaceScreenMessage.EditedChatName({ title: null }) }),
+						),
 					),
 					// an archived workspace reads as it ended; a reopened one links to where the work went on, and back
 					w.archived && h.view.key("archived").style(s.notice).children(

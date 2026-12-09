@@ -637,6 +637,18 @@ describe("agent studio: words and rows", () => {
 			expect(listed.find((w) => w.id === "invoices-paging")?.title).toBe("Keep the page when sorting")
 		})))
 
+	it("renames a chat beside the first, refusing the first, an empty name and a closed chat", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const opened = yield* ws.openChat!({ id: "invoices-paging" })
+			const chat = opened.chats!.at(-1)!.id
+			expect(reasonOf(yield* Effect.flip(ws.renameChat!({ id: "invoices-paging", chat: MAIN_CHAT, title: "Main" })))).toBe("The first chat keeps its name.")
+			expect(reasonOf(yield* Effect.flip(ws.renameChat!({ id: "invoices-paging", chat, title: "  " })))).toBe("A chat needs a name.")
+			expect(reasonOf(yield* Effect.flip(ws.renameChat!({ id: "invoices-paging", chat: "nope", title: "x" })))).toBe("That chat was closed.")
+			const renamed = yield* ws.renameChat!({ id: "invoices-paging", chat, title: "  Why  paging " })
+			expect(chatOf(renamed, chat).title).toBe("Why paging")
+		})))
+
 	it("takes a thumb up or down on a finished turn, takes it back, and shows it pressed under the turn", async () => {
 		const rated = await run(Effect.gen(function* () {
 			const ws = yield* Workspaces

@@ -77,6 +77,7 @@ export const WorkspaceAction = Schema.Union([
 	Schema.TaggedStruct("ChangeBase", { base: Schema.String }),
 	Schema.TaggedStruct("EditCommitMessage", { message: Schema.String }),
 	Schema.TaggedStruct("Rename", { title: Schema.String }),
+	Schema.TaggedStruct("RenameChat", { chat: Schema.String, title: Schema.String }),
 	Schema.TaggedStruct("Rate", { turn: Schema.String, rating: Schema.Literals(["up", "down", "none"]) }),
 	Schema.TaggedStruct("ReviewWithAi", {}),
 	Schema.TaggedStruct("AnswerGate", { approve: Schema.Boolean }),
@@ -110,7 +111,7 @@ const stopRequest = (chat: string): string => (chat === MAIN_CHAT ? "Stop" : `st
 /** The request an action's outcome is filed under: one per kind, and one per check for a re-run. */
 const requestOf = (action: WorkspaceAction) => (action._tag === "RerunCheck" ? `rerun:${action.check}` : action._tag === "RunAction" || action._tag === "StopRun" ? `run:${action.tab}` : action._tag === "SetAutoFix" ? "auto-fix" : action._tag === "SetAutoMerge" ? "auto-merge"
 	: action._tag === "StopChat" ? `stop:${action.chat}` : action._tag === "CloseChat" ? `close:${action.chat}` : action._tag === "Unqueue" ? `unqueue:${action.text}`
-	: action._tag === "Restore" ? `restore:${action.checkpoint}` : action._tag === "Fork" ? `fork:${action.checkpoint}` : action._tag === "SetPolicy" ? "policy" : action._tag === "SaveFile" ? `save:${action.path}` : action._tag === "Rate" ? `rate:${action.turn}` : action._tag)
+	: action._tag === "Restore" ? `restore:${action.checkpoint}` : action._tag === "Fork" ? `fork:${action.checkpoint}` : action._tag === "SetPolicy" ? "policy" : action._tag === "SaveFile" ? `save:${action.path}` : action._tag === "Rate" ? `rate:${action.turn}` : action._tag === "RenameChat" ? `rename:${action.chat}` : action._tag)
 
 /** A field that opens for editing takes focus with its text selected, so typing replaces it. */
 const FocusField = Mount.make("AgentStudio.FocusField", { args: {} }, (node: HTMLInputElement) =>
@@ -158,6 +159,10 @@ export const WorkspacePageMessage = UiSchema.TaggedEnum({
 	PickedChat: { chat: Schema.String },
 	ClickedNewChat: {},
 	ClickedCloseChat: { chat: Schema.String },
+	ClickedRenameChat: { chat: Schema.String },
+	EditedChatName: { title: Schema.String },
+	SavedChatName: {},
+	CancelledChatRename: {},
 	OpenedMention: { path: Schema.String },
 	/** a changed file's path, pressed in the review: open it where its change starts */
 	RequestedOpenReview: { path: Schema.String, line: Schema.Number },
@@ -229,6 +234,7 @@ export class ApplyWorkspaceAction extends Command.Service<ApplyWorkspaceAction>(
 				case "ChangeBase": return ws.changeBase === undefined ? missing : ws.changeBase({ id, base: action.base })
 				case "EditCommitMessage": return ws.editCommitMessage === undefined ? missing : ws.editCommitMessage({ id, message: action.message })
 				case "Rename": return ws.renameWorkspace === undefined ? missing : ws.renameWorkspace({ id, title: action.title })
+				case "RenameChat": return ws.renameChat === undefined ? missing : ws.renameChat({ id, chat: action.chat, title: action.title })
 				case "Rate": return ws.rate === undefined ? missing : ws.rate({ id, turn: action.turn, rating: action.rating })
 				case "ReviewWithAi": return ws.reviewWithAi === undefined ? missing : ws.reviewWithAi(id)
 				case "AnswerGate": return ws.answerGate({ id, approve: action.approve })
@@ -329,6 +335,8 @@ const WorkspacePageModel = Schema.Struct({
 	commitDraft: Schema.optional(Schema.NullOr(Schema.String)),
 	/** the workspace's name, while the person edits it */
 	nameDraft: Schema.NullOr(Schema.String),
+	/** a chat's name, while the person edits it */
+	chatName: Schema.optional(Schema.NullOr(Schema.Struct({ chat: Schema.String, title: Schema.String }))),
 	/** the plan the person opened or folded, by turn; otherwise it's open while the turn runs */
 	planOpen: Schema.NullOr(Schema.Struct({ turn: Schema.String, open: Schema.Boolean })),
 	outcomes: Schema.Record(Schema.String, Outcome),
@@ -526,6 +534,7 @@ const styles = stylex.create({
 		backgroundColor: "transparent", color: "inherit", font: "inherit", fontSize: font.sm, fontWeight: weight.medium, cursor: "pointer", whiteSpace: "nowrap",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
+	chatNameField: { inlineSize: "12rem", maxInlineSize: "40vw" },
 	chatClose: { marginInlineStart: `calc(-1 * ${space.xs})`, marginInlineEnd: space.xxs },
 	chatDot: { inlineSize: 6, blockSize: 6, borderRadius: corner.pill, backgroundColor: color.info },
 	chatAsk: { paddingInline: space.xs, borderRadius: corner.pill, fontSize: font.xs, fontWeight: weight.semibold, backgroundColor: tint.infoSoft, color: color.info },
@@ -644,6 +653,7 @@ export const WorkspacePageNoDeps = Html.component({
 				...(request === "EditPullRequest" ? { prDraft: null } : {}),
 				...(request === "EditCommitMessage" ? { commitDraft: null } : {}),
 				...(request === "Rename" ? { nameDraft: null } : {}),
+				...(request === `rename:${$.model.chatName?.chat ?? ""}` ? { chatName: null } : {}),
 				...(taken === null ? {} : { taking: null, stops: $.model.stops + 1, unsent: { ...$.model.unsent, [taken.chat]: { id: `stop-${$.model.stops + 1}`, text: taken.text } } }),
 			})
 		},
@@ -766,6 +776,24 @@ export const WorkspacePageNoDeps = Html.component({
 				.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "Rename", title: draft } }))
 		},
 		CancelledRename: ($) => $.evolve({ nameDraft: null }),
+		ClickedRenameChat: ($, { chat }) => {
+			const w = workspaceOf($.queries.workspace)
+			const found = w === undefined ? undefined : chatsOf(w).find((c) => c.id === chat)
+			return found === undefined ? $.model : $.evolve({ chat, chatName: { chat, title: found.title }, error: null })
+		},
+		EditedChatName: ($, { title }) => ($.model.chatName == null ? $.model : $.evolve({ chatName: { ...$.model.chatName, title } })),
+		SavedChatName: ($) => {
+			const draft = $.model.chatName
+			if (draft == null || $.model.outcomes[`rename:${draft.chat}`]?._tag === "Pending") return $.model
+			if (draft.title.trim() === "") return $.evolve({ error: "A chat needs a name." })
+			const w = workspaceOf($.queries.workspace)
+			// unchanged: nothing to ask the runner
+			if (w !== undefined && draft.title.trim() === chatsOf(w).find((c) => c.id === draft.chat)?.title) return $.evolve({ chatName: null })
+			const request = `rename:${draft.chat}`
+			return $.evolve({ outcomes: (o) => ({ ...o, [request]: pending(request) }), error: null })
+				.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "RenameChat", chat: draft.chat, title: draft.title } }))
+		},
+		CancelledChatRename: ($) => $.evolve({ chatName: null }),
 		ToggledPlan: ($, { turn, open }) => $.evolve({ planOpen: { turn, open } }),
 		PickedMode: ($, { mode }) => $.evolve({ mode }),
 		PickedModel: ($, { model }) => (Schema.is(Model)(model) ? $.evolve({ model }) : $.model),
@@ -897,6 +925,16 @@ export const WorkspacePageNoDeps = Html.component({
 		const chatTabs = (can.chats || chats.length > 1) && !(phone && chats.length === 1) && h.div.attrs({ role: "tablist", "aria-label": "Chats", ...sx(styles.chats) }).children(
 			chats.map((c) => {
 				const on = c.id === chat.id
+				const naming = model.chatName?.chat === c.id ? model.chatName : null
+				if (naming != null) {
+					return h.form.key(c.id).attrs({ "aria-label": `Rename ${c.title}`, ...sx(styles.chatTab, styles.chatTabOn, styles.renameForm) }).on("submit", WorkspacePageMessage.SavedChatName(), { preventDefault: true }).children(
+						h.input.attrs({ type: "text", "aria-label": "Chat name", maxlength: "60", size: "16", ...sx(styles.renameField, styles.chatNameField) }).value(naming.title).onMount(FocusField({}))
+							.on("input", ({ value }) => WorkspacePageMessage.EditedChatName({ title: value }))
+							.on("keydown", ({ key }) => (key === "Escape" ? WorkspacePageMessage.CancelledChatRename() : undefined)),
+						h.button.attrs({ type: "submit", "aria-label": "Save name", title: "Save", "aria-disabled": pendingOn(`rename:${c.id}`) ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) }).children(FrameIcon(h, "check", 13)),
+						h.button.attrs({ type: "button", "aria-label": "Cancel rename", title: "Cancel", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) }).on("click", WorkspacePageMessage.CancelledChatRename()).children(FrameIcon(h, "close", 12)),
+					)
+				}
 				return h.span.key(c.id).attrs(sx(styles.chatTab, on && styles.chatTabOn)).children(
 					h.button.attrs({ type: "button", role: "tab", id: `chat-tab-${w.id}-${c.id}`, "aria-selected": on ? "true" : "false", "aria-controls": `chat-panel-${w.id}`, tabindex: on ? "0" : "-1", ...sx(styles.chatPick) })
 						.on("click", WorkspacePageMessage.PickedChat({ chat: c.id })).children(
@@ -904,6 +942,8 @@ export const WorkspacePageNoDeps = Html.component({
 							c.title,
 							c.mode === "ask" && h.span.attrs(sx(styles.chatAsk)).children("Ask"),
 						),
+					c.id !== MAIN_CHAT && on && can.renameChats && mayChange && !w.archived && h.button.attrs({ type: "button", "aria-label": `Rename ${c.title}`, title: "Rename chat", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.chatClose })) })
+						.on("click", WorkspacePageMessage.ClickedRenameChat({ chat: c.id })).children(FrameIcon(h, "pencil", 12)),
 					c.id !== MAIN_CHAT && can.closeChats && mayChange && h.button.attrs({ type: "button", "aria-label": `Close ${c.title}`, title: "Close chat", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.chatClose })) })
 						.on("click", WorkspacePageMessage.ClickedCloseChat({ chat: c.id })).children(FrameIcon(h, "close", 12)),
 				)
@@ -921,6 +961,7 @@ export const WorkspacePageNoDeps = Html.component({
 			{ _tag: "Separator" },
 			...(chats.length > 1 ? chats.map((c): MenuEntry => ({ _tag: "Item", value: `chat:${c.id}`, label: c.id === chat.id ? `${c.title} (open)` : c.title })) : []),
 			...(can.chats && !w.archived && mayChange ? [{ _tag: "Item", value: "new-chat", label: "New chat", disabled: pendingOn("OpenChat") } as const] : []),
+			...(chat.id !== MAIN_CHAT && can.renameChats && !w.archived && mayChange ? [{ _tag: "Item", value: `rename-chat:${chat.id}`, label: "Rename chat" } as const] : []),
 			{ _tag: "Separator" },
 			...(mayChange && syncLabel !== null ? [{ _tag: "Item", value: "sync", label: syncLabel } as const] : []),
 			...(mayChange && can.aiReview && changed.length > 0 && pr?.state !== "merged" ? [{ _tag: "Item", value: "ai-review", label: w.aiReview?.state === "running" ? "Reviewing…" : "AI review", disabled: w.aiReview?.state === "running" } as const] : []),
@@ -942,6 +983,7 @@ export const WorkspacePageNoDeps = Html.component({
 				case "pane": return Schema.is(Pane)(arg) ? WorkspacePageMessage.RequestedPane({ pane: arg }) : undefined
 				case "chat": return WorkspacePageMessage.PickedChat({ chat: arg })
 				case "new-chat": return WorkspacePageMessage.ClickedNewChat()
+				case "rename-chat": return WorkspacePageMessage.ClickedRenameChat({ chat: arg })
 				case "sync": return act({ _tag: "UpdateBranch" })
 				case "ai-review": return WorkspacePageMessage.ClickedAiReview()
 				case "create-pr": return act({ _tag: "CreatePullRequest" })
