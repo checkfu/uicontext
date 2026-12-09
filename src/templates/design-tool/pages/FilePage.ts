@@ -1819,7 +1819,7 @@ export const FilePageNoDeps = Html.component({
 		// keys pressed on the panels' rows and buttons reach the canvas: undo right after a drag in the layers
 		return h.div.attrs({ "data-design-file": "", "data-canvas-keys": "", ...sx(styles.root) }).onMount(MeasureWidth()).children(
 			h.header.attrs(sx(styles.top)).children(
-				m.layout !== "desktop" && !phone && Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-expanded": m.showLayers ? "true" : "false" }).on("click", FilePageMessage.ToggledLayers()).children("Layers"),
+				m.layout !== "desktop" && Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-expanded": m.showLayers ? "true" : "false" }).on("click", FilePageMessage.ToggledLayers()).children("Layers"),
 				Menu(h, {
 					key: "file-menu",
 					props: {
@@ -1877,7 +1877,7 @@ export const FilePageNoDeps = Html.component({
 				}),
 			),
 			h.div.attrs(sx(styles.body, m.layout === "tablet" && styles.bodyTablet, phone && styles.bodyPhone)).children(
-				!phone && showLeft && leftPanel,
+				showLeft && leftPanel,
 				h.main.key("stage").attrs({ "aria-label": "Canvas", ...sx(styles.stage) }).children(
 					ContextMenu(h, {
 						key: "canvas-menu",

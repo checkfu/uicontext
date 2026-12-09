@@ -213,7 +213,8 @@ const Track = /* @__PURE__ */ Mount.makeStream("CanvasViewport.Track", {}, (node
 					if (e.button === 2) { offer(CanvasViewportMessage.OpenedMenu({ target: targetOf(e), mod: e.metaKey || e.ctrlKey })); return }
 					if (e.button !== 0 && e.button !== 1) return
 					e.preventDefault()
-					node.focus({ preventScroll: true })
+					// a press focuses the canvas for its keys without the keyboard's focus ring
+					node.focus({ preventScroll: true, focusVisible: false } as FocusOptions)
 					pressed = e.pointerId
 					node.setPointerCapture(e.pointerId)
 					const handle = (e.target as Element | null)?.closest?.("[data-handle]")?.getAttribute("data-handle") ?? null
