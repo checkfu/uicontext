@@ -58,6 +58,10 @@ import { labels, localeOf, localeSource } from "../../Locale.ts"
 import { CreateIssue, SetIssueValues, TrashProject } from "./writes.ts"
 import { issueValues } from "./domain/IssueValues.ts"
 import { DraftsPage } from "./pages/drafts/DraftsPage.ts"
+import { FavoritesPage } from "./pages/favorites/FavoritesPage.ts"
+import { ListFavorites } from "./queries/Favorites.ts"
+import { favoriteKey } from "../../domain/Favorites.ts"
+import { favoriteHref, favoriteIcon } from "./domain/Favorites.ts"
 import { AssistLive } from "./services/Assist.ts"
 import { ThemesLive } from "./services/Themes.ts"
 import { CreditsLive } from "./services/Credits.ts"
@@ -200,7 +204,7 @@ const goKeys: ReadonlyArray<readonly [string, string, IssueTrackerRoute]> = [
 ]
 
 /** Screens with no command menu of their own: the root mounts the shared one there, so Mod+K works everywhere. */
-const menuless: ReadonlySet<IssueTrackerRoute["_tag"]> = new Set(["Documents", "Document", "Customers", "Customer", "Insights", "Drafts", "Themes", "Settings", "SettingsTab"])
+const menuless: ReadonlySet<IssueTrackerRoute["_tag"]> = new Set(["Documents", "Document", "Customers", "Customer", "Insights", "Drafts", "Favorites", "Themes", "Settings", "SettingsTab"])
 
 /** The keyboard shortcut sheet's groups: what each key does, where. */
 const sheet: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, ReadonlyArray<string>]>]> = [
@@ -240,6 +244,7 @@ export const IssueTrackerNoDeps = Html.component({
 		workspace: { query: GetWorkspace, args: () => ({}) },
 		inbox: { query: ListNotifications, args: () => ({}) },
 		settings: { query: GetSettings, args: () => ({}) },
+		favorites: { query: ListFavorites, args: () => ({}) },
 	},
 	restore: (model) => ({ ...model, overlay: null, fresh: null }),
 }).make({
@@ -350,6 +355,7 @@ export const IssueTrackerNoDeps = Html.component({
 				case "Documents": case "Document": return "documents"
 				case "Insights": return "insights"
 				case "Drafts": return "drafts"
+				case "Favorites": return "favorites"
 				case "Customers": case "Customer": case "Themes": return "customers"
 				case "Search": return "search"
 				case "Settings": case "SettingsTab": return "settings"
@@ -396,6 +402,7 @@ export const IssueTrackerNoDeps = Html.component({
 			Customer: (r) => CustomerPage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now } }),
 			Insights: (r) => InsightsPage(h, { key: "insights", props: { team: r.search.team ?? null, now } }),
 			Drafts: () => DraftsPage(h, { key: "drafts", props: { now } }),
+			Favorites: () => FavoritesPage(h, { key: "favorites", props: {} }),
 			Themes: () => ThemesPage(h, { key: "themes", props: {} }),
 			Search: (r) => SearchPage(h, { key: "search", props: { query: r.search.q ?? "", now }, onEmit: onCreate }),
 			Settings: () => SettingsPage(h, { key: "settings", props: { tab: "members", now } }),
@@ -426,6 +433,12 @@ export const IssueTrackerNoDeps = Html.component({
 			{ id: "insights", label: "Insights", href: IssueTrackerRoute.print(IssueTrackerRoute.Insights({ search: {} })), icon: "pulse" },
 			{ id: "settings", label: "Settings", href: IssueTrackerRoute.print(IssueTrackerRoute.Settings()), icon: "settings" },
 		] }
+		// what the person starred, in their order, then the way to reorder them
+		const favorites = AsyncResult.getOrElse(h.queries.favorites, () => [])
+		const favoriteLinks: FrameSection = { label: "Favorites", items: [
+			...favorites.map((f) => ({ id: `favorite:${favoriteKey(f)}`, label: f.label, href: favoriteHref(f, first), icon: favoriteIcon(f.kind) })),
+			{ id: "favorites", label: favorites.length === 0 ? "Star your favorites" : "Edit favorites", href: IssueTrackerRoute.print(IssueTrackerRoute.Favorites()), icon: favorites.length === 0 ? "star" : "pencil" },
+		] }
 		// views shared with everyone, then this person's own
 		const viewLink = (saved: SavedView) => ({ id: `view:${saved.id}`, label: saved.label, href: viewHref(saved.id, first), icon: icon(saved) })
 		const viewLinks: FrameSection = { label: "Views", items: teamViews.slice(1).filter((v) => v.shared === true).map(viewLink) }
@@ -452,7 +465,7 @@ export const IssueTrackerNoDeps = Html.component({
 					? HostFrame(h, {
 						label: t(h, "hostFrame.issues"),
 						tabs: [...top.items, ...screens.items],
-						more: [viewLinks, ownLinks, teamLinks].filter((section) => section.items.length > 0),
+						more: [favoriteLinks, viewLinks, ownLinks, teamLinks].filter((section) => section.items.length > 0),
 						current,
 						open: (href) => IssueTrackerMessage.FollowedLink({ href }),
 						// A list's own header has New issue, so the strip offers it everywhere else.
@@ -479,7 +492,7 @@ export const IssueTrackerNoDeps = Html.component({
 							.attrs({ "aria-keyshortcuts": "C" })
 							.on("click", IssueTrackerMessage.RequestedCreate({ values: {} }))
 							.children(FrameIcon(h, "plus"), "New issue", h.span.attrs(sx(styles.composeKey)).children(Kbd(h, "c", { size: "sm" }))),
-						sections: [top, screens, viewLinks, ownLinks, teamLinks].filter((section) => section.items.length > 0),
+						sections: [top, favoriteLinks, screens, viewLinks, ownLinks, teamLinks].filter((section) => section.items.length > 0),
 						main: page,
 					}),
 				menuless.has(route._tag) && TrackerCommands(h, {
@@ -509,7 +522,7 @@ export const IssueTrackerNoDeps = Html.component({
 	},
 })
 
-const rootLayers = Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, ListNotifications.layer, GetSettings.layer, CreateIssue.layer, TrashProject.layer, SetIssueValues.layer).pipe(Layer.provideMerge(Layer.mergeAll(AssistLive, ThemesLive, IssuesLive, CreditsLive)))
+const rootLayers = Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, CreateIssue.layer, TrashProject.layer, SetIssueValues.layer).pipe(Layer.provideMerge(Layer.mergeAll(AssistLive, ThemesLive, IssuesLive, CreditsLive)))
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const IssueTrackerApp = IssueTrackerNoDeps.pipe(Component.provide(rootLayers))

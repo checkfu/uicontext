@@ -1,4 +1,5 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
+import { FavoriteStar } from "../../components/FavoriteStar.ts"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
@@ -213,7 +214,8 @@ export const InitiativePageNoDeps = Html.component({
 			)
 		}
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Initiatives", href: IssueTrackerRoute.print(IssueTrackerRoute.Initiatives()) }, { label: initiative?.name ?? "Initiative" }] }),
+			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Initiatives", href: IssueTrackerRoute.print(IssueTrackerRoute.Initiatives()) }, { label: initiative?.name ?? "Initiative" }],
+				actions: initiative === undefined ? [] : [FavoriteStar(h, { key: `favorite:${initiative.id}`, props: { kind: "initiative", target: initiative.id, label: initiative.name } })] }),
 			h.div.attrs(sx(frame.scroll)).children(QueryView(h, AsyncResult.all({ issues: h.queries.issues, workspace: h.queries.workspace }), {
 				label: "Loading initiative",
 				fill: true,

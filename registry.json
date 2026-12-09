@@ -860,6 +860,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/facetFilters.ts"
         },
         {
+          "path": "src/locale/en/favoriteButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/favoriteButton.ts"
+        },
+        {
           "path": "src/locale/en/feedbackSurvey.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/feedbackSurvey.ts"
@@ -2243,6 +2248,11 @@
           "path": "src/locale/en/facetFilters.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/facetFilters.ts"
+        },
+        {
+          "path": "src/locale/en/favoriteButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/favoriteButton.ts"
         },
         {
           "path": "src/locale/en/feedbackSurvey.ts",
@@ -3635,6 +3645,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/facetFilters.ts"
         },
         {
+          "path": "src/locale/en/favoriteButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/favoriteButton.ts"
+        },
+        {
           "path": "src/locale/en/feedbackSurvey.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/feedbackSurvey.ts"
@@ -5023,6 +5038,11 @@
           "path": "src/locale/en/facetFilters.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/facetFilters.ts"
+        },
+        {
+          "path": "src/locale/en/favoriteButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/favoriteButton.ts"
         },
         {
           "path": "src/locale/en/feedbackSurvey.ts",
@@ -6418,6 +6438,11 @@
           "path": "src/locale/en/facetFilters.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/facetFilters.ts"
+        },
+        {
+          "path": "src/locale/en/favoriteButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/favoriteButton.ts"
         },
         {
           "path": "src/locale/en/feedbackSurvey.ts",
@@ -42134,6 +42159,11 @@
           "target": "~/src/ui/uicontext/components/domain/EventTrigger.ts"
         },
         {
+          "path": "src/domain/Favorites.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Favorites.ts"
+        },
+        {
           "path": "src/domain/FileVersion.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/FileVersion.ts"
@@ -43159,6 +43189,11 @@
           "path": "src/FactGrid.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FactGrid.ts"
+        },
+        {
+          "path": "src/FavoriteButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FavoriteButton.ts"
         },
         {
           "path": "src/FeedbackSurvey.ts",
@@ -45086,6 +45121,11 @@
           "target": "~/src/ui/uicontext/components/domain/EventTrigger.ts"
         },
         {
+          "path": "src/domain/Favorites.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Favorites.ts"
+        },
+        {
           "path": "src/domain/FileVersion.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/FileVersion.ts"
@@ -45884,6 +45924,11 @@
           "path": "src/locale/en/facetFilters.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/facetFilters.ts"
+        },
+        {
+          "path": "src/locale/en/favoriteButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/favoriteButton.ts"
         },
         {
           "path": "src/locale/en/feedbackSurvey.ts",
@@ -77087,6 +77132,7 @@
         "checkfu/uicontext/teams",
         "checkfu/uicontext/timeline",
         "checkfu/uicontext/toast",
+        "checkfu/uicontext/toggle",
         "checkfu/uicontext/usage",
         "checkfu/uicontext/view-toolbar",
         "checkfu/uicontext/viewing-now"
@@ -77161,6 +77207,11 @@
           "path": "src/Emoji.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emoji.core.ts"
+        },
+        {
+          "path": "src/FavoriteButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FavoriteButton.ts"
         },
         {
           "path": "src/IconStroke.ts",
@@ -77328,6 +77379,11 @@
           "target": "~/src/ui/uicontext/components/domain/EditHistory.ts"
         },
         {
+          "path": "src/domain/Favorites.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Favorites.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -77448,6 +77504,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/editorBlocks.ts"
         },
         {
+          "path": "src/locale/en/favoriteButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/favoriteButton.ts"
+        },
+        {
           "path": "src/locale/en/hostFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/hostFrame.ts"
@@ -77516,6 +77577,11 @@
           "path": "src/templates/issue-tracker/components/DocumentList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/DocumentList.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/components/FavoriteStar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/FavoriteStar.ts"
         },
         {
           "path": "src/templates/issue-tracker/components/LabelSettings.ts",
@@ -77623,6 +77689,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Events.ts"
         },
         {
+          "path": "src/templates/issue-tracker/domain/Favorites.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Favorites.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/domain/Inbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Inbox.ts"
@@ -77676,6 +77747,11 @@
           "path": "src/templates/issue-tracker/domain/Workspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Workspace.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/favorites.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/favorites.ts"
         },
         {
           "path": "src/templates/issue-tracker/issueTemplates.ts",
@@ -77741,6 +77817,11 @@
           "path": "src/templates/issue-tracker/pages/drafts/DraftsPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/drafts/DraftsPage.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/pages/favorites/FavoritesPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/favorites/FavoritesPage.ts"
         },
         {
           "path": "src/templates/issue-tracker/pages/inbox/InboxPage.ts",
@@ -77816,6 +77897,11 @@
           "path": "src/templates/issue-tracker/queries/Documents.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Documents.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/Favorites.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Favorites.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/GetAgentWork.ts",
@@ -87183,6 +87269,11 @@
           "target": "~/src/ui/uicontext/components/domain/EditHistory.ts"
         },
         {
+          "path": "src/domain/Favorites.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Favorites.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -87391,6 +87482,11 @@
           "path": "src/locale/en/emailSignIn.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/emailSignIn.ts"
+        },
+        {
+          "path": "src/locale/en/favoriteButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/favoriteButton.ts"
         },
         {
           "path": "src/locale/en/filePicker.ts",
@@ -87663,6 +87759,11 @@
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
         },
         {
+          "path": "src/native/FavoriteButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/FavoriteButton.ts"
+        },
+        {
           "path": "src/native/Fields.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Fields.ts"
@@ -87928,6 +88029,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Events.ts"
         },
         {
+          "path": "src/templates/issue-tracker/domain/Favorites.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Favorites.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/domain/Inbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Inbox.ts"
@@ -87983,6 +88089,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Workspace.ts"
         },
         {
+          "path": "src/templates/issue-tracker/favorites.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/favorites.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/issueTemplates.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/issueTemplates.ts"
@@ -88001,6 +88112,11 @@
           "path": "src/templates/issue-tracker/native/App.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/App.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/native/FavoriteStar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/FavoriteStar.ts"
         },
         {
           "path": "src/templates/issue-tracker/native/main.ts",
@@ -88031,6 +88147,11 @@
           "path": "src/templates/issue-tracker/native/screens/Drafts.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Drafts.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/native/screens/Favorites.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Favorites.ts"
         },
         {
           "path": "src/templates/issue-tracker/native/screens/Inbox.ts",
@@ -88146,6 +88267,11 @@
           "path": "src/templates/issue-tracker/queries/Documents.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Documents.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/Favorites.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Favorites.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/GetAgentWork.ts",

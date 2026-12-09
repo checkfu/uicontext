@@ -1,4 +1,5 @@
 import { Command, Component, Subscription, UiSchema } from "effect/ui"
+import { FavoriteStar } from "../../components/FavoriteStar.ts"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Option, Schema, Stream } from "effect"
@@ -220,7 +221,8 @@ export const DocumentPageNoDeps = Html.component({
 			)
 		}
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [...(doc === undefined ? [] : [homeCrumb(doc.home, workspace)]), { label: doc?.title ?? "Document" }] }),
+			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [...(doc === undefined ? [] : [homeCrumb(doc.home, workspace)]), { label: doc?.title ?? "Document" }],
+				actions: doc === undefined ? [] : [FavoriteStar(h, { key: `favorite:${doc.id}`, props: { kind: "document", target: doc.id, label: doc.title || "Untitled" } })] }),
 			h.div.attrs(sx(frame.scroll)).children(QueryView(h, h.queries.document, {
 				label: "Loading the document",
 				fill: true,

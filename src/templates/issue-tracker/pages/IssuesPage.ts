@@ -1,4 +1,5 @@
 import { Command, Component, Mount, Router, UiSchema } from "effect/ui"
+import { FavoriteStar } from "../components/FavoriteStar.ts"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Queue, Schema, Stream } from "effect"
@@ -428,6 +429,10 @@ export const IssuesPageNoDeps = Html.component({
 			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: scopeName, href: scopeHref }, { label }],
 				actions: [
+					// a team's page stars the team; anywhere else, the saved view
+					scope._tag === "Team"
+						? FavoriteStar(h, { key: `favorite:team:${scope.team}`, props: { kind: "team", target: scope.team, label: scopeName } })
+						: saved !== undefined && FavoriteStar(h, { key: `favorite:view:${saved.id}`, props: { kind: "view", target: saved.id, label: scope._tag === "Mine" ? `My issues: ${saved.label}` : saved.label } }),
 					h.div.attrs(sx(styles.search)).children(Input(h, { style: frame.control }).attrs({ type: "search", "aria-label": "Search issues", placeholder: "Search…" })
 						.value(query).on("input", ({ value }) => IssuesPageMessage.SearchedIssues({ query: value }))),
 					Button(h, { tone: "primary", size: "sm" }).attrs({ "aria-label": "New issue", "aria-keyshortcuts": "C" }).on("click", IssuesPageMessage.RequestedCreate({}))
