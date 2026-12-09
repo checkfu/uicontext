@@ -737,6 +737,7 @@ export const nativeOnly: Readonly<Record<string, { readonly title: string; reado
 export const blockNative: Readonly<Record<string, { readonly views: readonly string[] }>> = {
 	billing: { views: ["src/native/Billing.ts"] },
 	"assistant-panel": { views: ["src/blocks/AssistantPanel.core.ts", "src/native/AssistantPanel.ts"] },
+	"api-keys": { views: ["src/blocks/saas/ApiKeys.core.ts", "src/native/ApiKeys.ts"] },
 }
 
 /** Files native pieces draw with, installed with each that imports them: the theme, its generated values, the icons, the layout and reading direction, and the Intl polyfills an app entry loads first. */

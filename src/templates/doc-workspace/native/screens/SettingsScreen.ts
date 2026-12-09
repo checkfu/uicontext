@@ -16,9 +16,10 @@ import { SettingsBody, SettingsSection } from "../../../../native/Settings.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { me, nameOf } from "../../domain/Doc.ts"
-import { AdminChange, AgentMode, agentModes, type AiSettings, appConnector, AppChange, inviteRoles, isAdmin, models, roles, settingsTabs, visibleApps } from "../../domain/Settings.ts"
+import { AdminChange, AgentMode, agentModes, type AiSettings, appConnector, AppChange, inviteRoles, isAdmin, models, roles, settingsTabs, tokenCopy, tokenKey, toolAddress, visibleApps } from "../../domain/Settings.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
-import { ChangeApp, ChangeSettings, GetSettings, SetAi } from "../../queries/Settings.ts"
+import { ChangeApp, ChangeSettings, CreateToken, GetSettings, RevokeToken, SetAi } from "../../queries/Settings.ts"
+import { ApiKeys } from "../../../../native/ApiKeys.ts"
 
 // The workspace's settings on a phone: its AI, members and invitations, and the look, one tab at a
 // time as in the browser. Notifications has a screen of its own in the drawer. The pieces are the
@@ -32,6 +33,10 @@ const SettingsMessage = UiSchema.TaggedEnum({
 	Settled: { request: Schema.String },
 	Refused: { request: Schema.String, reason: Schema.String },
 	PickedModel: { model: Schema.String },
+	RequestedToken: { label: Schema.String },
+	GotToken: { label: Schema.String, token: Schema.Redacted(Schema.String) },
+	RequestedRevokeToken: { id: Schema.String },
+	ForgotToken: {},
 	PickedMode: { mode: Schema.String },
 	EditedPersonal: { text: Schema.String },
 	EditedWorkspace: { text: Schema.String },
@@ -39,7 +44,8 @@ const SettingsMessage = UiSchema.TaggedEnum({
 })
 
 // four segments fit a phone only with short words
-const tabs = settingsTabs.filter((t) => t.value !== "notifications").map((t) => (t.value === "apps" ? { ...t, label: "Apps" } : t))
+// four fit across a phone: Apps holds the connected apps and the AI tools' tokens
+const tabs = settingsTabs.filter((t) => t.value !== "notifications" && t.value !== "connections").map((t) => (t.value === "apps" ? { ...t, label: "Apps" } : t))
 type Tab = (typeof tabs)[number]["value"]
 const isTab = (tab: string): tab is Tab => tabs.some((t) => t.value === tab)
 const isMode = Schema.is(AgentMode)
@@ -47,6 +53,7 @@ const isMode = Schema.is(AgentMode)
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	stack: { gap: t.space.lg },
+	apps: { gap: t.space.xxl },
 	note: { ...t.type.meta, color: t.color.muted },
 	refused: { ...t.type.meta, color: t.color.danger },
 } as const))
@@ -72,12 +79,16 @@ const savedAi = (request: string, ai: AiSettings) =>
 export const SettingsScreen = Native.component({
 	name: "DocSettings",
 	props: Schema.Struct({ tab: Schema.String, page: Schema.optional(PageProp) }),
-	model: Schema.Struct({ tab: Schema.NullOr(Schema.String), outcome: Schema.NullOr(Outcome), personal: Schema.NullOr(Schema.String), workspace: Schema.NullOr(Schema.String) }),
+	model: Schema.Struct({
+		tab: Schema.NullOr(Schema.String), outcome: Schema.NullOr(Outcome), personal: Schema.NullOr(Schema.String), workspace: Schema.NullOr(Schema.String),
+		/** the token just made, shown once; never kept past its sheet */
+		created: Schema.NullOr(Schema.Struct({ name: Schema.String, value: Schema.Redacted(Schema.String) })),
+	}),
 	message: SettingsMessage,
 	reads: { theme: themeSource },
 	queries: { settings: { query: GetSettings, args: () => ({}) } },
 }).make({
-	init: () => ({ tab: null, outcome: null, personal: null, workspace: null }),
+	init: () => ({ tab: null, outcome: null, personal: null, workspace: null, created: null }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadDocs.make()),
 		PickedTab: ($, { tab }) => $.evolve({ tab, outcome: null }),
@@ -93,6 +104,13 @@ export const SettingsScreen = Native.component({
 			const ai = AsyncResult.getOrElse($.queries.settings, () => null)?.ai
 			return ai == null || !isMode(mode) ? $.model : $.evolve({ outcome: pending("mode") }).run(savedAi("mode", { ...ai, mode }))
 		},
+		RequestedToken: ($, { label }) => $.evolve({ outcome: pending("create") }).run(CreateToken.make({ label }).pipe(Command.match({
+			onSuccess: (token) => SettingsMessage.GotToken({ label, token }),
+			onFailure: ({ reason }) => SettingsMessage.Refused({ request: "create", reason }),
+		}))),
+		GotToken: ($, { label, token }) => $.evolve({ outcome: accepted("create"), created: { name: label, value: token } }),
+		RequestedRevokeToken: ($, { id }) => $.run(RevokeToken.make({ id })),
+		ForgotToken: ($) => $.evolve({ created: null, outcome: null }),
 		EditedPersonal: ($, { text }) => $.evolve({ personal: text }),
 		EditedWorkspace: ($, { text }) => $.evolve({ workspace: text }),
 		PressedSaveInstructions: ($) => {
@@ -103,7 +121,7 @@ export const SettingsScreen = Native.component({
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
-		const asked = model.tab ?? h.props.tab
+		const asked = model.tab ?? (h.props.tab === "connections" ? "apps" : h.props.tab)
 		const tab: Tab = isTab(asked) ? asked : "ai"
 		const outcome = model.outcome
 		const ask = (request: string, change: AdminChange) => SettingsMessage.Requested({ request, change })
@@ -113,7 +131,7 @@ export const SettingsScreen = Native.component({
 		if (!AsyncResult.isSuccess(result)) {
 			return h.view.style(s.screen).prop("testID", "settings").children(LargeTitle(h, h.props.page), QueryView(h, result, { label: "Loading settings", fill: true, retry: SettingsMessage.PressedRetry(), ready: () => null }))
 		}
-		const { admin: w, ai, apps } = result.value
+		const { admin: w, ai, apps, tokens } = result.value
 		const admin = isAdmin(w, me.id)
 		const others = admin ? w.members.filter((m) => m.id !== me.id).map((m) => m.id) : []
 		const personal = model.personal ?? ai.personal
@@ -200,7 +218,7 @@ export const SettingsScreen = Native.component({
 				}),
 			})
 			: tab === "apps"
-			? SettingsSection(h, {
+			? h.view.style(s.apps).children(SettingsSection(h, {
 				title: "Connected apps",
 				description: "Outside apps Brain AI may search, preview and act in, through the account that connected them.",
 				card: false,
@@ -218,7 +236,17 @@ export const SettingsScreen = Native.component({
 						}),
 					}),
 				],
-			})
+			}),
+			// the AI tools' tokens, the browser's Connections tab
+			ApiKeys(h, {
+				key: "tokens",
+				props: { keys: tokens.map((t) => tokenKey(t)), created: model.created, outcome, asks: [], usage: toolAddress("https://brain.oakline.example"), copy: tokenCopy },
+				onEmit: {
+					RequestedCreate: ({ name }) => SettingsMessage.RequestedToken({ label: name }),
+					RequestedRevoke: ({ id }) => SettingsMessage.RequestedRevokeToken({ id }),
+					RequestedForgetCreated: () => SettingsMessage.ForgotToken(),
+				},
+			}))
 			: Appearance(h, {
 				key: "appearance",
 				props: { workspace: w.appearance, personal: w.personal, ...(outcome === null ? {} : { outcome }), ...(admin ? {} : { readOnly: "Only owners and admins can change this." }) },

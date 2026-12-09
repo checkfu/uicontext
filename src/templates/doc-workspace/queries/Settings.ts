@@ -1,4 +1,5 @@
 import { Command, Query } from "effect/ui"
+import { Effect, Redacted, Schema } from "effect"
 import { AdminChange, AiSettings, AppChange, applyAppChange, DocSettings, isAdmin, SettingsRefused, SettingsTag } from "../domain/Settings.ts"
 import { me } from "../domain/Doc.ts"
 import { Docs } from "../services/Docs.ts"
@@ -46,4 +47,24 @@ export class ChangeApp extends Command.Service<ChangeApp>()("doc-workspace/Chang
 	})],
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ change }) => docs.changeApp(change)))
+}
+
+/** Makes a token for an outside AI tool; answers the whole token, which shows once. */
+export class CreateToken extends Command.Service<CreateToken>()("doc-workspace/CreateToken", {
+	args: { label: Schema.String },
+	success: Schema.Redacted(Schema.String),
+	error: SettingsRefused,
+	invalidates: () => [SettingsTag],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ label }) => Effect.map(docs.createToken(label), Redacted.make)))
+}
+
+/** Revokes a token: anything using it stops at once. */
+export class RevokeToken extends Command.Service<RevokeToken>()("doc-workspace/RevokeToken", {
+	args: { id: Schema.String },
+	mode: "queue",
+	invalidates: () => [SettingsTag],
+	optimistic: ({ id }) => [GetSettings.patch({}, (s) => ({ ...s, tokens: s.tokens.filter((t) => t.id !== id) }))],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ id }) => docs.revokeToken(id)))
 }

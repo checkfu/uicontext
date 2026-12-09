@@ -921,6 +921,35 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("makes a token for an AI tool from Settings, shown once, and revokes one after the alert", () =>
+		run(
+			Effect.gen(function* () {
+				const device = yield* TestDevice.TestDevice
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* (yield* Router.Router).navigate("/settings/connections")
+				yield* play.expect(Locator.text("Assistant on my laptop")).toExist()
+				yield* play.fire(Locator.testId("api-keys-new"), "press", press)
+				yield* play.fire(Locator.testId("api-key-create"), "press", press)
+				yield* play.expect(Locator.text("Name the token, so you know what uses it.")).toExist()
+				yield* play.fire(Locator.testId("api-key-name"), "input", { value: "Editor on my desktop" })
+				yield* play.fire(Locator.testId("api-key-create"), "press", press)
+				yield* play.expect(Locator.text("Editor on my desktop is ready")).toExist()
+				yield* play.expect(Locator.testId("api-key-value")).toExist()
+				yield* play.fire(Locator.testId("api-key-done"), "press", press)
+				yield* play.expect(Locator.testId("api-key-value")).toBeAbsent()
+				yield* play.expect(Locator.text("Editor on my desktop")).toExist()
+
+				// Keep leaves the token; Revoke takes it
+				yield* play.fire(Locator.testId("revoke-token-editor"), "press", press)
+				device.answerAlert("Keep")
+				yield* play.expect(Locator.text("Code editor")).toExist()
+				yield* play.fire(Locator.testId("revoke-token-editor"), "press", press)
+				device.answerAlert("Revoke")
+				yield* play.expect(Locator.text("Code editor")).toBeAbsent()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("sets a page in serif from its More sheet", () =>
 		run(
 			Effect.gen(function* () {

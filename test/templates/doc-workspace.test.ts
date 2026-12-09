@@ -6,7 +6,7 @@ import { pageTemplates, templateBlocks } from "../../src/templates/doc-workspace
 import { verificationLabel, verificationState } from "../../src/templates/doc-workspace/components/VerifiedBadge.ts"
 import { isQuestion } from "../../src/templates/doc-workspace/components/SearchModal.ts"
 import { browsable, fieldsOf, importNote, me, nameOf, outsidePages, pageTrail, shareCandidates, standingOf } from "../../src/templates/doc-workspace/domain/Doc.ts"
-import { appConnector, applyAppChange, visibleApps } from "../../src/templates/doc-workspace/domain/Settings.ts"
+import { appConnector, applyAppChange, tokenKey, visibleApps } from "../../src/templates/doc-workspace/domain/Settings.ts"
 import { databaseCsv } from "../../src/templates/doc-workspace/domain/Export.ts"
 import { digestOn, hourLabel, ownLevel } from "../../src/templates/doc-workspace/domain/Notify.ts"
 import { databaseHref, DocWorkspaceRoute, formHref, notificationsHref, settingsHref, pageHref } from "../../src/templates/doc-workspace/routes.ts"
@@ -573,6 +573,20 @@ describe("company brain: routes", () => {
 			const ana = appConnector(apps.find((a) => a.id === "tickets")!, { me: "theo", admin: false }, nameOf)
 			expect([ana.owner, ana.can, ana.appliesTo?.options[0]?.lockedReason]).toEqual(["Ana Ruiz’s, shared with the workspace", [], "Set by Ana Ruiz"])
 			expect(applyAppChange(apps, { _tag: "Disconnect", id: "tickets" }, { me: "theo", email: "theo@oakline.example", admin: false })).toContain("Only who connected it")
+		})))
+
+	it("makes a token for an outside AI tool, shown once, and revokes it", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			expect(yield* Effect.flip(docs.createToken("  "))).toMatchObject({ reason: "Name the token, so you know what uses it." })
+			const secret = yield* docs.createToken(" Editor on my desktop ")
+			const { tokens } = yield* docs.settings
+			expect(tokens[0]).toMatchObject({ label: "Editor on my desktop", prefix: secret.slice(0, 7) })
+			// the list never holds the whole token
+			expect(JSON.stringify(tokens)).not.toContain(secret)
+			expect(tokenKey(tokens.find((t) => t.id === "token-laptop")!)).toMatchObject({ name: "Assistant on my laptop", created: "Created Nov 3", lastUsed: "Used Nov 28" })
+			yield* docs.revokeToken(tokens[0]!.id)
+			expect((yield* docs.settings).tokens.map((t) => t.id)).toEqual(["token-laptop", "token-editor"])
 		})))
 
 	it("exports a page and the pages under it as Markdown, with its databases as CSV", () =>

@@ -364,4 +364,8 @@ export const settingsSeed: DocSettings = {
 		{ id: "calendar", name: "Calendar", description: "Meetings, to link notes to them.", category: "Productivity", shared: false, uses: [] },
 		{ id: "crm", name: "Customer records", description: "Accounts and deals.", category: "Sales", account: "lena@oakline.example", by: "lena", shared: false, uses: ["ask"] },
 	],
+	tokens: [
+		{ id: "token-laptop", label: "Assistant on my laptop", prefix: "bt_7Kq2", createdAt: "2026-11-03T09:12:00.000Z", usedAt: "2026-11-28T16:40:00.000Z" },
+		{ id: "token-editor", label: "Code editor", prefix: "bt_m3Xa", createdAt: "2026-11-24T11:05:00.000Z" },
+	],
 }

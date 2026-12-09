@@ -3,6 +3,8 @@ import { Schema } from "effect"
 import type { CatalogConnector } from "../../../Connect.core.ts"
 import type { MemberRole } from "../../../Members.core.ts"
 import { WorkspaceAdmin } from "../../../domain/WorkspaceAdmin.ts"
+import type { ApiKey } from "../../../domain/Saas.ts"
+import { formatTime } from "../../../domain/Time.ts"
 
 export { AdminChange, isAdmin, WorkspaceAdmin } from "../../../domain/WorkspaceAdmin.ts"
 
@@ -120,10 +122,56 @@ export const appConnector = (app: ConnectedApp, who: { readonly me: string; read
 	}
 }
 
+/**
+ * A personal token an outside AI tool connects with: it reads, edits and comments on the pages the
+ * person can, as them. The whole token shows once, when it's made.
+ */
+export const AiToken = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	/** what uses it: "Assistant on my laptop" */
+	label: Schema.String,
+	/** the token's first characters, to tell it apart */
+	prefix: Schema.String,
+	createdAt: Schema.String,
+	usedAt: Schema.optional(Schema.String),
+})
+export type AiToken = typeof AiToken.Type
+
+/** Where an outside AI tool connects, and the header it sends. */
+export const toolAddress = (origin: string) => `URL: ${origin}/mcp\nHeader: Authorization: Bearer <token>`
+
+/** The API keys piece's words for these tokens. */
+export const tokenCopy = {
+	title: "Connections",
+	lead: "Connect an AI assistant or code editor to the workspace. It can search, read, edit and comment on the pages you can, as you.",
+	section: "Tokens",
+	description: "One token for each tool, so you can revoke one without the others.",
+	create: "Create token",
+	noun: "token",
+	empty: "No tokens yet",
+	emptyHint: "Create one for each tool you connect.",
+	namePlaceholder: "Assistant on my laptop",
+} as const
+
+/** A token as the kit's API keys list shows it. */
+export const tokenKey = (token: AiToken, locale = "en-US"): ApiKey => {
+	const day = (iso: string) => formatTime(iso, { locale, timeZone: "UTC" }, { month: "short", day: "numeric" })
+	return {
+		id: token.id,
+		name: token.label,
+		prefix: token.prefix,
+		access: "write",
+		created: `Created ${day(token.createdAt)}`,
+		lastUsed: token.usedAt === undefined ? "Never used" : `Used ${day(token.usedAt)}`,
+	}
+}
+
 export const DocSettings = /* @__PURE__ */ Schema.Struct({
 	admin: WorkspaceAdmin,
 	ai: AiSettings,
 	apps: Schema.Array(ConnectedApp),
+	/** the person's tokens for outside AI tools */
+	tokens: Schema.Array(AiToken),
 })
 export type DocSettings = typeof DocSettings.Type
 
@@ -157,6 +205,7 @@ export const settingsTabs = [
 	{ value: "members", label: "Members" },
 	{ value: "appearance", label: "Appearance" },
 	{ value: "apps", label: "Connected apps" },
+	{ value: "connections", label: "Connections" },
 	{ value: "notifications", label: "Notifications" },
 ] as const
 export type SettingsTab = (typeof settingsTabs)[number]["value"]
