@@ -79,7 +79,7 @@ const DocWorkspaceProps = Schema.Struct({
 	/** who is signed in, for the sidebar; the sample person when left out */
 	account: Schema.optional(Schema.Struct({ name: Schema.String, meta: Schema.String })),
 	/** the sample to start from, for a preview: the stress case; read where the service is built */
-	fixture: Schema.optional(Schema.Literals(["sample", "worst"])),
+	fixture: Schema.optional(Schema.Literals(["sample", "worst", "huge"])),
 	/**
 	 * "own" (the default): the app frame with its sidebar. "host": the host's frame holds the app, so
 	 * it draws no sidebar, and the sidebar's links become tabs over the page
@@ -385,7 +385,7 @@ export const DocWorkspaceApp = DocWorkspaceNoDeps.pipe(
 )
 
 /** The whole app on its own in-memory Router, starting at `route` (the wiki by default), from the `fixture` sample. */
-export const DocWorkspace = DocWorkspaceApp.pipe(Component.provide((props: { readonly route?: DocWorkspaceRoute | undefined; readonly fixture?: "sample" | "worst" | undefined }) =>
+export const DocWorkspace = DocWorkspaceApp.pipe(Component.provide((props: { readonly route?: DocWorkspaceRoute | undefined; readonly fixture?: "sample" | "worst" | "huge" | undefined }) =>
 	props.fixture === undefined
 		? inMemory({ routes: DocWorkspaceRoute, url: DocWorkspaceRoute.print(props.route ?? DocWorkspaceRoute.Home()) })
 		: Layer.mergeAll(inMemory({ routes: DocWorkspaceRoute, url: DocWorkspaceRoute.print(props.route ?? DocWorkspaceRoute.Home()) }), Layer.succeed(DocsFixture, props.fixture))))

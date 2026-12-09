@@ -20,6 +20,12 @@ export const Database = Component.lazy("Database", () => import("./Database.ts")
 export const ROW = 37
 
 /**
+ * The most a view's records take in a page. A longer database scrolls inside it, so a page with
+ * 10,000 records draws the few that show, not all of them.
+ */
+export const MOST_IN_PAGE = 1200
+
+/**
  * How tall a view's records are drawn in a page, for `shown` records; undefined where the view
  * takes the height it needs (a board, a calendar, a form). On a screen of its own, most fill the window.
  */
@@ -27,11 +33,11 @@ export const stageHeight = (layout: DatabaseLayout, shown: number, full: boolean
 	switch (layout) {
 		case "table":
 		case "list":
-			return full ? `min(70svh, ${Math.max(6, shown + 2) * ROW + 46}px)` : `${Math.max(3, shown + 2) * ROW + 46}px`
+			return full ? `min(70svh, ${Math.max(6, shown + 2) * ROW + 46}px)` : `${Math.min(MOST_IN_PAGE, Math.max(3, shown + 2) * ROW + 46)}px`
 		case "gallery":
 			return full ? "70svh" : "440px"
 		case "timeline":
-			return full ? "70svh" : `${Math.max(4, shown + 3) * 36 + 60}px`
+			return full ? "70svh" : `${Math.min(MOST_IN_PAGE, Math.max(4, shown + 3) * 36 + 60)}px`
 		case "chart":
 			return full ? "360px" : "240px"
 		default:
@@ -75,7 +81,7 @@ const titleLines = (title: string) => {
 }
 
 /** How tall the shown view's records are drawn in a page: rows, cards, weeks or questions, whichever it shows. */
-const viewHeight = (found: Collection, now: string): number => {
+export const viewHeight = (found: Collection, now: string): number => {
 	const saved = shownView(found)
 	const fields = fieldsOf(found)
 	const items = filterItems(found.items, saved.view.filter, fields)
@@ -89,7 +95,7 @@ const viewHeight = (found: Collection, now: string): number => {
 				const card = CARD + (titleLines(item.title) - 1) * CARD_LINE
 				columns.set(group, (columns.get(group) ?? -CARD_GAP) + card + CARD_GAP)
 			}
-			return BOARD + Math.max(40, ...columns.values())
+			return Math.min(MOST_IN_PAGE, BOARD + Math.max(40, ...columns.values()))
 		}
 		case "calendar":
 			return CALENDAR + WEEK * weeksOf(firstMonth(found.items, saved.view, now)).length

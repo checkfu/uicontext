@@ -6,7 +6,8 @@ import { SampleLatency } from "../../../src/templates/shared/sample.ts"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { BlocksView } from "../../../src/EditorBlocks.ts"
-import { blockHeight } from "../../../src/templates/doc-workspace/components/DatabaseLazy.ts"
+import { blockHeight, MOST_IN_PAGE } from "../../../src/templates/doc-workspace/components/DatabaseLazy.ts"
+import { hugeDatabasePage } from "../../../src/templates/doc-workspace/services/huge.ts"
 import { collectionsSeed } from "../../../src/templates/doc-workspace/services/seed.ts"
 import { sampleTimeAt } from "../../../src/templates/shared/sample.ts"
 import { find, mount } from "../harness.ts"
@@ -73,4 +74,23 @@ describe("a database block loading", () => {
 		// within a few pixels, so nothing below the block moves when the view comes in
 		expect(measured.filter((line) => { const [, drawn, estimate] = /drawn (\d+), estimated (\d+)/u.exec(line)!; return Math.abs(Number(drawn) - Number(estimate)) > 4 })).toEqual([])
 	})
+
+	it("draws only the records that show of a 10,000-record database in a page", async () => {
+		const mounted = mount(DocWorkspace, { route: DocWorkspaceRoute.Page({ params: { id: hugeDatabasePage } }), fixture: "huge" }, { width: 1280, height: 800, layer: Layer.succeed(SampleLatency, 0) })
+		dispose = mounted.dispose
+		const root = mounted.root
+		await vi.waitFor(() => expect(document.querySelector("[data-database-for] table tbody tr")).not.toBeNull(), { timeout: 60_000 })
+		const sizes: Array<string> = []
+		for (const [view, label, item] of [["all", null, "tbody tr"], ["board", "Board", '[role="listitem"]']] as const) {
+			if (label !== null) [...root.querySelectorAll<HTMLElement>('[role="tab"]')].find((t) => t.textContent?.trim() === label)!.click()
+			await vi.waitFor(() => expect(root.querySelectorAll(`[data-database-for] ${item}`).length).toBeGreaterThan(3), { timeout: 30_000 })
+			await new Promise((settle) => setTimeout(settle, 500))
+			const drawn = root.querySelectorAll(`[data-database-for] ${item}`).length
+			const block = Math.round(root.querySelector<HTMLElement>("[data-database]")!.getBoundingClientRect().height)
+			sizes.push(`${view}: ${drawn} drawn, block ${block}`)
+			// a screenful and some overscan, never all 10,000; the rest scroll inside the block
+			expect(drawn, sizes.join("; ")).toBeLessThan(200)
+			expect(block, sizes.join("; ")).toBeLessThan(MOST_IN_PAGE + 200)
+		}
+	}, 120_000)
 })

@@ -5,7 +5,7 @@ import { type Automation, type FieldSet, runAutomations, setValues } from "../..
 import { type Block, type Embed, fromMarkdown, insertDatabase, plainText, syncedContents, syncedRuns, withSynced } from "../../../Blocks.ts"
 import type { CommentThread, EditorComment } from "../../../domain/Comment.ts"
 import { ancestorsOf, movePage, type TreePage } from "../../../domain/PageTree.ts"
-import { read, roundTrip, sampleFixture, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
+import { read, roundTrip, sampleFixture, sampleHuge, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import { draftWriting } from "../domain/Writer.ts"
 import { applyBlockChange, type ChangeConflict, conflictOf } from "../../../domain/BlockChanges.ts"
 import { answerQuestion, type AskScope, type AskTurn, type Corpus, type SearchFilters, type SearchHit, searchWorkspace } from "../domain/Brain.ts"
@@ -73,6 +73,7 @@ import {
 	trashSeed,
 	versionsSeed,
 } from "./seed.ts"
+import { hugeCollections, hugeDatabasePage, hugePage, hugePages } from "./huge.ts"
 import { worstCollections, worstPages, worstSharing, worstTeamspaces, worstThreads, worstTrash } from "./worst.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import { formatTime } from "../../../domain/Time.ts"
@@ -91,8 +92,8 @@ export interface TeamspaceChange {
 	readonly add?: string
 }
 
-/** Which sample the in-memory service starts from; tests provide `Layer.succeed(DocsFixture, "worst")`. */
-export const DocsFixture: Context.Reference<"sample" | "worst"> = Context.Reference<"sample" | "worst">("doc-workspace/DocsFixture", {
+/** Which sample the in-memory service starts from; tests provide `Layer.succeed(DocsFixture, "worst")`, or "huge" for the size case. */
+export const DocsFixture: Context.Reference<"sample" | "worst" | "huge"> = Context.Reference<"sample" | "worst" | "huge">("doc-workspace/DocsFixture", {
 	defaultValue: () => "sample",
 })
 
@@ -246,15 +247,17 @@ export class Docs extends Context.Service<Docs, {
 			readonly next: number
 		}
 		const time = yield* sampleTime
-		const worst = sampleFixture() === "worst" || (yield* Effect.service(DocsFixture)) === "worst"
+		const fixture = yield* Effect.service(DocsFixture)
+		const worst = sampleFixture() === "worst" || fixture === "worst"
+		const huge = !worst && (sampleHuge() || fixture === "huge")
 		const started = new Date(yield* sampleClock).toISOString()
-		const seeded = worst ? worstPages(time) : pagesSeed(time)
+		const seeded = worst ? worstPages(time) : huge ? hugePages(time) : pagesSeed(time)
 		const state = yield* Ref.make<State>({
 			pages: seeded,
 			suggestions: suggestionsSeed(seeded, started).map((suggestion) => ({ page: suggestedPage, suggestion })),
-			favorites: worst ? [...favoritesSeed, "p-deep-12", "p-w-links"] : favoritesSeed,
+			favorites: worst ? [...favoritesSeed, "p-deep-12", "p-w-links"] : huge ? [hugePage, hugeDatabasePage, ...favoritesSeed] : favoritesSeed,
 			trash: worst ? worstTrash(time) : trashSeed(time),
-			collections: worst ? worstCollections(time) : collectionsSeed(time),
+			collections: worst ? worstCollections(time) : huge ? hugeCollections(time) : collectionsSeed(time),
 			threads: (worst ? worstThreads(time) : threadsSeed(time)).map((thread) => ({ page: commentedPage, thread })),
 			anchors: anchorsSeed.map((comment) => ({ page: commentedPage, comment })),
 			sharing: worst ? worstSharing : sharingSeed,
