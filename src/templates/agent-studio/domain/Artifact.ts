@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { formatNumber } from "../../../domain/Format.ts"
 
 // Pages an agent made in a workspace: HTML it writes with the work (a report, a prototype, a
 // checklist), kept as numbered versions. Only people in the workspace see one until a person
@@ -79,7 +80,7 @@ export const publishProblem = (a: Artifact, canWrite: boolean): string | null =>
 
 /** Why a comment can't be sent, or null. */
 export const commentProblem = (body: string): string | null =>
-	body.trim() === "" ? "Write what should change." : body.length > MAX_COMMENT ? `Keep it under ${MAX_COMMENT.toLocaleString("en-US")} characters.` : null
+	body.trim() === "" ? "Write what should change." : body.length > MAX_COMMENT ? `Keep it under ${formatNumber(MAX_COMMENT, "en-US")} characters.` : null
 
 // Shapes that are almost always a key: provider tokens, private key blocks, and `name = long value`
 // for names that say secret. A page the agent wrote should never carry one; the scan errs toward

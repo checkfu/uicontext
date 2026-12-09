@@ -53,15 +53,29 @@ jobs:
         if: ${{ !cancelled() }}
         run: bun run lint
         timeout-minutes: 5
-      - name: Unit tests
-        if: ${{ !cancelled() }}
-        run: bun run test
-        timeout-minutes: 5
       - name: Registry
         if: ${{ !cancelled() }}
         # a change that adds or moves files commits the regenerated registry with it
         run: bun run registry:generate && git diff --exit-code registry.json
         timeout-minutes: 3
+
+  unit:
+    name: Unit tests (${{ matrix.shard }}/2)
+    runs-on: ubuntu-24.04
+    # two shards run side by side, each well inside its limit
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Unit tests
+        run: bun run test --shard=${{ matrix.shard }}/2
+        timeout-minutes: 5
 
   install:
     name: Install tests
@@ -307,14 +321,14 @@ jobs:
   verify:
     name: verify
     if: always()
-    needs: [typecheck, checks, install, fresh, pieces, site, site-checks, layout-shift, a11y, browser, safari]
+    needs: [typecheck, checks, unit, install, fresh, pieces, site, site-checks, layout-shift, a11y, browser, safari]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
       - name: Every check passed
         env:
           NEEDS: ${{ toJSON(needs) }}
-        run: jq -e 'length == 11 and all(.[]; .result == "success" or .result == "skipped")' <<< "$NEEDS"
+        run: jq -e 'length == 12 and all(.[]; .result == "success" or .result == "skipped")' <<< "$NEEDS"
 
   registry:
     name: Build the registry
@@ -444,7 +458,7 @@ jobs:
 
   report:
     name: report main
-    needs: [typecheck, checks, install, fresh, pieces, site, site-checks, layout-shift, a11y, browser, safari, registry, registry-commit, deploy]
+    needs: [typecheck, checks, unit, install, fresh, pieces, site, site-checks, layout-shift, a11y, browser, safari, registry, registry-commit, deploy]
     if: ${{ !cancelled() && github.event_name == 'push' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 3

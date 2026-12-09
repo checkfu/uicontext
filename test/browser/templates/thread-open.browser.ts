@@ -25,7 +25,7 @@ const threads = [
 	{ name: "Team chat #general", opens: "bottom", open: () => mount(TeamChat, {}, { width: 1280, height: 800, layer: chat }) },
 	{ name: "Team assistant #triage", opens: "bottom", open: () => mount(TeamAssistant, {}, { width: 1280, height: 800, layer: latency }) },
 	{ name: "Work, an unread task", opens: "unread", open: () => mount(WorkTemplate, { route: WorkRoute.Task({ params: { task: "november-invoices" } }) }, { width: 1280, height: 640, layer: latency }) },
-	{ name: "Agent studio, a workspace that needs you", opens: "bottom", open: () => mount(AgentStudio, { route: workspaceRoute("audit-export") }, { width: 1280, height: 640, layer: latency }) },
+	{ name: "Agent studio, a workspace that needs you", opens: "bottom", open: () => mount(AgentStudio, { route: workspaceRoute("audit-export") }, { width: 1280, height: 720, layer: latency }) },
 	{ name: "Bots, a bot waiting for an OK", opens: "bottom", open: () => mount(BotsTemplate, { route: BotsRoute.Bot({ params: { bot: "pip" } }) }, { width: 1280, height: 820, layer: latency }) },
 	{ name: "Bots, an unread report", opens: "bottom", open: () => mount(BotsTemplate, { route: BotsRoute.Bot({ params: { bot: "sol" } }) }, { width: 1280, height: 820, layer: latency }) },
 ] as const
