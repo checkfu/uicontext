@@ -4409,4 +4409,10 @@ export const ar: Translation = {
 	"aiDraft.empty": "لا يوجد ما يوضع. اكتب شيئًا أو تجاهل المسودة.",
 	"aiDraft.close": "إغلاق",
 	"aiDraft.failed": "تعذّر على الذكاء الاصطناعي كتابة هذا.",
+	"chatFind.label": "ابحث في هذه المحادثة",
+	"chatFind.count": "{index} من {total}",
+	"chatFind.none": "لا نتائج",
+	"chatFind.previous": "التطابق السابق",
+	"chatFind.next": "التطابق التالي",
+	"chatFind.close": "أغلق البحث",
 }

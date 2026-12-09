@@ -33,4 +33,19 @@ describe("a workspace's chats on native", () => {
 			yield* play.expect(role("button", { name: "Why paging" })).toBeAbsent()
 			yield* play.expect(role("button", { name: "Chat" })).toExist()
 		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
+
+	it("finds words in the chat: counts them, goes to the newest and steps back", () =>
+		Effect.gen(function* () {
+			yield* (yield* Router.Router).navigate("/w/invoices-paging")
+			const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+			yield* play.fire(role("button", { name: "Workspace actions" }), "press", press)
+			yield* play.fire(role("menuitem", { name: "Find in chat" }), "press", press)
+			yield* play.fire(Locator.testId("chat-find"), "input", { value: "pages" })
+			yield* play.expect(Locator.text("2 of 2")).toExist()
+			yield* play.expect(Locator.testId("find-shown")).toExist()
+			yield* play.fire(role("button", { name: "Previous match" }), "press", press)
+			yield* play.expect(Locator.text("1 of 2")).toExist()
+			yield* play.fire(role("button", { name: "Close find" }), "press", press)
+			yield* play.expect(Locator.testId("chat-find")).toBeAbsent()
+		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
 })

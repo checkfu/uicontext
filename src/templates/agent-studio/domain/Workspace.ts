@@ -5,6 +5,7 @@ import { Checkpoint } from "../../../domain/Checkpoint.ts"
 import { changeCount, DiffSide, ReviewComment, sumChanges } from "../../../domain/Diff.ts"
 import type { Watched, WatchedState } from "../../../domain/Attention.ts"
 import { PlanState } from "../../../domain/Plan.ts"
+import type { FindPart } from "../../../ChatFind.core.ts"
 import { BackgroundTask } from "../../../domain/BackgroundTask.ts"
 import { TerminalEntry } from "../../../domain/Terminal.ts"
 import { Run } from "./Run.ts"
@@ -464,3 +465,11 @@ export type ChosenStatus = (typeof CHOSEN_STATUSES)[number]
 export const chosenWords: Readonly<Record<ChosenStatus, string>> = { backlog: "Backlog", "in-progress": "In progress", "in-review": "In review", done: "Done", canceled: "Canceled" }
 /** The words for a status the person chose, or null for one that isn't (left over from an older list). */
 export const chosenWord = (status: string | undefined): string | null => CHOSEN_STATUSES.find((s) => s === status) === undefined ? null : chosenWords[status as ChosenStatus]
+
+/** What find in chat searches: each turn's prompt and what the agent wrote, keyed `<turn>:prompt` and `<turn>:<item>`. */
+export const findPartsOf = (chat: Pick<Chat, "turns">): ReadonlyArray<FindPart> =>
+	chat.turns.flatMap((turn) => [
+		// a review's prompt is its comments, drawn as a list: find reads the words people and the agent wrote
+		...(turn.comments === undefined ? [{ id: `${turn.id}:prompt`, text: turn.prompt }] : []),
+		...turn.items.flatMap((item) => (item._tag === "Text" ? [{ id: `${turn.id}:${item.id}`, text: item.body }] : [])),
+	])

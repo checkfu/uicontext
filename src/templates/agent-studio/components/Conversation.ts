@@ -13,10 +13,11 @@ import { sx } from "../../../Sx.ts"
 import { tint } from "../../../tints.stylex.ts"
 import { color, corner, font, space, stroke, weight, family } from "../../../tokens.stylex.ts"
 import { formatBytes } from "../../../domain/Upload.ts"
-import { type Chat, MAIN_CHAT, modelName, pullRequestLinksIn, relayWords, turnFiles, type Workspace } from "../domain/Workspace.ts"
+import { type Chat, findPartsOf, MAIN_CHAT, modelName, pullRequestLinksIn, relayWords, turnFiles, type Workspace } from "../domain/Workspace.ts"
 import { PullRequestChips } from "./PullRequestChips.ts"
 import { formatCount } from "../../../domain/Format.ts"
 import { localeOf } from "../../../Locale.ts"
+import { FIND_ATTR } from "../../../ChatFind.core.ts"
 
 // A workspace's conversation: the setup that made its worktree, then each turn as the person's
 // message and what the agent did, with its tool calls folded into receipts, the files it changed as
@@ -140,7 +141,7 @@ export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 						turn.comments !== undefined && h.span.attrs(sx(styles.tag)).children(`Review · ${formatCount(turn.comments, "comment")}`),
 					),
 					turn.comments === undefined
-						? turn.prompt
+						? h.span.attrs({ [FIND_ATTR]: `${turn.id}:prompt` }).children(turn.prompt)
 						: h.ul.attrs(sx(styles.reviewList)).children(turn.prompt.split("\n").map((line, i) => {
 							const [where, ...body] = line.split(" — ")
 							return h.li.key(String(i)).children(h.span.attrs(sx(styles.reviewPath)).children(where ?? ""), body.length > 0 && ` ${body.join(" — ")}`)
@@ -155,7 +156,7 @@ export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 					),
 				),
 				turn.items.map((item) => item._tag === "Text"
-					? h.div.key(item.id).attrs({ id: itemDomId(w.id, item.id), "data-anchor": "", ...sx(styles.text) }).children(
+					? h.div.key(item.id).attrs({ id: itemDomId(w.id, item.id), "data-anchor": "", [FIND_ATTR]: `${turn.id}:${item.id}`, ...sx(styles.text) }).children(
 						Prose(h, item.body),
 						pullRequestLinksIn(item.body).length > 0 && PullRequestChips(h, { key: `${item.id}:prs`, props: { text: item.body } }),
 					)

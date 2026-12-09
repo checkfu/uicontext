@@ -46,6 +46,8 @@ import { SettingList } from "../../../../native/SettingList.ts"
 import { changePolicySetting, isChangePolicy, ownerOrAnyone } from "../../../../domain/ChangePolicy.ts"
 import { webUrl } from "../../../shared/native/WebOnly.ts"
 import { ActOnWorkspace, MarkSeen, OpenPhoneChat, PhoneAction } from "../commands.ts"
+import { FindBar, findMatches, newestMatch, stepMatch } from "../../../../native/ChatFind.ts"
+import { findPartsOf } from "../../domain/Workspace.ts"
 import { emptyArrangement } from "../../../../domain/Arrangement.ts"
 import { Arrange, GetArrangement } from "../../queries/GetArrangement.ts"
 import { organizeChange, organizeSettings } from "../../components/Organize.ts"
@@ -73,6 +75,10 @@ const WorkspaceScreenMessage = UiSchema.TaggedEnum({
 	OpenedChat: { chat: Schema.String },
 	/** the open chat's name while the person edits it; null puts it away */
 	EditedChatName: { title: Schema.NullOr(Schema.String) },
+	OpenedFind: {},
+	EditedFind: { query: Schema.String },
+	SteppedFind: { by: Schema.Literals([1, -1]) },
+	ClosedFind: {},
 	ToggledOrganize: {},
 	/** Pin, a section or a status for this person's own list; the group says which choice */
 	PickedOrganize: { value: Schema.String, group: Schema.optional(Schema.String) },
@@ -137,6 +143,9 @@ const styles = themed((t) => ({
 	chat: { paddingHorizontal: t.space.xl, paddingTop: t.space.xl, paddingBottom: t.space.xxl },
 	row: { paddingBottom: t.space.md },
 	rowFirst: { paddingTop: t.space.lg - t.space.md, paddingBottom: t.space.md },
+	// the row holding the match find shows
+	rowFound: { paddingBottom: t.space.md, borderRadius: t.corner.control, backgroundColor: alpha(t.color.warning, 0.16) },
+	rowFirstFound: { paddingTop: t.space.lg - t.space.md, paddingBottom: t.space.md, borderRadius: t.corner.control, backgroundColor: alpha(t.color.warning, 0.16) },
 	turn: { gap: t.space.md },
 	prompt: { alignSelf: "flex-end", maxWidth: "88%", backgroundColor: t.color.selected, borderRadius: t.corner.card, paddingHorizontal: t.space.lg, paddingVertical: t.space.md },
 	promptText: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
@@ -197,6 +206,8 @@ export const WorkspaceScreen = Native.component({
 		chat: Schema.optional(Schema.String),
 		/** the open chat's name, while the person edits it */
 		chatName: Schema.optional(Schema.NullOr(Schema.String)),
+		/** find in the open chat: the words, the match shown (reading order), and a count of steps that scroll to it */
+		find: Schema.optional(Schema.NullOr(Schema.Struct({ query: Schema.String, index: Schema.Number, token: Schema.Number }))),
 	}),
 	message: WorkspaceScreenMessage,
 	reads: { theme: themeSource },
@@ -217,10 +228,25 @@ export const WorkspaceScreen = Native.component({
 				const w = AsyncResult.isSuccess($.queries.workspace) ? $.queries.workspace.value : undefined
 				return w === undefined ? $.model : $.evolve({ chatName: chatOf(w, $.model.chat).title })
 			}
-			return $.evolve({ chat, chatName: null, behind: false })
+			return $.evolve({ chat, chatName: null, behind: false, find: null })
 		},
 		OpenedChat: ($, { chat }) => $.evolve({ busy: null, chat, chatName: null, behind: false }),
 		EditedChatName: ($, { title }) => $.evolve({ chatName: title }),
+		OpenedFind: ($) => $.evolve({ find: $.model.find ?? { query: "", index: 0, token: 0 } }),
+		EditedFind: ($, { query }) => {
+			const w = AsyncResult.isSuccess($.queries.workspace) ? $.queries.workspace.value : undefined
+			const total = w === undefined ? 0 : findMatches(findPartsOf(chatOf(w, $.model.chat)), query).length
+			// a chat is read from its end: a search starts at the newest match
+			return $.evolve({ find: { query, index: newestMatch(total), token: ($.model.find?.token ?? 0) + 1 } })
+		},
+		SteppedFind: ($, { by }) => {
+			const w = AsyncResult.isSuccess($.queries.workspace) ? $.queries.workspace.value : undefined
+			const find = $.model.find ?? null
+			if (w === undefined || find === null) return $.model
+			const total = findMatches(findPartsOf(chatOf(w, $.model.chat)), find.query).length
+			return $.evolve({ find: { ...find, index: stepMatch(find.index, by, total), token: find.token + 1 } })
+		},
+		ClosedFind: ($) => $.evolve({ find: null }),
 		PickedRunTab: ($, { tab }) => $.evolve({ runTab: tab }),
 		PickedRunAction: ($, { name }) => $.evolve({ runPick: name }),
 		ToggledOrganize: ($) => $.evolve({ organizing: $.model.organizing !== true }),
@@ -394,16 +420,32 @@ export const WorkspaceScreen = Native.component({
 		// sending (a new turn or a queued message) and Jump to latest each scroll to the end once; the
 		// list follows what streams in while the reader is there, and holds their row when they aren't
 		const latest = `${conv.id}:${conv.turns.at(-1)?.id ?? ""}:${conv.queued.length}:${model.jumps ?? 0}`
+		// find in the open chat: the list goes to the row that holds the match shown, and marks it
+		const find = model.find ?? null
+		const matches = find === null ? [] : findMatches(findPartsOf(conv), find.query)
+		const shownIndex = Math.min(find?.index ?? 0, Math.max(0, matches.length - 1))
+		const shown = matches[shownIndex]
 		const chat = [
+			find !== null && h.view.key("find").children(FindBar(h, {
+				query: find.query, index: shownIndex, total: matches.length,
+				edited: (query) => WorkspaceScreenMessage.EditedFind({ query }),
+				stepped: (by) => WorkspaceScreenMessage.SteppedFind({ by }),
+				closed: () => WorkspaceScreenMessage.ClosedFind(),
+			})),
 			h.view.key(`chat-${w.id}`).style(s.body).children(
 				VirtualList(h, {
 					key: `chat-${w.id}`,
-					props: { keys: rows.map((r) => r.key), itemSize: 120, initialCount: 12, overscan: 4, followEnd: true, scrollTo: { target: { _tag: "End" }, id: latest } },
+					props: {
+						keys: rows.map((r) => r.key), itemSize: 120, initialCount: 12, overscan: 4, followEnd: shown === undefined,
+						scrollTo: shown === undefined || find === null ? { target: { _tag: "End" }, id: latest } : { target: { _tag: "Key", key: shown.part }, align: "center", id: `find:${find.token}` },
+					},
 					onEmit: { Scrolled: ({ atEnd }) => WorkspaceScreenMessage.ScrolledChat({ atEnd }) },
 					view: (v) => v.list(h.scroll.style(s.body).contentContainerStyle(s.chat).keyboardShouldPersistTaps("handled").prop("accessibilityLabel", "Chat with the agent")).children(
 						v.items.map((index) => {
 							const r = rows[index]!
-							return v.item({ element: h.view.key(r.key).style(r.first && index > 0 ? s.rowFirst : s.row), index }).children(...r.draw())
+							const lead = r.first && index > 0
+							const row = r.key === shown?.part ? h.view.key(r.key).style(lead ? s.rowFirstFound : s.rowFound).prop("testID", "find-shown") : h.view.key(r.key).style(lead ? s.rowFirst : s.row)
+							return v.item({ element: row, index }).children(...r.draw())
 						}),
 					),
 				}),
@@ -622,6 +664,7 @@ export const WorkspaceScreen = Native.component({
 		)
 
 		const actions: Array<MenuEntry> = [
+			...(pane === "chat" && conv.turns.length > 0 ? [{ _tag: "Item" as const, value: "find", label: "Find in chat" }] : []),
 			...(can?.arrange === true ? [{ _tag: "Item" as const, value: "organize", label: model.organizing === true ? "Done organizing" : "Organize", description: "Pin it, file it, give it a status" }] : []),
 			...(canShare ? [{ _tag: "Item" as const, value: "share", label: w.share != null ? "Shared link" : "Share", description: "A read-only link, and who can change it" }] : []),
 			...(mayChange && !(w.archived && can?.reopen === true) ? [{ _tag: "Item" as const, value: "archive", label: w.archived ? "Restore" : "Archive" }] : []),
@@ -658,7 +701,7 @@ export const WorkspaceScreen = Native.component({
 						actions.length > 0 && Menu(h, {
 							key: `actions:${w.id}`,
 							props: { label: "Workspace actions", title: w.title, iconOnly: true, icon: "more", emphasis: "ghost", size: "sm", entries: actions },
-							onEmit: only({ RequestedPick: ({ value }) => value === "organize" ? WorkspaceScreenMessage.ToggledOrganize() : value === "share" ? WorkspaceScreenMessage.ToggledShare() : value === "archive" ? act({ _tag: "Archive", archived: !w.archived }) : value === "reopen" ? act({ _tag: "Reopen" }) : undefined }),
+							onEmit: only({ RequestedPick: ({ value }) => value === "find" ? WorkspaceScreenMessage.OpenedFind() : value === "organize" ? WorkspaceScreenMessage.ToggledOrganize() : value === "share" ? WorkspaceScreenMessage.ToggledShare() : value === "archive" ? act({ _tag: "Archive", archived: !w.archived }) : value === "reopen" ? act({ _tag: "Reopen" }) : undefined }),
 						}),
 					),
 					naming !== null && !onMain && h.view.key("chat-name").style(s.organize).children(

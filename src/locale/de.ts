@@ -4116,4 +4116,10 @@ export const de: Translation = {
 	"aiDraft.empty": "Da ist nichts zum Ablegen. Schreib etwas oder verwirf den Entwurf.",
 	"aiDraft.close": "Schließen",
 	"aiDraft.failed": "Die KI konnte das nicht schreiben.",
+	"chatFind.label": "In diesem Chat suchen",
+	"chatFind.count": "{index} von {total}",
+	"chatFind.none": "Keine Treffer",
+	"chatFind.previous": "Vorheriger Treffer",
+	"chatFind.next": "Nächster Treffer",
+	"chatFind.close": "Suche schließen",
 }

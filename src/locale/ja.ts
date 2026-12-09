@@ -4116,4 +4116,10 @@ export const ja: Translation = {
 	"aiDraft.empty": "送る内容がありません。何か書くか、下書きを破棄してください。",
 	"aiDraft.close": "閉じる",
 	"aiDraft.failed": "AI はこれを作成できませんでした。",
+	"chatFind.label": "このチャット内を検索",
+	"chatFind.count": "{total} 件中 {index} 件目",
+	"chatFind.none": "該当なし",
+	"chatFind.previous": "前の一致",
+	"chatFind.next": "次の一致",
+	"chatFind.close": "検索を閉じる",
 }
