@@ -39,5 +39,5 @@ describe("bot conversation on native, 5,000 messages", () => {
 			yield* at(14_400, 29_400)
 			yield* at(0, 29_400)
 			expect(Math.min(...drawn(play.root.container))).toBeLessThan(4700)
-		}).pipe(Effect.scoped, Effect.provide(layers), Effect.runPromise))
+		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
 })

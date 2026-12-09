@@ -93,7 +93,15 @@ export interface ConversationOptions<M> {
 	readonly mentionedFile?: (path: string) => M
 	/** a subagent's Open was pressed: follow it in the tasks pane */
 	readonly openedTask?: (task: string) => M
+	/** the first turn drawn: a long chat draws its newest turns, and older ones as the reader scrolls up */
+	readonly from?: number
 }
+
+/** How many turns a chat draws at first, and how many more each time the reader reaches the top. */
+export const TURN_PAGE = 10
+
+/** The first turn drawn: the newest page and the `pages` older ones the reader scrolled back through. */
+export const turnsFrom = (turns: number, pages: number) => Math.max(0, turns - (pages + 1) * TURN_PAGE)
 
 /** The element id of an item in a turn, so the view can open on it. */
 export const itemDomId = (workspace: string, item: string) => `turn-item-${workspace}-${item}`
@@ -113,7 +121,7 @@ export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 			h.h2.attrs(sx(styles.setupTitle)).children(setupCalls.every((c) => c.status === "succeeded") ? "Worktree ready" : "Setting up the worktree"),
 			ToolCallGroup(h, { key: `${w.id}:setup`, props: { id: `${w.id}:setup`, calls: setupCalls, agentId: `agent-studio-setup:${w.id}` } }),
 		),
-		chat.turns.map((turn) => {
+		(o.from === undefined || o.from === 0 ? chat.turns : chat.turns.slice(o.from)).map((turn) => {
 			const files = turnFiles(turn)
 			const answer = [...turn.items].reverse().find((i) => i._tag === "Text")
 			const elapsed = Date.parse(turn.endedAt ?? o.now) - Date.parse(turn.startedAt)

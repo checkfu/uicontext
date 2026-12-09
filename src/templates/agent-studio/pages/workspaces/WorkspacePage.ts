@@ -27,7 +27,7 @@ import { color, corner, density, font, motion, space, stroke, weight, family } f
 import { since } from "../../../shared/clock.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
-import { Conversation, itemDomId } from "../../components/Conversation.ts"
+import { Conversation, itemDomId, turnsFrom } from "../../components/Conversation.ts"
 import { TurnPlan } from "../../components/TurnPlan.ts"
 import { effortOptions, modelOptions, ModeSwitch, PillSelect } from "../../components/Pickers.ts"
 import { BrowserPreview } from "../../components/BrowserPreview.ts"
@@ -136,6 +136,8 @@ export const WorkspacePageMessage = UiSchema.TaggedEnum({
 	SucceededApplyAction: { request: Schema.String },
 	/** a new chat opened: show it */
 	OpenedChat: { chat: Schema.String },
+	/** the reader scrolled to the top of the turns drawn: draw a page of older ones */
+	ReachedStartChat: {},
 	/** a workspace started from a checkpoint: go to it */
 	Forked: { request: Schema.String, workspace: Schema.String },
 	RequestedRestoreCheckpoint: { checkpoint: Schema.String },
@@ -328,10 +330,14 @@ const WorkspacePageModel = Schema.Struct({
 	/** the share panel under the header is open */
 	shareOpen: Schema.Boolean,
 	error: Schema.NullOr(Schema.String),
+	/** pages of older turns drawn above the newest, for the chat they were drawn for */
+	older: Schema.optional(Schema.Struct({ chat: Schema.String, pages: Schema.Number })),
 })
 type WorkspacePageModel = typeof WorkspacePageModel.Type
 
 const workspaceOf = (result: AsyncResult.AsyncResult<Workspace, unknown>) => (AsyncResult.isSuccess(result) ? result.value : undefined)
+const olderKey = (workspace: string, chat: string) => `${workspace}:${chat}`
+const olderPages = (model: WorkspacePageModel, key: string) => (model.older?.chat === key ? model.older.pages : 0)
 
 /** The pane beside the conversation on a wide screen, or null when it's closed. */
 const paneOf = (model: WorkspacePageModel, props: WorkspacePageProps): Pane | null =>
@@ -633,6 +639,13 @@ export const WorkspacePageNoDeps = Html.component({
 			})
 		},
 		OpenedChat: ($, { chat }) => $.evolve({ chat, outcomes: (o) => ({ ...o, OpenChat: accepted("OpenChat") }) }),
+		ReachedStartChat: ($) => {
+			const w = workspaceOf($.queries.workspace)
+			if (w === undefined) return $.model
+			const key = olderKey(w.id, $.model.chat)
+			const pages = olderPages($.model, key)
+			return turnsFrom(chatOf(w, $.model.chat).turns.length, pages) === 0 ? $.model : $.evolve({ older: { chat: key, pages: pages + 1 } })
+		},
 		Forked: ($, { request, workspace }) => $.evolve({ outcomes: (o) => ({ ...o, [request]: accepted(request) }) }).run(push(workspaceRoute(workspace))),
 		RequestedRestoreCheckpoint: ($, { checkpoint }) => $.evolve({ outcomes: (o) => ({ ...o, [`restore:${checkpoint}`]: pending(`restore:${checkpoint}`) }), error: null })
 			.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "Restore", checkpoint } })),
@@ -943,6 +956,8 @@ export const WorkspacePageNoDeps = Html.component({
 					// unread opens on the agent's newest work: the first thing in its last turn
 					...(onMain && w.unread && chat.turns.at(-1)?.items[0] !== undefined ? { unread: itemDomId(w.id, chat.turns.at(-1)!.items[0]!.id), unreadLabel: "Jump to what's new" } : {}),
 				},
+				// a long chat draws its newest turns; reaching the top draws older ones above, in place
+				onEmit: only({ ReachedStart: () => WorkspacePageMessage.ReachedStartChat() }),
 				slots: { content: h.div.attrs(sx(styles.scroll)).children(chat.turns.length === 0
 					? EmptyState(h, onMain
 						? { title: "Nothing asked yet", hint: "The agent works on this branch. Tell it what to do." }
@@ -956,6 +971,7 @@ export const WorkspacePageNoDeps = Html.component({
 					reviewed: () => WorkspacePageMessage.ReviewedTurn(),
 					openedTask: (task) => WorkspacePageMessage.OpenedTask({ task }),
 					...(can.files || can.readFiles ? { mentionedFile: (path: string) => WorkspacePageMessage.OpenedMention({ path }) } : {}),
+					from: turnsFrom(chat.turns.length, olderPages(model, olderKey(w.id, chat.id))),
 				})) },
 			})),
 			h.div.attrs(sx(styles.dock)).children(
