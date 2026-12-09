@@ -160,6 +160,8 @@ export interface WorkspacesShape {
 	readonly reviewWithAi?: (id: string) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** names the workspace: `title` shows in the list and on its header */
 	readonly renameWorkspace?: (input: { readonly id: string; readonly title: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
+	/** a chat beside the first gets a name of its own */
+	readonly renameChat?: (input: { readonly id: string; readonly chat: string; readonly title: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** the person's thumb on a finished turn in any chat; "none" takes it back */
 	readonly rate?: (input: { readonly id: string; readonly turn: string; readonly rating: "up" | "down" | "none" }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** what the agents may spend, for the usage page's meter; null, or left out, for no budget */
@@ -1221,6 +1223,16 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				const text = message.trim()
 				if (text === "") return yield* refuse("A commit message needs a summary line.")
 				return yield* change(id, (x) => x.pullRequest === null ? x : { ...x, pullRequest: { ...x.pullRequest, commitMessage: { state: "edited", text } } })
+			})),
+			renameChat: ({ id, chat, title }) => roundTrip(Effect.gen(function* () {
+				const w = yield* find(id)
+				yield* guard(w)
+				if (chat === MAIN_CHAT) return yield* refuse("The first chat keeps its name.")
+				if (chatIn(w, chat) === undefined) return yield* refuse("That chat was closed.")
+				const next = title.trim().replace(/\s+/g, " ")
+				if (next === "") return yield* refuse("A chat needs a name.")
+				if (next.length > 60) return yield* refuse("Keep the name under 60 characters.")
+				return yield* change(id, (x) => withChat(x, chat, (c) => ({ ...c, title: next })))
 			})),
 			// a thumb is the reader's own opinion: anyone who can read the workspace gives one, once the turn has finished
 			rate: ({ id, turn, rating }) => roundTrip(Effect.gen(function* () {

@@ -2,7 +2,7 @@ import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { ChangePolicy } from "../../../domain/ChangePolicy.ts"
 import { DiffSide } from "../../../domain/Diff.ts"
-import { Effort, Mode, Model, WorkspaceNotFound, WorkspaceRefused } from "../domain/Workspace.ts"
+import { Effort, MAIN_CHAT, Mode, Model, WorkspaceNotFound, WorkspaceRefused } from "../domain/Workspace.ts"
 import { Workspaces, type WorkspacesShape } from "../services/Workspaces.ts"
 
 // The writes the phone's screens make, over the same `Workspaces` service as the browser's. The
@@ -10,9 +10,10 @@ import { Workspaces, type WorkspacesShape } from "../services/Workspaces.ts"
 
 /** What a person asks of a workspace from a phone. */
 export const PhoneAction = Schema.Union([
-	Schema.TaggedStruct("Send", { text: Schema.String, mode: Mode, model: Model, effort: Effort }),
-	Schema.TaggedStruct("Stop", {}),
-	Schema.TaggedStruct("Unqueue", { text: Schema.String }),
+	Schema.TaggedStruct("Send", { text: Schema.String, mode: Mode, model: Model, effort: Effort, chat: Schema.optional(Schema.String) }),
+	Schema.TaggedStruct("Stop", { chat: Schema.optional(Schema.String) }),
+	Schema.TaggedStruct("Unqueue", { text: Schema.String, chat: Schema.optional(Schema.String) }),
+	Schema.TaggedStruct("RenameChat", { chat: Schema.String, title: Schema.String }),
 	Schema.TaggedStruct("AnswerGate", { approve: Schema.Boolean }),
 	Schema.TaggedStruct("AnswerPlan", { approve: Schema.Boolean, note: Schema.optional(Schema.String) }),
 	Schema.TaggedStruct("CreatePullRequest", {}),
@@ -59,10 +60,11 @@ const missing = Effect.fail(new WorkspaceRefused({ reason: "This runner can’t 
 
 const act = (ws: WorkspacesShape, id: string, action: Exclude<PhoneAction, { readonly _tag: "Fork" | "Reopen" }>): Effect.Effect<void, WorkspaceRefused | WorkspaceNotFound> => {
 	switch (action._tag) {
-	case "Send": return Effect.asVoid(ws.send({ id, text: action.text, mode: action.mode, model: action.model, effort: action.effort }))
-	case "Stop": return Effect.asVoid(ws.stop(id))
+	case "Send": return Effect.asVoid(ws.send({ id, text: action.text, mode: action.mode, model: action.model, effort: action.effort, ...(action.chat === undefined ? {} : { chat: action.chat }) }))
+	case "Stop": return action.chat === undefined || action.chat === MAIN_CHAT ? Effect.asVoid(ws.stop(id)) : ws.stopChat === undefined ? missing : Effect.asVoid(ws.stopChat({ id, chat: action.chat }))
+	case "RenameChat": return ws.renameChat === undefined ? missing : Effect.asVoid(ws.renameChat({ id, chat: action.chat, title: action.title }))
 	case "Rate": return ws.rate === undefined ? missing : Effect.asVoid(ws.rate({ id, turn: action.turn, rating: action.rating }))
-	case "Unqueue": return ws.unqueue === undefined ? missing : Effect.asVoid(ws.unqueue({ id, text: action.text }))
+	case "Unqueue": return ws.unqueue === undefined ? missing : Effect.asVoid(ws.unqueue({ id, text: action.text, chat: action.chat }))
 	case "AnswerGate": return Effect.asVoid(ws.answerGate({ id, approve: action.approve }))
 	case "AnswerPlan": return ws.answerPlan === undefined ? missing : Effect.asVoid(ws.answerPlan({ id, approve: action.approve, note: action.note }))
 	case "CreatePullRequest": return Effect.asVoid(ws.createPullRequest(id))
@@ -86,6 +88,19 @@ const act = (ws: WorkspacesShape, id: string, action: Exclude<PhoneAction, { rea
 	case "Share": return ws.shareWorkspace === undefined ? missing : Effect.asVoid(ws.shareWorkspace({ id, on: action.on }))
 	case "SetPolicy": return ws.setPolicy === undefined ? missing : Effect.asVoid(ws.setPolicy({ id, policy: action.policy }))
 	}
+}
+
+/** Opens another chat in the workspace's worktree, answering with its id. */
+export class OpenPhoneChat extends Command.Service<OpenPhoneChat>()("agent-studio/native/OpenPhoneChat", {
+	args: { id: Schema.String },
+	success: Schema.String,
+	error: Schema.Union([WorkspaceRefused, WorkspaceNotFound]),
+}) {
+	static readonly layer = this.toLayer(Workspaces.useSync((ws) => ({ id }) =>
+		ws.openChat === undefined ? missing : Effect.flatMap(ws.openChat({ id }), (w) => {
+			const opened = w.chats?.at(-1)?.id
+			return opened === undefined ? missing : Effect.succeed(opened)
+		})))
 }
 
 /** Marks a workspace seen as it opens. */

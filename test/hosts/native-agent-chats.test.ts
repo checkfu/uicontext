@@ -1,0 +1,34 @@
+import { TestDevice } from "@effect/ui-native/testing"
+import { Router, RouterStack } from "effect/ui"
+import { Locator, Play, TestHost } from "effect/ui/testing"
+import { Effect, Layer } from "effect"
+import { describe, it } from "vitest"
+import { AgentStudioNative } from "../../src/templates/agent-studio/native/App.ts"
+import { StudioRoute } from "../../src/templates/agent-studio/routes.ts"
+import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import { role } from "./native.ts"
+
+// A workspace's chats on a phone: open a side chat, name it, and go back to the first.
+
+const layers = Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"), RouterStack.layer({ routes: StudioRoute }), Layer.succeed(SampleLatency, 0))
+const press = { x: 0, y: 0 }
+
+describe("a workspace's chats on native", () => {
+	it("opens a side chat, renames it, and switches back to the first", () =>
+		Effect.gen(function* () {
+			yield* (yield* Router.Router).navigate("/w/invoices-paging")
+			const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+			yield* play.fire(role("button", { name: "Chat" }), "press", press)
+			yield* play.fire(role("menuitem", { name: /^New chat/u }), "press", press)
+			yield* play.expect(role("button", { name: "Chat 2" })).toExist()
+			yield* play.fire(role("button", { name: "Chat 2" }), "press", press)
+			yield* play.fire(role("menuitem", { name: "Rename chat" }), "press", press)
+			yield* play.fire(Locator.testId("chat-name"), "input", { value: "  Why   paging  " })
+			yield* play.fire(Locator.testId("chat-name-save"), "press", press)
+			yield* play.expect(Locator.testId("chat-name")).toBeAbsent()
+			yield* play.expect(role("button", { name: "Why paging" })).toExist()
+			yield* play.fire(role("button", { name: "Why paging" }), "press", press)
+			yield* play.fire(role("radio", { name: "Chat" }), "press", press)
+			yield* play.expect(Locator.text(/Page it, 25 at a time/u)).toExist()
+		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
+})

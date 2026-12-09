@@ -6,6 +6,8 @@ import { Workspaces } from "../services/Workspaces.ts"
 export const Capabilities = Schema.Struct({
 	chats: Schema.Boolean,
 	closeChats: Schema.Boolean,
+	/** a chat beside the first can be renamed */
+	renameChats: Schema.Boolean,
 	/** a queued message can be taken back before the agent reads it */
 	unqueue: Schema.Boolean,
 	files: Schema.Boolean,
@@ -49,7 +51,7 @@ export const Capabilities = Schema.Struct({
 })
 export type Capabilities = typeof Capabilities.Type
 
-export const noCapabilities: Capabilities = { chats: false, closeChats: false, unqueue: false, files: false, readFiles: false, editFiles: false, attachments: false, editPullRequest: false, reopen: false, changeBase: false, commitMessage: false, aiReview: false, rename: false, feedback: false, branchSearch: false, commands: false, draftPullRequests: false, restore: false, fork: false, connectHref: null, settings: false, share: false, policy: false, access: false, arrange: false }
+export const noCapabilities: Capabilities = { chats: false, closeChats: false, renameChats: false, unqueue: false, files: false, readFiles: false, editFiles: false, attachments: false, editPullRequest: false, reopen: false, changeBase: false, commitMessage: false, aiReview: false, rename: false, feedback: false, branchSearch: false, commands: false, draftPullRequests: false, restore: false, fork: false, connectHref: null, settings: false, share: false, policy: false, access: false, arrange: false }
 
 export class GetCapabilities extends Query.Service<GetCapabilities>()("agent-studio/GetCapabilities", {
 	success: Capabilities,
@@ -58,6 +60,7 @@ export class GetCapabilities extends Query.Service<GetCapabilities>()("agent-stu
 	static readonly layer = this.toLayer(Workspaces.useSync((ws) => () => Effect.succeed({
 		chats: ws.openChat !== undefined,
 		closeChats: ws.closeChat !== undefined,
+		renameChats: ws.renameChat !== undefined,
 		unqueue: ws.unqueue !== undefined,
 		files: ws.listFiles !== undefined,
 		readFiles: ws.readFile !== undefined,
