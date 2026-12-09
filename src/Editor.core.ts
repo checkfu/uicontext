@@ -695,3 +695,12 @@ export const dropBefore = (
 	})
 	return before?.id ?? null
 }
+
+/** What a change to a field's text added: `now` less the start and end it shares with `was`. */
+export const pastedPart = (was: string, now: string) => {
+	let start = 0
+	while (start < was.length && start < now.length && was[start] === now[start]) start += 1
+	let end = 0
+	while (end < was.length - start && end < now.length - start && was[was.length - 1 - end] === now[now.length - 1 - end]) end += 1
+	return now.slice(start, now.length - end)
+}

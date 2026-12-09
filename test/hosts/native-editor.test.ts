@@ -581,6 +581,21 @@ describe("a table block on native", () => {
 			}),
 		))
 
+	it("spreads a spreadsheet's cells pasted into a cell, growing the table", () =>
+		run(
+			Effect.gen(function* () {
+				const blocks: ReadonlyArray<Block> = [{ id: "t", type: "table", content: [], table: { rows: [[[{ text: "Name" }], [{ text: "Due" }]], [[], []]] } }]
+				const play = yield* Play.make(Editor, { id: "page", label: "Page", blocks })
+				yield* play.fire(Locator.testId("cell-t-1-1"), "input", { value: "Fri\tdone\nMon\tlater" })
+				const rows = latest(play)[0]!.table!.rows.map((r) => r.map((c) => plainTextOf({ id: "", type: "paragraph", content: c })))
+				expect(rows).toEqual([
+					["Name", "Due", ""],
+					["", "Fri", "done"],
+					["", "Mon", "later"],
+				])
+			}),
+		))
+
 	it("is put in from Insert with focus in its first cell, written cell by cell, and grows", () =>
 		run(
 			Effect.gen(function* () {
