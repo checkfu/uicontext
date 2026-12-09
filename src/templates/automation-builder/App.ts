@@ -18,6 +18,8 @@ import { MapPage } from "./pages/workspace/MapPage.ts"
 import { MembersPage } from "./pages/workspace/MembersPage.ts"
 import { MemoryPage } from "./pages/workspace/MemoryPage.ts"
 import { KnowledgePage } from "./pages/workspace/KnowledgePage.ts"
+import { ParserPage } from "./pages/workspace/ParserPage.ts"
+import { ListMailboxes } from "./queries/Mailboxes.ts"
 import { ClientsPage } from "./pages/workspace/ClientsPage.ts"
 import { AppsPage } from "./pages/workspace/AppsPage.ts"
 import { ClientActivityPage } from "./pages/workspace/ClientActivityPage.ts"
@@ -128,7 +130,7 @@ export const AutomationBuilderNoDeps = Html.component({
 				: route._tag === "Runs" || route._tag === "Run" ? "runs"
 					: route._tag === "History" ? (route.search.status === "failed" ? "failed" : "history")
 						: route._tag === "Approvals" ? "approvals" : route._tag === "Templates" ? "templates" : route._tag === "Connections" ? "connections"
-							: route._tag === "Triggers" ? "triggers" : route._tag === "Send" ? "send" : route._tag === "Audit" ? "audit" : route._tag === "Map" ? "map" : route._tag === "Members" ? "members" : route._tag === "Memory" ? "memory" : route._tag === "Knowledge" ? "knowledge" : route._tag === "Clients" || route._tag === "ClientActivity" ? "clients" : route._tag === "Apps" ? "apps" : undefined
+							: route._tag === "Triggers" ? "triggers" : route._tag === "Send" ? "send" : route._tag === "Audit" ? "audit" : route._tag === "Map" ? "map" : route._tag === "Members" ? "members" : route._tag === "Memory" ? "memory" : route._tag === "Knowledge" ? "knowledge" : route._tag === "Parser" ? "parser" : route._tag === "Clients" || route._tag === "ClientActivity" ? "clients" : route._tag === "Apps" ? "apps" : undefined
 		const paused = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value.paused : null
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(AppFrame(h, {
 			app: { name: "Relay", mark: "R", href: homeHref() },
@@ -158,6 +160,7 @@ export const AutomationBuilderNoDeps = Html.component({
 					{ id: "map", label: "Map", href: WorkflowRoute.print(WorkflowRoute.Map()), icon: "branch" as const },
 					{ id: "send", label: "Send records", href: sendHref(), icon: "send" as const },
 					{ id: "audit", label: "Audit log", href: WorkflowRoute.print(WorkflowRoute.Audit()), icon: "activity" as const },
+					{ id: "parser", label: "Email parser", href: WorkflowRoute.print(WorkflowRoute.Parser({ search: {} })), icon: "mail" as const },
 					{ id: "knowledge", label: "Knowledge files", href: WorkflowRoute.print(WorkflowRoute.Knowledge()), icon: "archive" as const },
 					{ id: "memory", label: "Memory", href: WorkflowRoute.print(WorkflowRoute.Memory()), icon: "brain" as const },
 					{ id: "members", label: "Members", href: WorkflowRoute.print(WorkflowRoute.Members()), icon: "people" as const },
@@ -196,6 +199,7 @@ export const AutomationBuilderNoDeps = Html.component({
 				Members: () => MembersPage(h, { key: "members", props: {} }),
 				Memory: () => MemoryPage(h, { key: "memory", props: {} }),
 				Knowledge: () => KnowledgePage(h, { key: "knowledge", props: { now } }),
+				Parser: (route) => ParserPage(h, { key: "parser", props: { now, ...(route.search.mailbox === undefined ? {} : { mailbox: route.search.mailbox }) } }),
 				Clients: () => ClientsPage(h, { key: "clients", props: { now } }),
 				Apps: () => AppsPage(h, { key: "apps", props: {} }),
 				ClientActivity: () => ClientActivityPage(h, { key: "client-activity", props: {} }),
@@ -210,7 +214,7 @@ export const AutomationBuilderNoDeps = Html.component({
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const AutomationBuilderApp = AutomationBuilderNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListWorkflows.layer, ListFolders.layer, GetUsage.layer, ListApprovals.layer, GetWorkspace.layer).pipe(Layer.provideMerge(WorkflowsLive)),
+	Layer.mergeAll(ListWorkflows.layer, ListFolders.layer, GetUsage.layer, ListApprovals.layer, GetWorkspace.layer, ListMailboxes.layer).pipe(Layer.provideMerge(WorkflowsLive)),
 ))
 
 /** The whole app on its own in-memory Router, starting at `route` (the workflow list by default). */

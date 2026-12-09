@@ -84,7 +84,7 @@ export const seedMailboxes: ReadonlyArray<Mailbox> = [
 	{
 		id: "mb-1", name: "Supplier invoices", address: mailboxAddress("Supplier invoices", 1), templates: seedTemplates,
 		emails: [
-			{ id: "e3", from: "orders@northwind.example", subject: "Your receipt for NW-77812", body: northwind("NW-77812", "$412.50"), received: "2026-12-01T15:20:00Z", pasted: false },
+			{ id: "e3", from: "orders@northwind.example", subject: "Your receipt for NW-77812", body: northwind("NW-77812", "$412.50"), received: "2026-11-30T15:20:00Z", pasted: false },
 			{ id: "e2", from: "billing@harbor.example", subject: "Invoice NW-4502 overdue", body: harbor("NW-4502", "$86.40", "Dec 1, 2026"), received: "2026-11-30T09:05:00Z", pasted: false },
 			{ id: "e1", from: "billing@harbor.example", subject: "Invoice NW-4471 overdue", body: harbor("NW-4471", "$1,290.00", "Nov 18, 2026"), received: "2026-11-29T08:12:00Z", pasted: false },
 			{ id: "e0", from: "news@harbor.example", subject: "What's new this month", body: "A short note on what changed at Harbor.", received: "2026-11-28T12:00:00Z", pasted: false },

@@ -12,7 +12,7 @@ import { accountChoices, apps, appOf, type Connection, eventOf, fieldShown, kind
 import { workspaceMap, type WorkspaceMapData } from "../workspaceMap.ts"
 import { MemoryRefused, type WorkflowMemory } from "../domain/Memory.ts"
 import { type KnowledgeFile, KnowledgeRefused, keepProblem } from "../domain/Knowledge.ts"
-import { type Mailbox, mailboxAddress, MailboxRefused, MAX_EMAILS, MAX_MAILBOXES, seedMailboxes } from "../domain/Mailboxes.ts"
+import { type Mailbox, mailboxAddress, parsedPayload, MailboxRefused, MAX_EMAILS, MAX_MAILBOXES, seedMailboxes } from "../domain/Mailboxes.ts"
 import { type ParserTemplate, templatesProblem } from "../../../domain/EmailParser.ts"
 import { type ClientCall, ClientRefused, type ClientsView } from "../domain/Clients.ts"
 import { type ClientGrant, type GrantRequest, grantStands } from "../../../domain/ClientGrant.ts"
@@ -57,6 +57,15 @@ const agentTest = (step: Step, input: Readonly<Record<string, string>>, accounts
 			turns: String(Math.min(turnsOf(step.fields["maxTurns"]), plan.allowed.length + 1)),
 		},
 	}
+}
+
+/** A New parsed email trigger's test: the newest email one of the mailbox's templates reads, as the trigger's data. */
+const parsedTest = (box: Mailbox | undefined, input: Readonly<Record<string, string>>, at: string): StepTest => {
+	if (box === undefined) return { status: "failed", at, input, output: {}, error: "That mailbox is gone. Pick another.", stale: false }
+	const found = box.emails.map((e) => parsedPayload(box, e)).find((p) => p !== null)
+	return found === undefined || found === null
+		? { status: "failed", at, input, output: {}, error: `No email in ${box.name} is read by a template yet. Mark its fields on the Email parser page.`, stale: false }
+		: { status: "succeeded", at, input, output: found, stale: false }
 }
 
 /** An AI step's test: its model's answer, asked again after bad replies as the step allows, then its test cases on each model. */
@@ -748,6 +757,7 @@ export class Workflows extends Context.Service<Workflows, {
 						? { status: "failed", at, input, output: {}, error: `${stuckAt(id, step)?.reason ?? ""} ${stuckAt(id, step)?.why ?? ""}`.trim(), stale: false }
 						: isQualityStep(step) ? aiTest(step, input, at)
 						: step.app === "ai" && step.event === "agent" ? agentTest(step, input, accounts.filter((c) => visibleTo(c, builder.id)), at)
+						: step.app === "email-in" && step.event === "parsed" ? parsedTest((yield* Ref.get(boxes)).find((b) => b.id === step.fields["mailbox"]), input, at)
 						: { status: "succeeded", at, input, output: outputOf({ ...step, test: null }), stale: false }
 				if (step !== undefined) {
 					yield* saveSteps(id, editStep(workflow.steps, stepId, (s) => ({

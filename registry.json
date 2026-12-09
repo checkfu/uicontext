@@ -76310,6 +76310,7 @@
         "checkfu/uicontext/replay-input",
         "checkfu/uicontext/run-history",
         "checkfu/uicontext/run-policy",
+        "checkfu/uicontext/sample-email",
         "checkfu/uicontext/segmented-control",
         "checkfu/uicontext/setting-list",
         "checkfu/uicontext/settings",
@@ -76700,6 +76701,11 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Knowledge.ts"
         },
         {
+          "path": "src/templates/automation-builder/domain/Mailboxes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Mailboxes.ts"
+        },
+        {
           "path": "src/templates/automation-builder/domain/Members.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Members.ts"
@@ -76815,6 +76821,11 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/workspace/MemoryPage.ts"
         },
         {
+          "path": "src/templates/automation-builder/pages/workspace/ParserPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/workspace/ParserPage.ts"
+        },
+        {
           "path": "src/templates/automation-builder/pages/workspace/SendPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/workspace/SendPage.ts"
@@ -76823,6 +76834,11 @@
           "path": "src/templates/automation-builder/pages/workspace/TriggersPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/workspace/TriggersPage.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/parserEdits.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/parserEdits.ts"
         },
         {
           "path": "src/templates/automation-builder/queries/Clients.ts",
@@ -76908,6 +76924,11 @@
           "path": "src/templates/automation-builder/queries/ListWorkflows.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/ListWorkflows.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/queries/Mailboxes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/Mailboxes.ts"
         },
         {
           "path": "src/templates/automation-builder/queries/Members.ts",
@@ -87567,6 +87588,11 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Knowledge.ts"
         },
         {
+          "path": "src/templates/automation-builder/domain/Mailboxes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Mailboxes.ts"
+        },
+        {
           "path": "src/templates/automation-builder/domain/Members.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Members.ts"
@@ -87647,6 +87673,11 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/native/screens/NewWorkflow.ts"
         },
         {
+          "path": "src/templates/automation-builder/native/screens/ParserScreen.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/native/screens/ParserScreen.ts"
+        },
+        {
           "path": "src/templates/automation-builder/native/screens/RunList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/native/screens/RunList.ts"
@@ -87690,6 +87721,11 @@
           "path": "src/templates/automation-builder/native/screens/WorkspaceScreens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/native/screens/WorkspaceScreens.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/parserEdits.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/parserEdits.ts"
         },
         {
           "path": "src/templates/automation-builder/queries/Clients.ts",
@@ -87775,6 +87811,11 @@
           "path": "src/templates/automation-builder/queries/ListWorkflows.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/ListWorkflows.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/queries/Mailboxes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/Mailboxes.ts"
         },
         {
           "path": "src/templates/automation-builder/queries/Members.ts",

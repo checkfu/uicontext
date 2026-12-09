@@ -6,7 +6,7 @@ import { labels } from "./Locale.ts"
 import { sampleEmailLabels } from "./locale/en/sampleEmail.ts"
 import { labelledOf, SampleEmailEvents, SampleEmailLogic, SampleEmailMessage, SampleEmailProps, selectedOf, textOf } from "./SampleEmail.core.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 
 // Sample Email: an email to mark values in, so a parser pulls the same fields out of every email
 // like it. Select a value in the subject or the body, name it, and Mark; a selection on a labelled
@@ -29,13 +29,13 @@ const styles = stylex.create({
 	from: { margin: 0, minWidth: 0, fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },
 	part: { display: "grid", gap: space.xxs, minWidth: 0 },
 	partLabel: { fontSize: font.xs, color: color.muted },
-	text: { fontFamily: font.mono, fontSize: font.xs, lineHeight: 1.55, backgroundColor: color.panel, cursor: "text" },
+	text: { fontFamily: font.mono, fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" }, lineHeight: 1.55, backgroundColor: color.panel, cursor: "text" },
 	body: { resize: "vertical", minBlockSize: "6rem", paddingBlock: space.sm },
 	list: { display: "flex", flexWrap: "wrap", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
 	chip: {
-		display: "inline-flex", alignItems: "center", gap: space.xs, maxInlineSize: "100%", minBlockSize: 28, paddingInline: space.sm,
+		display: "inline-flex", alignItems: "center", gap: space.xs, maxInlineSize: "100%", minBlockSize: `calc(${density.control} - 4px)`, paddingInline: space.sm,
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.lineStrong, borderRadius: corner.pill,
-		backgroundColor: { default: color.panel, ":hover:not(:disabled)": { default: null, "@media (hover: hover)": color.hover } },
+		backgroundColor: { default: color.panel, ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg, font: "inherit", fontSize: font.xs, cursor: { default: "pointer", ":disabled": "default" }, textAlign: "start",
 		transitionProperty: "transform, background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		transform: { default: null, ":active:not(:disabled)": `scale(${motion.press})` },
@@ -44,7 +44,7 @@ const styles = stylex.create({
 	chipLabel: { color: color.muted, whiteSpace: "nowrap" },
 	chipValue: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: font.mono },
 	markRow: { display: "flex", gap: space.sm, alignItems: "center", flexWrap: "wrap" },
-	name: { flex: "1 1 10rem", minWidth: 0 },
+	name: { flexGrow: 1, flexShrink: 1, flexBasis: "10rem", minWidth: 0 },
 	status: { margin: 0, minBlockSize: "1lh", fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },
 	problem: { color: color.danger },
 	hint: { margin: 0, fontSize: font.xs, color: color.muted },
