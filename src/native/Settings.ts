@@ -75,7 +75,10 @@ const styles = themed((t) => ({
 	lead: { ...t.type.body, fontSize: t.font.lg, lineHeight: 24, color: t.color.muted },
 	section: { gap: t.space.sm, minWidth: 0 },
 	// the heading and its words on the group's text margin
-	head: { flexDirection: "row", alignItems: "flex-end", gap: t.space.lg, paddingHorizontal: t.space.xl },
+	// an aside (a New button) centers on the words, and lets its touch target reach past them rather
+	// than push the heading off the group
+	head: { flexDirection: "row", alignItems: "center", gap: t.space.lg, paddingHorizontal: t.space.xl },
+	aside: { marginVertical: -t.space.sm },
 	headText: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	heading: { ...t.type.meta, color: t.color.muted },
 	description: { ...t.type.meta, color: t.color.muted },
@@ -142,7 +145,7 @@ export const SettingsSection = <M, R = never>(h: Native.H<M>, options: SettingsS
 				h.text.style(s.heading).prop("role", "heading").children(options.title),
 				options.description !== undefined && h.text.style(s.description).children(options.description),
 			),
-			options.aside,
+			options.aside !== undefined && h.view.style(s.aside).children(options.aside),
 		),
 		card === false
 			? options.children

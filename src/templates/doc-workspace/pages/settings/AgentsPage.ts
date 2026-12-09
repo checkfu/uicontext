@@ -132,7 +132,7 @@ export const AgentsPageNoDeps = Html.component({
 					description: "It opens only the pages you share with it, and asks before it writes.",
 					onSubmit: AgentsMessage.SubmittedNew(),
 					children: DialogBody(h, [h.div.attrs(sx(styles.fields)).children(
-						FormField(h, { id: "agent-name", label: "Name", required: true }, (attrs) =>
+						FormField(h, { id: "agent-name", label: "Name", required: true, reserveError: false }, (attrs) =>
 							Input(h).attrs({ ...attrs, value: model.name, placeholder: "Weekly digest", autocomplete: "off" }).on("input", ({ value }) => AgentsMessage.TypedNew({ field: "name", value }))),
 						FormField(h, { id: "agent-instructions", label: "Instructions", description: "The job, as you'd tell a teammate. You can change it later." }, (attrs) =>
 							Textarea(h).attrs({ ...attrs, rows: "5", value: model.instructions, placeholder: "Every week, summarize what changed in the pages you can open." }).on("input", ({ value }) => AgentsMessage.TypedNew({ field: "instructions", value }))),
