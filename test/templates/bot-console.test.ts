@@ -3,14 +3,14 @@ import { changePolicySetting, lockedReason, mayChange } from "../../src/domain/C
 import { describe, expect, it } from "vitest"
 import { formatStamp } from "../../src/domain/Time.ts"
 import { scheduleSentence } from "../../src/ScheduledTasks.ts"
-import { appMentions, askedBefore, draftFrom, planSteps, turnState, type GroupSession, sectionOf, mentionedIn, skillCommands, parseSchedule, possessive, routineName } from "../../src/templates/bot-console/domain/Bot.ts"
+import { appMentions, askedBefore, draftFrom, modelOf, planSteps, turnState, type GroupSession, sectionOf, mentionedIn, skillCommands, parseSchedule, possessive, routineName } from "../../src/templates/bot-console/domain/Bot.ts"
 import { BotsRoute, panelOf, reportHref, routineHref } from "../../src/templates/bot-console/routes.ts"
 import { Bots } from "../../src/templates/bot-console/services/Bots.ts"
 import { membersOf, taughtByOthers } from "../../src/templates/bot-console/team.ts"
 import { accountLine, addOf, loginsOf } from "../../src/templates/bot-console/secrets.ts"
 import { channelRowsOf, channelsSummary } from "../../src/templates/bot-console/channels.ts"
 import { resultsOf, snippetOf } from "../../src/templates/bot-console/search.ts"
-import { alertsState, checkInHint } from "../../src/templates/bot-console/settings.ts"
+import { alertsState, checkInHint, fallbackChoices, modelChoices, modelNote } from "../../src/templates/bot-console/settings.ts"
 import { notesFrom } from "../../src/templates/bot-console/memoryImport.ts"
 import { ConnectionsPage } from "../../src/templates/bot-console/pages/connections/ConnectionsPage.ts"
 import { ssr, textOf } from "../kit-harness.ts"
@@ -214,6 +214,27 @@ describe("bots: sample service", () => {
 			yield* bots.changeSettings("otto", { _tag: "CheckIn", rhythm: "off" })
 			expect(checkInHint((yield* otto())!)).toBe("Otto writes only when it has something for you.")
 			expect((yield* Effect.flip(bots.changeSettings("nobody", { _tag: "Pin", on: true }))).reason).toBe("This bot is gone.")
+		})))
+
+	it("picks the model a bot runs on and one to fall back on; its next reply names the model", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const otto = () => Effect.map(first(bots.bots), (list) => list!.find((b) => b.id === "otto")!)
+			expect(modelOf(yield* otto())).toBe("quill-4")
+			expect(fallbackChoices(yield* otto()).map((c) => c.value)).toEqual(["", "quill-4-deep", "ember-pro", "ember-lite"])
+			yield* bots.changeSettings("otto", { _tag: "Model", model: "ember-pro" })
+			yield* bots.changeSettings("otto", { _tag: "Fallback", model: "ember-lite" })
+			expect(modelNote(yield* otto())).toBe("A change reaches Otto's next turn. When Ember Pro is busy, it tries Ember Lite.")
+			expect((yield* Effect.flip(bots.changeSettings("otto", { _tag: "Fallback", model: "ember-pro" }))).reason).toBe("Pick a different model to fall back on.")
+			expect((yield* Effect.flip(bots.changeSettings("otto", { _tag: "Model", model: "ember-lite" }))).reason).toBe("That's its fallback. Pick another fallback first.")
+			expect((yield* Effect.flip(bots.changeSettings("otto", { _tag: "Model", model: "nope" }))).reason).toBe("That model isn’t offered here.")
+			yield* bots.changeSettings("otto", { _tag: "Fallback", model: "" })
+			expect((yield* otto()).fallback).toBeUndefined()
+			expect(modelChoices().find((c) => c.value === "ember-lite")?.description).toBe("Low cost · Fast")
+			yield* bots.send("otto", "How many bags of Guji are left?", [])
+			const session = yield* settled(bots, "otto")
+			const reply = [...(session?.entries ?? [])].reverse().find((e) => e._tag === "Reply")
+			expect(reply?._tag === "Reply" ? reply.model : undefined).toBe("Ember Pro")
 		})))
 
 	it("adds a bot to team chat, picks its channels, and takes it out again", () =>

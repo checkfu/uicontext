@@ -40923,6 +40923,11 @@
           "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
         },
         {
+          "path": "src/domain/ModelOffer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ModelOffer.ts"
+        },
+        {
           "path": "src/domain/Notice.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Notice.ts"
@@ -43661,6 +43666,11 @@
           "path": "src/domain/MessageCard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
+        },
+        {
+          "path": "src/domain/ModelOffer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ModelOffer.ts"
         },
         {
           "path": "src/domain/Notice.ts",
@@ -78635,6 +78645,7 @@
         "checkfu/uicontext/public-link",
         "checkfu/uicontext/query-view",
         "checkfu/uicontext/question",
+        "checkfu/uicontext/radio-group",
         "checkfu/uicontext/routines",
         "checkfu/uicontext/search",
         "checkfu/uicontext/secrets",
@@ -78766,6 +78777,11 @@
           "path": "src/domain/MessageCard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
+        },
+        {
+          "path": "src/domain/ModelOffer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ModelOffer.ts"
         },
         {
           "path": "src/domain/Notice.ts",
@@ -92679,6 +92695,11 @@
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/ModelOffer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ModelOffer.ts"
+        },
+        {
           "path": "src/domain/Notice.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Notice.ts"
@@ -93092,6 +93113,11 @@
           "path": "src/native/QueryView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/QueryView.ts"
+        },
+        {
+          "path": "src/native/RadioGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/RadioGroup.ts"
         },
         {
           "path": "src/native/Search.ts",
