@@ -183,6 +183,18 @@ describe("columns", () => {
 			pressed = null
 			lifted = []
 			story = []
+			// who hides the gutter: its `data-visible` goes through `dataset`, so the test watches that
+			const g = document.querySelector<HTMLElement>("[id$='-gutter']")
+			if (g !== null && !Object.hasOwn(g, "dataset")) {
+				const real = g.dataset
+				const watched = new Proxy(real, {
+					deleteProperty: (target, key) => {
+						if (key === "visible" && "visible" in target) tell(`hidden by ${new Error().stack?.split("\n").slice(2, 8).map((line) => line.trim()).join(" < ")}`)
+						return Reflect.deleteProperty(target, key)
+					},
+				})
+				Object.defineProperty(g, "dataset", { configurable: true, get: () => watched })
+			}
 			await commands.pointTo(`#live [data-block="${id}"] [data-text]`, 3)
 			await commands.pointTo("[data-block-handle] button", 3)
 			await commands.press(true)
