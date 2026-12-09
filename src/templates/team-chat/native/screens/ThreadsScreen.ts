@@ -2,7 +2,7 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
-import { formatNumber } from "../../../../domain/Format.ts"
+import { formatCount, formatNumber } from "../../../../domain/Format.ts"
 import { localeSource } from "../../../../locale/key.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
@@ -84,7 +84,7 @@ export const ThreadsScreen = Native.component({
 								),
 								Pressable(h, { onPress: ThreadsScreenMessage.PressedThread({ conversation: t.conversation.id, parent: t.parent.id }), props: { ...pressFeedback(s.pressed) } })
 									.prop("role", "link")
-									.prop("accessibilityLabel", `Thread in ${title}, ${t.replies} ${t.replies === 1 ? "reply" : "replies"}${unread > 0 ? `, ${unread} new` : ""}`)
+									.prop("accessibilityLabel", `Thread in ${title}, ${formatCount(t.replies, "reply", "replies")}${unread > 0 ? `, ${unread} new` : ""}`)
 									.children(
 										MessageRow(h, t.parent, undefined, {}),
 										earlier > 0 && h.text.style(s.earlier).children(earlier === 1 ? "1 earlier reply" : `${formatNumber(earlier, "en-US")} earlier replies`),

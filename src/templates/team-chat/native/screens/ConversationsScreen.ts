@@ -17,6 +17,7 @@ import { channelsHref, newMessageHref, savedHref, scheduledHref, workflowsHref, 
 import { Icon, type IconName } from "../../../../native/Icon.ts"
 import { DevicePush } from "../DevicePush.ts"
 import { Loaded } from "../Loaded.ts"
+import { formatCount } from "../../../../domain/Format.ts"
 
 // Home and DMs on a phone: the workspace's conversations by section, each a row that opens it.
 // Home starts with Search, Unreads, Threads, Saved and Scheduled.
@@ -74,7 +75,7 @@ const said = (row: SidebarRow) =>
 	[
 		row.kind === "dm" || row.kind === "group" || row.kind === "app" ? row.name : `${row.kind === "private" ? "private channel" : "channel"} ${row.name}`,
 		row.unread === true ? "unread" : undefined,
-		row.mentions !== undefined && row.mentions > 0 ? `${row.mentions} ${row.mentions === 1 ? "mention" : "mentions"}` : undefined,
+		row.mentions !== undefined && row.mentions > 0 ? formatCount(row.mentions, "mention") : undefined,
 		row.inCall === true ? "in a call" : undefined,
 		row.muted === true ? "muted" : undefined,
 		row.draft === true ? "draft" : undefined,

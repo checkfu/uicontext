@@ -8,6 +8,7 @@ import { MultiSelect } from "../../../MultiSelect.ts"
 import { sx } from "../../../Sx.ts"
 import { color, density, font, space, weight } from "../../../tokens.stylex.ts"
 import { type ChannelEdit, channelNameOf, type Conversation, type Person } from "../domain/Chat.ts"
+import { formatCount } from "../../../domain/Format.ts"
 
 // A channel's details: what it's for, who's in it, adding people, and leaving. Someone in the channel
 // also edits its name, topic and purpose, and archives or deletes it. The caller keeps the picks and
@@ -103,7 +104,7 @@ export const ChannelDetailsDialog = <M>(h: Html.H<M>, options: {
 					),
 			),
 			h.section.attrs({ "aria-labelledby": "channel-members", ...sx(styles.section) }).children(
-				h.h3.attrs({ id: "channel-members", ...sx(styles.heading) }).children(`${c.memberCount} ${c.memberCount === 1 ? "member" : "members"}`),
+				h.h3.attrs({ id: "channel-members", ...sx(styles.heading) }).children(formatCount(c.memberCount, "member")),
 				h.ul.attrs({ "aria-labelledby": "channel-members", ...sx(styles.list) }).children(
 					...members.map((p) => h.li.key(p.id).attrs(sx(styles.row)).children(
 						Avatar(h, { id: p.id, name: p.name, presence: p.presence, inCall: options.inCall?.includes(p.id) === true, decorative: true, agent: p.kind === "agent" }),

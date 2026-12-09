@@ -15,7 +15,7 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
-import { formatNumber } from "../../../../domain/Format.ts"
+import { formatCount, formatNumber } from "../../../../domain/Format.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { since } from "../../../shared/clock.ts"
 import { MessagesTag, type ThreadSummary, WorkspaceTag } from "../../domain/Chat.ts"
@@ -214,7 +214,7 @@ export const ThreadsPageNoDeps = Html.component({
 		return h.div.attrs(sx(styles.page)).children(
 			h.div.attrs(sx(styles.head)).children(
 				h.h1.attrs(sx(styles.title)).children("Threads"),
-				fresh.length > 0 && h.span.attrs(sx(styles.count)).children(`${formatNumber(total, locale)} new in ${fresh.length} ${fresh.length === 1 ? "thread" : "threads"}`),
+				fresh.length > 0 && h.span.attrs(sx(styles.count)).children(`${formatNumber(total, locale)} new in ${formatCount(fresh.length, "thread")}`),
 				fresh.length > 0 && h.div.attrs(sx(styles.actions)).children(
 					Button(h, { size: "sm" }).on("click", ThreadsPageMessage.ClickedMarkAllRead()).children("Mark all read"),
 				),

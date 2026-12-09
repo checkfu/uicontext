@@ -19,7 +19,7 @@ import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { conversationHref } from "../../routes.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
 import { pageKeys } from "../../../../PageKeys.ts"
-import { formatNumber } from "../../../../domain/Format.ts"
+import { formatCount, formatNumber } from "../../../../domain/Format.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/unreads`: everything new, one conversation at a time, in the sidebar's order. "Catch up" asks
@@ -133,7 +133,7 @@ export const UnreadsPageNoDeps = Html.component({
 		return h.div.attrs(sx(styles.page)).children(
 			h.div.attrs(sx(styles.head)).children(
 				h.h1.attrs(sx(styles.title)).children("Unreads"),
-				groups.length > 0 && h.span.attrs(sx(styles.count)).children(`${formatNumber(total, localeOf(h, undefined) ?? "en-US")} new in ${groups.length} ${groups.length === 1 ? "conversation" : "conversations"}`),
+				groups.length > 0 && h.span.attrs(sx(styles.count)).children(`${formatNumber(total, localeOf(h, undefined) ?? "en-US")} new in ${formatCount(groups.length, "conversation")}`),
 				groups.length > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(styles.keys) }).children(Kbd(h, "j", { size: "sm" }), Kbd(h, "k", { size: "sm" }), "move", Kbd(h, "e", { size: "sm" }), "mark read"),
 				groups.length > 0 && h.div.attrs(sx(styles.actions)).children(
 					Button(h, { size: "sm", tone: "primary" }).on("click", UnreadsPageMessage.ClickedCatchUp()).children("Catch up"),
@@ -172,7 +172,7 @@ export const UnreadsPageNoDeps = Html.component({
 								h.div.attrs(sx(styles.body)).children(Prose(h, m.body || m.card?.title || "")),
 							),
 						))),
-						hidden > 0 && h.p.attrs(sx(styles.more)).children(`${hidden} earlier ${hidden === 1 ? "message" : "messages"} in the conversation`),
+						hidden > 0 && h.p.attrs(sx(styles.more)).children(`${formatCount(hidden, "earlier message")} in the conversation`),
 					)
 				}), h.div.attrs({ "aria-hidden": "true", ...sx(styles.end) })),
 			}),
