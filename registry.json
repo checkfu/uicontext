@@ -76635,6 +76635,7 @@
         "checkfu/uicontext/calendar",
         "checkfu/uicontext/canvas",
         "checkfu/uicontext/canvas-model",
+        "checkfu/uicontext/chip",
         "checkfu/uicontext/citations",
         "checkfu/uicontext/comments",
         "checkfu/uicontext/connections",

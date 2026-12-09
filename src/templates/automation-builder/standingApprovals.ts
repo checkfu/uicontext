@@ -90,3 +90,7 @@ export const waitingLines = (waiting: ReadonlyArray<{ readonly step: string; rea
 		}),
 	}
 }
+
+/** What a run's step says about the yes it ran under: "Tariq Hassan’s standing yes, given Nov 30". */
+export const ranUnderLine = (yes: StandingApproval, owner: string, locale?: string) =>
+	`${owner}’s standing yes, given ${formatTime(yes.at, { ...(locale === undefined ? {} : { locale }), timeZone }, { month: "short", day: "numeric" })}`

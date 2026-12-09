@@ -767,6 +767,7 @@ export const RunDetail = /* @__PURE__ */ Html.component({
 		]
 		const reasons = steps.filter((s) => s.reasonHref !== undefined && s.reason !== undefined)
 		const started = steps.filter((s) => s.started !== undefined)
+		const approved = steps.filter((s) => s.ranUnder !== undefined)
 		const failed = steps.filter((s) => (s.status === "failed" || s.status === "refused") && (s.fix !== undefined || s.reason !== undefined) && s.reasonHref === undefined)
 		return h.article.attrs({ "aria-label": t(h, "runs.runTitle", { title: run.title }), ...sx(styles.detail) }).children(
 			h.header.attrs(sx(styles.head)).children(
@@ -834,6 +835,10 @@ export const RunDetail = /* @__PURE__ */ Html.component({
 					...started.map((s) =>
 						h.li.key(s.id).children(`${s.title}: `, h.a.attrs({ href: s.started?.href, ...sx(styles.link) }).children(s.started?.label ?? "")),
 					),
+				),
+			approved.length > 0 &&
+				h.ul.attrs({ "aria-label": t(h, "runs.ranUnder"), ...sx(styles.reasons) }).children(
+					...approved.map((s) => h.li.key(s.id).children(`${s.title}: ${s.ranUnder ?? ""}`)),
 				),
 			failed.length > 0 &&
 				h.ul.attrs({ "aria-label": t(h, "runs.stepsToFix"), ...sx(styles.problems) }).children(

@@ -3261,6 +3261,7 @@ export const ar: Translation = {
 	"runs.openTheSetting": "فتح الإعداد",
 	"runs.startedBy": "بدأها",
 	"runs.runsItStarted": "عمليات التشغيل التي بدأها",
+	"runs.ranUnder": "الموافقات الدائمة التي استخدمها",
 	"runs.replay": "إعادة التشغيل",
 	"runs.replayFromAStep": "إعادة التشغيل من خطوة",
 	"runs.replayFromFailedStep": "إعادة التشغيل من الخطوة الفاشلة",

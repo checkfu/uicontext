@@ -150,6 +150,7 @@ export const RunScreen = Native.component({
 				st.why === undefined ? null : h.text.style(s.note).children(st.why),
 				st.durationMs === undefined ? null : h.text.style(s.meta).children(formatDuration(st.durationMs)),
 				st.started === undefined ? null : runLink("Started", st.started, `run-started-${st.id}`),
+				st.ranUnder === undefined ? null : h.text.style(s.meta).prop("testID", `run-yes-${st.id}`).children(`Ran under ${st.ranUnder}`),
 				block("Given", st.input),
 				block("Returned", st.output),
 				!last && RowSeparator(h),

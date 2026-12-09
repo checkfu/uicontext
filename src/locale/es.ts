@@ -2968,6 +2968,7 @@ export const es: Translation = {
 	"runs.openTheSetting": "Abrir la configuración",
 	"runs.startedBy": "Iniciada por",
 	"runs.runsItStarted": "Ejecuciones que inició",
+	"runs.ranUnder": "Aprobaciones permanentes que usó",
 	"runs.replay": "Repetir",
 	"runs.replayFromAStep": "Repetir desde un paso",
 	"runs.replayFromFailedStep": "Repetir desde el paso fallido",

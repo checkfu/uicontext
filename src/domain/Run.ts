@@ -89,6 +89,8 @@ export const RunStep = /* @__PURE__ */ Schema.Struct({
 	output: Schema.optional(Schema.String),
 	/** what would fix a failed step, as a button: "Reconnect the account", "Open the step" */
 	fix: Schema.optional(Schema.Struct({ label: Schema.String })),
+	/** the standing approval a step that changes something ran under: "Tariq Hassan’s yes from Nov 30" */
+	ranUnder: Schema.optional(Schema.String),
 	/** the run this step started, as another workflow's: "Page the on-call · Succeeded" */
 	started: Schema.optional(Schema.Struct({ label: Schema.String, href: Schema.String })),
 })

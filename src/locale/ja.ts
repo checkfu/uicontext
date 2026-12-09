@@ -2968,6 +2968,7 @@ export const ja: Translation = {
 	"runs.openTheSetting": "設定を開く",
 	"runs.startedBy": "開始元",
 	"runs.runsItStarted": "開始した実行",
+	"runs.ranUnder": "使用した常時承認",
 	"runs.replay": "再実行",
 	"runs.replayFromAStep": "ステップから再実行",
 	"runs.replayFromFailedStep": "失敗したステップから再実行",
