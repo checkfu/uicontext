@@ -15,7 +15,12 @@ import { only } from "../../../../Emit.ts"
 import { commandOf, studioCommands } from "../../components/StudioCommands.ts"
 import { chosenWord, statusOf, type Workspace } from "../../domain/Workspace.ts"
 import { arranged, emptyArrangement } from "../../../../domain/Arrangement.ts"
-import { GetArrangement } from "../../queries/GetArrangement.ts"
+import { GetArrangement, Organize } from "../../queries/GetArrangement.ts"
+import { GetCapabilities } from "../../queries/GetCapabilities.ts"
+import { BulkAction, BulkResult, bulkNotice, bulkVerb } from "../../components/Organize.ts"
+import { Icon } from "../../../../native/Icon.ts"
+import { showToast, ToastProvider } from "../../../../native/Toast.ts"
+import { OrganizeSheet } from "./Organize.ts"
 import { ListRepos } from "../../queries/ListRepos.ts"
 import { ListWorkspaces } from "../../queries/ListWorkspaces.ts"
 import { ReloadStudio } from "../../queries/Reload.ts"
@@ -32,7 +37,18 @@ const WorkspaceListMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 	Searched: { query: Schema.String },
 	PickedCommand: { id: Schema.String },
+	PressedSelect: {},
+	LongPressedRow: { id: Schema.String },
+	PressedDone: {},
+	PressedAll: {},
+	PressedBulk: { action: BulkAction },
+	SettledBulk: { verb: Schema.String, result: BulkResult },
+	PressedMore: {},
+	ClosedMore: {},
+	Organized: { done: Schema.Array(Schema.String) },
 })
+
+const picks = ($: { readonly model: { readonly selected?: ReadonlyArray<string> | undefined } }) => $.model.selected ?? []
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
@@ -52,7 +68,14 @@ const styles = themed((t) => ({
 	owner: { ...t.type.meta, color: t.color.fg, flexShrink: 0, maxWidth: "45%" },
 	activity: { ...t.type.meta, color: t.color.muted, flex: 1, minWidth: 0 },
 	size: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
-	search: { paddingHorizontal: t.space.xl, paddingTop: t.space.md },
+	searchRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingStart: t.space.xl, paddingEnd: t.space.md, paddingTop: t.space.md },
+	grow: { flex: 1, minWidth: 0 },
+	picking: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.md, paddingTop: t.space.md, minHeight: 44 },
+	count: { ...t.type.meta, color: t.color.muted, flex: 1, textAlign: "center", fontVariant: ["tabular-nums"] },
+	rowOn: { backgroundColor: t.color.selected },
+	check: { width: 22, height: 22, borderRadius: 11, borderWidth: t.stroke.control, borderColor: t.color.lineStrong, alignItems: "center", justifyContent: "center", marginTop: 1 },
+	checkOn: { backgroundColor: t.color.accent, borderColor: t.color.accent },
+	bar: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm, backgroundColor: t.color.panel, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 	fold: { paddingHorizontal: t.space.xl, paddingTop: t.space.md },
 	empty: { flex: 1, justifyContent: "center", padding: t.space.xl },
 } as const))
@@ -60,18 +83,53 @@ const styles = themed((t) => ({
 export const WorkspaceList = Native.component({
 	name: "WorkspaceList",
 	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
-	model: Schema.Struct({ archived: Schema.Boolean, query: Schema.optional(Schema.String) }),
+	model: Schema.Struct({
+		archived: Schema.Boolean,
+		query: Schema.optional(Schema.String),
+		/** picking workspaces to act on many at once; a tap then picks a row */
+		selecting: Schema.optional(Schema.Boolean),
+		selected: Schema.optional(Schema.Array(Schema.String)),
+		/** the Organize sheet: sections and statuses for the picks */
+		more: Schema.optional(Schema.Boolean),
+		busy: Schema.optional(Schema.Boolean),
+	}),
 	message: WorkspaceListMessage,
 	reads: { theme: themeSource },
 	queries: {
 		workspaces: { query: ListWorkspaces, args: () => ({}) },
 		repos: { query: ListRepos, args: () => ({}) },
 		arrangement: { query: GetArrangement, args: () => ({}) },
+		capabilities: { query: GetCapabilities, args: () => ({}) },
 	},
 }).make({
 	init: () => ({ archived: false }),
 	update: {
-		PressedRow: ($, { id }) => $.run(Router.push(StudioRoute, workspaceRoute(id)).pipe(Command.asNoop)),
+		PressedRow: ($, { id }) => $.model.selecting === true
+			? $.evolve({ selected: (ids = []) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]) })
+			: $.run(Router.push(StudioRoute, workspaceRoute(id)).pipe(Command.asNoop)),
+		// a long press starts picking, with the row it pressed
+		LongPressedRow: ($, { id }) => (picks($).includes(id) ? $.model : $.evolve({ selecting: true, selected: [...picks($), id] })),
+		PressedSelect: ($) => $.evolve({ selecting: true, selected: [] }),
+		PressedDone: ($) => $.evolve({ selecting: false, selected: [], more: false }),
+		PressedAll: ($) => {
+			const open = AsyncResult.getOrElse($.queries.workspaces, () => []).filter((w) => !w.archived).map((w) => w.id)
+			return $.evolve({ selected: picks($).length === open.length ? [] : open })
+		},
+		PressedBulk: ($, { action }) => {
+			if (picks($).length === 0 || $.model.busy === true) return $.model
+			const verb = bulkVerb(action, AsyncResult.getOrElse($.queries.arrangement, () => emptyArrangement).sections)
+			return $.evolve({ busy: true }).run(Organize.make({ ids: picks($), action }).pipe(Command.map((result) => WorkspaceListMessage.SettledBulk({ verb, result }))))
+		},
+		// what went through leaves the picks; the refused stay picked, named in the toast
+		SettledBulk: ($, { verb, result }) => {
+			const titles = new Map(AsyncResult.getOrElse($.queries.workspaces, () => []).map((w) => [w.id, w.title] as const))
+			const left = picks($).filter((id) => !result.done.includes(id))
+			return $.evolve({ busy: false, selected: left, selecting: left.length > 0 })
+				.send(ToastProvider, showToast({ id: "organized", title: bulkNotice(verb, result, (id) => titles.get(id) ?? id), variant: result.refused.length === 0 ? "success" : "danger" }))
+		},
+		PressedMore: ($) => $.evolve({ more: true }),
+		ClosedMore: ($) => $.evolve({ more: false }),
+		Organized: ($, { done }) => $.evolve({ more: false, selected: (ids = []) => ids.filter((id) => !done.includes(id)) }),
 		ToggledArchived: ($) => $.evolve({ archived: (on) => !on }),
 		PressedRetry: ($) => $.run(ReloadStudio.make()),
 		Searched: ($, { query }) => $.evolve({ query }),
@@ -104,6 +162,10 @@ export const WorkspaceList = Native.component({
 		}
 
 		const arrangement = AsyncResult.getOrElse(h.queries.arrangement, () => emptyArrangement)
+		const selecting = model.selecting === true
+		const open = new Set(active.map((w) => w.id))
+		const picked = (model.selected ?? []).filter((id) => open.has(id))
+		const can = AsyncResult.getOrElse(h.queries.capabilities, () => undefined)
 		const row = (w: Workspace) => {
 			const status = statusOf(w)
 			const size = sizeText(w)
@@ -111,14 +173,18 @@ export const WorkspaceList = Native.component({
 			const word = status === "waiting" ? null : chosenWord(arrangement.chosen[w.id])
 			const live = activityOf(w)
 			const activity = word === null ? live : live === "" ? word : `${word} · ${live}`
-			return Pressable(h, { onPress: WorkspaceListMessage.PressedRow({ id: w.id }), props: { ...pressFeedback(s.rowPressed) } })
+			const on = picked.includes(w.id)
+			return Pressable(h, { onPress: WorkspaceListMessage.PressedRow({ id: w.id }), ...(w.archived ? {} : { onLongPress: WorkspaceListMessage.LongPressedRow({ id: w.id }) }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(w.id)
-				.style(s.row)
-				.prop("role", "button")
+				.style({ ...s.row, ...(on ? s.rowOn : {}) })
+				.prop("role", selecting ? "checkbox" : "button")
+				.prop("accessibilityState", selecting ? { checked: on } : undefined)
 				.prop("accessibilityLabel", [w.title, w.owner ?? "", statusWords[status], activity, w.unread ? "unread" : "", size].filter((x) => x !== "").join(", "))
 				.prop("testID", `workspace-row-${w.id}`)
 				.children(
-					h.view.style({ ...s.dot, ...(w.unread ? s.dotOn : {}) }),
+					selecting
+						? h.view.style({ ...s.check, ...(on ? s.checkOn : {}) }).children(on && Icon(h, "check", { size: 14, color: theme.color.accentFg }))
+						: h.view.style({ ...s.dot, ...(w.unread ? s.dotOn : {}) }),
 					h.view.style(s.text).children(
 						h.view.style(s.top).children(
 							h.text.style({ ...s.title, ...(w.unread ? s.strong : {}) }).prop("numberOfLines", 1).children(w.title),
@@ -142,16 +208,24 @@ export const WorkspaceList = Native.component({
 		const repoIds = [...new Set([...repos.map((r) => r.id), ...active.map((w) => w.repo)])]
 		// on the list: no workspace is open, New is on the bar and this is home
 		const commands = studioCommands(workspaces, undefined, model.query ?? "", true).filter((c) => c.id !== "new" && c.id !== "home")
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").pipe(pageScroll(h, h.props.page)).children(
+		const off = picked.length === 0 || model.busy === true
+		const allPinned = picked.length > 0 && picked.every((id) => arrangement.pinned.includes(id))
+		const list = h.scroll.key("list").style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").pipe(pageScroll(h, h.props.page)).children(
 			LargeTitle(h, h.props.page),
-			h.view.key("search").style(s.search).children(CommandMenu(h, {
+			selecting
+				? h.view.key("picking").style(s.picking).children(
+					Button(h, { label: picked.length === active.length ? "Select none" : "Select all", size: "sm", emphasis: "ghost", onPress: WorkspaceListMessage.PressedAll() }),
+					h.text.style(s.count).prop("accessibilityLiveRegion", "polite").children(picked.length === 0 ? "Tap workspaces to pick them" : `${picked.length} selected`),
+					Button(h, { label: "Done", size: "sm", emphasis: "ghost", onPress: WorkspaceListMessage.PressedDone(), testID: "select-done" }),
+				)
+				: h.view.key("search").style(s.searchRow).children(h.view.style(s.grow).children(CommandMenu(h, {
 				key: "commands",
 				props: { label: "Commands", trigger: "Search chats or go to…", placeholder: "Search chats, or go to a workspace…", commands, agentId: "agent-studio-phone-commands" },
 				onEmit: only({
 					RequestedCommand: ({ id }) => WorkspaceListMessage.PickedCommand({ id }),
 					RequestedSearch: ({ query }) => WorkspaceListMessage.Searched({ query }),
 				}),
-			})),
+			})), can?.arrange === true && active.length > 0 && Button(h, { label: "Select", size: "sm", emphasis: "ghost", onPress: WorkspaceListMessage.PressedSelect(), testID: "select" })),
 			// what they pinned, then their sections, then each repository's unfiled workspaces
 			group("pinned", "Pinned", layout.pinned),
 			layout.sections.flatMap(({ section, items }) => group(`s-${section.id}`, section.name, items)),
@@ -163,6 +237,23 @@ export const WorkspaceList = Native.component({
 				Button(h, { label: model.archived ? "Hide archived" : `Archived (${archived.length})`, emphasis: "ghost", size: "sm", onPress: WorkspaceListMessage.ToggledArchived() }),
 			),
 			...(model.archived ? archived.map(row) : []),
+		)
+		if (!selecting) return list
+		return h.view.style(s.screen).children(
+			list,
+			// the actions for the picks, in reach of the thumb; More files them and sets their status
+			h.view.key("bar").style(s.bar).prop("role", "toolbar").prop("accessibilityLabel", "Act on the picked workspaces").children(
+				Button(h, { label: "Archive", size: "sm", emphasis: "outline", disabled: off, onPress: WorkspaceListMessage.PressedBulk({ action: { _tag: "Archive" } }), testID: "bulk-archive" }),
+				Button(h, { label: "Mark read", size: "sm", emphasis: "outline", disabled: off, onPress: WorkspaceListMessage.PressedBulk({ action: { _tag: "MarkRead" } }) }),
+				Button(h, { label: allPinned ? "Unpin" : "Pin", size: "sm", emphasis: "outline", disabled: off, onPress: WorkspaceListMessage.PressedBulk({ action: { _tag: "Pin", pinned: !allPinned } }) }),
+				h.view.style(s.grow),
+				Button(h, { label: picked.length === 0 ? "Sections" : "More", size: "sm", emphasis: "ghost", disabled: model.busy === true, onPress: WorkspaceListMessage.PressedMore(), testID: "bulk-more" }),
+			),
+			model.more === true && OrganizeSheet(h, {
+				key: "organize",
+				props: { selected: picked },
+				onEmit: { Changed: ({ done }) => WorkspaceListMessage.Organized({ done }), Closed: () => WorkspaceListMessage.ClosedMore() },
+			}),
 		)
 	},
 })

@@ -13,7 +13,8 @@ import { SampleLatency, sampleTimeAt } from "../../src/templates/shared/sample.t
 import { hugeWorkspaces } from "../../src/templates/agent-studio/services/huge.ts"
 import { searchChats } from "../../src/templates/agent-studio/domain/Search.ts"
 import { commandOf, studioCommands } from "../../src/templates/agent-studio/components/StudioCommands.ts"
-import { organizeChange, organizeEntries } from "../../src/templates/agent-studio/components/Organize.ts"
+import { bulkNotice, bulkVerb, organizeChange, organizeEntries, organizeOrder, sectionId } from "../../src/templates/agent-studio/components/Organize.ts"
+import { Organize } from "../../src/templates/agent-studio/queries/GetArrangement.ts"
 import { noticesBetween } from "../../src/domain/Attention.ts"
 import { dollarsOf, expandPrompt, grantProblem, promptNameProblem, withPrompts } from "../../src/templates/agent-studio/domain/Settings.ts"
 import { foldText, matchesAll, queryWords, snippetAround } from "../../src/domain/TextSearch.ts"
@@ -618,6 +619,52 @@ describe("agent studio: your own sidebar", () => {
 			expect(rowOf(w, w.updatedAt, after.chosen[w.id]).activity?.startsWith("In review")).toBe(true)
 			const gone = yield* Effect.flip(ws.arrange!({ _tag: "Pin", ids: ["nope"], pinned: true }))
 			expect(gone.reason).toBe("That workspace no longer exists.")
+		})))
+})
+
+describe("agent studio: Organize, many workspaces at once", () => {
+	// the command both hosts run, over the runner in scope
+	const organize = (ids: ReadonlyArray<string>, action: Parameters<typeof Organize.make>[0]["action"]) =>
+		Effect.provide(Effect.gen(function* () { return yield* (yield* Organize)({ ids, action }) }), Organize.layer)
+
+	it("archives, marks read, pins, files and sets status for many at once; one refused is named and the rest go through", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const read = yield* organize(["audit-export", "invoices-paging"], { _tag: "MarkRead" })
+			expect(read.done).toEqual(["audit-export", "invoices-paging"])
+			const pinned = yield* organize(["webhook-retries", "dark-mode"], { _tag: "Pin", pinned: true })
+			expect(pinned.refused).toEqual([])
+			const filed = yield* organize(["dark-mode"], { _tag: "File", section: "release" })
+			expect(filed.done).toEqual(["dark-mode"])
+			yield* organize(["dark-mode", "webhook-retries"], { _tag: "Choose", status: "in-review" })
+			const a = (yield* Stream.runHead(ws.arrangement!)).pipe((o) => (o._tag === "Some" ? o.value : undefined))!
+			expect(a.pinned).toEqual(["audit-export", "webhook-retries", "dark-mode"])
+			expect(a.filed["dark-mode"]).toBe("release")
+			expect(a.chosen["webhook-retries"]).toBe("in-review")
+			const all = (yield* Stream.runHead(ws.list)).pipe((o) => (o._tag === "Some" ? o.value : []))
+			expect(organizeOrder(all, a).slice(0, 3).map((w) => w.id)).toEqual(["audit-export", "webhook-retries", "dark-mode"])
+			// a teammate's workspace is theirs to archive; one that's gone says so
+			const archived = yield* organize(["dark-mode", "date-picker-zone", "nope"], { _tag: "Archive" })
+			expect(archived).toEqual({ done: ["dark-mode"], refused: [{ id: "date-picker-zone", reason: "Only Sam Ortiz can change this workspace." }, { id: "nope", reason: "It’s gone." }] })
+			expect(bulkNotice(bulkVerb({ _tag: "Archive" }, a.sections), { done: archived.done, refused: archived.refused.slice(1) }, (id) => (id === "nope" ? "Old work" : id))).toBe("Archived 1 workspace. Couldn’t change “Old work”: It’s gone.")
+			expect(bulkVerb({ _tag: "File", section: "release" }, a.sections)).toBe("Moved to “December release”:")
+			expect(bulkNotice("Pinned", { done: [], refused: [] }, String)).toBe("Nothing changed.")
+		})))
+
+	it("makes, renames and removes sections; a removed section's workspaces go back under their repositories", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const first = (yield* Stream.runHead(ws.arrangement!)).pipe((o) => (o._tag === "Some" ? o.value : undefined))!
+			const id = sectionId("Next week!", first.sections)
+			expect(id).toBe("next-week")
+			const made = yield* ws.arrange!({ _tag: "CreateSection", id, name: "  Next week!  " })
+			expect(made.sections.map((s) => s.name)).toEqual(["December release", "Next week!"])
+			expect(sectionId("Next week", made.sections)).toBe("next-week-2")
+			expect((yield* Effect.flip(ws.arrange!({ _tag: "CreateSection", id: "x", name: "december RELEASE" }))).reason).toBe("You already have a section called “december RELEASE”.")
+			const renamed = yield* ws.arrange!({ _tag: "RenameSection", section: "release", name: "January" })
+			expect(renamed.sections[0]!.name).toBe("January")
+			const removed = yield* ws.arrange!({ _tag: "RemoveSection", section: "release" })
+			expect(removed.filed).toEqual({})
 		})))
 })
 

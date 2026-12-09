@@ -76989,6 +76989,7 @@
         "checkfu/uicontext/branch-strip",
         "checkfu/uicontext/button",
         "checkfu/uicontext/changed-files",
+        "checkfu/uicontext/checkbox",
         "checkfu/uicontext/checkpoints",
         "checkfu/uicontext/ci-checks",
         "checkfu/uicontext/code-review",
@@ -77197,6 +77198,11 @@
           "path": "src/templates/agent-studio/components/Organize.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/components/Organize.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/components/OrganizePanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/components/OrganizePanel.ts"
         },
         {
           "path": "src/templates/agent-studio/components/Pickers.ts",
@@ -89958,6 +89964,11 @@
           "path": "src/templates/agent-studio/native/screens/NewWorkspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/native/screens/NewWorkspace.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/native/screens/Organize.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/native/screens/Organize.ts"
         },
         {
           "path": "src/templates/agent-studio/native/screens/Settings.ts",
