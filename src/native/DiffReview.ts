@@ -1,4 +1,5 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
+import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
 import { DiffReviewLogic, DiffReviewMessage, drafts, lineKey, refusalOf, sending, threadAt } from "../DiffReview.core.ts"
 import { type DiffLine, diffLines, hunks, type ReviewCommentState } from "../domain/Diff.ts"
@@ -61,7 +62,13 @@ const styles = themed((t) => ({
 	grow: { flex: 1 },
 	buttons: { flexDirection: "row", gap: t.space.sm },
 	more: { ...t.type.meta, padding: t.space.lg, color: t.color.faint },
+	scroll: { flex: 1 },
+	scrollContent: { gap: t.space.lg },
 } as const))
+
+/** A file's height before it's measured: its head and the lines it shows. */
+const estimateOf = (file: { readonly before: string; readonly after: string }) =>
+	44 + 24 * Math.min(PHONE_LINES, Math.max(file.before.split("\n").length, file.after.split("\n").length))
 
 /** The line's number and side a comment on it names: the after side, unless the line was removed. */
 const refOf = (line: DiffLine) => (line.after !== undefined ? { side: "after" as const, line: line.after } : { side: "before" as const, line: line.before ?? 0 })
@@ -166,7 +173,7 @@ export const DiffReview = Native.component(DiffReviewLogic).make({
 			)
 		}
 
-		return h.view.style(s.root).prop("accessibilityLabel", props.label ?? t(h, "diffReview.changes")).children(
+		const head = [
 			pending.length > 0 && h.view.style(s.bar).prop("accessibilityLabel", t(h, "diffReview.yourReview")).children(
 				h.text.style(s.barText).prop("accessibilityLiveRegion", "polite").children(
 					t(h, "diffReview.formatcountOnFormatcount", { formatCount: countLabel(h, pending.length, "comment"), formatCount2: countLabel(h, new Set(pending.map((c) => c.path)).size, "file") }),
@@ -181,7 +188,18 @@ export const DiffReview = Native.component(DiffReviewLogic).make({
 				}),
 			),
 			refusal !== null && h.text.style(s.refusal).prop("role", "alert").children(refusal),
-			...props.files.map(fileView),
+		]
+		const label = props.label ?? t(h, "diffReview.changes")
+		if (props.scroll !== true) return h.view.style(s.root).prop("accessibilityLabel", label).children(...head, ...props.files.map(fileView))
+		// its own scroll: the files near the view are drawn, so three hundred files open at once
+		return h.view.style({ ...s.root, ...s.scroll }).prop("accessibilityLabel", label).children(
+			...head,
+			VirtualList(h, {
+				props: { keys: props.files.map((f) => f.path), itemSize: 600, sizes: props.files.map(estimateOf), initialCount: 3, overscan: 2 },
+				view: (v) => v.list(h.scroll.style(s.scroll).contentContainerStyle(s.scrollContent).keyboardShouldPersistTaps("handled")).children(
+					v.items.map((index) => v.item({ element: fileView(props.files[index]!), index })),
+				),
+			}),
 		)
 	},
 })
