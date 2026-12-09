@@ -1,4 +1,4 @@
-import { readPaste } from "./Clipboard.ts"
+import { designArchive, readPaste } from "./Clipboard.ts"
 import { Component, Mount, type View } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
@@ -7,7 +7,7 @@ import * as Agent from "../agent/Agent.ts"
 import { Menu } from "../Menu.ts"
 import { isTypingTarget } from "../PageKeys.ts"
 import { sx, visuallyHidden } from "../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, weight, family } from "../tokens.stylex.ts"
 import { touchArea } from "../touch.stylex.ts"
 import { boxToScreen, type Camera, gridSpacing, toScreen, toWorld, visibleBounds, zoomLabel } from "./Camera.ts"
 import { canvasColor } from "./canvas.stylex.ts"
@@ -21,7 +21,7 @@ import { boundsOf, connectorEnds, connectorVia, type HandleName, handles, type P
 import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchRoute, stickyHeight, stickyTextHeight } from "./Sketch.ts"
 import { formatSize, type Gap, type Guide, labelSize, type Measure, measureBetween, measureLabelAt } from "./Snap.ts"
 import {
-	canEdit, CanvasViewportLogic, CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, defaultFont, minimapFrame, previewOf, showsTextBar, visiblePaints, whole, wireOnScreen,
+	canEdit, CanvasViewportLogic, CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, defaultFont, minimapFrame, previewOf, showsTextBar, visiblePaints, wireOnScreen,
 } from "./Viewport.core.ts"
 import { TextBar } from "./TextBar.ts"
 import { paintImage } from "./Paint.ts"
@@ -330,8 +330,21 @@ const Track = /* @__PURE__ */ Mount.makeStream("CanvasViewport.Track", {}, (node
 					const images = imagesIn(e.clipboardData)
 					const svgs = svgsIn(e.clipboardData)
 					// text that holds layers or an SVG wins over a picture of them
-					const read = e.clipboardData === null ? null : readPaste({ html: e.clipboardData.getData("text/html"), text: e.clipboardData.getData("text/plain"), svg: e.clipboardData.getData("image/svg+xml") })
+					const html = e.clipboardData?.getData("text/html") ?? ""
+					const read = e.clipboardData === null ? null : readPaste({ html, text: e.clipboardData.getData("text/plain"), svg: e.clipboardData.getData("image/svg+xml") })
 					const pasted = read?._tag === "Layers" || (images.length === 0 && svgs.length === 0) ? read : null
+					// another design app's layers: read once the reader loads, or pasted as what else came with them
+					const archive = designArchive(html)
+					if (archive !== null) {
+						clearTimeout(pasting)
+						pasting = 0
+						e.preventDefault()
+						const fallback = () => { if (pasted !== null) offer(pasted._tag === "Layers" ? CanvasViewportMessage.PastedLayers({ shapes: pasted.shapes, outside: true }) : CanvasViewportMessage.PastedText({ text: pasted.text })) }
+						void import("./DesignPaste.ts").then(
+							({ designShapes }) => offer(CanvasViewportMessage.PastedLayers({ shapes: designShapes(archive), outside: true, source: "a design app" })),
+						).catch(fallback)
+						return
+					}
 					if (images.length === 0 && svgs.length === 0 && pasted === null) return
 					clearTimeout(pasting)
 					pasting = 0

@@ -9,7 +9,7 @@ import { TokenModeKey, TokenModeMessage, tokenModeSource } from "../tokenMode.ts
 import { CommentsEvents } from "../../../../Comments.core.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { answerCanvas, CanvasClipboard, CanvasState, canvasState, changeCanvas, clipboardWith, copyShapes, pasteCanvas, redoCanvas, undoCanvas } from "../../../../canvas/Editor.ts"
-import { layersJson, readPaste } from "../../../../canvas/Clipboard.ts"
+import { layersJson, type PasteSource, readPaste } from "../../../../canvas/Clipboard.ts"
 import { besidePage } from "../../../../canvas/Svg.ts"
 import { codeTargets, exportCode } from "../../../../canvas/CodeExport.ts"
 import { CopyText, ReadText } from "../../../../Clipboard.ts"
@@ -311,10 +311,11 @@ const followEdit = (before: CanvasState, after: CanvasState, file: DesignFile | 
 }
 
 /**
- * What Paste puts down from the phone's clipboard: layers copied from a canvas, or an SVG from another
- * app, beside what the page holds; anything else leaves the paste to what was copied here.
+ * What Paste puts down from the phone's clipboard: layers copied from a canvas, or an SVG or a
+ * whiteboard's elements from another app, beside what the page holds; anything else leaves the paste
+ * to what was copied here.
  */
-const pasteFrom = (text: string | null, base: ReadonlyArray<Shape>): { readonly shapes?: ReadonlyArray<Shape>; readonly source?: "SVG" | "HTML" } => {
+const pasteFrom = (text: string | null, base: ReadonlyArray<Shape>): { readonly shapes?: ReadonlyArray<Shape>; readonly source?: PasteSource } => {
 	const pasted = text === null ? null : readPaste({ html: "", text })
 	if (pasted?._tag !== "Layers") return {}
 	return { shapes: pasted.outside === true ? besidePage(pasted.shapes, base) : pasted.shapes, ...(pasted.source !== undefined && { source: pasted.source }) }

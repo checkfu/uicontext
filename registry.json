@@ -37154,7 +37154,9 @@
       "description": "An infinite canvas to pan and zoom, with shapes, selection handles, smart guides and rulers, a right-click menu, and export to PNG or SVG.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
-        "effect@4.2.1"
+        "effect@4.2.1",
+        "fflate@0.8.3",
+        "fzstd@0.1.1"
       ],
       "registryDependencies": [
         "checkfu/uicontext/canvas-model",
@@ -37204,6 +37206,11 @@
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
         },
         {
+          "path": "src/canvas/BoardPaste.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/BoardPaste.ts"
+        },
+        {
           "path": "src/canvas/CanvasMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/CanvasMenu.ts"
@@ -37217,6 +37224,11 @@
           "path": "src/canvas/Color.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Color.ts"
+        },
+        {
+          "path": "src/canvas/DesignPaste.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/DesignPaste.ts"
         },
         {
           "path": "src/canvas/Editor.ts",
@@ -37247,6 +37259,11 @@
           "path": "src/canvas/Html.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Html.ts"
+        },
+        {
+          "path": "src/canvas/Kiwi.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Kiwi.ts"
         },
         {
           "path": "src/canvas/LayoutGrid.ts",
@@ -37616,6 +37633,16 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
+          "path": "src/canvas/BoardPaste.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/BoardPaste.ts"
+        },
+        {
+          "path": "src/canvas/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Clipboard.ts"
+        },
+        {
           "path": "src/canvas/Color.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Color.ts"
@@ -37629,6 +37656,11 @@
           "path": "src/canvas/Geometry.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
+        },
+        {
+          "path": "src/canvas/Html.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Html.ts"
         },
         {
           "path": "src/canvas/LayoutGrid.ts",
@@ -42112,7 +42144,9 @@
       "description": "Every UiContext component, theme, and helper.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
-        "effect@4.2.1"
+        "effect@4.2.1",
+        "fflate@0.8.3",
+        "fzstd@0.1.1"
       ],
       "devDependencies": [
         "webmcp-types@0.2.1"
@@ -44094,6 +44128,11 @@
           "target": "~/src/ui/uicontext/components/calendar.stylex.ts"
         },
         {
+          "path": "src/canvas/BoardPaste.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/BoardPaste.ts"
+        },
+        {
           "path": "src/canvas/Camera.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Camera.ts"
@@ -44122,6 +44161,11 @@
           "path": "src/canvas/ColorPicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/ColorPicker.ts"
+        },
+        {
+          "path": "src/canvas/DesignPaste.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/DesignPaste.ts"
         },
         {
           "path": "src/canvas/Drag.ts",
@@ -44187,6 +44231,11 @@
           "path": "src/canvas/Inspector.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Inspector.ts"
+        },
+        {
+          "path": "src/canvas/Kiwi.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Kiwi.ts"
         },
         {
           "path": "src/canvas/LayerTree.core.ts",
@@ -67167,9 +67216,19 @@
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
         },
         {
+          "path": "src/canvas/BoardPaste.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/BoardPaste.ts"
+        },
+        {
           "path": "src/canvas/Camera.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Camera.ts"
+        },
+        {
+          "path": "src/canvas/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Clipboard.ts"
         },
         {
           "path": "src/canvas/Color.ts",
@@ -67200,6 +67259,11 @@
           "path": "src/canvas/Hit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Hit.ts"
+        },
+        {
+          "path": "src/canvas/Html.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Html.ts"
         },
         {
           "path": "src/canvas/LayoutGrid.ts",
@@ -67588,6 +67652,16 @@
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
         },
         {
+          "path": "src/canvas/BoardPaste.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/BoardPaste.ts"
+        },
+        {
+          "path": "src/canvas/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Clipboard.ts"
+        },
+        {
           "path": "src/canvas/Color.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Color.ts"
@@ -67601,6 +67675,11 @@
           "path": "src/canvas/Geometry.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
+        },
+        {
+          "path": "src/canvas/Html.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Html.ts"
         },
         {
           "path": "src/canvas/LayoutGrid.ts",
@@ -67676,9 +67755,19 @@
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
         },
         {
+          "path": "src/canvas/BoardPaste.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/BoardPaste.ts"
+        },
+        {
           "path": "src/canvas/Camera.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Camera.ts"
+        },
+        {
+          "path": "src/canvas/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Clipboard.ts"
         },
         {
           "path": "src/canvas/Color.ts",
@@ -67699,6 +67788,11 @@
           "path": "src/canvas/Hit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Hit.ts"
+        },
+        {
+          "path": "src/canvas/Html.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Html.ts"
         },
         {
           "path": "src/canvas/LayoutGrid.ts",
@@ -76978,6 +77072,16 @@
           "target": "~/src/ui/uicontext/components/blocks/saas/form.ts"
         },
         {
+          "path": "src/canvas/BoardPaste.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/BoardPaste.ts"
+        },
+        {
+          "path": "src/canvas/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Clipboard.ts"
+        },
+        {
           "path": "src/canvas/Color.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Color.ts"
@@ -76991,6 +77095,11 @@
           "path": "src/canvas/Geometry.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
+        },
+        {
+          "path": "src/canvas/Html.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Html.ts"
         },
         {
           "path": "src/canvas/LayoutGrid.ts",
@@ -83476,6 +83585,11 @@
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
         },
         {
+          "path": "src/canvas/BoardPaste.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/BoardPaste.ts"
+        },
+        {
           "path": "src/canvas/Clipboard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Clipboard.ts"
@@ -83509,6 +83623,11 @@
           "path": "src/canvas/Path.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Path.ts"
+        },
+        {
+          "path": "src/canvas/Sketch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
         },
         {
           "path": "src/canvas/Svg.ts",
@@ -83883,6 +84002,16 @@
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
         },
         {
+          "path": "src/canvas/BoardPaste.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/BoardPaste.ts"
+        },
+        {
+          "path": "src/canvas/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Clipboard.ts"
+        },
+        {
           "path": "src/canvas/Color.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Color.ts"
@@ -83896,6 +84025,11 @@
           "path": "src/canvas/Geometry.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
+        },
+        {
+          "path": "src/canvas/Html.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Html.ts"
         },
         {
           "path": "src/canvas/LayoutGrid.ts",
@@ -86806,9 +86940,19 @@
           "target": "~/src/ui/uicontext/components/blocks/saas/ApiKeys.core.ts"
         },
         {
+          "path": "src/canvas/BoardPaste.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/BoardPaste.ts"
+        },
+        {
           "path": "src/canvas/Camera.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Camera.ts"
+        },
+        {
+          "path": "src/canvas/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Clipboard.ts"
         },
         {
           "path": "src/canvas/Color.ts",
@@ -86839,6 +86983,11 @@
           "path": "src/canvas/Hit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Hit.ts"
+        },
+        {
+          "path": "src/canvas/Html.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Html.ts"
         },
         {
           "path": "src/canvas/LayoutGrid.ts",
@@ -98730,6 +98879,11 @@
           "target": "~/src/ui/uicontext/components/Suggest.core.ts"
         },
         {
+          "path": "src/canvas/BoardPaste.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/BoardPaste.ts"
+        },
+        {
           "path": "src/canvas/Camera.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Camera.ts"
@@ -99728,6 +99882,11 @@
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
         },
         {
+          "path": "src/canvas/BoardPaste.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/BoardPaste.ts"
+        },
+        {
           "path": "src/canvas/Camera.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Camera.ts"
@@ -99736,6 +99895,11 @@
           "path": "src/canvas/CanvasMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/CanvasMenu.ts"
+        },
+        {
+          "path": "src/canvas/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Clipboard.ts"
         },
         {
           "path": "src/canvas/Color.ts",
@@ -99776,6 +99940,11 @@
           "path": "src/canvas/Hit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Hit.ts"
+        },
+        {
+          "path": "src/canvas/Html.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Html.ts"
         },
         {
           "path": "src/canvas/LayoutGrid.ts",

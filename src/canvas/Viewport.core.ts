@@ -15,6 +15,7 @@ import {
 } from "./Scene.ts"
 import { dragPart, nodeAt, partAt, placePath, smoothNode, toggleSmooth } from "./Path.ts"
 import { stickyHeight } from "./Sketch.ts"
+import { PasteSource } from "./Clipboard.ts"
 import { centeredOn } from "./Svg.ts"
 import { TextFormatAction, textFormatPatch } from "./TextFormat.ts"
 import { isSpacingHandle, spacingChange, spacingDelta, spacingValue } from "./Spacing.ts"
@@ -311,7 +312,7 @@ export const CanvasViewportMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	LetGoOfDrop: {},
 	/** Mod+V found layers on the system clipboard (`readPaste` in Clipboard.ts) */
 	/** layers from `outside` a canvas land in the middle of the view, or where they were dropped (`x`, `y` on screen) */
-	PastedLayers: { shapes: Schema.Array(Shape), outside: Schema.optional(Schema.Boolean), source: Schema.optional(Schema.Literals(["SVG", "HTML"])), x: Schema.optional(Schema.Number), y: Schema.optional(Schema.Number) },
+	PastedLayers: { shapes: Schema.Array(Shape), outside: Schema.optional(Schema.Boolean), source: Schema.optional(PasteSource), x: Schema.optional(Schema.Number), y: Schema.optional(Schema.Number) },
 	/** Mod+V found text and no layers: it becomes a text layer in the middle of the view */
 	PastedText: { text: Schema.String },
 	/** a right-click, or a long press, over `target`: what it's over joins the selection the menu acts on */
@@ -345,7 +346,7 @@ export const CanvasViewportEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedCut: { ids: Schema.Array(Schema.String) },
 	/** Mod+V: paste what was copied (`pasteCanvas` in Editor.ts); `shapes` when they came from the system clipboard */
 	/** `source` names where layers from outside came from, for an import note */
-	RequestedPaste: { shapes: Schema.optional(Schema.Array(Shape)), source: Schema.optional(Schema.Literals(["SVG", "HTML"])) },
+	RequestedPaste: { shapes: Schema.optional(Schema.Array(Shape)), source: Schema.optional(PasteSource) },
 	/** start a comment thread at a world point, on the shape there if any */
 	RequestedComment: { x: Schema.Number, y: Schema.Number, shape: Schema.NullOr(Schema.String) },
 	RequestedOpenPin: { id: Schema.String },

@@ -45,7 +45,9 @@
     "@formatjs/intl-relativetimeformat": "13.0.6",
     "@opentui/core": "0.9.12",
     "@stylexjs/stylex": "0.19.2",
-    "effect": "4.2.1"
+    "effect": "4.2.1",
+    "fflate": "0.8.3",
+    "fzstd": "0.1.1"
   },
   "devDependencies": {
     "@babel/eslint-parser": "^8.1.2",
