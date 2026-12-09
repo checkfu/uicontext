@@ -3,6 +3,7 @@ import { Command, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { accepted, Outcome, pending, pendingOf, refused } from "../../../../domain/Outcome.ts"
+import { Badge } from "../../../../native/Badge.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Callout } from "../../../../native/Callout.ts"
 import { ConfirmDialog } from "../../../../native/Dialog.ts"
@@ -11,7 +12,7 @@ import { Switch } from "../../../../native/Switch.ts"
 import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { type Bot, ChannelChange, workspace } from "../../domain/Bot.ts"
-import { channelRowsOf, channelsSummary, inWorkspace } from "../../channels.ts"
+import { channelRowsOf, channelsSummary, inWorkspace, threadMeta, threadTone } from "../../channels.ts"
 import { ReloadBots } from "../../queries/ReloadBots.ts"
 import { WatchBots } from "../../queries/WatchBots.ts"
 import { ChangeChannels } from "../../writes.ts"
@@ -36,6 +37,11 @@ const styles = themed((t) => ({
 	row: { gap: t.space.sm, paddingVertical: t.space.md },
 	answers: { paddingStart: t.space.lg },
 	refusal: { ...t.type.meta, color: t.color.danger },
+	heading: { ...t.type.body, fontWeight: t.weight.semibold, color: t.color.fg, paddingTop: t.space.md },
+	thread: { gap: t.space.xs, paddingVertical: t.space.md },
+	badgeRow: { flexDirection: "row" },
+	said: { ...t.type.body, color: t.color.fg },
+	reply: { ...t.type.body, color: t.color.muted, paddingStart: t.space.md, borderStartWidth: 1, borderStartColor: t.color.line },
 } as const))
 
 const requestOf = (change: ChannelChange) =>
@@ -95,6 +101,17 @@ export const ChannelsScreen = Native.component({
 							})),
 							i < rows.length - 1 && RowSeparator(h, { inset: 0 }),
 						)),
+						(bot.threads ?? []).length > 0 && h.view.key("threads").children(
+							h.text.style(s.heading).prop("role", "heading").children("Lately in team chat"),
+							...(bot.threads ?? []).map((t, i) => h.view.key(t.id).style(s.thread).children(
+								h.text.style(s.hint).children(threadMeta(t)),
+								h.text.style(s.said).children(t.text),
+								h.text.style(s.reply).children(t.reply),
+								h.view.style(s.badgeRow).children(Badge(h, { label: t.outcome.label, tone: threadTone(t), dot: true, size: "sm", testID: `thread-${t.id}` })),
+								h.text.style(s.hint).children(t.outcome.why),
+								i < (bot.threads ?? []).length - 1 && RowSeparator(h, { inset: 0 }),
+							)),
+						),
 						!locked && h.view.key("disconnect").children(
 							Button(h, { label: `Remove from ${workspace.name}`, size: "sm", emphasis: "ghost", busy: busy === "Disconnect", busyLabel: "Removing…", disabled: busy !== null, onPress: ChannelsMessage.PressedDisconnect() }),
 						),

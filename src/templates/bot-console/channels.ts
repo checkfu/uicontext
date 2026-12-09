@@ -1,4 +1,6 @@
-import { type Bot, workspace, type WorkspaceChannel } from "./domain/Bot.ts"
+import { type Bot, type ChannelThread, timeZone, workspace, type WorkspaceChannel } from "./domain/Bot.ts"
+import { formatTime } from "../../domain/Time.ts"
+import { type AutoReview, decide, type ReviewedAction, sampleVerdict } from "./review.ts"
 
 // Where a bot works in team chat, for the web panel and the phone screen alike: whether it's in
 // the workspace, and for each channel whether it's in it and answers every message there.
@@ -30,3 +32,32 @@ export const channelsSummary = (bot: Bot) => {
 		: `Answers every message in ${list(all)}, and elsewhere when mentioned.`
 	return `In ${list(joined)}. ${answers}`
 }
+
+/**
+ * What a bot did with an action a channel message asked for. A member who asked answers the card in
+ * the thread. An app's post has nobody behind it: the action runs, unless the team requires review.
+ */
+export const threadOutcome = (
+	review: Pick<AutoReview, "on" | "required" | "mine" | "team">,
+	bot: string,
+	post: { readonly from: string; readonly app?: boolean | undefined; readonly text: string },
+	action: ReviewedAction,
+): ChannelThread["outcome"] => {
+	const d = decide(review, sampleVerdict(review, action, post.text), false, post.app === true)
+	if (d._tag === "Card") return { state: "waiting", label: `Waiting on ${post.from}`, why: `The card waits in the thread for ${post.from}, who asked.` }
+	if (d._tag === "Stop") {
+		return d.by === "nobody_to_ask"
+			? { state: "stopped", label: "Stopped: nobody to ask", why: `${post.from} posted it, so nobody could answer a card, and your team requires review. ${bot} didn't act.` }
+			: { state: "stopped", label: d.by === "built_in_check" ? "Stopped by a built-in check" : "Stopped by Auto Review", why: d.warnings.join(" ") || `${bot} didn't act.` }
+	}
+	return d.by === "nobody_to_ask"
+		? { state: "ran", label: "Ran with nobody to ask", why: `${post.from} posted it, so nobody could answer a card. Your team doesn't require review, so ${bot} went ahead.` }
+		: { state: "ran", label: d.by === "allow_rule" ? "Allowed by your rule" : d.by === "auto_review" ? "Allowed by Auto Review" : "Ran without review", why: `${action.title}.` }
+}
+
+/** "#roastery · Roastery sheet, an app · 9:10 AM" */
+export const threadMeta = (t: ChannelThread) =>
+	`#${t.channel} · ${t.app === true ? `${t.from}, an app` : t.from} · ${formatTime(t.at, { timeZone, locale: "en-US" }, { timeStyle: "short" })}`
+
+/** The badge tone of what came of a thread. */
+export const threadTone = (t: ChannelThread) => (t.outcome.state === "stopped" ? "danger" : t.outcome.state === "waiting" ? "info" : "success")
