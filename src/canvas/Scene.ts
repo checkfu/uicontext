@@ -42,13 +42,16 @@ export const Gradient = /* @__PURE__ */ Schema.Struct({
 export type Gradient = typeof Gradient.Type
 
 /**
- * A fill or stroke: a color, or a gradient. `token` names the variable a color comes from
- * ("color/accent"). A gradient's `color` is its first stop, for whatever draws only flat colors.
+ * A fill or stroke: a color, a gradient, or a picture. `token` names the variable a color comes from
+ * ("color/accent"). A gradient's `color` is its first stop, and a picture's a color like it, for
+ * whatever draws only flat colors.
  */
 export const Paint = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	color: Schema.String,
 	gradient: Schema.optional(Gradient),
+	/** a picture's address: it covers the layer's box, cropped to it, over the fills below */
+	image: Schema.optional(Schema.String),
 	opacity: Schema.optional(Schema.Number),
 	visible: Schema.optional(Schema.Boolean),
 	token: Schema.optional(Schema.String),

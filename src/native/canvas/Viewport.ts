@@ -302,9 +302,10 @@ const drawShape = <M>(h: Native.H<M>, index: SceneIndex, s: Shape, o: Point, ske
 			borderRadius: s.radius ?? 0,
 			...(s.clip === true || s.kind === "image" ? { overflow: "hidden" } : {}),
 		}
-	// an image fills its box, cropped to it
-	const picture = s.kind === "image" && s.src !== undefined ? Image(h, { source: s.src, resizeMode: "cover" }).key("picture").style({ position: "absolute", top: 0, left: 0, width: s.w, height: s.h }) : null
-	return [h.view.key(s.id).style(place(s, { ...turn, ...look })).prop("testID", ids ? `shape-${s.id}` : undefined).children(picture, ...kids)]
+	// an image fills its box, cropped to it; so does a picture among a layer's fills
+	const shown = s.kind === "image" ? s.src : (s.fills ?? []).filter((f) => f.visible !== false && f.image !== undefined).at(-1)?.image
+	const picture = shown !== undefined ? Image(h, { source: shown, resizeMode: "cover" }).key("picture").style({ position: "absolute", top: 0, left: 0, width: s.w, height: s.h }) : null
+	return [h.view.key(s.id).style(place(s, { ...turn, ...look, ...(picture === null ? {} : { overflow: "hidden" }) })).prop("testID", ids ? `shape-${s.id}` : undefined).children(picture, ...kids)]
 }
 
 /** A closed outline through screen points. */

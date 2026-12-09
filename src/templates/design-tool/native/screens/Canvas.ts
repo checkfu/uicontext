@@ -45,7 +45,7 @@ import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { Chip } from "../../../../native/Chip.ts"
 import { formatSize, measureBetween } from "../../../../canvas/Snap.ts"
 import { mapToTokens, tokenMap } from "../../domain/TokenMap.ts"
-import { MadeImage } from "../../domain/Imagery.ts"
+import { fillable, MadeImage, useImageOn } from "../../domain/Imagery.ts"
 import { ImageStudio } from "../ImageStudio.ts"
 import { batchShapes, finishedBy, keepOnly, markOf, planOf, planProgress, variationsOf } from "../../domain/Batch.ts"
 import { TextField } from "../../../../native/TextField.ts"
@@ -281,6 +281,12 @@ const imageSourceOf = (state: CanvasState) => {
 	return s === undefined || s.kind !== "image" || s.src === undefined ? null : { src: s.src, w: s.w, h: s.h, name: s.name }
 }
 
+/** The selected frame or shape, for the studio to fill. */
+const fillTargetOf = (state: CanvasState) => {
+	const s = state.selection.length === 1 ? state.shapes.find((x) => x.id === state.selection[0]) : undefined
+	return s === undefined || !fillable(s.kind) ? null : { id: s.id, name: s.name, w: s.w, h: s.h }
+}
+
 /** Makes a PDF of an export and opens the share sheet with it. */
 const SharePdf = Command.make("design-tool/native/SharePdf", {
 	args: { svg: Schema.String, w: Schema.Number, h: Schema.Number, file: Schema.String },
@@ -446,9 +452,10 @@ export const CanvasScreen = Native.component({
 			const page = file?.pages.find((p) => p.id === $.props.page) ?? file?.pages[0]
 			if (page === undefined) return $.model
 			const before = stateOf($.model, page.shapes)
-			const target = before.selection.length === 1 ? before.shapes.find((s) => s.id === before.selection[0] && s.kind === "image") : undefined
-			if (target === undefined) return $.model
-			const canvas = changeCanvas(before, [patch([{ id: target.id, patch: { src: image.src } }])], {})
+			const target = before.selection.length === 1 ? before.shapes.find((s) => s.id === before.selection[0]) : undefined
+			const change = target === undefined ? null : useImageOn(target, image)
+			if (change === null) return $.model
+			const canvas = changeCanvas(before, [patch([change])], {})
 			return $.evolve({ canvas, sheet: "none" }).run(save($.props, canvas.shapes))
 		},
 		PressedCritique: ($) => {
@@ -968,7 +975,7 @@ export const CanvasScreen = Native.component({
 					model.review !== null && model.review.page === page.id && ReviewList(h, model.review),
 					ImageStudio(h, {
 						key: "studio",
-						props: { source: imageSourceOf(stateOf(model, page.shapes)), canEdit: true, made: model.studioMade ?? [] },
+						props: { source: imageSourceOf(stateOf(model, page.shapes)), layer: fillTargetOf(stateOf(model, page.shapes)), canEdit: true, made: model.studioMade ?? [] },
 						onEmit: (event) => (event._tag === "Made" ? CanvasMessage.MadeImages({ images: event.images }) : event._tag === "RequestedAdd" ? CanvasMessage.AddedImage({ image: event.image }) : CanvasMessage.UsedImage({ image: event.image })),
 					}),
 				)),

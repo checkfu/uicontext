@@ -88,7 +88,13 @@ const designBox = (index: SceneIndex, s: Shape, o: SvgOptions, ctx: Context, kid
 	const shape = (inset: number, attrs: string) => ellipse
 		? `<ellipse cx="${n(w / 2)}" cy="${n(h / 2)}" rx="${n(Math.max(0, w / 2 - inset))}" ry="${n(Math.max(0, h / 2 - inset))}" ${attrs}/>`
 		: `<rect x="${n(inset)}" y="${n(inset)}" width="${n(Math.max(0, w - inset * 2))}" height="${n(Math.max(0, h - inset * 2))}"${r > 0 ? ` rx="${n(Math.max(0, r - inset))}"` : ""} ${attrs}/>`
-	const fills = (s.fills ?? []).filter((p) => p.visible !== false).map((p) => shape(0, `fill="${svgPaint(p, w, h, ctx)}"`)).join("")
+	const fills = (s.fills ?? []).filter((p) => p.visible !== false).map((p) => {
+		if (p.image === undefined) return shape(0, `fill="${svgPaint(p, w, h, ctx)}"`)
+		// a picture covers the box, cut to its shape
+		const clip = `fill-${ctx.clips++}`
+		ctx.defs.push(`<clipPath id="${clip}">${shape(0, "")}</clipPath>`)
+		return `<image href="${esc(p.image)}" width="${n(w)}" height="${n(h)}" preserveAspectRatio="xMidYMid slice"${(p.opacity ?? 1) < 1 ? ` opacity="${n(p.opacity!)}"` : ""} clip-path="url(#${clip})"/>`
+	}).join("")
 	const ink = (s.strokes ?? []).filter((p) => p.visible !== false)[0]
 	const width = s.strokeWidth ?? 1
 	const dash = s.dash === "dashed" ? ` stroke-dasharray="${n(width * 3)} ${n(width * 2.5)}"` : s.dash === "dotted" ? ` stroke-dasharray="0 ${n(width * 2.2)}"` : ""

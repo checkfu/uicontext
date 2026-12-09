@@ -902,7 +902,8 @@ const ShapeView = (h: H, index: SceneIndex, shape: Shape, ox: number, oy: number
 			s.clip && styles.clip,
 			s.kind === "sticky" && styles.sticky,
 			s.componentSet && styles.componentSet,
-			s.kind === "image" && styles.image,
+			// a picture among the fills covers the box, as an image layer's does
+			(s.kind === "image" || visiblePaints(s.fills).some((f) => f.image !== undefined)) && styles.image,
 			s.kind === "image" && s.uploading === true && styles.uploading,
 			s.kind === "image" && s.src !== undefined && dyn.image(`url("${s.src.replaceAll("\"", "%22")}")`),
 		),

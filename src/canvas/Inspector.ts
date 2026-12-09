@@ -389,7 +389,7 @@ export const SizingControl = <M>(h: Html.H<M>, options: {
 // --- paints ---------------------------------------------------------------------------------------
 
 const hex = (c: string) => toHex6(parseHex(c) ?? { r: 0, g: 0, b: 0, a: 1 }).slice(1)
-const paintLabel = <M>(h: Html.H<M>, paint: Paint) => (paint.gradient !== undefined ? t(h, "inspector.linear") : paint.token ?? hex(paint.color))
+const paintLabel = <M>(h: Html.H<M>, paint: Paint) => (paint.image !== undefined ? t(h, "inspector.image") : paint.gradient !== undefined ? t(h, "inspector.linear") : paint.token ?? hex(paint.color))
 
 export interface PaintListOptions<M> {
 	/** names the list's popovers and fields: "fill", "stroke" */

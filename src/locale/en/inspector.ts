@@ -29,6 +29,7 @@ export const inspectorLabels = {
 	"inspector.layoutGrid": "Layout grid",
 	"inspector.left": "Left",
 	"inspector.linear": "Linear",
+	"inspector.image": "Image",
 	"inspector.margin": "Margin",
 	"inspector.mixed": "Mixed",
 	"inspector.mixedAddOneTo": "Mixed. Add one to replace them.",

@@ -2034,6 +2034,7 @@ export const ja: Translation = {
 	"inspector.layoutGrid": "レイアウトグリッド",
 	"inspector.left": "左",
 	"inspector.linear": "線形",
+	"inspector.image": "画像",
 	"inspector.margin": "余白",
 	"inspector.mixed": "混在",
 	"inspector.mixedAddOneTo": "混在しています。1 つ追加すると置き換わります。",
