@@ -153,7 +153,7 @@ export const MEMORY_PAGE = 100
 
 /**
  * What the list draws: the entries matching the search, those to review first, then the rest under
- * their groups, a page at a time. `more` counts the matching entries not drawn yet.
+ * their groups, a page at a time. `more` counts the matching entries not drawn yet, `next` how many Show more draws.
  */
 export const memoryPage = (m: MemoryViewerModel, p: MemoryViewerProps) => {
 	const shown = p.entries.filter((e) => memoryMatches(e, m.query))
@@ -166,7 +166,7 @@ export const memoryPage = (m: MemoryViewerModel, p: MemoryViewerProps) => {
 		if (found !== undefined) found.entries.push(e)
 		else groups.push({ name: e.group, entries: [e] })
 	}
-	return { shown: shown.length, review: review.length, proposed: drawn.filter((e) => e.state === "proposed"), groups, more: shown.length - drawn.length }
+	return { shown: shown.length, review: review.length, proposed: drawn.filter((e) => e.state === "proposed"), groups, more: shown.length - drawn.length, next: Math.min(MEMORY_PAGE, shown.length - drawn.length) }
 }
 
 export const idle = (p: MemoryViewerProps) => (p.pending ?? null) === null

@@ -233,7 +233,7 @@ describe("MemoryViewer's agent contract", () => {
 				expect(html).toContain("Note 100.")
 				expect(html).not.toContain("Note 101.")
 				expect(html).toContain("To review (3)")
-				expect(html).toContain("Show 400 more")
+				expect(html).toContain("Show 100 more")
 				const s = yield* Story.make(MemoryViewer, many)
 				s.send({ _tag: "ClickedMore" }).send({ _tag: "ClickedMore" }).send({ _tag: "ClickedMore" }).send({ _tag: "ClickedMore" })
 				expect(s.model.pages).toBe(4)

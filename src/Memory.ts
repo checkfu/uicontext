@@ -342,7 +342,7 @@ export const MemoryViewer = /* @__PURE__ */ Html.component(MemoryViewerLogic).ma
 										h.ul.attrs(sx(styles.list)).children(...g.entries.map(entryView)),
 									),
 							),
-							LoadMore(h, { hasMore: page.more > 0, onMore: MemoryViewerMessage.ClickedMore(), label: t(h, "memory.showMore", { count: page.more }) }),
+							LoadMore(h, { hasMore: page.more > 0, onMore: MemoryViewerMessage.ClickedMore(), label: t(h, "memory.showMore", { count: page.next }) }),
 						)
 
 		const hidden = p.hideLabel === true
