@@ -124,6 +124,8 @@ export const Workspace = /* @__PURE__ */ Schema.Struct({
 	call: Schema.NullOr(CallState),
 	/** the sidebar's top links: unread conversations, saved messages and messages waiting to send */
 	unreads: Schema.Number,
+	/** followed threads with replies the reader hasn't read */
+	threads: Schema.Number,
 	saved: Schema.Number,
 	scheduled: Schema.Number,
 })
@@ -191,6 +193,19 @@ export const SavedItem = /* @__PURE__ */ Schema.Struct({
 	done: Schema.Boolean,
 })
 export type SavedItem = typeof SavedItem.Type
+
+/** A thread the reader follows, for the Threads view: what started it, its newest reply, and how many they haven't read. */
+export const ThreadSummary = /* @__PURE__ */ Schema.Struct({
+	conversation: Conversation,
+	parent: ChannelMessage,
+	replies: Schema.Number,
+	/** replies by others after the reader's mark */
+	unread: Schema.Number,
+	last: ChannelMessage,
+	/** who has replied, newest first */
+	people: Schema.Array(Actor),
+})
+export type ThreadSummary = typeof ThreadSummary.Type
 
 /** One conversation's unread messages, for the Unreads view. */
 export const UnreadGroup = /* @__PURE__ */ Schema.Struct({ conversation: Conversation, messages: Schema.Array(ChannelMessage) })

@@ -30,6 +30,7 @@ import { ChannelsPage } from "./pages/channels/ChannelsPage.ts"
 import { NewMessagePage } from "./pages/new-message/NewMessagePage.ts"
 import { SearchPage } from "./pages/search/SearchPage.ts"
 import { UnreadsPage } from "./pages/unreads/UnreadsPage.ts"
+import { ThreadsPage } from "./pages/threads/ThreadsPage.ts"
 import { chatEvents, Refetch } from "./queries/ChatEvents.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { GetMe } from "./queries/GetMe.ts"
@@ -37,7 +38,7 @@ import { NotificationSettings } from "./components/NotificationSettings.ts"
 import { unreadBadge } from "./domain/Notifications.ts"
 import { titleWithCount } from "../../domain/Attention.ts"
 import { ReloadChat } from "./queries/ReloadChat.ts"
-import { activityHref, channelsHref, newMessageHref, conversationHref, dmsHref, homeHref, savedHref, scheduledHref, searchHref, settingsHref, signOutHref, TeamChatRoute, unreadsHref, youHref } from "./routes.ts"
+import { activityHref, channelsHref, newMessageHref, conversationHref, dmsHref, homeHref, savedHref, scheduledHref, searchHref, settingsHref, signOutHref, TeamChatRoute, threadsHref, unreadsHref, youHref } from "./routes.ts"
 import { Chat, ChatLive } from "./services/Chat.ts"
 import { iconStroke } from "../../IconStroke.ts"
 import { formatNumber } from "../../domain/Format.ts"
@@ -256,7 +257,7 @@ const sectionsWith = (sections: ReadonlyArray<SidebarSection>, model: TeamChatMo
 }
 
 const routeTitle: Record<TeamChatRoute["_tag"], string> = {
-	Home: "Home", Conversation: "Conversation", Files: "Files", Thread: "Thread", Dms: "Direct messages", Activity: "Activity", Unreads: "Unreads",
+	Home: "Home", Conversation: "Conversation", Files: "Files", Thread: "Thread", Dms: "Direct messages", Activity: "Activity", Unreads: "Unreads", Threads: "Threads",
 	Saved: "Saved", Scheduled: "Scheduled", Search: "Search", You: "You", Notifications: "Notifications", NewMessage: "New message", Channels: "Channels",
 	Settings: "Settings", SettingsTab: "Settings", SignIn: "Sign in", Join: "Join", NotFound: "Not found",
 }
@@ -266,6 +267,7 @@ const conversationOf = (route: TeamChatRoute): string | undefined =>
 
 const placeIcons = {
 	unreads: "M4 6h16M4 12h16M4 18h10",
+	threads: "M3 4h12v9H7l-4 3V4Zm12 4h6v12l-4-3h-7v-4",
 	saved: "M6 4h12v16l-6-4-6 4z",
 	scheduled: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
 	channels: "M9 4 7 20M17 4l-2 16M4 9h16M3 15h16",
@@ -406,6 +408,7 @@ export const TeamChatNoDeps = Html.component({
 			...people.filter((p) => p.kind === "person" && p.id !== me.id && !conversations.some((c) => c.kind === "dm" && c.members.includes(p.id)))
 				.map((p): CommandItem => ({ id: searchHref(`from:@${p.id}`), label: p.name, group: "People", ...(p.title === undefined ? {} : { hint: p.title }), glyph: { _tag: "Person", id: p.id, name: p.name, agent: false, presence: p.presence } })),
 			{ id: unreadsHref(), label: "Unreads", group: "Go to" },
+			{ id: threadsHref(), label: "Threads", group: "Go to" },
 			{ id: savedHref(), label: "Saved", group: "Go to" },
 			{ id: scheduledHref(), label: "Scheduled messages", group: "Go to" },
 			{ id: channelsHref(), label: "Browse channels", group: "Go to" },
@@ -479,6 +482,7 @@ export const TeamChatNoDeps = Html.component({
 			)
 		const views = (key: string) => h.nav.key(key).attrs({ "aria-label": "Views", ...sx(styles.places) }).children(
 			place("unreads", unreadsHref(), "Unreads", workspace?.unreads ?? 0, route._tag === "Unreads"),
+			place("threads", threadsHref(), "Threads", workspace?.threads ?? 0, route._tag === "Threads"),
 			place("saved", savedHref(), "Saved", workspace?.saved ?? 0, route._tag === "Saved"),
 			place("scheduled", scheduledHref(), "Scheduled", workspace?.scheduled ?? 0, route._tag === "Scheduled"),
 			place("channels", channelsHref(), "Browse channels", 0, route._tag === "Channels"),
@@ -520,6 +524,7 @@ export const TeamChatNoDeps = Html.component({
 				),
 				Activity: () => ActivityPage(h, { key: "activity", props: { now } }),
 				Unreads: () => UnreadsPage(h, { key: "unreads", props: { now }, onEmit: { RequestedCatchUp: () => TeamChatMessage.RequestedCatchUpUnreads() } }),
+				Threads: () => ThreadsPage(h, { key: "threads", props: { now, me: { id: me.id, name: me.name }, people } }),
 				Saved: () => SavedPage(h, { key: "saved", props: { now } }),
 				Scheduled: () => ScheduledPage(h, { key: "scheduled", props: { now, conversations } }),
 				Search: (r) => SearchPage(h, { key: "search", props: { query: r.search.q ?? "", people, conversations } }),

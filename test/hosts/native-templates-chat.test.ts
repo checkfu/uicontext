@@ -425,6 +425,23 @@ describe("team chat on a phone", () => {
 			}),
 		))
 
+	it("opens Threads from Home, marks one read, and opens one to reply", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+				yield* play.fire(role("link", { name: "Threads, 2" }), "press", tap)
+				yield* play.expect(role("heading", { name: "Threads" })).toExist()
+				const platform = Locator.testId("followed-eng-platform-2")
+				yield* play.expect(Locator.text("2 new").pipe(Locator.inside(platform))).toExist()
+				yield* play.expect(Locator.text("5 earlier replies").pipe(Locator.inside(platform))).toExist()
+				yield* play.fire(role("button", { name: "Mark read" }).pipe(Locator.inside(platform)), "press", tap)
+				yield* play.expect(Locator.text("2 new").pipe(Locator.inside(platform))).toBeAbsent()
+				yield* play.fire(role("link", { name: "Thread in #design-crit, 3 replies, 1 new" }), "press", tap)
+				yield* play.expect(role("heading", { name: "Thread" })).toExist()
+				yield* play.expect(Locator.testId("thread-design-crit-2")).toExist()
+			}),
+		))
+
 	it("switches tabs: DMs lists only people, Activity and You load", () =>
 		run(
 			Effect.gen(function* () {

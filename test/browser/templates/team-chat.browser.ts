@@ -172,6 +172,18 @@ describe("team chat template", () => {
 		await until(() => text(root).includes("Replied to a thread:"), "the reply shows in the channel too")
 	})
 
+	it("lists followed threads, replies from the list, and marks them all read", async () => {
+		const root = start({ route: TeamChatRoute.Threads() })
+		await until(() => text(root).includes("3 new in 2 threads"), "the followed threads load")
+		const reply = await find<HTMLTextAreaElement>(root, 'textarea[aria-label="Reply in the thread in #design-crit"]')
+		await userEvent.click(reply)
+		await userEvent.keyboard("Locking the copy too{Enter}")
+		await until(() => text(root).includes("Locking the copy too") && text(root).includes("2 new in 1 thread"), "the reply shows and reads its thread")
+		await userEvent.click(await found(() => [...root.querySelectorAll("button")].find((b) => b.textContent === "Mark all read"), "Mark all read"))
+		await until(() => !text(root).includes(" new in "), "nothing new is left")
+		expect(root.querySelector('a[href="/threads"]')?.textContent).toBe("Threads")
+	})
+
 	it("schedules a message from Send's menu, and lists it under Scheduled", async () => {
 		const root = start({ route: conversation("general") })
 		await userEvent.click(await find<HTMLTextAreaElement>(root, 'textarea[aria-label="Message #general"]'))

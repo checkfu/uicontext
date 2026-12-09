@@ -13,6 +13,7 @@ export const template = {
 		{ path: "/c/:id/t/:thread", title: "Thread", description: "A thread beside its conversation, or its own screen on a phone." },
 		{ path: "/activity", title: "Activity", description: "Mentions, thread replies and reactions, with filters and mark read." },
 		{ path: "/unreads", title: "Unreads", description: "Everything new, by conversation, with Catch up and mark read." },
+		{ path: "/threads", title: "Threads", description: "Threads you follow, newest reply first, with new replies marked and a reply box on each." },
 		{ path: "/saved", title: "Saved", description: "Messages saved for later, with reminders." },
 		{ path: "/scheduled", title: "Scheduled", description: "Messages waiting to send: edit, send now or cancel." },
 		{ path: "/search", title: "Search", description: "Messages, files, channels and people, narrowed with from:, in: and has:." },
