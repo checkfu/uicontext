@@ -16,6 +16,25 @@ export interface ToastInput {
 	readonly timeout?: number
 }
 
+/**
+ * A toast the component that renders the Toaster posts, since it can't send to the provider it draws:
+ * keep one in its Model (null at first) and pass it as the Toaster's `post`. Each new `n` shows it again.
+ */
+export const ToastPost = /* @__PURE__ */ Schema.Struct({
+	n: Schema.Number,
+	toast: Schema.Struct({
+		id: Schema.String,
+		title: Schema.String,
+		description: Schema.optionalKey(Schema.String),
+		variant: Schema.optionalKey(ToastVariant),
+		timeout: Schema.optionalKey(Schema.Number),
+	}),
+})
+export type ToastPost = typeof ToastPost.Type
+
+/** The next post after `post`, showing `toast`. */
+export const postToast = (post: ToastPost | null, toast: ToastInput): ToastPost => ({ n: (post?.n ?? 0) + 1, toast })
+
 /** The message that shows a toast: `$.send(ToastProvider, showToast({ ... }))`. */
 export const showToast = (input: ToastInput) => ({
 	_tag: "RequestedAdd" as const,

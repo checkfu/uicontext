@@ -1333,7 +1333,7 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
-	it("a long press on a page's link in the drawer or in a page offers Open, Copy link, Move to and Move to trash", () =>
+	it("a long press on a page's link in the drawer or in a page offers Open, Copy link, Move to and Move to trash, and says what it did", () =>
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
@@ -1356,6 +1356,8 @@ describe("doc workspace on a phone", () => {
 				yield* play.fire(role("menuitem", { name: "Move to trash" }), "press", press)
 				yield* play.expect(role("menuitem", { name: "Move to trash" })).toBeAbsent()
 				expect(links()).toBe(before - 1)
+				// the drawer sits outside the toasts' provider, and still says so
+				yield* play.expect(Locator.text("Moved to trash")).toExist()
 			}),
 			{ routes: DocWorkspaceRoute },
 		))

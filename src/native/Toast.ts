@@ -7,11 +7,11 @@ import { Command, type Component, UiSchema, type View } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { labels } from "../locale/labels.ts"
 import { toastLabels } from "../locale/en/toast.ts"
-import { variantOf } from "../Toast.core.ts"
+import { showToast, type ToastPost, variantOf } from "../Toast.core.ts"
 import { Icon } from "./Icon.ts"
 import { themed, themeOf, pressFeedback } from "./Theme.ts"
 
-export { closeToast, showToast, type ToastInput, ToastVariant, variantOf } from "../Toast.core.ts"
+export { closeToast, postToast, showToast, type ToastInput, ToastPost, ToastVariant, variantOf } from "../Toast.core.ts"
 
 const { t } = labels(toastLabels)
 
@@ -27,7 +27,11 @@ const { t } = labels(toastLabels)
 //   $.send(ToastProvider, showToast({ id: `archived:${issue.id}`, title: "Issue archived", variant: "success" }))
 //
 // An action, such as Undo, is one button on the toast: a press closes the toast and sends its message
-// to the component that renders the Toaster.
+// to the component that renders the Toaster. That component sits outside the provider, so it posts
+// its own toasts (from AppFrame's drawer, say) through the Toaster's `post` instead:
+//
+//   Copied: ($) => $.evolve({ toast: (post) => postToast(post, { id: "link-copied", title: "Link copied" }) })
+//   Toaster(h, { post: model.toast, children: ... })
 
 /** A toast's content, as `showToast` posts it. */
 export const ToastData = Schema.Struct({
@@ -49,6 +53,8 @@ const ToastProviderProps = Schema.Struct({
 	timeout: Schema.optional(Schema.Number),
 	/** how many show at once, 3 by default */
 	limit: Schema.optional(Schema.Number),
+	/** a toast from the component that renders the provider, which can't send to it: shown each time `n` changes */
+	post: Schema.optional(Schema.Struct({ n: Schema.Number, toast: ToastData })),
 })
 
 const ToastMessage = UiSchema.TaggedEnum({
@@ -102,6 +108,9 @@ export const ToastProvider = Native.component({
 	restore: false,
 }).make({
 	init: () => ({ toasts: [] }),
+	// the owner's post: a new count is a new toast, so the same toast can show again
+	onPropsChange: (props, previous) =>
+		props.post !== undefined && props.post.n !== previous.post?.n ? ToastMessage.RequestedAdd({ toast: props.post.toast }) : undefined,
 	update: {
 		// the newest first; a later toast with the same id takes the old one's place
 		RequestedAdd: ($, { toast }) => {
@@ -162,6 +171,11 @@ export interface ToasterOptions<M, R = never> {
 	readonly limit?: number
 	/** the stack's name, "Notifications" by default */
 	readonly label?: string
+	/**
+	 * a toast from the component that renders the Toaster, which can't send to the provider it draws
+	 * (such as an action in AppFrame's drawer): a `ToastPost` in its Model, set with `postToast`
+	 */
+	readonly post?: ToastPost | null
 }
 
 const styles = themed((t) => ({
@@ -204,6 +218,7 @@ export const Toaster = <M, R = never>(h: Native.H<M>, options: ToasterOptions<M,
 		props: {
 			...(options.timeout === undefined ? {} : { timeout: options.timeout }),
 			...(options.limit === undefined ? {} : { limit: options.limit }),
+			...(options.post === undefined || options.post === null ? {} : { post: { n: options.post.n, toast: showToast(options.post.toast).toast } }),
 		},
 		onEmit: {
 			Dismissed: ({ id }) => options.onDismissed?.(id),

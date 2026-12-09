@@ -10,7 +10,7 @@ import { Icon } from "../../../native/Icon.ts"
 import { headedPage, type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
-import { Toaster } from "../../../native/Toast.ts"
+import { postToast, Toaster, ToastPost } from "../../../native/Toast.ts"
 import { sampleBytesFile, sampleFilePicker, sampleFiles } from "../../../FilePicker.core.ts"
 import { zipFiles } from "../../../domain/Zip.ts"
 import { SendFile } from "../services/Files.ts"
@@ -18,7 +18,7 @@ import { localeSource } from "../../../locale/key.ts"
 import { pushTo, topOf, switchTab, SwitchTab } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { company, homePage, inboxBadge, me, outsidePages, pageLink } from "../domain/Doc.ts"
-import { pageMenu, pagePick } from "../domain/PageMenu.ts"
+import { pageMenu, pagePick, pickedToast } from "../domain/PageMenu.ts"
 import { contextMenuClosed, ContextMenuState } from "../../../Menu.core.ts"
 import { CopyText } from "../../../Clipboard.ts"
 import { deviceClipboard } from "../../../native/Clipboard.ts"
@@ -74,8 +74,9 @@ const DocMessage = UiSchema.TaggedEnum({
 	CreatedPage: { id: Schema.String },
 	ChangedLinkMenu: { menu: ContextMenuState },
 	PickedPageAction: { page: Schema.String, value: Schema.String },
-	CopiedLink: { copied: Schema.Boolean },
-	TrashedPage: { next: Schema.NullOr(Schema.String) },
+	CopiedLink: { page: Schema.String, copied: Schema.Boolean },
+	MovedPage: { page: Schema.String, to: Schema.String },
+	TrashedPage: { page: Schema.String },
 })
 
 /** The page a drawer link opens, for a favorite or a page; none for a place. */
@@ -97,6 +98,8 @@ const DocModel = Schema.Struct({
 	created: Schema.NullOr(Schema.String),
 	/** a drawer page's actions, open from a long press */
 	linkMenu: ContextMenuState,
+	/** the drawer's latest toast: the shell draws the Toaster, so it posts rather than sends */
+	toast: Schema.NullOr(ToastPost),
 })
 
 const push = pushTo(DocWorkspaceRoute)
@@ -208,7 +211,7 @@ const DocShell = Native.component({
 		inbox: { query: GetInbox, args: () => ({}) },
 	},
 }).make({
-	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, searching: null, ask: { question: null, n: 0 }, opened: 0, created: null, linkMenu: contextMenuClosed }),
+	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, searching: null, ask: { question: null, n: 0 }, opened: 0, created: null, linkMenu: contextMenuClosed, toast: null }),
 	update: {
 		// a link from the drawer closes it as the screen changes
 		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(DocWorkspaceRoute, stack, navigation), drawer: false }),
@@ -233,13 +236,15 @@ const DocShell = Native.component({
 			if (pick === undefined) return closed
 			switch (pick._tag) {
 				case "Open": return $.evolve({ linkMenu: contextMenuClosed, drawer: false }).run(push(pageRoute(page)))
-				case "Copy": return closed.run(CopyText.make({ text: pageLink(page) }).pipe(Command.map((copied) => DocMessage.CopiedLink({ copied }))))
-				case "Move": return closed.run(MovePage.make(pick.move).pipe(Command.asNoop))
-				case "Trash": return closed.run(TrashPage.make({ page }).pipe(Command.map((next) => DocMessage.TrashedPage({ next }))))
+				case "Copy": return closed.run(CopyText.make({ text: pageLink(page) }).pipe(Command.map((copied) => DocMessage.CopiedLink({ page, copied }))))
+				case "Move": return closed.run(MovePage.make(pick.move).pipe(Command.as(DocMessage.MovedPage({ page, to: pick.move.parent ?? pick.move.section }))))
+				case "Trash": return closed.run(TrashPage.make({ page }).pipe(Command.as(DocMessage.TrashedPage({ page }))))
 			}
 		},
-		CopiedLink: ($) => $.model,
-		TrashedPage: ($) => $.model,
+		// the drawer sits outside the Toaster, so its toasts are posted
+		CopiedLink: ($, { page, copied }) => $.evolve({ toast: (post) => postToast(post, pickedToast(AsyncResult.getOrElse($.queries.workspace, () => null)?.pages ?? [], page, { _tag: "Copied", copied })) }),
+		MovedPage: ($, { page, to }) => $.evolve({ toast: (post) => postToast(post, pickedToast(AsyncResult.getOrElse($.queries.workspace, () => null)?.pages ?? [], page, { _tag: "Moved", to })) }),
+		TrashedPage: ($, { page }) => $.evolve({ toast: (post) => postToast(post, pickedToast(AsyncResult.getOrElse($.queries.workspace, () => null)?.pages ?? [], page, { _tag: "Trashed" })) }),
 	},
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(DocWorkspaceRoute, model.stack, (navigation) => DocMessage.Navigated({ navigation })),
@@ -308,6 +313,7 @@ const DocShell = Native.component({
 		]
 		const link = DocWorkspaceRoute.print
 		return Toaster(h, {
+			post: model.toast,
 			// one view around the frame and search, so the toaster sees what both need
 			children: (toasts) => h.view.style({ flex: 1 }).children(
 				AppFrame(h, {

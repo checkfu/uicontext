@@ -1,5 +1,6 @@
 import type { MenuEntry } from "../../../Menu.core.ts"
 import { ancestorsOf, type PageMove, sectionOf, type TreePage } from "../../../domain/PageTree.ts"
+import type { ToastInput } from "../../../Toast.core.ts"
 
 // What a long press on a page's link offers on a phone, wherever the link sits (the drawer, a
 // mention in a page, a page inside a page): Open, Copy link, Move to, and Move to trash. The
@@ -51,4 +52,16 @@ export const pagePick = (page: string, value: string): PagePick | undefined => {
 	if (value.startsWith(TOP)) return { _tag: "Move", move: { page, parent: null, section: value.slice(TOP.length) === "private" ? "private" : "workspace", before: null } }
 	if (value.startsWith("move:")) return { _tag: "Move", move: { page, parent: value.slice("move:".length), section: "workspace", before: null } }
 	return undefined
+}
+
+/** The toast after a pick from `pageMenu` lands; `to` is the new parent or top-level section. */
+export const pickedToast = (tree: ReadonlyArray<TreePage>, page: string, done: { readonly _tag: "Copied"; readonly copied: boolean } | { readonly _tag: "Moved"; readonly to: string } | { readonly _tag: "Trashed" }): ToastInput => {
+	switch (done._tag) {
+		case "Copied": return done.copied ? { id: "link-copied", title: "Link copied", variant: "success" } : { id: "link-copied", title: "Couldn’t copy the link" }
+		case "Moved": {
+			const where = done.to === "workspace" ? "Teamspace" : done.to === "private" ? "Private" : tree.find((p) => p.id === done.to)?.title || "Untitled"
+			return { id: `moved:${page}`, title: `Moved to ${where}`, variant: "success" }
+		}
+		case "Trashed": return { id: `trashed:${page}`, title: "Moved to trash", variant: "success" }
+	}
 }
