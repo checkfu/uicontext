@@ -250,8 +250,6 @@ export const Workspace = /* @__PURE__ */ Schema.Struct({
 	locked: Schema.optional(Schema.String),
 	/** the agent did something the person hasn't seen */
 	unread: Schema.Boolean,
-	/** the files this person marked viewed in the change: path → a fingerprint of the text they saw */
-	viewed: Schema.optional(Schema.Record(Schema.String, Schema.String)),
 	/** the read-only link's token while the workspace is shared; absent or null when it isn't */
 	share: Schema.optional(Schema.NullOr(Schema.String)),
 	archived: Schema.Boolean,

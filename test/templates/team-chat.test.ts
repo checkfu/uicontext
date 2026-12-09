@@ -294,6 +294,30 @@ describe("team chat: the sample workspace", () => {
 			expect((yield* chat.workspace).call?.conversation).toBe("design-crit")
 		})))
 
+	it("asks about a conversation: offers wait for Confirm, a confirmed post can be undone, a declined one never happens", () =>
+		run(Effect.gen(function* () {
+			const chat = yield* Chat
+			const thread = () => chat.askThread("launch-q3")
+			expect((yield* thread()).messages).toEqual([])
+			yield* chat.ask({ conversation: "launch-q3", parent: null, question: "Post: Hero shots are final", at })
+			const offered = (yield* thread()).changes[0]!
+			expect(offered).toMatchObject({ title: "Post in #launch-q3", status: "proposed", target: { id: "launch-q3" } })
+			const before = (yield* chat.conversation("launch-q3", 60)).messages.length
+			yield* chat.answerAsk({ conversation: "launch-q3", changes: [offered.id], answer: "accept", at })
+			expect((yield* chat.conversation("launch-q3", 60)).messages.at(-1)).toMatchObject({ body: "Hero shots are final" })
+			expect(yield* Effect.flip(chat.answerAsk({ conversation: "launch-q3", changes: [offered.id], answer: "accept", at }))).toMatchObject({ reason: "That was already answered." })
+			yield* chat.answerAsk({ conversation: "launch-q3", changes: [offered.id], answer: "undo", at })
+			expect((yield* chat.conversation("launch-q3", 60)).messages.filter((m) => m.deleted !== true).length).toBe(before)
+			expect((yield* thread()).changes[0]!.status).toBe("undone")
+
+			yield* chat.ask({ conversation: "launch-q3", parent: null, question: "Remind me about this", at })
+			const remind = (yield* thread()).changes[1]!
+			yield* chat.answerAsk({ conversation: "launch-q3", changes: [remind.id], answer: "dismiss", at })
+			expect((yield* thread()).changes[1]!.status).toBe("dismissed")
+			expect((yield* thread()).messages.filter((m) => m.actor.id === "scout")).toHaveLength(2)
+			expect(yield* Effect.flip(chat.ask({ conversation: "launch-q3", parent: null, question: "  ", at }))).toMatchObject({ reason: "Write a question." })
+		})))
+
 	it("opens the DM or group that exists, or starts one", () =>
 		run(Effect.gen(function* () {
 			const chat = yield* Chat

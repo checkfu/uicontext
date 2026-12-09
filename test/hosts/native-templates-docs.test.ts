@@ -859,20 +859,6 @@ describe("agent studio on a phone", () => {
 			}),
 			{ routes: StudioRoute },
 		))
-
-	it("marks a changed file viewed, which folds it until the mark comes off", () =>
-		run(
-			Effect.gen(function* () {
-				const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
-				yield* (yield* Router.Router).navigate("/w/webhook-retries?pane=changes")
-				yield* play.expect(Locator.testId("viewed-src/webhooks/send.ts")).toExist()
-				yield* play.fire(Locator.testId("viewed-src/webhooks/send.ts"), "press", press)
-				yield* play.expect(role("checkbox", { name: "Viewed, src/webhooks/send.ts", checked: true })).toExist()
-				yield* play.fire(Locator.testId("viewed-src/webhooks/send.ts"), "press", press)
-				yield* play.expect(role("checkbox", { name: "Viewed, src/webhooks/send.ts", checked: false })).toExist()
-			}),
-			{ routes: StudioRoute },
-		))
 })
 
 describe("doc workspace on a phone", () => {

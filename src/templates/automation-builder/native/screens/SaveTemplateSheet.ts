@@ -56,8 +56,7 @@ export const SaveTemplateSheet = Native.component({
 	view: (h, model) => {
 		const s = styles(themeOf(h))
 		const error = model.error ?? (model.tried && model.title.trim() === "" ? "Give the template a name." : undefined)
-		// a component's view is never empty: the sheet is a modal, so the wrapper takes no room
-		return h.view.children(Sheet(h, {
+		return Sheet(h, {
 			key: "save-template", open: true, title: "Save as template",
 			description: "Teammates start from these steps. Accounts and test results stay here.",
 			onOpenChange: (open) => (open ? undefined : SheetMessage.Closed()),
@@ -69,6 +68,6 @@ export const SaveTemplateSheet = Native.component({
 					Chip(h, { label: c, selected: model.category === c, onPress: SheetMessage.PickedCategory({ category: c }) }).key(c))),
 			)],
 			footer: Button(h, { label: "Save template", tone: "primary", busy: model.saving, busyLabel: "Saving…", testID: "save-template", onPress: SheetMessage.PressedSave() }),
-		}))
+		})
 	},
 })

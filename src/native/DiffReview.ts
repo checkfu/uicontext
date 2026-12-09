@@ -5,15 +5,13 @@ import { DiffReviewLogic, DiffReviewMessage, drafts, lineKey, refusalOf, sending
 import { type DiffLine, diffLines, hunks, type ReviewCommentState } from "../domain/Diff.ts"
 import { countLabel, labels } from "../locale/labels.ts"
 import { diffReviewLabels } from "../locale/en/diffReview.ts"
-import { diffLabels } from "../locale/en/diff.ts"
-import { Icon } from "./Icon.ts"
 import { Button } from "./Button.ts"
 import { TextField } from "./TextField.ts"
 import { alpha, themed, themeOf, pressFeedback } from "./Theme.ts"
 
 export { DiffReviewEvents, DiffReviewProps } from "../DiffReview.core.ts"
 
-const { t } = labels({ ...diffReviewLabels, ...diffLabels })
+const { t } = labels(diffReviewLabels)
 
 // Code review on a phone: the same comments, drafts and Send as the browser's (../DiffReview.core.ts).
 // Each changed file shows its changes with a few lines around them, wrapped to the screen. Tap a line
@@ -33,15 +31,7 @@ const styles = themed((t) => ({
 	refusal: { ...t.type.meta, color: t.color.danger },
 	file: { borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel, overflow: "hidden" },
 	fileHead: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.lg, paddingVertical: t.space.md, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised },
-	path: { ...t.type.code, color: t.color.fg },
-	fileName: { flex: 1, minWidth: 0, gap: 2 },
-	fileHeadFolded: { borderBottomWidth: 0 },
-	changedSince: { ...t.type.meta, color: t.color.warning },
-	viewed: { flexDirection: "row", alignItems: "center", gap: t.space.xs, minHeight: 32, paddingHorizontal: t.space.sm, borderRadius: t.corner.tag, borderWidth: t.stroke.hairline, borderColor: t.color.line },
-	viewedOn: { backgroundColor: t.color.selected, borderColor: t.color.selected },
-	viewedBox: { width: 16, height: 16, borderRadius: 4, borderWidth: t.stroke.control, borderColor: t.color.lineStrong, alignItems: "center", justifyContent: "center" },
-	viewedBoxOn: { backgroundColor: t.color.accent, borderColor: t.color.accent },
-	viewedText: { ...t.type.meta, color: t.color.fg },
+	path: { ...t.type.code, flex: 1, minWidth: 0, color: t.color.fg },
 	status: { ...t.type.meta, color: t.color.muted },
 	added: { ...t.type.meta, color: t.color.success, fontVariant: ["tabular-nums"] },
 	removed: { ...t.type.meta, color: t.color.danger, fontVariant: ["tabular-nums"] },
@@ -86,13 +76,11 @@ const refOf = (line: DiffLine) => (line.after !== undefined ? { side: "after" as
 export const DiffReview = Native.component(DiffReviewLogic).make({
 	view: (h, model) => {
 		const props = h.props
-		const theme = themeOf(h)
-		const s = styles(theme)
+		const s = styles(themeOf(h))
 		const pending = drafts(props)
 		const busy = sending(props)
 		const refusal = refusalOf(props)
 		const commenting = props.can.includes("comment")
-		const viewing = props.can.includes("view")
 		const open = model.open
 		const here = threadAt(props, open)
 
@@ -173,29 +161,15 @@ export const DiffReview = Native.component(DiffReviewLogic).make({
 				}
 			}
 			const total = parts.reduce((n, p) => n + p.lines.length, 0)
-			const mark = props.viewed?.[file.path]
-			// a file marked viewed folds to its head; one that changed since shows again, and says so
-			const folded = mark === "viewed"
 			return h.view.key(file.path).style(s.file).children(
-				h.view.style({ ...s.fileHead, ...(folded ? s.fileHeadFolded : {}) }).children(
-					h.view.style(s.fileName).prop("accessible", true).prop("accessibilityLabel", `${file.path}, ${added} added, ${removed} removed${mark === "changed" ? `, ${t(h, "diff.changedSinceViewed")}` : ""}`).children(
-						h.text.style(s.path).prop("numberOfLines", 2).children(file.path),
-						mark === "changed" && h.text.style(s.changedSince).children(t(h, "diff.changedSinceViewed")),
-					),
+				h.view.style(s.fileHead).prop("accessible", true).prop("accessibilityLabel", `${file.path}, ${added} added, ${removed} removed`).children(
+					h.text.style(s.path).prop("numberOfLines", 2).children(file.path),
 					file.status === "added" && h.text.style(s.status).children("New"),
 					h.text.style(s.added).children(`+${added}`),
 					h.text.style(s.removed).children(`−${removed}`),
-					viewing && Pressable(h, { onPress: DiffReviewMessage.ToggledViewed({ path: file.path, viewed: !folded }), props: { ...pressFeedback(s.pressed), hitSlop: 8 } })
-						.style({ ...s.viewed, ...(folded ? s.viewedOn : {}) })
-						.prop("role", "checkbox").prop("accessibilityLabel", `${t(h, "diff.viewed")}, ${file.path}`).prop("accessibilityState", { checked: folded })
-						.prop("testID", `viewed-${file.path}`)
-						.children(
-							h.view.style({ ...s.viewedBox, ...(folded ? s.viewedBoxOn : {}) }).children(folded && Icon(h, "check", { size: 11, color: theme.color.accentFg })),
-							h.text.style(s.viewedText).children(t(h, "diff.viewed")),
-						),
 				),
-				...(folded ? [] : rows as Array<Native.ViewElement<never, never, Native.ViewEvents, string>>),
-				!folded && total > shown && h.text.style(s.more).children(`${countLabel(h, total - shown, "line")} more`),
+				...(rows as Array<Native.ViewElement<never, never, Native.ViewEvents, string>>),
+				total > shown && h.text.style(s.more).children(`${countLabel(h, total - shown, "line")} more`),
 			)
 		}
 

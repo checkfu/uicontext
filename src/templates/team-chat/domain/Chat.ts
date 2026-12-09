@@ -3,7 +3,8 @@ import { Schema } from "effect"
 import { Actor } from "../../../domain/Actor.ts"
 import { ActivityItem } from "../../../ActivityInbox.core.ts"
 import { CallParticipant, ChannelMessage, NotifyLevel, ConversationKind, Presence, SidebarSection, UserStatus } from "../../../Channel.core.ts"
-import type { Citation as KitCitation } from "../../../Conversation.core.ts"
+import { ConversationMessage, type Citation as KitCitation } from "../../../Conversation.core.ts"
+import { ProposedChange } from "../../../domain/Proposal.ts"
 import type { ComposerCommand } from "../../../Composer.core.ts"
 import { SearchResult } from "../../../Search.core.ts"
 import { CanvasDoc, ChannelListDoc } from "./ChannelTools.ts"
@@ -325,6 +326,15 @@ export const ActivityTag = Query.Tag("team-chat/activity")
 export const ScheduledTag = Query.Tag("team-chat/scheduled")
 export const SavedTag = Query.Tag("team-chat/saved")
 export const ToolsTag = Query.Tag("team-chat/tools")
+export const AskTag = Query.Tag("team-chat/ask")
+
+/**
+ * Asking the assistant beside a conversation, which only the reader sees: their questions and its
+ * answers, and what it offers to do for them (post, remind, add to the list). Nothing it offers
+ * happens until the reader confirms it; a confirmed one can be undone.
+ */
+export const AskThread = /* @__PURE__ */ Schema.Struct({ messages: Schema.Array(ConversationMessage), changes: Schema.Array(ProposedChange) })
+export type AskThread = typeof AskThread.Type
 
 /** Workflows the composer's shortcuts menu runs: each posts its message where it's started. */
 export const workflows: ReadonlyArray<{ readonly id: string; readonly name: string; readonly label: string; readonly body: string }> = [

@@ -8,11 +8,12 @@ import { read, roundTrip, sampleFixture, type Unreachable } from "../../shared/s
 import type { Block } from "../../../Blocks.ts"
 import {
 	type Activity, type CallState, canManageChannel, type ChannelChange, type ChatEvent, channelNameOf, existingDm, channelNameProblem, ChatRefused, type Citation, type Conversation, type ConversationDetail, ConversationNotFound, firstLink, previewLinks, removePreviewAction, type Me, mentions,
-	type Person, type Post, type Recap, type SavedItem, type ScheduledMessage, type SearchAnswer, type SearchResults, type ThreadDetail, type Tools as ChannelTools,
+	type AskThread, type Person, type Post, type Recap, type SavedItem, type ScheduledMessage, type SearchAnswer, type SearchResults, type ThreadDetail, type Tools as ChannelTools,
 	type ThreadSummary, type UnreadGroup, workflows, type Workspace,
 } from "../domain/Chat.ts"
 import type { CanvasDoc, ChannelListDoc, ListItem } from "../domain/ChannelTools.ts"
 import type { Viewer } from "../../../domain/Viewers.ts"
+import type { ProposedChange } from "../../../domain/Proposal.ts"
 import * as seed from "./seed.ts"
 import { hugeChannel, hugeChannelId, hugeConversations, hugeIds, hugeThread, hugeTypists } from "./huge.ts"
 import { conversationHref, dmsHref, messageHref, threadHref } from "../routes.ts"
@@ -136,6 +137,12 @@ export class Chat extends Context.Service<Chat, {
 	readonly recap: (scope: { readonly conversation: string | null; readonly parent: string | null }) => Effect.Effect<Recap, ConversationNotFound | Unreachable>
 	/** an agent answers a message that mentions it, where it was asked */
 	readonly askAgent: (ask: { readonly conversation: string; readonly parent: string | null; readonly agent: string; readonly question: string; readonly id: string; readonly at: string }) => Effect.Effect<void>
+	/** asking the assistant beside a conversation: what only the reader sees there */
+	readonly askThread: (conversation: string) => Effect.Effect<AskThread, ConversationNotFound | Unreachable>
+	/** a question about a conversation (and the thread open in it); what it would do waits for the reader */
+	readonly ask: (ask: { readonly conversation: string; readonly parent: string | null; readonly question: string; readonly at: string }) => Effect.Effect<void, ChatRefused>
+	/** confirm what the assistant offered (it happens), decline it, or undo one that happened */
+	readonly answerAsk: (answer: { readonly conversation: string; readonly changes: ReadonlyArray<string>; readonly answer: "accept" | "dismiss" | "undo"; readonly at: string }) => Effect.Effect<void, ChatRefused>
 	/** a channel's canvas and list */
 	readonly tools: (conversation: string) => Effect.Effect<ChannelTools, Unreachable>
 	readonly saveCanvas: (canvas: { readonly conversation: string; readonly blocks: ReadonlyArray<Block>; readonly at: string }) => Effect.Effect<void>
@@ -221,7 +228,17 @@ interface State {
 	readonly translating?: ReadonlyArray<string>
 	/** messages the reader turned back to as written, in a translated conversation */
 	readonly originals?: ReadonlyArray<string>
+	/** what the reader asked the assistant beside each conversation */
+	readonly asks?: Readonly<Record<string, AskThread>>
+	/** what each of its offers does once confirmed, and what that made (to undo it) */
+	readonly offers?: Readonly<Record<string, Offer>>
 }
+
+/** What the assistant offers to do for the reader, held until they confirm it. */
+type Offer =
+	| { readonly _tag: "Post"; readonly conversation: string; readonly parent: string | null; readonly body: string; readonly made?: string }
+	| { readonly _tag: "Remind"; readonly message: string; readonly at: string }
+	| { readonly _tag: "Track"; readonly conversation: string; readonly title: string; readonly made?: string }
 
 type SeedMessage = (typeof seed.messages)[string][number]
 
@@ -704,6 +721,85 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			change: (s) => ({ ...s, lists: { ...s.lists, [listOwner]: { ...list, items: [...list.items, item], updatedAt: ask.at } } }),
 		}
 	}
+	/**
+	 * What the assistant beside a conversation says to a question, and what it offers to do: post
+	 * a message, set a reminder, track a follow-up. It reads only what the reader can read here.
+	 */
+	const askReply = (c: Conversation, parent: string | null, text: string, at: string, n: number): { readonly body: string; readonly offers: ReadonlyArray<{ readonly change: ProposedChange; readonly offer: Offer }> } => {
+		const q = text.toLowerCase()
+		const where = labelOf(c)
+		const target = { id: parent === null ? c.id : `${c.id}/${parent}`, label: parent === null ? where : `Thread in ${where}` }
+		const offered = (field: string, label: string, title: string, offer: Offer, reason?: string) => ({
+			change: { id: `offer-${n}`, title, target, status: "proposed" as const, change: { _tag: "Suggestion" as const, field, value: { value: label, label }, ...(reason === undefined ? {} : { reason }) } },
+			offer,
+		})
+		const summary = () => {
+			const recap = parent !== null
+				? recapOf("Summary of this thread", "", [...(state.messages[c.id] ?? []).filter((m) => m.id === parent), ...(state.threads[parent] ?? [])].map((m) => ({ c, m, parent })))
+				: recapOfConversation(c)
+			return recap.points.map((p) => `- ${p.heading}: ${p.text}`).join("\n")
+		}
+		if (/\bremind\b/u.test(q)) {
+			const message = parent ?? (state.messages[c.id] ?? []).filter((m) => m.deleted !== true).at(-1)?.id
+			if (message === undefined) return { body: "There's nothing here yet to remind you about.", offers: [] }
+			const when = new Date(Date.parse(at) + 86_400_000)
+			when.setHours(9, 0, 0, 0)
+			const time = formatTime(when, { locale: "en-US" }, { hour: "numeric", minute: "2-digit" })
+			const label = `Tomorrow at ${time}`
+			return {
+				body: `I can remind you about ${parent === null ? `the latest in ${where}` : "this thread"} tomorrow at ${time}. Confirm and it goes in Saved.`,
+				offers: [offered("When", label, parent === null ? `Remind you about ${where}` : "Remind you about this thread", { _tag: "Remind", message, at: when.toISOString() })],
+			}
+		}
+		if (/\b(post|share|send|announce|tell|let .* know)\b/u.test(q)) {
+			const quoted = text.match(/[“"]([^”"]+)[”"]/u)?.[1] ?? text.match(/:\s*(.+)$/su)?.[1] ?? text.match(/\bthat\s+(.+)$/isu)?.[1]
+			const body = /summar|recap/u.test(q) ? `Summary so far:\n${summary()}` : quoted?.trim()
+			if (body === undefined || body === "") return { body: "What should it say? Put the message in quotes, or after a colon.", offers: [] }
+			return {
+				body: `Here's what I'd post in ${parent === null ? where : "the thread"}. It goes out as you once you confirm.`,
+				offers: [offered("Message", body, parent === null ? `Post in ${where}` : "Reply in the thread", { _tag: "Post", conversation: c.id, parent, body })],
+			}
+		}
+		if (/\b(add|track|to-?do|follow[- ]?up)\b/u.test(q)) {
+			const list = state.lists[c.id]
+			const title = titleOf(text)
+			return {
+				body: `I'd add this to ${list === undefined ? "a new list" : `the ${list.title}`} in ${where}, assigned to you.`,
+				offers: [offered("Item", title, `Add to the ${list?.title ?? "list"}`, { _tag: "Track", conversation: c.id, title })],
+			}
+		}
+		if (/summar|recap|catch (me )?up|tl;?dr|what did i miss|decided/u.test(q)) return { body: summary(), offers: [] }
+		const known = knownAnswer(text)
+		const sources = cited(text, 3)
+		if (known === undefined && sources.length === 0) return { body: `I couldn't find that in ${where} or the rest of the workspace. Try other words.`, offers: [] }
+		const lead = known ?? `The closest I found: ${sources[0]!.author} in ${sources[0]!.where} said “${clip(sources[0]!.snippet, 110)}”`
+		return { body: sources.length === 0 ? lead : `${lead}\n\nSources: ${sources.map((x, i) => `[${i + 1}. ${x.author}, ${x.where}](${x.href})`).join(" · ")}`, offers: [] }
+	}
+	/** Does what was confirmed, as the reader; says what it made, to undo it. */
+	const doOffer = (offer: Offer, at: string) => Effect.gen(function* () {
+		switch (offer._tag) {
+			case "Post": {
+				const id = `asked-${state.posted + 1}`
+				yield* service.post({ conversation: offer.conversation, id, body: offer.body, at, ...(offer.parent === null ? {} : { parent: offer.parent }) })
+				return id
+			}
+			case "Remind":
+				yield* service.remind({ message: offer.message, at: offer.at })
+				return undefined
+			case "Track": {
+				const list = state.lists[offer.conversation]
+				if (list === undefined) yield* service.createTool({ conversation: offer.conversation, tool: "list", at })
+				const id = `${offer.conversation}-asked-${state.posted + 1}`
+				yield* service.addListItem({ conversation: offer.conversation, item: { id, title: offer.title, status: "todo", priority: "p2", owner: me.id, due: null }, at })
+				return id
+			}
+		}
+	})
+	const undoOffer = (offer: Offer, at: string) => Effect.gen(function* () {
+		if (offer._tag === "Post" && offer.made !== undefined) yield* service.remove(offer.made)
+		if (offer._tag === "Remind") yield* service.remind({ message: offer.message, at: null })
+		if (offer._tag === "Track" && offer.made !== undefined) yield* service.removeListItem({ conversation: offer.conversation, id: offer.made, at })
+	})
 	const mapList = (conversation: string, at: string, f: (items: ReadonlyArray<ListItem>) => ReadonlyArray<ListItem>) => update((s) => {
 		const list = s.lists[conversation]
 		return list === undefined ? s : { ...s, lists: { ...s.lists, [conversation]: { ...list, items: f(list.items), updatedAt: at } } }
@@ -1288,6 +1384,44 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 						lastRead: { ...next.lastRead, [ask.conversation]: message.id } }
 					: { ...next, threads: { ...next.threads, [ask.parent]: [...(next.threads[ask.parent] ?? []), message] }, threadRead: { ...next.threadRead, [ask.parent]: message.id } }
 			})
+		})),
+		askThread: (conversation) => read(Effect.gen(function* () {
+			yield* info(conversation)
+			return state.asks?.[conversation] ?? { messages: [], changes: [] }
+		})),
+		ask: ({ conversation, parent, question, at }) => roundTrip(Effect.gen(function* () {
+			const c = state.conversations.find((x) => x.id === conversation)
+			if (c === undefined) return yield* new ChatRefused({ reason: "That conversation is gone." })
+			const text = question.trim()
+			if (text === "") return yield* new ChatRefused({ reason: "Write a question." })
+			const n = state.posted + 1
+			const reply = askReply(c, parent, text, at, n)
+			const thread = state.asks?.[conversation] ?? { messages: [], changes: [] }
+			const messages = [...thread.messages, { id: `ask-${n}-q`, actor: actorOf(me), body: text, at }, { id: `ask-${n}-a`, actor: actorOf(seed.scout), body: reply.body, at }]
+			yield* update((s) => ({
+				...s,
+				posted: n,
+				asks: { ...s.asks, [conversation]: { messages, changes: [...thread.changes, ...reply.offers.map((o) => o.change)] } },
+				offers: { ...s.offers, ...Object.fromEntries(reply.offers.map((o) => [o.change.id, o.offer])) },
+			}))
+		})),
+		answerAsk: ({ conversation, changes, answer, at }) => roundTrip(Effect.gen(function* () {
+			for (const id of changes) {
+				const change = state.asks?.[conversation]?.changes.find((x) => x.id === id)
+				const offer = state.offers?.[id]
+				if (change === undefined || offer === undefined) return yield* new ChatRefused({ reason: "That offer is gone." })
+				const want = answer === "undo" ? "accepted" : "proposed"
+				if (change.status !== want) return yield* new ChatRefused({ reason: answer === "undo" ? "Only something done can be undone." : "That was already answered." })
+				let made: string | undefined
+				if (answer === "accept") made = yield* doOffer(offer, at)
+				if (answer === "undo") yield* undoOffer(offer, at)
+				const status = answer === "accept" ? "accepted" : answer === "undo" ? "undone" : "dismissed"
+				yield* update((s) => ({
+					...s,
+					asks: { ...s.asks, [conversation]: { ...s.asks![conversation]!, changes: s.asks![conversation]!.changes.map((x) => (x.id === id ? { ...x, status } : x)) } },
+					offers: { ...s.offers, [id]: made === undefined ? offer : { ...offer, made } as Offer },
+				}))
+			}
 		})),
 		tools: (conversation) => read(Effect.sync((): ChannelTools => ({ canvas: state.canvases[conversation] ?? null, list: state.lists[conversation] ?? null }))),
 		saveCanvas: ({ conversation, blocks, at }) => update((s) => {

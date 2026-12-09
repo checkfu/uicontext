@@ -13,6 +13,8 @@ import { resolveAppearance } from "../../../domain/Appearance.ts"
 import { CallLayout } from "../../../Call.core.ts"
 import { Huddle } from "./Huddle.ts"
 import { RecapSheet } from "./RecapSheet.ts"
+import { AskScreen } from "./screens/AskScreen.ts"
+import { AnswerAsk, AskAbout, GetAsk } from "../queries/Ask.ts"
 import { Button } from "../../../native/Button.ts"
 import { Icon } from "../../../native/Icon.ts"
 import { GetRecap } from "../queries/GetRecap.ts"
@@ -34,7 +36,7 @@ import { TranslateConversation } from "../queries/Translate.ts"
 import { chatEvents, Refetch } from "../queries/ChatEvents.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { SearchChat } from "../queries/SearchChat.ts"
-import { activityHref, dmsHref, homeHref, TeamChatRoute, youHref } from "../routes.ts"
+import { activityHref, askHref, dmsHref, homeHref, TeamChatRoute, youHref } from "../routes.ts"
 import { ChatLive } from "../services/Chat.ts"
 import { ActivityScreen, MarkActivityRead } from "./screens/ActivityScreen.ts"
 import { ChangeMembership, ChannelsScreen, CreateChannel } from "./screens/ChannelsScreen.ts"
@@ -93,6 +95,7 @@ const tabOf = (route: TeamChatRoute, dms: ReadonlySet<string>) =>
 		Home: () => "home",
 		Conversation: ({ params }) => (dms.has(params.id) ? "dms" : "home"),
 		Thread: ({ params }) => (dms.has(params.id) ? "dms" : "home"),
+		Ask: ({ params }) => (dms.has(params.id) ? "dms" : "home"),
 		Files: ({ params }) => (dms.has(params.id) ? "dms" : "home"),
 		Dms: () => "dms",
 		Activity: () => "activity",
@@ -115,7 +118,7 @@ const tabOf = (route: TeamChatRoute, dms: ReadonlySet<string>) =>
 const tabHrefs = new Set([homeHref(), dmsHref(), activityHref(), youHref()])
 
 /** Each route's screen. */
-const screenFor = (now: string, pageFor: (entry: RouterStack.Entry<TeamChatRoute>) => Page | undefined) => (s: Native.H<never>, entry: RouterStack.Entry<TeamChatRoute>) => {
+const screenFor = (now: string, pageFor: (entry: RouterStack.Entry<TeamChatRoute>) => Page | undefined, nameOf: (id: string) => string) => (s: Native.H<never>, entry: RouterStack.Entry<TeamChatRoute>) => {
 	const page = pageFor(entry)
 	const paged = page === undefined ? {} : { page }
 	return TeamChatRoute.match(entry.route, {
@@ -124,6 +127,7 @@ const screenFor = (now: string, pageFor: (entry: RouterStack.Entry<TeamChatRoute
 		Conversation: ({ params, search }) => ConversationScreen(s, { key: `c-${params.id}-${search.m ?? ""}`, props: { id: params.id, thread: null, ...(search.m === undefined ? {} : { focus: search.m }), now } }),
 		Thread: ({ params, search }) => ConversationScreen(s, { key: `t-${params.id}-${params.thread}-${search.m ?? ""}`, props: { id: params.id, thread: params.thread, ...(search.m === undefined ? {} : { focus: search.m }), now } }),
 		Files: ({ params }) => FilesScreen(s, { key: `files-${params.id}`, props: { id: params.id } }),
+		Ask: ({ params, search }) => AskScreen(s, { key: `ask-${params.id}-${search.t ?? ""}`, props: { conversation: params.id, name: nameOf(params.id), parent: search.t ?? null, now } }),
 		Activity: () => ActivityScreen(s, { key: "activity", props: { now } }),
 		You: () => YouScreen(s, { key: "you", props: paged }),
 		Notifications: () => NotificationsScreen(s, { key: "notifications", props: { now } }),
@@ -145,7 +149,7 @@ const screenFor = (now: string, pageFor: (entry: RouterStack.Entry<TeamChatRoute
 /** What the screens need, together: each branch of the stack's match needs only its own. */
 type Screens = ServicesOf<ReturnType<ReturnType<typeof screenFor>>>
 
-const isRecord = (route: TeamChatRoute) => route._tag === "Conversation" || route._tag === "Thread" || route._tag === "Files"
+const isRecord = (route: TeamChatRoute) => route._tag === "Conversation" || route._tag === "Thread" || route._tag === "Files" || route._tag === "Ask"
 
 const TeamChatShell = Native.component({
 	name: "TeamChatNative",
@@ -207,6 +211,7 @@ const TeamChatShell = Native.component({
 				Home: () => workspace?.name ?? "Home",
 				Conversation: ({ params }) => nameOf(params.id),
 				Thread: () => "Thread",
+				Ask: () => "Ask Scout",
 				Files: () => "Files",
 				Dms: () => "DMs",
 				Activity: () => "Activity",
@@ -234,7 +239,7 @@ const TeamChatShell = Native.component({
 		// the conversation lists and You draw their large titles and scroll them away
 		const pageFor = (entry: RouterStack.Entry<TeamChatRoute>): Page | undefined =>
 			entry.id === model.stack[0]?.id && (entry.route._tag === "Home" || entry.route._tag === "Dms" || entry.route._tag === "You") ? pageOf(entry, titleOf(entry.route), entry.route._tag === "You" ? "grouped" : undefined) : undefined
-		const screen = screenFor(model.now, pageFor)
+		const screen = screenFor(model.now, pageFor, nameOf)
 		const panes = stackPanes(h, {
 			entries: model.stack,
 			isRecord,
@@ -251,14 +256,18 @@ const TeamChatShell = Native.component({
 		if (top._tag === "SignIn" || top._tag === "Join") return panes.main
 		const phone = !sidebarShows(layoutOf(h))
 		// on a phone a conversation or a thread takes the screen down to its composer, without the tabs
-		const composing = phone && (top._tag === "Conversation" || top._tag === "Thread")
+		const composing = phone && (top._tag === "Conversation" || top._tag === "Thread" || top._tag === "Ask")
 		// a conversation or a thread can be summed up from the bar, in a sheet
 		const here = top._tag === "Conversation" || top._tag === "Thread" ? { conversation: top.params.id, parent: top._tag === "Thread" ? top.params.thread : null } : undefined
 		const recap = model.recap
 		const actions = here === undefined ? undefined : h.view.style({ flexDirection: "row", alignItems: "center" }).children(
 			Button(h, {
-				label: here.parent === null ? "Summarize" : "Summarize thread", iconOnly: true, emphasis: "ghost", icon: Icon(h, "spark", 20),
+				label: here.parent === null ? "Summarize" : "Summarize thread", iconOnly: true, emphasis: "ghost", icon: Icon(h, "note", 20),
 				onPress: TeamChatNativeMessage.PressedSummarize(here), testID: "summarize",
+			}),
+			Button(h, {
+				label: "Ask Scout", iconOnly: true, emphasis: "ghost", icon: Icon(h, "spark", 20),
+				onPress: TeamChatNativeMessage.Opened({ href: askHref(here.conversation, here.parent) }), testID: "ask",
 			}),
 			recap !== null && RecapSheet(h, {
 				key: "recap",
@@ -318,7 +327,7 @@ export const TeamChatNative = TeamChatNativeNoDeps.pipe(
 			PostMessage.layer, AskAgent.layer, ReactToMessage.layer, ChangeMessage.layer, ForwardMessage.layer, ChangeMembership.layer, CreateChannel.layer, JoinConversation.layer, ChangeChannelMembers.layer, RunSlash.layer, ChangeChannel.layer, ActOnCard.layer, TranslateConversation.layer, OpenDm.layer,
 			GetUnreads.layer, MarkConversationRead.layer, MarkAllRead.layer, GetThreads.layer, ReadThread.layer, ReadAllThreads.layer, GetSaved.layer, CompleteSaved.layer, Unsave.layer,
 			GetScheduled.layer, SendScheduledNow.layer, CancelScheduled.layer, SearchChat.layer, MarkActivityRead.layer,
-			ScheduleMessage.layer, GetTools.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, GetSettings.layer, ChangeSettings.layer, GetRecap.layer,
+			ScheduleMessage.layer, GetTools.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, GetSettings.layer, ChangeSettings.layer, GetRecap.layer, GetAsk.layer, AskAbout.layer, AnswerAsk.layer,
 		).pipe(Layer.provideMerge(ChatLive)),
 	),
 )
