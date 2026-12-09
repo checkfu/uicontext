@@ -4,7 +4,7 @@ import { noFilters } from "../../src/templates/doc-workspace/domain/Brain.ts"
 import { pageTemplates, templateBlocks } from "../../src/templates/doc-workspace/domain/Templates.ts"
 import { verificationLabel, verificationState } from "../../src/templates/doc-workspace/components/VerifiedBadge.ts"
 import { isQuestion } from "../../src/templates/doc-workspace/components/SearchModal.ts"
-import { browsable, fieldsOf, me, outsidePages, standingOf } from "../../src/templates/doc-workspace/domain/Doc.ts"
+import { browsable, fieldsOf, me, outsidePages, shareCandidates, standingOf } from "../../src/templates/doc-workspace/domain/Doc.ts"
 import { digestOn, hourLabel, ownLevel } from "../../src/templates/doc-workspace/domain/Notify.ts"
 import { DocWorkspaceRoute, formHref, notificationsHref, pageHref } from "../../src/templates/doc-workspace/routes.ts"
 import { Docs, DocsFixture } from "../../src/templates/doc-workspace/services/Docs.ts"
@@ -19,6 +19,36 @@ const run = <A, E>(effect: Effect.Effect<A, E, Docs>) =>
 	Effect.runPromise(effect.pipe(Effect.provide(Docs.sample), Effect.provide(Layer.succeed(SampleLatency, 0))))
 
 describe("company brain: sample Docs service", () => {
+	it("adds members and invited emails to a page's sharing, and offers only who isn't on it", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const before = (yield* docs.page("p-spec")).sharing.entries
+			const candidate = shareCandidates(before)[0]!
+			expect(before.some((e) => e.id === candidate.id)).toBe(false)
+			yield* docs.changeSharing({ add: { ids: [candidate.id, "new.hire@example.com"], role: "comment" } })
+			const after = (yield* docs.page("p-spec")).sharing.entries
+			expect(after.find((e) => e.id === candidate.id)).toMatchObject({ name: candidate.name, role: "comment" })
+			expect(after.find((e) => e.id === "new.hire@example.com")).toMatchObject({ detail: "Invited", role: "comment" })
+			expect(shareCandidates(after).some((c) => c.id === candidate.id)).toBe(false)
+		})))
+
+	it("takes a suggested change into the page, says when the page moved under one, and settles the rest", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const [suggestion] = (yield* docs.page("p-onboarding")).suggestions
+			expect(suggestion!.changes.length).toBe(3)
+			expect(yield* docs.decideChange({ page: "p-onboarding", suggestion: suggestion!.id, index: 0, how: "accept", force: false })).toBeNull()
+			const after = yield* docs.page("p-onboarding")
+			expect(after.page.blocks.some((b) => b.content.some((i) => i.text.startsWith("Your laptop arrives 2 working days")))).toBe(true)
+			// someone edits the line the next change rewrites
+			const target = suggestion!.changes[1]!.change.block
+			yield* docs.editPage("p-onboarding", { blocks: after.page.blocks.map((b) => (b.id === target ? { ...b, content: [{ text: "Edited meanwhile." }] } : b)) })
+			expect(yield* docs.decideChange({ page: "p-onboarding", suggestion: suggestion!.id, index: 1, how: "accept", force: false })).toBe("edited")
+			expect((yield* docs.page("p-onboarding")).suggestions[0]!.changes[1]!.conflict).toBe("edited")
+			yield* docs.settleSuggestion({ page: "p-onboarding", suggestion: suggestion!.id, how: "reject" })
+			expect((yield* docs.page("p-onboarding")).suggestions).toEqual([])
+		})))
+
 	it("starts the stress case with a deep tree, many subpages and odd titles, each page a link", () =>
 		Effect.runPromise(Effect.gen(function* () {
 			const workspace = yield* (yield* Docs).workspace

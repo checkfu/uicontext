@@ -480,6 +480,13 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			},
 		},
 	},
+	"suggested-edits": {
+		title: "Suggested Edits",
+		core: "src/SuggestedEdits.core.ts",
+		views: { native: ["src/native/SuggestedEdits.ts"] },
+		props: "SuggestedEditsProps",
+		skips: { native: { can: "the core's canReview(props) reads it" } },
+	},
 	"tree-view": { title: "Tree View", core: "src/TreeView.core.ts", views: { native: ["src/native/TreeView.ts"] }, props: "TreeViewProps" },
 	"search-list": {
 		title: "Search List",

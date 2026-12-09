@@ -7,6 +7,7 @@ import type { CommentThread, EditorComment } from "../../../domain/Comment.ts"
 import { ancestorsOf, movePage, type TreePage } from "../../../domain/PageTree.ts"
 import { read, roundTrip, sampleFixture, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import { draftWriting } from "../domain/Writer.ts"
+import { applyBlockChange, type ChangeConflict, conflictOf } from "../../../domain/BlockChanges.ts"
 import { answerQuestion, type AskScope, type AskTurn, type Corpus, type SearchFilters, type SearchHit, searchWorkspace } from "../domain/Brain.ts"
 import {
 	type AccessRequest,
@@ -21,6 +22,8 @@ import {
 	type Page,
 	type PageAnalytics,
 	type PageDetail,
+	type PageSuggestion,
+	shareEntryFor,
 	type PageInfo,
 	type PageMove,
 	PageNotFound,
@@ -51,6 +54,8 @@ import {
 	anchorsSeed,
 	collectionsSeed,
 	commentedPage,
+	suggestedPage,
+	suggestionsSeed,
 	editedSeed,
 	favoritesSeed,
 	lockedSeed,
@@ -136,7 +141,7 @@ export class Docs extends Context.Service<Docs, {
 	readonly editComment: (comment: string, body: string) => Effect.Effect<void>
 	readonly deleteComment: (comment: string) => Effect.Effect<void>
 	readonly resolveThread: (thread: string, resolved: boolean) => Effect.Effect<void>
-	readonly changeSharing: (change: { readonly role?: { readonly id: string; readonly role: string }; readonly remove?: string; readonly general?: string }) => Effect.Effect<void>
+	readonly changeSharing: (change: { readonly role?: { readonly id: string; readonly role: string }; readonly remove?: string; readonly general?: string; readonly add?: { readonly ids: ReadonlyArray<string>; readonly role: string } }) => Effect.Effect<void>
 	// the brain
 	/** pages matching a query under filters, best first */
 	readonly search: (query: string, filters: SearchFilters) => Effect.Effect<ReadonlyArray<SearchHit>>
@@ -148,6 +153,13 @@ export class Docs extends Context.Service<Docs, {
 	readonly preview: (question: string) => Effect.Effect<AskTurn>
 	/** starts a new conversation */
 	readonly clearChat: Effect.Effect<void>
+	/**
+	 * takes one change of a suggestion into the page, or turns it down; answers the conflict when the
+	 * page moved under it since (and leaves it pending), unless `force`
+	 */
+	readonly decideChange: (input: { readonly page: string; readonly suggestion: string; readonly index: number; readonly how: "accept" | "reject"; readonly force: boolean }) => Effect.Effect<ChangeConflict | null, PageNotFound>
+	/** every pending change of a suggestion, one way; changes that conflict stay pending */
+	readonly settleSuggestion: (input: { readonly page: string; readonly suggestion: string; readonly how: "accept" | "reject" }) => Effect.Effect<void, PageNotFound>
 	/** Ask AI on a page: the answer to a quick action (or a typed prompt) over the picked text, as Markdown */
 	readonly write: (input: { readonly action: string | null; readonly prompt: string; readonly text: string; readonly page: string; readonly title: string }) => Effect.Effect<string>
 	// trust
@@ -215,13 +227,17 @@ export class Docs extends Context.Service<Docs, {
 			readonly mine: Readonly<Record<string, MyRequest>>
 			readonly asked: ReadonlyArray<string>
 			readonly notify: Omit<NotifySettings, "pages"> & { readonly pages: ReadonlyArray<{ readonly page: string; readonly level: WatchLevel }> }
+			/** edits agents suggested, by page */
+			readonly suggestions: ReadonlyArray<{ readonly page: string; readonly suggestion: PageSuggestion }>
 			readonly next: number
 		}
 		const time = yield* sampleTime
 		const worst = sampleFixture() === "worst" || (yield* Effect.service(DocsFixture)) === "worst"
 		const started = new Date(yield* sampleClock).toISOString()
+		const seeded = worst ? worstPages(time) : pagesSeed(time)
 		const state = yield* Ref.make<State>({
-			pages: worst ? worstPages(time) : pagesSeed(time),
+			pages: seeded,
+			suggestions: suggestionsSeed(seeded, started).map((suggestion) => ({ page: suggestedPage, suggestion })),
 			favorites: worst ? [...favoritesSeed, "p-deep-12", "p-w-links"] : favoritesSeed,
 			trash: worst ? worstTrash(time) : trashSeed(time),
 			collections: worst ? worstCollections(time) : collectionsSeed(time),
@@ -248,6 +264,14 @@ export class Docs extends Context.Service<Docs, {
 			const found = s.pages.find((p) => p.id === page)
 			return found === undefined ? Effect.fail(new PageNotFound({ id: page })) : Effect.succeed(found)
 		}
+		const decide = (page: string, suggestion: string, indexes: ReadonlyArray<number>, how: "accept" | "reject") =>
+			Ref.update(state, (s) => ({
+				...s,
+				suggestions: s.suggestions.map((x) => x.page !== page || x.suggestion.id !== suggestion ? x : {
+					...x,
+					suggestion: { ...x.suggestion, changes: x.suggestion.changes.map((c) => (indexes.includes(c.change.index) ? { ...c, decision: how === "accept" ? "accepted" as const : "rejected" as const } : c)) },
+				}),
+			}))
 		const editedOf = (s: State, page: string) => s.edited[page] ?? started
 		const versionsOf = (s: State, page: Page) => s.versions[page.id] ?? versionsSeed(page, editedOf(s, page.id))
 		const edit = (page: string, change: (page: Page) => Page) => Effect.gen(function* () {
@@ -354,6 +378,11 @@ export class Docs extends Context.Service<Docs, {
 					sharing: s.sharing,
 					web: webOf(s.pages, page),
 					editedAt: editedOf(s, page),
+					// a pending change says when the page moved under it since
+					suggestions: s.suggestions.filter((x) => x.page === page).map(({ suggestion }) => ({
+						...suggestion,
+						changes: suggestion.changes.map((c) => ({ ...c, conflict: c.decision === "pending" ? conflictOf(found.blocks, c.change) : null })),
+					})).filter((x) => x.changes.some((c) => c.decision === "pending")),
 					linkedFrom: s.pages.flatMap((p) => {
 						if (p.id === page) return []
 						const linking = p.blocks.find((b) => linksTo(b, page))
@@ -545,13 +574,16 @@ export class Docs extends Context.Service<Docs, {
 				editThreads((t) => (t.id === thread ? { ...t, resolved } : t)),
 				Ref.update(state, (s) => ({ ...s, anchors: s.anchors.map((a) => (a.comment.id === thread ? { ...a, comment: { ...a.comment, resolved } } : a)) })),
 			)),
-			changeSharing: ({ role, remove, general }) => roundTrip(Ref.update(state, (s) => ({
+			changeSharing: ({ role, remove, general, add }) => roundTrip(Ref.update(state, (s) => ({
 				...s,
 				sharing: {
 					general: general ?? s.sharing.general,
-					entries: s.sharing.entries
-						.filter((e) => e.id !== remove)
-						.map((e) => (role !== undefined && e.id === role.id ? { ...e, role: role.role } : e)),
+					entries: [
+						...s.sharing.entries
+							.filter((e) => e.id !== remove)
+							.map((e) => (role !== undefined && e.id === role.id ? { ...e, role: role.role } : e)),
+						...(add?.ids ?? []).filter((id) => !s.sharing.entries.some((e) => e.id === id)).map((id) => shareEntryFor(id, add!.role)),
+					],
 				},
 			}))),
 			search: (query, filters) => roundTrip(Effect.gen(function* () {
@@ -571,6 +603,41 @@ export class Docs extends Context.Service<Docs, {
 				return answerQuestion(corpusOf(yield* Ref.get(state)), { id: "preview", question, scope: { kind: "all", id: null }, at: yield* now })
 			})),
 			clearChat: roundTrip(Ref.update(state, (s) => ({ ...s, chat: [] }))),
+			decideChange: ({ page, suggestion, index, how, force }) => roundTrip(Effect.gen(function* () {
+				const s = yield* Ref.get(state)
+				const found = yield* find(s, page)
+				const change = s.suggestions.find((x) => x.page === page && x.suggestion.id === suggestion)?.suggestion.changes.find((c) => c.change.index === index)
+				if (change === undefined || change.decision !== "pending") return null
+				if (how === "accept") {
+					const applied = applyBlockChange(found.blocks, change.change, force)
+					if (applied.blocks === null) return applied.conflict
+					yield* edit(page, (p) => ({ ...p, blocks: applied.blocks }))
+					yield* snapshot(page)
+				}
+				yield* decide(page, suggestion, [index], how)
+				return null
+			})),
+			settleSuggestion: ({ page, suggestion, how }) => roundTrip(Effect.gen(function* () {
+				const s = yield* Ref.get(state)
+				let blocks = (yield* find(s, page)).blocks
+				const taken: Array<number> = []
+				for (const c of s.suggestions.find((x) => x.page === page && x.suggestion.id === suggestion)?.suggestion.changes ?? []) {
+					if (c.decision !== "pending") continue
+					if (how === "reject") {
+						taken.push(c.change.index)
+						continue
+					}
+					const applied = applyBlockChange(blocks, c.change)
+					if (applied.blocks === null) continue
+					blocks = applied.blocks
+					taken.push(c.change.index)
+				}
+				if (how === "accept" && taken.length > 0) {
+					yield* edit(page, (p) => ({ ...p, blocks }))
+					yield* snapshot(page)
+				}
+				yield* decide(page, suggestion, taken, how)
+			})),
 			write: (input) => Effect.gen(function* () {
 				// a model takes a moment before its first words
 				if ((yield* Effect.service(SampleLatency)) > 0) yield* Effect.sleep("600 millis")

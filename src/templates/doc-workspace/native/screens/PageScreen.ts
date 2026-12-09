@@ -6,6 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { Block, plainText, Range } from "../../../../Blocks.ts"
 import { writesBelow, writingActionsFor, writingKeepOptions } from "../../../../domain/Writing.ts"
 import { InlineAi } from "../../../../native/InlineAi.ts"
+import { SuggestedEdits } from "../../../../native/SuggestedEdits.ts"
 import { answeredWriter, askWriter, keptWriting, openWriter, revealWords, stopWriter, Writer, WRITER, writerText } from "../../domain/Writer.ts"
 import type { MentionOption } from "../../../../Editor.core.ts"
 import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
@@ -26,7 +27,7 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { since } from "../../../shared/clock.ts"
 import { teamspaceOf } from "../../domain/Brain.ts"
-import { fieldsOf, generalAccess, me, MOVED_BLOCKS, moveTargetsFor, nameOf, pageLink, people, publicLink, requestRoles, roles, verificationLabel, verificationState } from "../../domain/Doc.ts"
+import { fieldsOf, generalAccess, me, MOVED_BLOCKS, moveTargetsFor, nameOf, pageLink, people, publicLink, requestRoles, roles, shareCandidates, verificationLabel, verificationState } from "../../domain/Doc.ts"
 import { GetMyRequest } from "../../queries/GetMyRequest.ts"
 import { GetNotify } from "../../queries/GetNotify.ts"
 import { ownLevel, watchChoices, WatchLevel } from "../../domain/Notify.ts"
@@ -37,7 +38,7 @@ import { databaseRoute, DocWorkspaceRoute, pageRoute } from "../../routes.ts"
 import { Blocks } from "../blocks.ts"
 
 import { ButtonStep } from "../../../../domain/BlockButton.ts"
-import { AddRecord, ChangeSharing, CreatePage, DeleteComment, EditCollection, EditComment, EditPage, FavoritePage, MoveBlocks, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, TrashPage, VerifyPage, ViewPage, WriteWithAi } from "../../writes.ts"
+import { AddRecord, ChangeSharing, CreatePage, DeleteComment, EditCollection, EditComment, EditPage, FavoritePage, MoveBlocks, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion } from "../../writes.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 
 // One page on a phone: its trail, title and trust, the blocks to read, the pages inside it and the
@@ -74,6 +75,8 @@ const PageMessage = UiSchema.TaggedEnum({
 	RequestedShareRole: { id: Schema.String, role: Schema.String },
 	RequestedShareRemove: { id: Schema.String },
 	RequestedShareGeneral: { value: Schema.String },
+	/** members by id, or email addresses, given a role on the page */
+	AddedShare: { ids: Schema.Array(Schema.String), role: Schema.String },
 	ClosedSheet: {},
 	RequestedPost: { request: Schema.String, thread: Schema.NullOr(Schema.String), body: Schema.String },
 	RequestedEditComment: { request: Schema.String, comment: Schema.String, body: Schema.String },
@@ -100,6 +103,9 @@ const PageMessage = UiSchema.TaggedEnum({
 	StoppedWriter: {},
 	KeptWriting: { option: Schema.String },
 	ClosedWriter: {},
+	DecidedChange: { suggestion: Schema.String, index: Schema.Number, how: Schema.Literals(["accept", "reject"]), force: Schema.Boolean },
+	SettledSuggestion: { suggestion: Schema.String, how: Schema.Literals(["accept", "reject"]) },
+	FoundConflict: { conflict: Schema.NullOr(Schema.String) },
 })
 
 const PageProps = Schema.Struct({
@@ -240,6 +246,11 @@ export const PageScreen = Native.component({
 			return $.evolve({ writer: null, seq: (n) => n + 1 }).run(EditPage.make({ id: $.props.id, patch: { blocks: keptWriting(page.blocks, w, option, $.model.seq) } }))
 		},
 		ClosedWriter: ($) => $.evolve({ writer: null }),
+		DecidedChange: ($, { suggestion, index, how, force }) =>
+			$.run(DecideChange.make({ page: $.props.id, suggestion, index, how, force }).pipe(Command.map((conflict) => PageMessage.FoundConflict({ conflict })))),
+		SettledSuggestion: ($, { suggestion, how }) => $.run(SettleSuggestion.make({ page: $.props.id, suggestion, how })),
+		FoundConflict: ($, { conflict }) =>
+			conflict === null ? $.model : $.send(ToastProvider, showToast({ id: `conflict:${$.model.seq}`, title: conflict === "gone" ? "That block is gone from the page" : "The page changed there since", description: "Accept anyway to take the suggestion over it.", variant: "neutral" })),
 		MovedBlocks: ($, { to, blocks }) => {
 			const target = AsyncResult.isSuccess($.queries.workspace) ? $.queries.workspace.value.pages.find((p) => p.id === to) : undefined
 			const count = blocks.length === 1 ? "Block" : `${blocks.length} blocks`
@@ -251,6 +262,7 @@ export const PageScreen = Native.component({
 		RequestedShareRole: ($, { id, role }) => $.run(ChangeSharing.make({ page: $.props.id, role: { id, role } })),
 		RequestedShareRemove: ($, { id }) => $.run(ChangeSharing.make({ page: $.props.id, remove: id })),
 		RequestedShareGeneral: ($, { value }) => $.run(ChangeSharing.make({ page: $.props.id, general: value })),
+		AddedShare: ($, { ids, role }) => $.run(ChangeSharing.make({ page: $.props.id, add: { ids, role } })),
 		ClosedSheet: ($) => $.evolve({ sheet: null }),
 		RequestedPost: ($, { request, thread, body }) =>
 			$.evolve({ outcomes: (o) => [...o.slice(-20), pending(request)] }).run(
@@ -307,7 +319,7 @@ export const PageScreen = Native.component({
 				QueryView(h, result, { label: "Loading the page", fill: true, retry: PageMessage.PressedRetry(), copy: { PageNotFound: { sentence: "This page is gone.", nextStep: "It may be in the trash." } }, ready: () => null }),
 			)
 		}
-		const { page, collections, threads, linkedFrom, editedAt, sharing, web } = result.value
+		const { page, collections, threads, linkedFrom, editedAt, sharing, web, suggestions } = result.value
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => null)
 		const tree = workspace?.pages ?? []
 		const byId = new Map(tree.map((p) => [p.id, p]))
@@ -392,6 +404,15 @@ export const PageScreen = Native.component({
 						Button(h, { label: "More", size: "sm", iconOnly: true, emphasis: "ghost", icon: Icon(h, "more", 16), onPress: PageMessage.PressedMore() }),
 					),
 				),
+				...suggestions.map((suggestion) => SuggestedEdits(h, {
+					key: `suggestion:${suggestion.id}`,
+					props: { id: suggestion.id, by: suggestion.by, summary: suggestion.summary, changes: suggestion.changes },
+					onEmit: {
+						RequestedAccept: ({ index, force }) => PageMessage.DecidedChange({ suggestion: suggestion.id, index, how: "accept", force }),
+						RequestedReject: ({ index }) => PageMessage.DecidedChange({ suggestion: suggestion.id, index, how: "reject", force: false }),
+						RequestedSettle: ({ how }) => PageMessage.SettledSuggestion({ suggestion: suggestion.id, how }),
+					},
+				})),
 				page.blocks.length === 0
 					? EmptyState(h, { title: "This page is empty", hint: "Tap Edit to write something.", density: "compact" })
 					: Blocks(h, {
@@ -483,6 +504,9 @@ export const PageScreen = Native.component({
 					objectName: page.title || "Untitled",
 					roles,
 					entries: sharing.entries,
+					candidates: shareCandidates(sharing.entries),
+					inviteEmails: true,
+					defaultRole: "edit",
 					can: ["manage"],
 					layout: "dialog",
 					open: model.sheet === "share",
@@ -493,6 +517,8 @@ export const PageScreen = Native.component({
 					RequestedRole: ({ id, role }) => PageMessage.RequestedShareRole({ id, role }),
 					RequestedRemove: ({ id }) => PageMessage.RequestedShareRemove({ id }),
 					RequestedGeneral: ({ value }) => PageMessage.RequestedShareGeneral({ value }),
+					RequestedAdd: ({ id, role }) => PageMessage.AddedShare({ ids: [id], role }),
+					RequestedInvite: ({ emails, role }) => PageMessage.AddedShare({ ids: emails, role }),
 					RequestedClose: () => PageMessage.ClosedSheet(),
 				}),
 			}),

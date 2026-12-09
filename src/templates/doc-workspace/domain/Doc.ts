@@ -1,6 +1,7 @@
 import { Query } from "effect/ui"
 import { Schema } from "effect"
-import type { Actor } from "../../../domain/Actor.ts"
+import { Actor } from "../../../domain/Actor.ts"
+import { ReviewedChange } from "../../../SuggestedEdits.core.ts"
 import { defaultView, FormConfig, Item, Property, SavedView, Value, type View } from "../../../domain/Record.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { Block, Range } from "../../../Blocks.ts"
@@ -290,6 +291,16 @@ export const Backlink = /* @__PURE__ */ Schema.Struct({
 export type Backlink = typeof Backlink.Type
 
 /** One page as the editor opens it: the page, the databases in it, its comments and its backlinks. */
+/** Edits an agent suggested to a page, waiting for a person: each change accepted, rejected or pending. */
+export const PageSuggestion = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	by: Actor,
+	summary: Schema.String,
+	at: Schema.String,
+	changes: Schema.Array(ReviewedChange),
+})
+export type PageSuggestion = typeof PageSuggestion.Type
+
 export const PageDetail = /* @__PURE__ */ Schema.Struct({
 	page: Page,
 	collections: Schema.Record(Schema.String, Collection),
@@ -301,6 +312,8 @@ export const PageDetail = /* @__PURE__ */ Schema.Struct({
 	editedAt: Schema.String,
 	/** the pages that link here, in tree order */
 	linkedFrom: Schema.Array(Backlink),
+	/** edits suggested to it that still have changes to review */
+	suggestions: Schema.Array(PageSuggestion),
 })
 export type PageDetail = typeof PageDetail.Type
 
@@ -406,6 +419,20 @@ export const people: ReadonlyArray<Actor> = [
 	{ id: "grace", name: "Grace Tan", kind: "person" },
 	{ id: "scribe", name: "Scribe", kind: "agent" },
 ]
+/** Who the share dialog can add: the workspace's people and agents who aren't on the page yet. */
+export const shareCandidates = (entries: ReadonlyArray<{ readonly id: string }>) =>
+	people.filter((p) => p.id !== me.id && !entries.some((e) => e.id === p.id)).map((p) => ({
+		id: p.id, name: p.name, kind: p.kind === "agent" ? "agent" as const : "person" as const, detail: p.kind === "agent" ? "Agent" : `${p.id}@oakline.example`,
+	}))
+
+/** A new entry on a page's sharing: a workspace member by id, or an invited email address. */
+export const shareEntryFor = (id: string, role: string) => {
+	const person = people.find((p) => p.id === id)
+	return person === undefined
+		? { id, name: id, kind: "person" as const, role, detail: "Invited" }
+		: { id, name: person.name, kind: person.kind === "agent" ? "agent" as const : "person" as const, role, detail: person.kind === "agent" ? "Agent" : `${person.id}@oakline.example` }
+}
+
 /** A person's name by id; the id itself for someone who left. */
 export const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? id
 

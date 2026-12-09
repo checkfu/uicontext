@@ -212,6 +212,7 @@ import { stepperLabels } from "./en/stepper.ts"
 import { streamLabels } from "./en/stream.ts"
 import { stylePanelLabels } from "./en/stylePanel.ts"
 import { suggestLabels } from "./en/suggest.ts"
+import { suggestedEditsLabels } from "./en/suggestedEdits.ts"
 import { summaryLabels } from "./en/summary.ts"
 import { swipeListLabels } from "./en/swipeList.ts"
 import { tabStripLabels } from "./en/tabStrip.ts"
@@ -472,6 +473,7 @@ export const en = {
 	...streamLabels,
 	...stylePanelLabels,
 	...suggestLabels,
+	...suggestedEditsLabels,
 	...summaryLabels,
 	...swipeListLabels,
 	...tabStripLabels,

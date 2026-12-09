@@ -1,9 +1,10 @@
 import { defaultView, type Item } from "../../../domain/Record.ts"
-import { type Block, fromMarkdown, type Inline, makeBlock, mentionRef } from "../../../Blocks.ts"
+import { type Block, fromMarkdown, type Inline, makeBlock, mentionRef, plainText } from "../../../Blocks.ts"
+import { alignBlocks, blockChanges } from "../../../domain/BlockChanges.ts"
 import { whenLabel } from "../../../domain/DateWords.ts"
 import type { CommentThread, EditorComment } from "../../../domain/Comment.ts"
 import type { SampleTime } from "../../shared/sample.ts"
-import { type AccessRequest, type Collection, me, nameOf, type Page, type PageAnalytics, type PageVersion, people, type Sharing, type Teamspace } from "../domain/Doc.ts"
+import { type AccessRequest, type Collection, me, nameOf, type Page, type PageAnalytics, type PageSuggestion, type PageVersion, people, type Sharing, type Teamspace } from "../domain/Doc.ts"
 import { pageHref } from "../routes.ts"
 import { type SeedPage, seedPages } from "./seedPages.ts"
 
@@ -224,6 +225,40 @@ export const collectionsSeed = (time: SampleTime): Readonly<Record<string, Colle
 		],
 	},
 })
+
+/** The page the sample's suggested edits are for. */
+export const suggestedPage = "p-onboarding"
+
+/**
+ * Scribe's suggested edits to the onboarding page, made the way a model makes them: a whole new body
+ * (fresh ids), lined up with the page so each rewrite keeps its block.
+ */
+export const suggestionsSeed = (pages: ReadonlyArray<Page>, at: string): ReadonlyArray<PageSuggestion> => {
+	const page = pages.find((p) => p.id === suggestedPage)
+	if (page === undefined) return []
+	let n = 0
+	const fresh = () => `s-${n++}`
+	const rewrite: Readonly<Record<string, string>> = {
+		"Your laptop arrives at least 2 working days before you start, and your manager picks an onboarding buddy for you.":
+			"Your laptop arrives 2 working days before you start. Your manager picks a buddy for your first month.",
+		"Add your photo and time zone to your team chat profile.": "Add your photo, pronouns and time zone to your chat profile.",
+	}
+	const proposed = page.blocks.flatMap((block): ReadonlyArray<Block> => {
+		const text = plainText(block.content)
+		const copy = { ...block, id: fresh() }
+		if (text === "Finish security training.") return [copy, { ...copy, id: fresh(), checked: false, content: [{ text: "Pick your benefits by your second Friday." }] }]
+		const next = rewrite[text]
+		return [next === undefined ? copy : { ...copy, content: [{ text: next }] }]
+	})
+	const changes = blockChanges(page.blocks, alignBlocks(page.blocks, proposed))
+	return [{
+		id: "sg-onboarding",
+		by: people.find((p) => p.id === "scribe") ?? { id: "scribe", name: "Scribe", kind: "agent" },
+		summary: "Tightened the first steps and added the benefits deadline People asked about.",
+		at,
+		changes: changes.map((change) => ({ change, decision: "pending" as const })),
+	}]
+}
 
 /** The page the sample comments sit on. */
 export const commentedPage = "p-spec"

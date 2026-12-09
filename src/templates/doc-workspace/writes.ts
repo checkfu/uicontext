@@ -2,7 +2,8 @@ import { Command } from "effect/ui"
 import { Automation, FieldSet } from "../../domain/Automation.ts"
 import { Effect, Schema } from "effect"
 import { Block } from "../../Blocks.ts"
-import { ChatTag, type Collection, PageNotFound, type DatabaseDetail, me, NewComment, type PageDetail, PagePatch, PagesTag, type Teamspace, TeamspaceAccess, TeamspaceRole, TrashTag, TreeTag } from "./domain/Doc.ts"
+import { applyBlockChange } from "../../domain/BlockChanges.ts"
+import { ChatTag, type Collection, PageNotFound, type DatabaseDetail, me, NewComment, type PageDetail, shareEntryFor, PagePatch, PagesTag, type Teamspace, TeamspaceAccess, TeamspaceRole, TrashTag, TreeTag } from "./domain/Doc.ts"
 import { GetDatabase } from "./queries/GetDatabase.ts"
 import { SavedView, Value } from "../../domain/Record.ts"
 import { GetChat } from "./queries/GetChat.ts"
@@ -195,6 +196,39 @@ export class AskQuestion extends Command.Service<AskQuestion>()("doc-workspace/A
 	static readonly layer = this.toLayer(Docs.useSync((docs) => (input) => Effect.map(docs.ask(input), (turn) => turn.id)))
 }
 
+/** A change of a suggestion taken or turned down; answers the conflict when the page moved under it. */
+export class DecideChange extends Command.Service<DecideChange>()("doc-workspace/DecideChange", {
+	args: { page: Schema.String, suggestion: Schema.String, index: Schema.Number, how: Schema.Literals(["accept", "reject"]), force: Schema.Boolean },
+	success: Schema.NullOr(Schema.Literals(["edited", "gone"])),
+	error: PageNotFound,
+	mode: "queue",
+	invalidates: () => [PagesTag],
+	optimistic: ({ page, suggestion, index, how, force }) => [GetPage.patch({ id: page }, (detail) => {
+		const change = detail.suggestions.find((x) => x.id === suggestion)?.changes.find((c) => c.change.index === index)
+		if (change === undefined || change.decision !== "pending") return detail
+		const applied = how === "accept" ? applyBlockChange(detail.page.blocks, change.change, force) : { blocks: detail.page.blocks, conflict: null }
+		// a conflict changes nothing here; the answer says so
+		if (applied.blocks === null) return detail
+		return {
+			...detail,
+			page: { ...detail.page, blocks: applied.blocks },
+			suggestions: detail.suggestions.map((x) => x.id !== suggestion ? x : { ...x, changes: x.changes.map((c) => (c.change.index === index ? { ...c, decision: how === "accept" ? "accepted" as const : "rejected" as const } : c)) }),
+		}
+	})],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => (input) => docs.decideChange(input)))
+}
+
+/** Every pending change of a suggestion, one way. */
+export class SettleSuggestion extends Command.Service<SettleSuggestion>()("doc-workspace/SettleSuggestion", {
+	args: { page: Schema.String, suggestion: Schema.String, how: Schema.Literals(["accept", "reject"]) },
+	error: PageNotFound,
+	mode: "queue",
+	invalidates: () => [PagesTag],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => (input) => docs.settleSuggestion(input)))
+}
+
 /** Ask AI on a page: the answer, as Markdown, to a quick action (`action`) or a typed prompt. */
 export class WriteWithAi extends Command.Service<WriteWithAi>()("doc-workspace/WriteWithAi", {
 	args: { action: Schema.NullOr(Schema.String), prompt: Schema.String, text: Schema.String, page: Schema.String, title: Schema.String },
@@ -278,18 +312,23 @@ export class ChangeSharing extends Command.Service<ChangeSharing>()("doc-workspa
 		role: Schema.optional(Schema.Struct({ id: Schema.String, role: Schema.String })),
 		remove: Schema.optional(Schema.String),
 		general: Schema.optional(Schema.String),
+		/** members by id, or email addresses, at a role */
+		add: Schema.optional(Schema.Struct({ ids: Schema.Array(Schema.String), role: Schema.String })),
 	},
 	mode: "queue",
-	optimistic: ({ role, remove, general }) => [GetPage.patchAll((detail) => ({
+	optimistic: ({ role, remove, general, add }) => [GetPage.patchAll((detail) => ({
 		...detail,
 		sharing: {
 			general: general ?? detail.sharing.general,
-			entries: detail.sharing.entries.filter((e) => e.id !== remove).map((e) => (role !== undefined && e.id === role.id ? { ...e, role: role.role } : e)),
+			entries: [
+				...detail.sharing.entries.filter((e) => e.id !== remove).map((e) => (role !== undefined && e.id === role.id ? { ...e, role: role.role } : e)),
+				...(add?.ids ?? []).filter((id) => !detail.sharing.entries.some((e) => e.id === id)).map((id) => shareEntryFor(id, add!.role)),
+			],
 		},
 	}))],
 }) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ role, remove, general }) => docs.changeSharing({
-		...(role === undefined ? {} : { role }), ...(remove === undefined ? {} : { remove }), ...(general === undefined ? {} : { general }),
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ role, remove, general, add }) => docs.changeSharing({
+		...(role === undefined ? {} : { role }), ...(remove === undefined ? {} : { remove }), ...(general === undefined ? {} : { general }), ...(add === undefined ? {} : { add }),
 	})))
 }
 

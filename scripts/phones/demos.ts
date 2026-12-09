@@ -28,6 +28,7 @@ import { Ask } from "../../src/native/Ask.ts"
 import { Delegation } from "../../src/native/Delegation.ts"
 import { RecordLinks } from "../../src/native/RecordLinks.ts"
 import { InlineAi } from "../../src/native/InlineAi.ts"
+import { SuggestedEdits } from "../../src/native/SuggestedEdits.ts"
 import { Suggest } from "../../src/native/Suggest.ts"
 import { Checkpoints } from "../../src/native/Checkpoints.ts"
 import { BackgroundTasks } from "../../src/native/BackgroundTasks.ts"
@@ -1309,6 +1310,16 @@ export const demos: Readonly<Record<string, Demo>> = {
 		main: h.view.style(styles(themeOf(h)).body).children(...rows(h, "Review the draft", "Standup notes", "Invoice 1042")),
 	})),
 	inbox: scene((h) => Inbox(h, { props: inbox })),
+	"suggested-edits": padded((h) => SuggestedEdits(h, { key: "edits", props: {
+		id: "edits",
+		by: { id: "scribe", name: "Scribe", kind: "agent" },
+		summary: "Tightened the first steps and added the benefits deadline.",
+		changes: [
+			{ decision: "pending", change: { index: 0, kind: "changed", block: "a", after: "", before: { id: "a", type: "paragraph", content: [{ text: "Your laptop arrives at least 2 working days before you start." }] }, next: { id: "a", type: "paragraph", content: [{ text: "Your laptop arrives 2 working days before you start." }] } } },
+			{ decision: "accepted", change: { index: 1, kind: "added", block: "b", after: "a", before: null, next: { id: "b", type: "todo", content: [{ text: "Pick your benefits by your second Friday." }] } } },
+			{ decision: "pending", conflict: "edited", change: { index: 2, kind: "removed", block: "c", after: "b", before: { id: "c", type: "paragraph", content: [{ text: "Have lunch with your buddy." }] }, next: null } },
+		],
+	} })),
 	"inline-ai": padded((h) => h.view.style({ gap: 24 }).children(
 		InlineAi(h, { key: "rewrite", props: { id: "rewrite", status: "proposed", original: "Due to the fact that the migration is taking longer than we anticipated, the billing page will ship next week.", result: "The migration is taking longer than planned, so the billing page ships next week.", keepOptions: [{ id: "replace", label: "Replace selection" }, { id: "below", label: "Insert below" }] } }),
 		InlineAi(h, { key: "ask", props: { id: "ask", status: "idle", result: "", presets: [{ id: "summarize", label: "Summarize", prompt: "Summarize it", group: "Write" }, { id: "actions", label: "Find action items", prompt: "List the action items", group: "Write" }, { id: "brainstorm", label: "Brainstorm ideas", prompt: "Brainstorm ideas", group: "Write" }] } }),
