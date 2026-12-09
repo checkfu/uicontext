@@ -1,5 +1,6 @@
 import { Component, Mount, UiSchema } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
+import { VirtualList, VirtualListScrollTo } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { contract } from "./agent/Agent.ts"
@@ -400,6 +401,8 @@ export const DiffProps = /* @__PURE__ */ Schema.Struct({
 	stale: Schema.optional(Schema.Boolean),
 	/** a button on the header folds the diff away, for a list of files */
 	collapsible: Schema.optional(Schema.Boolean),
+	/** folded away (controlled: the button sends `RequestedFold`); the diff keeps its own when left out */
+	folded: Schema.optional(Schema.Boolean),
 	/** lines (both sides together) past which the diff waits for "Load the diff"; 4,000 by default */
 	largeLines: Schema.optional(Schema.Number),
 	/** discussions on lines: a marker with its count on each */
@@ -483,6 +486,8 @@ export const DiffEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedComment: { id: Schema.String, side: DiffSide, line: Schema.Number },
 	/** a line's comment marker was clicked: show its thread */
 	RequestedOpenComment: { id: Schema.String, comment: Schema.String },
+	/** the fold button was pressed, with `folded` set: fold the diff away or open it */
+	RequestedFold: { id: Schema.String, folded: Schema.Boolean },
 })
 
 /** A thread opened under a line takes focus, so the person types the comment at once. */
@@ -498,11 +503,15 @@ export const DIFF_PAGE = 500
 export const EXPAND_STEP = 20
 
 // Diffing is the expensive part and a view runs often (every hover, every agent snapshot): keep the
-// last few results, keyed by the exact texts.
+// results of the last thousand, enough for every file of a large change, keyed by the exact texts.
 type Computed = { readonly lines: ReadonlyArray<DiffLine>; readonly hunks: ReadonlyArray<Hunk>; readonly added: number; readonly removed: number }
-const memo: Array<{ readonly before: string; readonly after: string; readonly context: number; readonly value: Computed }> = []
+type Memo = { readonly before: string; readonly context: number; readonly value: Computed }
+const memo = new Map<string, ReadonlyArray<Memo>>()
+let memoSize = 0
+const MEMO_LIMIT = 1000
 export const computeDiff = (before: string, after: string, context = 3): Computed => {
-	const hit = memo.find((m) => m.context === context && m.before === before && m.after === after)
+	const known = memo.get(after)
+	const hit = known?.find((m) => m.context === context && m.before === before)
 	if (hit !== undefined) return hit.value
 	const lines = diffLines(before, after)
 	let added = 0
@@ -512,8 +521,16 @@ export const computeDiff = (before: string, after: string, context = 3): Compute
 		else if (l.op === "delete") removed += 1
 	}
 	const value = { lines, hunks: hunks(lines, context), added, removed }
-	memo.unshift({ before, after, context, value })
-	if (memo.length > 16) memo.pop()
+	if (memoSize >= MEMO_LIMIT) {
+		// the oldest text goes first: a Map keeps the order texts came in
+		const oldest = memo.keys().next().value
+		if (oldest !== undefined) {
+			memoSize -= memo.get(oldest)?.length ?? 0
+			memo.delete(oldest)
+		}
+	}
+	memo.set(after, [...(known ?? []), { before, context, value }])
+	memoSize += 1
 	return value
 }
 
@@ -812,7 +829,10 @@ export const Diff = /* @__PURE__ */ Html.component({
 		ClickedLoad: ($) => $.evolve({ loaded: true }),
 		MeasuredWidth: ($, { narrow }) => $.evolve({ narrow }),
 		TappedLine: ($, ref) => (canComment($.props) && $.props.stale !== true ? $.evolve({ tapped: lineKey(ref), cursor: lineKey(ref) }) : $.model),
-		ClickedFold: ($) => ($.props.collapsible === true ? $.evolve({ folded: (f) => !f }) : $.model),
+		ClickedFold: ($) =>
+			$.props.collapsible !== true ? $.model
+				: $.props.folded !== undefined ? $.emit(DiffEvents.RequestedFold({ id: $.props.id, folded: !$.props.folded }))
+				: $.evolve({ folded: (f) => !f }),
 		ClickedAddComment: ($, ref) =>
 			canComment($.props) ? $.evolve({ cursor: lineKey(ref) }).emit(DiffEvents.RequestedComment({ id: $.props.id, ...ref })) : $.model,
 		ClickedComment: ($, { comment }) =>
@@ -1059,7 +1079,7 @@ export const Diff = /* @__PURE__ */ Html.component({
 				)
 		}
 
-		const folded = p.collapsible === true && model.folded
+		const folded = p.collapsible === true && (p.folded ?? model.folded)
 		const bodyId = `diff-${p.id.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")}-body`
 		const multi = (diffed?.hunks.length ?? 0) > 1
 		const frame = h.section.attrs({ "aria-label": p.title ?? t(h, "diff.changes"), ...sx(styles.frame) })
@@ -1162,6 +1182,11 @@ const ChangedFilesModel = /* @__PURE__ */ Schema.Struct({
 	selected: Schema.NullOr(Schema.String),
 	/** the tree, on a narrow screen */
 	treeOpen: Schema.Boolean,
+	/** the files folded away, by path: kept here, as a file scrolled far away isn't drawn */
+	folded: Schema.Array(Schema.String),
+	/** the last jump from the tree, for the list to scroll to */
+	scroll: Schema.NullOr(VirtualListScrollTo),
+	jumps: Schema.Number,
 })
 
 export const ChangedFilesMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
@@ -1170,6 +1195,9 @@ export const ChangedFilesMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ToggledTree: {},
 	RequestedCommentFile: { path: Schema.String, side: DiffSide, line: Schema.Number },
 	OpenedCommentFile: { path: Schema.String, comment: Schema.String },
+	RequestedFoldFile: { path: Schema.String, folded: Schema.Boolean },
+	CompletedFocusFile: { found: Schema.Boolean, retry: Schema.Number },
+	CompletedWaitForPaint: { retry: Schema.Number },
 })
 
 export const ChangedFilesEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
@@ -1331,6 +1359,13 @@ export const fileTree = (files: ReadonlyArray<ChangedFile>): TreeNode => {
 
 const baseName = (path: string) => path.slice(path.lastIndexOf("/") + 1)
 const SelectedFile = /* @__PURE__ */ Html.ref("ChangedFiles.selected", "div")
+const focusFile = (retry: number) => HtmlCommand.focus(SelectedFile, ({ found }) => ChangedFilesMessage.CompletedFocusFile({ found, retry }))
+
+// A file's height before it's drawn, from its rows: close enough that the scrollbar doesn't jump.
+const HEAD_HEIGHT = 44
+const ROW_HEIGHT = 22
+const estimateOf = (d: Computed, folded: boolean) =>
+	folded ? HEAD_HEIGHT : HEAD_HEIGHT + Math.min(DIFF_PAGE, d.hunks.reduce((n, h) => n + h.lines.length + 1, 0)) * ROW_HEIGHT
 
 const openThreads = (file: ChangedFile) => (file.comments ?? []).filter((c) => c.resolved !== true).reduce((n, c) => n + (c.count ?? 1), 0)
 
@@ -1372,13 +1407,19 @@ export const ChangedFiles = /* @__PURE__ */ Html.component({
 	reads: { locale: localeSource },
 	slots: ["thread"],
 }).make({
-	init: () => ({ selected: null, treeOpen: false }),
+	init: () => ({ selected: null, treeOpen: false, folded: [], scroll: null, jumps: 0 }),
 	subscriptions: ($) => [ChangedFilesAgent($)],
 	update: {
+		// only the files near the view are drawn: scroll to the file, then focus it once it's there
 		ClickedFile: ($, { path }) =>
 			$.props.files.some((f) => f.path === path)
-				? $.evolve({ selected: path, treeOpen: false }).run(HtmlCommand.focus(SelectedFile, () => Component.noop))
+				? $.evolve({ selected: path, treeOpen: false, jumps: (n) => n + 1, scroll: { target: { _tag: "Key", key: path }, align: "start", id: $.model.jumps + 1 } }).run(focusFile(0))
 				: $.model,
+		CompletedFocusFile: ($, { found, retry }) =>
+			// a jump far down draws its file a frame later: try again once it's painted
+			found || retry >= 3 ? $.model : $.run(HtmlCommand.waitForPaint(() => ChangedFilesMessage.CompletedWaitForPaint({ retry: retry + 1 }))),
+		CompletedWaitForPaint: ($, { retry }) => $.run(focusFile(retry)),
+		RequestedFoldFile: ($, { path, folded }) => $.evolve({ folded: (all) => (folded ? [...all.filter((p) => p !== path), path] : all.filter((p) => p !== path)) }),
 		ClickedLayout: ($, { layout }) => ((($.props.layout ?? "unified") === layout) ? $.model : $.emit(ChangedFilesEvents.RequestedLayout({ id: $.props.id, layout }))),
 		ToggledTree: ($) => $.evolve({ treeOpen: (o) => !o }),
 		RequestedCommentFile: ($, { path, side, line }) => $.emit(ChangedFilesEvents.RequestedComment({ id: $.props.id, path, side, line })),
@@ -1388,6 +1429,7 @@ export const ChangedFiles = /* @__PURE__ */ Html.component({
 		const p = h.props
 		const layout = p.layout ?? "unified"
 		const sizes = new Map(p.files.map((f) => [f.path, computeDiff(f.before, f.after, p.context ?? 3)] as const))
+		const folded = new Set(model.folded)
 		let added = 0
 		let removed = 0
 		for (const d of sizes.values()) {
@@ -1464,9 +1506,20 @@ export const ChangedFiles = /* @__PURE__ */ Html.component({
 				.children(h.ul.attrs({ role: "list", ...sx(fileStyles.list) }).children(...branch(fileTree(p.files)))),
 			p.files.length === 0
 				? h.p.attrs(sx(styles.same)).children(t(h, "diff.noFilesChanged"))
-				: h.div.attrs(sx(fileStyles.files)).children(
-						...p.files.map((file) => {
-							const anchor = h.div.key(file.path).attrs({ tabindex: "-1", "aria-label": file.path, role: "group", ...sx(fileStyles.anchor) })
+				: VirtualList(h, {
+						key: "files",
+						props: {
+							keys: p.files.map((f) => f.path),
+							itemSize: 400,
+							sizes: p.files.map((f) => estimateOf(sizes.get(f.path)!, folded.has(f.path))),
+							initialCount: 4,
+							overscan: 2,
+							scrollContainer: "nearest",
+							...(model.scroll === null ? {} : { scrollTo: model.scroll }),
+						},
+						view: (list) => list.list(h.div).attrs({ role: "list", ...sx(fileStyles.files) }).children(...list.items.map((index) => {
+							const file = p.files[index]!
+							const anchor = list.item({ element: h.div.key(file.path), index }).attrs({ tabindex: "-1", "aria-label": file.path, ...sx(fileStyles.anchor) })
 							return (model.selected === file.path ? anchor.ref(SelectedFile) : anchor).children(
 									Diff(h, {
 										key: file.path,
@@ -1479,6 +1532,7 @@ export const ChangedFiles = /* @__PURE__ */ Html.component({
 											layout,
 											context: p.context ?? 3,
 											collapsible: true,
+											folded: folded.has(file.path),
 											comments: file.comments ?? [],
 											can: p.can ?? [],
 											openComment:
@@ -1489,14 +1543,15 @@ export const ChangedFiles = /* @__PURE__ */ Html.component({
 										onEmit: only({
 											RequestedComment: ({ side, line }) => ChangedFilesMessage.RequestedCommentFile({ path: file.path, side, line }),
 											RequestedOpenComment: ({ comment }) => ChangedFilesMessage.OpenedCommentFile({ path: file.path, comment }),
+											RequestedFold: ({ folded }) => ChangedFilesMessage.RequestedFoldFile({ path: file.path, folded }),
 										}),
 										slots: {
 											thread: p.openComment !== undefined && p.openComment !== null && p.openComment.path === file.path ? h.slots.thread : false,
 										},
 									}),
 								)
-						}),
-					),
+						})),
+					}),
 		))
 	},
 })

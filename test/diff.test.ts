@@ -301,4 +301,29 @@ describe("ChangedFiles", () => {
 			),
 		)
 	})
+
+	it("draws only the files near the view of a large change, and keeps a folded file folded while it's away", async () => {
+		const files = Array.from({ length: 300 }, (_, i) => ({
+			path: `src/file${i}.ts`,
+			before: Array.from({ length: 60 }, (_, l) => `const a${l} = ${l}`).join("\n"),
+			after: Array.from({ length: 60 }, (_, l) => `const a${l} = ${l % 2 === 0 ? l + 1 : l}`).join("\n"),
+		}))
+		const html = await renderHtml(ChangedFiles, { id: "pr", files })
+		expect(html).toContain('aria-setsize="300"')
+		expect(html).toContain('aria-label="src/file0.ts"')
+		expect(html).not.toContain('aria-label="src/file299.ts"')
+		expect(html.match(/aria-label="src\/file\d+\.ts"/gu)?.length).toBeLessThan(10)
+		await Effect.runPromise(
+			Effect.scoped(
+				Effect.gen(function* () {
+					const s = yield* Story.make(ChangedFiles, { id: "pr", files })
+					s.send(ChangedFilesMessage.RequestedFoldFile({ path: "src/file3.ts", folded: true }))
+					expect(s.model.folded).toEqual(["src/file3.ts"])
+					// the tree jumps by scrolling the list to the file
+					s.send(ChangedFilesMessage.ClickedFile({ path: "src/file250.ts" })).resolve(HtmlCommand.Focus, { found: true })
+					expect(s.model.scroll?.target).toEqual({ _tag: "Key", key: "src/file250.ts" })
+				}),
+			),
+		)
+	})
 })
