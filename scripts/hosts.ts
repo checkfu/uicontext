@@ -418,6 +418,14 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			},
 		},
 	},
+	"agent-settings": {
+		title: "Agent Settings",
+		core: "src/AgentEditor.core.ts",
+		views: { native: ["src/native/AgentEditor.ts"] },
+		props: "AgentEditorProps",
+		skips: { native: { agentId: "agents reach the browser's settings; a phone has no WebMCP" } },
+	},
+	"agent-list": { title: "Agent List", views: { native: ["src/native/AgentList.ts"] } },
 	skills: {
 		title: "Skills",
 		core: "src/Skills.core.ts",
