@@ -66,6 +66,9 @@ export const LayerTreeMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the search field changed; empty shows every layer again */
 	TypedQuery: { query: Schema.String },
 	RenamedLayer: { id: Schema.String, name: Schema.String },
+	/** a host moving focus to a row it has yet to draw (a long tree draws only the rows in view) tries again after a paint */
+	CompletedFocus: { found: Schema.Boolean, retry: Schema.Number },
+	PaintedFocus: { retry: Schema.Number },
 })
 export type LayerTreeMessage = typeof LayerTreeMessage.Type
 
@@ -369,6 +372,9 @@ export const LayerTreeLogic = /* @__PURE__ */ LayerTreeDefinition.logic({
 				return $.evolve({ query: message.query, drag: null })
 			case "RenamedLayer":
 				return editable && index.byId.has(message.id) && message.name.trim() !== "" ? $.emit(change([patch([{ id: message.id, patch: { name: message.name.trim() } }])])) : m
+			case "CompletedFocus":
+			case "PaintedFocus":
+				return m
 		}
 	},
 })
