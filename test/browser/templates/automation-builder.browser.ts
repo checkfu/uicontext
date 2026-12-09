@@ -45,6 +45,19 @@ describe("workflow builder template", () => {
 		expect(text(down)).not.toContain("doesn’t exist")
 	})
 
+	it("holds the sidebar still while it loads, and titles a settings page before its data comes", async () => {
+		const mounted = mount(AutomationBuilder, { route: WorkflowRoute.Members() }, { width: 1280, height: 820, layer: Layer.mergeAll(Layer.succeed(SampleLatency, 600), Layer.succeed(SampleOutage, false)) })
+		dispose = mounted.dispose
+		const root = mounted.root
+		const triggers = () => root.querySelector<HTMLElement>('nav a[href="/triggers"]')
+		await until(() => triggers() !== null, "the sidebar draws")
+		const before = triggers()!.getBoundingClientRect().top
+		expect(root.querySelector("h1")?.textContent).toBe("Members")
+		expect(text(root)).not.toContain("Owners and admins manage")
+		await until(() => text(root).includes("Owners and admins manage") && root.querySelector('nav a[href="/?folder=sales"]') !== null, "the people and the folders load")
+		expect(triggers()!.getBoundingClientRect().top).toBe(before)
+	})
+
 	it("says On once in a live workflow's head: the switch says it, not a badge beside it", async () => {
 		const root = start(WorkflowRoute.Workflow({ params: { id: "pipeline-digest" } }), 390)
 		const head = () => root.querySelector('nav[aria-label="Workflow"]')?.parentElement?.parentElement ?? null

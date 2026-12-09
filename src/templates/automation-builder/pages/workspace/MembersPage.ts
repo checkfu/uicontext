@@ -75,24 +75,26 @@ export const MembersPageNoDeps = Html.component({
 		const ask = (request: string, change: AdminChange) => MembersPageMessage.Requested({ request, change })
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Workflows", href: homeHref() }, { label: "Members" }] }),
-			h.div.attrs(sx(styles.scroll)).children(QueryView(h, h.queries.members, {
-				label: "Loading members",
-				loading: () => SkeletonList(h, { label: "Loading members", shape: "rows", count: 6 }),
-				copy: { Unreachable: "Couldn’t load the workspace’s people." },
-				retry: MembersPageMessage.ClickedRetry(),
-				ready: (w) => {
-					const admin = isAdmin(w, builder.id)
-					// owners and admins manage people; only an owner manages an owner
-					const others = w.members.filter((m) => mayManagePerson(w, builder.id, m.id)).map((m) => m.id)
-					const saved = w.joinDomain ?? ""
-					const typed = model.domain ?? saved
-					const busy = outcome?._tag === "Pending" && outcome.request === "domain"
-					const domainError = outcome?._tag === "Refused" && outcome.request === "domain" ? outcome.reason : undefined
-					const turningOff = cleanDomain(typed) === "" && saved !== ""
-					return SettingsBody(h, {
-						title: "Members",
-						lead: admin ? "Everyone here shares this workspace. Owners and admins manage who’s in it." : "Everyone here shares this workspace. Ask an owner or admin to invite someone.",
-						children: [
+			// the title shows at once; who's here loads under it, and then the lead says who manages them
+			h.div.attrs(sx(styles.scroll)).children(SettingsBody(h, {
+				title: "Members",
+				lead: !AsyncResult.isSuccess(h.queries.members) ? "Everyone here shares this workspace."
+					: isAdmin(h.queries.members.value, builder.id) ? "Everyone here shares this workspace. Owners and admins manage who’s in it." : "Everyone here shares this workspace. Ask an owner or admin to invite someone.",
+				children: QueryView(h, h.queries.members, {
+					label: "Loading members",
+					loading: () => SkeletonList(h, { label: "Loading members", shape: "rows", count: 6 }),
+					copy: { Unreachable: "Couldn’t load the workspace’s people." },
+					retry: MembersPageMessage.ClickedRetry(),
+					ready: (w) => {
+						const admin = isAdmin(w, builder.id)
+						// owners and admins manage people; only an owner manages an owner
+						const others = w.members.filter((m) => mayManagePerson(w, builder.id, m.id)).map((m) => m.id)
+						const saved = w.joinDomain ?? ""
+						const typed = model.domain ?? saved
+						const busy = outcome?._tag === "Pending" && outcome.request === "domain"
+						const domainError = outcome?._tag === "Refused" && outcome.request === "domain" ? outcome.reason : undefined
+						const turningOff = cleanDomain(typed) === "" && saved !== ""
+						return [
 							Members(h, {
 								key: "members",
 								props: {
@@ -131,9 +133,9 @@ export const MembersPageNoDeps = Html.component({
 									)
 									: h.p.attrs(sx(styles.note)).children("Owners and admins set this."),
 							}),
-						],
-					})
-				},
+						]
+					},
+				}),
 			})),
 		)
 	},

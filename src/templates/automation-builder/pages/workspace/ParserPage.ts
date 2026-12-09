@@ -15,7 +15,7 @@ import { SampleEmail } from "../../../../SampleEmail.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { EmptyState } from "../../../../States.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, density, family, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, family, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { type Mailbox, type MailboxEmail, ParserTemplateSchema, parsedOf, readEmail } from "../../domain/Mailboxes.ts"
 import { CreateMailbox, DeleteMailbox, ListMailboxes, PasteEmail, SaveTemplates } from "../../queries/Mailboxes.ts"
@@ -126,13 +126,20 @@ export const ParserPageNoDeps = Html.component({
 	view: (h, model) =>
 		h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Workflows", href: homeHref() }, { label: "Email parser" }] }),
-			h.div.attrs(sx(styles.scroll)).children(QueryView(h, h.queries.boxes, {
-				label: "Loading mailboxes",
-				loading: () => SkeletonList(h, { label: "Loading mailboxes", shape: "rows", count: 3 }),
-				copy: { Unreachable: "Couldn’t load the mailboxes." },
-				retry: ParserPageMessage.ClickedRetry(),
-				ready: (boxes) => body(h, model, boxes, h.props),
-			})),
+			// the title and what the page is for show at once; the mailboxes load under them
+			h.div.attrs(sx(styles.scroll)).children(h.div.attrs(sx(styles.body)).children(
+				h.header.attrs(sx(styles.head)).children(
+					h.h1.attrs(sx(styles.title)).children("Email parser"),
+					h.p.attrs(sx(styles.lead)).children("Each mailbox has its own address. Its templates read the emails that fit their sender and subject, and pull fields out for workflows that start from New parsed email."),
+				),
+				QueryView(h, h.queries.boxes, {
+					label: "Loading mailboxes",
+					loading: () => SkeletonList(h, { label: "Loading mailboxes", shape: "rows", count: 3 }),
+					copy: { Unreachable: "Couldn’t load the mailboxes." },
+					retry: ParserPageMessage.ClickedRetry(),
+					ready: (boxes) => body(h, model, boxes, h.props),
+				}),
+			)),
 		),
 })
 
@@ -144,11 +151,7 @@ const body = (h: H, model: Model, boxes: ReadonlyArray<Mailbox>, props: Props) =
 	const email = emailOf(box, model.email)
 	const open = openOf(templates, model.tpl, email)
 	const read = email === undefined ? null : readEmail({ templates }, email)
-	return h.div.attrs(sx(styles.body)).children(
-		h.header.attrs(sx(styles.head)).children(
-			h.h1.attrs(sx(styles.title)).children("Email parser"),
-			h.p.attrs(sx(styles.lead)).children("Each mailbox has its own address. Its templates read the emails that fit their sender and subject, and pull fields out for workflows that start from New parsed email."),
-		),
+	return [
 		h.div.attrs(sx(styles.bar)).children(
 			h.nav.attrs({ "aria-label": "Mailboxes", ...sx(styles.tabs) }).children(
 				...boxes.map((b) => h.a.key(b.id)
@@ -208,7 +211,7 @@ const body = (h: H, model: Model, boxes: ReadonlyArray<Mailbox>, props: Props) =
 					),
 				),
 			),
-	)
+	]
 }
 
 const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`
@@ -285,6 +288,8 @@ const styles = stylex.create({
 		display: "inline-flex", alignItems: "center", gap: space.xs, minBlockSize: density.control, paddingInline: space.md, borderRadius: corner.pill,
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.lineStrong, backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg, font: "inherit", fontSize: font.sm, textDecoration: "none", cursor: "pointer", maxInlineSize: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+		transform: { default: "none", ":active": `scale(${motion.press})` },
+		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 	},
 	tabOn: { backgroundColor: color.selected, borderColor: color.controlLine, fontWeight: weight.medium },
 	tabCount: { color: color.muted, fontVariantNumeric: "tabular-nums" },
@@ -302,6 +307,9 @@ const styles = stylex.create({
 		display: "grid", gap: 2, justifyItems: "start", inlineSize: "100%", textAlign: "start", padding: space.sm, borderRadius: corner.control,
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: "transparent", backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg, font: "inherit", cursor: "pointer", minWidth: 0,
+		// a wide row presses half as far as a button
+		transform: { default: "none", ":active": `scale(calc((1 + ${motion.press}) / 2))` },
+		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 	},
 	rowOn: { backgroundColor: color.selected, borderColor: color.line },
 	subject: { fontSize: font.sm, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxInlineSize: "100%" },

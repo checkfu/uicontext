@@ -146,7 +146,8 @@ export const AutomationBuilderNoDeps = Html.component({
 					{ id: "all", label: "All workflows", href: homeHref(), icon: "flow", count: AsyncResult.isSuccess(h.queries.workflows) ? workflows.length : undefined },
 					{ id: "approvals", label: "Approvals", href: WorkflowRoute.print(WorkflowRoute.Approvals()), icon: "check", ...(asking === 0 ? {} : { count: asking }) },
 					{ id: "history", label: "Run history", href: historyHref(), icon: "clock" },
-					...(failing === 0 ? [] : [{ id: "failed", label: "Failed runs", href: historyHref({ status: "failed" }), icon: "bell" as const, count: failing }]),
+					// always listed, so the links under it stay put when the count arrives
+					{ id: "failed", label: "Failed runs", href: historyHref({ status: "failed" }), icon: "bell", ...(failing === 0 ? {} : { count: failing }) },
 					{ id: "templates", label: "Templates", href: WorkflowRoute.print(WorkflowRoute.Templates()), icon: "grid4" },
 					{ id: "connections", label: "Connections", href: WorkflowRoute.print(WorkflowRoute.Connections()), icon: "plug" },
 				] },
@@ -154,7 +155,7 @@ export const AutomationBuilderNoDeps = Html.component({
 					{ id: "editor", label: "Editor", href: workflowHref(open), icon: "flow" as const },
 					{ id: "runs", label: "Its runs", href: runsHref(open), icon: "clock" as const, count: openWorkflow?.runs },
 				] }]),
-				{ label: "Folders", items: folders.map((f) => ({
+				{ label: "Folders", loading: AsyncResult.isInitial(h.queries.folders) ? 4 : undefined, items: folders.map((f) => ({
 					id: `folder:${f.id}`, label: f.name, href: folderHref(f.id), icon: "folder" as const, count: workflows.filter((w) => w.folder === f.id).length,
 				})) },
 				{ label: "Workspace", items: [

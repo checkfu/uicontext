@@ -121,6 +121,12 @@ const side = stylex.create({
 	current: { color: color.fg, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	linkLabel: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	count: { marginInlineStart: "auto", fontSize: font.xs, fontVariantNumeric: "tabular-nums", color: color.faint },
+	// a loading row: the link's box, with a bar where its icon and its words will be
+	holding: { display: "flex", alignItems: "center", gap: space.md, minHeight: density.control, paddingInline: space.md },
+	bar: { blockSize: "0.75em", borderRadius: corner.tag, backgroundColor: color.hover, fontSize: font.sm },
+	barIcon: { inlineSize: 16, blockSize: 16 },
+	barWide: { inlineSize: "60%" },
+	barShort: { inlineSize: "42%" },
 	footer: { display: "flex", alignItems: "center", gap: space.md, marginTop: "auto", paddingInline: space.md, paddingBlock: space.sm,
 		color: color.muted, fontSize: font.sm },
 	// the account menu's row, as wide as the links above it
@@ -231,21 +237,28 @@ export const AppFrame = <
 							return h.div.key(section.label ?? `section-${index}`).attrs(sx(side.section, section.end === true && side.end)).children(
 								section.label !== undefined && h.span.attrs({ id, ...sx(side.label) }).children(section.label),
 								// a list per section: Up and Down move between its links
-								NavigationLinks(h, {
-									key: `links-${index}`,
-									props: { orientation: "vertical" },
-									view: (links) => links.list(h.ul.attrs({ "aria-labelledby": section.label === undefined ? undefined : id, ...sx(side.section, side.list) })).children(
-										section.items.map((item) => links.item(h.li.key(item.id).attrs(sx(side.item))).children(
-											links.link({ element: h.a.attrs({ href: item.href, ...sx(side.link, item.id === current && side.current) }), active: item.id === current }).children(
-												item.dot !== undefined
-													? ColorDot(h, { color: item.dot })
-													: item.icon !== undefined && FrameIcon(h, item.icon),
-												h.span.attrs(sx(side.linkLabel)).children(item.label),
-												item.count !== undefined && h.span.attrs({ "aria-label": `${countLabel(h, item.count, "item")}`, ...sx(side.count) }).children(formatNumber(item.count)),
-											),
+								section.items.length === 0 && (section.loading ?? 0) > 0
+									? h.div.attrs({ "aria-hidden": "true", ...sx(side.section) }).children(
+										Array.from({ length: section.loading ?? 0 }, (_, i) => h.div.key(String(i)).attrs(sx(side.holding)).children(
+											h.span.attrs(sx(side.bar, side.barIcon)),
+											h.span.attrs(sx(side.bar, i % 2 === 0 ? side.barWide : side.barShort)),
 										)),
-									),
-								}),
+									)
+									: NavigationLinks(h, {
+										key: `links-${index}`,
+										props: { orientation: "vertical" },
+										view: (links) => links.list(h.ul.attrs({ "aria-labelledby": section.label === undefined ? undefined : id, ...sx(side.section, side.list) })).children(
+											section.items.map((item) => links.item(h.li.key(item.id).attrs(sx(side.item))).children(
+												links.link({ element: h.a.attrs({ href: item.href, ...sx(side.link, item.id === current && side.current) }), active: item.id === current }).children(
+													item.dot !== undefined
+														? ColorDot(h, { color: item.dot })
+														: item.icon !== undefined && FrameIcon(h, item.icon),
+													h.span.attrs(sx(side.linkLabel)).children(item.label),
+													item.count !== undefined && h.span.attrs({ "aria-label": `${countLabel(h, item.count, "item")}`, ...sx(side.count) }).children(formatNumber(item.count)),
+												),
+											)),
+										),
+									}),
 							)
 						}),
 					),

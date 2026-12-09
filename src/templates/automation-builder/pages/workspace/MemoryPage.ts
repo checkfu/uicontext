@@ -3,6 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
 import { frame, PageBar } from "../../../../AppFrame.ts"
+import { formatCount } from "../../../../domain/Format.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { MemoryViewer } from "../../../../Memory.ts"
@@ -55,20 +56,21 @@ export const MemoryPageNoDeps = Html.component({
 	view: (h, model) =>
 		h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Workflows", href: homeHref() }, { label: "Memory" }] }),
-			h.div.attrs(sx(styles.scroll)).children(QueryView(h, h.queries.memory, {
-				label: "Loading memory",
-				loading: () => SkeletonList(h, { label: "Loading memory", shape: "rows", count: 4 }),
-				copy: { Unreachable: "Couldn’t load what the agents remember." },
-				retry: MemoryPageMessage.ClickedRetry(),
-				ready: (all) => SettingsBody(h, {
-					title: "Memory",
-					lead: "Agent steps with “Remember across runs” on keep short notes here, one set per workflow. They read them at the start of each run. Delete any note that’s wrong or no longer true.",
-					children: all.length === 0
+			// the title and what the page is for show at once; the notes load under them
+			h.div.attrs(sx(styles.scroll)).children(SettingsBody(h, {
+				title: "Memory",
+				lead: "Agent steps with “Remember across runs” on keep short notes here, one set per workflow. They read them at the start of each run. Delete any note that’s wrong or no longer true.",
+				children: QueryView(h, h.queries.memory, {
+					label: "Loading memory",
+					loading: () => SkeletonList(h, { label: "Loading memory", shape: "rows", count: 4 }),
+					copy: { Unreachable: "Couldn’t load what the agents remember." },
+					retry: MemoryPageMessage.ClickedRetry(),
+					ready: (all) => all.length === 0
 						? h.p.attrs(sx(styles.none)).children("No agent step remembers anything yet. Turn on “Remember across runs” on an agent step.")
 						: all.map((memory) =>
 							SettingsSection(h, {
 								title: memory.title,
-								description: memory.notes.length === 0 ? "Nothing remembered yet." : `${memory.notes.length} ${memory.notes.length === 1 ? "note" : "notes"} from ${memory.steps.map((s) => s.title).join(", ")}`,
+								description: memory.notes.length === 0 ? "Nothing remembered yet." : `${formatCount(memory.notes.length, "note", "notes", localeOf(h, undefined) ?? "en-US")} from ${memory.steps.map((s) => s.title).join(", ")}`,
 								card: false,
 								aside: h.a.attrs({ href: workflowHref(memory.workflow), ...sx(styles.open) }).children("Open workflow"),
 								children: MemoryViewer(h, {

@@ -58,15 +58,16 @@ export const KnowledgePageNoDeps = Html.component({
 	view: (h, model) =>
 		h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Workflows", href: homeHref() }, { label: "Knowledge files" }] }),
-			h.div.attrs(sx(styles.scroll)).children(QueryView(h, h.queries.files, {
-				label: "Loading your files",
-				loading: () => SkeletonList(h, { label: "Loading your files", shape: "rows", count: 3 }),
-				copy: { Unreachable: "Couldn’t load your files." },
-				retry: KnowledgePageMessage.ClickedRetry(),
-				ready: (files) => SettingsBody(h, {
-					title: "Knowledge files",
-					lead: "AI steps answer from these when their “Knowledge files” choice is set. Each run reads only the passages that bear on its data, as you; nothing is copied into run history.",
-					children: [
+			// the title and what the page is for show at once; the rest loads under them
+			h.div.attrs(sx(styles.scroll)).children(SettingsBody(h, {
+				title: "Knowledge files",
+				lead: "AI steps answer from these when their “Knowledge files” choice is set. Each run reads only the passages that bear on its data, as you; nothing is copied into run history.",
+				children: QueryView(h, h.queries.files, {
+					label: "Loading your files",
+					loading: () => SkeletonList(h, { label: "Loading your files", shape: "rows", count: 3 }),
+					copy: { Unreachable: "Couldn’t load your files." },
+					retry: KnowledgePageMessage.ClickedRetry(),
+					ready: (files) => [
 						Dropzone(h, {
 							key: "add",
 							props: {
