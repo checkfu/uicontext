@@ -73123,6 +73123,7 @@
         "checkfu/uicontext/calendar",
         "checkfu/uicontext/citations",
         "checkfu/uicontext/comments",
+        "checkfu/uicontext/connections",
         "checkfu/uicontext/data-grid",
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/document-blocks",
@@ -73177,6 +73178,11 @@
           "path": "src/Calendar.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Calendar.core.ts"
+        },
+        {
+          "path": "src/Connect.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Connect.core.ts"
         },
         {
           "path": "src/Direction.ts",
@@ -73432,6 +73438,11 @@
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/connect.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/connect.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -73797,6 +73808,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
     },
@@ -82234,6 +82250,11 @@
           "target": "~/src/ui/uicontext/components/Composer.core.ts"
         },
         {
+          "path": "src/Connect.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Connect.core.ts"
+        },
+        {
           "path": "src/Conversation.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
@@ -82654,6 +82675,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/comments.ts"
         },
         {
+          "path": "src/locale/en/connect.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/connect.ts"
+        },
+        {
           "path": "src/locale/en/copyButton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/copyButton.ts"
@@ -82914,6 +82940,11 @@
           "target": "~/src/ui/uicontext/components/native/Comments.ts"
         },
         {
+          "path": "src/native/Connect.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Connect.ts"
+        },
+        {
           "path": "src/native/CopyButton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/CopyButton.ts"
@@ -83097,6 +83128,11 @@
           "path": "src/native/StatTile.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/StatTile.ts"
+        },
+        {
+          "path": "src/native/StatusBadge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/StatusBadge.ts"
         },
         {
           "path": "src/native/Stream.ts",

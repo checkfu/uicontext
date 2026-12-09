@@ -6,6 +6,7 @@ import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.
 import { only } from "../../../../Emit.ts"
 import { Appearance } from "../../../../native/Appearance.ts"
 import { Button } from "../../../../native/Button.ts"
+import { ConnectorCatalog } from "../../../../native/Connect.ts"
 import { LargeTitle, PageProp } from "../../../../native/LargeTitle.ts"
 import { Members } from "../../../../native/Members.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
@@ -14,10 +15,10 @@ import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { SettingsBody, SettingsSection } from "../../../../native/Settings.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
-import { me } from "../../domain/Doc.ts"
-import { AdminChange, AgentMode, agentModes, type AiSettings, inviteRoles, isAdmin, models, roles, settingsTabs } from "../../domain/Settings.ts"
+import { me, nameOf } from "../../domain/Doc.ts"
+import { AdminChange, AgentMode, agentModes, type AiSettings, appConnector, AppChange, inviteRoles, isAdmin, models, roles, settingsTabs, visibleApps } from "../../domain/Settings.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
-import { ChangeSettings, GetSettings, SetAi } from "../../queries/Settings.ts"
+import { ChangeApp, ChangeSettings, GetSettings, SetAi } from "../../queries/Settings.ts"
 
 // The workspace's settings on a phone: its AI, members and invitations, and the look, one tab at a
 // time as in the browser. Notifications has a screen of its own in the drawer. The pieces are the
@@ -27,6 +28,7 @@ const SettingsMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 	PickedTab: { tab: Schema.String },
 	Requested: { request: Schema.String, change: AdminChange },
+	RequestedApp: { change: AppChange },
 	Settled: { request: Schema.String },
 	Refused: { request: Schema.String, reason: Schema.String },
 	PickedModel: { model: Schema.String },
@@ -36,7 +38,8 @@ const SettingsMessage = UiSchema.TaggedEnum({
 	PressedSaveInstructions: {},
 })
 
-const tabs = settingsTabs.filter((t) => t.value !== "notifications")
+// four segments fit a phone only with short words
+const tabs = settingsTabs.filter((t) => t.value !== "notifications").map((t) => (t.value === "apps" ? { ...t, label: "Apps" } : t))
 type Tab = (typeof tabs)[number]["value"]
 const isTab = (tab: string): tab is Tab => tabs.some((t) => t.value === tab)
 const isMode = Schema.is(AgentMode)
@@ -52,6 +55,12 @@ const changed = (request: string, change: AdminChange) =>
 	ChangeSettings.make({ change }).pipe(Command.match({
 		onSuccess: () => SettingsMessage.Settled({ request }),
 		onFailure: ({ reason }) => SettingsMessage.Refused({ request, reason }),
+	}))
+
+const changedApp = (change: AppChange) =>
+	ChangeApp.make({ change }).pipe(Command.match({
+		onSuccess: () => SettingsMessage.Settled({ request: change.id }),
+		onFailure: ({ reason }) => SettingsMessage.Refused({ request: change.id, reason }),
 	}))
 
 const savedAi = (request: string, ai: AiSettings) =>
@@ -73,6 +82,7 @@ export const SettingsScreen = Native.component({
 		PressedRetry: ($) => $.run(ReloadDocs.make()),
 		PickedTab: ($, { tab }) => $.evolve({ tab, outcome: null }),
 		Requested: ($, { request, change }) => $.evolve({ outcome: pending(request) }).run(changed(request, change)),
+		RequestedApp: ($, { change }) => $.evolve({ outcome: pending(change.id) }).run(changedApp(change)),
 		Settled: ($, { request }) => $.evolve({ outcome: accepted(request), ...(request === "instructions" ? { personal: null, workspace: null } : {}) }),
 		Refused: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
 		PickedModel: ($, { model }) => {
@@ -103,7 +113,7 @@ export const SettingsScreen = Native.component({
 		if (!AsyncResult.isSuccess(result)) {
 			return h.view.style(s.screen).prop("testID", "settings").children(LargeTitle(h, h.props.page), QueryView(h, result, { label: "Loading settings", fill: true, retry: SettingsMessage.PressedRetry(), ready: () => null }))
 		}
-		const { admin: w, ai } = result.value
+		const { admin: w, ai, apps } = result.value
 		const admin = isAdmin(w, me.id)
 		const others = admin ? w.members.filter((m) => m.id !== me.id).map((m) => m.id) : []
 		const personal = model.personal ?? ai.personal
@@ -188,6 +198,26 @@ export const SettingsScreen = Native.component({
 						RequestedRevoke: ({ invitation }) => ask(invitation, { _tag: "Revoke", id: invitation }),
 					}),
 				}),
+			})
+			: tab === "apps"
+			? SettingsSection(h, {
+				title: "Connected apps",
+				description: "Outside apps Brain AI may search, preview and act in, through the account that connected them.",
+				card: false,
+				children: [
+					outcome?._tag === "Refused" && apps.some((a) => a.id === outcome.request) ? h.text.style(s.refused).prop("role", "alert").children(outcome.reason) : null,
+					ConnectorCatalog(h, {
+						key: "apps",
+						props: { label: "Connected apps", layout: "row", connectors: visibleApps(apps, me.id).map((a) => appConnector(a, { me: me.id, admin }, nameOf)) },
+						onEmit: only({
+							RequestedConnect: ({ id }) => SettingsMessage.RequestedApp({ change: { _tag: "Connect", id } }),
+							RequestedReconnect: ({ id }) => SettingsMessage.RequestedApp({ change: { _tag: "Connect", id } }),
+							RequestedDisconnect: ({ id }) => SettingsMessage.RequestedApp({ change: { _tag: "Disconnect", id } }),
+							RequestedSecondary: ({ id }) => SettingsMessage.RequestedApp({ change: { _tag: "Share", id, shared: apps.find((a) => a.id === id)?.shared !== true } }),
+							RequestedApplies: ({ id, values }) => SettingsMessage.RequestedApp({ change: { _tag: "Uses", id, uses: values } }),
+						}),
+					}),
+				],
 			})
 			: Appearance(h, {
 				key: "appearance",

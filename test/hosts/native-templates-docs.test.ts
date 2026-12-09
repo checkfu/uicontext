@@ -827,6 +827,24 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("connects an app from Settings and shares it", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/settings")
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* play.fire(Locator.testId("settings-tabs-apps"), "press", press)
+				yield* play.expect(Locator.testId("connector-crm")).toBeAbsent()
+				yield* play.expect(Locator.text("Ana Ruiz’s, shared with the workspace")).toExist()
+				yield* play.fire(Locator.testId("connect-chat"), "press", press)
+				const chat = Locator.testId("connector-chat")
+				yield* play.expect(Locator.text("Yours, only you use it").pipe(Locator.inside(chat))).toExist()
+				yield* play.expect(role("button", { name: "Disconnect" }).pipe(Locator.inside(chat))).toExist()
+				yield* play.fire(role("button", { name: "Share with the workspace" }).pipe(Locator.inside(chat)), "press", press)
+				yield* play.expect(Locator.text("Yours, shared with the workspace")).toHaveCount(2)
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("sets a page in serif from its More sheet", () =>
 		run(
 			Effect.gen(function* () {

@@ -1,5 +1,6 @@
 import { Query } from "effect/ui"
 import { Schema } from "effect"
+import type { CatalogConnector } from "../../../Connect.core.ts"
 import type { MemberRole } from "../../../Members.core.ts"
 import { WorkspaceAdmin } from "../../../domain/WorkspaceAdmin.ts"
 
@@ -26,9 +27,103 @@ export const AiSettings = /* @__PURE__ */ Schema.Struct({
 })
 export type AiSettings = typeof AiSettings.Type
 
+/** What Brain AI may use a connected app for. */
+export const appUses: ReadonlyArray<{ readonly value: string; readonly label: string }> = [
+	{ value: "ask", label: "Search it from Ask" },
+	{ value: "previews", label: "Show its links as previews" },
+	{ value: "actions", label: "Act in it, after asking you" },
+]
+
+/** An outside app Brain AI may use: its files, tickets or messages, read through the person's account. */
+export const ConnectedApp = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	name: Schema.String,
+	/** what it brings, in a sentence */
+	description: Schema.String,
+	category: Schema.String,
+	/** the account it's connected as; absent while it isn't */
+	account: Schema.optional(Schema.String),
+	/** who connected it, by member id */
+	by: Schema.optional(Schema.String),
+	/** everyone in the workspace may use it, not only who connected it */
+	shared: Schema.Boolean,
+	/** what Brain AI may use it for: `appUses`' values */
+	uses: Schema.Array(Schema.String),
+	/** why it stopped working: "Sign-in expired Dec 2" */
+	broken: Schema.optional(Schema.String),
+})
+export type ConnectedApp = typeof ConnectedApp.Type
+
+/** A change to the connected apps. */
+export const AppChange = /* @__PURE__ */ Schema.Union([
+	Schema.TaggedStruct("Connect", { id: Schema.String }),
+	Schema.TaggedStruct("Disconnect", { id: Schema.String }),
+	Schema.TaggedStruct("Uses", { id: Schema.String, uses: Schema.Array(Schema.String) }),
+	Schema.TaggedStruct("Share", { id: Schema.String, shared: Schema.Boolean }),
+])
+export type AppChange = typeof AppChange.Type
+
+/**
+ * The apps after `change` by `me`, or why it's refused. Connecting signs in as the person, with
+ * Ask and previews on; only who connected an app, or an admin, changes or removes it.
+ */
+export const applyAppChange = (apps: ReadonlyArray<ConnectedApp>, change: AppChange, who: { readonly me: string; readonly email: string; readonly admin: boolean }): ReadonlyArray<ConnectedApp> | string => {
+	const app = apps.find((a) => a.id === change.id)
+	if (app === undefined) return "That app isn’t in the list."
+	const mine = app.by === who.me || who.admin
+	const put = (next: ConnectedApp) => apps.map((a) => (a.id === next.id ? next : a))
+	switch (change._tag) {
+		case "Connect": {
+			if (app.account !== undefined && app.broken === undefined) return apps
+			if (app.account !== undefined && !mine) return "Only who connected it, or an admin, can sign in again."
+			const { broken: _broken, ...rest } = app
+			return put({ ...rest, account: app.account ?? who.email, by: app.by ?? who.me, uses: app.uses.length === 0 ? ["ask", "previews"] : app.uses })
+		}
+		case "Disconnect": {
+			if (!mine) return "Only who connected it, or an admin, can disconnect it."
+			const { account: _account, by: _by, broken: _broken, ...rest } = app
+			return put({ ...rest, shared: false, uses: [] })
+		}
+		case "Uses":
+			return mine ? put({ ...app, uses: appUses.map((u) => u.value).filter((u) => change.uses.includes(u)) }) : "Only who connected it, or an admin, can change what it’s used for."
+		case "Share":
+			return mine ? put({ ...app, shared: change.shared }) : "Only who connected it, or an admin, can share it."
+	}
+}
+
+/** The apps `me` sees: those not connected yet, their own, and those shared with the workspace. */
+export const visibleApps = (apps: ReadonlyArray<ConnectedApp>, me: string): ReadonlyArray<ConnectedApp> =>
+	apps.filter((a) => a.account === undefined || a.by === me || a.shared)
+
+/** The app as the kit's connector card and row draw it, for `me`. */
+export const appConnector = (app: ConnectedApp, who: { readonly me: string; readonly admin: boolean }, nameOf: (id: string) => string): CatalogConnector => {
+	const connected = app.account !== undefined
+	const yours = app.by === who.me
+	// who connected it, or an admin, changes it; anyone else uses it as it's set
+	const manages = yours || who.admin || !connected
+	const status = app.broken !== undefined ? "expired" as const : connected ? "connected" as const : "available" as const
+	const by = nameOf(app.by ?? "")
+	return {
+		id: app.id,
+		name: app.name,
+		description: app.description,
+		category: app.category,
+		status,
+		...(app.broken === undefined ? {} : { detail: app.broken }),
+		...(app.account === undefined ? {} : { account: app.account }),
+		...(connected ? { owner: yours ? (app.shared ? "Yours, shared with the workspace" : "Yours, only you use it") : `${by}’s, shared with the workspace` } : {}),
+		can: manages ? ["connect", "disconnect"] : [],
+		...(connected && manages ? { secondary: { label: app.shared ? "Stop sharing" : "Share with the workspace" }, disconnectWarning: "Ask stops searching it, and its links show as plain links." } : {}),
+		...(connected ? {
+			appliesTo: { legend: "Brain AI may", options: appUses.map((u) => ({ ...u, checked: app.uses.includes(u.value), ...(manages ? {} : { lockedReason: `Set by ${by}` }) })) },
+		} : {}),
+	}
+}
+
 export const DocSettings = /* @__PURE__ */ Schema.Struct({
 	admin: WorkspaceAdmin,
 	ai: AiSettings,
+	apps: Schema.Array(ConnectedApp),
 })
 export type DocSettings = typeof DocSettings.Type
 
@@ -61,6 +156,7 @@ export const settingsTabs = [
 	{ value: "ai", label: "AI" },
 	{ value: "members", label: "Members" },
 	{ value: "appearance", label: "Appearance" },
+	{ value: "apps", label: "Connected apps" },
 	{ value: "notifications", label: "Notifications" },
 ] as const
 export type SettingsTab = (typeof settingsTabs)[number]["value"]

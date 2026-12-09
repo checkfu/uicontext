@@ -38,7 +38,7 @@ import { FormScreen } from "./screens/FormScreen.ts"
 import { InboxScreen } from "./screens/InboxScreen.ts"
 import { NotificationsScreen } from "./screens/NotificationsScreen.ts"
 import { SettingsScreen } from "./screens/SettingsScreen.ts"
-import { ChangeSettings, GetSettings, SetAi } from "../queries/Settings.ts"
+import { ChangeApp, ChangeSettings, GetSettings, SetAi } from "../queries/Settings.ts"
 import { PageScreen } from "./screens/PageScreen.ts"
 import { PublicScreen } from "./screens/PublicScreen.ts"
 import { Search } from "./screens/Search.ts"
@@ -308,7 +308,7 @@ const services = Layer.mergeAll(
 	PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, AskQuestion.layer, ClearChat.layer, OpenDailyNote.layer,
 	EditCollection.layer, AddRecord.layer, EditRecord.layer, SetProperty.layer, FillAi.layer, GenerateRow.layer, ChangeSharing.layer,
 	GetMyRequest.layer, GetPublicPage.layer, PublishPage.layer, RequestAccess.layer, AnswerRequest.layer, EditTeamspace.layer, AskToJoin.layer,
-	GetNotify.layer, SetNotify.layer, GetPublicForm.layer, SubmitForm.layer, ImportText.layer, WriteWithAi.layer, DecideChange.layer, SettleSuggestion.layer, SetPageStyle.layer, GetSettings.layer, ChangeSettings.layer, SetAi.layer,
+	GetNotify.layer, SetNotify.layer, GetPublicForm.layer, SubmitForm.layer, ImportText.layer, WriteWithAi.layer, DecideChange.layer, SettleSuggestion.layer, SetPageStyle.layer, GetSettings.layer, ChangeSettings.layer, ChangeApp.layer, SetAi.layer,
 	// the sample's files; an app gives its own pickers with `filePickerLayer`
 	sampleFilePicker(),
 )

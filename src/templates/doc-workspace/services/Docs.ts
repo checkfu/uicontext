@@ -53,7 +53,7 @@ import {
 	webOf,
 	type Workspace,
 } from "../domain/Doc.ts"
-import { type AdminChange, type AiSettings, type DocSettings, isAdmin, SettingsRefused } from "../domain/Settings.ts"
+import { type AdminChange, type AiSettings, type AppChange, applyAppChange, type DocSettings, isAdmin, SettingsRefused } from "../domain/Settings.ts"
 import { applyAdminChange } from "../../../domain/WorkspaceAdmin.ts"
 import { notifyDefault, type NotifyChange, type NotifySettings, type WatchLevel } from "../domain/Notify.ts"
 import { pageHref, publicHref } from "../routes.ts"
@@ -222,6 +222,8 @@ export class Docs extends Context.Service<Docs, {
 	readonly settings: Effect.Effect<DocSettings, Unreachable>
 	/** a change to people or the look; a refusal says why */
 	readonly changeSettings: (change: AdminChange) => Effect.Effect<void, SettingsRefused>
+	/** connects an app, disconnects it, shares it, or says what Brain AI may use it for; a refusal says why */
+	readonly changeApp: (change: AppChange) => Effect.Effect<void, SettingsRefused>
 	/** the AI's model, how it edits, and its instructions; only owners and admins set the workspace's part */
 	readonly setAi: (ai: AiSettings) => Effect.Effect<void, SettingsRefused>
 }>()("doc-workspace/Docs") {
@@ -862,6 +864,12 @@ export class Docs extends Context.Service<Docs, {
 				}),
 			}))),
 			settings: read(Effect.map(Ref.get(state), (s) => s.settings)),
+			changeApp: (change) => roundTrip(Effect.gen(function* () {
+				const s = yield* Ref.get(state)
+				const apps = applyAppChange(s.settings.apps, change, { me: me.id, email: `${me.id}@oakline.example`, admin: isAdmin(s.settings.admin, me.id) })
+				if (typeof apps === "string") return yield* new SettingsRefused({ reason: apps })
+				yield* Ref.update(state, (st) => ({ ...st, settings: { ...st.settings, apps } }))
+			})),
 			changeSettings: (change) => roundTrip(Effect.gen(function* () {
 				const fresh = yield* id(change._tag === "Invite" ? "invite" : "team")
 				const s = yield* Ref.get(state)

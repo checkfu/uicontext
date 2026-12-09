@@ -356,4 +356,12 @@ export const settingsSeed: DocSettings = {
 		personal: "I lead Product. Keep answers short and link the pages you used.",
 		workspace: "Oakline makes field tools for farms. Policies live under Company; how-tos under each team. Say \"teamspace\", not \"space\".",
 	},
+	apps: [
+		{ id: "drive", name: "Shared drive", description: "Docs, sheets and slides, to search and preview.", category: "Files", account: `${me.id}@oakline.example`, by: me.id, shared: true, uses: ["ask", "previews"] },
+		{ id: "tickets", name: "Support desk", description: "Tickets and customer replies.", category: "Support", account: "ana@oakline.example", by: "ana", shared: true, uses: ["ask", "previews", "actions"] },
+		{ id: "code", name: "Code host", description: "Repositories, pull requests and issues.", category: "Engineering", account: `${me.id}@oakline.example`, by: me.id, shared: false, uses: ["previews"], broken: "Sign-in expired Dec 2" },
+		{ id: "chat", name: "Team chat", description: "Channels and threads, to search and quote.", category: "Communication", shared: false, uses: [] },
+		{ id: "calendar", name: "Calendar", description: "Meetings, to link notes to them.", category: "Productivity", shared: false, uses: [] },
+		{ id: "crm", name: "Customer records", description: "Accounts and deals.", category: "Sales", account: "lena@oakline.example", by: "lena", shared: false, uses: ["ask"] },
+	],
 }
