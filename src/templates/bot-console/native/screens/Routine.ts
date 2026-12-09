@@ -128,10 +128,10 @@ export const RoutineScreen = Native.component({
 		bots: { query: WatchBots, args: () => ({}) },
 		routines: { query: WatchRoutines, args: () => ({}) },
 	},
-}).make({
-	init: () => ({ draft: null, busy: null, refusal: null, deleting: false, confirming: null, shown: null }),
 	// a key never outlives the screen that showed it
 	restore: (model) => ({ ...model, busy: null, confirming: null, shown: null }),
+}).make({
+	init: () => ({ draft: null, busy: null, refusal: null, deleting: false, confirming: null, shown: null }),
 	update: {
 		Edited: ($, { draft }) => $.evolve({ draft, refusal: null }),
 		Discarded: ($) => $.evolve({ draft: null, refusal: null }),

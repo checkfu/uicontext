@@ -243,7 +243,7 @@ export const AskPanelNoDeps = Html.component({
 }).make({
 	init: ($) => {
 		const question = $.props.initialQuestion?.trim() ?? ""
-		const start: AskPanelModel = { draft: "", scope: everywhere, sources: openSources, pending: null, copied: null }
+		const start: AskPanelModel = { draft: "", scope: everywhere, sources: openSources, pending: null, copied: null, attachError: null }
 		if (question === "" && $.props.chat !== null) return $.set(start).run(OpenChat.make({ id: $.props.chat })).run(HtmlCommand.focus(Composer, silent))
 		if (question === "") return $.set(start).run(HtmlCommand.focus(Composer, silent))
 		return $.set({ ...start, pending: { question, again: null } }).run(AskQuestion.make({ question, scope: everywhere }).pipe(answered))
