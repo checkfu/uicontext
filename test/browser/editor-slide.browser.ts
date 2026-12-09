@@ -61,12 +61,14 @@ describe("moving a block on a long page", () => {
 		const measure = Element.prototype.getBoundingClientRect
 		let slides = 0
 		let readsAfterSlide = 0
-		// a read in the same task as a slide that started before it; once the slides settle, reading is free
+		// a read after a slide started and before the next frame's callbacks end: in the slide's own task it
+		// lays the page out again. The frame's first callbacks were asked for before the slides (the handles
+		// placing themselves once); a later frame, which a busy machine can fit in before any timer, is free.
 		let sliding = false
 		Element.prototype.animate = function (this: Element, ...args: Parameters<Element["animate"]>) {
 			slides += 1
+			if (!sliding) requestAnimationFrame(() => (sliding = false))
 			sliding = true
-			setTimeout(() => (sliding = false))
 			return animate.apply(this, args)
 		}
 		Element.prototype.getBoundingClientRect = function (this: Element) {

@@ -7,7 +7,7 @@ import { Button } from "../../../Button.ts"
 import { Checkbox } from "../../../Checkbox.ts"
 import { FormField, Textarea } from "../../../FormControls.ts"
 import { liveRegion, sx } from "../../../Sx.ts"
-import { color, font, space } from "../../../tokens.stylex.ts"
+import { color, corner, font, space } from "../../../tokens.stylex.ts"
 import { canAsk, canvasAiLayers, CanvasAiLogic, CanvasAiMessage, canvasDraftProps } from "../canvas-ai.ts"
 import { CANVAS_PROMPT_MAX } from "../domain/ChannelTools.ts"
 import { ChannelAiLive } from "../services/ChannelAi.ts"
@@ -24,8 +24,8 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: 8,
-		backgroundColor: color.bg,
+		borderRadius: corner.card,
+		backgroundColor: color.panel,
 	},
 	draft: { marginBlockEnd: space.lg },
 	prompt: { minBlockSize: "4.5em" },

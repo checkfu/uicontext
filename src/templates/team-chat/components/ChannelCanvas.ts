@@ -1,4 +1,4 @@
-import { Subscription, UiSchema } from "effect/ui"
+import { Component, Subscription, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
@@ -15,7 +15,9 @@ import { localeSource } from "../../../Locale.ts"
 import { Viewer } from "../../../domain/Viewers.ts"
 import { ViewingNow } from "../../../ViewingNow.ts"
 import { Chat } from "../services/Chat.ts"
-import { CanvasAi } from "./CanvasAi.ts"
+
+// Ask AI and its draft load with the first canvas shown: at rest they draw nothing
+const CanvasAi = Component.lazy("CanvasAi", () => import("./CanvasAi.ts").then((module) => module.CanvasAi))
 
 // A channel's Canvas tab: one doc the channel writes together, in the kit's block editor, with who
 // edited it last, who else has it open now, Ask AI and a Share button. Edits come back as

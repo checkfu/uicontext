@@ -16,7 +16,10 @@ import {
 	priorities, priorityLabel, statuses, statusLabel,
 } from "../domain/ChannelTools.ts"
 import { localeSource } from "../../../Locale.ts"
-import { ListFill } from "./ListFill.ts"
+import { Menu } from "../../../Menu.ts"
+
+// Fill with AI loads with the first list shown; until then its menu stands in, shut
+const ListFill = Component.lazy("ListFill", () => import("./ListFill.ts").then((module) => module.ListFill))
 
 // A channel's List tab: a small tracker the channel keeps beside its talk. A table (Task, Status,
 // Priority, Owner, Due) or a board with a column per status. Every field edits in place with a native
@@ -506,6 +509,11 @@ export const ChannelList = Html.component({
 						key: `fill:${list.conversation}`,
 						props: { conversation: list.conversation, items: list.items, people },
 						onEmit: { ChangedList: () => ChannelListMessage.ChangedByAi() },
+						fallback: () => Menu(h, {
+							key: "fill",
+							props: { label: "Fill with AI", size: "sm", align: "end", disabled: true, entries: [] },
+							onEmit: { RequestedPick: () => undefined, RequestedToggle: () => undefined, RequestedPickRadio: () => undefined },
+						}),
 					}),
 					Button(h, { size: "sm", tone: "primary" }).on("click", ChannelListMessage.ClickedAddItem({ status: "todo" })).children("Add item"),
 				),

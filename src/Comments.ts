@@ -642,6 +642,123 @@ const commentArticle = (h: CommentsH, comment: Comment, state: CommentState | nu
 		)
 }
 
+/** What's going on in a box that isn't at rest: its text, whom its @ matches, posts it got refused. */
+interface BoxState {
+	readonly draft: string
+	readonly matches: ReadonlyArray<Actor>
+	/** the match the arrow keys are on */
+	readonly mention: number
+	/** the agents the text mentions, which start work when it's posted */
+	readonly agents: ReadonlyArray<Actor>
+	readonly refused: ReadonlyArray<{ readonly request: string; readonly sentence: string; readonly body: string }>
+	readonly listId: string
+}
+
+const quietBox: BoxState = { draft: "", matches: noActors, mention: 0, agents: noActors, refused: [], listId: "" }
+
+/** A box to write a comment in: a reply under a thread, or a new discussion's (`NEW`) with the quote it's about. */
+const commentBox = (h: CommentsH, box: string, placeholder: string, alone: boolean, state: BoxState, quote: string | undefined, mac: boolean) =>
+	h.form
+		.key(`box:${box}`)
+		.attrs(sx(styles.box, alone && styles.boxAlone))
+		.on("submit", CommentsMessage.PostedComment({ thread: box === NEW ? null : box }))
+		.children(
+			quote !== undefined && h.blockquote.attrs(sx(styles.quote, styles.quoteInBox)).children(quote),
+			...state.refused.map((r) =>
+				h.div
+					.key(r.request)
+					.attrs({ role: "alert", ...sx(styles.refusal, styles.refusalCard) })
+					.children(
+						h.span.attrs(sx(styles.refusalText)).children(
+							h.strong.children(t(h, "comments.notPostedSentence", { sentence: r.sentence })),
+							h.span.attrs(sx(styles.refusalBody)).children(excerpt(r.body)),
+						),
+						h.span.attrs(sx(styles.refusalActions)).children(
+							h.button
+								.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+								.on("click", CommentsMessage.ClickedDismiss({ request: r.request }))
+								.children(t(h, "comments.edit")),
+							h.button
+								.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
+								.on("click", CommentsMessage.ClickedRetry({ request: r.request }))
+								.children(t(h, "comments.retry")),
+						),
+					),
+			),
+			h.textarea
+				.ref(Box.at(box))
+				.attrs({
+					dir: "auto",
+					"aria-label": placeholder,
+					placeholder,
+					rows: "1",
+					"aria-controls": state.matches.length > 0 ? state.listId : undefined,
+					"aria-expanded": state.matches.length > 0 ? "true" : undefined,
+					"aria-activedescendant":
+						state.matches.length > 0 ? `${state.listId}-${Math.min(state.mention, state.matches.length - 1)}` : undefined,
+					...sx(styles.textarea),
+				})
+				.value(state.draft)
+				.on("input", ({ value, selectionStart }) =>
+					CommentsMessage.UpdatedDraft({ box, text: value, caret: selectionStart }),
+				)
+				.on("selectionchange", ({ selectionStart }) => CommentsMessage.MovedCaret({ box, caret: selectionStart }))
+				.on(
+					"keydown",
+					({ key, ctrl, meta, composing }) =>
+						!composing && (
+							(state.matches.length > 0 && ["ArrowDown", "ArrowUp", "Enter", "Tab", "Escape"].includes(key)) ||
+							(key === "Enter" && (ctrl || meta))
+						)
+							? CommentsMessage.PressedBoxKey({ box, key, mod: ctrl || meta })
+							: undefined,
+					{ preventDefault: true },
+				),
+			state.matches.length > 0 &&
+				h.div.attrs({ id: state.listId, role: "listbox", "aria-label": t(h, "comments.mention"), ...sx(styles.mentions) }).children(
+					...state.matches.map((a, i) =>
+						h.button
+							.key(a.id)
+							.attrs({
+								type: "button",
+								id: `${state.listId}-${i}`,
+								role: "option",
+								tabindex: "-1",
+								"aria-selected": `${i === state.mention}`,
+								...sx(styles.mentionOption, i === state.mention && styles.mentionActive),
+							})
+							.on("click", CommentsMessage.PickedMention({ box, actor: a.id }))
+							.children(
+								a.kind === "person"
+									? Avatar(h, { id: a.id, name: a.name }, 18)
+									: h.span.attrs(sx(styles.agentName)).children(MARKS[a.kind]),
+								a.name,
+							),
+					),
+				),
+			h.div.attrs(sx(styles.boxRow)).children(
+				h.span
+					.attrs(sx(styles.hint, state.agents.length > 0 && styles.agentHint))
+					.children(
+						state.agents.length > 0 ? t(h, "comments.joinWillStartWork", { join: state.agents.map((a) => a.name).join(" and ") }) : ["Markdown · @ to mention", KeyHint(h).children(" · ", Kbd(h, "Meta+Enter", { size: "sm", mac }), " ", t(h, "comments.toPost"))],
+					),
+				h.button
+					.attrs({
+						type: "submit",
+						disabled: state.draft.trim() === "" ? "" : undefined,
+						...sx(...buttonStyle({ size: "sm", tone: "primary" })),
+					})
+					.children(box === NEW ? t(h, "comments.comment") : t(h, "comments.reply")),
+			),
+		)
+
+/**
+ * An empty box with nothing refused, as every thread's reply box is while someone types elsewhere:
+ * `h.lazy` builds it again only when its words or its locale change.
+ */
+const restingBox = (h: CommentsH, box: string, placeholder: string, alone: boolean, quote: string | undefined, mac: boolean, _locale: string | undefined) =>
+	commentBox(h, box, placeholder, alone, quietBox, quote, mac)
+
 /** A comment at rest: `h.lazy` builds it again only when it, or the time, locale or people it shows, changes. */
 const restingComment = (h: CommentsH, comment: Comment, now: string | undefined, locale: string | undefined, timeZone: string | undefined, canReact: boolean, actors: ReadonlyArray<Actor>) =>
 	commentArticle(h, comment, null, now, locale, timeZone, canReact, actors)
@@ -709,107 +826,17 @@ export const Comments = /* @__PURE__ */ Html.component(CommentsLogic).make({
 			const draft = model.drafts[box] ?? ""
 			const query = mentionQuery(draft, model.carets[box])
 			const matches = query === null || model.mention?.box !== box ? [] : mentionMatches(actors, query)
-			const agents = mentionsIn(draft, actors).filter((a) => a.kind !== "person")
-			const listId = h.id("mentions", box)
 			const refused = model.pending
 				.filter((p) => p.thread === box && !model.dismissed.includes(p.request))
 				.flatMap((p) => {
 					const sentence = refusalOf(outcomeOf(p.request))
 					return sentence === null ? [] : [{ request: p.request, sentence, body: p.body }]
 				})
-			return h.form
-				.key(`box:${box}`)
-				.attrs(sx(styles.box, alone && styles.boxAlone))
-				.on("submit", CommentsMessage.PostedComment({ thread: box === NEW ? null : box }))
-				.children(
-					box === NEW && props.quote !== undefined && h.blockquote.attrs(sx(styles.quote, styles.quoteInBox)).children(props.quote),
-					...refused.map((r) =>
-						h.div
-							.key(r.request)
-							.attrs({ role: "alert", ...sx(styles.refusal, styles.refusalCard) })
-							.children(
-								h.span.attrs(sx(styles.refusalText)).children(
-									h.strong.children(t(h, "comments.notPostedSentence", { sentence: r.sentence })),
-									h.span.attrs(sx(styles.refusalBody)).children(excerpt(r.body)),
-								),
-								h.span.attrs(sx(styles.refusalActions)).children(
-									h.button
-										.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
-										.on("click", CommentsMessage.ClickedDismiss({ request: r.request }))
-										.children(t(h, "comments.edit")),
-									h.button
-										.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
-										.on("click", CommentsMessage.ClickedRetry({ request: r.request }))
-										.children(t(h, "comments.retry")),
-								),
-							),
-					),
-					h.textarea
-						.ref(Box.at(box))
-						.attrs({
-							dir: "auto",
-							"aria-label": placeholder,
-							placeholder,
-							rows: "1",
-							"aria-controls": matches.length > 0 ? listId : undefined,
-							"aria-expanded": matches.length > 0 ? "true" : undefined,
-							"aria-activedescendant":
-								matches.length > 0 ? `${listId}-${Math.min(model.mention?.index ?? 0, matches.length - 1)}` : undefined,
-							...sx(styles.textarea),
-						})
-						.value(draft)
-						.on("input", ({ value, selectionStart }) =>
-							CommentsMessage.UpdatedDraft({ box, text: value, caret: selectionStart }),
-						)
-						.on("selectionchange", ({ selectionStart }) => CommentsMessage.MovedCaret({ box, caret: selectionStart }))
-						.on(
-							"keydown",
-							({ key, ctrl, meta, composing }) =>
-								!composing && (
-									(matches.length > 0 && ["ArrowDown", "ArrowUp", "Enter", "Tab", "Escape"].includes(key)) ||
-									(key === "Enter" && (ctrl || meta))
-								)
-									? CommentsMessage.PressedBoxKey({ box, key, mod: ctrl || meta })
-									: undefined,
-							{ preventDefault: true },
-						),
-					matches.length > 0 &&
-						h.div.attrs({ id: listId, role: "listbox", "aria-label": t(h, "comments.mention"), ...sx(styles.mentions) }).children(
-							...matches.map((a, i) =>
-								h.button
-									.key(a.id)
-									.attrs({
-										type: "button",
-										id: `${listId}-${i}`,
-										role: "option",
-										tabindex: "-1",
-										"aria-selected": `${i === model.mention?.index}`,
-										...sx(styles.mentionOption, i === model.mention?.index && styles.mentionActive),
-									})
-									.on("click", CommentsMessage.PickedMention({ box, actor: a.id }))
-									.children(
-										a.kind === "person"
-											? Avatar(h, { id: a.id, name: a.name }, 18)
-											: h.span.attrs(sx(styles.agentName)).children(MARKS[a.kind]),
-										a.name,
-									),
-							),
-						),
-					h.div.attrs(sx(styles.boxRow)).children(
-						h.span
-							.attrs(sx(styles.hint, agents.length > 0 && styles.agentHint))
-							.children(
-								agents.length > 0 ? t(h, "comments.joinWillStartWork", { join: agents.map((a) => a.name).join(" and ") }) : ["Markdown · @ to mention", KeyHint(h).children(" · ", Kbd(h, "Meta+Enter", { size: "sm", mac: props.mac ?? true }), " ", t(h, "comments.toPost"))],
-							),
-						h.button
-							.attrs({
-								type: "submit",
-								disabled: draft.trim() === "" ? "" : undefined,
-								...sx(...buttonStyle({ size: "sm", tone: "primary" })),
-							})
-							.children(box === NEW ? t(h, "comments.comment") : t(h, "comments.reply")),
-					),
-				)
+			const quote = box === NEW ? props.quote : undefined
+			const mac = props.mac ?? true
+			if (draft === "" && matches.length === 0 && refused.length === 0) return h.lazy(restingBox, box, placeholder, alone, quote, mac, locale)
+			const agents = mentionsIn(draft, actors).filter((a) => a.kind !== "person")
+			return commentBox(h, box, placeholder, alone, { draft, matches, mention: model.mention?.index ?? 0, agents, refused, listId: h.id("mentions", box) }, quote, mac)
 		}
 
 		const pendingView = (p: { readonly request: string; readonly body: string }) =>

@@ -29,7 +29,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		borderRadius: corner.card,
-		backgroundColor: color.bg,
+		backgroundColor: color.panel,
 		minWidth: 0,
 	},
 	head: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm },
