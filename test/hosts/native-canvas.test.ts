@@ -145,6 +145,23 @@ describe("canvas on native", () => {
 			}),
 		))
 
+	it("clears the selection on a tap on empty canvas, and keeps it through a pan from there", () =>
+		run(
+			Effect.gen(function* () {
+				const device = yield* TestDevice.TestDevice
+				device.setMeasure(() => ({ x: 0, y: 0, width: 400, height: 600 }))
+				const { play, at } = yield* start({ ...props, selection: ["a"] })
+				const p = at(200, 200)
+				yield* play.fire(canvas, "panStart", touch(p.x, p.y))
+				yield* play.fire(canvas, "pan", touch(p.x, p.y, 60, 0))
+				yield* play.fire(canvas, "panEnd", touch(p.x, p.y, 60, 0))
+				expect(play.root.emitted.some((e) => e._tag === "RequestedSelect")).toBe(false)
+				yield* play.fire(canvas, "panStart", touch(p.x, p.y))
+				yield* play.fire(canvas, "panEnd", touch(p.x, p.y))
+				expect(play.root.emitted.filter((e) => e._tag === "RequestedSelect").at(-1)).toMatchObject({ ids: [] })
+			}),
+		))
+
 	it("pans with two fingers from on a shape, leaving the shape where it was", () =>
 		run(
 			Effect.gen(function* () {

@@ -16,7 +16,7 @@ import { formatSize } from "../../canvas/Snap.ts"
 import { cornersOnScreen, handleAt, handlePoints, pickAt, shapeAt } from "../../canvas/Hit.ts"
 import { boundsOf, connectorEnds, connectorVia, indexScene, isConnector, isHidden, isLocked, type SceneIndex, selectionBounds, type Shape, topmost } from "../../canvas/Scene.ts"
 import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchRoute, stickyHeight } from "../../canvas/Sketch.ts"
-import { canEdit, CanvasViewportLogic, CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, previewOf, reduce, showsTextBar, wireOnScreen } from "../../canvas/Viewport.core.ts"
+import { canEdit, CanvasViewportEvents, CanvasViewportLogic, CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, previewOf, reduce, showsTextBar, wireOnScreen } from "../../canvas/Viewport.core.ts"
 import { labels } from "../../locale/labels.ts"
 import { viewportLabels } from "../../locale/en/viewport.ts"
 import { Drawing, Icon, Shape as Path } from "../Icon.ts"
@@ -540,8 +540,12 @@ const lift = <M extends CanvasViewportModel & Fingers>(props: CanvasViewportProp
 	const moved = m.pending !== null && (p.x !== m.pending.x || p.y !== m.pending.y)
 		? reduce(props, pressed.model, CanvasViewportMessage.MovedPointer({ ...at, target, pressed: true, shift: false, alt: false, mod: false }))
 		: { model: pressed.model, events: [] }
-	const released = reduce(props, { ...pressed.model, ...moved.model }, CanvasViewportMessage.ReleasedPointer({ ...at, target, shift: false, alt: false, mod: false }))
-	return { model: { ...pressed.model, ...moved.model, ...released.model, ...rest }, events: [...pressed.events, ...moved.events, ...released.events] }
+	const before = { ...pressed.model, ...moved.model }
+	const released = reduce(props, before, CanvasViewportMessage.ReleasedPointer({ ...at, target, shift: false, alt: false, mod: false }))
+	// a press on empty canvas pans; one that never moved off is a tap there, and clears the selection
+	const tapped = props.tool === "select" && m.held !== null && before.gesture._tag === "Panning" && props.selection.length > 0
+	const cleared = tapped ? [CanvasViewportEvents.RequestedSelect({ ids: [] })] : []
+	return { model: { ...before, ...released.model, ...rest }, events: [...pressed.events, ...moved.events, ...released.events, ...cleared] }
 }
 
 /**
