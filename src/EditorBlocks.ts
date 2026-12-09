@@ -249,8 +249,9 @@ export const blockStyles = stylex.create({
 	},
 	column: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, width: { default: null, "@media (max-width: 639px)": "100%" } },
 	tocBlock: { cursor: "default", paddingBlock: "2px" },
-	// a table: room below it for the + that adds a row, read-only too, so nothing moves when the editor goes live
-	tableBlock: { cursor: "default", paddingBlockStart: "4px", paddingBlockEnd: "28px", whiteSpace: "normal" },
+	// a table: with a mouse, its + rows and columns show over the page on hover and take no room; a
+	// touch screen keeps room below for the row's +. Read-only too, so nothing moves when the editor goes live
+	tableBlock: { cursor: "default", paddingBlockStart: "4px", paddingBlockEnd: { default: "28px", "@media (hover: hover) and (pointer: fine)": "4px" }, whiteSpace: "normal" },
 	tableFrame: { position: "relative", width: "fit-content", maxWidth: "100%" },
 	tableScroll: { overflowX: "auto", maxWidth: "100%" },
 	table: { borderCollapse: "collapse", fontSize: "0.95em", lineHeight: 1.5 },
@@ -287,6 +288,9 @@ export const blockStyles = stylex.create({
 		cursor: "pointer",
 		userSelect: "none",
 		opacity: { default: 1, "@media (hover: hover) and (pointer: fine)": { default: 0, [stylex.when.ancestor(":hover")]: 1, ":focus-visible": 1 } },
+		// hidden, it lies over the line below without catching its clicks
+		pointerEvents: { default: null, "@media (hover: hover) and (pointer: fine)": { default: "none", [stylex.when.ancestor(":hover")]: "auto", ":focus-visible": "auto" } },
+		zIndex: 1,
 		transitionProperty: "opacity, background-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,
