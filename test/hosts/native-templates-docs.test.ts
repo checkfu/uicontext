@@ -778,6 +778,17 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("offers questions to start Ask with, and answers one with its sources on a tap", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* (yield* Router.Router).navigate("/ask")
+				yield* play.fire(role("button", { name: "How many days of paid time off do we get?" }), "press", press)
+				yield* play.expect(role("link", { name: /^Source 1: /u })).toExist()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("browses teamspaces, joins an open one and asks to join a closed one", () =>
 		run(
 			Effect.gen(function* () {

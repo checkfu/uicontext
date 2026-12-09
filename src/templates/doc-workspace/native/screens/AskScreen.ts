@@ -10,7 +10,7 @@ import { Icon } from "../../../../native/Icon.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
-import { type AskTurn, everywhere } from "../../domain/Brain.ts"
+import { type AskTurn, askStarters, everywhere } from "../../domain/Brain.ts"
 import { GetChat } from "../../queries/GetChat.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
 
@@ -48,6 +48,10 @@ const styles = themed((t) => ({
 	bar: { flexDirection: "row", alignItems: "flex-end", gap: t.space.sm, padding: t.space.lg, borderTopWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	field: { flex: 1 },
 	loading: { padding: t.space.xl, gap: t.space.lg },
+	empty: { flexGrow: 1, justifyContent: "center", padding: t.space.xl, gap: t.space.lg },
+	starters: { borderRadius: t.corner.card, backgroundColor: t.color.panel, overflow: "hidden" },
+	starter: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.lg },
+	starterText: { ...t.type.body, flex: 1, color: t.color.fg },
 } as const))
 
 export const AskScreen = Native.component({
@@ -111,7 +115,17 @@ export const AskScreen = Native.component({
 			AsyncResult.isInitial(chat)
 				? h.view.style(s.loading).children(Skeleton(h, { lines: 3 }))
 				: turns.length === 0 && !model.asking
-					? h.view.style(s.screen).children(EmptyState(h, { title: "Ask the workspace", hint: "Answers come from your pages, with the sources they used.", headingLevel: 2 }))
+					? h.scroll.style(s.screen).contentContainerStyle(s.empty).keyboardShouldPersistTaps("handled").children(
+						EmptyState(h, { title: "Ask the workspace", hint: "Answers come from your pages, with the sources they used.", headingLevel: 2 }),
+						// questions to start with, one tap each
+						h.view.style(s.starters).children(...askStarters.map((q) =>
+							Pressable(h, { onPress: AskMessage.PressedFollowUp({ question: q.question }), props: { ...pressFeedback(s.sourcePressed) } })
+								.key(q.question)
+								.style(s.starter)
+								.prop("role", "button")
+								.prop("accessibilityLabel", q.question)
+								.children(Icon(h, q.icon, { size: 16, color: theme.color.muted }), h.text.style(s.starterText).children(q.question)))),
+					)
 					: h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
 						turns.length > 0 && Button(h, { label: "New chat", size: "sm", emphasis: "ghost", icon: Icon(h, "plus", 14), onPress: AskMessage.PressedNewChat() }),
 						...turns.map((t, i) => turn(t, i === turns.length - 1)),
