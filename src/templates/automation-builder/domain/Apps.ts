@@ -389,6 +389,27 @@ export const apps: ReadonlyArray<AppSpec> = [
 		}],
 	},
 	{
+		id: "subflow", name: "Sub-workflows", category: "Built-in tools", builtIn: "trigger", auth: false, emoji: "↳",
+		description: "Reuse steps: one workflow starts another and hands it data.",
+		events: [
+			{
+				id: "called", label: "When another workflow calls it", kind: "trigger", description: "Starts when a Call a workflow step in another workflow runs.",
+				fields: [],
+				outputs: [{ path: "input", label: "Input", type: "text", sample: "Urgent ticket from Halcyon Health" }, { path: "caller", label: "Called by", type: "text", sample: "Escalate urgent tickets" }],
+				samples: [{ id: "call-1", label: "From Escalate urgent tickets", detail: "Urgent ticket from Halcyon Health", values: { input: "Urgent ticket from Halcyon Health", caller: "Escalate urgent tickets" } }],
+			},
+			{
+				id: "call", label: "Call a workflow", kind: "action", description: "Starts a workflow that begins with When another workflow calls it, with the data you give.",
+				testNote: "Tests don’t start the other workflow.",
+				fields: [
+					{ id: "workflow", label: "Workflow", kind: "select", required: true, hint: "Workflows that start with When another workflow calls it." },
+					{ id: "input", label: "Input", kind: "long", type: "text", placeholder: "Urgent ticket from {{ticket.customer}}" },
+				],
+				outputs: [{ path: "run", label: "Run", type: "text", sample: "run-4f2a" }],
+			},
+		],
+	},
+	{
 		id: "webhook", name: "Webhooks", category: "Built-in tools", builtIn: "trigger", auth: false, emoji: "⇄",
 		description: "Start from, or send, an HTTP request.",
 		events: [

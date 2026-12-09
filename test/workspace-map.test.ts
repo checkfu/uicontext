@@ -5,6 +5,7 @@ import { WorkflowRoute } from "../src/templates/automation-builder/routes.ts"
 import { Workflows } from "../src/templates/automation-builder/services/Workflows.ts"
 import { mapRoute, mapTarget, workspaceMap } from "../src/templates/automation-builder/workspaceMap.ts"
 import { connectedToolId } from "../src/domain/AgentTools.ts"
+import { setupOf } from "../src/templates/automation-builder/stepSetup.ts"
 import { emptyStep } from "../src/templates/automation-builder/domain/Workflow.ts"
 import { seedConnections, seedWorkflows } from "../src/templates/automation-builder/services/seed.ts"
 import { SampleLatency } from "../src/templates/shared/sample.ts"
@@ -60,6 +61,8 @@ describe("workspace map", () => {
 			// the support summary's agent reads the knowledge files
 			expect(outer?.items.find((i) => i.id === "knowledge:files")).toMatchObject({ kind: "knowledge", label: "Knowledge files" })
 			expect(links).toContainEqual({ from: "workflow:support-summary", to: "knowledge:files", label: "reads", passive: "read by" })
+			// escalating calls the on-call workflow: a line between the two
+			expect(links).toContainEqual({ from: "workflow:urgent-tickets", to: "workflow:on-call", label: "calls", passive: "called by" })
 		}).pipe(Effect.provide(Workflows.sample.pipe(Layer.provide(Layer.succeed(SampleLatency, 0)))), Effect.runPromise))
 
 	it("opens each part where it lives", () => {
@@ -68,6 +71,13 @@ describe("workspace map", () => {
 		expect(mapTarget("form:event")._tag).toBe("Triggers")
 		expect(mapTarget("sheet:events")._tag).toBe("Connections")
 		expect(WorkflowRoute.print(mapRoute("knowledge:files"))).toBe("/knowledge")
+	})
+
+	it("offers a Call a workflow step only the workflows that start when called, never itself", () => {
+		const call = { ...emptyStep("c", "action"), app: "subflow", event: "call", fields: {} }
+		const workflows = [{ id: "on-call", title: "Page the on-call", callable: true }, { id: "w", title: "This one", callable: true }, { id: "x", title: "Other" }]
+		const field = setupOf(call, [call], new Map(), [], { testing: [], recent: [], connecting: null, workflows }, "w").fields?.find((f) => f.id === "workflow")
+		expect(field?.options?.map((o) => o.value)).toEqual(["on-call"])
 	})
 
 	it("draws a line from an agent step to each app its tools use", () => {

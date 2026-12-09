@@ -114,6 +114,15 @@ const urgentTickets: ReadonlyArray<Step> = [
 		fields: { channel: "#support-escalations", message: "Urgent ticket from {{ticket.customer}}: {{ticket.subject}}\n{{ticket.url}}", notify: "true" } }),
 	step({ id: "follow-up", kind: "action", app: "tasks", event: "create-task", account: "tasks-ops", test: tested("2026-11-18T09:02:00Z"),
 		fields: { title: "Follow up with {{ticket.customer}}: {{ticket.subject}}", assignee: "Dev Patel", due: "" } }),
+	step({ id: "page", kind: "action", app: "subflow", event: "call", test: tested("2026-11-18T09:02:30Z"),
+		fields: { workflow: "on-call", input: "Urgent ticket from {{ticket.customer}}: {{ticket.subject}}" } }),
+]
+
+// called by other workflows: one place to say how the on-call person hears about trouble
+const onCall: ReadonlyArray<Step> = [
+	step({ id: "call", kind: "trigger", app: "subflow", event: "called", sample: "call-1", test: tested("2026-11-18T09:03:00Z") }),
+	step({ id: "dm", kind: "action", app: "chat", event: "send-direct", account: "chat-northwind", test: tested("2026-11-18T09:03:20Z"),
+		fields: { person: "dev@northwind.example", message: "You’re on call: {{call.input}} (from {{call.caller}})" } }),
 ]
 
 const eventSignups: ReadonlyArray<Step> = [
@@ -233,6 +242,7 @@ export const seedWorkflows: ReadonlyArray<Workflow> = [
 	{ ...base, id: "deal-invoice", title: "Invoice won deals", description: "Draft an invoice when a deal is won, and tell #finance.", status: "on", live: 2, folder: "finance", owner: "Priya Sethi", steps: dealInvoice, policy: watched },
 	{ ...base, id: "failed-payment", title: "Failed payment follow-up", description: "Two hours after a card is declined, email the customer and flag the account.", status: "on", live: 1, folder: "finance", owner: "Priya Sethi", steps: failedPayment },
 	{ ...base, id: "urgent-tickets", title: "Escalate urgent tickets", description: "Post urgent tickets and outages in #support-escalations and open a follow-up task.", status: "on", live: 4, folder: "success", owner: "Dev Patel", steps: urgentTickets },
+	{ ...base, id: "on-call", title: "Page the on-call", description: "Other workflows call it to message whoever is on call.", status: "on", live: 1, folder: "success", owner: "Dev Patel", steps: onCall },
 	{ ...base, id: "support-summary", title: "Daily support summary", description: "Each morning, post how many tickets are open and the oldest wait.", status: "on", live: 2, folder: "success", owner: "Dev Patel", steps: supportSummaryAgent },
 	{ ...base, id: "churn-alert", title: "Churn alert", description: "Tell the account owner when a customer cancels.", status: "off", live: 1, changed: true, alerts: false, folder: "success", owner: "Priya Sethi", steps: churn },
 	{ ...base, id: "event-signups", title: "Event sign-ups to a sheet", description: "Add each event sign-up to the guest sheet and send a confirmation.", status: "on", live: 2, folder: "ops", owner: "Dev Patel", steps: eventSignups, policy: watched },

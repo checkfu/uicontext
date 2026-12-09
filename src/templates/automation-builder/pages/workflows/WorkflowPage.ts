@@ -37,6 +37,7 @@ import { GetAssistant } from "../../queries/GetAssistant.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
 import { ListFolders } from "../../queries/ListFolders.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
+import { ListWorkflows } from "../../queries/ListWorkflows.ts"
 import { ListVersions } from "../../queries/ListVersions.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { runRoute, SIDEBAR, WorkflowRoute } from "../../routes.ts"
@@ -318,6 +319,8 @@ export const WorkflowPageNoDeps = Html.component({
 		assistant: { query: GetAssistant, args: ({ props }) => ({ id: props.id }) },
 		connections: { query: ListConnections, args: () => ({}) },
 		folders: { query: ListFolders, args: () => ({}) },
+		// a Call a workflow step chooses among them
+		workflows: { query: ListWorkflows, args: () => ({}) },
 		// the publish dialog reads the live version too, to say what changes
 		versions: { query: ListVersions, args: ({ props, model }) => (model.versions.open || model.publish.state !== "closed" ? { id: props.id } : undefined) },
 	},
@@ -671,7 +674,7 @@ export const WorkflowPageNoDeps = Html.component({
 										}),
 										StepPanel(h, {
 										key: step.id,
-										props: { ...setupOf(step, steps, numbers, connections, { ...model, now: h.props.now }, workflow.id), ...(viewOnly ? { readOnly: lock } : {}) },
+										props: { ...setupOf(step, steps, numbers, connections, { ...model, now: h.props.now, workflows: AsyncResult.isSuccess(h.queries.workflows) ? h.queries.workflows.value : [] }, workflow.id), ...(viewOnly ? { readOnly: lock } : {}) },
 										onEmit: only({
 											RequestedAppEvent: ({ id, app, event }) => WorkflowPageMessage.PickedStep({ id, app, event }),
 											RequestedAccount: ({ id, account }) => WorkflowPageMessage.PickedAccount({ id, account }),

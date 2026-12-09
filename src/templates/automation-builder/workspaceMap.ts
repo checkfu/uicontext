@@ -8,7 +8,8 @@ import { flatten, statusLabel, type Workflow } from "./domain/Workflow.ts"
 // The workspace map's parts, read from each workflow's steps, so it can't disagree with what runs:
 // the forms that start workflows on the left, the workflows in the middle, and the sheets and apps
 // they read and write on the right (an app whose event starts a workflow draws its line back in).
-// AI steps draw a line to the knowledge files they read and to the apps an agent's tools use.
+// AI steps draw a line to the knowledge files they read and to the apps an agent's tools use; a
+// workflow that calls another draws a line to it.
 // Turned-off steps make no line. Shared by the browser's Map page and the phone's screen.
 
 export const WorkspaceMapData = /* @__PURE__ */ Schema.Struct({ columns: Schema.Array(MapColumn), links: Schema.Array(MapLink) })
@@ -22,7 +23,7 @@ export const mapKinds: ReadonlyArray<MapKind> = [
 	{ id: "knowledge", label: "Knowledge", tone: "warning" },
 ]
 
-const passive = { starts: "started by", writes: "written by", reads: "read by", uses: "used by" } as const
+const passive = { starts: "started by", writes: "written by", reads: "read by", uses: "used by", calls: "called by" } as const
 const link = (from: string, to: string, label: keyof typeof passive): MapLink => ({ from, to, label, passive: passive[label] })
 
 /** What an item opens: its workflow, or where its kind is managed. */
@@ -56,6 +57,12 @@ export const workspaceMap = (workflows: ReadonlyArray<Workflow>, connections: Re
 		const me = `workflow:${w.id}`
 		for (const step of flatten(w.steps)) {
 			if (step.disabled || step.app === "") continue
+			// a workflow that calls another: a line between the two, in the middle column
+			if (step.app === "subflow") {
+				const callee = step.fields["workflow"] ?? ""
+				if (step.event === "call" && callee !== "" && workflows.some((x) => x.id === callee)) links.push(link(me, `workflow:${callee}`, "calls"))
+				continue
+			}
 			if (step.app === "ai") {
 				if ((step.fields["knowledge"] ?? "none") !== "none") {
 					if (!outer.has(KNOWLEDGE)) outer.set(KNOWLEDGE, { id: KNOWLEDGE, kind: "knowledge", label: "Knowledge files" })
