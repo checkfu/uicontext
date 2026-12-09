@@ -26,7 +26,7 @@ export class Arrange extends Command.Service<Arrange>()("agent-studio/Arrange", 
 }
 
 /**
- * One action on many workspaces. Archive and Mark read go one at a time, so a refusal names its workspace and
+ * One action on many workspaces. Archive, Restore and Mark read go one at a time, so a refusal names its workspace and
  * the rest still change; the arrangement's own steps take them all at once, and a refusal covers them all.
  */
 export class Organize extends Command.Service<Organize>()("agent-studio/Organize", {
@@ -41,6 +41,7 @@ export class Organize extends Command.Service<Organize>()("agent-studio/Organize
 				onFailure: (e) => ({ id, reason: e._tag === "WorkspaceNotFound" ? "It’s gone." : e.reason ?? "It couldn’t change." }),
 			}))).pipe(Effect.map((all) => ({ done: all.filter((r) => r.reason === null).map((r) => r.id), refused: all.flatMap((r) => (r.reason === null ? [] : [{ id: r.id, reason: r.reason }])) })))
 		if (action._tag === "Archive") return each((id) => ws.archive({ id, archived: true }))
+		if (action._tag === "Restore") return each((id) => ws.archive({ id, archived: false }))
 		if (action._tag === "MarkRead") return each((id) => ws.markRead(id))
 		const change: ArrangementChange = action._tag === "Pin" ? { _tag: "Pin", ids, pinned: action.pinned }
 			: action._tag === "File" ? { _tag: "File", ids, section: action.section }

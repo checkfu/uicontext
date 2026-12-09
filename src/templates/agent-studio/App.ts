@@ -443,7 +443,7 @@ export const AgentStudioNoDeps = Html.component({
 		const account = h.props.account ?? { name: me.name, meta: me.meta }
 		const archivedTitle = model.archived === null ? null : workspaces.find((w) => w.id === model.archived)?.title ?? null
 		const main = StudioRoute.match(route, {
-			Home: () => HomePage(h, { key: "home", props: { now: model.now, workspaces } }),
+			Home: () => HomePage(h, { key: "home", props: { now: model.now } }),
 			Workspace: (r) => WorkspacePage(h, { key: `workspace:${r.params.id}`, props: { id: r.params.id, now: model.now, timeZone, ...(r.search.pane === undefined ? {} : { pane: r.search.pane }) } }),
 			Usage: () => QueryView(h, h.queries.workspaces, {
 				label: "Loading usage",

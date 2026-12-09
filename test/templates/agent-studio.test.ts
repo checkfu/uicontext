@@ -15,6 +15,7 @@ import { searchChats } from "../../src/templates/agent-studio/domain/Search.ts"
 import { commandOf, studioCommands } from "../../src/templates/agent-studio/components/StudioCommands.ts"
 import { bulkNotice, bulkVerb, organizeChange, organizeEntries, organizeOrder, sectionId } from "../../src/templates/agent-studio/components/Organize.ts"
 import { Organize } from "../../src/templates/agent-studio/queries/GetArrangement.ts"
+import { homeChoices, homeSections, shownStatus, startersIn } from "../../src/templates/agent-studio/domain/Home.ts"
 import { noticesBetween } from "../../src/domain/Attention.ts"
 import { dollarsOf, expandPrompt, grantProblem, promptNameProblem, withPrompts } from "../../src/templates/agent-studio/domain/Settings.ts"
 import { foldText, matchesAll, queryWords, snippetAround } from "../../src/domain/TextSearch.ts"
@@ -665,6 +666,46 @@ describe("agent studio: Organize, many workspaces at once", () => {
 			expect(renamed.sections[0]!.name).toBe("January")
 			const removed = yield* ws.arrange!({ _tag: "RemoveSection", section: "release" })
 			expect(removed.filed).toEqual({})
+		})))
+})
+
+describe("agent studio: Home, every workspace by status", () => {
+	const organize = (ids: ReadonlyArray<string>, action: Parameters<typeof Organize.make>[0]["action"]) =>
+		Effect.provide(Effect.gen(function* () { return yield* (yield* Organize)({ ids, action }) }), Organize.layer)
+	const read = <A>(stream: Stream.Stream<A, unknown>) => Stream.runHead(stream).pipe(Effect.map((o) => (o._tag === "Some" ? o.value : undefined)))
+
+	it("groups by the status each person sees, filters, and keeps archived ones to read and restore", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const a = (yield* read(ws.arrangement!))!
+			const all = (yield* read(ws.list))!
+			const groups = (f?: Parameters<typeof homeSections>[2]) => homeSections(all, a, f).map((s) => [s.group, s.rows.map((w) => w.id)])
+			expect(groups()).toEqual([
+				["needs-input", ["audit-export"]],
+				["backlog", ["reminders-twice"]],
+				["in-progress", ["dark-mode"]],
+				["in-review", ["invoices-paging", "webhook-retries"]],
+				["done", ["date-picker-zone"]],
+			])
+			// a choice moves a workspace, but never hides an agent waiting on the person
+			const chosen = { ...a, chosen: { ...a.chosen, "dark-mode": "done", "audit-export": "backlog" } }
+			expect(shownStatus(all.find((w) => w.id === "dark-mode")!, chosen)).toBe("done")
+			expect(shownStatus(all.find((w) => w.id === "audit-export")!, chosen)).toBe("needs-input")
+			expect(groups({ repo: "fieldwork/api", view: "active", person: "" }).flatMap(([, ids]) => ids)).toEqual(["audit-export", "reminders-twice", "webhook-retries"])
+			expect(groups({ repo: "", view: "in-review", person: "" })).toEqual([["in-review", ["invoices-paging", "webhook-retries"]]])
+			expect(startersIn(all)).toEqual(["me", "Mei Tan", "Sam Ortiz"])
+			expect(groups({ repo: "", view: "all", person: "Sam Ortiz" })).toEqual([["done", ["date-picker-zone"]]])
+			// archived ones leave the open list for their own group, and come back as they were
+			yield* organize(["webhook-retries"], { _tag: "Archive" })
+			const after = (yield* read(ws.list))!
+			expect(groups({ repo: "", view: "archived", person: "" })).toEqual([])
+			expect(homeSections(after, a, { repo: "", view: "archived", person: "" }).map((s) => s.rows.map((w) => w.id))).toEqual([["webhook-retries"]])
+			expect(homeSections(after, a).flatMap((s) => s.rows).some((w) => w.id === "webhook-retries")).toBe(false)
+			expect(homeChoices(after.filter((w) => w.id === "webhook-retries"))).toEqual({ archive: false, restore: true, markRead: false })
+			const restored = yield* organize(["webhook-retries"], { _tag: "Restore" })
+			expect(restored).toEqual({ done: ["webhook-retries"], refused: [] })
+			expect(bulkVerb({ _tag: "Restore" }, [])).toBe("Restored")
+			expect((yield* read(ws.list))!.find((w) => w.id === "webhook-retries")!.archived).toBe(false)
 		})))
 })
 

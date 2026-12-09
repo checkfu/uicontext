@@ -779,6 +779,31 @@ describe("agent studio on a phone", () => {
 			{ routes: StudioRoute },
 		))
 
+	it("groups the list by status with archived last, filters it, and restores an archived one", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+				yield* play.fire(role("button", { name: "View" }), "press", press)
+				yield* play.fire(role("radio", { name: /^Status/u }), "press", press)
+				yield* play.expect(role("heading", { name: "In review · 2" })).toExist()
+				yield* play.fire(role("radio", { name: "Sam Ortiz" }), "press", press)
+				yield* play.expect(role("heading", { name: "Done · 1" })).toExist()
+				yield* play.expect(Locator.testId("workspace-row-dark-mode")).toBeAbsent()
+				yield* play.fire(role("radio", { name: "Anyone" }), "press", press)
+				yield* play.fire(Locator.testId("select"), "press", press)
+				yield* play.fire(Locator.testId("workspace-row-webhook-retries"), "press", press)
+				yield* play.fire(Locator.testId("bulk-archive"), "press", press)
+				yield* play.expect(role("heading", { name: "Archived · 1" })).toExist()
+				// an archived one can be picked here, and goes back as it was
+				yield* play.fire(Locator.testId("select"), "press", press)
+				yield* play.fire(Locator.testId("workspace-row-webhook-retries"), "press", press)
+				yield* play.fire(Locator.testId("bulk-restore"), "press", press)
+				yield* play.expect(Locator.text("Restored 1 workspace.", { exact: false })).toExist()
+				yield* play.expect(role("heading", { name: "Archived · 1" })).toBeAbsent()
+			}),
+			{ routes: StudioRoute },
+		))
+
 	it("searches every chat from the list and opens the workspace a hit is in", () =>
 		run(
 			Effect.gen(function* () {
