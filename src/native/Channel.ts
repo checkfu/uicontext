@@ -386,26 +386,27 @@ export const Channel = Native.component({
 				)
 		}
 
-		// the timeline as one list: the start, each day's label, the New line, the messages, who's typing
+		// the timeline as one list: the start, each day's label, the New line, the messages, who's typing.
+		// Each item is built only when the list draws it: a history of thousands builds a screenful.
 		const keys: Array<string> = []
-		const items: Array<Native.NoTextInput<typeof ChannelMessages.Type, never>> = []
-		const push = (key: string, item: Native.NoTextInput<typeof ChannelMessages.Type, never>) => {
+		const items: Array<() => Native.NoTextInput<typeof ChannelMessages.Type, never>> = []
+		const push = (key: string, item: () => Native.NoTextInput<typeof ChannelMessages.Type, never>) => {
 			keys.push(key)
 			items.push(item)
 		}
-		if (props.start !== undefined) push(":start", h.text.style(s.start).children(props.start))
-		if (messages.length === 0) push(":empty", h.text.style(s.start).children(t(h, "channel.noMessagesYet")))
+		if (props.start !== undefined) push(":start", () => h.text.style(s.start).children(props.start))
+		if (messages.length === 0) push(":empty", () => h.text.style(s.start).children(t(h, "channel.noMessagesYet")))
 		for (const day of channelDays(messages, now, format)) {
-			push(`:day:${day.key}`, h.view.style(s.day).prop("role", "heading").children(h.view.style(s.dayRule), h.text.style(s.dayText).children(day.label), h.view.style(s.dayRule)))
+			push(`:day:${day.key}`, () => h.view.style(s.day).prop("role", "heading").children(h.view.style(s.dayRule), h.text.style(s.dayText).children(day.label), h.view.style(s.dayRule)))
 			for (const g of day.messages) {
 				if (g.message.id === unreadId) {
-					push(":new", h.view.style(s.unread).children(h.view.style(s.unreadRule), h.text.style(s.unreadText).children(t(h, "channel.new"))))
+					push(":new", () => h.view.style(s.unread).children(h.view.style(s.unreadRule), h.text.style(s.unreadText).children(t(h, "channel.new"))))
 				}
-				push(g.message.id, row(g))
+				push(g.message.id, () => row(g))
 			}
 		}
 		const typing = (props.typing ?? []).filter((a) => a.id !== props.me)
-		if (typing.length > 0) push(":typing", h.text.style(s.typing).prop("accessibilityLiveRegion", "polite").children(typingWords(h, typing.map((a) => a.name))))
+		if (typing.length > 0) push(":typing", () => h.text.style(s.typing).prop("accessibilityLiveRegion", "polite").children(typingWords(h, typing.map((a) => a.name))))
 
 		// it opens at the message a link led to, or else at the New line
 		const linked = props.focus !== undefined && messages.some((m) => m.id === props.focus)
@@ -460,7 +461,7 @@ export const Channel = Native.component({
 				view: (list) =>
 					list
 						.list(h.scroll.style(s.list).contentContainerStyle(s.listBody).keyboardShouldPersistTaps("handled"))
-						.children(list.items.map((index) => list.item({ element: h.view.key(keys[index]!).children(items[index]!), index }))),
+						.children(list.items.map((index) => list.item({ element: h.view.key(keys[index]!).children(items[index]!()), index }))),
 			}),
 			Sheet(h, {
 				key: "actions",
