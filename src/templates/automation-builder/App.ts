@@ -193,7 +193,7 @@ export const AutomationBuilderNoDeps = Html.component({
 				History: (route) => HistoryPage(h, { key: "history", props: { search: route.search, now } }),
 				Approvals: () => ApprovalsPage(h, { key: "approvals", props: { now } }),
 				Templates: () => TemplatesPage(h, { key: "templates", props: {} }),
-				Connections: () => ConnectionsPage(h, { key: "connections", props: {} }),
+				Connections: () => ConnectionsPage(h, { key: "connections", props: { now } }),
 				Triggers: () => TriggersPage(h, { key: "triggers", props: { now } }),
 				Send: (route) => SendPage(h, { key: "send", props: { now, ...(route.search.workflow === undefined ? {} : { workflow: route.search.workflow }) } }),
 				Audit: () => AuditPage(h, { key: "audit", props: {} }),

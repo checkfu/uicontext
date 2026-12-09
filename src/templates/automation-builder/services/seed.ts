@@ -459,3 +459,9 @@ export const seedHeld: Readonly<Record<string, ReadonlyArray<{ readonly id: stri
 export const seedYesAsks: ReadonlyArray<{ readonly workflow: string; readonly step: string; readonly askedBy: string; readonly at: string }> = [
 	{ workflow: "failed-payment", step: "email", askedBy: "priya", at: "2026-11-30T09:10:00Z" },
 ]
+
+/** Yeses given with limits: so many runs, or until a day. */
+export const seedYesLimits: ReadonlyArray<{ readonly workflow: string; readonly account: string; readonly usesLeft?: number; readonly usesGranted?: number; readonly expiresAt?: string }> = [
+	{ workflow: "event-signups", account: "mail-team", expiresAt: "2026-12-31T17:00:00Z" },
+	{ workflow: "urgent-tickets", account: "tasks-ops", usesLeft: 7, usesGranted: 20 },
+]

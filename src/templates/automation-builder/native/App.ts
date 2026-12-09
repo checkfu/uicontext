@@ -108,7 +108,7 @@ const screen = (s: Native.H<never>, route: WorkflowRoute, now: string, page?: Pa
 		History: ({ search }) => RunList(s, { key: "history", props: { workflow: null, failed: search.status === "failed", usage: search.tab === "usage", q: search.q ?? "", now, ...withPage(page) } }),
 		Approvals: () => ApprovalList(s, { key: "approvals", props: { now, ...withPage(page) } }),
 		Templates: () => TemplateList(s, { key: "templates", props: withPage(page) }),
-		Connections: () => ConnectionList(s, { key: "connections", props: withPage(page) }),
+		Connections: () => ConnectionList(s, { key: "connections", props: { now, ...withPage(page) } }),
 		Triggers: () => TriggerList(s, { key: "triggers", props: { now, ...withPage(page) } }),
 		Send: ({ search }) => SendScreen(s, { key: `send:${search.workflow ?? ""}`, props: { now, ...(search.workflow === undefined ? {} : { workflow: search.workflow }), ...withPage(page) } }),
 		Audit: () => AuditList(s, { key: "audit", props: withPage(page) }),

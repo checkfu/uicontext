@@ -45,7 +45,7 @@ const styles = themed((t) => ({
 
 export const ConnectionList = Native.component({
 	name: "ConnectionList",
-	props: Schema.Struct({ page: Schema.optional(PageProp) }),
+	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ busy: Schema.NullOr(Schema.String), outcomes: Schema.Array(Outcome) }),
 	message: ConnectionListMessage,
 	reads: { theme: themeSource },
@@ -103,7 +103,7 @@ export const ConnectionList = Native.component({
 		const expired = connections.filter((c) => c.status === "expired" && c.owner === viewer.me)
 		const note = sharingNote(connections, viewer)
 		const standings = standingItems({
-			standings: AsyncResult.getOrElse(h.queries.standings, () => []), connections, names: viewer.names, me: viewer.me, outcomes: model.outcomes,
+			standings: AsyncResult.getOrElse(h.queries.standings, () => []), connections, names: viewer.names, me: viewer.me, now: h.props.now, outcomes: model.outcomes,
 			titles: new Map(AsyncResult.getOrElse(h.queries.workflows, () => []).map((w) => [w.id, w.title])),
 		})
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("testID", "connections").pipe(pageScroll(h, h.props.page)).children(

@@ -76,7 +76,7 @@ const ConnectionsPageAgent = Agent.contract({
 
 export const ConnectionsPageNoDeps = Html.component({
 	name: "ConnectionsPage",
-	props: Schema.Struct({}),
+	props: Schema.Struct({ now: Schema.String }),
 	model: ConnectionsPageModel,
 	message: ConnectionsPageMessage,
 	reads: { locale: localeSource },
@@ -144,7 +144,7 @@ export const ConnectionsPageNoDeps = Html.component({
 		const available = appCards(connections, model.busy)
 		const expired = connections.filter((c) => c.status === "expired" && c.owner === viewer.me)
 		const standings = standingItems({
-			standings: AsyncResult.getOrElse(h.queries.standings, () => []), connections, names: viewer.names, me: viewer.me, outcomes: model.outcomes, locale: h.reads.locale?.locale,
+			standings: AsyncResult.getOrElse(h.queries.standings, () => []), connections, names: viewer.names, me: viewer.me, now: h.props.now, outcomes: model.outcomes, locale: h.reads.locale?.locale,
 			titles: new Map(AsyncResult.getOrElse(h.queries.workflows, () => []).map((w) => [w.id, w.title])),
 		})
 		return h.div.attrs(sx(frame.page)).children(

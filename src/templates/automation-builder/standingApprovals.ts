@@ -1,7 +1,7 @@
 import type { SettingItem } from "../../SettingList.core.ts"
 import type { Outcome } from "../../domain/Outcome.ts"
 import { formatTime } from "../../domain/Time.ts"
-import { digestOf, grant, isActive, type StandingApproval, standingKey } from "../../domain/StandingApproval.ts"
+import { digestOf, grant, isActive, isRevoked, type StandingApproval, standingKey } from "../../domain/StandingApproval.ts"
 import { timeZone } from "../shared/clock.ts"
 import { appOf, type Connection, eventOf } from "./domain/Apps.ts"
 import { findStep, flatten, type Step, titleOf } from "./domain/Workflow.ts"
@@ -40,7 +40,7 @@ export const yesesFrom = (options: {
 		const owner = options.connections.find((c) => c.id === step.account)?.owner
 		if (owner !== options.by) return all
 		const key = keyOf(options.workflow, digest, step)
-		if (all.some((s) => s.key === key && isActive(s))) return all
+		if (all.some((s) => s.key === key && isActive(s, options.at))) return all
 		return grant(all, { key, automation: options.workflow, digest, connection: step.account ?? "", tool: step.event, grantee: options.grantee, grantedBy: owner, at: options.at })
 	}, options.standings)
 }
@@ -56,6 +56,7 @@ export const standingItems = (options: {
 	readonly outcomes: ReadonlyArray<Outcome>
 	/** who's looking: their own runs read "your runs" */
 	readonly me: string
+	readonly now: string
 	readonly locale?: string | undefined
 }): ReadonlyArray<SettingItem> =>
 	options.standings.flatMap((s) => {
@@ -64,13 +65,14 @@ export const standingItems = (options: {
 		if (account === undefined || title === undefined) return []
 		const tool = eventOf(account.app, s.tool)?.label ?? s.tool
 		const who = s.grantee === options.me ? "your runs" : `runs as ${options.names.get(s.grantee) ?? "its owner"}`
-		const since = formatTime(s.revokedAt ?? s.at, { ...(options.locale === undefined ? {} : { locale: options.locale }), timeZone }, { month: "short", day: "numeric" })
+		const day = (iso: string) => formatTime(iso, { ...(options.locale === undefined ? {} : { locale: options.locale }), timeZone }, { month: "short", day: "numeric" })
+		const active = isActive(s, options.now)
 		const outcome = options.outcomes.find((o) => o.request === s.key)
 		return [{
 			id: s.key,
 			label: `${title}: ${tool}`,
-			description: `${appOf(account.app)?.name ?? account.app} · ${account.label} · ${who} · ${isActive(s) ? `since ${since}` : `taken back ${since}`}`,
-			on: isActive(s),
+			description: `${appOf(account.app)?.name ?? account.app} · ${account.label} · ${who} · ${standingWhen(s, active, day)}`,
+			on: active,
 			...(outcome === undefined ? {} : { outcome }),
 		}]
 	})
@@ -94,3 +96,18 @@ export const waitingLines = (waiting: ReadonlyArray<{ readonly step: string; rea
 /** What a run's step says about the yes it ran under: "Tariq Hassan’s standing yes, given Nov 30". */
 export const ranUnderLine = (yes: StandingApproval, owner: string, locale?: string) =>
 	`${owner}’s standing yes, given ${formatTime(yes.at, { ...(locale === undefined ? {} : { locale }), timeZone }, { month: "short", day: "numeric" })}`
+
+/** Where a yes stands, in a few words: "until Dec 30", "2 of 5 runs left", "taken back Nov 30", "since Nov 2". */
+const standingWhen = (s: StandingApproval, active: boolean, day: (iso: string) => string) => {
+	if (isRevoked(s)) return `taken back ${day(s.revokedAt ?? s.at)}`
+	if (!active) return s.expiresAt !== undefined && s.usesLeft !== 0 ? `ran out ${day(s.expiresAt)}` : "its runs are used up"
+	const limits = [
+		...(s.usesLeft === undefined ? [] : [`${s.usesLeft} of ${s.usesGranted ?? s.usesLeft} runs left`]),
+		...(s.expiresAt === undefined ? [] : [`until ${day(s.expiresAt)}`]),
+	]
+	return limits.length > 0 ? limits.join(", ") : `since ${day(s.at)}`
+}
+
+/** The answer a yes card's choice gives: a yes, a yes for so many days, or a decline. */
+export const yesAnswerOf = (choice: string): { readonly choice: "approved" | "declined"; readonly days?: number } =>
+	choice === "decline" ? { choice: "declined" } : choice === "approve-30" ? { choice: "approved", days: 30 } : { choice: "approved" }

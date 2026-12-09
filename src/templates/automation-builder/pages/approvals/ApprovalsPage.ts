@@ -21,6 +21,7 @@ import { homeHref, runRoute, SIDEBAR, workflowHref, WorkflowRoute } from "../../
 import { WorkflowsLive } from "../../services/Workflows.ts"
 import { AnswerYes, DecideApproval } from "../../writes.ts"
 import { ListYesRequests } from "../../queries/Standings.ts"
+import { yesAnswerOf } from "../../standingApprovals.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
 import { ListWorkflows } from "../../queries/ListWorkflows.ts"
 import { GetMembers } from "../../queries/Members.ts"
@@ -75,7 +76,7 @@ export const ApprovalsPageNoDeps = Html.component({
 				)),
 		RequestedYes: ($, { id, choice }) =>
 			$.model.outcomes.some((o) => o.request === id && o._tag === "Pending") ? $.model
-				: $.evolve({ outcomes: [...$.model.outcomes.filter((o) => o.request !== id), pending(id)] }).run(AnswerYes.make({ id, choice: decisionOf(choice), at: $.props.now }).pipe(Command.match({
+				: $.evolve({ outcomes: [...$.model.outcomes.filter((o) => o.request !== id), pending(id)] }).run(AnswerYes.make({ id, ...yesAnswerOf(choice), at: $.props.now }).pipe(Command.match({
 					onSuccess: () => ApprovalsPageMessage.CompletedDecision({ id, refusal: null }),
 					onFailure: () => ApprovalsPageMessage.CompletedDecision({ id, refusal: "Someone answered this already." }),
 				}))),
