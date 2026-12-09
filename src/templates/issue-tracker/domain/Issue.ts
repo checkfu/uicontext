@@ -107,6 +107,20 @@ export const summarizeDiscussion = (threads: ReadonlyArray<CommentThread>, at: s
 	return { text, sources, generatedAt: at, comments: commentCount(threads) }
 }
 
+/** A file on an issue: where it is, and who put it there when. */
+export const IssueFile = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	name: Schema.String,
+	type: Schema.String,
+	size: Schema.Number,
+	uri: Schema.String,
+	/** a voice note's length, in seconds */
+	seconds: Schema.optional(Schema.Number),
+	by: Schema.String,
+	at: Schema.String,
+})
+export type IssueFile = typeof IssueFile.Type
+
 export const IssueDetail = /* @__PURE__ */ Schema.Struct({
 	issue: Item,
 	description: Schema.Array(Block),
@@ -120,6 +134,8 @@ export const IssueDetail = /* @__PURE__ */ Schema.Struct({
 	pullRequests: Schema.Array(IssuePullRequest),
 	/** the discussion's summary, once someone asked for one */
 	summary: Schema.NullOr(DiscussionSummary),
+	/** the files it carries: pictures, PDFs and voice notes it was written from */
+	files: Schema.Array(IssueFile),
 })
 export type IssueDetail = typeof IssueDetail.Type
 
@@ -134,7 +150,13 @@ export const NewComment = /* @__PURE__ */ Schema.Struct({
 export type NewComment = typeof NewComment.Type
 
 /** What a new issue starts with: a title, its fields (`team` picks its key), and a description in Markdown. */
-export const NewIssue = /* @__PURE__ */ Schema.Struct({ title: Schema.String, values: Schema.Record(Schema.String, Value), description: Schema.optional(Schema.String) })
+export const NewIssue = /* @__PURE__ */ Schema.Struct({
+	title: Schema.String,
+	values: Schema.Record(Schema.String, Value),
+	description: Schema.optional(Schema.String),
+	/** files it starts with: what it was written from */
+	files: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String, type: Schema.String, size: Schema.Number, uri: Schema.String, seconds: Schema.optional(Schema.Number) }))),
+})
 export type NewIssue = typeof NewIssue.Type
 
 /** One field change on one issue. */

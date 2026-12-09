@@ -17,6 +17,7 @@ import { type DocumentCommentChange, type DocumentDetail, type DocumentHome, Doc
 import {
 	inverseRelation,
 	type IssueDetail,
+	type IssueFile,
 	type IssueEdit,
 	IssueNotFound,
 	IssueRefused,
@@ -219,6 +220,7 @@ export class Issues extends Context.Service<Issues, {
 		const aiLog = yield* Ref.make<AiLog>(seedAiLog(yield* Ref.get(issues), time))
 		const links = yield* Ref.make<Readonly<Record<string, ReadonlyArray<RecordLink>>>>(huge ? { ...seedLinks, ...hugeLinks } : seedLinks)
 		const summaries = yield* Ref.make<Readonly<Record<string, DiscussionSummary>>>({})
+		const files = yield* Ref.make<Readonly<Record<string, ReadonlyArray<IssueFile>>>>({})
 		const pulls = yield* Ref.make<Readonly<Record<string, ReadonlyArray<IssuePullRequest>>>>(seedPullRequests)
 		const pullOf = (issue: string, pr: string) => Effect.gen(function* () {
 			const found = ((yield* Ref.get(pulls))[issue] ?? []).find((p) => p.id === pr)
@@ -337,9 +339,10 @@ export class Issues extends Context.Service<Issues, {
 					links: (yield* Ref.get(links))[issue.id] ?? [],
 					pullRequests: (yield* Ref.get(pulls))[issue.id] ?? [],
 					summary: (yield* Ref.get(summaries))[issue.id] ?? null,
+					files: (yield* Ref.get(files))[issue.id] ?? [],
 				}
 			})),
-			create: ({ title, values, description }) => roundTrip(Effect.gen(function* () {
+			create: ({ title, values, description, files: started }) => roundTrip(Effect.gen(function* () {
 				const trimmed = title.trim()
 				if (trimmed === "") return yield* new IssueRefused({ reason: "An issue needs a title." })
 				// numbered with the team's key, a team made in the settings too; an archived team takes no new work
@@ -366,6 +369,7 @@ export class Issues extends Context.Service<Issues, {
 					const blocks = fromMarkdown(description.trim(), () => `${id.toLowerCase()}-b${n++}`)
 					yield* Ref.update(descriptions, (all) => ({ ...all, [id]: blocks }))
 				}
+				if (started !== undefined && started.length > 0) yield* Ref.update(files, (all) => ({ ...all, [id]: started.map((f) => ({ ...f, by: meActor.id, at })) }))
 				yield* record(id, { action: "created the issue" })
 				for (const key of relationKeys) if (issue.values[key] != null) yield* relate(id, key, null, issue.values[key]!)
 				return issue

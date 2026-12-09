@@ -1,4 +1,5 @@
 import * as Native from "@effect/ui-native/Native"
+import { PickedFiles } from "../../../../native/FilePicker.ts"
 import { Command, Router, Subscription, UiSchema } from "effect/ui"
 import { Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -223,7 +224,7 @@ export const IssueScreen = Native.component({
 				QueryView(h, result, { label: "Loading the issue", fill: true, retry: IssueMessage.PressedRetry(), copy: { IssueNotFound: { sentence: "This issue is gone.", nextStep: "It may have been deleted or moved." } }, ready: () => null }),
 			)
 		}
-		const { issue, description, threads, activity, links, pullRequests, summary }: IssueDetail = result.value
+		const { issue, description, threads, activity, links, pullRequests, summary, files }: IssueDetail = result.value
 		const comments = commentCount(threads)
 		const newSince = summary === null ? 0 : comments - summary.comments
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
@@ -281,6 +282,8 @@ export const IssueScreen = Native.component({
 							onMark: (target) => IssueMessage.RequestedEdit({ request: `similar:${target}:${model.outcomes.length}`, item: issue.id, key: "duplicateOf", value: target }),
 							testID: `similar-${issue.id}`,
 						}),
+						files.length > 0 && h.text.style(s.heading).prop("role", "heading").children("Files"),
+						files.length > 0 && PickedFiles(h, { files, label: `Files on ${issue.id}` }),
 						pullRequests.length > 0 && h.text.style(s.heading).prop("role", "heading").children("Pull requests"),
 						...pullRequests.map((pr, i) => h.view.key(pr.id).style(s.pull).children(
 							Pressable(h, { onPress: IssueMessage.PressedLink({ url: pr.href }), props: { ...pressFeedback(s.pressed) } })

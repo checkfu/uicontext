@@ -1,6 +1,8 @@
 import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Router, RouterStack, Subscription, UiSchema } from "effect/ui"
 import { Layer, Option, Schema, Stream } from "effect"
+import { sampleAiFiles, sampleVoiceNotes } from "../../../AiInputs.core.ts"
+import { sampleFilePicker } from "../../../FilePicker.core.ts"
 import { AsyncResult } from "effect/reactivity"
 import { type Item, type SavedView, Value } from "../../../domain/Record.ts"
 import { RefetchChanged, trackerEvents } from "../queries/TrackerEvents.ts"
@@ -425,6 +427,9 @@ const services = Layer.mergeAll(
 	ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, ListReleases.layer, ListDocuments.layer, GetAiActivity.layer, RevertAi.layer, AnswerHeld.layer, RateAi.layer, GetCredits.layer, ChangeCredits.layer,
 	EditIssue.layer, CreateIssue.layer, TriageIssue.layer, ChangeNotifications.layer, ChangeComment.layer,
 	GetAgentWork.layer, ChangeAgentWork.layer, ChangeCycle.layer, ChangeInitiative.layer, TrashProject.layer, SetIssueValues.layer, SearchIssues.layer, ChangeLinks.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer,
+	// the sample's photos and a recorder of short silent notes, for Create with AI; an app gives its own
+	// pickers with `filePickerLayer` and its recorder with `voiceNotesLayer`
+	sampleFilePicker(sampleAiFiles), sampleVoiceNotes(),
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

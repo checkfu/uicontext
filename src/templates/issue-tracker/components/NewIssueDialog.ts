@@ -14,6 +14,9 @@ import { Kbd } from "../../../Kbd.ts"
 import { Menu, type MenuEntry } from "../../../Menu.ts"
 import { sx } from "../../../Sx.ts"
 import { Switch } from "../../../Switch.ts"
+import { SegmentedControl } from "../../../SegmentedControl.ts"
+import { formatCount } from "../../../domain/Format.ts"
+import { CreateWithAi } from "./CreateWithAi.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
 import { space } from "../../../tokens.stylex.ts"
 import { issueFieldsFor, IssuesTag } from "../domain/Issue.ts"
@@ -44,6 +47,8 @@ export const NewIssueDialogMessage = UiSchema.TaggedEnum({
 	SucceededCreateDraftIssue: { id: Schema.String },
 	FailedCreateDraftIssue: { reason: Schema.String },
 	ClickedCancel: {},
+	PickedMode: { mode: Schema.Literals(["write", "ai"]) },
+	CreatedWithAi: { keys: Schema.Array(Schema.String) },
 })
 type NewIssueDialogMessage = typeof NewIssueDialogMessage.Type
 
@@ -86,6 +91,8 @@ const NewIssueDialogModel = Schema.Struct({
 	/** the template it started from */
 	template: Schema.NullOr(Schema.String),
 	createMore: Schema.Boolean,
+	/** writing it by hand, or handing the AI what you have */
+	mode: Schema.Literals(["write", "ai"]),
 	/** where the form stands: being edited, sent and waiting, or refused with why */
 	status: UiSchema.TaggedEnum({ Editing: {}, Sending: {}, Refused: { reason: Schema.String } }),
 })
@@ -103,7 +110,7 @@ export const NewIssueDialogNoDeps = Html.component({
 	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 	restore: false,
 }).make({
-	init: ($) => ({ title: "", description: "", values: $.props.initialValues, template: null, createMore: false, status: { _tag: "Editing" as const } }),
+	init: ($) => ({ title: "", description: "", values: $.props.initialValues, template: null, createMore: false, mode: "write" as const, status: { _tag: "Editing" as const } }),
 	update: {
 		UpdatedTitle: ($, { title }) => $.evolve({ title, status: (s) => (s._tag === "Refused" ? { _tag: "Editing" as const } : s) }),
 		UpdatedDescription: ($, { text }) => $.evolve({ description: text }),
@@ -120,7 +127,7 @@ export const NewIssueDialogNoDeps = Html.component({
 		} }),
 		ToggledCreateMore: ($, { on }) => $.evolve({ createMore: on }),
 		SubmittedIssue: ($) => {
-			if ($.model.status._tag === "Sending") return $.model
+			if ($.model.status._tag === "Sending" || $.model.mode === "ai") return $.model
 			if ($.model.title.trim() === "") return $.evolve({ status: { _tag: "Refused", reason: "Give the issue a title." } })
 			return $.evolve({ status: { _tag: "Sending" } }).run(CreateDraftIssue.make({ title: $.model.title, values: $.model.values, description: $.model.description }).pipe(Command.afterRefetch("3 seconds")))
 		},
@@ -134,6 +141,8 @@ export const NewIssueDialogNoDeps = Html.component({
 		},
 		FailedCreateDraftIssue: ($, { reason }) => $.evolve({ status: { _tag: "Refused", reason } }),
 		ClickedCancel: ($) => $.emit(NewIssueDialogEvents.RequestedClose()),
+		PickedMode: ($, { mode }) => $.evolve({ mode }),
+		CreatedWithAi: ($, { keys }) => $.send(ToastProvider, showToast({ id: `created:${keys.join(",")}`, title: keys.length === 1 ? `Created ${keys[0]} in triage` : `Created ${formatCount(keys.length, "issue")} in triage`, variant: "success" })),
 	},
 	view: (h, model) => {
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
@@ -141,6 +150,9 @@ export const NewIssueDialogNoDeps = Html.component({
 		const fields = issueFieldsFor(workspace, issues)
 		return Dialog(h, { open: true, title: "New issue", onSubmit: NewIssueDialogMessage.SubmittedIssue(), size: "md", onOpenChange: () => NewIssueDialogMessage.ClickedCancel(), children: [
 			DialogBody(h, [h.div.attrs(sx(styles.body)).children(
+						SegmentedControl(h, { key: "mode", label: "How", size: "sm", value: model.mode, options: [{ value: "write", label: "Write it" }, { value: "ai", label: "Create with AI" }], onChange: (mode) => NewIssueDialogMessage.PickedMode({ mode: mode === "ai" ? "ai" : "write" }) }),
+						model.mode === "ai" && CreateWithAi(h, { key: "ai", props: { team: typeof model.values["team"] === "string" ? model.values["team"] : (workspace.teams[0]?.id ?? "web") }, onEmit: { Created: ({ keys }) => NewIssueDialogMessage.CreatedWithAi({ keys }), Opened: () => NewIssueDialogMessage.ClickedCancel() } }),
+						model.mode === "write" && [
 						FormField(h, { id: "new-issue-title", label: "Title", ...(model.status._tag === "Refused" ? { error: model.status.reason } : {}) }, (attrs) =>
 							Input(h).ref(Title).attrs({ ...attrs, autofocus: "", autocomplete: "off", placeholder: "Issue title" })
 								.value(model.title).on("input", ({ value }) => NewIssueDialogMessage.UpdatedTitle({ title: value }))),
@@ -154,9 +166,10 @@ export const NewIssueDialogNoDeps = Html.component({
 							...chipFields.map((key) => Chip(h, fields, key, model.values, workspace.states)),
 							LabelsChip(h, fields, model.values),
 						),
+						],
 					)]),
 		],
-		footer: [
+		footer: model.mode === "ai" ? [Button(h).attr("type", "button").on("click", NewIssueDialogMessage.ClickedCancel()).children("Done")] : [
 					h.div.attrs(sx(styles.more)).children(Switch(h, {
 						checked: model.createMore, size: "sm", label: "Create more",
 						onToggle: (on) => NewIssueDialogMessage.ToggledCreateMore({ on }),
