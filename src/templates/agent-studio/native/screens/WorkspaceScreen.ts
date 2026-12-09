@@ -1,6 +1,7 @@
 import { KeyboardAvoidingView } from "@effect/ui-native/kit/KeyboardAvoidingView"
+import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
-import { Command, Component, Router, Subscription, UiSchema } from "effect/ui"
+import { Command, Component, Router, Subscription, UiSchema, type View } from "effect/ui"
 import { Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { checksSummary } from "../../../../domain/Checks.ts"
@@ -24,7 +25,7 @@ import { ChangeSummary } from "../../../../native/ChangeSummary.ts"
 import { TurnFooter } from "../../../../native/TurnFooter.ts"
 import { Terminal } from "../../../../native/Terminal.ts"
 import { Composer } from "../../../../native/Composer.ts"
-import { ConversationViewport } from "../../../../native/ConversationViewport.ts"
+import { JumpToLatest } from "../../../../native/ConversationViewport.ts"
 import { Prose } from "../../../../native/Prose.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
@@ -74,11 +75,19 @@ const WorkspaceScreenMessage = UiSchema.TaggedEnum({
 	PressedBack: {},
 	PressedOpen: { id: Schema.String },
 	SawUnread: {},
+	/** the chat's list reached or left its end */
+	ScrolledChat: { atEnd: Schema.Boolean },
+	PressedJump: {},
+	/** a tool group opened or folded, kept here so it stays as left when its row scrolls back in */
+	ToggledGroup: { group: Schema.String, open: Schema.Boolean },
 })
 
 /** Sends a message once when the workspace turns unread while it's open (a turn ended as you watched), so it reads as read. */
 const watchUnread = (id: string, unread: boolean) =>
 	Subscription.make("agent-studio-native-unread", [id, unread], () => (unread ? Stream.make(WorkspaceScreenMessage.SawUnread()) : Stream.empty))
+
+/** One row of the chat's list: its key, what it draws, and whether it starts a turn. */
+const row = <C extends View.Children<typeof WorkspaceScreenMessage.Type>>(key: string, draw: () => C, first = false) => ({ key, draw, first })
 
 const phonePane = (pane: Pane | undefined): PhonePane => (pane === "changes" || pane === "checks" || pane === "terminal" ? pane : pane === "history" ? "changes" : "chat")
 
@@ -112,6 +121,10 @@ const styles = themed((t) => ({
 	branch: { ...t.type.code, fontSize: t.font.sm, color: t.color.muted, flex: 1, minWidth: 0 },
 	body: { flex: 1 },
 	content: { padding: t.space.xl, gap: t.space.lg, paddingBottom: t.space.xxl },
+	// a row's space is its padding, which the list measures: a turn starts a little further down
+	chat: { paddingHorizontal: t.space.xl, paddingTop: t.space.xl, paddingBottom: t.space.xxl },
+	row: { paddingBottom: t.space.md },
+	rowFirst: { paddingTop: t.space.lg - t.space.md, paddingBottom: t.space.md },
 	turn: { gap: t.space.md },
 	prompt: { alignSelf: "flex-end", maxWidth: "88%", backgroundColor: t.color.selected, borderRadius: t.corner.card, paddingHorizontal: t.space.lg, paddingVertical: t.space.md },
 	promptText: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
@@ -148,6 +161,12 @@ export const WorkspaceScreen = Native.component({
 		runTab: Schema.optional(Schema.Number),
 		/** the action picked for Run */
 		runPick: Schema.optional(Schema.NullOr(Schema.String)),
+		/** the reader scrolled back from the chat's end */
+		behind: Schema.optional(Schema.Boolean),
+		/** how many times Jump to latest was pressed: each is a new scroll to the end */
+		jumps: Schema.optional(Schema.Number),
+		/** tool groups the person opened or folded, by key */
+		groups: Schema.optional(Schema.Record(Schema.String, Schema.Boolean)),
 	}),
 	message: WorkspaceScreenMessage,
 	reads: { theme: themeSource },
@@ -201,6 +220,9 @@ export const WorkspaceScreen = Native.component({
 		SawUnread: ($) => $.run(MarkSeen.make({ id: $.props.id })),
 		PressedOpen: ($, { id }) => $.run(Router.push(StudioRoute, workspaceRoute(id)).pipe(Command.asNoop)),
 		PressedBack: ($) => $.run(Router.replace(StudioRoute, StudioRoute.Home()).pipe(Command.asNoop)),
+		ScrolledChat: ($, { atEnd }) => ($.model.behind === !atEnd ? $.model : $.evolve({ behind: !atEnd })),
+		PressedJump: ($) => $.evolve({ behind: false, jumps: ($.model.jumps ?? 0) + 1 }),
+		ToggledGroup: ($, { group, open }) => $.evolve({ groups: { ...$.model.groups, [group]: open } }),
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
@@ -226,78 +248,105 @@ export const WorkspaceScreen = Native.component({
 		const changed = fileStats(w)
 		const pr = w.pullRequest
 
-		const turnView = (turn: Turn) =>
-			h.view.key(turn.id).style(s.turn).children(
-				h.view.style(s.prompt).children(h.text.style(s.promptText).prop("selectable", true).children(turn.prompt)),
-				...turn.items.map((item, i) => item._tag === "Text"
-					? Prose(h, { key: `${turn.id}:${item.id}`, props: { text: item.body, size: "reading", ...(turn.state === "running" && w.gate === null && !planWaiting(w) && i === turn.items.length - 1 ? { streaming: true } : {}) } })
-					// item ids repeat across turns: the key names the turn too
-					: ToolCallGroup(h, { key: `${turn.id}:${item.id}`, props: { id: `${w.id}:${turn.id}:${item.id}`, calls: item.calls } })),
-				// what each subagent did, folded to one line; its calls are its own, not the turn's
-				...(turn.tasks ?? []).filter((task) => task.kind === "subagent").map((task) => SubagentFold(h, { key: `${turn.id}:subagent:${task.id}`, props: { id: `${w.id}:${turn.id}`, task, now: h.props.now } })),
-				turn.plan !== undefined && PlanReview(h, {
-					key: `${w.id}:${turn.id}:plan`,
-					props: {
-						id: `${w.id}:${turn.id}`,
-						steps: turn.plan.steps,
-						...(turn.plan.summary === undefined ? {} : { summary: turn.plan.summary }),
-						state: turn.plan.state,
-						can: turn === w.turns.at(-1) && mayChange ? ["answer"] : [],
-						outcome: model.busy === "approve" || model.busy === "revise" ? { _tag: "Pending", request: model.busy } : null,
-					},
-					onEmit: only({
-						RequestedApprove: () => act({ _tag: "AnswerPlan", approve: true }),
-						RequestedRevise: ({ note }) => act({ _tag: "AnswerPlan", approve: false, note }),
-					}),
+		// the chat is rows on a VirtualList: a turn's prompt, each answer and tool group, and what
+		// follows them, so thousands of tool calls build only the rows near the view
+		// as the person left a group, which its row forgets when it scrolls away
+		const openOf = (group: string) => {
+			const open = model.groups?.[group]
+			return open === undefined ? {} : { open }
+		}
+		const turnRows = (turn: Turn) => [
+			row(`${turn.id}:prompt`, () => [h.view.style(s.prompt).children(h.text.style(s.promptText).prop("selectable", true).children(turn.prompt))], true),
+			...turn.items.map((item, i) => row(`${turn.id}:${item.id}`, () => [item._tag === "Text"
+				? Prose(h, { key: `${turn.id}:${item.id}`, props: { text: item.body, size: "reading", ...(turn.state === "running" && w.gate === null && !planWaiting(w) && i === turn.items.length - 1 ? { streaming: true } : {}) } })
+				// item ids repeat across turns: the key names the turn too
+				: ToolCallGroup(h, {
+					key: `${turn.id}:${item.id}`,
+					props: { id: `${w.id}:${turn.id}:${item.id}`, calls: item.calls, ...openOf(`${turn.id}:${item.id}`) },
+					onEmit: only({ Toggled: ({ open }) => WorkspaceScreenMessage.ToggledGroup({ group: `${turn.id}:${item.id}`, open }) }),
+				})])),
+			// what each subagent did, folded to one line; its calls are its own, not the turn's
+			...(turn.tasks ?? []).filter((task) => task.kind === "subagent").map((task) => row(`${turn.id}:subagent:${task.id}`, () => [SubagentFold(h, { key: `${turn.id}:subagent:${task.id}`, props: { id: `${w.id}:${turn.id}`, task, now: h.props.now } })])),
+			...(turn.plan === undefined ? [] : [row(`${turn.id}:plan`, () => [turn.plan !== undefined && PlanReview(h, {
+				key: `${w.id}:${turn.id}:plan`,
+				props: {
+					id: `${w.id}:${turn.id}`,
+					steps: turn.plan.steps,
+					...(turn.plan.summary === undefined ? {} : { summary: turn.plan.summary }),
+					state: turn.plan.state,
+					can: turn === w.turns.at(-1) && mayChange ? ["answer"] : [],
+					outcome: model.busy === "approve" || model.busy === "revise" ? { _tag: "Pending", request: model.busy } : null,
+				},
+				onEmit: only({
+					RequestedApprove: () => act({ _tag: "AnswerPlan", approve: true }),
+					RequestedRevise: ({ note }) => act({ _tag: "AnswerPlan", approve: false, note }),
 				}),
-				turn.state !== "running" && turnFiles(turn).length > 0 && ChangeSummary(h, {
-					key: `${turn.id}:changes`,
-					props: { id: `${w.id}:${turn.id}`, files: turnFiles(turn) },
-					onEmit: only({
-						RequestedReview: () => WorkspaceScreenMessage.PickedPane({ pane: "changes" }),
-						RequestedOpen: () => WorkspaceScreenMessage.PickedPane({ pane: "changes" }),
-					}),
+			})])]),
+			...(turn.state !== "running" && turnFiles(turn).length > 0 ? [row(`${turn.id}:changes`, () => [ChangeSummary(h, {
+				key: `${turn.id}:changes`,
+				props: { id: `${w.id}:${turn.id}`, files: turnFiles(turn) },
+				onEmit: only({
+					RequestedReview: () => WorkspaceScreenMessage.PickedPane({ pane: "changes" }),
+					RequestedOpen: () => WorkspaceScreenMessage.PickedPane({ pane: "changes" }),
 				}),
-				// while the agent waits on an approval the card says so; a running clock would say it's still working
-				!(turn.state === "running" && w.gate !== null) && TurnFooter(h, {
-					key: `${w.id}:${turn.id}`,
-					elapsed: Math.max(0, Date.parse(turn.endedAt ?? h.props.now) - Date.parse(turn.startedAt)),
-					at: turn.endedAt ?? undefined,
-					state: turn.state,
-					model: modelName(turn.model),
-					...(turn.tokens > 0 ? { tokens: turn.tokens, cost: turn.cost } : {}),
-				}),
-			)
+			})])] : []),
+			// while the agent waits on an approval the card says so; a running clock would say it's still working
+			...(turn.state === "running" && w.gate !== null ? [] : [row(`${turn.id}:footer`, () => [TurnFooter(h, {
+				key: `${w.id}:${turn.id}`,
+				elapsed: Math.max(0, Date.parse(turn.endedAt ?? h.props.now) - Date.parse(turn.startedAt)),
+				at: turn.endedAt ?? undefined,
+				state: turn.state,
+				model: modelName(turn.model),
+				...(turn.tokens > 0 ? { tokens: turn.tokens, cost: turn.cost } : {}),
+			})])]),
+		]
 
 		const gate = w.gate
+		const rows = [
+			...(w.turns.length === 0 && w.setup.length > 0 ? [row("setup", () => [
+				h.text.style(s.section).prop("role", "heading").children("Setting up"),
+				...w.setup.map((step, i) => h.text.key(`setup-${i}`).style(s.line).children(`${step.state === "done" ? "✓" : step.state === "failed" ? "✕" : "…"} ${step.command}`)),
+			])] : []),
+			...w.turns.flatMap(turnRows),
+			...(gate === null ? [] : [row(`gate-${gate.id}`, () => [h.view.prop("testID", "gate").children(Approval(h, {
+				key: `${w.id}:${gate.id}`,
+				props: {
+					id: `${w.id}:${gate.id}`, title: gate.title, tool: "shell.run", actor: { id: "agent", name: "Agent", kind: "agent" },
+					fields: [{ label: "Command", value: gate.command, kind: "code" }, { label: "Why", value: gate.reason }],
+					digest: `${w.id}:${gate.id}:${gate.command}`,
+					choices: [{ id: "approve", label: "Run it", primary: true }, { id: "deny", label: "Don’t run", dismiss: true }],
+					can: mayChange ? ["answer"] : [], ...(locked === undefined ? {} : { whoMayAnswer: locked }), state: { _tag: "Pending" },
+					outcome: model.busy === "AnswerGate" ? { _tag: "Pending", request: `${w.id}:${gate.id}` } : null,
+				},
+				onEmit: only({ RequestedPick: ({ choice }) => act({ _tag: "AnswerGate", approve: choice === "approve" }) }),
+			}))], true)]),
+			// a queued message waits for the turn to end; removing it drops it before the agent reads it
+			...w.queued.map((text, i) => row(`q-${i}:${text}`, () => [h.view.style(s.queuedRow).children(
+				h.text.style(s.queued).children(`Queued: ${text}`),
+				can?.unqueue === true && mayChange && Button(h, {
+					label: `Remove from queue: ${text}`, iconOnly: true, emphasis: "ghost", size: "sm",
+					icon: Icon(h, "close", { size: 14, color: themeOf(h).color.muted }), onPress: act({ _tag: "Unqueue", text }),
+				}),
+			)])),
+		]
+		// sending (a new turn or a queued message) and Jump to latest each scroll to the end once; the
+		// list follows what streams in while the reader is there, and holds their row when they aren't
+		const latest = `${w.turns.at(-1)?.id ?? ""}:${w.queued.length}:${model.jumps ?? 0}`
 		const chat = [
-			ConversationViewport(h, { key: `chat-${w.id}`, props: { label: "Chat with the agent", latest: `${w.turns.at(-1)?.id ?? ""}:${w.queued.length}` }, slots: { content: h.view.style(s.content).children(
-				w.turns.length === 0 && w.setup.length > 0 && h.view.key("setup").style(s.turn).children(
-					h.text.style(s.section).prop("role", "heading").children("Setting up"),
-					...w.setup.map((step, i) => h.text.key(`setup-${i}`).style(s.line).children(`${step.state === "done" ? "✓" : step.state === "failed" ? "✕" : "…"} ${step.command}`)),
-				),
-				...w.turns.map(turnView),
-				gate !== null && h.view.key(`gate-${gate.id}`).prop("testID", "gate").children(Approval(h, {
-					key: `${w.id}:${gate.id}`,
-					props: {
-						id: `${w.id}:${gate.id}`, title: gate.title, tool: "shell.run", actor: { id: "agent", name: "Agent", kind: "agent" },
-						fields: [{ label: "Command", value: gate.command, kind: "code" }, { label: "Why", value: gate.reason }],
-						digest: `${w.id}:${gate.id}:${gate.command}`,
-						choices: [{ id: "approve", label: "Run it", primary: true }, { id: "deny", label: "Don’t run", dismiss: true }],
-						can: mayChange ? ["answer"] : [], ...(locked === undefined ? {} : { whoMayAnswer: locked }), state: { _tag: "Pending" },
-						outcome: model.busy === "AnswerGate" ? { _tag: "Pending", request: `${w.id}:${gate.id}` } : null,
-					},
-					onEmit: only({ RequestedPick: ({ choice }) => act({ _tag: "AnswerGate", approve: choice === "approve" }) }),
-				})),
-				// a queued message waits for the turn to end; removing it drops it before the agent reads it
-				...w.queued.map((text, i) => h.view.key(`q-${i}:${text}`).style(s.queuedRow).children(
-					h.text.style(s.queued).children(`Queued: ${text}`),
-					can?.unqueue === true && mayChange && Button(h, {
-						label: `Remove from queue: ${text}`, iconOnly: true, emphasis: "ghost", size: "sm",
-						icon: Icon(h, "close", { size: 14, color: themeOf(h).color.muted }), onPress: act({ _tag: "Unqueue", text }),
-					}),
-				)),
-			) } }),
+			h.view.key(`chat-${w.id}`).style(s.body).children(
+				VirtualList(h, {
+					key: `chat-${w.id}`,
+					props: { keys: rows.map((r) => r.key), itemSize: 120, initialCount: 12, overscan: 4, followEnd: true, scrollTo: { target: { _tag: "End" }, id: latest } },
+					onEmit: { Scrolled: ({ atEnd }) => WorkspaceScreenMessage.ScrolledChat({ atEnd }) },
+					view: (v) => v.list(h.scroll.style(s.body).contentContainerStyle(s.chat).keyboardShouldPersistTaps("handled").prop("accessibilityLabel", "Chat with the agent")).children(
+						v.items.map((index) => {
+							const r = rows[index]!
+							return v.item({ element: h.view.key(r.key).style(r.first && index > 0 ? s.rowFirst : s.row), index }).children(...r.draw())
+						}),
+					),
+				}),
+				model.behind === true && JumpToLatest(h, WorkspaceScreenMessage.PressedJump()),
+			),
 			h.view.key("composer").style(s.composer).children(
 				// what the latest turn left running: one line that opens, each task's output under its row
 				(w.turns.at(-1)?.tasks ?? []).length > 0 && BackgroundTasks(h, {

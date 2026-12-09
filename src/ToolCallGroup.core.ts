@@ -72,6 +72,11 @@ export const ToolCallGroupProps = /* @__PURE__ */ Schema.Struct({
 	calls: Schema.Array(ToolCall),
 	agentId: Schema.optional(Schema.String),
 	locale: Schema.optional(Schema.String),
+	/**
+	 * Open or folded as the person last left it, when the app keeps that (from `Toggled`): a list
+	 * that draws only the rows near the view hands it back as the group scrolls in again.
+	 */
+	open: Schema.optional(Schema.Boolean),
 })
 export type ToolCallGroupProps = typeof ToolCallGroupProps.Type
 
@@ -83,10 +88,13 @@ export type ToolCallGroupModel = typeof ToolCallGroupModel.Type
 
 export const ToolCallGroupMessage = /* @__PURE__ */ UiSchema.TaggedEnum({ ClickedHeader: {} })
 
+/** The person opened or folded the group. */
+export const ToolCallGroupEvents = /* @__PURE__ */ UiSchema.TaggedEnum({ Toggled: { open: Schema.Boolean } })
+
 /** Some call is still going. */
 export const running = (props: ToolCallGroupProps) => props.calls.some((c) => live(c.status))
 /** Open as the person left it, or while a call runs among others: a lone call's header already says it. */
-export const isOpen = (model: ToolCallGroupModel, props: ToolCallGroupProps) => model.open ?? (running(props) && props.calls.length > 1)
+export const isOpen = (model: ToolCallGroupModel, props: ToolCallGroupProps) => model.open ?? props.open ?? (running(props) && props.calls.length > 1)
 
 /** A path reads best with its file name whole: the middle of a long one goes. */
 export const shortTarget = (call: ToolCall) =>
@@ -97,6 +105,7 @@ const ToolCallGroupDefinition = /* @__PURE__ */ Component.define({
 	props: ToolCallGroupProps,
 	model: ToolCallGroupModel,
 	message: ToolCallGroupMessage,
+	events: ToolCallGroupEvents,
 	reads: { locale: localeSource, theme: themeSource },
 })
 
@@ -105,6 +114,9 @@ export const ToolCallGroupLogic = /* @__PURE__ */ ToolCallGroupDefinition.logic(
 	init: () => ({ open: null }),
 	update: ($, message) =>
 		ToolCallGroupMessage.match(message, {
-			ClickedHeader: () => $.evolve({ open: !isOpen($.model, $.props) }),
+			ClickedHeader: () => {
+				const open = !isOpen($.model, $.props)
+				return $.evolve({ open }).emit(ToolCallGroupEvents.Toggled({ open }))
+			},
 		}),
 })

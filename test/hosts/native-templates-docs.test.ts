@@ -727,6 +727,8 @@ describe("agent studio on a phone", () => {
 				yield* play.expect(Locator.testId("gate")).toBeAbsent()
 				yield* play.fire(Locator.testId("composer-field"), "input", { value: "Add a test for an empty log" })
 				yield* play.fire(role("button", { name: "Send" }), "press", press)
+				// the chat draws the rows near its end: a screen tall enough holds the new turn whole
+				yield* play.fire(Locator.make("chat", (r) => Locator.elements(r).filter((n) => n.tag === "scroll" && n.props?.accessibilityLabel === "Chat with the agent")), "layout", { layout: { x: 0, y: 0, width: 390, height: 4000 } })
 				yield* play.expect(Locator.text("Add a test for an empty log")).toExist()
 				yield* play.fire(role("radio", { name: "Checks" }), "press", press)
 				yield* play.expect(Locator.text("No pull request yet")).toExist()
