@@ -103,6 +103,8 @@ const PageTitleModel = /* @__PURE__ */ Schema.Struct({
 	reposition: Schema.NullOr(
 		Schema.Struct({ position: Schema.Number, grab: Schema.NullOr(Schema.Struct({ y: Schema.Number, from: Schema.Number })) }),
 	),
+	/** a touch screen tapped the cover: its controls show until the next tap */
+	coverTapped: Schema.Boolean,
 })
 
 const PageTitleMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
@@ -121,6 +123,7 @@ const PageTitleMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedCoverLink: { value: Schema.String },
 	SubmittedCoverLink: {},
 	ClickedReposition: {},
+	TappedCover: {},
 	PressedCover: { y: Schema.Number },
 	MovedCoverPointer: { y: Schema.Number },
 	ReleasedCover: {},
@@ -268,8 +271,14 @@ const styles = stylex.create({
 		transitionDuration: motion.base,
 		transitionTimingFunction: motion.ease,
 	},
-	// a phone has no hover: its controls show at rest
-	coverActionsShown: { opacity: { default: 0, ":focus-within": 1, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, "@media (hover: none)": 1 } },
+	// a touch screen has no hover: its controls show once the cover is tapped, and take no taps while unseen
+	coverActionsShown: {
+		opacity: { default: 0, ":focus-within": 1, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 } },
+		pointerEvents: { default: null, "@media (hover: none)": { default: "none", ":focus-within": "auto" } },
+	},
+	coverActionsTapped: { opacity: { default: null, "@media (hover: none)": 1 }, pointerEvents: { default: null, "@media (hover: none)": "auto" } },
+	// what a tap on the cover lands on, under its controls
+	coverTap: { position: "absolute", inset: 0 },
 	coverActionsOn: { opacity: 1 },
 	coverMoving: {
 		cursor: { default: "grab", ":active": "grabbing" },
@@ -506,9 +515,9 @@ export const PageTitle = /* @__PURE__ */ Html.component({
 	message: PageTitleMessage,
 	events: PageTitleEvents,
 	reads: { locale: localeSource, direction },
-	restore: (model) => ({ ...model, picker: null, reposition: null }),
+	restore: (model) => ({ ...model, picker: null, reposition: null, coverTapped: false }),
 }).make({
-	init: () => ({ picker: null, iconQuery: "", coverLink: "", coverLinkRefused: false, reposition: null }),
+	init: () => ({ picker: null, iconQuery: "", coverLink: "", coverLinkRefused: false, reposition: null, coverTapped: false }),
 	update: {
 		UpdatedTitle: ($, { value }) =>
 			may($.props) ? $.emit(PageTitleEvents.RequestedTitle({ id: $.props.id, title: value.replaceAll(/\n/gu, " ") })) : $.model,
@@ -542,7 +551,7 @@ export const PageTitle = /* @__PURE__ */ Html.component({
 		PickedIcon: ($, { icon }) =>
 			may($.props) ? $.evolve({ picker: null }).emit(PageTitleEvents.RequestedIcon({ id: $.props.id, icon })) : $.model,
 		PickedCover: ($, { cover }) =>
-			may($.props) ? $.evolve({ picker: null, reposition: null }).emit(PageTitleEvents.RequestedCover({ id: $.props.id, cover })) : $.model,
+			may($.props) ? $.evolve({ picker: null, reposition: null, coverTapped: false }).emit(PageTitleEvents.RequestedCover({ id: $.props.id, cover })) : $.model,
 		UpdatedIconQuery: ($, { value }) => $.evolve({ iconQuery: value }),
 		PressedIconQueryKey: ($, { key }) => {
 			const shown = filterIcons($.props.icons ?? pageIcons, $.model.iconQuery)
@@ -578,6 +587,7 @@ export const PageTitle = /* @__PURE__ */ Html.component({
 					)
 				: $.model
 		},
+		TappedCover: ($) => $.evolve({ coverTapped: !$.model.coverTapped }),
 		ClickedReposition: ($) =>
 			may($.props) ? $.evolve({ reposition: { position: $.props.coverPosition ?? 50, grab: null } }) : $.model,
 		PressedCover: ($, { y }) => {
@@ -675,8 +685,9 @@ export const PageTitle = /* @__PURE__ */ Html.component({
 						)
 					: h.div.attrs(sx(styles.cover)).children(
 							CoverView(h, cover, position),
+							edit && h.div.attrs({ "aria-hidden": "true", ...sx(styles.coverTap) }).on("click", PageTitleMessage.TappedCover()),
 							edit &&
-								h.div.attrs(sx(styles.coverActions, styles.coverActionsShown)).children(
+								h.div.attrs(sx(styles.coverActions, styles.coverActionsShown, model.coverTapped && styles.coverActionsTapped)).children(
 									h.button
 										.attrs({ type: "button", popovertarget: coverPicker, ...sx(styles.tool, styles.onCover, anchorName(coverPicker)) })
 										.children(t(h, "pageTitle.changeCover")),
