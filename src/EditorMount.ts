@@ -3439,7 +3439,12 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 
 	/** Blocks that changed place slide from where they were, so a move reads as one. */
 	const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches
-	const placesBefore = () => new Map(visibleBlocks().map(({ block, el: node }) => [block.id, node.getBoundingClientRect()] as const))
+	/** Blocks on screen or a screen away: the only ones a slide is seen on. */
+	const nearView = (r: DOMRect) => r.bottom > -innerHeight && r.top < innerHeight * 2
+	const placesBefore = () => new Map(visibleBlocks().flatMap(({ block, el: node }) => {
+		const r = node.getBoundingClientRect()
+		return nearView(r) ? [[block.id, r] as const] : []
+	}))
 	// slides still running: putting the editor away stops them, so none moves the handles of a page
 	// shown after it (another editor can hold the same ids)
 	const slides = new Set<Animation>()
@@ -3449,13 +3454,17 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	const slideFrom = (was: ReadonlyMap<string, DOMRect>) => {
 		if (reduced()) return followPointer()
 		let slide: Animation | undefined
-		for (const { block, el: node } of visibleBlocks()) {
+		// every place is read before any slide starts: a slide started between two reads makes the
+		// next read lay out the whole page again, once per block
+		const moves = visibleBlocks().flatMap(({ block, el: node }) => {
 			const old = was.get(block.id)
-			if (old === undefined) continue
+			if (old === undefined) return []
 			const now = node.getBoundingClientRect()
 			const dx = old.left - now.left
 			const dy = old.top - now.top
-			if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue
+			return Math.abs(dx) < 1 && Math.abs(dy) < 1 ? [] : [{ node, dx, dy }]
+		})
+		for (const { node, dx, dy } of moves) {
 			const moving = node.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 180, easing: "cubic-bezier(0.23, 1, 0.32, 1)" })
 			slides.add(moving)
 			void moving.finished.then(() => slides.delete(moving), () => slides.delete(moving))
