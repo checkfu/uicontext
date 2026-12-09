@@ -11,7 +11,7 @@ import { Icon } from "../../../../native/Icon.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
-import { AskScope, AskSources, type AskTurn, askStarters, ATTACH_ACCEPT, attachEntries, attached, attachedFiles, attachKey, attachName, detached, everywhere, openSources, pickedSource, scopeOfValue, scopeValue, sourceEntries, sourcesLabel, toggledSource } from "../../domain/Brain.ts"
+import { AskScope, AskSources, type AskTurn, askStarters, chatOpening, ATTACH_ACCEPT, attachEntries, attached, attachedFiles, attachKey, attachName, detached, everywhere, openSources, pickedSource, scopeOfValue, scopeValue, sourceEntries, sourcesLabel, toggledSource } from "../../domain/Brain.ts"
 import { GetChat, GetChats } from "../../queries/GetChat.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { GetAskApps } from "../../queries/Settings.ts"
@@ -162,6 +162,8 @@ export const AskScreen = Native.component({
 		// a teamspace narrows only an answer from everything
 		const narrow = model.scope.kind === "all" ? model.sources : { ...model.sources, teamspace: null }
 		const current = chats.find((c) => c.current)?.id
+		// a chat's own address before its turns arrive: not the empty state, which would flash first
+		const opening = chatOpening(h.props.chat ?? null, turns.length, model.asking, AsyncResult.isSuccess(h.queries.chats) ? chats : null)
 		const tools = h.view.key("tools").style(s.tools).children(
 			Menu(h, {
 				key: "scope",
@@ -249,7 +251,7 @@ export const AskScreen = Native.component({
 		return h.view.style(s.screen).children(
 			tools,
 			history,
-			AsyncResult.isInitial(chat)
+			AsyncResult.isInitial(chat) || opening
 				? h.view.style(s.loading).children(Skeleton(h, { lines: 3 }))
 				: turns.length === 0 && !model.asking
 					? h.scroll.style(s.screen).contentContainerStyle(s.empty).keyboardShouldPersistTaps("handled").children(
