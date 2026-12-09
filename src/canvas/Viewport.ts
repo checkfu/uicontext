@@ -311,7 +311,7 @@ const Track = /* @__PURE__ */ Mount.makeStream("CanvasViewport.Track", {}, (node
 					clearTimeout(pasting)
 					pasting = 0
 					e.preventDefault()
-					if (pasted !== null) offer(pasted._tag === "Layers" ? CanvasViewportMessage.PastedLayers({ shapes: pasted.shapes }) : CanvasViewportMessage.PastedText({ text: pasted.text }))
+					if (pasted !== null) offer(pasted._tag === "Layers" ? CanvasViewportMessage.PastedLayers({ shapes: pasted.shapes, ...(pasted.outside === true && { outside: true }) }) : CanvasViewportMessage.PastedText({ text: pasted.text }))
 					else images.forEach((file, i) => readImage(file, (image) => offer(CanvasViewportMessage.DroppedImage({ ...image, x: 0, y: 0, at: false, index: i }))))
 				}
 				const dragover = (e: DragEvent) => {

@@ -36683,6 +36683,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Spacing.ts"
         },
         {
+          "path": "src/canvas/Svg.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Svg.ts"
+        },
+        {
           "path": "src/canvas/TextBar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/TextBar.ts"
@@ -37043,6 +37048,11 @@
           "path": "src/canvas/Spacing.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Spacing.ts"
+        },
+        {
+          "path": "src/canvas/Svg.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Svg.ts"
         },
         {
           "path": "src/canvas/TextFormat.ts",
@@ -43535,6 +43545,11 @@
           "path": "src/canvas/StylePanel.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/StylePanel.ts"
+        },
+        {
+          "path": "src/canvas/Svg.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Svg.ts"
         },
         {
           "path": "src/canvas/TextBar.ts",
@@ -64680,6 +64695,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Spacing.ts"
         },
         {
+          "path": "src/canvas/Svg.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Svg.ts"
+        },
+        {
           "path": "src/canvas/TextFormat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/TextFormat.ts"
@@ -65056,6 +65076,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Spacing.ts"
         },
         {
+          "path": "src/canvas/Svg.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Svg.ts"
+        },
+        {
           "path": "src/canvas/TextFormat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/TextFormat.ts"
@@ -65167,6 +65192,11 @@
           "path": "src/canvas/Spacing.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Spacing.ts"
+        },
+        {
+          "path": "src/canvas/Svg.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Svg.ts"
         },
         {
           "path": "src/canvas/TextFormat.ts",
@@ -80190,6 +80220,16 @@
           "target": "~/src/ui/uicontext/components/canvas/LayoutGrid.ts"
         },
         {
+          "path": "src/canvas/Path.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Path.ts"
+        },
+        {
+          "path": "src/canvas/Svg.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Svg.ts"
+        },
+        {
           "path": "src/canvas/canvas.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/canvas.stylex.ts"
@@ -80559,6 +80599,11 @@
           "path": "src/canvas/Spacing.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Spacing.ts"
+        },
+        {
+          "path": "src/canvas/Svg.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Svg.ts"
         },
         {
           "path": "src/canvas/TextFormat.ts",
@@ -94665,6 +94710,11 @@
           "target": "~/src/ui/uicontext/components/canvas/CanvasMenu.ts"
         },
         {
+          "path": "src/canvas/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Clipboard.ts"
+        },
+        {
           "path": "src/canvas/Color.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Color.ts"
@@ -94753,6 +94803,11 @@
           "path": "src/canvas/Spacing.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Spacing.ts"
+        },
+        {
+          "path": "src/canvas/Svg.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Svg.ts"
         },
         {
           "path": "src/canvas/TextFormat.ts",
@@ -95671,6 +95726,11 @@
           "path": "src/canvas/Spacing.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Spacing.ts"
+        },
+        {
+          "path": "src/canvas/Svg.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Svg.ts"
         },
         {
           "path": "src/canvas/TextFormat.ts",

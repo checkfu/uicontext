@@ -10,7 +10,7 @@ import { Clipboard, ClipboardUnavailable } from "../Clipboard.ts"
 //   MyPiece.pipe(Component.provide(deviceClipboard))
 //
 // A test fakes it the way it fakes any device module: a `Native.Device` whose `module("Clipboard")`
-// records `setString`.
+// records `setString` and answers `getString`.
 
 export const deviceClipboard: Layer.Layer<never> = /* @__PURE__ */ Layer.succeed(Clipboard, {
 	write: (text) =>
@@ -18,5 +18,11 @@ export const deviceClipboard: Layer.Layer<never> = /* @__PURE__ */ Layer.succeed
 			const module = device.module("Clipboard") as { readonly setString?: (text: string) => void } | undefined
 			if (module?.setString === undefined) return browserClipboard.write(text)
 			return Effect.try({ try: () => module.setString!(text), catch: (cause) => new ClipboardUnavailable({ cause }) })
+		}),
+	read: () =>
+		Native.Device.use((device) => {
+			const module = device.module("Clipboard") as { readonly getString?: () => Promise<string> } | undefined
+			if (module?.getString === undefined) return browserClipboard.read!()
+			return Effect.tryPromise({ try: () => module.getString!(), catch: (cause) => new ClipboardUnavailable({ cause }) })
 		}),
 }) as Layer.Layer<never>

@@ -1,9 +1,11 @@
 import { Schema } from "effect"
 import { Shape } from "./Scene.ts"
+import { isSvg, svgToShapes } from "./Svg.ts"
 
 // Layers on the system clipboard, so a copy leaves the canvas: as JSON for any app that reads text,
 // and as HTML that shows the layers as a picture in a doc or a mail, carrying the same JSON for the
-// way back. Reading takes either; text that holds no layers pastes as a text layer. Pure, with no
+// way back. Reading takes either, or SVG text (an icon or a drawing copied from another app) as
+// layers; text that holds no layers pastes as a text layer. Pure, with no
 // host: the browser's copy and paste events and a phone's clipboard both go through it.
 
 const Layers = /* @__PURE__ */ Schema.Struct({ type: Schema.Literal("canvas/layers"), shapes: Schema.Array(Shape) })
@@ -29,14 +31,19 @@ const parse = (json: string): ReadonlyArray<Shape> | null => {
 	}
 }
 
-/** What a paste holds: layers copied from a canvas, or text to make a text layer of. Null for neither. */
-export type Pasted = { readonly _tag: "Layers"; readonly shapes: ReadonlyArray<Shape> } | { readonly _tag: "Text"; readonly text: string }
+/**
+ * What a paste holds: layers copied from a canvas, or text to make a text layer of. Null for neither.
+ * Layers from `outside` a canvas (an SVG) have no place yet: the canvas puts them where the person looks.
+ */
+export type Pasted = { readonly _tag: "Layers"; readonly shapes: ReadonlyArray<Shape>; readonly outside?: boolean } | { readonly _tag: "Text"; readonly text: string }
 
 /** Reads a paste: layers from the HTML or the text, else the text itself. */
 export const readPaste = (data: { readonly html: string; readonly text: string }): Pasted | null => {
 	const marked = /data-canvas-layers="([^"]*)"/u.exec(data.html)?.[1]
 	const shapes = (marked === undefined ? null : parse(unattr(marked))) ?? (data.text.trimStart().startsWith("{") ? parse(data.text) : null)
 	if (shapes !== null) return { _tag: "Layers", shapes }
+	const svg = isSvg(data.text) ? svgToShapes(data.text) : null
+	if (svg !== null) return { _tag: "Layers", shapes: svg, outside: true }
 	const text = data.text.replace(/\r\n?/gu, "\n").trim()
 	return text === "" ? null : { _tag: "Text", text }
 }

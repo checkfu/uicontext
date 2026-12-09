@@ -1,12 +1,16 @@
 import { Share } from "@effect/ui-native/kit/Share"
 import * as Native from "@effect/ui-native/Native"
-import { Command, UiSchema } from "effect/ui"
+import { Command, Component, UiSchema } from "effect/ui"
 import { Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { TokenModeKey, TokenModeMessage, tokenModeSource } from "../tokenMode.ts"
 import { CommentsEvents } from "../../../../Comments.core.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { answerCanvas, CanvasClipboard, CanvasState, canvasState, changeCanvas, clipboardWith, copyShapes, pasteCanvas, redoCanvas, undoCanvas } from "../../../../canvas/Editor.ts"
+import { layersJson, readPaste } from "../../../../canvas/Clipboard.ts"
+import { besidePage } from "../../../../canvas/Svg.ts"
+import { CopyText, ReadText } from "../../../../Clipboard.ts"
+import { deviceClipboard } from "../../../../native/Clipboard.ts"
 import { canvasMenuEntries, canvasMenuPick, canvasMenuTitle } from "../../../../canvas/CanvasMenu.ts"
 import { canRedo, canUndo } from "../../../../canvas/History.ts"
 import { sceneToSvg, svgFileUrl } from "../../../../canvas/Export.ts"
@@ -119,6 +123,8 @@ const CanvasMessage = UiSchema.TaggedEnum({
 	/** fit the run's variations in view, side by side */
 	PressedSideBySide: {},
 	PressedDiscardAll: { base: Schema.Array(Shape) },
+	/** Paste in the menu: what's on the phone's clipboard, layers or an SVG, else what was copied here */
+	PressedPaste: { base: Schema.Array(Shape) },
 	/** the long-press menu opened or closed */
 	ChangedMenu: { menu: ContextMenuState },
 	/** the token mode the canvas draws in */
@@ -245,6 +251,16 @@ const followEdit = (before: CanvasState, after: CanvasState, file: DesignFile | 
 	return shapes === after.shapes && follow.length === 0 ? after : { ...after, shapes: follow.length === 0 ? shapes : applyChanges(shapes, follow) }
 }
 
+/**
+ * What Paste puts down from the phone's clipboard: layers copied from a canvas, or an SVG from another
+ * app, beside what the page holds; anything else leaves the paste to what was copied here.
+ */
+const pasteFrom = (text: string | null, base: ReadonlyArray<Shape>): { readonly shapes?: ReadonlyArray<Shape> } => {
+	const pasted = text === null ? null : readPaste({ html: "", text })
+	if (pasted?._tag !== "Layers") return {}
+	return { shapes: pasted.outside === true ? besidePage(pasted.shapes, base) : pasted.shapes }
+}
+
 export const CanvasScreen = Native.component({
 	name: "DesignCanvas",
 	props: CanvasProps,
@@ -266,7 +282,8 @@ export const CanvasScreen = Native.component({
 				: event._tag === "RequestedCut" ? changeCanvas(before, [remove(event.ids)], { selection: [] })
 				: answerCanvas(before, event, `m-${$.model.asks}`)
 			const after = followEdit(before, answered, file)
-			const step = $.evolve({
+			const copied = event._tag === "RequestedCopy" || event._tag === "RequestedCut" ? clipboard.shapes : []
+			const step0 = $.evolve({
 				canvas: after,
 				selected: after.selection.length === 1 ? after.selection[0]! : null,
 				tool: event._tag === "RequestedTool" ? event.tool : $.model.tool,
@@ -274,7 +291,11 @@ export const CanvasScreen = Native.component({
 				// a pick in the menu arrives as what its shortcut asks for, and closes it
 				menu: contextMenuClosed,
 				clipboard: pasted?.clipboard ?? clipboard,
+				// a paste lands in view
+				...(pasted !== null && after.selection.length > 0 && { reveal: `${after.selection[0]}:${$.model.asks}` }),
 			})
+			// a copy goes on the phone's clipboard too, to paste in another canvas
+			const step = copied.length === 0 ? step0 : step0.run(CopyText.make({ text: layersJson(copied) }).pipe(Command.map(() => CanvasMessage.SavedPage())))
 			if (after.shapes === before.shapes) return step
 			// instances on other pages follow an edit to their main too
 			const followers = (file?.pages ?? []).flatMap((p) => {
@@ -362,7 +383,9 @@ export const CanvasScreen = Native.component({
 			const canvas = changeCanvas(before, changes)
 			return $.evolve({ review, canvas, asks: (n) => n + 1 }).run(save($.props, canvas.shapes))
 		},
-		// leaving the history goes back to the live page
+		PressedPaste: ($, { base }) =>
+			$.evolve({ menu: contextMenuClosed }).run(ReadText.make({}).pipe(Command.map((text) => CanvasMessage.Answered({ event: CanvasViewportEvents.RequestedPaste(pasteFrom(text, base)), base })))),
+				// leaving the history goes back to the live page
 		ClosedSheet: ($) => $.evolve({ sheet: "none", viewing: null, compare: null }),
 		TypedVersionName: ($, { name }) => $.evolve({ versionName: name }),
 		PressedSaveVersion: ($, { base }) => {
@@ -740,13 +763,13 @@ export const CanvasScreen = Native.component({
 			state: model.menu,
 			title: canvasMenuTitle(chosen, page.name),
 			onStateChange: (menu) => CanvasMessage.ChangedMenu({ menu }),
-			entries: canvasMenuEntries({ selection: chosen, empty: layers.length === 0, clipboard: { full: model.clipboard.shapes.length > 0 } }),
+			entries: canvasMenuEntries({ selection: chosen, empty: layers.length === 0, clipboard: { full: true } }),
 			onSelect: (event) => {
 				const pick = event._tag === "RequestedPick" ? canvasMenuPick(event.value) : undefined
 				if (pick?._tag === "Command") return CanvasMessage.Answered({ event: CanvasViewportEvents.RequestedCommand({ command: pick.command }), base: page.shapes })
 				if (pick?._tag === "Copy") return CanvasMessage.Answered({ event: CanvasViewportEvents.RequestedCopy({ ids: state.selection }), base: page.shapes })
 				if (pick?._tag === "Cut") return CanvasMessage.Answered({ event: CanvasViewportEvents.RequestedCut({ ids: state.selection }), base: page.shapes })
-				if (pick?._tag === "Paste") return CanvasMessage.Answered({ event: CanvasViewportEvents.RequestedPaste({}), base: page.shapes })
+				if (pick?._tag === "Paste") return CanvasMessage.PressedPaste({ base: page.shapes })
 				if (pick?._tag === "SelectAll") return CanvasMessage.Answered({ event: CanvasViewportEvents.RequestedSelect({ ids: layers.filter((x) => (x.parent ?? null) === null).map((x) => x.id) }), base: page.shapes })
 				return CanvasMessage.ChangedMenu({ menu: contextMenuClosed })
 			},
@@ -889,7 +912,7 @@ export const CanvasScreen = Native.component({
 			}),
 		)
 	},
-})
+}).pipe(Component.provide(deviceClipboard))
 
 /** A critique's findings, each a card with its fix, then colors to make tokens of. */
 /** The run's plan, a frame a step: ✓ drawn, ● drawing, ○ to come. */

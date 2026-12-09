@@ -8,6 +8,8 @@ import { Context, Effect, Layer, Schema } from "effect"
 export interface ClipboardShape {
 	/** Puts text on the clipboard; fails when the platform refuses. */
 	readonly write: (text: string) => Effect.Effect<void, ClipboardUnavailable>
+	/** The text on the clipboard, where the host lets an app read it. */
+	readonly read?: () => Effect.Effect<string, ClipboardUnavailable>
 }
 
 export class ClipboardUnavailable extends Schema.TaggedError<ClipboardUnavailable>()("ClipboardUnavailable", { cause: Schema.Unknown }) {}
@@ -45,6 +47,19 @@ export const writeClipboard = (text: string): Effect.Effect<void, ClipboardUnava
 		const clipboard = yield* Clipboard
 		return yield* clipboard.write(text)
 	})
+
+/** Reads the clipboard below's text; fails when the host can't or won't. */
+export const readClipboard: Effect.Effect<string, ClipboardUnavailable> = /* @__PURE__ */ Effect.gen(function* () {
+	const clipboard = yield* Clipboard
+	return clipboard.read === undefined ? yield* Effect.fail(new ClipboardUnavailable({ cause: "Can't read" })) : yield* clipboard.read()
+})
+
+/** Reads the clipboard's text, succeeding with it, or null when there's none or it can't be read. */
+export const ReadText = /* @__PURE__ */ Command.make(
+	"uicontext/ReadText",
+	{ args: {}, mode: "switch" },
+	() => readClipboard.pipe(Effect.match({ onSuccess: (text): string | null => text, onFailure: () => null })),
+)
 
 /** Writes text to the clipboard, succeeding with whether it took. Map it to a message with `Command.map`. */
 export const CopyText = /* @__PURE__ */ Command.make(

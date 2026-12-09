@@ -24,7 +24,7 @@ import { labels, localeOf } from "./Locale.ts"
 import { clientGrantsLabels } from "./locale/en/clientGrants.ts"
 import { ShownOnce } from "./Secret.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, family, font, space, stroke, weight } from "./tokens.stylex.ts"
 
 // Grants for outside AI clients: a form to make one, its token once with setup to paste, and the
 // grants that stand, each with Revoke behind a confirmation. Ended grants stay listed, dimmed.
@@ -43,7 +43,7 @@ const styles = stylex.create({
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel,
 	},
 	made: { display: "grid", gap: space.lg, minWidth: 0 },
-	heading: { margin: 0, fontSize: font.md, fontWeight: weight.semibold, color: color.fg },
+	heading: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, color: color.fg },
 	levels: { display: "grid", gap: space.xs, margin: 0, padding: 0, borderWidth: 0, minWidth: 0 },
 	legend: { padding: 0, marginBlockEnd: space.xs, fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
 	level: {
@@ -52,7 +52,7 @@ const styles = stylex.create({
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: { default: color.line, ":has(:checked)": color.fg },
 	},
 	levelName: { fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
-	levelHint: { gridColumn: 2, fontSize: font.xs, color: color.muted, textWrap: "pretty" },
+	levelHint: { gridColumn: "2", fontSize: font.xs, color: color.muted, textWrap: "pretty" },
 	pair: { display: "grid", gap: space.lg, alignItems: "start", gridTemplateColumns: { default: "minmax(0, 2fr) minmax(0, 1fr)", "@container (max-width: 520px)": "minmax(0, 1fr)" } },
 	actions: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap" },
 	refused: { margin: 0, fontSize: font.sm, color: color.danger },
@@ -61,7 +61,7 @@ const styles = stylex.create({
 	setupLabel: { margin: 0, fontSize: font.sm, color: color.muted },
 	code: {
 		margin: 0, padding: space.md, borderRadius: corner.control, backgroundColor: color.raised, color: color.fg,
-		fontFamily: font.mono, fontSize: font.xs, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere",
+		fontFamily: family.mono, fontSize: font.xs, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere",
 	},
 	list: {
 		listStyle: "none", margin: 0, padding: 0, display: "grid",
