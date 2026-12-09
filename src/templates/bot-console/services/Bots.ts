@@ -17,7 +17,7 @@ import { sessionLimit, type UsagePeriod, usagePeriods, type UsageReport, type Us
 import { bestFit, groupLine, reportFor, wrapLine } from "./voices.ts"
 import type { AdminChange, WorkspaceAdmin } from "../../../domain/WorkspaceAdmin.ts"
 import { changeMembers, type Invitation, invitationOf, joinWith, managesPeople } from "../members.ts"
-import { type AutoReview, primaryOf, SAVE_RULE, reviewOf, type RuleBook, type RuleEffect, ruleProblem, withAllowFromCard } from "../review.ts"
+import { type AutoReview, decide, primaryOf, SAVE_RULE, sampleVerdict, type RuleBook, type RuleEffect, ruleProblem, withAllowFromCard } from "../review.ts"
 import { budgetRefusal, type Budgets, limitProblem, resetsOn, TURN_HOLD, usedThisMonth, withLimit } from "../budgets.ts"
 import { read as sampleRead, roundTrip, SampleLatency, SampleOutage, sampleFixture, sampleHuge, Unreachable } from "../../shared/sample.ts"
 import { hugeSeed, streamHuge } from "./huge.ts"
@@ -366,20 +366,35 @@ export class Bots extends Context.Service<Bots, {
 			yield* append(bot, { _tag: "Action", id, from: bot, at: yield* now, state: { _tag: "Pending" }, title: spec.title, tool: spec.tool, fields: spec.fields, choices: spec.choices })
 		})
 		/**
-		 * A card for the person, unless Auto Review lets the action run on an Allow rule: then the bot says
-		 * which rule let it, and does what approving would have. Answers what to tell whoever asked.
+		 * Auto Review reads the action with what the person asked: it runs (saying what let it), waits on a
+		 * card (saying why, and what to watch for), or stops. Answers what to tell whoever asked.
 		 */
-		const askOrAllow = (bot: Bot, spec: Card, waiting: string) => Effect.gen(function* () {
-			const review = reviewOf((yield* read).review, spec)
-			const next = review._tag === "Allow" ? spec.then[primaryOf(spec.choices) ?? ""] : undefined
-			if (review._tag === "Allow" && next !== undefined) {
-				yield* event(bot.id, "check", "Allowed by your rule", review.rule.text)
-				yield* record({ actor: botActor(bot.id, bot.name), onBehalfOf: person(me.name), action: "Ran an action on an Allow rule", kind: "approval", target: { label: spec.title }, place: bot.name, result: { status: "succeeded", label: "Allowed automatically" } })
+		const askOrAllow = (bot: Bot, spec: Card, waiting: string, request: string) => Effect.gen(function* () {
+			const review = (yield* read).review
+			const decision = decide(review, sampleVerdict(review, spec, request))
+			const next = spec.then[primaryOf(spec.choices) ?? ""]
+			if (decision._tag === "Stop") {
+				const why = decision.by === "built_in_check" ? "A built-in check stopped it" : "Auto Review stopped it"
+				yield* event(bot.id, "check", why, [spec.title, ...decision.warnings].join(" "))
+				yield* record({ actor: botActor(bot.id, bot.name), onBehalfOf: person(me.name), action: `Tried to ${spec.title.charAt(0).toLowerCase()}${spec.title.slice(1)}`, kind: "approval", place: bot.name, result: { status: "refused", reason: why } })
+				const reply = yield* startReply(bot.id)
+				yield* say(bot.id, reply, `${why}, so I didn't. ${decision.warnings.join(" ")}`.trim())
+				yield* said(bot.id, "Stopped by Auto Review.")
+				return { text: `${spec.title} was stopped by Auto Review.`, report: undefined }
+			}
+			if (decision._tag === "Run" && next !== undefined) {
+				const [text, subject] = decision.by === "allow_rule" ? ["Allowed by your rule", decision.rule!.text] : decision.by === "auto_review" ? ["Allowed by Auto Review", spec.title] : ["Ran without review", "Auto Review is off"]
+				yield* event(bot.id, "check", text, subject)
+				yield* record({ actor: botActor(bot.id, bot.name), onBehalfOf: person(me.name), action: decision.by === "allow_rule" ? "Ran an action on an Allow rule" : "Ran an action", kind: "approval", target: { label: spec.title }, place: bot.name, result: { status: "succeeded", label: text } })
 				const reply = yield* startReply(bot.id)
 				if (next.doing !== undefined) yield* work(bot.id, reply, next.doing)
 				yield* say(bot.id, reply, next.reply)
 				yield* said(bot.id, next.status)
 				return { text: next.reply, report: undefined }
+			}
+			if (decision._tag === "Card" && decision.cause !== "auto_review") {
+				const why = decision.cause === "ask_first_rule" ? "Asked first by a rule" : decision.cause === "reviewer_unavailable" ? "Auto Review couldn't be reached" : "This always asks"
+				yield* event(bot.id, "check", why, decision.rule?.text ?? spec.title)
 			}
 			yield* card(bot.id, spec)
 			yield* said(bot.id, waiting, "waiting")
@@ -458,17 +473,17 @@ export class Bots extends Context.Service<Bots, {
 				const next = yield* startReply(bot.id)
 				yield* work(bot.id, next, ["Filling in the order"])
 				yield* say(bot.id, next, "Signed in. The order is ready; it goes when you approve.")
-				return yield* askOrAllow(bot, orderCard, "A Guji order is waiting for your OK.")
+				return yield* askOrAllow(bot, orderCard, "A Guji order is waiting for your OK.", text)
 			}
 			if (bot.id === "pip" && errand && /\b(?:post|caption|draft|teaser)\b/iu.test(text)) {
 				yield* work(bot.id, reply, job.doing)
 				yield* say(bot.id, reply, job.answer)
-				return yield* askOrAllow(bot, postCard, job.status)
+				return yield* askOrAllow(bot, postCard, job.status, text)
 			}
 			if (bot.id === "mae" && errand && /\b(?:reply|refund|answer|late)\b/iu.test(text)) {
 				yield* work(bot.id, reply, job.doing)
 				yield* say(bot.id, reply, "Drafted a reply to the late order. Send it?")
-				return yield* askOrAllow(bot, replyCard, "A reply is waiting for your OK.")
+				return yield* askOrAllow(bot, replyCard, "A reply is waiting for your OK.", text)
 			}
 			if (bot.id === "wren") {
 				yield* setScreen(bot.id, { state: "live" })
@@ -739,7 +754,10 @@ export class Bots extends Context.Service<Bots, {
 				if (runs.has(bot)) return yield* new BotRefused({ reason: "Wait for the current reply to finish." })
 				const at = yield* now
 				// an approval under Auto Review offers to allow the same next time, unless an Ask first rule stopped it
-				const offer = target._tag === "Action" && s.review.on && choice === primaryOf(target.choices) && reviewOf(s.review, target).rule === undefined
+				const offer = target._tag === "Action" && (s.review.on || s.review.required) && choice === primaryOf(target.choices) && (() => {
+					const v = sampleVerdict(s.review, target)
+					return v.askFirst === undefined && v.allow === undefined
+				})()
 				yield* patchEntry(bot, entry, (e) => (e._tag === "Action" ? { ...e, state: { _tag: "Answered", choice, at, actor: { id: me.id, name: me.name, kind: "person" } }, ...(offer ? { rule: "offer" as const } : {}) }
 					: e._tag === "Question" ? { ...e, answer: choice.trim() } : e))
 				// running before the work starts, so a watcher never sees the card answered and the bot idle
