@@ -8,7 +8,7 @@ import { color, density, space } from "../../src/tokens.stylex.ts"
 // template's own theme, so the preview never opens on an empty box. Kept apart from Starters.ts so
 // the site can draw it before that file arrives too.
 
-const narrow = "@container (max-width: 640px)"
+const narrow = "@container (max-width: 639px)"
 
 const styles = stylex.create({
 	frame: { containerType: "inline-size", inlineSize: "100%", blockSize: "100%", backgroundColor: color.panel },

@@ -48,7 +48,7 @@ describe("the reader's camera in a call on native", () => {
 		withCamera()
 		return run(Effect.gen(function* () {
 			const play = yield* Play.make(Call, { ...call, video: true })
-			yield* play.fire(Locator.make("camera", (root) => cameras(root)), "failed", { message: "busy" })
+			yield* play.fire(Locator.make("camera", (root) => Locator.elements(root).filter((n) => n.tag === "cameraPreview")), "failed", { message: "busy" })
 			expect(play.root.emitted).toEqual([{ _tag: "MediaStopped", device: "camera", reason: "The camera didn’t start. Try again." }])
 		}))
 	})
