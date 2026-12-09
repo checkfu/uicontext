@@ -10,13 +10,13 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { StatusBadge } from "../../../../StatusBadge.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
-import { type ChatWorkflow, isRunLive, stageLabel, stageTone, stepLine, triggerLabel, type WorkflowRun } from "../../../../domain/ChatWorkflow.ts"
+import { type ChatWorkflow, isRunLive, stageLabel, stageTone, stepLine, triggerLine, type WorkflowRun } from "../../../../domain/ChatWorkflow.ts"
 import { Conversation, conversationLabel } from "../../domain/Chat.ts"
 import { CancelWorkflowRun, GetWorkflowRuns, GetWorkflows, SetWorkflowStage } from "../../queries/Workflows.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { conversationHref } from "../../routes.ts"
 import { ChatLive } from "../../services/Chat.ts"
-import { whenLabel } from "../../domain/Schedule.ts"
+import { whenLabel, whenPhrase } from "../../domain/Schedule.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/workflows`: what runs on its own here. Each workflow says what starts it (a shortcut in the
@@ -89,7 +89,6 @@ export const WorkflowsPageNoDeps = Html.component({
 		)
 		const item = (w: ChatWorkflow) => {
 			const mine = runs.filter((r) => r.workflow === w.id).slice(0, 5)
-			const startsIn = w.conversation === "" ? "" : ` in ${where(w.conversation)}`
 			return h.li.key(w.id).attrs(sx(styles.item)).children(
 				h.div.attrs(sx(styles.top)).children(
 					h.h2.attrs(sx(styles.name)).children(w.name),
@@ -101,7 +100,7 @@ export const WorkflowsPageNoDeps = Html.component({
 					),
 				),
 				h.p.attrs(sx(styles.meta)).children(
-					`${triggerLabel[w.trigger]}${w.trigger === "shortcut" && w.shortcut !== "" ? `: ${w.shortcut}` : ""}${startsIn} · ${w.ownerName} · `,
+					`${triggerLine(w, where)}${w.stage === "published" && w.nextAt != null ? `, next ${whenPhrase(w.nextAt, h.props.now, locale)}` : ""} · ${w.ownerName} · `,
 					w.runs === 0 ? "Hasn’t run yet" : `${w.runs} ${w.runs === 1 ? "run" : "runs"}${w.lastRunAt === null ? "" : `, last ${whenLabel(w.lastRunAt, h.props.now, locale)}`}`,
 				),
 				h.ol.attrs({ "aria-label": `Steps of ${w.name}`, ...sx(styles.steps) }).children(...w.steps.map((step, i) => h.li.key(String(i)).children(stepLine(step, where)))),

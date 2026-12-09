@@ -1,8 +1,9 @@
 import * as Native from "@effect/ui-native/Native"
 import { Locator, Play } from "effect/ui/testing"
 import { Effect, Layer, Schema } from "effect"
+import { TestClock } from "effect/testing"
 import { describe, expect, it } from "vitest"
-import { answersFor, fillVariables, stepLine, type WorkflowFormField, workflowProblem } from "../src/domain/ChatWorkflow.ts"
+import { answersFor, everyLabel, fillVariables, stepLine, triggerLine, type WorkflowFormField, workflowProblem } from "../src/domain/ChatWorkflow.ts"
 import { WorkflowForm as NativeWorkflowForm } from "../src/native/WorkflowForm.ts"
 import { themeSource } from "../src/native/Theme.ts"
 import { Chat, ChatFixture } from "../src/templates/team-chat/services/Chat.ts"
@@ -66,6 +67,40 @@ describe("chat workflows", () => {
 			yield* chat.setWorkflowStage({ id: "standup-digest", stage: "published" })
 			expect((yield* chat.workflows).find((w) => w.id === "standup-digest")!.stage).toBe("published")
 		})))
+
+	it("says what starts each one", () => {
+		expect(triggerLine({ trigger: "reaction", shortcut: "", emoji: "🐛", conversation: "" })).toBe("When someone reacts with 🐛")
+		expect(triggerLine({ trigger: "shortcut", shortcut: "Report an incident", conversation: "" })).toBe("From a shortcut: Report an incident")
+		expect(triggerLine({ trigger: "joined", shortcut: "", conversation: "design-crit" }, (id) => `#${id}`)).toBe("When someone joins #design-crit")
+		expect(triggerLine({ trigger: "schedule", shortcut: "", every: 1_440, conversation: "eng" }, (id) => `#${id}`)).toBe("Every day in #eng")
+		expect(everyLabel(1_440)).toBe("Every day")
+		expect(everyLabel(120)).toBe("Every 2 hours")
+	})
+
+	it("runs on its trigger: someone added to the channel, a reaction, and the schedule", () =>
+		Effect.gen(function* () {
+			const chat = yield* Chat
+			const last = (id: string) => Effect.map(chat.conversation(id, 60), (c) => c.messages.at(-1)!)
+			yield* chat.addMembers("design-crit", ["lena"])
+			expect((yield* last("design-crit")).body).toContain("Welcome, Lena Fischer!")
+			yield* chat.react({ message: "eng-platform-2", emoji: "🐛", on: true })
+			const filed = yield* last("eng-platform")
+			expect(filed.actor.name).toBe("File a bug from a 🐛")
+			expect(filed.body).toMatch(/^Maya Chen flagged a bug\. Filed as ISS-\d+/u)
+			// another emoji starts nothing
+			yield* chat.react({ message: "eng-platform-2", emoji: "🎉", on: true })
+			expect((yield* last("eng-platform")).id).toBe(filed.id)
+			// the stand-up is due a few seconds after the sample starts, then a day later
+			yield* TestClock.adjust("20 seconds")
+			expect((yield* last("eng-platform")).body).toContain("Stand-up time.")
+			const standup = (yield* chat.workflows).find((w) => w.id === "standup")!
+			expect(standup.runs).toBe(23)
+			expect(Date.parse(standup.nextAt!) - Date.parse(standup.lastRunAt!)).toBe(86_400_000)
+		}).pipe(
+			Effect.provide(Chat.sample),
+			Effect.provide(Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(ChatFixture, "sample"), TestClock.layer())),
+			Effect.runPromise,
+		))
 
 	it("on a phone, the form says who asks and marks what may be left empty", () =>
 		runNative(Effect.gen(function* () {
