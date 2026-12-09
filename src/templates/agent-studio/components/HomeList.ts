@@ -9,7 +9,7 @@ import { DiffStat } from "../../../DiffStat.ts"
 import { EmptyState } from "../../../States.ts"
 import { statusWords, WorkspaceGlyph } from "../../../WorkspaceList.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
 import { emptyArrangement } from "../../../domain/Arrangement.ts"
 import { since } from "../../shared/clock.ts"
@@ -46,7 +46,7 @@ const styles = stylex.create({
 	head: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: space.sm, rowGap: space.xs, justifyContent: "space-between" },
 	title: { margin: 0, fontSize: font.xs, fontWeight: weight.semibold, color: color.faint, letterSpacing: "0.04em", textTransform: "uppercase" },
 	filters: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xxs, marginInlineStart: -6 },
-	toolbar: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, minBlockSize: 32, paddingInlineStart: space.lg },
+	toolbar: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, minBlockSize: density.control, paddingInlineStart: space.lg },
 	count: { fontSize: font.sm, color: color.muted, marginInlineEnd: "auto", fontVariantNumeric: "tabular-nums" },
 	section: { display: "flex", flexDirection: "column", gap: space.xs },
 	group: { margin: 0, display: "flex", alignItems: "baseline", gap: space.sm, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
@@ -60,7 +60,7 @@ const styles = stylex.create({
 		columnGap: space.md,
 		paddingInline: space.lg,
 		paddingBlock: space.sm,
-		minBlockSize: 52,
+		minBlockSize: `calc(${density.row} + 16px)`,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
