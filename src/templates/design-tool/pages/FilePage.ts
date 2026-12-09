@@ -61,7 +61,7 @@ import { adoptComponent } from "../domain/ComponentSuggestion.ts"
 import { adoptSuggestion, pendingOf, Review, reviewDone, reviewPage, settle, shownOf } from "../domain/Critique.ts"
 import { presenceTicks } from "../../shared/clock.ts"
 import { iconStroke } from "../../../IconStroke.ts"
-import { formatNumber } from "../../../domain/Format.ts"
+import { formatCount, formatNumber } from "../../../domain/Format.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
 
 // The design editor for one file: pages, layers, assets and the agent on the left, the canvas with
@@ -454,7 +454,8 @@ const ExportFile = Command.make("design-tool/ExportFile", {
 	args: { svg: Schema.String, w: Schema.Number, h: Schema.Number, scale: Schema.Number, format: Schema.Literals(exportFormats), file: Schema.String },
 	mode: "switch",
 }, (args) => downloadExport(args).pipe(Effect.match({
-	onSuccess: () => FilePageMessage.FinishedExport({ note: `Exported ${args.file}` }),
+	// the PDF's standard faces have no glyphs past Latin-1: say what was left out
+	onSuccess: ({ missing }) => FilePageMessage.FinishedExport({ note: missing === 0 ? `Exported ${args.file}` : `Exported ${args.file}. ${formatCount(missing, "character")} had no glyph in the PDF's font.` }),
 	onFailure: () => FilePageMessage.FinishedExport({ note: `Couldn't export ${args.file}.` }),
 })))
 
@@ -1939,7 +1940,7 @@ export const FilePageNoDeps = Html.component({
 			h.p.attrs(sx(styles.hint)).children(sel.length === 0 ? "The whole page." : sel.length === 1 ? sel[0]!.name : `${sel.length} layers`),
 			SegmentedControl(h, { key: "export-format", label: "Format", size: "sm", fullWidth: true, value: m.exportFormat, options: exportFormats.map((f) => ({ value: f, label: formatNames[f] })), onChange: (format) => FilePageMessage.PickedExportFormat({ format: exportFormats.find((f) => f === format) ?? "png" }) }),
 			// a vector has no pixel size
-			m.exportFormat !== "svg" && SegmentedControl(h, { key: "export-scale", label: "Size", size: "sm", fullWidth: true, value: String(m.exportScale), options: [{ value: "1", label: "1x" }, { value: "2", label: "2x" }, { value: "3", label: "3x" }], onChange: (scale) => FilePageMessage.PickedExportScale({ scale: scale === "1" ? 1 : scale === "3" ? 3 : 2 }) }),
+			m.exportFormat !== "svg" && m.exportFormat !== "pdf" && SegmentedControl(h, { key: "export-scale", label: "Size", size: "sm", fullWidth: true, value: String(m.exportScale), options: [{ value: "1", label: "1x" }, { value: "2", label: "2x" }, { value: "3", label: "3x" }], onChange: (scale) => FilePageMessage.PickedExportScale({ scale: scale === "1" ? 1 : scale === "3" ? 3 : 2 }) }),
 			h.div.attrs(sx(styles.actionsRow)).children(
 				Button(h, { size: "sm" }).on("click", FilePageMessage.ClickedExport()).children(`Export ${formatNames[m.exportFormat]}`),
 				Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ClickedCopyImage()).children("Copy as PNG"),

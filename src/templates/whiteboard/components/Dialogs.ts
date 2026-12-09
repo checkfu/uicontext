@@ -163,12 +163,12 @@ export const ExportDialog = <M>(h: Html.H<M>, options: {
 						h.span.children("Format"),
 						SegmentedControl(h, { key: "format", label: "Format", size: "sm", value: options.format, options: exportFormats.map((f) => ({ value: f, label: formatNames[f] })), onChange: (v) => options.onFormat(exportFormats.find((f) => f === v) ?? "png") }),
 					),
-					// an SVG has no pixels: it scales with whatever shows it
-					options.format !== "svg" && h.div.key("scale").attrs(sx(styles.toggle)).children(
+					// an SVG or a PDF has no pixels: it scales with whatever shows it
+					options.format !== "svg" && options.format !== "pdf" && h.div.key("scale").attrs(sx(styles.toggle)).children(
 						h.span.children("Scale"),
 						SegmentedControl(h, { key: "scale", label: "Scale", size: "sm", value: String(options.scale), options: [{ value: "1", label: "1×" }, { value: "2", label: "2×" }, { value: "3", label: "3×" }], onChange: (v) => options.onScale(Number(v)) }),
 					),
-					options.format !== "svg" && px !== "" && h.p.key("px").attrs(sx(styles.size)).children(`${formatNames[options.format]} size ${px}`),
+					options.format !== "svg" && options.format !== "pdf" && px !== "" && h.p.key("px").attrs(sx(styles.size)).children(`${formatNames[options.format]} size ${px}`),
 					options.format === "jpeg" && !options.background && h.p.key("jpg").attrs(sx(styles.size)).children("A JPG has no transparency: it gets a background."),
 				),
 			)]),

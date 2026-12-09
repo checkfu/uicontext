@@ -1,0 +1,80 @@
+import { deflateSync, inflateSync } from "node:zlib"
+import { describe, expect, it } from "vitest"
+import { sceneToSvg } from "../src/canvas/Export.ts"
+import type { Shape } from "../src/canvas/Scene.ts"
+import { svgImages, svgToPdf } from "../src/canvas/VectorPdf.ts"
+
+const font = { family: "Inter", size: 16, weight: 600, lineHeight: 1.4, letterSpacing: 0, align: "center" as const }
+const page: ReadonlyArray<Shape> = [
+	{ id: "card", kind: "frame", name: "Card", x: 0, y: 0, w: 320, h: 200, radius: 16, clip: true, fills: [{ id: "g", color: "#FF0000", gradient: { angle: 90, stops: [{ color: "#FF0000", at: 0 }, { color: "#00FF00", at: 0.5 }, { color: "#0000FF", at: 1 }] } }], effects: [{ id: "s", kind: "drop-shadow", x: 0, y: 4, blur: 12, spread: 0, color: "#00000033" }] },
+	{ id: "title", kind: "text", name: "Title", parent: "card", x: 20, y: 20, w: 280, h: 24, text: "Morning run — 5 km (easy)\nKeep it up 🔥", font, fills: [{ id: "t", color: "#16181D" }] },
+	{ id: "dot", kind: "ellipse", name: "Dot", parent: "card", x: 20, y: 120, w: 20, h: 20, fills: [{ id: "d", color: "#3355FF", opacity: 0.5 }], strokes: [{ id: "k", color: "#000000" }], strokeWidth: 2, dash: "dashed" },
+	{ id: "tick", kind: "path", name: "Tick", parent: "card", x: 60, y: 120, w: 20, h: 20, path: { nodes: [{ x: 0, y: 10 }, { x: 8, y: 18, in: { x: -2, y: 0 } }, { x: 20, y: 0 }], closed: false }, strokes: [{ id: "s", color: "#00AA55" }], strokeWidth: 2 },
+	{ id: "pic", kind: "image", name: "Photo", parent: "card", x: 200, y: 100, w: 80, h: 60, src: "data:image/png;base64,AAAA" },
+]
+
+const text = (bytes: Uint8Array) => Array.from(bytes, (b) => String.fromCharCode(b)).join("")
+
+describe("vector PDF", () => {
+	it("writes an export as shapes, gradients, clipping and selectable text, with pictures and their transparency", () => {
+		const svg = sceneToSvg(page, { sketch: false, look: "design", background: "#FFFFFF", padding: 0 }, ["card"])!
+		expect(svgImages(svg.svg)).toEqual(["data:image/png;base64,AAAA"])
+		const pixels = { width: 2, height: 1, rgb: deflateSync(Uint8Array.from([255, 0, 0, 0, 0, 255])), alpha: deflateSync(Uint8Array.from([255, 128])) }
+		const out = svgToPdf(svg.svg, new Map([["data:image/png;base64,AAAA", pixels]]))!
+		const pdf = text(out.bytes)
+		// a page the export's size, a pixel to the point
+		expect(pdf).toContain(`/MediaBox [0 0 ${svg.w} ${svg.h}]`)
+		// no picture of the page: the only image is the photo, with its alpha as a soft mask
+		expect(pdf).not.toContain("/DCTDecode")
+		expect(pdf.match(/\/Subtype \/Image/gu)).toHaveLength(2)
+		expect(pdf).toContain("/SMask")
+		// text is text, in the bold standard face; the em dash is the face's own, the flame has no glyph
+		expect(pdf).toContain("/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding")
+		expect(pdf).toContain("(Morning run \x97 5 km \\(easy\\)) Tj")
+		expect(pdf).toContain("(Keep it up ) Tj")
+		expect(out.missing).toBe(1)
+		// the gradient is a shading across three stops, cut to the card; the frame clips its layers
+		expect(pdf).toMatch(/\/ShadingType 2 .*\/FunctionType 3 .*\/Bounds \[0\.5\]/u)
+		expect(pdf).toMatch(/W n\n\/Sh0 sh/u)
+		// the half-clear fill and the dashed stroke
+		expect(pdf).toContain("/ca 0.5")
+		expect(pdf).toMatch(/\[6 5\] 0 d/u)
+		// the path's curve stays a curve
+		expect(pdf).toMatch(/ c\n/u)
+		// the content stream is the length it says, and each object starts where the table points
+		const content = /<< \/Length (\d+) >>\nstream\n/u.exec(pdf)!
+		expect(pdf.slice(content.index + content[0].length + Number(content[1]), content.index + content[0].length + Number(content[1]) + 10)).toBe("\nendstream")
+		const offsets = [...pdf.matchAll(/^(\d{10}) 00000 n $/gmu)].map((m) => Number(m[1]))
+		offsets.forEach((o, i) => expect(pdf.slice(o, o + `${i + 1} 0 obj`.length)).toBe(`${i + 1} 0 obj`))
+		const start = Number(/startxref\n(\d+)/u.exec(pdf)![1])
+		expect(pdf.slice(start, start + 4)).toBe("xref")
+		// the picture's bytes go in as given
+		expect(Array.from(inflateSync(pixels.alpha))).toEqual([255, 128])
+	})
+
+	it("writes a board's sketched shapes and a dark export's turned colors", () => {
+		const board: ReadonlyArray<Shape> = [
+			{ id: "n", kind: "sticky", name: "Note", x: 0, y: 0, w: 200, h: 200, text: "Ship it", fills: [{ id: "f", color: "#FFE58F" }] },
+			{ id: "r", kind: "rect", name: "Box", x: 240, y: 0, w: 100, h: 60, fills: [{ id: "f", color: "#FFFFFF" }], strokes: [{ id: "s", color: "#000000" }], fillStyle: "hachure" },
+		]
+		const light = svgToPdf(sceneToSvg(board, { sketch: true, background: "#FFFFFF" })!.svg)!
+		expect(text(light.bytes)).toContain("(Ship it) Tj")
+		const dark = text(svgToPdf(sceneToSvg(board, { sketch: true, background: "#FFFFFF", dark: true })!.svg)!.bytes)
+		// black ink turns light in the dark export
+		expect(dark).not.toMatch(/^0 0 0 RG$/mu)
+		expect(dark).toMatch(/^0\.[89]\d* 0\.[89]\d* 0\.[89]\d* RG$/mu)
+	})
+
+	it("fades a gradient whose stops fade, through a soft mask of their opacities", () => {
+		const fade: ReadonlyArray<Shape> = [{ id: "f", kind: "rect", name: "Fade", x: 0, y: 0, w: 100, h: 100, fills: [{ id: "b", color: "#0000FF" }, { id: "g", color: "#9B5CFF", gradient: { angle: 90, stops: [{ color: "#9B5CFF", at: 0 }, { color: "#9B5CFF00", at: 1 }] } }] }]
+		const pdf = text(svgToPdf(sceneToSvg(fade, { sketch: false, look: "design", background: null, padding: 0 })!.svg)!.bytes)
+		expect(pdf).toMatch(/\/SM0 << \/SMask << \/Type \/Mask \/S \/Luminosity \/G \d+ 0 R >> >>/u)
+		expect(pdf).toContain("/ColorSpace /DeviceGray /Coords")
+		expect(pdf).toContain("/C0 [1] /C1 [0]")
+		expect(pdf).toMatch(/\/SM0 gs\n\/Sh0 sh/u)
+	})
+
+	it("says nothing for what isn't an SVG", () => {
+		expect(svgToPdf("hello")).toBeNull()
+	})
+})

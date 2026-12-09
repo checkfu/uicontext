@@ -1,9 +1,9 @@
 import { Effect } from "effect"
 import { svgDataUrl } from "./Export.ts"
-import { jpegPdf } from "./Pdf.ts"
+import type { PdfImage } from "./VectorPdf.ts"
 
 // Saves an export (`sceneToSvg` in Export.ts) as a file in the browser: the SVG as it is, or painted
-// onto a PNG, JPEG or WebP at a scale, or a one-page PDF; or copies it to the clipboard as a PNG. It also puts copied
+// onto a PNG, JPEG or WebP at a scale, or a one-page vector PDF; or copies it to the clipboard as a PNG. It also puts copied
 // layers on the system clipboard. The canvas's export dialogs and copy run these as Commands.
 
 const saveBlob = (blob: Blob, file: string) => {
@@ -48,20 +48,68 @@ export const rasterize = (options: { readonly svg: string; readonly w: number; r
 		image.src = svgDataUrl(svg)
 	})
 
-/** A one-page PDF of `svg` (`w` by `h`): a JPEG `scale` times its size on a page the layer's size. */
-export const pdfExport = (options: { readonly svg: string; readonly w: number; readonly h: number; readonly scale: number; readonly background?: string | undefined }): Effect.Effect<Blob, string> =>
-	rasterize({ ...options, format: "jpeg" }).pipe(
-		Effect.flatMap((jpeg) => Effect.tryPromise({ try: () => jpeg.arrayBuffer(), catch: () => "unreadable" })),
-		Effect.map((bytes) => new Blob([jpegPdf(new Uint8Array(bytes), Math.round(options.w * options.scale), Math.round(options.h * options.scale), options.w, options.h) as Uint8Array<ArrayBuffer>], { type: "application/pdf" })),
-	)
+const zlib = (bytes: Uint8Array): Effect.Effect<Uint8Array, string> =>
+	Effect.tryPromise({
+		try: () => new Response(new Blob([bytes as Uint8Array<ArrayBuffer>]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer().then((b) => new Uint8Array(b)),
+		catch: () => "unreadable",
+	})
 
-/** Downloads `svg` (`w` by `h`) as `file`: the SVG as it is, a PNG, JPEG or WebP `scale` times its size (a JPEG on `background`), or a PDF. Fails with why. */
-export const downloadExport = (options: { readonly svg: string; readonly w: number; readonly h: number; readonly scale: number; readonly format: ExportFormat; readonly file: string; readonly background?: string | undefined }): Effect.Effect<void, string> => {
+/** A picture's pixels for a PDF, at most 2048 on a side: RGB, and alpha when any pixel shows through. */
+const readPicture = (src: string): Effect.Effect<PdfImage | null, string> =>
+	Effect.callback<ImageData | null>((resume) => {
+		const image = new Image()
+		image.onload = () => {
+			const fit = Math.min(1, 2048 / Math.max(image.naturalWidth, image.naturalHeight, 1))
+			const canvas = document.createElement("canvas")
+			canvas.width = Math.max(1, Math.round(image.naturalWidth * fit))
+			canvas.height = Math.max(1, Math.round(image.naturalHeight * fit))
+			const ctx = canvas.getContext("2d")
+			if (ctx === null) return resume(Effect.succeed(null))
+			ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
+			try { resume(Effect.succeed(ctx.getImageData(0, 0, canvas.width, canvas.height))) } catch { resume(Effect.succeed(null)) }
+		}
+		// a picture that can't be read is left out of the page, not the whole export
+		image.onerror = () => resume(Effect.succeed(null))
+		image.crossOrigin = "anonymous"
+		image.src = src
+	}).pipe(Effect.flatMap((data) => {
+		if (data === null) return Effect.succeed(null)
+		const px = data.width * data.height
+		const rgb = new Uint8Array(px * 3), alpha = new Uint8Array(px)
+		let clear = false
+		for (let i = 0; i < px; i++) {
+			rgb[i * 3] = data.data[i * 4]!
+			rgb[i * 3 + 1] = data.data[i * 4 + 1]!
+			rgb[i * 3 + 2] = data.data[i * 4 + 2]!
+			alpha[i] = data.data[i * 4 + 3]!
+			if (alpha[i]! < 255) clear = true
+		}
+		return Effect.all([zlib(rgb), clear ? zlib(alpha) : Effect.succeed(undefined)]).pipe(Effect.map(([r, a]) => ({ width: data.width, height: data.height, rgb: r, alpha: a })))
+	}))
+
+/**
+ * A one-page vector PDF of `svg`: shapes stay shapes and text stays text. Says how many characters the
+ * PDF's standard faces couldn't set.
+ */
+export const pdfExport = (options: { readonly svg: string }): Effect.Effect<{ readonly blob: Blob; readonly missing: number }, string> =>
+	Effect.gen(function* () {
+		const { svgImages, svgToPdf } = yield* Effect.tryPromise({ try: () => import("./VectorPdf.ts"), catch: () => "unavailable" })
+		const pictures = yield* Effect.forEach(svgImages(options.svg), (src) => readPicture(src).pipe(Effect.map((img) => [src, img] as const)), { concurrency: 4 })
+		const out = svgToPdf(options.svg, new Map(pictures.flatMap(([src, img]) => (img === null ? [] : [[src, img] as const]))))
+		if (out === null) return yield* Effect.fail("unreadable")
+		return { blob: new Blob([out.bytes as Uint8Array<ArrayBuffer>], { type: "application/pdf" }), missing: out.missing }
+	})
+
+/**
+ * Downloads `svg` (`w` by `h`) as `file`: the SVG as it is, a PNG, JPEG or WebP `scale` times its size (a JPEG on
+ * `background`), or a vector PDF. Says how many characters a PDF couldn't set. Fails with why.
+ */
+export const downloadExport = (options: { readonly svg: string; readonly w: number; readonly h: number; readonly scale: number; readonly format: ExportFormat; readonly file: string; readonly background?: string | undefined }): Effect.Effect<{ readonly missing: number }, string> => {
 	const { svg, format, file } = options
 	return format === "svg"
-		? Effect.sync(() => saveBlob(new Blob([svg], { type: "image/svg+xml" }), file))
-		: format === "pdf" ? pdfExport(options).pipe(Effect.map((blob) => saveBlob(blob, file)))
-		: rasterize({ ...options, format }).pipe(Effect.map((blob) => saveBlob(blob, file)))
+		? Effect.sync(() => { saveBlob(new Blob([svg], { type: "image/svg+xml" }), file); return { missing: 0 } })
+		: format === "pdf" ? pdfExport(options).pipe(Effect.map(({ blob, missing }) => { saveBlob(blob, file); return { missing } }))
+		: rasterize({ ...options, format }).pipe(Effect.map((blob) => { saveBlob(blob, file); return { missing: 0 } }))
 }
 
 /** Downloads text as `file`: code, a page, tokens. */

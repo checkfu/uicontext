@@ -37154,6 +37154,11 @@
           "target": "~/src/ui/uicontext/components/canvas/TextFormat.ts"
         },
         {
+          "path": "src/canvas/VectorPdf.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/VectorPdf.ts"
+        },
+        {
           "path": "src/canvas/Viewport.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Viewport.core.ts"
@@ -44122,6 +44127,11 @@
           "path": "src/canvas/Toolbar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Toolbar.ts"
+        },
+        {
+          "path": "src/canvas/VectorPdf.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/VectorPdf.ts"
         },
         {
           "path": "src/canvas/VersionHistory.core.ts",
