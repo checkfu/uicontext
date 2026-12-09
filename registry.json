@@ -35405,6 +35405,7 @@
         "checkfu/uicontext/agent-settings",
         "checkfu/uicontext/alert",
         "checkfu/uicontext/button",
+        "checkfu/uicontext/checkbox-group",
         "checkfu/uicontext/inline-notice",
         "checkfu/uicontext/input",
         "checkfu/uicontext/popover",
@@ -41164,6 +41165,11 @@
           "target": "~/src/ui/uicontext/components/domain/AgentOption.ts"
         },
         {
+          "path": "src/domain/AgentTools.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AgentTools.ts"
+        },
+        {
           "path": "src/domain/AiFill.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
@@ -43972,6 +43978,11 @@
           "path": "src/domain/AgentOption.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/AgentOption.ts"
+        },
+        {
+          "path": "src/domain/AgentTools.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AgentTools.ts"
         },
         {
           "path": "src/domain/AiFill.ts",
@@ -56153,6 +56164,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/callout.ts"
         },
         {
+          "path": "src/locale/en/checkboxGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/checkboxGroup.ts"
+        },
+        {
           "path": "src/locale/en/chip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
@@ -56211,6 +56227,16 @@
           "path": "src/native/Callout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Callout.ts"
+        },
+        {
+          "path": "src/native/Checkbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Checkbox.ts"
+        },
+        {
+          "path": "src/native/CheckboxGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CheckboxGroup.ts"
         },
         {
           "path": "src/native/Chip.ts",
@@ -75547,6 +75573,11 @@
           "target": "~/src/ui/uicontext/components/domain/AgentOption.ts"
         },
         {
+          "path": "src/domain/AgentTools.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AgentTools.ts"
+        },
+        {
           "path": "src/domain/AiFill.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
@@ -75755,6 +75786,11 @@
           "path": "src/templates/automation-builder/agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/agent.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/agentTools.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/agentTools.ts"
         },
         {
           "path": "src/templates/automation-builder/allowedApps.ts",
@@ -85729,6 +85765,11 @@
           "target": "~/src/ui/uicontext/components/domain/AgentOption.ts"
         },
         {
+          "path": "src/domain/AgentTools.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AgentTools.ts"
+        },
+        {
           "path": "src/domain/AiFill.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
@@ -85974,6 +86015,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
         },
         {
+          "path": "src/locale/en/checkboxGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/checkboxGroup.ts"
+        },
+        {
           "path": "src/locale/en/chip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
@@ -86197,6 +86243,11 @@
           "path": "src/native/Checkbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Checkbox.ts"
+        },
+        {
+          "path": "src/native/CheckboxGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CheckboxGroup.ts"
         },
         {
           "path": "src/native/Chip.ts",
@@ -86442,6 +86493,11 @@
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/agentTools.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/agentTools.ts"
         },
         {
           "path": "src/templates/automation-builder/allowedApps.ts",

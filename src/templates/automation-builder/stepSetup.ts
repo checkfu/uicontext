@@ -8,6 +8,7 @@ import {
 	earlierSteps, editSequence, editStep, emptyConditions, ERROR_OUTPUT, errorSample, findPath, findStep, flatten, handlerOf, outputOf, outputsOf, type Path, placeOf, type Step, type StepTest, titleOf,
 } from "./domain/Workflow.ts"
 import { aiFieldError, modelLabel } from "./domain/AiSteps.ts"
+import { toolChoices } from "./agentTools.ts"
 import type { CaseResult } from "../../domain/AiStepQuality.ts"
 
 // One step's setup as the kit's Step Panel reads it, for the browser's editor and the phone's step
@@ -77,7 +78,8 @@ export const setupOf = (step: Step, steps: ReadonlyArray<Step>, numbers: Readonl
 	const account = accounts.find((c) => c.id === step.account)
 	const fields: ReadonlyArray<MapperField> = (event?.fields ?? []).filter((f) => fieldShown(f, step.fields)).map((f) => {
 		const fromAccount = f.fromAccount === true
-		const options = fromAccount ? (account === undefined ? [] : (accountChoices[`${step.app}.${f.id}`] ?? [])) : (f.options ?? [])
+		const options = f.kind === "choices" && step.app === "ai" && f.id === "tools" ? toolChoices(connections)
+			: fromAccount ? (account === undefined ? [] : (accountChoices[`${step.app}.${f.id}`] ?? [])) : (f.options ?? [])
 		return {
 			id: f.id, label: f.label, kind: f.kind, value: step.fields[f.id] ?? (f.kind === "boolean" ? "false" : f.kind === "conditions" ? emptyConditions : ""),
 			...(f.required === true ? { required: true } : {}),
@@ -85,7 +87,7 @@ export const setupOf = (step: Step, steps: ReadonlyArray<Step>, numbers: Readonl
 			...(f.placeholder === undefined ? {} : { placeholder: f.placeholder }),
 			...(f.mappable === true ? { mappable: true } : {}),
 			...(f.plain === true ? { plain: true } : {}),
-			...(f.kind === "select" ? { options } : {}),
+			...(f.kind === "select" || f.kind === "choices" ? { options } : {}),
 			...(f.kind === "conditions" ? { operators } : {}),
 			...(fromAccount && account === undefined ? { hint: "Choose an account to see its choices." } : f.hint === undefined ? {} : { hint: f.hint }),
 			...(f.id === "time" ? clockReading(step, state.now) : {}),

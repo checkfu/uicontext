@@ -61,7 +61,7 @@ export const scheduleOf = (step: { readonly app: string; readonly event: string;
 export interface FieldSpec {
 	readonly id: string
 	readonly label: string
-	readonly kind: "text" | "long" | "select" | "boolean" | "conditions"
+	readonly kind: "text" | "long" | "select" | "boolean" | "choices" | "conditions"
 	readonly required?: boolean
 	readonly type?: MapperDataType
 	readonly hint?: string
@@ -323,11 +323,18 @@ export const apps: ReadonlyArray<AppSpec> = [
 		}, {
 			id: "agent", label: "Hand off to an agent", kind: "action", description: "An agent works the task with its tools. It can keep notes from run to run.", testNote: "Testing uses AI credits, and saves notes too.",
 			fields: [
-				{ id: "task", label: "Task", kind: "long", required: true, type: "text" },
+				{ id: "task", label: "Task", kind: "long", required: true, type: "text", placeholder: "Read {{ticket.subject}}, find the customer in the CRM, and post a summary to #support." },
+				{ id: "detect", label: "Use my connected apps", kind: "boolean", hint: "Gives it every tool of your connections that work now. Tools that only read run at once; any that change something ask first." },
+				{ id: "pick", label: "Pick the tools it needs", kind: "boolean", shownWhen: { field: "detect", is: ["true"] }, hint: "It reads the task and chooses the few tools it needs, at most 8, or none. The rest are never offered. Tools that change something still ask first." },
+				{ id: "tools", label: "Tools it may use", kind: "choices", shownWhen: { field: "detect", is: ["false", ""] }, hint: "Tools that change something ask a person first, each time." },
 				{ id: "remember", label: "Remember across runs", kind: "boolean", hint: "Its notes for this workflow are on the Memory page." },
 				{ id: "knowledge", label: "Knowledge files", kind: "select", options: [{ value: "none", label: "None" }, { value: "all", label: "All my files" }], hint: "It reads the passages that bear on this step’s data, each run. Add files on the Knowledge page." },
 			],
-			outputs: [{ path: "answer", label: "Answer", type: "text", sample: "Billing questions are up; two refunds wait on finance." }],
+			outputs: [
+				{ path: "answer", label: "Answer", type: "text", sample: "Billing questions are up; two refunds wait on finance." },
+				{ path: "tools", label: "Tools it had", type: "text", sample: "Help Desk: Count open tickets" },
+				{ path: "why", label: "Why those tools", type: "text", sample: "The task asks for count open tickets." },
+			],
 		}],
 	},
 	{

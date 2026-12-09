@@ -14,6 +14,7 @@ import { color, corner, density, font, motion, space, stroke, weight, family } f
 import { direction, inlineKey } from "./Direction.ts"
 import { AgentAvatar } from "./AgentEditor.ts"
 import { StatusBadge } from "./StatusBadge.ts"
+import { CheckboxGroup } from "./CheckboxGroup.ts"
 import { StepPicker } from "./StepPicker.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { RunStatus } from "./domain/Run.ts"
@@ -23,7 +24,7 @@ import { anchorName } from "./Anchor.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { stepPanelLabels } from "./locale/en/stepPanel.ts"
 import {
-	flatRules, joinSegments, mapRules, type MapperChoice, MapperField, renamedTo, ruleEdits, segmentsOf, setupDone, type Stage, stagesOf, StepPanelCapability, StepPanelEvents, StepPanelProps, TOKEN, tokenOf,
+	choicesOf, flatRules, joinSegments, mapRules, type MapperChoice, MapperField, renamedTo, ruleEdits, segmentsOf, setupDone, type Stage, stagesOf, StepPanelCapability, StepPanelEvents, StepPanelProps, TOKEN, tokenOf,
 } from "./StepPanel.core.ts"
 
 const english = stepPanelLabels
@@ -455,6 +456,10 @@ const StepPanelAgent = Agent.contract({
 				if (f.kind === "boolean" && message.value !== "true" && message.value !== "false" && !message.value.includes("{{"))
 					return "Use true or false, or map data."
 				if (f.kind === "conditions" && Option.isNone(decodeConditions(message.value))) return "Use {match: all|any, rules: [{left, op, right}]}."
+				if (f.kind === "choices") {
+					const unknown = choicesOf(message.value).find((v) => !(f.options ?? []).some((o) => o.value === v && o.disabled === undefined))
+					if (unknown !== undefined) return `${unknown} isn't a choice here.`
+				}
 				return undefined
 			},
 		},
@@ -1453,6 +1458,19 @@ export const StepPanel = /* @__PURE__ */ Html.component({
 								)] : null,
 						),
 					hintView,
+					errorView,
+				)
+			}
+
+			if (f.kind === "choices") {
+				return h.div.key(f.id).attrs(sx(fieldStyles.label)).children(
+					CheckboxGroup(h, {
+						id, legend: `${f.label}${f.required === true ? " *" : ""}`,
+						...(f.hint === undefined ? {} : { description: f.hint }),
+						options: (f.options ?? []).map((o) => ({ value: o.value, label: o.label, ...(o.description === undefined ? {} : { description: o.description }), ...(o.disabled === undefined ? {} : { disabled: true }) })),
+						value: choicesOf(f.value),
+						onChange: (values) => StepPanelMessage.UpdatedField({ field: f.id, value: values.join(",") }),
+					}),
 					errorView,
 				)
 			}

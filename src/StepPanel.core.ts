@@ -37,8 +37,8 @@ export {
 export const MapperField = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
-	/** text and long text take pills of data; a conditions field is a list of rules */
-	kind: Schema.Literals(["text", "long", "select", "boolean", "conditions"]),
+	/** text and long text take pills of data; a conditions field is a list of rules; choices are checkboxes, any number on */
+	kind: Schema.Literals(["text", "long", "select", "boolean", "conditions", "choices"]),
 	value: Schema.String,
 	required: Schema.optional(Schema.Boolean),
 	hint: Schema.optional(Schema.String),
@@ -267,6 +267,9 @@ export const ruleEdits = {
 		return groups.map((g) => g.filter(() => n++ !== index))
 	},
 }
+
+/** A choices field's values on, from its value: "a,b". */
+export const choicesOf = (value: string): ReadonlyArray<string> => value.split(",").map((v) => v.trim()).filter((v) => v !== "")
 
 /** Whether a field has what it needs: text, a choice, or a written rule. */
 export const filledField = (field: MapperField) =>
