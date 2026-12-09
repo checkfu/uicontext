@@ -521,11 +521,18 @@ describe("agent studio: words and rows", () => {
 			expect(pullRequestLinksIn(textOfTurn(opened.turns[1]!))).toEqual([url])
 			// once the checks pass, a teammate asks for one more thing; it reaches the agent once
 			const answered = (yield* until(created.id, (w) => w.turns.some((t) => t.relay?.source === "pr_comment") && idle(w) && checksSummary(w.pullRequest!.checks).state === "passed"))!
-			const relayedTurns = answered.turns.filter((t) => t.relay !== undefined)
+			const relayedTurns = answered.turns.filter((t) => t.relay !== undefined && t.relay.edited !== true)
 			expect(relayedTurns).toHaveLength(1)
 			expect(relayedTurns[0]).toMatchObject({ relay: { source: "pr_comment", author: "Sam Ortiz", pullRequest: number } })
 			expect(relayWords(relayedTurns[0]!.relay!)).toBe(`Sam Ortiz on #${number}`)
 			expect(answered.files.find((f) => f.path === "CHANGELOG.md")?.after).toContain("Add a CSV export to invoices")
+			// the teammate edits the comment after it was answered: it reaches the agent again, marked edited, once
+			const edited = (yield* until(created.id, (w) => w.turns.some((t) => t.relay?.edited === true) && idle(w)))!
+			const comments = edited.turns.filter((t) => t.relay?.source === "pr_comment")
+			expect(comments).toHaveLength(2)
+			expect(comments[1]!.prompt).toBe("(edited) Looks good. Can you add a line about this to the changelog, with the issue it closes, #212?")
+			expect(relayWords(comments[1]!.relay!)).toBe(`Sam Ortiz on #${number}, edited`)
+			expect(edited.files.find((f) => f.path === "CHANGELOG.md")?.after).toContain("- Add a CSV export to invoices (#212)")
 			const links = yield* ws.pullRequestStatuses!([url, "https://fieldwork.dev/fieldwork/web/pull/1", pullRequestUrl("fieldwork/web", 512)])
 			expect(links.map((l) => [l.number, l.state, l.checks])).toEqual([[number, "open", "passed"], [512, "open", "failed"]])
 

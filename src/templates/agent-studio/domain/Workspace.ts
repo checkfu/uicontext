@@ -134,11 +134,16 @@ export const Relay = /* @__PURE__ */ Schema.Struct({
 	author: Schema.optional(Schema.String),
 	/** the pull request it came from */
 	pullRequest: Schema.Number,
+	/** a comment its author changed after it was relayed: it comes again, as it is now */
+	edited: Schema.optional(Schema.Boolean),
 })
 export type Relay = typeof Relay.Type
 
+/** What an edited comment's relayed text starts with, in the prompt and the transcript. */
+export const EDITED_MARK = "(edited)"
+
 /** Who a relayed turn came from: "Sam Ortiz on #512", "Checks on #512". */
-export const relayWords = (relay: Relay) => `${relay.source === "ci" ? "Checks" : relay.author ?? "A comment"} on #${relay.pullRequest}`
+export const relayWords = (relay: Relay) => `${relay.source === "ci" ? "Checks" : relay.author ?? "A comment"} on #${relay.pullRequest}${relay.edited === true ? ", edited" : ""}`
 
 export const Turn = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
