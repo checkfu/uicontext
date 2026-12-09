@@ -2,6 +2,8 @@ import { parse } from "@babel/parser"
 import { describe, expect, it } from "vitest"
 import { elementTag, exportCode, pascal } from "../src/canvas/CodeExport.ts"
 import { jpegPdf } from "../src/canvas/Pdf.ts"
+import { pdfFile, pdfHtml } from "../src/native/canvas/Pdf.ts"
+import { Effect } from "effect"
 import type { Shape } from "../src/canvas/Scene.ts"
 
 const font = { family: "Inter", size: 16, weight: 600, lineHeight: 1.4, letterSpacing: 0, align: "left" as const }
@@ -84,5 +86,13 @@ describe("code export", () => {
 		expect(out.text).toContain("width: 320,")
 		// it parses as TypeScript
 		expect(() => parse(out.text, { sourceType: "module", plugins: ["typescript"] })).not.toThrow()
+	})
+
+	it("prints a phone's PDF from the SVG alone on a page its size, and says so where printing is missing", async () => {
+		const html = pdfHtml('<?xml version="1.0"?><svg width="320" height="80"/>', 320, 80)
+		expect(html).toContain("@page { size: 320px 80px; margin: 0 }")
+		expect(html).not.toContain("<?xml")
+		const exit = await Effect.runPromiseExit(pdfFile("<svg/>", 10, 10))
+		expect(exit._tag).toBe("Failure")
 	})
 })

@@ -96550,6 +96550,7 @@
         "@formatjs/intl-relativetimeformat@13.0.6",
         "@react-native-clipboard/clipboard",
         "effect@4.2.1",
+        "expo-print",
         "react-native-svg"
       ],
       "files": [
@@ -97362,6 +97363,11 @@
           "path": "src/native/canvas/LayerTree.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/canvas/LayerTree.ts"
+        },
+        {
+          "path": "src/native/canvas/Pdf.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/canvas/Pdf.ts"
         },
         {
           "path": "src/native/canvas/Properties.ts",
