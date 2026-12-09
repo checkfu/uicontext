@@ -5,10 +5,11 @@ import { Effect, Schema } from "effect"
 import { filterItems } from "../../../domain/RecordQuery.ts"
 import { type Item, type Property, Value, View } from "../../../domain/Record.ts"
 import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
-import { AiDraft, aiActionOf, editedAiDraft, newAiKey, aiColumnActions, aiDraftFor, aiDraftMissing, AiPreset, aiPresetIds, aiPresets, aiPropertyOf, isAiPreset, withoutAi } from "../../../domain/AiProperty.ts"
+import { AiDraft, aiActionOf, editedAiDraft, newAiKey, aiColumnActions, aiDraftFor, aiDraftMissing, AiPreset, aiPresetIds, aiPresets, aiPropertyOf, aiInputChoices, draftReads, isAiPreset, withAiInputs, withoutAi } from "../../../domain/AiProperty.ts"
 import { Board } from "../../../Board.ts"
 import { Dialog, DialogBody } from "../../../Dialog.ts"
 import { FormField, Input, Select, Textarea } from "../../../FormControls.ts"
+import { CheckboxGroup } from "../../../CheckboxGroup.ts"
 import { RadioGroup } from "../../../RadioGroup.ts"
 import { Button, ButtonLink } from "../../../Button.ts"
 import { Calendar } from "../../../Calendar.ts"
@@ -56,7 +57,7 @@ const DatabaseMessage = UiSchema.TaggedEnum({
 	ChangedForm: { form: FormConfig },
 	PickedColumnAction: { key: Schema.String, action: Schema.String },
 	PressedAddProperty: {},
-	EditedAiDraft: { name: Schema.optional(Schema.String), preset: Schema.optional(AiPreset), prompt: Schema.optional(Schema.String) },
+	EditedAiDraft: { name: Schema.optional(Schema.String), preset: Schema.optional(AiPreset), prompt: Schema.optional(Schema.String), inputs: Schema.optional(Schema.Array(Schema.String)) },
 	ClosedAiDraft: {},
 	SubmittedAiDraft: {},
 	PickedCreateOption: { option: Schema.String },
@@ -239,7 +240,11 @@ export const Database = Html.component({
 		FailedImport: ($, { why }) => $.evolve({ importing: "closed", rowNote: why === "unreadable" ? "Couldn’t read that file." : "Couldn’t import that file: the database is gone." }),
 		FailedRow: ($) => $.evolve({ rowRequest: (r) => (r === null ? null : { ...r, busy: false }), rowNote: "Couldn’t write that row. Try again." }),
 		PressedAddProperty: ($) => $.props.readOnly !== undefined ? $.model : $.evolve({ aiDraft: aiDraftFor(null, "summary") }),
-		EditedAiDraft: ($, { name, preset, prompt }) => ($.model.aiDraft === null ? $.model : $.evolve({ aiDraft: editedAiDraft($.model.aiDraft, { name, preset, prompt }) })),
+		EditedAiDraft: ($, { name, preset, prompt, inputs }) => {
+			if ($.model.aiDraft === null) return $.model
+			const draft = editedAiDraft($.model.aiDraft, { name, preset, prompt })
+			return $.evolve({ aiDraft: inputs === undefined ? draft : withAiInputs(draft, inputs, fieldsOf($.props.found)) })
+		},
 		ClosedAiDraft: ($) => $.evolve({ aiDraft: null }),
 		SubmittedAiDraft: ($) => {
 			const draft = $.model.aiDraft
@@ -443,7 +448,15 @@ export const Database = Html.component({
 					}),
 					asks !== undefined && FormField(h, { id: h.id("ai-prompt"), label: asks.label }, (attrs) =>
 						Input(h).attrs({ ...attrs, placeholder: asks.placeholder, autocomplete: "off" }).value(draft.prompt).on("input", ({ value }) => DatabaseMessage.EditedAiDraft({ prompt: value }))),
-					h.p.attrs(sx(styles.aiNote)).children("It writes every row now, and again when a row’s other properties change."),
+					CheckboxGroup(h, {
+						id: h.id("ai-inputs"),
+						legend: "Reads",
+						options: aiInputChoices(draft, fields).map((c) => ({ value: c.key, label: c.label })),
+						value: draftReads(draft, fields),
+						onChange: (inputs) => DatabaseMessage.EditedAiDraft({ inputs }),
+						columns: true,
+					}),
+					h.p.attrs(sx(styles.aiNote)).children("It writes every row now, and again when what it reads changes."),
 				)),
 				footer: [
 					Button(h, { emphasis: "ghost" }).on("click", DatabaseMessage.ClosedAiDraft()).children("Cancel"),

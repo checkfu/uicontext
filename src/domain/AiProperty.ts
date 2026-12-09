@@ -1,5 +1,6 @@
 import { Schema } from "effect"
 import { AiFill, AiPreset } from "./AiFill.ts"
+import { formatList } from "./Format.ts"
 import type { ItemAction } from "./RecordQuery.ts"
 import type { Item, Property, Value } from "./Record.ts"
 
@@ -64,6 +65,13 @@ export const readsInput = (property: Property, key: string, properties: Readonly
 	if (key === "title") return true
 	const other = properties.find((p) => p.key === key)
 	return other !== undefined && other.ai === undefined
+}
+
+/** "Reads Title and Owner." when the property reads a pick of columns; null while it reads them all. */
+export const aiReadsLabel = (property: Property, properties: ReadonlyArray<Property>): string | null => {
+	if (property.ai?.inputs === undefined) return null
+	const labels = aiInputChoices(property, properties).filter((c) => property.ai!.inputs!.includes(c.key)).map((c) => c.label)
+	return labels.length === 0 ? "Reads nothing." : `Reads ${formatList(labels)}.`
 }
 
 /** The record as the model reads it: "Title: Launch blog post\nStatus: Doing\nOwner: Theo". */
@@ -133,6 +141,8 @@ export const AiDraft = /* @__PURE__ */ Schema.Struct({
 	name: Schema.String,
 	preset: AiPreset,
 	prompt: Schema.String,
+	/** the keys it reads; null reads the title and every property people type */
+	inputs: Schema.NullOr(Schema.Array(Schema.String)),
 })
 export type AiDraft = typeof AiDraft.Type
 
@@ -142,13 +152,32 @@ export const aiDraftFor = (property: Property | null, preset: AiPreset): AiDraft
 	name: property?.label ?? aiPresets[preset].label.replace(/^AI /u, "").replace(/^./u, (c) => c.toUpperCase()),
 	preset,
 	prompt: property?.ai?.preset === preset ? (property.ai.prompt ?? "") : "",
+	inputs: property?.ai?.inputs ?? null,
 })
 
 /** The draft after an edit; a new property's name follows its preset until someone types one. */
 export const editedAiDraft = (draft: AiDraft, change: { readonly name?: string | undefined; readonly preset?: AiPreset | undefined; readonly prompt?: string | undefined }): AiDraft => {
 	const preset = change.preset ?? draft.preset
 	const follows = change.name === undefined && draft.key === null && draft.name === aiDraftFor(null, draft.preset).name
-	return { key: draft.key, name: follows ? aiDraftFor(null, preset).name : (change.name ?? draft.name), preset, prompt: change.prompt ?? draft.prompt }
+	return { key: draft.key, name: follows ? aiDraftFor(null, preset).name : (change.name ?? draft.name), preset, prompt: change.prompt ?? draft.prompt, inputs: draft.inputs }
+}
+
+/** What an AI property can read: the title, then every other column that isn't written by AI. */
+export const aiInputChoices = (draft: Pick<AiDraft, "key">, properties: ReadonlyArray<Property>): ReadonlyArray<{ readonly key: string; readonly label: string }> => [
+	{ key: "title", label: "Title" },
+	...properties.filter((p) => p.key !== draft.key && p.key !== "title" && p.ai === undefined).map((p) => ({ key: p.key, label: p.label })),
+]
+
+/** The keys the draft reads now: its own pick, or every choice while it reads the default. */
+export const draftReads = (draft: AiDraft, properties: ReadonlyArray<Property>): ReadonlyArray<string> => {
+	const keys = aiInputChoices(draft, properties).map((c) => c.key)
+	return draft.inputs === null ? keys : keys.filter((k) => draft.inputs!.includes(k))
+}
+
+/** The draft reading `keys`; back to the default (null) when it reads every choice. */
+export const withAiInputs = (draft: AiDraft, keys: ReadonlyArray<string>, properties: ReadonlyArray<Property>): AiDraft => {
+	const all = aiInputChoices(draft, properties).map((c) => c.key)
+	return { ...draft, inputs: all.every((k) => keys.includes(k)) ? null : all.filter((k) => keys.includes(k)) }
 }
 
 /** A key for a new AI property that none of `properties` has: ai-1, ai-2, … */
@@ -161,12 +190,15 @@ export const newAiKey = (properties: ReadonlyArray<Pick<Property, "key">>): stri
 
 /** Why the draft can't be saved yet, or null: it needs a name, and the words its preset asks for. */
 export const aiDraftMissing = (draft: AiDraft): string | null =>
-	draft.name.trim() === "" ? "Name it" : aiPresets[draft.preset].asks !== undefined && draft.prompt.trim() === "" ? `Add the ${aiPresets[draft.preset].asks!.label.toLowerCase()}` : null
+	draft.name.trim() === "" ? "Name it"
+		: aiPresets[draft.preset].asks !== undefined && draft.prompt.trim() === "" ? `Add the ${aiPresets[draft.preset].asks!.label.toLowerCase()}`
+		: draft.inputs !== null && draft.inputs.length === 0 ? "Pick what it reads"
+		: null
 
 /** The property the draft makes: `existing` with its fill, or a new text property keyed `key`. */
 export const aiPropertyOf = (draft: AiDraft, existing: Property | undefined, key: string): Property => {
 	const prompt = draft.prompt.trim()
-	const ai: AiFill = { preset: draft.preset, ...(aiPresets[draft.preset].asks === undefined || prompt === "" ? {} : { prompt }), ...(existing?.ai?.inputs === undefined ? {} : { inputs: existing.ai.inputs }) }
+	const ai: AiFill = { preset: draft.preset, ...(aiPresets[draft.preset].asks === undefined || prompt === "" ? {} : { prompt }), ...(draft.inputs === null ? {} : { inputs: draft.inputs }) }
 	return { ...(existing ?? { key, kind: "text" as const }), label: draft.name.trim(), ai }
 }
 

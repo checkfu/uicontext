@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { aiActionOf, aiColumnActions, aiDraftFor, aiDraftMissing, aiFillLabel, aiInputs, aiPropertyOf, editedAiDraft, newAiKey, readsInput, staleAfter, withoutAi } from "../src/domain/AiProperty.ts"
+import { aiActionOf, aiColumnActions, aiDraftFor, aiDraftMissing, aiInputChoices, aiReadsLabel, draftReads, withAiInputs, aiFillLabel, aiInputs, aiPropertyOf, editedAiDraft, newAiKey, readsInput, staleAfter, withoutAi } from "../src/domain/AiProperty.ts"
 import { Property } from "../src/domain/Record.ts"
 import { Schema } from "effect"
 
@@ -57,7 +57,7 @@ describe("editing an AI property's draft", () => {
 		const translated = editedAiDraft(fresh, { preset: "translate" })
 		expect(translated.name).toBe(aiDraftFor(null, "translate").name)
 		const named = editedAiDraft(translated, { name: "French" })
-		expect(editedAiDraft(named, { preset: "keywords", prompt: "x" })).toEqual({ key: null, name: "French", preset: "keywords", prompt: "x" })
+		expect(editedAiDraft(named, { preset: "keywords", prompt: "x" })).toEqual({ key: null, name: "French", preset: "keywords", prompt: "x", inputs: null })
 	})
 
 	it("keeps an existing property's name", () => {
@@ -68,5 +68,25 @@ describe("editing an AI property's draft", () => {
 	it("finds a key no property has", () => {
 		expect(newAiKey([{ key: "ai-1" }, { key: "ai-3" }])).toBe("ai-2")
 		expect(newAiKey([])).toBe("ai-1")
+	})
+
+	it("reads the columns picked, and goes back to reading everything when all are picked", () => {
+		const fields: ReadonlyArray<Property> = [
+			{ key: "status", label: "Status", kind: "text" },
+			{ key: "owner", label: "Owner", kind: "text" },
+			{ key: "ai-1", label: "Summary", kind: "text", ai: { preset: "summary" } },
+		]
+		const draft = aiDraftFor(null, "summary")
+		expect(aiInputChoices(draft, fields).map((c) => c.key)).toEqual(["title", "status", "owner"])
+		expect(draftReads(draft, fields)).toEqual(["title", "status", "owner"])
+		const picked = withAiInputs(draft, ["owner", "title"], fields)
+		expect(picked.inputs).toEqual(["title", "owner"])
+		const made = aiPropertyOf(picked, undefined, "ai-2")
+		expect(made.ai?.inputs).toEqual(["title", "owner"])
+		expect(readsInput(made, "status", fields)).toBe(false)
+		expect(aiReadsLabel(made, fields)).toBe("Reads Title and Owner.")
+		expect(aiDraftFor(made, "summary").inputs).toEqual(["title", "owner"])
+		expect(withAiInputs(picked, ["title", "status", "owner"], fields).inputs).toBeNull()
+		expect(aiDraftMissing(withAiInputs(draft, [], fields))).toBe("Pick what it reads")
 	})
 })

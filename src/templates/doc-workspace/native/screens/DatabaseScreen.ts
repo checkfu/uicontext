@@ -25,7 +25,8 @@ import { ViewToolbar } from "../../../../native/ViewToolbar.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { a11yState } from "../../../../native/AccessibilityState.ts"
 import { AutomationDraft, automationText, DraftPart, draftAutomation, draftChoices, newDraft, pickedDraft } from "../../../../domain/Automation.ts"
-import { AiDraft, aiDraftFor, aiDraftMissing, aiFillLabel, AiPreset, aiPresetIds, aiPresets, aiPropertyOf, editedAiDraft, isAiPreset, isAiProperty, newAiKey, withoutAi } from "../../../../domain/AiProperty.ts"
+import { AiDraft, aiDraftFor, aiDraftMissing, aiFillLabel, AiPreset, aiPresetIds, aiPresets, aiInputChoices, aiPropertyOf, aiReadsLabel, draftReads, editedAiDraft, isAiPreset, isAiProperty, newAiKey, withAiInputs, withoutAi } from "../../../../domain/AiProperty.ts"
+import { CheckboxGroup } from "../../../../native/CheckboxGroup.ts"
 import { RadioGroup } from "../../../../native/RadioGroup.ts"
 import { fieldsOf, firstMonth, ImportedRows, importNote, formConfigOf, nameOf, people, schemaOf, shownView, timelineRange, viewsOf, withView } from "../../domain/Doc.ts"
 import { GetDatabase } from "../../queries/GetDatabase.ts"
@@ -71,7 +72,7 @@ const DatabaseMessage = UiSchema.TaggedEnum({
 	PressedRunAi: { key: Schema.String },
 	PressedNewAi: {},
 	PressedEditAi: { key: Schema.String },
-	EditedAiDraft: { name: Schema.optional(Schema.String), preset: Schema.optional(AiPreset), prompt: Schema.optional(Schema.String) },
+	EditedAiDraft: { name: Schema.optional(Schema.String), preset: Schema.optional(AiPreset), prompt: Schema.optional(Schema.String), inputs: Schema.optional(Schema.Array(Schema.String)) },
 	ClosedAiDraft: {},
 	PressedSaveAi: {},
 	PressedStopAi: {},
@@ -203,7 +204,11 @@ export const DatabaseScreen = Native.component({
 			const property = fieldsOf($.queries.database.value.collection).find((f) => f.key === key)
 			return property?.ai === undefined ? $.model : $.evolve({ aiDraft: aiDraftFor(property, property.ai.preset) })
 		},
-		EditedAiDraft: ($, { name, preset, prompt }) => ($.model.aiDraft === null ? $.model : $.evolve({ aiDraft: editedAiDraft($.model.aiDraft, { name, preset, prompt }) })),
+		EditedAiDraft: ($, { name, preset, prompt, inputs }) => {
+			if ($.model.aiDraft === null) return $.model
+			const draft = editedAiDraft($.model.aiDraft, { name, preset, prompt })
+			return $.evolve({ aiDraft: inputs === undefined || !AsyncResult.isSuccess($.queries.database) ? draft : withAiInputs(draft, inputs, fieldsOf($.queries.database.value.collection)) })
+		},
 		ClosedAiDraft: ($) => $.evolve({ aiDraft: null }),
 		PressedSaveAi: ($) => {
 			const draft = $.model.aiDraft
@@ -401,7 +406,15 @@ export const DatabaseScreen = Native.component({
 								onChange: (preset) => DatabaseMessage.EditedAiDraft(isAiPreset(preset) ? { preset } : {}),
 							}),
 							asks !== undefined && TextField(h, { key: `ai-prompt:${draft.preset}`, label: asks.label, value: draft.prompt, placeholder: asks.placeholder, onChange: (prompt) => DatabaseMessage.EditedAiDraft({ prompt }), testID: "ai-prompt" }),
-							h.text.style(s.note).children(missing === null ? "It writes every row now, and again when a row’s other properties change." : `${missing} to save it.`),
+							CheckboxGroup(h, {
+								key: "ai-inputs",
+								legend: "Reads",
+								options: aiInputChoices(draft, fields).map((c) => ({ value: c.key, label: c.label })),
+								value: draftReads(draft, fields),
+								onChange: (inputs) => DatabaseMessage.EditedAiDraft({ inputs }),
+								testID: "ai-inputs",
+							}),
+							h.text.style(s.note).children(missing === null ? "It writes every row now, and again when what it reads changes." : `${missing} to save it.`),
 						]
 					}
 					return h.view.style({ flex: 1 }).children(
@@ -434,7 +447,7 @@ export const DatabaseScreen = Native.component({
 								.children(h.text.style(s.linked).children(ai.length === 0 ? "✦ Add an AI property" : `✦ ${ai.length === 1 ? "1 AI property" : `${ai.length} AI properties`} ${model.aiOpen ? "▾" : "▸"}`)),
 							model.aiOpen && h.view.style(s.automations).children(...ai.map((p) => h.view.key(p.key).style(s.aiRow).children(
 								h.view.style(s.aiText).children(
-									Switch(h, { checked: p.ai.paused !== true, label: `${p.label} · ${aiFillLabel(p.ai)}`, description: p.ai.paused === true ? "Paused: changed rows say they’re out of date." : "Written again when a row changes.", onToggle: (on) => DatabaseMessage.ToggledAiFresh({ key: p.key, on }) }),
+									Switch(h, { checked: p.ai.paused !== true, label: `${p.label} · ${aiFillLabel(p.ai)}`, description: [p.ai.paused === true ? "Paused: changed rows say they’re out of date." : "Written again when a row changes.", aiReadsLabel(p, fields)].filter((line) => line !== null).join(" "), onToggle: (on) => DatabaseMessage.ToggledAiFresh({ key: p.key, on }) }),
 								),
 								Button(h, { label: "Run", size: "sm", emphasis: "outline", busy: records.some((r) => r.cells?.[p.key]?.status === "generating"), onPress: DatabaseMessage.PressedRunAi({ key: p.key }), testID: `ai-run-${p.key}` }),
 								Button(h, { label: "Edit", size: "sm", emphasis: "ghost", onPress: DatabaseMessage.PressedEditAi({ key: p.key }), testID: `ai-edit-${p.key}` }).prop("accessibilityLabel", `Edit ${p.label}`),
