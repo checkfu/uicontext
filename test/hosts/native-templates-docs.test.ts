@@ -1276,6 +1276,24 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("keeps a page's title out of the bar until the page's own title scrolls under it", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/pages/p-spec")
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* play.expect(Locator.testId("page-p-spec")).toExist()
+				const nodes = play.root.all(Locator.make("every element", (root) => Locator.elements(root)))
+				const scroll = nodes.find((n) => typeof n.props?.["animationSource"] === "string" && String(n.props["animationSource"]).startsWith("page:"))
+				expect(scroll, "the page names its scroll for the bar").toBeDefined()
+				// the bar's title fades in on that scroll, past the page's own title
+				const faded = nodes.find((n) => JSON.stringify(n.props?.["animation"] ?? null).includes(String(scroll!.props!["animationSource"])))
+				expect(faded).toBeDefined()
+				const range = JSON.stringify(faded!.props!["animation"]).match(/"inputRange":\[(-?[\d.]+),(-?[\d.]+)\]/u)
+				expect(Number(range?.[2])).toBeGreaterThan(100)
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("deletes a page in the trash for good from a long press, and marks a mention read from one", () =>
 		run(
 			Effect.gen(function* () {
