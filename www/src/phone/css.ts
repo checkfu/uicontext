@@ -83,7 +83,7 @@ export const css = (p: Props, flex: boolean, scale = false): string => {
 			const radius = typeof p["shadowRadius"] === "number" ? p["shadowRadius"] : 0
 			const y = (p["shadowOffset"] as { readonly height?: number } | undefined)?.height ?? 0
 			if (opacity > 0) out.push(`box-shadow:0 ${y}px ${radius * 2}px ${rgba(v, opacity)}`)
-		} else if (k === "backgroundImage" && Array.isArray(v) && v.length > 0) {
+		} else if ((k === "backgroundImage" || k === "experimental_backgroundImage") && Array.isArray(v) && v.length > 0) {
 			out.push(`background-image:${v.map(gradient).join(",")}`)
 		} else if (k === "transform" && Array.isArray(v)) {
 			const parts = v.flatMap((t: Record<string, unknown>) =>
