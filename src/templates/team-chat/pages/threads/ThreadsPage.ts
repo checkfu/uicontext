@@ -214,7 +214,7 @@ export const ThreadsPageNoDeps = Html.component({
 		return h.div.attrs(sx(styles.page)).children(
 			h.div.attrs(sx(styles.head)).children(
 				h.h1.attrs(sx(styles.title)).children("Threads"),
-				fresh.length > 0 && h.span.attrs(sx(styles.count)).children(`${formatNumber(total, locale)} new in ${formatCount(fresh.length, "thread")}`),
+				fresh.length > 0 && h.span.attrs(sx(styles.count)).children(`${formatCount(fresh.length, "thread", undefined, locale)} · ${formatCount(total, "new reply", "new replies", locale)}`),
 				fresh.length > 0 && h.div.attrs(sx(styles.actions)).children(
 					Button(h, { size: "sm" }).on("click", ThreadsPageMessage.ClickedMarkAllRead()).children("Mark all read"),
 				),

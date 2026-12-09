@@ -378,6 +378,14 @@ describe("team chat: the sample workspace", () => {
 			expect((yield* chat.tools("launch-q3")).list?.items.at(-1)?.title).toBe("Press kit review")
 		})))
 
+	it("counts the same conversations in the sidebar's Unreads as on the Unreads page", () =>
+		run(Effect.gen(function* () {
+			const chat = yield* Chat
+			const groups = yield* chat.unreads
+			expect(groups.length).toBeGreaterThan(0)
+			expect((yield* chat.workspace).unreads).toBe(groups.length)
+		})))
+
 	it("summarizes a channel and everything unread, citing each point", () =>
 		run(Effect.gen(function* () {
 			const chat = yield* Chat

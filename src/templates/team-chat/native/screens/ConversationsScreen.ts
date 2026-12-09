@@ -17,7 +17,7 @@ import { channelsHref, newMessageHref, savedHref, scheduledHref, workflowsHref, 
 import { Icon, type IconName } from "../../../../native/Icon.ts"
 import { DevicePush } from "../DevicePush.ts"
 import { Loaded } from "../Loaded.ts"
-import { formatCount } from "../../../../domain/Format.ts"
+import { formatCount, formatNumber } from "../../../../domain/Format.ts"
 
 // Home and DMs on a phone: the workspace's conversations by section, each a row that opens it.
 // Home starts with Search, Unreads, Threads, Saved and Scheduled.
@@ -149,16 +149,17 @@ export const ConversationsScreen = Native.component({
 						h.view.style(s.count).children(h.text.style(s.countText).children(String(item.mentions))),
 				)
 		}
-		const jump = (label: string, href: string, icon: IconName, count = 0) =>
+		// a count says what it counts: Unreads counts conversations, as its screen does
+		const jump = (label: string, href: string, icon: IconName, count = 0, noun = "item") =>
 			Pressable(h, { onPress: ConversationsScreenMessage.PressedRow({ href }), props: { ...pressFeedback(s.pressed) } })
 				.key(href)
 				.style(s.row)
 				.prop("role", "link")
-				.prop("accessibilityLabel", count === 0 ? label : `${label}, ${count}`)
+				.prop("accessibilityLabel", count === 0 ? label : `${label}, ${formatCount(count, noun)}`)
 				.children(
 					h.view.style(s.mark).children(Icon(h, icon, { size: 18, color: theme.color.muted })),
 					h.text.style({ ...s.name, ...(count > 0 ? s.unread : {}) }).children(label),
-					count > 0 && h.text.style(s.jumpCount).children(String(count)),
+					count > 0 && h.text.style(s.jumpCount).children(formatNumber(count, "en-US")),
 				)
 		const rowsOf = (group: SidebarSection) => (h.props.only === "dms" ? group.rows.filter(isDm) : group.rows)
 		const heading = (group: SidebarSection) => h.text.style(s.section).prop("role", "heading").children(group.label)
@@ -171,10 +172,10 @@ export const ConversationsScreen = Native.component({
 					const top = h.props.only === "all"
 						? [DevicePush(h, { key: "push-prompt", props: { place: "prompt", system: "sample", open: null } }), h.view.key("jump").style(s.jump).children(
 								jump("Search", searchHref(), "search"),
-								jump("Unreads", unreadsHref(), "inbox", workspace.unreads),
-								jump("Threads", threadsHref(), "thread", workspace.threads),
+								jump("Unreads", unreadsHref(), "inbox", workspace.unreads, "conversation"),
+								jump("Threads", threadsHref(), "thread", workspace.threads, "thread"),
 								jump("Saved", savedHref(), "flag", workspace.saved),
-								jump("Scheduled", scheduledHref(), "clock", workspace.scheduled),
+								jump("Scheduled", scheduledHref(), "clock", workspace.scheduled, "message"),
 								jump("Workflows", workflowsHref(), "flow"),
 								jump("Browse channels", channelsHref(), "grid"),
 							)]
