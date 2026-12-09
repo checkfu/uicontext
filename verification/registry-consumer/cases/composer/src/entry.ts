@@ -42,6 +42,7 @@ const App = Html.component({
 				RequestedSchedule: () => undefined,
 				RequestedPickShortcut: () => undefined,
 				RequestedDraft: () => undefined,
+				RequestedConfirm: () => undefined,
 			},
 		}),
 		h.output.attr("data-request", model.request ?? "").children(model.text),

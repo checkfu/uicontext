@@ -42,7 +42,7 @@ const Host = Html.component({
 					RequestedEditLast: () => undefined,
 					RequestedDraft: () => undefined,
 					RequestedSchedule: ({ text, preset }) => Message.Scheduled({ text, preset }),
-					RequestedPickShortcut: () => undefined,
+					RequestedPickShortcut: () => undefined, RequestedConfirm: () => undefined,
 				},
 			}),
 			h.ol.children(...model.sent.map((text, i) => h.li.key(String(i)).attrs({ "data-sent": "" }).children(text))),

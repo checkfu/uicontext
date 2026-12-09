@@ -48,7 +48,7 @@ const Page = Html.component({
 			Composer(h, {
 				key: "composer",
 				props: { label: "Message" },
-				onEmit: { RequestedSend: ({ text }) => PageMessage.Sent({ text }), RequestedAttach: () => undefined, RequestedRetryUpload: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined },
+				onEmit: { RequestedSend: ({ text }) => PageMessage.Sent({ text }), RequestedAttach: () => undefined, RequestedRetryUpload: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedConfirm: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined },
 			}),
 			h.output.children(`chosen=${model.chosen ?? "-"} sent=${model.sent.join("|")}`),
 		),
