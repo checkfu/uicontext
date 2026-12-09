@@ -263,6 +263,25 @@ describe("bot console on a phone", () => {
 			{ routes: BotsRoute },
 		))
 
+	it("marks a bot unread in the list, and reads a reply that lands while its chat is open", () =>
+		run(
+			Effect.gen(function* () {
+				const router = yield* Router.Router
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				yield* router.navigate("/bots")
+				yield* play.expect(role("button", { name: /^Sol\. Unread\b/u })).toExist()
+				yield* router.navigate("/bots/sol")
+				yield* play.expect(Locator.testId("composer-field")).toExist()
+				yield* play.fire(Locator.testId("composer-field"), "input", { value: "How did yesterday go?" })
+				yield* play.fire(role("button", { name: "Send" }), "press", press)
+				yield* play.expect(role("button", { name: "Stop" })).toBeAbsent()
+				yield* router.navigate("/bots")
+				yield* play.expect(role("button", { name: /^Sol\b/u })).toExist()
+				yield* play.expect(role("button", { name: /^Sol\. Unread\b/u })).toBeAbsent()
+			}),
+			{ routes: BotsRoute },
+		))
+
 	it("shows a bot's team, what others taught it, and lists it for the company", () =>
 		run(
 			Effect.gen(function* () {

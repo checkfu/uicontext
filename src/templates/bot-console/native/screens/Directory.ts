@@ -95,7 +95,7 @@ export const Directory = Native.component({
 						return group.length === 0 ? [] : [
 							Heading(h, `h-${cadence}`, cadence, group.length),
 							...group.map((b) => Row(h, {
-								key: b.id, bot: b, title: b.primary ? `${b.name} · Lead` : b.name, line: `${b.role} · ${b.status}`, when: relativeTime(b.at, h.props.now, format),
+								key: b.id, bot: b, title: b.primary ? `${b.name} · Lead` : b.name, line: `${b.role} · ${b.status}`, when: relativeTime(b.at, h.props.now, format), unread: b.unread,
 								onPress: DirectoryMessage.PressedBot({ bot: b.id }), testID: `bot-row-${b.id}`,
 							})),
 						]
