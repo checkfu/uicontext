@@ -104,6 +104,29 @@ describe("table block", () => {
 		await commands.pointTo("[data-block-handle] button", 4, 0, 0, true)
 		await userEvent.click(await item("Add a header row"))
 		await until(() => held().includes("table+head:Name"), "and on again")
+		// a cell's ⋯ deletes its column, or its row
+		await commands.pointTo('[data-type="table"] [data-cell][data-row="1"][data-column="1"]', 4, 0, 0, true)
+		await until(() => document.querySelector<HTMLElement>('[data-action="cell-menu"]')?.hidden === false, "the cell's menu shows")
+		const columns = () => (held().split("table+head:")[1] ?? "").split("/")[0]!.split(",").length
+		const before = columns()
+		await commands.pointTo('[data-action="cell-menu"]', 4, 0, 0, true)
+		await userEvent.click(await item("Delete column"))
+		await until(() => columns() === before - 1 && held().includes("table+head:Name,Note"), "the Due column is gone")
+		const rows = () => (held().split("table+head:")[1] ?? "").split(" | ")[0]!.split("/").length
+		const tall = rows()
+		await commands.pointTo('[data-type="table"] [data-cell][data-row="2"][data-column="0"]', 4, 0, 0, true)
+		await commands.pointTo('[data-action="cell-menu"]', 4, 0, 0, true)
+		await userEvent.click(await item("Delete row"))
+		await until(() => rows() === tall - 1, "a row is gone")
+		// Backspace in a row with nothing written takes it away, and the caret goes up a row
+		const last = mounted.root.querySelectorAll<HTMLElement>('[data-type="table"] tr').length - 1
+		await commands.pointTo(`[data-type="table"] [data-cell][data-row="${last}"][data-column="0"]`, 4, 0, 0, true)
+		await userEvent.keyboard("{End}{Enter}")
+		await until(() => rows() === tall, "an empty row")
+		await userEvent.keyboard("{Backspace}")
+		await until(() => rows() === tall - 1, "Backspace takes the empty row away")
+		await userEvent.keyboard("?")
+		await until(() => held().includes("?"), "the caret is in the row above")
 
 	})
 })
