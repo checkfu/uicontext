@@ -157,6 +157,27 @@ describe("agent studio template", () => {
 		expect(getComputedStyle(root.querySelector('aside[aria-label="Workspaces"]')!).display).toBe("none")
 	})
 
+	it("gives a phone's workspace screen to the conversation", async () => {
+		const root = start(workspaceRoute("dark-mode"), 390)
+		await until(() => heading(root) === "Dark mode for settings", "the workspace opens")
+		const log = await find(root, '[aria-label="Conversation with the agent"]')
+		// one chat: no tab strip; the branch's steps and the panes are in the header's menu
+		expect(root.querySelector('[role="tablist"][aria-label="Chats"]')).toBeNull()
+		expect(root.querySelector('[role="group"][aria-label*="into main"]')).toBeNull()
+		expect(root.querySelector('nav[aria-label="Panes"]')).toBeNull()
+		// the running plan folds to its line, and the composer rests as one
+		expect(root.querySelector<HTMLDetailsElement>('details[aria-label="The agent’s plan"]')!.open).toBe(false)
+		const form = root.querySelector<HTMLFormElement>('form[aria-label="Message the agent"]')!
+		expect(getComputedStyle(form).flexDirection).toBe("row")
+		expect(log.getBoundingClientRect().height).toBeGreaterThan(500)
+		// a tap in the field brings its tools back
+		await userEvent.click(root.querySelector('textarea[aria-label="Message the agent"]')!)
+		await until(() => getComputedStyle(form).flexDirection === "column", "the composer opens")
+		await userEvent.click(root.querySelector('button[aria-label="Workspace"]')!)
+		await userEvent.click([...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((i) => i.textContent?.startsWith("Changes"))!)
+		await until(() => root.querySelector('section[aria-label="Changes"]') !== null, "the menu opens Changes")
+	})
+
 	it("shows not-found pages", async () => {
 		const root = start(workspaceRoute("nope"))
 		await until(() => text(root).includes("This workspace doesn’t exist"), "the workspace is missing")
@@ -168,7 +189,7 @@ describe("agent studio template", () => {
 	})
 })
 
-describe("agent studio template: Conductor parity", () => {
+describe("agent studio template: workspace", () => {
 	const button = (root: HTMLElement, label: string) => [...root.querySelectorAll("button")].find((b) => spokenName(b) === label || b.textContent?.trim() === label)
 	const composer = (root: HTMLElement) => find<HTMLTextAreaElement>(root, 'textarea[aria-label="Message the agent"]')
 
