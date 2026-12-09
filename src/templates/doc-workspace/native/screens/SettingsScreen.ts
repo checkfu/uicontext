@@ -126,7 +126,7 @@ export const SettingsScreen = Native.component({
 		const outcome = model.outcome
 		const ask = (request: string, change: AdminChange) => SettingsMessage.Requested({ request, change })
 		const refusal = (request: string) => outcome?._tag === "Refused" && outcome.request === request ? h.text.style(s.refused).prop("role", "alert").children(outcome.reason) : null
-		const header = SegmentedControl(h, { value: tab, label: "Settings", fullWidth: true, options: tabs, onChange: (value) => SettingsMessage.PickedTab({ tab: value }), testID: "settings-tabs" })
+		const header = SegmentedControl(h, { value: tab, label: "Settings", fullWidth: true, size: "sm", options: tabs, onChange: (value) => SettingsMessage.PickedTab({ tab: value }), testID: "settings-tabs" })
 		const result = h.queries.settings
 		if (!AsyncResult.isSuccess(result)) {
 			return h.view.style(s.screen).prop("testID", "settings").children(LargeTitle(h, h.props.page), QueryView(h, result, { label: "Loading settings", fill: true, retry: SettingsMessage.PressedRetry(), ready: () => null }))

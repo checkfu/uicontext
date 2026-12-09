@@ -180,6 +180,7 @@ const styles = themed((t) => ({
 	trailLink: { alignSelf: "flex-start", maxWidth: "100%", minHeight: 28, justifyContent: "center", borderRadius: t.corner.control },
 	trailDatabase: { color: t.color.accent },
 	head: { gap: t.space.sm },
+	toolEnd: { flexDirection: "row", alignItems: "center", marginLeft: "auto" },
 	boardHead: { flexDirection: "row", alignItems: "center", gap: t.space.xxs, paddingLeft: t.space.lg, paddingRight: t.space.sm, paddingVertical: t.space.xs, borderBottomWidth: t.stroke.hairline, borderBottomColor: t.color.line },
 	boardTitle: { ...t.type.section, flex: 1, color: t.color.fg },
 	icon: { fontSize: 40, lineHeight: 48 },
@@ -499,11 +500,14 @@ export const PageScreen = Native.component({
 					),
 					page.record !== undefined && page.row !== undefined && FieldRows(h, { fields: fieldsOf(collections[page.row] ?? { title: "", items: [] }), item: { ...page.record, title: page.title } }),
 					h.view.style(s.tools).children(
-						Button(h, { label: favorite ? "Starred" : "Star", size: "sm", emphasis: favorite ? "soft" : "outline", icon: Icon(h, "star", { size: 14, color: favorite ? theme.color.warning : theme.color.muted }), onPress: PageMessage.PressedFavorite({ favorite: !favorite }) }),
 						Button(h, { label: open.length > 0 ? `Comments ${open.length}` : "Comments", size: "sm", icon: Icon(h, "chat", 14), onPress: PageMessage.PressedComments(), testID: "page-comments" }),
 						editButton,
-						Button(h, { label: "Share", size: "sm", icon: Icon(h, "people", 14), onPress: PageMessage.PressedShare(), testID: "page-share" }),
-						Button(h, { label: "More", size: "sm", iconOnly: true, emphasis: "ghost", icon: Icon(h, "more", 16), onPress: PageMessage.PressedMore() }),
+						// the rest as icons, so the row stays one line on a phone
+						h.view.style(s.toolEnd).children(
+							Button(h, { label: "Share", size: "sm", iconOnly: true, emphasis: "ghost", icon: Icon(h, "people", 16), onPress: PageMessage.PressedShare(), testID: "page-share" }),
+							Button(h, { label: favorite ? "Starred" : "Star", size: "sm", iconOnly: true, emphasis: "ghost", icon: Icon(h, "star", { size: 16, color: favorite ? theme.color.warning : theme.color.muted }), onPress: PageMessage.PressedFavorite({ favorite: !favorite }) }),
+							Button(h, { label: "More", size: "sm", iconOnly: true, emphasis: "ghost", icon: Icon(h, "more", 16), onPress: PageMessage.PressedMore() }),
+						),
 					),
 				),
 				...suggestions.map((suggestion) => SuggestedEdits(h, {
@@ -540,6 +544,7 @@ export const PageScreen = Native.component({
 								case "Rename": return PageMessage.RenamedDatabase({ collection, title: request.title })
 								case "Open": return PageMessage.PressedOpenDatabase({ collection })
 								case "Create": return PageMessage.PressedNewRecord({ collection })
+								case "OpenRow": return PageMessage.PressedOpen({ page: request.row })
 							}
 						},
 					}),
