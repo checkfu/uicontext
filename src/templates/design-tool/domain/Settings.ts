@@ -3,6 +3,7 @@ import { Schema } from "effect"
 import { CatalogConnector, isConnected } from "../../../Connect.core.ts"
 import { AuditEntry } from "../../../domain/Audit.ts"
 import { ClientGrant, GrantRequest, grantStands } from "../../../domain/ClientGrant.ts"
+import { EventTrigger, type HookApp, type PollSource, TriggerAction, TriggerEvent, TriggerRequest } from "../../../domain/EventTrigger.ts"
 import { AdminChange, applyAdminChange, isAdmin, WorkspaceAdmin } from "../../../domain/WorkspaceAdmin.ts"
 import type { MemberRole } from "../../../Members.core.ts"
 import { formatNumber } from "../../../domain/Format.ts"
@@ -51,6 +52,10 @@ export const DesignSettings = /* @__PURE__ */ Schema.Struct({
 	apps: Schema.Array(CatalogConnector),
 	/** grants that let outside AI clients act for the reader, newest first; ended ones read as ended */
 	grants: Schema.Array(ClientGrant),
+	/** what starts work when an outside app has news */
+	triggers: Schema.Array(EventTrigger),
+	/** what the triggers heard, newest first */
+	triggerEvents: Schema.Array(TriggerEvent),
 	/** what AI clients did, newest first */
 	activity: Schema.Array(AuditEntry),
 	spend: Spend,
@@ -65,6 +70,10 @@ export const SettingsChange = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Grant", { id: Schema.String, request: GrantRequest }),
 	/** end a grant now: its token stops working */
 	Schema.TaggedStruct("RevokeGrant", { id: Schema.String }),
+	/** add a hook or a poll; `id` names it */
+	Schema.TaggedStruct("AddTrigger", { id: Schema.String, request: TriggerRequest }),
+	/** pause, resume, check or remove a trigger */
+	Schema.TaggedStruct("Trigger", { id: Schema.String, action: TriggerAction }),
 	/** the month's limit in tokens; null for none */
 	Schema.TaggedStruct("Limit", { limit: Schema.NullOr(Schema.Number) }),
 ])
@@ -76,6 +85,27 @@ export const standingGrants = (settings: DesignSettings, now: string) => setting
 /** Where clients reach the design app, and what the places a grant is limited to are. */
 export const CLIENT_URL = "https://design.example.com/mcp"
 export const reachHint = "Leave empty for every file you can open, or name files, separated by commas."
+
+/** Apps that can post to a hook, with the events a new one takes. */
+export const hookApps: ReadonlyArray<HookApp> = [
+	{ id: "issues", name: "Issue tracker", events: "issue.*" },
+	{ id: "chat", name: "Team chat", events: "message" },
+	{ id: "repo", name: "Code repository", events: "pull_request.*" },
+	{ id: "any", name: "Any service", events: "*" },
+]
+
+/** Where hooks are posted. */
+export const HOOK_URL = "https://design.example.com/hooks"
+
+// the read-only tools a poll can run on each connected app
+const pollTools: Readonly<Record<string, ReadonlyArray<string>>> = {
+	docs: ["recent_pages", "search_pages"],
+	issues: ["recent_issues", "issues_ready_for_design"],
+}
+
+/** Connected apps a poll can read from, with their read-only tools. */
+export const pollSources = (settings: DesignSettings): ReadonlyArray<PollSource> =>
+	settings.apps.filter((a) => isConnected(a.status) && pollTools[a.id] !== undefined).map((a) => ({ id: a.id, name: a.name, tools: pollTools[a.id]! }))
 
 /** Tokens held back by runs still going. */
 export const heldOf = (spend: Spend) => spend.runs.reduce((n, r) => (r.status === "running" ? n + r.tokens : n), 0)
@@ -111,6 +141,31 @@ export const applySettingsChange = (
 			}
 			return { _tag: "Changed", settings: { ...settings, grants: [grant, ...settings.grants] } }
 		}
+		case "AddTrigger": {
+			const { request } = change
+			const trigger: EventTrigger | null = request._tag === "Hook"
+				? (() => {
+					const app = hookApps.find((a) => a.id === request.app)
+					return app === undefined ? null : { id: change.id, label: request.label, source: "hook", app: app.name, events: request.events, stage: "listening", address: `${HOOK_URL}/${change.id}` }
+				})()
+				: (() => {
+					const source = pollSources(settings).find((x) => x.id === request.source)
+					return source === undefined || !source.tools.includes(request.tool) ? null
+						: { id: change.id, label: request.label, source: "poll", app: source.name, events: "*", stage: "listening", tool: request.tool, every: request.every }
+				})()
+			if (trigger === null) return { _tag: "Refused", reason: "That app isn't connected anymore." }
+			return { _tag: "Changed", settings: { ...settings, triggers: [trigger, ...settings.triggers] } }
+		}
+		case "Trigger": {
+			const trigger = settings.triggers.find((x) => x.id === change.id)
+			if (trigger === undefined) return { _tag: "Refused", reason: "That trigger is gone." }
+			if (change.action === "remove") return { _tag: "Changed", settings: { ...settings, triggers: settings.triggers.filter((x) => x.id !== change.id), triggerEvents: settings.triggerEvents.filter((e) => e.trigger !== change.id) } }
+			if (change.action === "check" && (trigger.source !== "poll" || trigger.stage !== "listening")) return { _tag: "Refused", reason: "Only a listening poll checks now." }
+			const next: EventTrigger = change.action === "pause" ? { ...trigger, stage: "paused" }
+				: change.action === "resume" ? (({ reason: _, ...rest }) => ({ ...rest, stage: "listening" as const }))(trigger)
+				: { ...trigger, checkedAt: context.at }
+			return { _tag: "Changed", settings: { ...settings, triggers: settings.triggers.map((x) => (x.id === change.id ? next : x)) } }
+		}
 		case "RevokeGrant": {
 			const grant = settings.grants.find((g) => g.id === change.id)
 			if (grant === undefined || !grantStands(grant, context.at)) return { _tag: "Refused", reason: "That grant has already ended." }
@@ -140,6 +195,7 @@ export const settingsTabs = [
 	{ value: "appearance", label: "Appearance", hint: "Theme and density" },
 	{ value: "apps", label: "Connected apps", hint: "Outside apps the agent uses" },
 	{ value: "clients", label: "AI clients", hint: "Let an assistant act for you, as far and as long as you say" },
+	{ value: "triggers", label: "Triggers", hint: "What starts work when an outside app has news" },
 	{ value: "activity", label: "Activity", hint: "What AI clients did for you" },
 	{ value: "spend", label: "Spend", hint: "What the agent may use this month" },
 ] as const

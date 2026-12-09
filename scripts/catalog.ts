@@ -407,6 +407,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"workspace-map": ["Workspace Map", "How a workspace's parts connect, read from what runs: a map of lines, or a list where it doesn't fit.", "src/WorkspaceMap.ts"],
 		"held-runs": ["Held Runs", "Events an automation kept while it was off: run them all, or discard them after a confirmation.", "src/HeldRuns.ts"],
 		"trigger-address": ["Trigger Address", "Where an automation listens: a webhook URL or email address to copy, and whether anything has arrived.", "src/TriggerAddress.ts"],
+		"event-triggers": ["Event Triggers", "What starts work when an outside app has news: hooks and polls, each paused, resumed, checked or removed, with its recent events.", "src/EventTriggers.ts"],
 		"client-grants": ["Client Grants", "Let an outside AI client act for someone: what it may do, where, until when; its token once; revoke after a confirmation.", "src/ClientGrants.ts"],
 		"run-policy": ["Run Policy", "What an automation does on its own when runs fail: retry, turn itself off, stop over a budget.", "src/RunPolicy.ts"],
 		routines: [
@@ -694,6 +695,7 @@ export const whenInstead: Readonly<Record<string, readonly [instead: string, whe
 	"workspace-map": ["flow-diagram", "you show one workflow's steps, not how workflows connect"],
 	"step-picker": ["command-menu", "people run commands, not add steps"],
 	"run-history": ["activity-feed", "you show changes to a record, not runs"],
+	"event-triggers": ["trigger-address", "one automation listens at one address, not a team's list of hooks and polls"],
 	"client-grants": ["approval", "you answer one call a client made, not decide what it may do"],
 	"run-policy": ["run-history", "you show what runs did, not what to do when they fail"],
 	routines: ["flow-diagram", "you edit what the automation does, not when it runs"],

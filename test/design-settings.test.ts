@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { applySettingsChange, heldOf, standingGrants } from "../src/templates/design-tool/domain/Settings.ts"
+import { applySettingsChange, heldOf, pollSources, standingGrants } from "../src/templates/design-tool/domain/Settings.ts"
 import { seedSettings } from "../src/templates/design-tool/services/seedSettings.ts"
 
 const as = (me: string) => ({ me, fresh: "made-1", at: "2026-11-30T13:45:00.000Z" })
@@ -19,6 +19,19 @@ describe("the design team's settings", () => {
 		const revoked = applySettingsChange(seedSettings, { _tag: "RevokeGrant", id: "grant-coder" }, as("alex"))
 		expect(revoked._tag === "Changed" && standingGrants(revoked.settings, at)).toEqual([])
 		expect(applySettingsChange(seedSettings, { _tag: "RevokeGrant", id: "grant-script" }, as("alex"))).toEqual({ _tag: "Refused", reason: "That grant has already ended." })
+	})
+
+	it("adds hooks and polls, and pauses, resumes, checks and removes them", () => {
+		const hook = applySettingsChange(seedSettings, { _tag: "AddTrigger", id: "t1", request: { _tag: "Hook", app: "repo", events: "pull_request.*", label: "Merged PRs" } }, as("alex"))
+		expect(hook._tag === "Changed" && hook.settings.triggers[0]).toMatchObject({ id: "t1", app: "Code repository", stage: "listening", address: "https://design.example.com/hooks/t1" })
+		expect(pollSources(seedSettings).map((x) => x.id)).toEqual(["docs", "issues"])
+		const poll = applySettingsChange(seedSettings, { _tag: "AddTrigger", id: "t2", request: { _tag: "Poll", source: "images", tool: "recent", every: 15, label: "Photos" } }, as("alex"))
+		expect(poll).toEqual({ _tag: "Refused", reason: "That app isn't connected anymore." })
+		const resumed = applySettingsChange(seedSettings, { _tag: "Trigger", id: "trigger-briefs", action: "resume" }, as("alex"))
+		expect(resumed._tag === "Changed" && resumed.settings.triggers.find((x) => x.id === "trigger-briefs")).not.toHaveProperty("reason")
+		expect(applySettingsChange(seedSettings, { _tag: "Trigger", id: "trigger-briefs", action: "check" }, as("alex"))._tag).toBe("Refused")
+		const removed = applySettingsChange(seedSettings, { _tag: "Trigger", id: "trigger-ready", action: "remove" }, as("alex"))
+		expect(removed._tag === "Changed" && removed.settings.triggerEvents.some((e) => e.trigger === "trigger-ready")).toBe(false)
 	})
 
 	it("lets owners and admins set the month's limit, in whole tokens", () => {

@@ -2,6 +2,7 @@ import { Command, Component, Query } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { DesignSettings, SettingsChange, SettingsRefused, SettingsTag } from "../domain/Settings.ts"
 import { GrantRequest } from "../../../domain/ClientGrant.ts"
+import { TriggerRequest } from "../../../domain/EventTrigger.ts"
 import { Design } from "../services/Design.ts"
 import { Unreachable } from "../../shared/sample.ts"
 
@@ -34,6 +35,16 @@ export class MakeGrant extends Command.Service<MakeGrant>()("design-tool/MakeGra
 	invalidates: () => [SettingsTag],
 }) {
 	static readonly layer = this.toLayer(Design.useSync((design) => ({ request, at }) => design.makeGrant(request, at)))
+}
+
+/** Adds a hook or a poll; a hook's secret comes back once. */
+export class AddTrigger extends Command.Service<AddTrigger>()("design-tool/AddTrigger", {
+	args: { request: TriggerRequest, at: Schema.String },
+	success: Schema.Struct({ trigger: Schema.String, secret: Schema.NullOr(Schema.String) }),
+	error: SettingsRefused,
+	invalidates: () => [SettingsTag],
+}) {
+	static readonly layer = this.toLayer(Design.useSync((design) => ({ request, at }) => design.addTrigger(request, at)))
 }
 
 /** Asks for the settings again: Try again after a failed load. */
