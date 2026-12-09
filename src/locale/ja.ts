@@ -2614,7 +2614,6 @@ export const ja: Translation = {
 	"recordFiles.none": "まだファイルがありません。",
 	"recordFiles.dropHint": "ここにファイルをドロップまたは貼り付け。",
 	"recordFiles.adding": "追加中…",
-	"recordFiles.open": "{name}を開く",
 	"recordFiles.remove": "{name}を削除",
 	"recordFiles.photos": "写真",
 	"recordFiles.files": "ファイル",

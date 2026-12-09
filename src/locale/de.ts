@@ -2614,7 +2614,6 @@ export const de: Translation = {
 	"recordFiles.none": "Noch keine Dateien.",
 	"recordFiles.dropHint": "Dateien hier ablegen oder einfügen.",
 	"recordFiles.adding": "Wird hinzugefügt…",
-	"recordFiles.open": "{name} öffnen",
 	"recordFiles.remove": "{name} entfernen",
 	"recordFiles.photos": "Fotos",
 	"recordFiles.files": "Dateien",

@@ -79119,6 +79119,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/ProjectParts.ts"
         },
         {
+          "path": "src/templates/issue-tracker/components/RichEditor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/RichEditor.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/components/ShipsIn.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/ShipsIn.ts"
@@ -79517,6 +79522,11 @@
           "path": "src/templates/issue-tracker/release.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/release.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/rich-text.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/rich-text.ts"
         },
         {
           "path": "src/templates/issue-tracker/routes.ts",
@@ -89820,6 +89830,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/FavoriteStar.ts"
         },
         {
+          "path": "src/templates/issue-tracker/native/RichEditor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/RichEditor.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/native/ShipsIn.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/ShipsIn.ts"
@@ -90055,6 +90070,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/release.ts"
         },
         {
+          "path": "src/templates/issue-tracker/rich-text.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/rich-text.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/routes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/routes.ts"
@@ -90108,11 +90128,6 @@
           "path": "src/templates/shared/clock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
-        },
-        {
-          "path": "src/templates/shared/plain.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/shared/plain.ts"
         },
         {
           "path": "src/templates/shared/sample.ts",

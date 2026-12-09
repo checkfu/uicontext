@@ -2907,7 +2907,6 @@ export const ar: Translation = {
 	"recordFiles.none": "لا ملفات بعد.",
 	"recordFiles.dropHint": "أفلت الملفات أو الصقها هنا.",
 	"recordFiles.adding": "جارٍ الإضافة…",
-	"recordFiles.open": "فتح {name}",
 	"recordFiles.remove": "إزالة {name}",
 	"recordFiles.photos": "الصور",
 	"recordFiles.files": "الملفات",
