@@ -195,6 +195,14 @@ describe("K-EDITOR's block model", () => {
 		expect(texts(start.blocks)).toEqual(["heading2:Title", "paragraph:two", "heading2:Policies"])
 		expect(start.blocks[2]!.id).toBe("a")
 		expect(start.caret).toEqual({ block: start.blocks[1]!.id, offset: 3 })
+		// a pasted table: the caret goes on below it, to the line after or a new one
+		const table: Block = { id: "t", type: "table", content: [], table: { rows: [[[{ text: "a" }], [{ text: "b" }]]] } }
+		const tabled = replaceRange([p("a", "")], at("a", 0), [table], ids())
+		expect(texts(tabled.blocks)).toEqual(["table:", "paragraph:"])
+		expect(tabled.caret).toEqual({ block: tabled.blocks[1]!.id, offset: 0 })
+		const above = replaceRange([p("a", "Next")], at("a", 0), [table], ids())
+		expect(texts(above.blocks)).toEqual(["table:", "paragraph:Next"])
+		expect(above.caret).toEqual({ block: "a", offset: 0 })
 		// a selection across blocks replaced by one sentence joins them
 		const joined = replaceRange(two, span("a", 6, "b", 6), [p("x", "and the")], ids())
 		expect(texts(joined.blocks)).toEqual(["paragraph:First and the line.", "paragraph:After."])

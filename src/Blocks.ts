@@ -1057,6 +1057,24 @@ export const replaceRange = (
 	replacement: ReadonlyArray<Block>,
 	makeId: MakeId = newBlockId,
 ): Edit => {
+	const edit = placeReplacement(blocks, range, replacement, makeId)
+	// ending on a table, a divider or a card, the caret goes on below it: to the text line that
+	// follows in its column, or a new one
+	const index = indexOf(edit.blocks, edit.caret.block)
+	const last = edit.blocks[index]
+	if (last === undefined || isTextBlock(last) || replacement.length === 0) return edit
+	const next = edit.blocks[index + 1]
+	return next !== undefined && next.column === last.column && isTextBlock(next) && next.type !== "code"
+		? { blocks: edit.blocks, caret: { block: next.id, offset: 0 } }
+		: lineAfter(edit.blocks, last.id, makeId)
+}
+
+const placeReplacement = (
+	blocks: ReadonlyArray<Block>,
+	range: Range,
+	replacement: ReadonlyArray<Block>,
+	makeId: MakeId,
+): Edit => {
 	const cleared = deleteRange(blocks, range)
 	const index = indexOf(cleared.blocks, cleared.caret.block)
 	const block = cleared.blocks[index]
