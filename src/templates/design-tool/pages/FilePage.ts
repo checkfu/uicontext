@@ -456,7 +456,7 @@ const ExportFile = Command.make("design-tool/ExportFile", {
 })))
 
 const formatNames: Record<ExportFormat, string> = { png: "PNG", jpeg: "JPG", webp: "WebP", svg: "SVG", pdf: "PDF" }
-const codeNames: Record<CodeTarget, string> = { html: "HTML", react: "React", webcomponent: "Web component" }
+const codeNames: Record<CodeTarget, string> = { effect: "Effect UI", html: "HTML", react: "React", webcomponent: "Web component" }
 
 /** Saves code as a file. */
 const ExportCode = Command.make("design-tool/ExportCode", {
@@ -1095,7 +1095,7 @@ export const FilePageNoDeps = Html.component({
 			prompt: "", runs: [], review: null, trail: [], versions: file.versions, viewing: null,
 			openRuns: [], naming: null, renamingPage: null, codeFormat: "css" as const, showLayers: false, presenting: null, shown: {}, save: "saved" as const, saveSeq: 0,
 			edit: 0, reveal: $.props.node ?? null, layout: "desktop" as const, tick: 0, moved: 0, nonce: makeRequestNonce(),
-			exportScale: 2 as const, exportFormat: "png" as const, codeTarget: "html" as const, exported: null, canvasMenu: contextMenuClosed, sharing: file.sharing, sharingOpen: false,
+			exportScale: 2 as const, exportFormat: "png" as const, codeTarget: "effect" as const, exported: null, canvasMenu: contextMenuClosed, sharing: file.sharing, sharingOpen: false,
 			tokens: { colors: file.colors, numbers: file.numbers, text: file.text, ...(file.themes === undefined ? {} : { themes: file.themes }) }, importing: null, tokenNote: null,
 		}
 	},

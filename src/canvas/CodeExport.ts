@@ -3,12 +3,13 @@ import { sceneToSvg } from "./Export.ts"
 import { indexScene, isHidden, type Paint, type SceneIndex, type Shape } from "./Scene.ts"
 
 // A frame or a page as code a developer starts from: a standalone HTML page with its CSS, a React
-// component with inline styles, or a web component (a custom element with its styles in a shadow root). Each layer keeps its name as a class, sits where it sits (auto layout
+// component with inline styles, a web component (a custom element with its styles in a shadow root), or
+// an Effect UI view with StyleX styles, installable beside uicontext's own pieces. Each layer keeps its name as a class, sits where it sits (auto layout
 // as flex, the rest placed in its frame), and reads color tokens as CSS custom properties, declared
 // at the top. Vectors, lines and drawings come in as inline SVG. Pure, so a phone shares the same code.
 
-export type CodeTarget = "html" | "react" | "webcomponent"
-export const codeTargets: ReadonlyArray<CodeTarget> = ["html", "react", "webcomponent"]
+export type CodeTarget = "effect" | "html" | "react" | "webcomponent"
+export const codeTargets: ReadonlyArray<CodeTarget> = ["effect", "html", "react", "webcomponent"]
 
 /** A custom element's tag: the name in kebab case, with a dash, as the platform requires. */
 export const elementTag = (name: string) => {
@@ -156,6 +157,7 @@ export const exportCode = (
 		const text = `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${escape(found.root.name)}</title>\n<style>\n${root}* { box-sizing: border-box; }\nbody { margin: 0; }\n\n${rules.join("\n\n")}\n</style>\n</head>\n<body>\n${markup(tree, 0)}\n</body>\n</html>\n`
 		return { name: found.root.name, file: `${kebab(found.root.name)}.html`, text }
 	}
+	if (target === "effect") return { name: found.root.name, file: `${name}.ts`, text: effectView(tree, name, found.root.name, vars) }
 	const camel = (k: string) => (k.startsWith("--") ? `"${k}"` : k.replace(/-([a-z])/gu, (_, c: string) => c.toUpperCase()))
 	const style = (css: ReadonlyArray<readonly [string, string]>) => `{{ ${css.map(([k, v]) => `${camel(k)}: ${JSON.stringify(v)}`).join(", ")} }}`
 	const jsx = (n: Node, depth: number): string => {
@@ -170,3 +172,60 @@ export const exportCode = (
 	const text = `export function ${name}() {\n  return (\n${jsx(root, 2)}\n  )\n}\n`
 	return { name: found.root.name, file: `${name}.tsx`, text }
 }
+
+// --- Effect UI with StyleX -------------------------------------------------------------------------
+
+const camelKey = (k: string) => k.replace(/-([a-z])/gu, (_, c: string) => c.toUpperCase())
+/** StyleX keeps longhands: a border is its width, style and color. Token colors fall back to the file's value. */
+const stylexDeclarations = (css: ReadonlyArray<readonly [string, string]>, vars: ReadonlyMap<string, string>) =>
+	css.flatMap(([k, v]): ReadonlyArray<readonly [string, string]> => {
+		const value = v.replace(/var\((--[a-z0-9-]+)\)/giu, (all, name: string) => (vars.has(name) ? `var(${name}, ${vars.get(name)})` : all))
+		if (k === "border") {
+			const [width = "1px", style = "solid", ...color] = value.split(" ")
+			return [["borderWidth", width], ["borderStyle", style], ["borderColor", color.join(" ")]]
+		}
+		if (k === "background") return [[value.startsWith("linear-gradient") ? "backgroundImage" : "backgroundColor", value]]
+		return [[camelKey(k), value]]
+	})
+/** A value as StyleX writes it: pixels as numbers, the rest as strings. */
+const stylexValue = (v: string) => (/^-?\d+(\.\d+)?(px)?$/u.test(v) ? String(Number.parseFloat(v)) : JSON.stringify(v))
+
+const effectView = (tree: Node, name: string, title: string, tokens: ReadonlyArray<readonly [string, string]>) => {
+	const vars = new Map(tokens)
+	const keys: Array<string> = []
+	const entries: Array<string> = []
+	const keyOf = new Map<Node, string>()
+	const collect = (n: Node) => {
+		const key = camelKey(n.className).replace(/^(\d)/u, "l$1")
+		keyOf.set(n, key)
+		keys.push(key)
+		entries.push(`\t${key}: {\n${stylexDeclarations(n.css, vars).map(([k, v]) => `\t\t${k}: ${stylexValue(v)},`).join("\n")}\n\t},`)
+		n.children.forEach(collect)
+	}
+	collect(tree)
+	const view = (n: Node, depth: number): string => {
+		const pad = "\t".repeat(depth)
+		const attrs = `sx(styles.${keyOf.get(n)})`
+		if (n.svg !== undefined) return `${pad}h.img.attrs({ src: ${JSON.stringify(`data:image/svg+xml,${encodeURIComponent(n.svg)}`)}, alt: ${JSON.stringify(n.shape.name)}, ...${attrs} }),`
+		if (n.shape.kind === "text") return `${pad}h.p.attrs(${attrs}).children(${JSON.stringify(n.shape.text ?? "")}),`
+		if (n.shape.kind === "image") return `${pad}h.img.attrs({ src: ${JSON.stringify(n.shape.src ?? "")}, alt: ${JSON.stringify(n.shape.name)}, ...${attrs} }),`
+		if (n.children.length === 0) return `${pad}h.div.attrs(${attrs}),`
+		return `${pad}h.div.attrs(${attrs}).children(\n${n.children.map((c) => view(c, depth + 1)).join("\n")}\n${pad}),`
+	}
+	const body = view(tree, 1).replace(/,$/u, "")
+	return `import type { Html } from "effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { sx } from "./ui/uicontext/components/Sx.ts"
+
+// ${title.replaceAll("\n", " ")}. Each layer keeps its name as a style; token colors read the file's
+// custom properties, falling back to their values.
+
+const styles = stylex.create({
+${entries.join("\n")}
+})
+
+export const ${name} = <M>(h: Html.H<M>) =>
+${body.replace(/^\t/u, "\t")}
+`
+}
+
