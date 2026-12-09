@@ -92693,6 +92693,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/callout.ts"
         },
         {
+          "path": "src/locale/en/checkboxGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/checkboxGroup.ts"
+        },
+        {
           "path": "src/locale/en/chip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
@@ -92861,6 +92866,11 @@
           "path": "src/native/Checkbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Checkbox.ts"
+        },
+        {
+          "path": "src/native/CheckboxGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CheckboxGroup.ts"
         },
         {
           "path": "src/native/Chip.ts",
@@ -93123,6 +93133,16 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Directory.ts"
         },
         {
+          "path": "src/templates/bot-console/native/screens/Entries.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Entries.ts"
+        },
+        {
+          "path": "src/templates/bot-console/native/screens/Group.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Group.ts"
+        },
+        {
           "path": "src/templates/bot-console/native/screens/Learned.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Learned.ts"
@@ -93131,6 +93151,11 @@
           "path": "src/templates/bot-console/native/screens/NewBot.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/NewBot.ts"
+        },
+        {
+          "path": "src/templates/bot-console/native/screens/NewGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/NewGroup.ts"
         },
         {
           "path": "src/templates/bot-console/native/screens/Pages.ts",
