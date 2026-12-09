@@ -59,8 +59,6 @@ import { CreateIssue, SetIssueValues, TrashProject } from "./writes.ts"
 import { issueValues } from "./domain/IssueValues.ts"
 import { DraftsPage } from "./pages/drafts/DraftsPage.ts"
 import { FavoritesPage } from "./pages/favorites/FavoritesPage.ts"
-import { ReleasePage } from "./pages/releases/ReleasePage.ts"
-import { ReleasesPage } from "./pages/releases/ReleasesPage.ts"
 import { ListFavorites } from "./queries/Favorites.ts"
 import { favoriteKey } from "../../domain/Favorites.ts"
 import { favoriteHref, favoriteIcon } from "./domain/Favorites.ts"
@@ -79,6 +77,10 @@ import { ThemesPage } from "./pages/customers/ThemesPage.ts"
 // docs page, and takes the route to start on.
 
 /** Sign-in by email over a sample backend: any address, then 123456. Swap `sampleAuth()` for the app's `Auth`. */
+// releases carry their own date picker and calendar: they load when opened
+const ReleasesPage = Component.lazy("ReleasesPage", () => import("./pages/releases/ReleasesPage.ts").then((module) => module.ReleasesPage))
+const ReleasePage = Component.lazy("ReleasePage", () => import("./pages/releases/ReleasePage.ts").then((module) => module.ReleasePage))
+
 const SignInScreen = EmailSignIn.pipe(Component.provide(emailSignInLayer.pipe(Layer.provide(sampleAuth()))))
 
 export const IssueTrackerMessage = UiSchema.TaggedEnum({
