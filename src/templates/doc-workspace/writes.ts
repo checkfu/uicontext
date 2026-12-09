@@ -3,7 +3,7 @@ import { Automation, FieldSet } from "../../domain/Automation.ts"
 import { Effect, Schema } from "effect"
 import { Block } from "../../Blocks.ts"
 import { applyBlockChange } from "../../domain/BlockChanges.ts"
-import { aiWriting, ChatTag, type Collection, PageNotFound, type DatabaseDetail, me, NewComment, type PageDetail, PageStyle, shareEntryFor, PagePatch, PagesTag, type Teamspace, TeamspaceAccess, TeamspaceRole, TrashTag, TreeTag, withProperty } from "./domain/Doc.ts"
+import { aiWriting, ChatTag, ImportedRows, type Collection, PageNotFound, type DatabaseDetail, me, NewComment, type PageDetail, PageStyle, shareEntryFor, PagePatch, PagesTag, type Teamspace, TeamspaceAccess, TeamspaceRole, TrashTag, TreeTag, withProperty } from "./domain/Doc.ts"
 import { GetDatabase } from "./queries/GetDatabase.ts"
 import { Property, SavedView, Value } from "../../domain/Record.ts"
 import { GetChat } from "./queries/GetChat.ts"
@@ -297,13 +297,14 @@ export class GenerateRow extends Command.Service<GenerateRow>()("doc-workspace/G
 
 /** A CSV file's rows, added to a database: how many, and which columns it left out. */
 export class ImportRows extends Command.Service<ImportRows>()("doc-workspace/ImportRows", {
-	args: { collection: Schema.String, file: Schema.instanceOf(File) },
-	success: Schema.Struct({ added: Schema.Number, ignored: Schema.Array(Schema.String), untitled: Schema.Number }),
+	/** `csv`: the file's text; `update`: rows named like existing ones change them */
+	args: { collection: Schema.String, csv: Schema.String, update: Schema.Boolean },
+	success: ImportedRows,
 	error: PageNotFound,
 	invalidates: () => [PagesTag],
 }) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ collection, file }) =>
-		Effect.promise(() => file.text()).pipe(Effect.flatMap((text) => docs.importRows(collection, text)))))
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ collection, csv, update }) =>
+		docs.importRows(collection, csv, update)))
 }
 
 /** One response to a database's form: a new record with its answers. */

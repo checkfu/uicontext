@@ -26,11 +26,13 @@ import { Switch } from "../../../../native/Switch.ts"
 import { a11yState } from "../../../../native/AccessibilityState.ts"
 import { automationText } from "../../../../domain/Automation.ts"
 import { aiFillLabel, isAiProperty } from "../../../../domain/AiProperty.ts"
-import { fieldsOf, firstMonth, formConfigOf, schemaOf, shownView, timelineRange, viewsOf, withView } from "../../domain/Doc.ts"
+import { fieldsOf, firstMonth, ImportedRows, importNote, formConfigOf, schemaOf, shownView, timelineRange, viewsOf, withView } from "../../domain/Doc.ts"
 import { GetDatabase } from "../../queries/GetDatabase.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
-import { AddRecord, EditCollection, EditRecord, FillAi, GenerateRow, SetProperty, SubmitForm } from "../../writes.ts"
+import { AddRecord, EditCollection, EditRecord, FillAi, GenerateRow, ImportRows, SetProperty, SubmitForm } from "../../writes.ts"
+import { FilePicker } from "../../../../native/FilePicker.ts"
+import { PickedFile } from "../../../../FilePicker.core.ts"
 import { Menu } from "../../../../native/Menu.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
@@ -67,12 +69,19 @@ const DatabaseMessage = UiSchema.TaggedEnum({
 	PressedGenerate: {},
 	GeneratedRow: { title: Schema.String, skipped: Schema.Array(Schema.String) },
 	FailedRow: {},
+	ClosedImport: {},
+	ToggledImportUpdate: { update: Schema.Boolean },
+	PickedCsv: { file: PickedFile },
+	ImportedRows: { result: ImportedRows },
+	FailedImport: {},
 })
 
-/** The New menu: a blank row, a row template by id, or a row the AI writes. */
+/** The New menu: a blank row, a row template by id, a row the AI writes, or a CSV's rows. */
 const BLANK = "blank"
 const TEMPLATE = "template:"
 const GENERATE = "generate"
+const IMPORT = "import"
+const CSV = [".csv", ".tsv", ".txt", "text/csv", "text/comma-separated-values", "text/tab-separated-values", "text/plain"]
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
@@ -113,12 +122,16 @@ export const DatabaseScreen = Native.component({
 		rowRequest: Schema.NullOr(Schema.Struct({ text: Schema.String, template: Schema.NullOr(Schema.String), busy: Schema.Boolean })),
 		/** what the last AI-written row came to */
 		rowNote: Schema.NullOr(Schema.String),
+		/** the CSV import's sheet: closed, open, or reading a file */
+		importing: Schema.Literals(["closed", "open", "busy"]),
+		/** rows named like existing ones update them, rather than being added */
+		importUpdate: Schema.Boolean,
 	}),
 	message: DatabaseMessage,
 	reads: { theme: themeSource },
 	queries: { database: { query: GetDatabase, args: ({ props }) => ({ id: props.id }) } },
 }).make({
-	init: () => ({ outcomes: [], month: null, formOutcome: null, building: false, range: null, scale: "day" as const, automating: false, aiOpen: false, rowRequest: null, rowNote: null }),
+	init: () => ({ outcomes: [], month: null, formOutcome: null, building: false, range: null, scale: "day" as const, automating: false, aiOpen: false, rowRequest: null, rowNote: null, importing: "closed" as const, importUpdate: true }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadDocs.make()),
 		PickedView: ($, { view }) => $.run(EditCollection.make({ collection: $.props.id, view })),
@@ -150,9 +163,13 @@ export const DatabaseScreen = Native.component({
 		PickedNew: ($, { option }) => {
 			if (option === GENERATE) return $.evolve({ rowRequest: { text: "", template: null, busy: false }, rowNote: null })
 			if (option === BLANK) return $.run(AddRecord.make({ collection: $.props.id }))
+			if (option === IMPORT) return $.evolve({ importing: "open", rowNote: null })
 			return option.startsWith(TEMPLATE) ? $.run(AddRecord.make({ collection: $.props.id, template: option.slice(TEMPLATE.length) })) : $.model
 		},
-		EditedRowRequest: ($, change) => $.model.rowRequest === null || $.model.rowRequest.busy ? $.model : $.evolve({ rowRequest: { ...$.model.rowRequest, ...change } }),
+		EditedRowRequest: ($, { text, template }) => {
+			const asked = $.model.rowRequest
+			return asked === null || asked.busy ? $.model : $.evolve({ rowRequest: { text: text ?? asked.text, template: template === undefined ? asked.template : template, busy: false } })
+		},
 		ClosedRowRequest: ($) => $.model.rowRequest?.busy === true ? $.model : $.evolve({ rowRequest: null }),
 		PressedGenerate: ($) => {
 			const asked = $.model.rowRequest
@@ -164,6 +181,16 @@ export const DatabaseScreen = Native.component({
 		},
 		GeneratedRow: ($, { title, skipped }) => $.evolve({ rowRequest: null, rowNote: `Added “${title}”.${skipped.length === 0 ? "" : ` Left out: ${skipped.join("; ")}.`}` }),
 		FailedRow: ($) => $.evolve({ rowRequest: (r) => (r === null ? null : { ...r, busy: false }), rowNote: "Couldn’t write that row. Try again." }),
+		ClosedImport: ($) => ($.model.importing === "busy" ? $.model : $.evolve({ importing: "closed" })),
+		ToggledImportUpdate: ($, { update }) => ($.model.importing === "open" ? $.evolve({ importUpdate: update }) : $.model),
+		PickedCsv: ($, { file }) => $.model.importing !== "open" ? $.model
+			: file.text === undefined ? $.evolve({ importing: "closed", rowNote: `Couldn’t read ${file.name}.` })
+			: $.evolve({ importing: "busy" }).run(ImportRows.make({ collection: $.props.id, csv: file.text, update: $.model.importUpdate }).pipe(Command.match({
+				onSuccess: (result) => DatabaseMessage.ImportedRows({ result }),
+				onFailure: () => DatabaseMessage.FailedImport(),
+			}))),
+		ImportedRows: ($, { result }) => $.evolve({ importing: "closed", rowNote: importNote(result) }),
+		FailedImport: ($) => $.evolve({ importing: "closed", rowNote: "Couldn’t import that file: the database is gone." }),
 		PickedRange: ($, { from, to }) => $.evolve({ range: { from, to } }),
 		PickedScale: ($, { scale }) => $.evolve({ scale }),
 		PressedPage: ($, { page }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page)).pipe(Command.asNoop)),
@@ -324,6 +351,7 @@ export const DatabaseScreen = Native.component({
 										{ _tag: "Item" as const, value: BLANK, label: `Blank ${schema.title.toLowerCase()}` },
 										...templates.map((t) => ({ _tag: "Item" as const, value: `${TEMPLATE}${t.id}`, label: t.label })),
 										{ _tag: "Item" as const, value: GENERATE, label: "Generate with AI…", description: "Describe it; the AI fills it in." },
+										{ _tag: "Item" as const, value: IMPORT, label: "Import CSV…", description: "Columns fill the properties they’re named after." },
 									],
 									size: "sm",
 								},
@@ -361,6 +389,29 @@ export const DatabaseScreen = Native.component({
 								}),
 							],
 							footer: [Button(h, { label: "Generate", tone: "primary", busy: model.rowRequest?.busy === true, busyLabel: "Writing…", disabled: (model.rowRequest?.text.trim() ?? "") === "", onPress: DatabaseMessage.PressedGenerate(), testID: "row-generate" })],
+						}),
+						// a CSV whose rows join this database, from the phone's files
+						Sheet(h, {
+							key: "import",
+							open: model.importing !== "closed",
+							title: `Import CSV into ${label}`,
+							onOpenChange: (open) => (open ? undefined : DatabaseMessage.ClosedImport()),
+							children: model.importing === "closed" ? [] : [
+								h.text.style(s.note).children(`The column named “${schema.title}”, or the first one, names each row. Other columns fill the property with the same name.`),
+								Switch(h, {
+									key: "import-update",
+									checked: model.importUpdate,
+									disabled: model.importing === "busy",
+									label: "Update rows with the same name",
+									description: model.importUpdate ? "Its filled cells replace theirs; other rows are added." : "Every row is added, even ones with names already here.",
+									onToggle: (update) => DatabaseMessage.ToggledImportUpdate({ update }),
+								}),
+								FilePicker(h, {
+									key: "import-file",
+									props: { label: "Choose a CSV file", accept: CSV, read: "text", ...(model.importing === "busy" ? { disabledReason: "Importing…" } : {}) },
+									onEmit: { Picked: ({ files }) => DatabaseMessage.PickedCsv({ file: files[0]! }) },
+								}),
+							],
 						}),
 					)
 				},

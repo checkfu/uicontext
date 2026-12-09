@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { csvTable, parseCsv, toCsv } from "../src/domain/Csv.ts"
+import { csvTable, mergeCsvRecords, parseCsv, toCsv } from "../src/domain/Csv.ts"
 
 describe("a CSV as a database", () => {
 	it("takes the first column as titles and reads each other column's kind from its values", () => {
@@ -22,5 +22,21 @@ describe("a CSV written", () => {
 		expect(back.rows.map((r) => r[0])).toEqual(["Leads, big ones", "'=SUM(A1)", "'-4 tasks"])
 		// a number is a number, even a negative one; only text that looks like a formula is kept as text
 		expect(back.rows[2]![1]).toBe("-4")
+	})
+})
+
+describe("a CSV into rows that exist", () => {
+	const items = [{ id: "a", title: "Room views" }, { id: "b", title: "Pilot" }, { id: "c", title: "pilot" }]
+	const records = [{ title: "room views ", values: { status: "done" } }, { title: "New row", values: {} }, { title: "PILOT", values: { owner: "ana" } }]
+
+	it("updates rows named like existing ones, ignoring case, and adds the rest", () => {
+		expect(mergeCsvRecords(records, items, true)).toEqual({
+			adds: [{ title: "New row", values: {} }],
+			updates: [{ item: "a", values: { status: "done" } }, { item: "b", values: { owner: "ana" } }],
+		})
+	})
+
+	it("adds every row when not updating", () => {
+		expect(mergeCsvRecords(records, items, false)).toEqual({ adds: records, updates: [] })
 	})
 })

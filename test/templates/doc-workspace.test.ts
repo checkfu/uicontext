@@ -4,7 +4,7 @@ import { noFilters } from "../../src/templates/doc-workspace/domain/Brain.ts"
 import { pageTemplates, templateBlocks } from "../../src/templates/doc-workspace/domain/Templates.ts"
 import { verificationLabel, verificationState } from "../../src/templates/doc-workspace/components/VerifiedBadge.ts"
 import { isQuestion } from "../../src/templates/doc-workspace/components/SearchModal.ts"
-import { browsable, fieldsOf, me, nameOf, outsidePages, shareCandidates, standingOf } from "../../src/templates/doc-workspace/domain/Doc.ts"
+import { browsable, fieldsOf, importNote, me, nameOf, outsidePages, shareCandidates, standingOf } from "../../src/templates/doc-workspace/domain/Doc.ts"
 import { appConnector, applyAppChange, visibleApps } from "../../src/templates/doc-workspace/domain/Settings.ts"
 import { databaseCsv } from "../../src/templates/doc-workspace/domain/Export.ts"
 import { digestOn, hourLabel, ownLevel } from "../../src/templates/doc-workspace/domain/Notify.ts"
@@ -549,16 +549,34 @@ describe("company brain: routes", () => {
 			const docs = yield* Docs
 			const before = (yield* docs.database("tasks")).collection.items.length
 			const csv = "Task,Owner,Status,Mood\r\nShip the beta,Ana Ruiz,In progress,great\r\n,Theo Lambert,Done,\r\nWrite the FAQ,,Nope,\r\n"
-			const result = yield* docs.importRows("tasks", csv)
-			expect(result).toEqual({ added: 2, ignored: ["Mood"], untitled: 1 })
+			const result = yield* docs.importRows("tasks", csv, false)
+			expect(result).toEqual({ added: 2, updated: 0, ignored: ["Mood"], untitled: 1 })
+			expect(importNote(result)).toBe("Added 2 rows. Left out the column “Mood”: no property has that name. Skipped 1 row with no name.")
 			const items = (yield* docs.database("tasks")).collection.items
 			expect(items).toHaveLength(before + 2)
 			const beta = items.find((i) => i.title === "Ship the beta")!
 			expect([beta.values.owner, beta.values.status]).toEqual(["ana", "doing"])
 			expect(items.find((i) => i.title === "Write the FAQ")?.values.status).toBeNull()
 			// what an export writes comes back in
-			const again = yield* docs.importRows("tasks", databaseCsv((yield* docs.database("tasks")).collection))
+			const again = yield* docs.importRows("tasks", databaseCsv((yield* docs.database("tasks")).collection), false)
 			expect([again.added, again.ignored]).toEqual([before + 2, []])
+		})))
+
+	it("updates rows named like existing ones, keeping what empty cells don't fill", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const items = (yield* docs.database("tasks")).collection.items
+			const first = items[0]!
+			const csv = `Task,Status,Owner\r\n${first.title.toUpperCase()},Not started,\r\nA new one,Done,\r\n`
+			const result = yield* docs.importRows("tasks", csv, true)
+			expect([result.added, result.updated]).toEqual([1, 1])
+			expect(importNote(result)).toBe("Added 1 row, updated 1.")
+			const after = (yield* docs.database("tasks")).collection.items
+			expect(after).toHaveLength(items.length + 1)
+			const changed = after.find((i) => i.id === first.id)!
+			expect([changed.values.status, changed.values.owner]).toEqual(["todo", first.values.owner])
+			// the same file again changes nothing
+			expect(importNote(yield* docs.importRows("tasks", csv.split("\r\n").slice(0, 2).join("\r\n"), true))).toBe("Nothing changed.")
 		})))
 
 	it("keeps a page's style", () =>

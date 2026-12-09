@@ -1141,6 +1141,23 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("imports a CSV from the phone's files into a database", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/databases/tasks")
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				const screen = Locator.testId("database-screen-tasks")
+				yield* play.fire(role("button", { name: "All tasks" }).pipe(Locator.inside(screen)), "press", press)
+				yield* play.fire(role("button", { name: "New task" }).pipe(Locator.inside(screen)), "press", press)
+				yield* play.fire(role("menuitem", { name: /^Import CSV/u }), "press", press)
+				yield* play.expect(role("switch", { name: "Update rows with the same name" })).toExist()
+				yield* play.fire(Locator.testId("file-picker"), "press", press)
+				yield* play.expect(Locator.text("Added 4 rows.")).toExist()
+				yield* play.expect(Locator.text("Record the demo").pipe(Locator.inside(screen))).toExist()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("charts a database's records, and keeps a change of the chart on its view", () =>
 		run(
 			Effect.gen(function* () {

@@ -1,4 +1,5 @@
 import { Image } from "@effect/ui-native/kit/Image"
+import { only } from "../../../Emit.ts"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
 import { type Block, headingsOf, type Inline, indentOf, mentionText, numbering, plainText, tableRows } from "../../../Blocks.ts"
@@ -198,12 +199,12 @@ export const Blocks = <M>(h: Native.H<M>, options: BlocksOptions<M>) => {
 					props: { block: block.id, title: collection.title, views: tabsOf(viewsOf(collection)), view: saved.id, count: rows.length, create: schema.create, empty: `No ${schema.title.toLowerCase()}s in this view`,
 						...(collection.source === undefined ? {} : { linked: collection.source.title }),
 						...(options.readOnly === true ? { can: [], openable: false } : {}) },
-					onEmit: {
+					onEmit: only({
 						RequestedView: ({ view }) => options.onDatabase(id, { _tag: "View", view }),
 						RequestedTitle: ({ title }) => options.onDatabase(id, { _tag: "Rename", title }),
 						RequestedOpen: () => options.onDatabase(id, { _tag: "Open" }),
 						RequestedCreate: () => options.onDatabase(id, { _tag: "Create" }),
-					},
+					}),
 					slots: {
 						// a chart tab draws its chart, read-only; its settings are on the database's own screen
 						view: saved.view.layout === "form" ? h.view.style(s.flex).children(

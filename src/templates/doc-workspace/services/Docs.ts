@@ -2,7 +2,7 @@ import { Context, Effect, Layer, Ref } from "effect"
 import type { ZipEntry } from "../../../domain/Zip.ts"
 import { exportFiles } from "../domain/Export.ts"
 import type { Item, Property, SavedView, Value } from "../../../domain/Record.ts"
-import { csvRecords, csvTable, parseCsv } from "../../../domain/Csv.ts"
+import { csvRecords, csvTable, mergeCsvRecords, parseCsv } from "../../../domain/Csv.ts"
 import { isAiProperty } from "../../../domain/AiProperty.ts"
 import { type Automation, type FieldSet, runAutomations, setValues } from "../../../domain/Automation.ts"
 import { type Block, type Embed, fromMarkdown, insertDatabase, plainText, syncedContents, syncedRuns, withSynced } from "../../../Blocks.ts"
@@ -55,7 +55,9 @@ import {
 	type Verification,
 	webOf,
 	type Workspace,
+	type ImportedRows,
 } from "../domain/Doc.ts"
+import { isEmpty as isEmptyValue } from "../../../domain/RecordQuery.ts"
 import { type AdminChange, type AiSettings, type AppChange, applyAppChange, type DocSettings, isAdmin, SettingsRefused } from "../domain/Settings.ts"
 import { applyAdminChange } from "../../../domain/WorkspaceAdmin.ts"
 import { notifyDefault, type NotifyChange, type NotifySettings, type WatchLevel } from "../domain/Notify.ts"
@@ -150,7 +152,11 @@ export class Docs extends Context.Service<Docs, {
 	/** the model writes one new row from `request`, following a row template when there's one; what didn't fit is said */
 	readonly generateRow: (collection: string, request: string, template: string | null) => Effect.Effect<{ readonly item: Item; readonly skipped: ReadonlyArray<string> }, PageNotFound>
 	/** a CSV's rows as new records, each column in the field of its name; what was left out, said */
-	readonly importRows: (collection: string, csv: string) => Effect.Effect<{ readonly added: number; readonly ignored: ReadonlyArray<string>; readonly untitled: number }, PageNotFound>
+	/**
+	 * a CSV's rows into a database: added, or with `update`, rows named like existing ones change
+	 * those rows' cells (empty cells leave theirs alone) and the rest are added
+	 */
+	readonly importRows: (collection: string, csv: string, update: boolean) => Effect.Effect<ImportedRows, PageNotFound>
 	readonly editRecord: (collection: string, item: string, key: string, value: Value) => Effect.Effect<void>
 	/**
 	 * adds a property, or changes one: an AI property's fill, paused or not; one without `ai` is typed
@@ -634,27 +640,42 @@ export class Docs extends Context.Service<Docs, {
 				})
 				return { item, skipped: row.skipped }
 			}),
-			importRows: (to, text) => roundTrip(Effect.gen(function* () {
+			importRows: (to, text, update) => roundTrip(Effect.gen(function* () {
 				const s0 = yield* Ref.get(state)
 				const collection = home(s0, to)
 				const found = s0.collections[collection]
 				if (found === undefined) return yield* new PageNotFound({ id: to })
 				const fields = fieldsOf(found)
 				const { records, ignored, untitled } = csvRecords(parseCsv(text), schemaOf(found).title, fields)
+				const { adds, updates } = mergeCsvRecords(records, found.items, update)
 				// a column of what the AI writes or what's worked out from other cells is known, but not taken: it's written afresh
 				const computed = new Set(fields.filter((f) => isAiProperty(f) || f.kind === "rollup" || f.kind === "formula").map((f) => f.key))
+				const taken = (values: Readonly<Record<string, Value>>) => Object.entries(values).filter(([key]) => !computed.has(key))
 				const today = (yield* now).slice(0, 10)
+				const context = { today, me: me.id }
 				const items: Array<Item> = []
-				for (const record of records) {
-					const values = Object.fromEntries(Object.entries(record.values).filter(([key]) => !computed.has(key)))
-					const made: Item = { id: yield* id("record"), title: record.title, values }
-					items.push(aiRefreshed(runAutomations(found.automations ?? [], fields, null, made, { today, me: me.id }).item, fields, null))
+				for (const record of adds) {
+					const made: Item = { id: yield* id("record"), title: record.title, values: Object.fromEntries(taken(record.values)) }
+					items.push(aiRefreshed(runAutomations(found.automations ?? [], fields, null, made, context).item, fields, null))
 				}
+				// an update sets the cells the file fills that differ; an empty cell keeps what's there
+				const changes = new Map(updates.map(({ item, values }) => [item, taken(values).filter(([, v]) => !isEmptyValue(v))]))
+				let updated = 0
+				const changed = found.items.map((before) => {
+					const cells = changes.get(before.id)?.filter(([key, v]) => JSON.stringify(before.values[key] ?? null) !== JSON.stringify(v))
+					if (cells === undefined || cells.length === 0) return before
+					updated += 1
+					const after: Item = { ...before, values: { ...before.values, ...Object.fromEntries(cells) } }
+					const ran = runAutomations(found.automations ?? [], fields, before, after, context).item
+					return cells.reduce((i, [key]) => aiRefreshed(i, fields, key), ran)
+				})
 				yield* Ref.update(state, (s) => {
 					const c = s.collections[collection]
-					return c === undefined ? s : { ...s, collections: { ...s.collections, [collection]: { ...c, items: [...c.items, ...items] } } }
+					if (c === undefined) return s
+					const byId = new Map(changed.map((i) => [i.id, i]))
+					return { ...s, collections: { ...s.collections, [collection]: { ...c, items: [...c.items.map((i) => byId.get(i.id) ?? i), ...items] } } }
 				})
-				return { added: items.length, ignored, untitled }
+				return { added: items.length, updated, ignored, untitled }
 			})),
 			publicForm: (collection, view) => read(Effect.gen(function* () {
 				const found = resolved(yield* Ref.get(state), collection)
