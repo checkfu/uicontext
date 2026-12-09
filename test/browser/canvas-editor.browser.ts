@@ -99,6 +99,20 @@ describe("design tool", () => {
 		await until(() => frames().length === 1 && frames()[0]!.endsWith("-1"), "the other variations are reverted")
 	})
 
+	it("compares a saved version with now: the changed layers outlined, and listed in words", async () => {
+		const mounted = mount(DesignTool, { route: DesignRoute.Page({ params: { file: "habit-app", page: "flows" } }) }, { width: 1440, height: 900, layer: Layer.succeed(SampleLatency, 0) })
+		dispose = mounted.dispose
+		const root = mounted.root
+		await find(root, '[data-shape="welcome"]')
+		await userEvent.click(page.getByRole("radio", { name: "History" }))
+		await userEvent.click(page.getByRole("button", { name: /Before crit/u }))
+		await userEvent.click(page.getByRole("button", { name: "Compare with now" }))
+		await expect.element(page.getByRole("region", { name: "Changes" })).toHaveTextContent(/Respaced/u)
+		await until(() => root.querySelectorAll('[data-mark="changed"]').length >= 2, "the changed layers are outlined")
+		await userEvent.click(page.getByRole("button", { name: "Done" }))
+		await until(() => root.querySelectorAll("polygon[data-mark]").length === 0, "the outlines go")
+	})
+
 	it("links a button to a frame and plays the prototype", async () => {
 		const mounted = mount(DesignTool, { route: DesignRoute.Page({ params: { file: "habit-app", page: "flows" } }) }, { width: 1440, height: 900, layer: Layer.succeed(SampleLatency, 0) })
 		dispose = mounted.dispose

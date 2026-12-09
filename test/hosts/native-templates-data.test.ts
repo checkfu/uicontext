@@ -197,6 +197,13 @@ describe("design tool on a phone", () => {
 				yield* play.expect(Locator.text("2 autosaves")).toExist()
 				yield* play.fire(Locator.testId("version-v-crit"), "press", press)
 				yield* play.expect(Locator.text("Showing a saved version")).toExist()
+				// set against the page now: what changed since, in words
+				yield* play.fire(role("button", { name: "Compare with now" }), "press", press)
+				yield* play.expect(role("button", { name: "Done comparing" })).toExist()
+				yield* play.expect(Locator.text("4 changed")).toExist()
+				yield* play.fire(role("radio", { name: "Now" }), "press", press)
+				yield* play.fire(role("button", { name: "Done comparing" }), "press", press)
+				yield* play.expect(Locator.text("4 changed")).toBeAbsent()
 				yield* play.fire(role("button", { name: "Restore" }), "press", press)
 				yield* play.expect(Locator.text("Showing a saved version")).toBeAbsent()
 				expect(undoOff()).toBe(false)

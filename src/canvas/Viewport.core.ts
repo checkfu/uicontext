@@ -159,6 +159,8 @@ export const CanvasViewportProps = /* @__PURE__ */ Schema.Struct({
 	generating: Schema.optional(Schema.Array(Schema.String)),
 	/** top-level layers an agent proposed that wait for review: each outlined, with Keep and Discard on it */
 	proposals: Schema.optional(Schema.Array(Schema.String)),
+	/** layers outlined by what happened to them, such as two versions compared: new, changed or gone */
+	marks: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, tone: Schema.Literals(["added", "changed", "removed"]) }))),
 	/** report `MovedPointer` for presence */
 	reportPointer: Schema.optional(Schema.Boolean),
 	/** prefix for the ids of new shapes */

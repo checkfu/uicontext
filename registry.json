@@ -78966,6 +78966,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/services/Bots.ts"
         },
         {
+          "path": "src/templates/bot-console/services/huge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/services/huge.ts"
+        },
+        {
           "path": "src/templates/bot-console/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/services/seed.ts"
@@ -79278,6 +79283,11 @@
           "path": "src/templates/design-tool/domain/Batch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/domain/Batch.ts"
+        },
+        {
+          "path": "src/templates/design-tool/domain/Compare.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/domain/Compare.ts"
         },
         {
           "path": "src/templates/design-tool/domain/Critique.ts",
@@ -93258,6 +93268,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/services/Bots.ts"
         },
         {
+          "path": "src/templates/bot-console/services/huge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/services/huge.ts"
+        },
+        {
           "path": "src/templates/bot-console/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/services/seed.ts"
@@ -94089,6 +94104,11 @@
           "path": "src/templates/design-tool/domain/Batch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/domain/Batch.ts"
+        },
+        {
+          "path": "src/templates/design-tool/domain/Compare.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/domain/Compare.ts"
         },
         {
           "path": "src/templates/design-tool/domain/Critique.ts",
