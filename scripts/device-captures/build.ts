@@ -28,15 +28,12 @@ await writeFile(join(app, "index.js"), await pickerEntry(app, templates, [
 	`Effect.flatMap((settings) => typeof settings.captureTemplate === "string" ? Effect.succeed(\`\${settings.captureTemplate}?fixture=\${settings.captureFixture ?? ""}\`) :`,
 	`Linking.initialURL.pipe(Effect.orElseSucceed(() => Option.none()),`,
 	`Effect.flatMap((url) => Option.isSome(url) ? Effect.succeed(url.value) : Stream.runHead(Linking.urls).pipe(Effect.map(Option.getOrElse(() => "")))))),`,
-	`Effect.map((url) => {`,
-	`const [path, query = ""] = url.replace(/^[a-z]+:\\/\\//u, "").split("?");`,
-	`launchWithFixture(new URLSearchParams(query).get("fixture") || null);`,
-	`return path.split(/[/#]/u)[0] }))`,
+	`Effect.map(launchFromLink))`,
 ].join(" "), [
 	`import * as Linking from "@effect/ui-native/kit/Linking"`,
 	`import * as Native from "@effect/ui-native/Native"`,
 	`import { Option, Stream } from "effect"`,
-	`import { launchWithFixture } from "./src/ui/uicontext/components/templates/shared/sample.ts"`,
+	`import { launchFromLink } from "./src/ui/uicontext/components/templates/shared/sample.ts"`,
 ]))
 
 const config = JSON.parse(await readFile(join(app, "app.json"), "utf8")) as { expo: Record<string, unknown> }

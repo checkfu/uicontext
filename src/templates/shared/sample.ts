@@ -23,6 +23,17 @@ export const launchWithFixture = (fixture: string | null): void => {
 	launched = fixture
 }
 
+/**
+ * Opens an app from a link such as `uicapture://team-chat?fixture=huge`: sets the fixture it names
+ * and returns the first part of its path, `team-chat`. Read by hand, since React Native's
+ * URLSearchParams can't `get`.
+ */
+export const launchFromLink = (link: string): string => {
+	const [path = "", query = ""] = link.replace(/^[a-z]+:\/\//u, "").split("?")
+	launchWithFixture(/(?:^|&)fixture=([^&#]+)/u.exec(query)?.[1] ?? null)
+	return path.split(/[/#]/u)[0] ?? ""
+}
+
 /** Milliseconds a sample service waits before it answers: 160, or 2.5 s with `?fixture=slow` in development. */
 export const SampleLatency: Context.Reference<number> = Context.Reference<number>("templates/SampleLatency", {
 	defaultValue: () => (fixtureParam() === "slow" ? 2_500 : 160),

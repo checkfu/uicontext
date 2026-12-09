@@ -1,6 +1,6 @@
 import { Effect, Layer } from "effect"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { hydrationState, launchWithFixture, SampleLatency, sampleFixture } from "../src/templates/shared/sample.ts"
+import { hydrationState, launchFromLink, launchWithFixture, SampleLatency, sampleFixture } from "../src/templates/shared/sample.ts"
 import { emptySeed, worstSeed } from "../src/templates/bot-console/services/worst.ts"
 import { Workflows } from "../src/templates/automation-builder/services/Workflows.ts"
 
@@ -31,6 +31,16 @@ describe("sample fixtures", () => {
 		expect(sampleFixture()).toBe("huge")
 		launchWithFixture(null)
 		expect(sampleFixture()).toBeUndefined()
+	})
+
+	// React Native's URLSearchParams throws on get(): the capture app's link is read without it
+	it("opens a template from a link, with the fixture it names", () => {
+		vi.stubGlobal("URLSearchParams", class { get(): never { throw new Error("URLSearchParams.get is not implemented") } })
+		expect(launchFromLink("uicapture://team-chat?fixture=huge")).toBe("team-chat")
+		expect(sampleFixture()).toBe("huge")
+		expect(launchFromLink("issue-tracker?fixture=")).toBe("issue-tracker")
+		expect(sampleFixture()).toBeUndefined()
+		expect(launchFromLink("uicapture://crm/deals#top")).toBe("crm")
 	})
 
 	it("bots: the edge cases have long, emoji and right-to-left names; the empty team is the primary bot alone", () => {
