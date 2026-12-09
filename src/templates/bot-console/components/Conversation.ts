@@ -9,10 +9,13 @@ import { Bubble, BubbleGroup, ThreadEvent, TimeDivider } from "../../../Messagin
 import { PersonaAvatar } from "../../../Persona.ts"
 import { Prose } from "../../../Prose.ts"
 import { Thinking } from "../../../Stream.ts"
+import { TurnFooter } from "../../../TurnFooter.ts"
+import { ProgressList } from "../../../WorkRail.ts"
+import { buttonStyle } from "../../../Button.ts"
 import { sx, liveRegion } from "../../../Sx.ts"
 import { color, font, space, weight } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
-import { type Bot, type Entry, questionProps, type Report, timeZone, waitsOnPerson } from "../domain/Bot.ts"
+import { askedBefore, planSteps, type Bot, type Entry, questionProps, type Report, timeZone, turnState, waitsOnPerson } from "../domain/Bot.ts"
 import { botHref, reportHref, routineHref } from "../routes.ts"
 import { ReportCard } from "./Report.ts"
 import { tint } from "./tint.ts"
@@ -41,6 +44,8 @@ const styles = stylex.create({
 	quote: { display: "flex", alignItems: "center", gap: space.xs, alignSelf: "flex-end", maxWidth: "75%", marginBottom: space.xs, color: color.muted, fontSize: font.xs,
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" },
 	quoteText: { overflow: "hidden", textOverflow: "ellipsis" },
+	failed: { margin: 0, maxWidth: "75%", color: color.danger, fontSize: font.sm, overflowWrap: "break-word" },
+	plan: { maxWidth: "min(100%, 30rem)" },
 	mineStack: { display: "flex", flexDirection: "column", alignSelf: "stretch", alignItems: "flex-end" },
 })
 
@@ -105,6 +110,8 @@ export const Conversation = <M>(h: Html.H<M>, options: {
 	readonly outcomes: Readonly<Record<string, Outcome>>
 	/** ⌘↵ in the composer answers Yes when one card waits: that card shows its keys without focus */
 	readonly confirmFromComposer?: boolean
+	/** a failed turn's Try again: the message it answered, sent once more */
+	readonly retry?: (text: string) => M
 }) => {
 	const botOf = (id: string) => options.bots.find((b) => b.id === id)
 	const reportOf = (id: string | undefined) => (id === undefined ? undefined : options.reports.find((r) => r.id === id))
@@ -150,7 +157,23 @@ export const Conversation = <M>(h: Html.H<M>, options: {
 									bot !== undefined && PersonaAvatar(h, { persona: bot.persona, size: "sm", state: "working" }),
 									Thinking(h, `${bot?.name ?? "Bot"} · ${entry.doing ?? "Thinking"}…`),
 								] : null),
+								// a job of several steps shows its plan while it works, ticking off what's done
+								entry.status === "working" && (entry.plan ?? []).length > 1 && h.div.attrs(sx(styles.plan)).children(ProgressList(h, planSteps(entry), "Plan")),
 								entry.text !== "" && entry.status === "stopped" && h.p.attrs(sx(styles.stopped)).children("Stopped."),
+								entry.failed !== undefined && h.p.attrs({ role: "alert", ...sx(styles.failed) }).children(entry.failed),
+								entry.failed !== undefined && options.retry !== undefined && askedBefore(options.entries, entry.id) !== undefined
+									&& h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
+										.on("click", options.retry(askedBefore(options.entries, entry.id) ?? ""))
+										.children("Try again"),
+								// how the turn went: how long, on what model, what it cost
+								entry.status !== "working" && entry.model !== undefined && TurnFooter(h, {
+									key: entry.id,
+									elapsed: entry.startedAt === undefined ? 0 : Math.max(0, Date.parse(entry.at) - Date.parse(entry.startedAt)),
+									state: turnState(entry),
+									model: entry.fellBack === true ? `${entry.model} (fallback)` : entry.model,
+									...(entry.cost === undefined ? {} : { cost: entry.cost }),
+									...(entry.text === "" ? {} : { copy: entry.text }),
+								}),
 								report !== undefined && bot !== undefined && ReportCard(h, { report, bot: botOf(report.bot) ?? bot, now: options.now, ...(options.followUp === undefined ? {} : { onFollowUp: options.followUp(report.id) }) }),
 							)
 						}),

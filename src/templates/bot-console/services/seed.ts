@@ -401,7 +401,7 @@ export const seed = (now: number): State => {
 			const failure = seedOf.failed?.[n]
 			if (seedOf.active === false) return runOf(id, when, "skipped", { reason: "The routine was off." })
 			if (failure !== undefined) {
-				entries[seedOf.bot]!.push({ _tag: "Reply", id: `${id}-say`, from: seedOf.bot, at: when, status: "done", text: failure })
+				entries[seedOf.bot]!.push({ _tag: "Reply", id: `${id}-say`, from: seedOf.bot, at: when, status: "done", text: "", failed: failure })
 				return runOf(id, when, "failed", { reason: failure })
 			}
 			const report = seedOf.report?.(n, when)
@@ -451,6 +451,10 @@ export const seed = (now: number): State => {
 		sol: [
 			person("s1", 60 * 24 * 2 + 30, "Can you add the cafés' numbers separately?", { about: "briefing-5" }),
 			reply("s2", "sol", 60 * 24 * 2 + 29, "Yes. From tomorrow they get their own line."),
+			person("s3", 50, "How did the wholesale orders do last week?"),
+			// the first model was busy, the fallback ran out of time: the person can ask again
+			{ _tag: "Reply", id: "s4", from: "sol", at: at(49), startedAt: at(50), status: "done", text: "Reading last week's orders…", model: "Quill 4", fellBack: true, cost: 0.03,
+				failed: "The orders app didn't answer in time. Nothing was changed.", plan: ["Read last week's wholesale orders", "Compare them with the week before"] },
 		],
 		wren: [
 			{ _tag: "Person", id: "w1", text: "What cafés near us charge for a 12 oz bag?", at: at(60 * 27 - 1), mentions: [] },

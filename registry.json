@@ -76806,7 +76806,9 @@
         "checkfu/uicontext/status",
         "checkfu/uicontext/streaming-text",
         "checkfu/uicontext/switch",
-        "checkfu/uicontext/tool-confirmation"
+        "checkfu/uicontext/tool-confirmation",
+        "checkfu/uicontext/turn-footer",
+        "checkfu/uicontext/work-rail"
       ],
       "files": [
         {
@@ -90177,6 +90179,11 @@
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
         },
         {
+          "path": "src/RunClock.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RunClock.core.ts"
+        },
+        {
           "path": "src/Search.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Search.core.ts"
@@ -90482,9 +90489,19 @@
           "target": "~/src/ui/uicontext/components/locale/en/toast.ts"
         },
         {
+          "path": "src/locale/en/turnFooter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/turnFooter.ts"
+        },
+        {
           "path": "src/locale/en/upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
+        },
+        {
+          "path": "src/locale/en/workRail.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/workRail.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -90740,6 +90757,16 @@
           "path": "src/native/Toast.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Toast.ts"
+        },
+        {
+          "path": "src/native/TurnFooter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TurnFooter.ts"
+        },
+        {
+          "path": "src/native/WorkRail.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/WorkRail.ts"
         },
         {
           "path": "src/native/polyfills.ts",
