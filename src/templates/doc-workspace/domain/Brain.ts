@@ -60,7 +60,14 @@ export const scopeOfValue = (value: string): AskScope => {
 	return (kind === "teamspace" || kind === "page" || kind === "database") && id !== "" ? { kind, id } : everywhere
 }
 
-/** What narrows the pages a question may draw on, besides its scope: how recent, whose, which teamspace. */
+/** Something attached to a question: a page it reads first, wherever the scope looks. */
+export const AskAttachment = /* @__PURE__ */ Schema.Struct({ kind: Schema.Literal("page"), id: Schema.String, title: Schema.String })
+export type AskAttachment = typeof AskAttachment.Type
+
+/** How many pages a question may carry. */
+export const MAX_ATTACHED = 5
+
+/** What narrows the pages a question may draw on, besides its scope: how recent, whose, which teamspace; and what it carries. */
 export const AskSources = /* @__PURE__ */ Schema.Struct({
 	/** edited in the last this many days; null for any time */
 	sinceDays: Schema.NullOr(Schema.Number),
@@ -68,9 +75,22 @@ export const AskSources = /* @__PURE__ */ Schema.Struct({
 	author: Schema.NullOr(Schema.String),
 	/** in this teamspace, when the scope is everything */
 	teamspace: Schema.NullOr(Schema.String),
+	/** pages it reads whatever narrows the rest */
+	attach: Schema.Array(AskAttachment),
 })
 export type AskSources = typeof AskSources.Type
-export const openSources: AskSources = { sinceDays: null, author: null, teamspace: null }
+export const openSources: AskSources = { sinceDays: null, author: null, teamspace: null, attach: [] }
+
+/** The attach menu: pages not yet attached, to search by name; none once it carries the most. */
+export const attachEntries = (sources: AskSources, pages: ReadonlyArray<Pick<TreePage, "id" | "title" | "icon">>): ReadonlyArray<MenuEntry> =>
+	sources.attach.length >= MAX_ATTACHED
+		? [{ _tag: "Label", label: `Attach up to ${MAX_ATTACHED} pages` }]
+		: pages.filter((p) => !sources.attach.some((a) => a.id === p.id)).map((p) => ({ _tag: "Item", value: `attach:${p.id}`, label: `${p.icon ?? "📄"} ${p.title || "Untitled"}` }))
+
+/** The sources with a page attached, or taken off. */
+export const attached = (sources: AskSources, page: Pick<TreePage, "id" | "title">): AskSources =>
+	sources.attach.some((a) => a.id === page.id) || sources.attach.length >= MAX_ATTACHED ? sources : { ...sources, attach: [...sources.attach, { kind: "page", id: page.id, title: page.title || "Untitled" }] }
+export const detached = (sources: AskSources, id: string): AskSources => ({ ...sources, attach: sources.attach.filter((a) => a.id !== id) })
 
 const WINDOWS: ReadonlyArray<{ readonly value: string; readonly label: string; readonly days: number | null }> = [
 	{ value: "any", label: "Any time", days: null },
@@ -167,6 +187,8 @@ export const AskTurn = /* @__PURE__ */ Schema.Struct({
 	found: Schema.Boolean,
 	/** how far the question reached, when its sources narrowed it: "Engineering · last 30 days" */
 	reach: Schema.optional(Schema.String),
+	/** the pages attached to the question, by title */
+	attached: Schema.optional(Schema.Array(Schema.String)),
 })
 export type AskTurn = typeof AskTurn.Type
 
@@ -464,9 +486,16 @@ const followUpsFor = (corpus: Corpus, question: string, pages: ReadonlyArray<str
 export const answerQuestion = (corpus: Corpus, input: { readonly id: string; readonly question: string; readonly scope: AskScope; readonly at: string; readonly sources?: AskSources | undefined }): AskTurn => {
 	const { question, scope } = input
 	const narrow = { ...(input.sources ?? openSources), ...(scope.kind === "all" ? {} : { teamspace: null }) }
-	const pages = inScope(corpus, scope, narrow, input.at)
+	// attached pages are read whatever narrows the rest
+	const carried = narrow.attach.flatMap((a) => corpus.pages.filter((p) => p.id === a.id))
+	const found = inScope(corpus, scope, narrow, input.at)
+	const pages = [...carried, ...found.filter((p) => !carried.includes(p))]
 	const reach = reachOf(narrow, corpus.teamspaces)
-	const base = { id: input.id, question, scope, at: input.at, searched: pages.length, ...(reach.length === 0 ? {} : { reach: reach.join(" · ") }) }
+	const base = {
+		id: input.id, question, scope, at: input.at, searched: pages.length,
+		...(reach.length === 0 ? {} : { reach: reach.join(" · ") }),
+		...(carried.length === 0 ? {} : { attached: carried.map((p) => p.title || "Untitled") }),
+	}
 	const { sources, cite } = citer(corpus)
 	const lower = question.toLowerCase()
 	const done = (answer: string, cited: ReadonlyArray<string>): AskTurn => ({
@@ -474,8 +503,9 @@ export const answerQuestion = (corpus: Corpus, input: { readonly id: string; rea
 	})
 
 	// a summary of the page in scope: the first sentence under each heading
-	if (/\b(summari[sz]e|summary|tl;?dr|key points)\b/u.test(lower) && scope.kind === "page") {
-		const page = corpus.pages.find((p) => p.id === scope.id)
+	if (/\b(summari[sz]e|summary|tl;?dr|key points)\b/u.test(lower) && (scope.kind === "page" || carried.length > 0)) {
+		// the page in scope, or the page attached
+		const page = scope.kind === "page" ? corpus.pages.find((p) => p.id === scope.id) : carried[0]
 		if (page !== undefined) {
 			const points: Array<string> = []
 			let heading = ""

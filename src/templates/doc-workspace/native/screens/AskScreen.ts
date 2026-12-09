@@ -11,7 +11,7 @@ import { Icon } from "../../../../native/Icon.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
-import { AskScope, AskSources, type AskTurn, askStarters, everywhere, openSources, pickedSource, scopeOfValue, scopeValue, sourceEntries, sourcesLabel } from "../../domain/Brain.ts"
+import { AskScope, AskSources, type AskTurn, askStarters, attachEntries, attached, detached, everywhere, openSources, pickedSource, scopeOfValue, scopeValue, sourceEntries, sourcesLabel } from "../../domain/Brain.ts"
 import { GetChat, GetChats } from "../../queries/GetChat.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { me, people } from "../../domain/Doc.ts"
@@ -43,6 +43,8 @@ const AskMessage = UiSchema.TaggedEnum({
 	DeletedChat: { id: Schema.String },
 	PickedScope: { value: Schema.String },
 	PickedSource: { group: Schema.String, value: Schema.String },
+	PickedAttach: { value: Schema.String },
+	RemovedAttachment: { id: Schema.String },
 })
 
 const styles = themed((t) => ({
@@ -70,6 +72,7 @@ const styles = themed((t) => ({
 	tools: { flexDirection: "row", alignItems: "center", gap: t.space.xs, paddingHorizontal: t.space.md, paddingVertical: t.space.xs, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	grow: { flex: 1 },
 	historyBody: { maxHeight: 520 },
+	chips: { flexDirection: "row", flexWrap: "wrap", gap: t.space.xs, paddingHorizontal: t.space.lg, paddingTop: t.space.sm, backgroundColor: t.color.panel, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 } as const))
 
 export const AskScreen = Native.component({
@@ -115,6 +118,11 @@ export const AskScreen = Native.component({
 		DeletedChat: ($, { id }) => $.run(DeleteChat.make({ id })),
 		PickedScope: ($, { value }) => $.evolve({ scope: scopeOfValue(value) }),
 		PickedSource: ($, { group, value }) => $.evolve({ sources: pickedSource($.model.sources, group, value) }),
+		PickedAttach: ($, { value }) => {
+			const page = AsyncResult.getOrElse($.queries.workspace, () => null)?.pages.find((p) => `attach:${p.id}` === value)
+			return page === undefined ? $.model : $.evolve({ sources: attached($.model.sources, page) })
+		},
+		RemovedAttachment: ($, { id }) => $.evolve({ sources: detached($.model.sources, id) }),
 	},
 	view: (h, model) => {
 		const theme = themeOf(h)
@@ -153,8 +161,8 @@ export const AskScreen = Native.component({
 				t.found
 					? h.view.prop("accessibilityLiveRegion", last ? "polite" : "none").children(Prose(h, { key: `answer:${t.id}`, props: { text: t.answer, size: "reading" } }))
 					: h.text.style(s.missing).prop("accessibilityLiveRegion", last ? "polite" : "none").children(t.answer),
-				(t.sources.length > 0 || t.reach !== undefined) && h.text.style(s.meta).children(
-					[...(t.sources.length > 0 ? [`${formatCount(t.sources.length, "source")} from ${formatCount(t.searched, "page")}`] : []), ...(t.reach === undefined ? [] : [t.reach])].join(" · ")),
+				(t.sources.length > 0 || t.reach !== undefined || t.attached !== undefined) && h.text.style(s.meta).children(
+					[...(t.sources.length > 0 ? [`${formatCount(t.sources.length, "source")} from ${formatCount(t.searched, "page")}`] : []), ...(t.reach === undefined ? [] : [t.reach]), ...(t.attached === undefined ? [] : [`with ${t.attached.join(", ")}`])].join(" · ")),
 				...t.sources.map((src) =>
 					Pressable(h, { onPress: AskMessage.PressedSource({ page: src.page, block: src.block }), props: { ...pressFeedback(s.sourcePressed) } })
 						.key(`${t.id}-${src.n}`)
@@ -216,7 +224,15 @@ export const AskScreen = Native.component({
 						...turns.map((t, i) => turn(t, i === turns.length - 1)),
 						model.asking && h.view.style(s.turn).children(Skeleton(h, { lines: 3 })),
 					),
-			h.view.style(s.bar).children(
+			model.sources.attach.length > 0 && h.view.style(s.chips).children(...model.sources.attach.map((a) =>
+				h.view.key(a.id).children(Chip(h, { label: a.title, onRemove: AskMessage.RemovedAttachment({ id: a.id }), removeLabel: `Remove ${a.title}` })))),
+			// the chips and the field read as one composer: one line above them
+			h.view.style({ ...s.bar, ...(model.sources.attach.length > 0 ? { borderTopWidth: 0 } : {}) }).children(
+				Menu(h, {
+					key: "attach",
+					props: { label: "Attach a page", iconOnly: true, icon: "attach", emphasis: "ghost", title: "Attach a page", entries: attachEntries(model.sources, AsyncResult.getOrElse(h.queries.workspace, () => null)?.pages ?? []), search: { placeholder: "Find a page", empty: "No pages match." } },
+					onEmit: only({ RequestedPick: ({ value }) => AskMessage.PickedAttach({ value }) }),
+				}),
 				h.view.style(s.field).children(TextField(h, {
 					label: "Question",
 					value: model.question,

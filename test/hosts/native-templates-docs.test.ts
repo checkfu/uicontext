@@ -1067,6 +1067,20 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("attaches a page to an Ask question, and says so under the answer", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* (yield* Router.Router).navigate("/ask")
+				yield* play.fire(role("button", { name: "Attach a page" }), "press", press)
+				yield* play.fire(role("menuitem", { name: /Paid time off$/u }), "press", press)
+				yield* play.expect(role("button", { name: "Remove Paid time off" })).toExist()
+				yield* play.fire(role("button", { name: "How many days of paid time off do we get?" }), "press", press)
+				yield* play.expect(Locator.text("with Paid time off")).toExist()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("narrows Ask to pages edited lately, and says so under the answer", () =>
 		run(
 			Effect.gen(function* () {

@@ -7,11 +7,12 @@ import * as Agent from "../../../agent/Agent.ts"
 import { buttonStyle } from "../../../Button.ts"
 import { type Citation, CitedProse } from "../../../Cite.ts"
 import { Menu } from "../../../Menu.ts"
+import { Chip, ChipList } from "../../../Chip.ts"
 import { sx, visuallyHidden } from "../../../Sx.ts"
 import { color, corner, density, elevation, family, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { parseInline, plainText } from "../../../Blocks.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
-import { AskScope, AskSources, type AskTurn, askStarters, everywhere, historyEntries, openSources, pickedSource, reachOf, scopeOfValue, scopeValue, sourceEntries, sourcesLabel, teamspaceOf } from "../domain/Brain.ts"
+import { AskScope, AskSources, type AskTurn, askStarters, everywhere, historyEntries, openSources, pickedSource, attachEntries, attached, detached, reachOf, scopeOfValue, scopeValue, sourceEntries, sourcesLabel, teamspaceOf } from "../domain/Brain.ts"
 import { company, me, people } from "../domain/Doc.ts"
 import { GetChat, GetChats } from "../queries/GetChat.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
@@ -38,6 +39,8 @@ export const AskPanelMessage = UiSchema.TaggedEnum({
 	PickedSuggestion: { question: Schema.String, scope: Schema.optional(AskScope) },
 	PickedScope: { value: Schema.String },
 	PickedSource: { group: Schema.String, value: Schema.String },
+	PickedAttach: { value: Schema.String },
+	RemovedAttachment: { id: Schema.String },
 	ClickedTryAgain: { turn: Schema.String },
 	ClickedCopy: { turn: Schema.String, text: Schema.String },
 	CompletedCopyAnswer: { turn: Schema.String },
@@ -254,6 +257,11 @@ export const AskPanelNoDeps = Html.component({
 		},
 		PickedScope: ($, { value }) => $.evolve({ scope: scopeOfValue(value) }).run(HtmlCommand.focus(Composer, silent)),
 		PickedSource: ($, { group, value }) => $.evolve({ sources: pickedSource($.model.sources, group, value) }),
+		PickedAttach: ($, { value }) => {
+			const page = AsyncResult.isSuccess($.queries.workspace) ? $.queries.workspace.value.pages.find((p) => `attach:${p.id}` === value) : undefined
+			return page === undefined ? $.model : $.evolve({ sources: attached($.model.sources, page) }).run(HtmlCommand.focus(Composer, silent))
+		},
+		RemovedAttachment: ($, { id }) => $.evolve({ sources: detached($.model.sources, id) }).run(HtmlCommand.focus(Composer, silent)),
 		ClickedTryAgain: ($, { turn }) => {
 			const found = AsyncResult.isSuccess($.queries.chat) ? $.queries.chat.value.find((t) => t.id === turn) : undefined
 			if (found === undefined || $.model.pending !== null) return $.model
@@ -309,7 +317,7 @@ export const AskPanelNoDeps = Html.component({
 					: h.p.attrs(sx(styles.notFound)).children(turn.answer),
 				turn.sources.length > 0 && h.section.attrs({ "aria-label": "Sources", ...sx(styles.turn) }).children(
 					h.h3.attrs(sx(styles.sourcesHead)).children(
-						[`Searched ${formatNumber(turn.searched, "en")} ${turn.searched === 1 ? "page" : "pages"}`, `cited ${formatCount(pages, "page")}`, ...(turn.reach === undefined ? [] : [turn.reach])].join(" · ")),
+						[`Searched ${formatNumber(turn.searched, "en")} ${turn.searched === 1 ? "page" : "pages"}`, `cited ${formatCount(pages, "page")}`, ...(turn.reach === undefined ? [] : [turn.reach]), ...(turn.attached === undefined ? [] : [`with ${turn.attached.join(", ")}`])].join(" · ")),
 					h.ol.attrs(sx(styles.sources)).children(turn.sources.map((s) => h.li.key(String(s.n)).children(
 						h.a.attrs({ href: pageHref(s.page, s.block), ...sx(styles.source) }).children(
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.sourceIcon) }).children(s.icon ?? "📄"),
@@ -394,6 +402,8 @@ export const AskPanelNoDeps = Html.component({
 			),
 			h.div.attrs(sx(styles.composerWrap, layout === "page" && styles.composerPage)).children(
 				h.div.attrs(sx(styles.composer)).children(
+					model.sources.attach.length > 0 && ChipList(h, { label: "Attached pages" }, model.sources.attach.map((a) =>
+						Chip(h, { label: a.title, onRemove: AskPanelMessage.RemovedAttachment({ id: a.id }), removeLabel: `Remove ${a.title}` }))),
 					h.textarea.ref(Composer).attrs({
 						"aria-label": "Ask a question", placeholder: `Ask anything about ${company}…`, rows: "1", ...sx(styles.input),
 					}).value(model.draft)
@@ -409,6 +419,11 @@ export const AskPanelNoDeps = Html.component({
 							key: "sources",
 							props: { label: sourcesLabel(narrow), entries: sourceEntries(model.sources, choices), emphasis: reach.length === 0 ? "ghost" : "outline", size: "sm" },
 							onEmit: only({ RequestedPickRadio: ({ group, value }) => AskPanelMessage.PickedSource({ group, value }) }),
+						}),
+						Menu(h, {
+							key: "attach",
+							props: { label: "Attach", entries: attachEntries(model.sources, workspace?.pages ?? []), emphasis: "ghost", size: "sm", search: { placeholder: "Find a page", empty: "No pages match." } },
+							onEmit: only({ RequestedPick: ({ value }) => AskPanelMessage.PickedAttach({ value }) }),
 						}),
 						h.span.attrs(sx(styles.grow)),
 						h.button.attrs({ type: "button", "aria-label": "Send", disabled: model.draft.trim() === "" || model.pending !== null ? "" : undefined, ...sx(styles.send) })
