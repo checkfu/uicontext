@@ -110,17 +110,27 @@ export const ConversationViewport = Native.component({
 				.on("scroll", (e) => ConversationViewportMessage.Scrolled({ y: e.y, viewport: e.height, content: e.contentHeight }))
 				.on("contentSizeChange", (e) => ConversationViewportMessage.GrewContent({ content: e.height }))
 				.children(h.slots.content),
-			behind && h.view.key("jump").style(s.actions).prop("pointerEvents", "box-none").children(
-				Pressable(h, { onPress: ConversationViewportMessage.PressedJump(), props: { ...pressFeedback(s.jumpPressed), hitSlop: 6 } })
-					.style(s.jump)
-					.prop("role", "button")
-					.prop("accessibilityLabel", t(h, "conversationViewport.jumpToLatest"))
-					.prop("testID", "jump-to-latest")
-					.children(
-						h.text.style(s.arrow).prop("importantForAccessibility", "no").children("↓"),
-						h.text.style(s.jumpText).children(t(h, "conversationViewport.jumpToLatest")),
-					),
-			),
+			behind && JumpToLatest(h, ConversationViewportMessage.PressedJump()),
 		)
 	},
 })
+
+/**
+ * "Jump to latest", floating over the bottom of a conversation the reader scrolled back through.
+ * ConversationViewport draws it; a conversation on a VirtualList draws it while the list isn't at
+ * its end, and scrolls there when it's pressed.
+ */
+export const JumpToLatest = <M>(h: Native.H<M>, onPress: M) => {
+	const s = styles(themeOf(h))
+	return h.view.key("jump").style(s.actions).prop("pointerEvents", "box-none").children(
+		Pressable(h, { onPress, props: { ...pressFeedback(s.jumpPressed), hitSlop: 6 } })
+			.style(s.jump)
+			.prop("role", "button")
+			.prop("accessibilityLabel", t(h, "conversationViewport.jumpToLatest"))
+			.prop("testID", "jump-to-latest")
+			.children(
+				h.text.style(s.arrow).prop("importantForAccessibility", "no").children("↓"),
+				h.text.style(s.jumpText).children(t(h, "conversationViewport.jumpToLatest")),
+			),
+	)
+}
