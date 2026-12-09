@@ -7,7 +7,9 @@ export { zlibSync } from "fflate"
 // lines stay shapes, gradients stay gradients, clipping and opacity hold, and text is text a reader can
 // select and search, set in the standard sans (or mono) face, line for line as the canvas wraps it.
 // Pictures come in at their own resolution, with their transparency. Drop shadows are drawn as soft
-// rings; blurs are left out. Text outside the Latin-1 range has no glyph in the standard faces: a host
+// rings. A blurred layer (a group whose filter blurs) has no vector form: a host that can draw it (a
+// browser can) hands in its picture, in `blurredGroups` order, and it's placed where the layer was;
+// without one the layer comes in sharp. Text outside the Latin-1 range has no glyph in the standard faces: a host
 // that can draw it (a browser can) hands in a `GlyphPainter` and those runs come in as pictures; without
 // one they're left out and counted. Pure: a browser resolves the pictures (`svgImages`) and hands them in.
 
@@ -41,6 +43,26 @@ export interface DrawnRun {
 
 /** Draws a run as a picture, or null when it can't: the run is then left out and counted. */
 export type GlyphPainter = (run: GlyphRun) => DrawnRun | null
+
+/** A blurred layer drawn by the host: its picture, over the box (in the group's own units) it covers. */
+export interface BlurredPicture {
+	readonly image: PdfImage
+	readonly x: number
+	readonly y: number
+	readonly w: number
+	readonly h: number
+}
+
+const blurs = (ids: ReadonlyMap<string, SvgNode>, n: SvgNode) =>
+	n.tag === "g" && (ids.get(refOf(n.attrs["filter"]) ?? "")?.children.some((c) => c.tag === "fegaussianblur") ?? false)
+
+/** The groups whose filter blurs, in document order: the order a host draws them in for `svgToPdf`. */
+const blurredGroups = (root: SvgNode, ids: ReadonlyMap<string, SvgNode>): ReadonlyArray<SvgNode> => {
+	const out: Array<SvgNode> = []
+	const walk = (n: SvgNode) => { if (blurs(ids, n)) out.push(n); n.children.forEach(walk) }
+	walk(root)
+	return out
+}
 
 /** The pictures an export's SVG shows, by address, for a host to read. */
 export const svgImages = (svg: string): ReadonlyArray<string> => {
@@ -203,8 +225,10 @@ interface Writer {
 	readonly used: Map<string, string>
 	readonly ids: ReadonlyMap<string, SvgNode>
 	readonly glyphs: GlyphPainter | undefined
-	/** runs drawn as pictures, after the SVG's own pictures */
+	/** runs and blurred layers drawn as pictures, after the SVG's own pictures */
 	readonly drawn: Array<PdfImage>
+	/** the host's picture of each blurred group */
+	readonly blurred: ReadonlyMap<SvgNode, BlurredPicture>
 	missing: number
 }
 
@@ -417,7 +441,13 @@ const walk = (w: Writer, n: SvgNode, inherited: Paint, alpha: number, filter: Co
 		const paths = clip.children.map(outline).filter((p) => p !== "")
 		w.ops.push(...(paths.length === 0 ? ["0 0 0 0 re"] : paths), "W n")
 	}
-	if (n.tag === "g" || n.tag === "svg" || n.tag === "a") {
+	const blurred = w.blurred.get(n)
+	if (blurred !== undefined) {
+		// the picture holds the whole filter's result, its shadows included
+		w.drawn.push(blurred.image)
+		alphaOp(w, own, own)
+		w.ops.push(`${fmt(blurred.w)} 0 0 ${fmt(-blurred.h)} ${fmt(blurred.x)} ${fmt(blurred.y + blurred.h)} cm`, `/Im${w.images.size + w.drawn.length - 1} Do`)
+	} else if (n.tag === "g" || n.tag === "svg" || n.tag === "a") {
 		const fx = w.ids.get(refOf(a["filter"]) ?? "")
 		const shadow = fx?.children.find((c) => c.tag === "fedropshadow")
 		if (shadow !== undefined) drawShadow(w, n.children, shadow, own, tint)
@@ -430,9 +460,10 @@ const walk = (w: Writer, n: SvgNode, inherited: Paint, alpha: number, filter: Co
 
 /**
  * An export's SVG as a one-page PDF its size (a CSS pixel to a point, as design files print), with `images` for its pictures by
- * address. Says how many characters it couldn't set. Null for what isn't SVG.
+ * address and `blurred` for its blurred layers, in document order (null for one the host couldn't draw). Says how many
+ * characters it couldn't set. Null for what isn't SVG.
  */
-export const svgToPdf = (svg: string, images: ReadonlyMap<string, PdfImage> = new Map(), glyphs?: GlyphPainter): { readonly bytes: Uint8Array; readonly missing: number } | null => {
+export const svgToPdf = (svg: string, images: ReadonlyMap<string, PdfImage> = new Map(), glyphs?: GlyphPainter, blurred: ReadonlyArray<BlurredPicture | null> = []): { readonly bytes: Uint8Array; readonly missing: number } | null => {
 	const root = parseTree(svg)
 	if (root === null) return null
 	const ids = new Map<string, SvgNode>()
@@ -441,7 +472,8 @@ export const svgToPdf = (svg: string, images: ReadonlyMap<string, PdfImage> = ne
 	const view = (root.attrs["viewBox"] ?? "").split(/[\s,]+/u).map(Number)
 	const w = num(root.attrs["width"], view[2] ?? 0), h = num(root.attrs["height"], view[3] ?? 0)
 	if (!(w > 0 && h > 0)) return null
-	const writer: Writer = { ops: [], alphas: new Map(), shadings: [], masks: [], images, used: new Map(), ids, glyphs, drawn: [], missing: 0 }
+	const pictured = new Map(blurredGroups(root, ids).flatMap((g, i) => { const pic = blurred[i]; return pic === undefined || pic === null ? [] : [[g, pic] as const] }))
+	const writer: Writer = { ops: [], alphas: new Map(), shadings: [], masks: [], images, used: new Map(), ids, glyphs, drawn: [], blurred: pictured, missing: 0 }
 	// the page is y-down in CSS pixels, as the SVG is
 	writer.ops.push(`1 0 0 -1 0 ${fmt(h)} cm`)
 	if (view.length === 4 && view.every(Number.isFinite) && view[2]! > 0 && view[3]! > 0) writer.ops.push(`${fmt(w / view[2]!)} 0 0 ${fmt(h / view[3]!)} ${fmt((-view[0]! * w) / view[2]!)} ${fmt((-view[1]! * h) / view[3]!)} cm`)

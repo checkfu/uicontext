@@ -1,6 +1,6 @@
 import { Effect } from "effect"
 import { svgDataUrl } from "./Export.ts"
-import type { GlyphPainter, PdfImage } from "./VectorPdf.ts"
+import type { BlurredPicture, GlyphPainter, PdfImage } from "./VectorPdf.ts"
 
 // Saves an export (`sceneToSvg` in Export.ts) as a file in the browser: the SVG as it is, or painted
 // onto a PNG, JPEG or WebP at a scale, or a one-page vector PDF; or copies it to the clipboard as a PNG. It also puts copied
@@ -72,20 +72,77 @@ const readPicture = (src: string): Effect.Effect<PdfImage | null, string> =>
 		image.onerror = () => resume(Effect.succeed(null))
 		image.crossOrigin = "anonymous"
 		image.src = src
-	}).pipe(Effect.flatMap((data) => {
-		if (data === null) return Effect.succeed(null)
-		const px = data.width * data.height
-		const rgb = new Uint8Array(px * 3), alpha = new Uint8Array(px)
-		let clear = false
-		for (let i = 0; i < px; i++) {
-			rgb[i * 3] = data.data[i * 4]!
-			rgb[i * 3 + 1] = data.data[i * 4 + 1]!
-			rgb[i * 3 + 2] = data.data[i * 4 + 2]!
-			alpha[i] = data.data[i * 4 + 3]!
-			if (alpha[i]! < 255) clear = true
-		}
-		return Effect.all([zlib(rgb), clear ? zlib(alpha) : Effect.succeed(undefined)]).pipe(Effect.map(([r, a]) => ({ width: data.width, height: data.height, rgb: r, alpha: a })))
-	}))
+	}).pipe(Effect.flatMap(pixelsOf))
+
+/** A canvas's pixels for a PDF: RGB, and alpha when any pixel shows through, each compressed. */
+const pixelsOf = (data: ImageData | null): Effect.Effect<PdfImage | null, string> => {
+	if (data === null) return Effect.succeed(null)
+	const px = data.width * data.height
+	const rgb = new Uint8Array(px * 3), alpha = new Uint8Array(px)
+	let clear = false
+	for (let i = 0; i < px; i++) {
+		rgb[i * 3] = data.data[i * 4]!
+		rgb[i * 3 + 1] = data.data[i * 4 + 1]!
+		rgb[i * 3 + 2] = data.data[i * 4 + 2]!
+		alpha[i] = data.data[i * 4 + 3]!
+		if (alpha[i]! < 255) clear = true
+	}
+	return Effect.all([zlib(rgb), clear ? zlib(alpha) : Effect.succeed(undefined)]).pipe(Effect.map(([r, a]) => ({ width: data.width, height: data.height, rgb: r, alpha: a })))
+}
+
+/** How sharp a blurred layer's picture is: two pixels to the point, at most 2048 on a side. A blur needs no more. */
+const BLUR_SCALE = 2
+
+/**
+ * Each blurred layer of `svg` (a group whose filter blurs, in document order) drawn alone by the browser over the
+ * region its filter covers, in the group's own units; null for one it can't draw.
+ */
+const blurredPictures = (svg: string): Effect.Effect<ReadonlyArray<BlurredPicture | null>, string> =>
+	Effect.suspend(() => {
+		const doc = new DOMParser().parseFromString(svg, "image/svg+xml")
+		const root = doc.documentElement
+		if (root.nodeName !== "svg") return Effect.succeed([])
+		const filterOf = (g: Element) => /^url\(\s*#([^)\s]+)\s*\)$/u.exec(g.getAttribute("filter") ?? "")?.[1]
+		const groups = [...root.querySelectorAll("g[filter]")].filter((g) => ([...root.querySelectorAll("filter")].find((f) => f.id === filterOf(g))?.querySelector("feGaussianBlur") ?? null) !== null)
+		if (groups.length === 0) return Effect.succeed([])
+		const defs = [...root.querySelectorAll("defs")]
+		return Effect.forEach(groups, (g) => {
+			// the layer alone, without its place on the page, beside the definitions it uses
+			const alone = root.cloneNode(false) as SVGSVGElement
+			for (const d of defs) alone.append(d.cloneNode(true))
+			const layer = g.cloneNode(true) as SVGGElement
+			layer.removeAttribute("transform")
+			alone.append(layer)
+			// the box the browser measures, grown by half on each side as the export's filters' regions are
+			const host = document.createElementNS("http://www.w3.org/2000/svg", "svg")
+			host.setAttribute("style", "position:fixed;left:-99999px;top:0;width:1px;height:1px;visibility:hidden")
+			host.append(layer.cloneNode(true))
+			document.body.append(host)
+			const bb = (host.firstChild as SVGGElement).getBBox()
+			host.remove()
+			if (!(bb.width > 0 && bb.height > 0)) return Effect.succeed(null)
+			const box = { x: bb.x - bb.width / 2, y: bb.y - bb.height / 2, w: bb.width * 2, h: bb.height * 2 }
+			const scale = Math.min(BLUR_SCALE, 2048 / Math.max(box.w, box.h))
+			const pw = Math.max(1, Math.round(box.w * scale)), ph = Math.max(1, Math.round(box.h * scale))
+			alone.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`)
+			alone.setAttribute("width", String(pw))
+			alone.setAttribute("height", String(ph))
+			return Effect.callback<ImageData | null>((resume) => {
+				const image = new Image()
+				image.onload = () => {
+					const canvas = document.createElement("canvas")
+					canvas.width = pw
+					canvas.height = ph
+					const ctx = canvas.getContext("2d")
+					if (ctx === null) return resume(Effect.succeed(null))
+					ctx.drawImage(image, 0, 0, pw, ph)
+					try { resume(Effect.succeed(ctx.getImageData(0, 0, pw, ph))) } catch { resume(Effect.succeed(null)) }
+				}
+				image.onerror = () => resume(Effect.succeed(null))
+				image.src = svgDataUrl(new XMLSerializer().serializeToString(alone))
+			}).pipe(Effect.flatMap(pixelsOf), Effect.map((image) => (image === null ? null : { image, ...box })))
+		}, { concurrency: 2 })
+	})
 
 /**
  * A one-page vector PDF of `svg`: shapes stay shapes and text stays text. Says how many characters the
@@ -129,7 +186,8 @@ export const pdfExport = (options: { readonly svg: string }): Effect.Effect<{ re
 	Effect.gen(function* () {
 		const { svgImages, svgToPdf, zlibSync } = yield* Effect.tryPromise({ try: () => import("./VectorPdf.ts"), catch: () => "unavailable" })
 		const pictures = yield* Effect.forEach(svgImages(options.svg), (src) => readPicture(src).pipe(Effect.map((img) => [src, img] as const)), { concurrency: 4 })
-		const out = svgToPdf(options.svg, new Map(pictures.flatMap(([src, img]) => (img === null ? [] : [[src, img] as const]))), glyphPainter(zlibSync))
+		const blurred = yield* blurredPictures(options.svg)
+		const out = svgToPdf(options.svg, new Map(pictures.flatMap(([src, img]) => (img === null ? [] : [[src, img] as const]))), glyphPainter(zlibSync), blurred)
 		if (out === null) return yield* Effect.fail("unreadable")
 		return { blob: new Blob([out.bytes as Uint8Array<ArrayBuffer>], { type: "application/pdf" }), missing: out.missing }
 	})
