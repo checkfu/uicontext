@@ -253,13 +253,14 @@ describe("agent studio template: workspace", () => {
 		await userEvent.keyboard("slow?{Enter}")
 		const chip = await find<HTMLButtonElement>(root, 'button[title="Open src/server.ts"]')
 		expect(chip.textContent).toBe("@src/server.ts")
-		await until(() => text(root).includes("comes down to `src/server.ts`") || text(root).includes("src/server.ts"), "the agent read the file")
+		// wait for the turn to end: while the agent works the file opens read-only, after it in the editor
+		await until(() => field.placeholder === "Tell the agent what to do next…", "the agent finishes")
 		await userEvent.click(chip)
 		// the file viewer shows a file the agent never touched, read from the worktree
 		await until(() => root.querySelector('[aria-current="page"][href*="pane=files"]') !== null, "the Files pane opens")
 		await until(() => (root.querySelector('[aria-label="Files"] [aria-selected="true"], [aria-label="Files"] [aria-current="true"]')?.textContent ?? "").includes("server.ts"), "the tree selects it")
-		// the file opens in the editor, since the person may change it (#1670); read-only, it shows as text
-		await until(() => text(root).includes("// src/server.ts") || [...root.querySelectorAll("textarea")].some((t) => t.value.includes("// src/server.ts")), "its text shows")
+		const editor = await find<HTMLTextAreaElement>(root, 'textarea[aria-label="Contents of src/server.ts"]')
+		await until(() => editor.value.startsWith("// src/server.ts"), "its text shows in the editor")
 	})
 
 	it("attaches a file to a message; the turn carries it", async () => {
