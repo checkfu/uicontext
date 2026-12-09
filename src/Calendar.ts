@@ -371,6 +371,7 @@ const styles = stylex.create({
 	agendaDate: { margin: 0, fontSize: font.xs, fontWeight: weight.semibold, color: color.muted },
 	agendaToday: { color: color.fg },
 	agendaList: { display: "flex" },
+	agendaMore: { height: `calc(${density.control} + 8px)`, fontSize: font.sm },
 	agendaChip: { height: `calc(${density.control} + 8px)`, lineHeight: "40px", paddingInline: space.md, fontSize: font.sm },
 	chip: {
 		display: "flex",
@@ -638,6 +639,29 @@ export const Calendar = /* @__PURE__ */ Html.component({
 						.children(...chipBody(item, agenda ? styles.agendaMark : styles.chipMark))
 		}
 		const agendaDays = weeks.flat().filter((day) => day.startsWith(month) && (days.get(day)?.length ?? 0) > 0)
+		// a busy day names its first few, like a day in the grid, and the rest after its "more"
+		const agendaPerDay = Math.max(perDay, 5)
+		const agendaOf = (day: string) => {
+			const records = days.get(day) ?? []
+			const open = model.expanded === day
+			const shown = open || records.length <= agendaPerDay ? records : records.slice(0, agendaPerDay - 1)
+			const hidden = records.length - shown.length
+			const d = new Date(`${day}T00:00:00Z`)
+			return [
+				...shown.map((item) => h.li.key(item.id).children(chip(item, true))),
+				records.length > agendaPerDay && h.li.key(":more").children(
+					h.button
+						.attrs({
+							type: "button",
+							"aria-expanded": open ? "true" : "false",
+							"aria-label": open ? t(h, "calendar.showFewerOnFormat", { format: dayLabel.format(d) }) : t(h, "calendar.hiddenMoreOnFormat", { hidden, format: dayLabel.format(d) }),
+							...sx(styles.more, styles.agendaMore),
+						})
+						.on("click", CalendarMessage.ToggledDay({ day }))
+						.children(open ? t(h, "calendar.showLess") : t(h, "calendar.hiddenMore", { hidden })),
+				),
+			]
+		}
 		const agendaLabel = new Intl.DateTimeFormat(localeOf(h, props.locale), { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })
 		const titleId = h.id("calendar-title")
 		const arrow = (glyph: string) => h.span.attrs({ "aria-hidden": "true", ...sx(styles.arrow) }).children(glyph)
@@ -796,7 +820,7 @@ export const Calendar = /* @__PURE__ */ Html.component({
 									.children(h.time.attrs({ datetime: day }).children(agendaLabel.format(new Date(`${day}T00:00:00Z`)))),
 								h.ul
 									.attrs(sx(styles.chips, styles.agendaList))
-									.children(...(days.get(day) ?? []).map((item) => h.li.key(item.id).children(chip(item, true)))),
+									.children(...agendaOf(day)),
 							),
 						),
 					),

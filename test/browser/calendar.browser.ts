@@ -125,3 +125,28 @@ it("is one tab stop for its days, and arrow keys move between them", async () =>
 	await until(() => document.activeElement?.getAttribute("aria-label") === "New task on Sunday, December 6, 2026", "the week's first day")
 	expect(days.filter((d) => d.tabIndex === 0)).toHaveLength(1)
 })
+
+it("names a busy day's first few in the agenda, and the rest after its more", async () => {
+	// 3,100 records in December, 100 a day
+	const busy: ReadonlyArray<Item> = Array.from({ length: 3100 }, (_, i) => ({ id: `r${i}`, title: `Task ${i}`, values: { due: `2026-12-${String((i % 31) + 1).padStart(2, "0")}` } }))
+	const Busy = Html.component({ name: "BusyCalendar", model: Schema.Struct({}), message: Schema.Never }).make({
+		init: () => ({}),
+		update: ($) => $.model,
+		view: (h) => h.div.attrs({ style: "width: 360px; height: 560px; display: flex; flex-direction: column" }).children(
+			Calendar(h, {
+				props: { label: "Tasks", records: busy, fields, month: "2026-12", today: "2026-12-03", locale: "en-US" },
+				onEmit: { RequestedMonth: () => undefined, RequestedOpen: () => undefined, RequestedEdit: () => undefined, RequestedCreate: () => undefined },
+			}),
+		),
+	})
+	const mounted = mount(Busy, {}, { width: 360, height: 600 })
+	dispose = mounted.dispose
+	const root = mounted.root
+	const agenda = await find(root, "ol")
+	const named = () => agenda.querySelectorAll("li li a, li li button:not([aria-expanded])").length
+	expect(named()).toBe(31 * 4)
+	const more = agenda.querySelector<HTMLButtonElement>('button[aria-label="96 more on Thursday, December 3, 2026"]')!
+	expect(more.textContent).toBe("96 more")
+	await userEvent.click(more)
+	await until(() => named() === 30 * 4 + 100, "the day names all 100")
+})
