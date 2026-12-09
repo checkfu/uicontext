@@ -218,15 +218,19 @@ const TeamChatShell = Native.component({
 		const pushed = !tabHrefs.has(TeamChatRoute.print(top)) && top._tag !== "NotFound"
 		// signing in stands alone: no tabs, no bar
 		if (top._tag === "SignIn" || top._tag === "Join") return panes.main
+		const phone = !sidebarShows(layoutOf(h))
+		// on a phone a conversation or a thread takes the screen down to its composer, without the tabs
+		const composing = phone && (top._tag === "Conversation" || top._tag === "Thread")
 		return AppFrame(h, {
 			app: { name: workspace?.name ?? "Team chat", mark: (workspace?.name ?? "T").slice(0, 1), href: homeHref() },
 			sections: [{ items: tabs }],
-			tabBar: tabs,
+			tabBar: composing ? undefined : tabs,
+			bottomBar: composing,
 			current: tabOf(topOf(model.stack), dms),
 			title: titleOf(top),
 			page: panes.list.length === 1 ? pageFor(panes.list[0]!) : undefined,
 			// a phone has the tab bar alone; a tablet lists the places beside the page
-			...(sidebarShows(layoutOf(h)) ? { drawer: { open: false, onOpenChange: (open: boolean) => TeamChatNativeMessage.ChangedDrawer({ open }) } } : { sidebar: false as const }),
+			...(!phone ? { drawer: { open: false, onOpenChange: (open: boolean) => TeamChatNativeMessage.ChangedDrawer({ open }) } } : { sidebar: false as const }),
 			navigate: (href) => TeamChatNativeMessage.Opened({ href }),
 			back: pushed && under !== undefined ? { onPress: TeamChatNativeMessage.PressedBack(), label: titleOf(under) } : undefined,
 			main: model.call === "stage" && workspace?.call != null ? huddle("stage") : panes.main,
