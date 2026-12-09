@@ -7,7 +7,7 @@ import { attached, attachedFiles, attachEntries, detached, everywhere, historyEn
 import { pageTemplates, templateBlocks } from "../../src/templates/doc-workspace/domain/Templates.ts"
 import { verificationLabel, verificationState } from "../../src/templates/doc-workspace/components/VerifiedBadge.ts"
 import { isQuestion } from "../../src/templates/doc-workspace/components/SearchModal.ts"
-import { browsable, fieldsOf, importNote, inboxBadge, me, nameOf, outsidePages, pageTrail, people, shareCandidates, standingOf } from "../../src/templates/doc-workspace/domain/Doc.ts"
+import { browsable, fieldsOf, importNote, inboxBadge, isNotice, me, unreadNotices, nameOf, outsidePages, pageTrail, people, shareCandidates, standingOf } from "../../src/templates/doc-workspace/domain/Doc.ts"
 import { appConnector, applyAppChange, tokenKey, visibleApps } from "../../src/templates/doc-workspace/domain/Settings.ts"
 import { databaseCsv } from "../../src/templates/doc-workspace/domain/Export.ts"
 import { digestOn, hourLabel, ownLevel } from "../../src/templates/doc-workspace/domain/Notify.ts"
@@ -224,6 +224,24 @@ describe("company brain: sample Docs service", () => {
 			expect(badge.mentions).toBeLessThan(badge.count)
 			expect(badge.label).toBe(`${inbox.length} waiting, ${badge.mentions} mentions`)
 			expect(inboxBadge([]).label).toBe("0 waiting")
+		})))
+
+	it("reads a notice when it's opened, marks all read, and counts only what's unread", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const before = yield* docs.inbox
+			const mention = before.find((i) => i.kind === "mention")!
+			yield* docs.readNotices([mention.id], true)
+			const after = yield* docs.inbox
+			expect(after.find((i) => i.id === mention.id)?.read).toBe(true)
+			expect(inboxBadge(after).count).toBe(inboxBadge(before).count - 1)
+			// requests and pages to verify wait until they're done, not until they're read
+			yield* docs.readNotices(unreadNotices(after), true)
+			const all = yield* docs.inbox
+			expect(unreadNotices(all)).toEqual([])
+			expect(inboxBadge(all).count).toBe(all.filter((i) => !isNotice(i)).length)
+			yield* docs.readNotices([mention.id], false)
+			expect((yield* docs.inbox).find((i) => i.id === mention.id)?.read).toBeUndefined()
 		})))
 
 	it("verifies a page, changes its owner, and reminds the owner before it runs out", () =>

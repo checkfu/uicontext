@@ -13,20 +13,21 @@ import { color, corner, density, font, motion, space, weight } from "../../../..
 import { since } from "../../../shared/clock.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { pathOf } from "../../domain/Brain.ts"
-import { type InboxItem, nameOf, roleVerb } from "../../domain/Doc.ts"
+import { type InboxItem, isNotice, nameOf, roleVerb, unreadNotices } from "../../domain/Doc.ts"
 import { GetInbox } from "../../queries/GetInbox.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { pageHref, SIDEBAR } from "../../routes.ts"
 import { DocsLive } from "../../services/Docs.ts"
-import { AnswerRequest } from "../../writes.ts"
+import { AnswerRequest, ReadNotices } from "../../writes.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/inbox`: what's waiting on you. People asking for access to a page come first, to let in or
 // decline; then pages you own whose verification has run out or runs out within two weeks, as
 // reminders to check them and verify again; then the places people mentioned you. Each row opens
-// the page, at the mention's block.
+// the page, at the mention's block. A notice reads as unread (a dot, its title in bold) until it's
+// opened; Mark all as read reads them all.
 
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 760, marginInline: "auto", boxSizing: "border-box", paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, paddingBlock: space.xl, display: "grid", gap: space.xl },
@@ -41,7 +42,11 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},
 	icon: { fontSize: font.lg, textAlign: "center" },
-	title: { minWidth: 0, fontSize: font.base, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	title: { minWidth: 0, fontSize: font.base, fontWeight: weight.regular, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	unread: { fontWeight: weight.semibold },
+	end: { display: "flex", alignItems: "center", gap: space.sm },
+	dot: { width: 8, height: 8, borderRadius: corner.pill, backgroundColor: color.accent, flexShrink: 0 },
+	tools: { display: "flex", justifyContent: "flex-end", marginBlockEnd: `calc(-1 * ${space.lg})` },
 	when: { flexShrink: 0, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	detail: { gridColumnStart: "2", gridColumnEnd: "4", minWidth: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5, overflowWrap: "anywhere",
 		display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
@@ -62,6 +67,9 @@ const InboxPageMessage = UiSchema.TaggedEnum({
 	ClickedRetry: {},
 	/** let someone in at the role they asked for, or decline (`role` null) */
 	ClickedAnswer: { request: Schema.String, role: Schema.NullOr(Schema.String) },
+	/** a notice opened: it's read */
+	OpenedNotice: { id: Schema.String },
+	ClickedMarkAllRead: { ids: Schema.Array(Schema.String) },
 })
 
 export const InboxPageNoDeps = Html.component({
@@ -79,6 +87,8 @@ export const InboxPageNoDeps = Html.component({
 	update: {
 		ClickedRetry: ($) => $.run(ReloadDocs.make()),
 		ClickedAnswer: ($, { request, role }) => $.run(AnswerRequest.make({ request, role })),
+		OpenedNotice: ($, { id }) => $.run(ReadNotices.make({ ids: [id], read: true })),
+		ClickedMarkAllRead: ($, { ids }) => $.run(ReadNotices.make({ ids, read: true })),
 	},
 	view: (h) => {
 		const tree = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value.pages : []
@@ -88,13 +98,19 @@ export const InboxPageNoDeps = Html.component({
 			const title = item.title ?? (page?.title || "Untitled")
 			const path = pathOf(tree, item.page)
 			const told = item.kind === "automation"
+			const unread = isNotice(item) && item.read !== true
+			const headline = item.kind === "mention" ? `${nameOf(item.actor ?? "")} mentioned you in ${title}` : item.kind === "reminder" ? `Reminder in ${title}` : told ? `Automation on ${title}` : title
+			const link = h.a.attrs({ href: pageHref(item.page, item.block ?? null), ...(unread ? { "aria-label": `Unread: ${headline}` } : {}), ...sx(styles.row) })
 			return h.li.key(item.id).children(
-				h.a.attrs({ href: pageHref(item.page, item.block ?? null), ...sx(styles.row) }).children(
+				(unread ? link.on("click", InboxPageMessage.OpenedNotice({ id: item.id })) : link).children(
 					item.kind === "mention" && item.actor !== undefined
 						? Avatar(h, { id: item.actor, name: nameOf(item.actor), size: "sm", decorative: true })
 						: h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(item.kind === "reminder" ? "⏰" : told ? "⚡" : (page?.icon ?? "📄")),
-					h.span.attrs(sx(styles.title)).children(item.kind === "mention" ? `${nameOf(item.actor ?? "")} mentioned you in ${title}` : item.kind === "reminder" ? `Reminder in ${title}` : told ? `Automation on ${title}` : title),
-					h.span.attrs(sx(styles.when)).children(item.kind === "mention" || item.kind === "reminder" || told ? since(item.at, now, localeOf(h, undefined) ?? "en-US") : day(item.at)),
+					h.span.attrs(sx(styles.title, unread && styles.unread)).children(headline),
+					h.span.attrs(sx(styles.end)).children(
+						h.span.attrs(sx(styles.when)).children(item.kind === "mention" || item.kind === "reminder" || told ? since(item.at, now, localeOf(h, undefined) ?? "en-US") : day(item.at)),
+						unread && h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }),
+					),
 					h.span.attrs(sx(styles.detail)).children(item.kind === "mention" || item.kind === "reminder" || told
 						? (item.excerpt ?? "")
 						: [h.span.attrs(sx(styles.warn)).children(item.kind === "expired" ? `Verification ran out ${since(item.at, now, localeOf(h, undefined) ?? "en-US")}.` : `Verification runs out ${since(item.at, now, localeOf(h, undefined) ?? "en-US")}.`),
@@ -136,7 +152,11 @@ export const InboxPageNoDeps = Html.component({
 					const mentions = items.filter((i) => i.kind === "mention")
 					const due = items.filter((i) => i.kind === "reminder")
 					const told = items.filter((i) => i.kind === "automation")
+					const unread = unreadNotices(items)
 					return h.div.attrs(sx(styles.body)).children(
+						unread.length > 0 && h.div.attrs(sx(styles.tools)).children(
+							Button(h, { size: "sm", emphasis: "ghost" }).on("click", InboxPageMessage.ClickedMarkAllRead({ ids: unread })).children("Mark all as read"),
+						),
 						asks.length > 0 && h.section.attrs({ "aria-labelledby": "inbox-access", ...sx(styles.group) }).children(
 							h.h2.attrs({ id: "inbox-access", ...sx(styles.heading) }).children("Access requests"),
 							h.ul.attrs(sx(styles.list)).children(asks.map(ask)),
@@ -164,4 +184,4 @@ export const InboxPageNoDeps = Html.component({
 	},
 })
 
-export const InboxPage = InboxPageNoDeps.pipe(Component.provide(Layer.mergeAll(GetInbox.layer, GetWorkspace.layer, AnswerRequest.layer).pipe(Layer.provide(DocsLive))))
+export const InboxPage = InboxPageNoDeps.pipe(Component.provide(Layer.mergeAll(GetInbox.layer, GetWorkspace.layer, AnswerRequest.layer, ReadNotices.layer).pipe(Layer.provide(DocsLive))))
