@@ -789,6 +789,18 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("draws an answer's Markdown: its command as code, not in backticks", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* (yield* Router.Router).navigate("/ask")
+				yield* play.fire(role("button", { name: "How do I roll back a deploy?" }), "press", press)
+				yield* play.expect(Locator.text("Rolling back takes about 3 minutes")).toExist()
+				yield* play.expect(Locator.text("previous` [1]")).toBeAbsent()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("browses teamspaces, joins an open one and asks to join a closed one", () =>
 		run(
 			Effect.gen(function* () {

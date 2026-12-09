@@ -6,6 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../native/Button.ts"
 import { Chip } from "../../../../native/Chip.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { Prose } from "../../../../native/Prose.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
@@ -35,7 +36,6 @@ const styles = themed((t) => ({
 	turn: { gap: t.space.md },
 	question: { alignSelf: "flex-end", maxWidth: "85%", paddingHorizontal: t.space.lg, paddingVertical: t.space.md, borderRadius: t.corner.card, backgroundColor: t.color.selected },
 	questionText: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
-	answer: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	missing: { ...t.type.body, fontSize: t.font.lg, color: t.color.muted },
 	meta: { ...t.type.meta, color: t.color.muted },
 	source: { flexDirection: "row", gap: t.space.md, padding: t.space.md, borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
@@ -91,7 +91,10 @@ export const AskScreen = Native.component({
 		const turn = (t: AskTurn, last: boolean) =>
 			h.view.key(t.id).style(s.turn).children(
 				h.view.style(s.question).children(h.text.style(s.questionText).children(t.question)),
-				h.text.style(t.found ? s.answer : s.missing).prop("selectable", true).prop("accessibilityLiveRegion", last ? "polite" : "none").children(t.answer),
+				// an answer is Markdown, as on the web: code, lists and emphasis draw as such
+				t.found
+					? h.view.prop("accessibilityLiveRegion", last ? "polite" : "none").children(Prose(h, { key: `answer:${t.id}`, props: { text: t.answer, size: "reading" } }))
+					: h.text.style(s.missing).prop("accessibilityLiveRegion", last ? "polite" : "none").children(t.answer),
 				t.sources.length > 0 && h.text.style(s.meta).children(`${formatCount(t.sources.length, "source")} from ${formatCount(t.searched, "page")}`),
 				...t.sources.map((src) =>
 					Pressable(h, { onPress: AskMessage.PressedSource({ page: src.page, block: src.block }), props: { ...pressFeedback(s.sourcePressed) } })
