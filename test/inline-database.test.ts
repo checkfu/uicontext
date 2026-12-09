@@ -1,6 +1,9 @@
-import { HtmlCommand } from "effect/ui/html"
+import { Html, HtmlCommand } from "effect/ui/html"
+import { Schema } from "effect"
+import { UiSchema } from "effect/ui"
 import { Story } from "effect/ui/testing"
 import { describe, expect, it } from "vitest"
+import { ssr } from "./kit-harness.ts"
 import { InlineDatabase } from "../src/InlineDatabase.ts"
 import { InlineDatabaseEvents, InlineDatabaseMessage, type InlineDatabaseProps, viewAfterKey } from "../src/InlineDatabase.core.ts"
 
@@ -12,6 +15,13 @@ const views = [
 	{ id: "mine", label: "My tasks", layout: "list" as const },
 	{ id: "board", label: "Board", layout: "board" as const },
 ]
+
+/** The frame in a page, with records in its slot and a New menu beside the views' menu. */
+const Framed = Html.component({ name: "Framed", model: Schema.Struct({}), message: UiSchema.TaggedEnum({ Noop: {} }) }).make({
+	init: () => ({}),
+	update: { Noop: ($) => $.model },
+	view: (h) => InlineDatabase(h, { key: "b1", props: props({ createOptions: [{ id: "generate", label: "Generate" }] }), slots: { view: h.p.children("Rows") } }),
+})
 
 const props = (over: Partial<InlineDatabaseProps> = {}): InlineDatabaseProps => ({ block: "b1", title: "Launch tasks", views, view: "all", ...over })
 
@@ -37,6 +47,19 @@ describe("InlineDatabase", () => {
 		s.send(InlineDatabaseMessage.ClickedTitle()).send(InlineDatabaseMessage.ClickedCreate()).send(InlineDatabaseMessage.ClickedOpen())
 		expect(s.model.renaming).toBe(false)
 		expect(s.current.emitted).toEqual([])
+	})
+
+	it("adds a record one of the New menu's ways, only the ones it offers, and not without `can`", async () => {
+		const s = Story.start(InlineDatabase, props({ createOptions: [{ id: "template:bug", label: "Bug fix" }, { id: "generate", label: "Generate with AI…" }] }))
+		s.send(InlineDatabaseMessage.PickedCreateOption({ option: "gone" }))
+		expect(s.current.emitted).toEqual([])
+		s.send(InlineDatabaseMessage.PickedCreateOption({ option: "generate" }))
+		s.emitted(InlineDatabaseEvents.RequestedCreateFrom({ block: "b1", option: "generate" }))
+		const locked = Story.start(InlineDatabase, props({ can: [], createOptions: [{ id: "generate", label: "Generate" }] }))
+		// drawn beside the views' menu: each menu keeps its own place
+		expect(await ssr(Framed, {})).toContain("More ways to add")
+		locked.send(InlineDatabaseMessage.PickedCreateOption({ option: "generate" }))
+		expect(locked.current.emitted).toEqual([])
 	})
 
 	it("shows another view, by a click or the arrow keys, and never the one shown", () => {

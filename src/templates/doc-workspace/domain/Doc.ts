@@ -12,6 +12,7 @@ import { closesLoop, daysBetween, dependenciesOf, shiftDependents } from "../../
 import { nestRefusal } from "../../../domain/RecordTree.ts"
 import { Automation } from "../../../domain/Automation.ts"
 import { aiInputs, isAiProperty, staleAfter } from "../../../domain/AiProperty.ts"
+import { RowTemplate } from "../../../domain/RowTemplate.ts"
 import { draftAiCell } from "./Writer.ts"
 import { type RoleOption, ShareEntry } from "../../../domain/Share.ts"
 
@@ -159,6 +160,8 @@ export const Collection = /* @__PURE__ */ Schema.Struct({
 	table: Schema.optional(Schema.Struct({ title: Schema.String, fields: Schema.Array(Property) })),
 	/** properties added to it after its schema's: an AI summary, a translation */
 	added: Schema.optional(Schema.Array(Property)),
+	/** templates for its new rows, in the New menu; a row the AI writes may follow one */
+	templates: Schema.optional(Schema.Array(RowTemplate)),
 })
 export type Collection = typeof Collection.Type
 

@@ -5,6 +5,8 @@ import { type DatabaseLayout, InlineDatabaseLogic, InlineDatabaseMessage, may } 
 import { labels } from "../locale/labels.ts"
 import { inlineDatabaseLabels } from "../locale/en/inlineDatabase.ts"
 import { Button } from "./Button.ts"
+import { Menu } from "./Menu.ts"
+import { only } from "../Emit.ts"
 import { Icon, type IconName } from "./Icon.ts"
 import { TextField } from "./TextField.ts"
 import { themed, themeOf, pressFeedback } from "./Theme.ts"
@@ -152,7 +154,22 @@ export const InlineDatabase = Native.component(InlineDatabaseLogic).make({
 							? h.view.style(s.empty).children(h.text.style(s.emptyText).children(props.empty))
 							: h.slots.view,
 				),
-			may(props, "create") && h.view.style({ alignItems: "flex-start" }).children(create(props.create ?? t(h, "inlineDatabase.new"))),
+			may(props, "create") && h.view.style({ flexDirection: "row", alignItems: "center", gap: theme.space.xs }).children(
+				create(props.create ?? t(h, "inlineDatabase.new")),
+				// more ways to add one: a row template, or a row the AI writes
+				(props.createOptions ?? []).length > 0 && Menu(h, {
+					key: "create-options",
+					props: {
+						label: t(h, "inlineDatabase.moreWaysToAdd"),
+						entries: (props.createOptions ?? []).map((o) => ({ _tag: "Item" as const, value: o.id, label: o.label, ...(o.description === undefined ? {} : { description: o.description }) })),
+						iconOnly: true,
+						icon: "chevron",
+						emphasis: "ghost",
+						size: "sm",
+					},
+					onEmit: only({ RequestedPick: ({ value }) => InlineDatabaseMessage.PickedCreateOption({ option: value }) }),
+				}),
+			),
 		)
 	},
 })

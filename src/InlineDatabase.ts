@@ -285,6 +285,7 @@ export const InlineDatabase = /* @__PURE__ */ Html.component(InlineDatabaseLogic
 					p.views.length > 1 &&
 						h.div.attrs(sx(styles.viewMenu)).children(
 							Menu(h, {
+								key: "views",
 								props: {
 									label: current?.label ?? t(h, "inlineDatabase.views"),
 									// the views are one choice: the menu marks the one shown, for sight and for screen readers
@@ -343,6 +344,21 @@ export const InlineDatabase = /* @__PURE__ */ Html.component(InlineDatabaseLogic
 									h.span.attrs({ "aria-hidden": "true", ...sx(styles.plus) }).children("+"),
 									h.span.attrs(sx(styles.createLabel)).children(p.create ?? t(h, "inlineDatabase.new")),
 								),
+						// more ways to add one: a row template, or a row the AI writes
+						may(p, "create") && (p.createOptions ?? []).length > 0 &&
+							Menu(h, {
+								key: "create-options",
+								props: {
+									label: t(h, "inlineDatabase.moreWaysToAdd"),
+									entries: (p.createOptions ?? []).map((o) => ({ _tag: "Item" as const, value: o.id, label: o.label, ...(o.description === undefined ? {} : { description: o.description }) })),
+									iconOnly: true,
+									icon: "chevron",
+									emphasis: "ghost",
+									size: "sm",
+									align: "end",
+								},
+								onEmit: only({ RequestedPick: ({ value }) => InlineDatabaseMessage.PickedCreateOption({ option: value }) }),
+							}),
 					),
 				),
 				h.div

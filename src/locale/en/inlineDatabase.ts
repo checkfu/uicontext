@@ -4,6 +4,7 @@ export const inlineDatabaseLabels = {
 	"inlineDatabase.linkedTo": "Linked to {source}",
 	"inlineDatabase.loadingTitle": "Loading {title}",
 	"inlineDatabase.new": "New",
+	"inlineDatabase.moreWaysToAdd": "More ways to add",
 	"inlineDatabase.openAsAPage": "Open as a page",
 	"inlineDatabase.openTitleAsA": "Open {title} as a page",
 	"inlineDatabase.rename": "Rename",

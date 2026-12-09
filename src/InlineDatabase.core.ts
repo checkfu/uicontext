@@ -27,6 +27,11 @@ export const InlineDatabaseProps = /* @__PURE__ */ Schema.Struct({
 	can: Schema.optional(Can(["edit", "create"])),
 	/** the add button's words: "New task" */
 	create: Schema.optional(Schema.String),
+	/**
+	 * more ways to add a record, in a menu beside New: a row template, "Generate with AI…". Picking
+	 * one emits `RequestedCreateFrom`.
+	 */
+	createOptions: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, label: Schema.String, description: Schema.optional(Schema.String) }))),
 	/** the records are on their way: the view says so instead of looking empty */
 	loading: Schema.optional(Schema.Boolean),
 	/** offers Open, to show the collection as a page of its own; true by default. Off on that page */
@@ -54,6 +59,7 @@ export const InlineDatabaseMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PressedViewKey: { view: Schema.String, key: Schema.String },
 	ClickedOpen: {},
 	ClickedCreate: {},
+	PickedCreateOption: { option: Schema.String },
 })
 
 export const InlineDatabaseEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
@@ -65,6 +71,8 @@ export const InlineDatabaseEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedOpen: { block: Schema.String },
 	/** add a new record to the collection */
 	RequestedCreate: { block: Schema.String },
+	/** add a record one of `createOptions`' ways */
+	RequestedCreateFrom: { block: Schema.String, option: Schema.String },
 })
 
 /** Leaving `can` out allows both. */
@@ -112,6 +120,8 @@ export const InlineDatabaseLogic = /* @__PURE__ */ InlineDatabaseDefinition.logi
 			},
 			ClickedOpen: () => $.props.openable === false ? $.model : $.emit(InlineDatabaseEvents.RequestedOpen({ block: $.props.block })),
 			ClickedCreate: () => (may($.props, "create") ? $.emit(InlineDatabaseEvents.RequestedCreate({ block: $.props.block })) : $.model),
+			PickedCreateOption: ({ option }) =>
+				may($.props, "create") && ($.props.createOptions ?? []).some((o) => o.id === option) ? $.emit(InlineDatabaseEvents.RequestedCreateFrom({ block: $.props.block, option })) : $.model,
 		})
 	},
 })

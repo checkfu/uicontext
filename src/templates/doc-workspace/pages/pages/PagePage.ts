@@ -75,7 +75,7 @@ import { iconStroke } from "../../../../IconStroke.ts"
 import { only } from "../../../../Emit.ts"
 import { TitleDrafts, TitleDraftsMessage } from "../../components/TitleDrafts.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { AddRecord, ChangeSharing, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, FillAi, MoveBlocks, SetProperty, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion, SetPageStyle } from "../../writes.ts"
+import { AddRecord, ChangeSharing, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, FillAi, GenerateRow, MoveBlocks, SetProperty, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion, SetPageStyle } from "../../writes.ts"
 
 // `/pages/:id` (and `/`, the company wiki): one page. A cover, an icon, a big title and, for a page
 // that is a record, its properties; a wiki page's owner and verification; then blocks you move with
@@ -1180,7 +1180,7 @@ export const PagePageNoDeps = Html.component({
 /** The page with its queries and Commands, over the root's `Docs`. */
 export const PagePage = PagePageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(
-		GetPage.layer, GetWorkspace.layer, EditPage.layer, MoveBlocks.layer, ViewPage.layer, CreateCollection.layer, AddDatabase.layer, EditCollection.layer, AddRecord.layer, EditRecord.layer, SetProperty.layer, FillAi.layer, SubmitForm.layer, GetDatabase.layer,
+		GetPage.layer, GetWorkspace.layer, EditPage.layer, MoveBlocks.layer, ViewPage.layer, CreateCollection.layer, AddDatabase.layer, EditCollection.layer, AddRecord.layer, EditRecord.layer, SetProperty.layer, FillAi.layer, GenerateRow.layer, SubmitForm.layer, GetDatabase.layer,
 		PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, ChangeSharing.layer, WriteWithAi.layer, DecideChange.layer, SettleSuggestion.layer, SetPageStyle.layer,
 		VerifyPage.layer, SetOwner.layer, SetWiki.layer, RestoreVersion.layer, FavoriteThisPage.layer, DuplicatePage.layer, TrashPage.layer,
 		PublishPage.layer, RequestAccess.layer, GetMyRequest.layer, GetNotify.layer, SetNotify.layer,

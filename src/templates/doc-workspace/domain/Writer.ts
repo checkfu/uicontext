@@ -3,6 +3,8 @@ import { type Block, Range } from "../../../Blocks.ts"
 import { InlineAiStatus } from "../../../InlineAi.core.ts"
 import { keepWriting, wordCount, wordsShown, writingAction } from "../../../domain/Writing.ts"
 import type { AiFill } from "../../../domain/AiProperty.ts"
+import type { Property } from "../../../domain/Record.ts"
+import { placeholdersOf, type RowTemplate, writable } from "../../../domain/RowTemplate.ts"
 
 /** The `/` command and the selection toolbar's action that open Ask AI. */
 export const WRITER = "ai"
@@ -200,4 +202,30 @@ export const draftAiCell = (fill: AiFill, title: string, inputs: string): string
 		case "custom":
 			return facts.length === 0 ? name : `${name}, ${facts[0]}.`
 	}
+}
+
+/**
+ * What the sample model answers when asked for a new row (`rowPrompt`): JSON with a title and the
+ * values the request names (an option said in it: "for Theo", "in progress"), following the
+ * template. A connected model answers the same shape, and `parseGeneratedRow` checks either.
+ */
+const mentions = (said: string, words: string) =>
+	words !== "" && new RegExp(`(^|[^\\p{L}])${words.toLowerCase().replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}($|[^\\p{L}])`, "u").test(said)
+
+export const draftRowReply = (request: string, properties: ReadonlyArray<Property>, template: RowTemplate | null): string => {
+	const asked = request.trim().replace(/[.!?]+$/u, "")
+	const said = asked.toLowerCase()
+	const subject = capital((asked.split(/\s+(?:for|by|owned by|due)\s+/iu)[0] ?? asked).replace(/[\s,;:–—-]+$/u, "")).slice(0, 80)
+	// the template's title with its asks written: "Bug: {{ what breaks }}" -> "Bug: Search is slow"
+	const title = template === null ? subject : placeholdersOf(template.title).length > 0 ? template.title.replace(/\{\{[^}]*\}\}/u, subject).replace(/\{\{[^}]*\}\}/gu, "") : subject
+	const values: Record<string, unknown> = {}
+	for (const p of writable(properties)) {
+		const named = template?.values[p.key]
+		// a person by their first name too: "for Theo"
+		const option = p.options?.find((o) => mentions(said, o.label) || (p.kind === "person" && mentions(said, o.label.split(" ")[0] ?? "")))
+		if (option !== undefined) values[p.label] = p.kind === "multiSelect" ? [option.label] : option.label
+		else if (typeof named === "string") values[p.label] = p.options?.find((o) => o.value === named)?.label ?? named
+		else if (named !== undefined && named !== null) values[p.label] = named
+	}
+	return JSON.stringify({ title, values })
 }

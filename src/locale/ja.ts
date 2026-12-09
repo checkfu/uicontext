@@ -1935,6 +1935,7 @@ export const ja: Translation = {
 	"inlineDatabase.linkedTo": "{source} にリンク",
 	"inlineDatabase.loadingTitle": "{title}を読み込み中",
 	"inlineDatabase.new": "新規",
+	"inlineDatabase.moreWaysToAdd": "ほかの追加方法",
 	"inlineDatabase.openAsAPage": "ページとして開く",
 	"inlineDatabase.openTitleAsA": "{title}をページとして開く",
 	"inlineDatabase.rename": "名前を変更",

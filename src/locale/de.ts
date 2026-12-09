@@ -1935,6 +1935,7 @@ export const de: Translation = {
 	"inlineDatabase.linkedTo": "Verknüpft mit {source}",
 	"inlineDatabase.loadingTitle": "{title} wird geladen",
 	"inlineDatabase.new": "Neu",
+	"inlineDatabase.moreWaysToAdd": "Weitere Möglichkeiten zum Hinzufügen",
 	"inlineDatabase.openAsAPage": "Als Seite öffnen",
 	"inlineDatabase.openTitleAsA": "{title} als Seite öffnen",
 	"inlineDatabase.rename": "Umbenennen",

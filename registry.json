@@ -41013,6 +41013,11 @@
           "target": "~/src/ui/uicontext/components/domain/Routine.ts"
         },
         {
+          "path": "src/domain/RowTemplate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RowTemplate.ts"
+        },
+        {
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
@@ -43746,6 +43751,11 @@
           "path": "src/domain/Routine.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Routine.ts"
+        },
+        {
+          "path": "src/domain/RowTemplate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RowTemplate.ts"
         },
         {
           "path": "src/domain/Run.ts",
@@ -54029,9 +54039,19 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
           "path": "src/InlineDatabase.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/InlineDatabase.core.ts"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -54059,6 +54079,11 @@
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
         },
         {
+          "path": "src/layout/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
@@ -54072,6 +54097,11 @@
           "path": "src/locale/en/inlineDatabase.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/inlineDatabase.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -54094,6 +54124,11 @@
           "target": "~/src/ui/uicontext/components/native/Button.ts"
         },
         {
+          "path": "src/native/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
@@ -54102,6 +54137,21 @@
           "path": "src/native/InlineDatabase.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/InlineDatabase.ts"
+        },
+        {
+          "path": "src/native/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Menu.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
         },
         {
           "path": "src/native/TextField.ts",
@@ -73344,6 +73394,11 @@
           "target": "~/src/ui/uicontext/components/domain/RecordTree.ts"
         },
         {
+          "path": "src/domain/RowTemplate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RowTemplate.ts"
+        },
+        {
           "path": "src/domain/Share.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Share.ts"
@@ -82482,6 +82537,11 @@
           "path": "src/domain/Rejection.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
+        },
+        {
+          "path": "src/domain/RowTemplate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RowTemplate.ts"
         },
         {
           "path": "src/domain/Run.ts",

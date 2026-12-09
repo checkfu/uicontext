@@ -275,12 +275,24 @@ export class EditCollection extends Command.Service<EditCollection>()("doc-works
 }
 
 export class AddRecord extends Command.Service<AddRecord>()("doc-workspace/AddRecord", {
-	/** `set`: fields a button fills in on the new record */
-	args: { collection: Schema.String, set: Schema.optional(Schema.Array(FieldSet)) },
+	/** `set`: fields a button fills in on the new record; `template`: a row template it starts from */
+	args: { collection: Schema.String, set: Schema.optional(Schema.Array(FieldSet)), template: Schema.optional(Schema.String) },
 	mode: "queue",
 	invalidates: () => [PagesTag],
 }) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ collection, set }) => Effect.asVoid(docs.addRecord(collection, set))))
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ collection, set, template }) => Effect.asVoid(docs.addRecord(collection, set, template))))
+}
+
+/** The AI writes one new row from a request, following a row template when one is picked; says what it left out. */
+export class GenerateRow extends Command.Service<GenerateRow>()("doc-workspace/GenerateRow", {
+	args: { collection: Schema.String, request: Schema.String, template: Schema.NullOr(Schema.String) },
+	success: Schema.Struct({ title: Schema.String, skipped: Schema.Array(Schema.String) }),
+	error: PageNotFound,
+	mode: "queue",
+	invalidates: () => [PagesTag],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ collection, request, template }) =>
+		Effect.map(docs.generateRow(collection, request, template), ({ item, skipped }) => ({ title: item.title, skipped }))))
 }
 
 /** One response to a database's form: a new record with its answers. */

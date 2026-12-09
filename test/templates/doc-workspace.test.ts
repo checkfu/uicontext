@@ -300,6 +300,21 @@ describe("company brain: sample Docs service", () => {
 			expect(typed.items.some((i) => i.cells?.["ai-9"] !== undefined)).toBe(false)
 		})))
 
+	it("starts a task from a row template, and has the AI write one from a request", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const fromTemplate = yield* docs.addRecord("tasks", [], "review")
+			expect(fromTemplate).toMatchObject({ title: "Review", values: { status: "todo", owner: "iris" } })
+			const { item, skipped } = yield* docs.generateRow("tasks", "Search is slow on the roster, for Theo, in progress", "bug")
+			expect(item).toMatchObject({ title: "Fix: Search is slow on the roster", values: { status: "doing", owner: "theo" } })
+			expect(skipped).toEqual([])
+			// the AI summary writes the new row too
+			expect(item.values["summary"]).toMatch(/^Status In progress, owner Theo Lambert/u)
+			const tasks = (yield* docs.database("tasks")).collection.items
+			expect(tasks.at(-1)?.id).toBe(item.id)
+			expect((yield* Effect.flip(docs.generateRow("nowhere", "x", null)))._tag).toBe("PageNotFound")
+		})))
+
 	it("nests launch tasks under their parent, refuses loops, and moves what a task blocks when its end moves", () =>
 		run(Effect.gen(function* () {
 			const docs = yield* Docs

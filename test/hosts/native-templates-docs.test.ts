@@ -998,6 +998,27 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("adds a task from a row template, and has the AI write one from a request", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/databases/tasks")
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				const screen = Locator.testId("database-screen-tasks")
+				yield* play.fire(role("button", { name: "All tasks" }).pipe(Locator.inside(screen)), "press", press)
+				yield* play.fire(role("button", { name: "New task" }).pipe(Locator.inside(screen)), "press", press)
+				yield* play.fire(role("menuitem", { name: "Design review" }), "press", press)
+				yield* play.expect(Locator.text("Review").pipe(Locator.inside(screen))).toExist()
+				yield* play.fire(role("button", { name: "New task" }).pipe(Locator.inside(screen)), "press", press)
+				yield* play.fire(role("menuitem", { name: /^Generate with AI/u }), "press", press)
+				yield* play.fire(Locator.testId("row-request"), "input", { value: "Search is slow, for Theo" })
+				yield* play.fire(role("radio", { name: "Bug fix" }), "press", press)
+				yield* play.fire(Locator.testId("row-generate"), "press", press)
+				yield* play.expect(Locator.text("Added “Fix: Search is slow”.")).toExist()
+				yield* play.expect(Locator.text("Fix: Search is slow").pipe(Locator.inside(screen))).toExist()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("charts a database's records, and keeps a change of the chart on its view", () =>
 		run(
 			Effect.gen(function* () {
