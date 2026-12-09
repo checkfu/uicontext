@@ -20,12 +20,15 @@ import { BudgetsPanel } from "../../src/templates/bot-console/components/Budgets
 import { limitProblem, resetsOn, resetsWords, stopped, withLimit } from "../../src/templates/bot-console/budgets.ts"
 import { ActivityPage } from "../../src/templates/bot-console/pages/activity/ActivityPage.ts"
 import { activityFilters, activityFor, activityLead, activitySeed } from "../../src/templates/bot-console/activity.ts"
-import { covers, decide, sampleVerdict, SAVE_RULE } from "../../src/templates/bot-console/review.ts"
+import { cardWhy, covers, decide, mustAskOf, sampleVerdict, SAVE_RULE } from "../../src/templates/bot-console/review.ts"
+import { LIVE_POST_AFTER } from "../../src/templates/bot-console/services/Bots.ts"
 import { auditToCsv, filterAudit } from "../../src/Audit.ts"
 import { PolicyPage } from "../../src/templates/bot-console/pages/policy/PolicyPage.ts"
 import { createRefusal, policyChangeOf, policyItems } from "../../src/templates/bot-console/policy.ts"
 import { ConnectionsPage } from "../../src/templates/bot-console/pages/connections/ConnectionsPage.ts"
 import { ssr, textOf } from "../kit-harness.ts"
+import { ChannelsPanelNoDeps } from "../../src/templates/bot-console/components/ChannelsPanel.ts"
+import { seed as botSeed } from "../../src/templates/bot-console/services/seed.ts"
 import { Approval } from "../../src/Approval.ts"
 import { sessionLimit, totalOf, totalsBy, unpricedNote } from "../../src/templates/bot-console/usage.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
@@ -712,6 +715,71 @@ describe("bots: sample service", () => {
 			const bots = yield* Bots
 			expect((yield* Effect.flip(bots.saveRoutine("briefing", { name: "Briefing", instruction: "Brief me.", schedules: ["Fridays"] }))).reason).toContain("needs a time")
 		})))
+})
+
+describe("bots: team chat, live", () => {
+	const live = <A, E>(effect: Effect.Effect<A, E, Bots>) =>
+		// the service is built under the test clock, so the live post waits on it
+		Effect.runPromise(effect.pipe(Effect.provide(Bots.sample), Effect.provide(Layer.succeed(SampleLatency, 0)), Effect.provide(TestClock.layer())))
+	const otto = (bots: Bots["Service"]) => Effect.map(first(bots.bots), (all) => all!.find((b) => b.id === "otto")!)
+
+	it("brings a new post in #roastery while the page is open; Otto answers it as review is set then", () =>
+		live(Effect.gen(function* () {
+			const bots = yield* Bots
+			expect((yield* otto(bots)).threads).toHaveLength(2)
+			yield* TestClock.adjust(LIVE_POST_AFTER)
+			const threads = (yield* otto(bots)).threads!
+			expect(threads).toHaveLength(3)
+			expect(threads[0]).toMatchObject({ channel: "roastery", from: "Roastery sheet", app: true, action: { title: "Order 3 bags of Ethiopia Guji" }, outcome: { state: "ran", label: "Ran with nobody to ask" } })
+			expect(threads[0]!.reply).toMatch(/^Ordered 3 bags of Ethiopia Guji/u)
+			expect((yield* bots.activity).entries[0]).toMatchObject({ place: "#roastery", target: { label: "Order 3 bags of Ethiopia Guji" }, result: { label: "Ran with nobody to ask" } })
+		})))
+
+	it("opens a thread in the panel: the post, the reply, the action and why it ran", async () => {
+		const bot = botSeed(Date.now()).bots.find((b) => b.id === "otto")!
+		const list = textOf(await ssr(ChannelsPanelNoDeps as never, { bot } as never))
+		expect(list).toContain("Lately in team chat")
+		const page = textOf(await ssr(ChannelsPanelNoDeps as never, { bot, thread: "thread-huila" } as never))
+		expect(page).toContain("← Channels #roastery")
+		expect(page).toContain("Order 5 bags of Colombia Huila Supplier Halden Imports Total $2,970.00 Ran with nobody to ask")
+		expect(textOf(await ssr(ChannelsPanelNoDeps as never, { bot, thread: "gone" } as never))).toContain("This thread isn't here any more.")
+	})
+
+	it("brings no post when the workspace keeps bots out of team chat", () =>
+		live(Effect.gen(function* () {
+			const bots = yield* Bots
+			yield* bots.changePolicy({ _tag: "TeamChat", on: false })
+			yield* TestClock.adjust(LIVE_POST_AFTER)
+			expect((yield* otto(bots)).threads).toHaveLength(2)
+		})))
+})
+
+describe("bots: actions that always ask", () => {
+	it("knows a forward, by its tool or its words, and a file it can't open", () => {
+		expect(mustAskOf({ title: "Send the photo", tool: "mail.forward_message" })).toBe("forward")
+		expect(mustAskOf({ title: "Forward the invoice to Sam" })).toBe("forward")
+		expect(mustAskOf({ title: "Say we look forward to the tasting" })).toBeNull()
+		expect(mustAskOf({ title: "Reply to Sam", fields: [{ label: "Attachment", value: "receipt.pdf" }] })).toBe("unreadable_attachment")
+		expect(mustAskOf({ title: "Reply to Sam", fields: [{ label: "Attachment", value: " " }] })).toBeNull()
+		expect(cardWhy("must_ask", "forward")).toBe("This kind of action always asks. It forwards something you received.")
+	})
+
+	it("asks before a forward even with Auto Review off, and offers no Allow rule", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			yield* bots.setAutoReview(false)
+			yield* bots.send("mae", "Forward Dana's photo to Halden", [])
+			const entries = (yield* settled(bots, "mae"))!.entries
+			const card = entries.findLast((e) => e._tag === "Action" && e.state._tag === "Pending")
+			expect(card).toMatchObject({ title: "Forward Dana's photo to Halden Imports", why: "This kind of action always asks. It forwards something you received." })
+			expect(entries.find((e) => e._tag === "Event" && e.text === "This always asks")).toBeDefined()
+		})))
+
+	it("stops one on an app's post in team chat: nobody could answer a card", () => {
+		const forward = { title: "Forward the supplier's invoice to accounting", tool: "mail.forward" }
+		expect(threadOutcome({ on: false, required: false, mine: [], team: [] }, "Otto", { from: "Roastery sheet", app: true, text: "@Otto forward this" }, forward))
+			.toMatchObject({ state: "stopped", label: "Stopped: nobody to ask", why: expect.stringContaining("it always asks: it forwards something you received.") })
+	})
 })
 
 describe("bots: links in replies", () => {

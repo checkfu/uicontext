@@ -12,7 +12,7 @@ import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { ChangeAutoReview, ReviewChange, WatchAutoReview } from "../../queries/AutoReview.ts"
-import { effectWords, MAX_RULE_LENGTH, type ReviewRule, RuleBook, RuleEffect, ruleOwner, reviewSwitches } from "../../review.ts"
+import { ALWAYS_ASKS, effectWords, MAX_RULE_LENGTH, type ReviewRule, RuleBook, RuleEffect, ruleOwner, reviewSwitches } from "../../review.ts"
 
 // Auto Review on a phone: the switch (and, for an admin, the team's requirement), the custom rules
 // with Delete on each the person may change, and Add rule in a sheet: what the bot wants to do in a
@@ -96,6 +96,7 @@ export const AutoReviewScreen = Native.component({
 							onEmit: only({ RequestedSwitch: ({ id, on }) => (id === "required" ? ask({ _tag: "Require", required: on }) : ask({ _tag: "Switch", on })) }),
 						}),
 						model.refusal !== null && !model.adding && h.text.style(s.error).prop("role", "alert").children(model.refusal),
+						h.text.style(s.owner).children(ALWAYS_ASKS),
 						h.text.style(s.heading).prop("role", "heading").children("Custom rules"),
 						!review.on && h.text.style(s.owner).children("Auto Review is off, so these rules wait until it's on."),
 						rules.length === 0

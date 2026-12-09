@@ -12,12 +12,16 @@ import { sx } from "../../../Sx.ts"
 import { color, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { Bot, ChannelChange, workspace } from "../domain/Bot.ts"
 import { channelRowsOf, channelsSummary, inWorkspace, threadMeta, threadTone } from "../channels.ts"
+import { channelsHref } from "../routes.ts"
+import { Bubble, BubbleGroup, ThreadEvent } from "../../../Messaging.ts"
+import { touchArea } from "../../../touch.stylex.ts"
 import { BotsLive } from "../services/Bots.ts"
 import { ChangeChannels } from "../writes.ts"
 
 // Where a bot works in team chat, in its side panel: add it to the workspace, then pick the
 // channels it's in and where it answers every message rather than only when mentioned. A private
-// channel takes it only by an invite from inside. Taking it out of the workspace asks first.
+// channel takes it only by an invite from inside. Taking it out of the workspace asks first. A thread
+// it answered opens in the panel: the post, its reply, what it was asked to do and what came of it.
 
 const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", gap: space.lg },
@@ -32,9 +36,26 @@ const styles = stylex.create({
 	answers: { paddingInlineStart: space.md },
 	refusal: { margin: 0, color: color.danger, fontSize: font.sm },
 	heading: { margin: 0, fontSize: font.sm, fontWeight: weight.medium },
-	thread: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: space.xs, paddingBlock: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
-	said: { margin: 0, fontSize: font.sm, lineHeight: 1.45, overflowWrap: "anywhere" },
-	reply: { margin: 0, fontSize: font.sm, lineHeight: 1.45, color: color.muted, paddingInlineStart: space.md, borderInlineStartWidth: stroke.hairline, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, overflowWrap: "anywhere" },
+	thread: { borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
+	threadLink: {
+		display: "flex", flexDirection: "column", alignItems: "flex-start", gap: space.xs, paddingBlock: space.md, paddingInline: space.sm, marginInline: `calc(-1 * ${space.sm})`,
+		borderRadius: space.sm, color: "inherit", textDecoration: "none",
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":active": color.hover },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	said: { margin: 0, fontSize: font.sm, lineHeight: 1.45, overflowWrap: "anywhere", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
+	back: {
+		alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: space.xs, color: color.muted, fontSize: font.sm, textDecoration: "none", borderRadius: space.xs,
+		position: "relative", "::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	from: { margin: 0, color: color.muted, fontSize: font.xs },
+	messages: { display: "flex", flexDirection: "column", gap: space.md },
+	card: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: space.sm, padding: space.md, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: space.sm },
+	cardTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.medium, overflowWrap: "anywhere" },
+	fields: { display: "grid", gridTemplateColumns: "auto 1fr", columnGap: space.md, rowGap: space.xs, margin: 0, fontSize: font.sm },
+	fieldLabel: { color: color.muted },
+	fieldValue: { margin: 0, overflowWrap: "anywhere", fontVariantNumeric: "tabular-nums" },
 })
 
 const ChannelsPanelMessage = UiSchema.TaggedEnum({
@@ -51,7 +72,8 @@ const requestOf = (change: ChannelChange) =>
 
 export const ChannelsPanelNoDeps = Html.component({
 	name: "ChannelsPanel",
-	props: Schema.Struct({ bot: Bot }),
+	/** `back`: a link back to the channels, where the panel's own header has none (the sheet) */
+	props: Schema.Struct({ bot: Bot, thread: Schema.optional(Schema.String), back: Schema.optional(Schema.Boolean) }),
 	model: Schema.Struct({ confirming: Schema.Boolean, outcome: Schema.NullOr(Outcome) }),
 	message: ChannelsPanelMessage,
 	restore: () => ({ confirming: false, outcome: null }),
@@ -78,6 +100,27 @@ export const ChannelsPanelNoDeps = Html.component({
 		const refusal = model.outcome?._tag === "Refused" ? model.outcome.reason : null
 		const joinedCount = channelRowsOf(bot).filter((r) => r.joined).length
 		const locked = bot.locked !== undefined
+		if (h.props.thread !== undefined) {
+			const t = (bot.threads ?? []).find((x) => x.id === h.props.thread)
+			const back = h.props.back !== false && h.a.attrs({ href: channelsHref(bot.id), ...sx(styles.back) }).children("← Channels")
+			if (t === undefined) return h.div.attrs(sx(styles.root)).children(back, h.p.attrs(sx(styles.hint)).children("This thread isn't here any more."))
+			return h.div.attrs(sx(styles.root)).children(
+				back,
+				h.section.attrs({ "aria-label": `Thread in #${t.channel}`, ...sx(styles.root) }).children(
+					h.h3.attrs(sx(styles.heading)).children(`#${t.channel}`),
+					h.div.attrs(sx(styles.messages)).children(
+						h.div.children(h.p.attrs(sx(styles.from)).children(threadMeta(t).replace(`#${t.channel} · `, "")), BubbleGroup(h, { children: Bubble(h, { text: t.text, mentions: [bot.name] }) })),
+						h.div.children(h.p.attrs(sx(styles.from)).children(bot.name), BubbleGroup(h, { children: Bubble(h, { text: t.reply }) })),
+					),
+					t.action !== undefined && h.div.attrs({ role: "group", "aria-label": t.action.title, ...sx(styles.card) }).children(
+						h.p.attrs(sx(styles.cardTitle)).children(t.action.title),
+						t.action.fields.length > 0 && h.dl.attrs(sx(styles.fields)).children(t.action.fields.flatMap((f) => [h.dt.key(`l-${f.label}`).attrs(sx(styles.fieldLabel)).children(f.label), h.dd.key(`v-${f.label}`).attrs(sx(styles.fieldValue)).children(f.value)])),
+						Badge(h, { tone: threadTone(t), dot: true, size: "sm" }).children(t.outcome.label),
+					),
+					ThreadEvent(h, { text: t.outcome.why, icon: t.outcome.state === "waiting" ? "pause" : "check" }),
+				),
+			)
+		}
 		return h.div.attrs(sx(styles.root)).children(
 			h.p.attrs({ role: "status", ...sx(styles.hint) }).children(channelsSummary(bot)),
 			locked && InlineNotice(h, { tone: "info", text: bot.locked ?? "" }),
@@ -112,13 +155,11 @@ export const ChannelsPanelNoDeps = Html.component({
 					(bot.threads ?? []).length > 0 && h.section.key("threads").attrs({ "aria-labelledby": "team-chat-threads", ...sx(styles.root) }).children(
 						h.h3.attrs({ id: "team-chat-threads", ...sx(styles.heading) }).children("Lately in team chat"),
 						h.ul.attrs(sx(styles.list)).children((bot.threads ?? []).map((t) =>
-							h.li.key(t.id).attrs(sx(styles.thread)).children(
+							h.li.key(t.id).attrs(sx(styles.thread)).children(h.a.attrs({ href: channelsHref(bot.id, t.id), "aria-label": `${threadMeta(t)}: ${t.text} ${t.outcome.label}`, ...sx(styles.threadLink) }).children(
 								h.span.attrs(sx(styles.meta)).children(threadMeta(t)),
 								h.p.attrs(sx(styles.said)).children(t.text),
-								h.p.attrs(sx(styles.reply)).children(t.reply),
 								Badge(h, { tone: threadTone(t), dot: true, size: "sm" }).children(t.outcome.label),
-								h.span.attrs(sx(styles.meta)).children(t.outcome.why),
-							))),
+							)))),
 					),
 					!locked && h.div.key("disconnect").attrs(sx(styles.actions)).children(
 						Button(h, { size: "sm", emphasis: "ghost" }).disabled(busy !== null).on("click", ChannelsPanelMessage.ClickedDisconnect())

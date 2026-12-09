@@ -134,7 +134,7 @@ const screen = (s: Native.H<never>, route: BotsRoute, now: string, page?: Page) 
 		Team: ({ params }) => TeamScreen(s, { key: `team:${params.bot}`, props: { bot: params.bot } }),
 		Secrets: ({ params }) => SecretsScreen(s, { key: `secrets:${params.bot}`, props: { bot: params.bot } }),
 		Settings: ({ params }) => SettingsScreen(s, { key: `settings:${params.bot}`, props: { bot: params.bot } }),
-		Channels: ({ params }) => ChannelsScreen(s, { key: `channels:${params.bot}`, props: { bot: params.bot } }),
+		Channels: ({ params, search }) => ChannelsScreen(s, { key: `channels:${params.bot}:${search.thread ?? ""}`, props: { bot: params.bot, thread: search.thread ?? null } }),
 		Group: ({ params }) => GroupScreen(s, { key: `group:${params.group}`, props: { group: params.group, now } }),
 		Pages: () => PagesScreen(s, { key: "pages", props: { page: null, now, ...(page === undefined ? {} : { titlePage: page }) } }),
 		Search: ({ search }) => SearchScreen(s, { key: "search", props: { query: search.q ?? "", now } }),
@@ -218,7 +218,7 @@ const BotsShell = Native.component({
 				case "Team": return `${nameOf(route.params.bot)}'s team`
 				case "Secrets": return `${nameOf(route.params.bot)}'s secrets`
 				case "Settings": return `${nameOf(route.params.bot)}'s settings`
-				case "Channels": return `${nameOf(route.params.bot)}'s channels`
+				case "Channels": return route.search.thread === undefined ? `${nameOf(route.params.bot)}'s channels` : "Thread"
 				default: return "Today"
 			}
 		}

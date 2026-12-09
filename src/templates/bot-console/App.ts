@@ -137,7 +137,7 @@ export const BotsAppNoDeps = Html.component({
 		Ticked: ($, { now }) => $.evolve({ now }),
 		UpdatedSearch: ($, { query }) => $.evolve({ query }),
 		RequestedOpenBot: ($, { bot, panel }) => $.run(push(
-			panel === "Memory" ? BotsRoute.Memory({ params: { bot } }) : panel === "Skills" ? BotsRoute.Skills({ params: { bot } }) : panel === "Team" ? BotsRoute.Team({ params: { bot } }) : panel === "Secrets" ? BotsRoute.Secrets({ params: { bot } }) : panel === "Channels" ? BotsRoute.Channels({ params: { bot } }) : BotsRoute.Bot({ params: { bot } }),
+			panel === "Memory" ? BotsRoute.Memory({ params: { bot } }) : panel === "Skills" ? BotsRoute.Skills({ params: { bot } }) : panel === "Team" ? BotsRoute.Team({ params: { bot } }) : panel === "Secrets" ? BotsRoute.Secrets({ params: { bot } }) : panel === "Channels" ? BotsRoute.Channels({ params: { bot }, search: {} }) : BotsRoute.Bot({ params: { bot } }),
 		)),
 		RequestedOpenGroup: ($, { group }) => $.run(push(BotsRoute.Group({ params: { group } }))),
 		RequestedOpenPage: ($, { page }) => $.run(push(pages[page])),
