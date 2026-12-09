@@ -30,10 +30,10 @@ import {
 	type Access, folderAccess, type FolderChange, mayShare, NotAllowed, personName, workflowAccess, callLoops, MAX_CALL_DEPTH,
 } from "../domain/Workflow.ts"
 import { runRoute, WorkflowRoute } from "../routes.ts"
-import { missingYes, revoke, type StandingApproval } from "../../../domain/StandingApproval.ts"
+import { ask, covering, grant, missingYes, revoke, type StandingApproval, type StandingRequest } from "../../../domain/StandingApproval.ts"
 import { definitionDigest, keyOf, needsYes, yesesFrom } from "../standingApprovals.ts"
 import {
-	type SeedFailure, seedConnections, seedConversations, seedFolders, seedHeld, seedKnowledge, seedGrants, seedClientCalls, seedClientActivity, seedNotes, seedProposals, seedRuns, seedSettings, seedTemplates, seedVersions, seedWorkflows,
+	type SeedFailure, seedConnections, seedConversations, seedFolders, seedHeld, seedKnowledge, seedGrants, seedClientCalls, seedClientActivity, seedNotes, seedProposals, seedRuns, seedSettings, seedTemplates, seedVersions, seedWorkflows, seedYesAsks,
 } from "./seed.ts"
 
 // Every read and write the workflow builder makes goes through this service: workflows and their
@@ -178,6 +178,12 @@ export class Workflows extends Context.Service<Workflows, {
 	readonly standings: Effect.Effect<ReadonlyArray<StandingApproval>, Unreachable>
 	/** takes a yes back, or gives it again; only the account's owner may */
 	readonly setStanding: (key: string, on: boolean) => Effect.Effect<void, NotAllowed>
+	/** the yeses others' published versions ask of you, newest first */
+	readonly yesRequests: Effect.Effect<ReadonlyArray<StandingRequest>, Unreachable>
+	/** answers a request for your yes; saying yes lets the step run without asking */
+	readonly answerYes: (id: string, choice: "approved" | "declined", at: string) => Effect.Effect<StandingRequest, ApprovalGone>
+	/** the live version's steps that stop for want of someone's yes, and why */
+	readonly waitingYes: (id: string) => Effect.Effect<ReadonlyArray<{ readonly step: string; readonly text: string }>, WorkflowNotFound | Unreachable>
 	/** tests every AI step that has test cases, on each model it names, and says how they did */
 	readonly runCases: (id: string, at: string) => Effect.Effect<string, WorkflowNotFound>
 	/** runs the whole workflow as a test, at `at`; the new run */
@@ -282,6 +288,24 @@ export class Workflows extends Context.Service<Workflows, {
 				standings: mine, workflow: w.id, steps: version?.steps ?? w.steps, connections: seedConnections, grantee, by, at: version?.at ?? "2026-11-01T09:00:00Z",
 			}), all)
 		}, []))
+		// a version still waiting on an owner's yes: they said yes to the version before it, and are asked again
+		const asks = yield* Ref.make<ReadonlyArray<StandingRequest>>([])
+		for (const [i, a] of seedYesAsks.entries()) {
+			const w = seedWorkflows.find((x) => x.id === a.workflow)
+			const [live, before] = (seedVersions[a.workflow] ?? []).filter((v) => v.number <= (w?.live ?? 0))
+			const step = live === undefined ? undefined : flatten(live.steps).find((s) => s.id === a.step)
+			const owner = seedConnections.find((c) => c.id === step?.account)?.owner
+			if (w === undefined || live === undefined || step === undefined || owner === undefined) continue
+			const key = keyOf(w.id, definitionDigest(live.steps), step)
+			const grantee = membersSeed.members.find((m) => m.name === w.owner)?.id ?? builder.id
+			yield* Ref.update(standings, (all) => {
+				const rest = all.filter((s) => s.key !== key)
+				if (before === undefined) return rest
+				const digest = definitionDigest(before.steps)
+				return grant(rest, { key: keyOf(w.id, digest, step), automation: w.id, digest, connection: step.account ?? "", tool: step.event, grantee, grantedBy: owner, at: before.at })
+			})
+			yield* Ref.update(asks, (all) => ask(all, { id: `yes-seed-${i}`, key, automation: w.id, digest: definitionDigest(live.steps), connection: step.account ?? "", tool: step.event, grantee, owner, askedBy: a.askedBy, at: a.at, state: { _tag: "Pending" } }))
+		}
 		const folders = yield* Ref.make(seedFolders)
 		const settings = yield* Ref.make(seedSettings)
 		const runs =yield* Ref.make<Readonly<Record<string, ReadonlyArray<RunSummary>>>>({})
@@ -328,6 +352,20 @@ export class Workflows extends Context.Service<Workflows, {
 			return workflow === undefined ? Effect.fail(new WorkflowNotFound({ id })) : Effect.succeed(workflow)
 		})
 		const setWorkflow = (id: string, f: (w: Workflow) => Workflow) => Ref.update(workflows, (all) => all.map((w) => (w.id === id ? f(w) : w)))
+		/** A version with steps on others' accounts asks each owner for their yes, unless they gave it already. */
+		const askYes = (workflow: Workflow, steps: ReadonlyArray<Step>, at: string) => Effect.gen(function* () {
+			const grantee = (yield* Ref.get(people)).members.find((m) => m.name === workflow.owner)?.id ?? builder.id
+			const accounts = yield* Ref.get(connections)
+			const given = yield* Ref.get(standings)
+			const digest = definitionDigest(steps)
+			for (const s of flatten(steps).filter(needsYes)) {
+				const owner = accounts.find((c) => c.id === s.account)?.owner
+				const key = keyOf(workflow.id, digest, s)
+				if (owner === undefined || owner === builder.id || covering(given, key) !== undefined) continue
+				const n = yield* Ref.getAndUpdate(next, (x) => x + 1)
+				yield* Ref.update(asks, (all) => ask(all, { id: `yes-${n}`, key, automation: workflow.id, digest, connection: s.account ?? "", tool: s.event, grantee, owner, askedBy: builder.id, at, state: { _tag: "Pending" } }))
+			}
+		})
 		/** Publishing or testing is your yes for the steps on your own accounts, for the workflow owner's runs. */
 		const giveYes = (workflow: Workflow, steps: ReadonlyArray<Step>, at: string) => Effect.gen(function* () {
 			const grantee = (yield* Ref.get(people)).members.find((m) => m.name === workflow.owner)?.id ?? builder.id
@@ -486,7 +524,7 @@ export class Workflows extends Context.Service<Workflows, {
 						failed(s, `Step ${numbers.get(s.id) ?? ""}, ${titleOf(s, all)}: ${problem.toLowerCase()}.`)
 						continue
 					}
-					const unapproved = digest === null || !needsYes(s) ? undefined : (() => {
+					const unapproved = digest === null || options.seeded === true || !needsYes(s) ? undefined : (() => {
 						const account = accounts.find((c) => c.id === s.account)
 						const owner = account?.owner ?? ""
 						return account === undefined ? undefined : missingYes({
@@ -905,6 +943,7 @@ export class Workflows extends Context.Service<Workflows, {
 				yield* Ref.update(versions, (all) => ({ ...all, [id]: [version, ...(all[id] ?? [])] }))
 				yield* setWorkflow(id, (w) => ({ ...w, live: number, changed: false, status: w.status === "off" ? "off" : "on" }))
 				yield* giveYes(workflow, workflow.steps, at)
+				yield* askYes(workflow, workflow.steps, at)
 				return yield* find(id)
 			})),
 			newAddress: (id) => roundTrip(Effect.gen(function* () {
@@ -976,6 +1015,32 @@ export class Workflows extends Context.Service<Workflows, {
 				yield* Ref.update(standings, (all) => on ? all.map((s) => (s.key === key ? { ...given, at } : s)) : revoke(all, key, at))
 				const title = (yield* Ref.get(workflows)).find((w) => w.id === found.automation)?.title ?? found.automation
 				yield* record({ action: on ? "Gave a standing yes" : "Took back a standing yes", kind: "connection", place: (yield* Ref.get(connections)).find((c) => c.id === found.connection)?.label ?? found.connection, target: targetOf({ id: found.automation, title }) })
+			})),
+			yesRequests: read(Effect.map(Ref.get(asks), (all) => all.filter((r) => r.owner === builder.id))),
+			answerYes: (id, choice, at) => roundTrip(Effect.gen(function* () {
+				const asked = (yield* Ref.get(asks)).find((r) => r.id === id && r.owner === builder.id)
+				if (asked === undefined || asked.state._tag !== "Pending") return yield* Effect.fail(new ApprovalGone({ id }))
+				const answered: StandingRequest = { ...asked, state: { _tag: "Answered", choice: choice === "approved" ? "approve" : "decline", actor: builder, at } }
+				yield* Ref.update(asks, (all) => all.map((r) => (r.id === id ? answered : r)))
+				if (choice === "approved") yield* Ref.update(standings, (all) => grant(all, { key: asked.key, automation: asked.automation, digest: asked.digest, connection: asked.connection, tool: asked.tool, grantee: asked.grantee, grantedBy: builder.id, at }))
+				const title = (yield* Ref.get(workflows)).find((w) => w.id === asked.automation)?.title ?? asked.automation
+				yield* record({ action: choice === "approved" ? "Gave a standing yes" : "Declined a standing yes", kind: "connection", place: (yield* Ref.get(connections)).find((c) => c.id === asked.connection)?.label ?? asked.connection, target: targetOf({ id: asked.automation, title }) })
+				return answered
+			})),
+			waitingYes: (id) => read(Effect.gen(function* () {
+				const workflow = yield* find(id)
+				const live = yield* liveSteps(id, workflow.live)
+				if (live === undefined) return []
+				const accounts = yield* Ref.get(connections)
+				const given = yield* Ref.get(standings)
+				const members = (yield* Ref.get(people)).members
+				const digest = definitionDigest(live)
+				return flatten(live).filter(needsYes).flatMap((s) => {
+					const account = accounts.find((c) => c.id === s.account)
+					if (account === undefined) return []
+					const text = missingYes({ standings: given, key: keyOf(id, digest, s), mine: account.owner === builder.id, owner: members.find((m) => m.id === account.owner)?.name ?? "its owner", account: account.label })
+					return text === undefined ? [] : [{ step: s.id, text }]
+				})
 			})),
 			test: (id, at) => roundTrip(Effect.gen(function* () {
 				const workflow = yield* find(id)

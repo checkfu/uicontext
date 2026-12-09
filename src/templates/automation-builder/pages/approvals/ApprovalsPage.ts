@@ -14,20 +14,26 @@ import { font, space, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { localeSource } from "../../../../Locale.ts"
 import { timeZone } from "../../../shared/clock.ts"
-import { approvalProps, decisionOf } from "../../approvalCard.ts"
+import { approvalProps, decisionOf, yesRequestProps } from "../../approvalCard.ts"
 import { ListApprovals } from "../../queries/ListApprovals.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
-import { homeHref, runRoute, SIDEBAR, WorkflowRoute } from "../../routes.ts"
+import { homeHref, runRoute, SIDEBAR, workflowHref, WorkflowRoute } from "../../routes.ts"
 import { WorkflowsLive } from "../../services/Workflows.ts"
-import { DecideApproval } from "../../writes.ts"
+import { AnswerYes, DecideApproval } from "../../writes.ts"
+import { ListYesRequests } from "../../queries/Standings.ts"
+import { ListConnections } from "../../queries/ListConnections.ts"
+import { ListWorkflows } from "../../queries/ListWorkflows.ts"
+import { GetMembers } from "../../queries/Members.ts"
 
 // `/approvals`: the runs waiting on someone to approve a step, newest first, each with what it wants
 // to do and the data it ran with. Approving continues the run from that step; declining stops it.
-// What was answered stays below, with who answered and when.
+// What was answered stays below, with who answered and when. Above them, published versions that
+// ask your yes to change things through your account: say yes and the step runs without asking.
 
 export const ApprovalsPageMessage = UiSchema.TaggedEnum({
 	RequestedDecision: { id: Schema.String, choice: Schema.String },
 	CompletedDecision: { id: Schema.String, refusal: Schema.NullOr(Schema.String) },
+	RequestedYes: { id: Schema.String, choice: Schema.String },
 	ClickedRetry: {},
 })
 
@@ -47,7 +53,13 @@ export const ApprovalsPageNoDeps = Html.component({
 	model: Model,
 	message: ApprovalsPageMessage,
 	reads: { locale: localeSource },
-	queries: { approvals: { query: ListApprovals, args: () => ({}) } },
+	queries: {
+		approvals: { query: ListApprovals, args: () => ({}) },
+		yes: { query: ListYesRequests, args: () => ({}) },
+		connections: { query: ListConnections, args: () => ({}) },
+		workflows: { query: ListWorkflows, args: () => ({}) },
+		members: { query: GetMembers, args: () => ({}) },
+	},
 	restore: () => ({ outcomes: [] }),
 }).make({
 	init: () => ({ outcomes: [] }),
@@ -61,6 +73,12 @@ export const ApprovalsPageNoDeps = Html.component({
 					}),
 					Command.afterRefetch("3 seconds"),
 				)),
+		RequestedYes: ($, { id, choice }) =>
+			$.model.outcomes.some((o) => o.request === id && o._tag === "Pending") ? $.model
+				: $.evolve({ outcomes: [...$.model.outcomes.filter((o) => o.request !== id), pending(id)] }).run(AnswerYes.make({ id, choice: decisionOf(choice), at: $.props.now }).pipe(Command.match({
+					onSuccess: () => ApprovalsPageMessage.CompletedDecision({ id, refusal: null }),
+					onFailure: () => ApprovalsPageMessage.CompletedDecision({ id, refusal: "Someone answered this already." }),
+				}))),
 		CompletedDecision: ($, { id, refusal }) =>
 			$.evolve({ outcomes: [...$.model.outcomes.filter((o) => o.request !== id), ...(refusal === null ? [] : [refused(id, refusal)])] }),
 		ClickedRetry: ($) => $.run(ReloadWorkflows.make()),
@@ -70,6 +88,18 @@ export const ApprovalsPageNoDeps = Html.component({
 		const all = AsyncResult.getOrElse(result, () => [])
 		const waiting = all.filter((a) => a.state._tag === "Pending")
 		const answered = all.filter((a) => a.state._tag !== "Pending")
+		const asks = AsyncResult.getOrElse(h.queries.yes, () => [])
+		const yesContext = {
+			connections: AsyncResult.getOrElse(h.queries.connections, () => []),
+			titles: new Map(AsyncResult.getOrElse(h.queries.workflows, () => []).map((w) => [w.id, w.title])),
+			names: new Map((AsyncResult.getOrElse(h.queries.members, () => null)?.members ?? []).map((m) => [m.id, m.name])),
+			timeZone,
+		}
+		const yesCard = (r: (typeof asks)[number]) => h.li.key(r.id).children(Approval(h, {
+			key: r.id,
+			props: { ...yesRequestProps({ ...yesContext, request: r, outcome: model.outcomes.find((o) => o.request === r.id) ?? null, href: workflowHref(r.automation) }), listed: true },
+			onEmit: only({ RequestedPick: ({ choice }) => ApprovalsPageMessage.RequestedYes({ id: r.id, choice }) }),
+		}))
 		const card = (a: (typeof all)[number]) => h.li.key(a.id).children(Approval(h, {
 			key: a.id,
 			props: { ...approvalProps(a, model.outcomes.find((o) => o.request === a.id) ?? null, WorkflowRoute.print(runRoute(a.workflow, a.run)), timeZone), listed: true },
@@ -89,6 +119,11 @@ export const ApprovalsPageNoDeps = Html.component({
 					copy: { Unreachable: "Couldn’t load approvals." },
 					retry: ApprovalsPageMessage.ClickedRetry(),
 					ready: () => [
+						asks.length > 0 && h.section.key("yes").attrs({ "aria-labelledby": "yes-title", ...sx(styles.section) }).children(
+							h.h2.attrs({ id: "yes-title", ...sx(styles.h2) }).children("Asking for your yes"),
+							h.p.attrs(sx(frame.hint)).children("These steps change something through your account. Each waits until you say yes to this version."),
+							h.ul.attrs(sx(styles.list)).children(...asks.map(yesCard)),
+						),
 						h.section.key("waiting").attrs({ "aria-labelledby": "waiting-title", ...sx(styles.section) }).children(
 							h.h2.attrs({ id: "waiting-title", ...sx(styles.h2) }).children(waiting.length === 0 ? "Waiting" : `Waiting (${waiting.length})`),
 							waiting.length === 0
@@ -107,5 +142,5 @@ export const ApprovalsPageNoDeps = Html.component({
 })
 
 export const ApprovalsPage = ApprovalsPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListApprovals.layer, DecideApproval.layer).pipe(Layer.provide(WorkflowsLive)),
+	Layer.mergeAll(ListApprovals.layer, DecideApproval.layer, ListYesRequests.layer, AnswerYes.layer, ListConnections.layer, ListWorkflows.layer, GetMembers.layer).pipe(Layer.provide(WorkflowsLive)),
 ))

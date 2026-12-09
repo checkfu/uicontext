@@ -4,7 +4,7 @@ import { formatTime } from "../../domain/Time.ts"
 import { digestOf, grant, isActive, type StandingApproval, standingKey } from "../../domain/StandingApproval.ts"
 import { timeZone } from "../shared/clock.ts"
 import { appOf, type Connection, eventOf } from "./domain/Apps.ts"
-import { flatten, type Step } from "./domain/Workflow.ts"
+import { findStep, flatten, type Step, titleOf } from "./domain/Workflow.ts"
 
 // Standing approvals in the workflow builder (the rules are the kit's, domain/StandingApproval.ts):
 // a step that changes something through an account runs only under its owner's yes for that exact
@@ -78,3 +78,15 @@ export const standingItems = (options: {
 /** What the screen says once a yes is taken back or given again. */
 export const standingNotice = (on: boolean) =>
 	on ? "Gave your yes again. The step runs without asking." : "Took back your yes. The step stops until you give it again."
+
+/** The live steps that stop for want of a yes, as a warning's title and lines: "3. Send email · Waits for …". */
+export const waitingLines = (waiting: ReadonlyArray<{ readonly step: string; readonly text: string }>, steps: ReadonlyArray<Step>, numbers: ReadonlyMap<string, string>) => {
+	if (waiting.length === 0) return null
+	return {
+		title: waiting.length === 1 ? "Runs stop at a step that waits for a yes" : `Runs stop at ${waiting.length} steps that wait for a yes`,
+		lines: waiting.map((w) => {
+			const step = findStep(steps, w.step)
+			return step === undefined ? w.text : `${numbers.get(w.step) ?? ""}. ${titleOf(step, steps)} · ${w.text}`
+		}),
+	}
+}

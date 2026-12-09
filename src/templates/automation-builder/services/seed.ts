@@ -141,6 +141,9 @@ const failedPayment: ReadonlyArray<Step> = [
 	step({ id: "flag", kind: "action", app: "crm", event: "update-contact", account: "crm-sales", fields: { email: "{{declined.email}}", stage: "at-risk" }, test: tested("2026-11-05T15:02:00Z") }),
 ]
 
+// version 2 says when the card is tried again; it uses Tariq's team mail, so it waits for his yes
+const failedPaymentRetry: ReadonlyArray<Step> = failedPayment.map((s) => (s.id === "email" ? { ...s, fields: { ...s.fields, body: `${s.fields.body ?? ""} We’ll try it again in 3 days.` } } : s))
+
 const newHire: ReadonlyArray<Step> = [
 	step({ id: "hire", kind: "trigger", app: "forms", event: "new-response", fields: { form: "onboarding" }, sample: "resp-116", test: tested("2026-11-02T09:00:00Z") }),
 	step({ id: "laptop", kind: "action", app: "tasks", event: "create-task", account: "tasks-ops", test: tested("2026-11-02T09:01:00Z"),
@@ -240,7 +243,7 @@ export const seedWorkflows: ReadonlyArray<Workflow> = [
 	{ ...base, id: "pipeline-digest", title: "Weekly pipeline digest", description: "Post the week’s top contact owner to #sales every Monday.", status: "on", live: 3, folder: "sales", owner: "Jonah Okafor", steps: digest },
 	{ ...base, id: "meeting-prep", title: "Meeting prep email", description: "An hour before a call with a customer, email their CRM details.", status: "off", live: 2, folder: "sales", owner: "Tariq Hassan", steps: meetingPrep },
 	{ ...base, id: "deal-invoice", title: "Invoice won deals", description: "Draft an invoice when a deal is won, and tell #finance.", status: "on", live: 2, folder: "finance", owner: "Priya Sethi", steps: dealInvoice, policy: watched },
-	{ ...base, id: "failed-payment", title: "Failed payment follow-up", description: "Two hours after a card is declined, email the customer and flag the account.", status: "on", live: 1, folder: "finance", owner: "Priya Sethi", steps: failedPayment },
+	{ ...base, id: "failed-payment", title: "Failed payment follow-up", description: "Two hours after a card is declined, email the customer and flag the account.", status: "on", live: 2, folder: "finance", owner: "Priya Sethi", steps: failedPaymentRetry },
 	{ ...base, id: "urgent-tickets", title: "Escalate urgent tickets", description: "Post urgent tickets and outages in #support-escalations and open a follow-up task.", status: "on", live: 4, folder: "success", owner: "Dev Patel", steps: urgentTickets },
 	{ ...base, id: "on-call", title: "Page the on-call", description: "Other workflows call it to message whoever is on call.", status: "on", live: 1, folder: "success", owner: "Dev Patel", steps: onCall },
 	{ ...base, id: "support-summary", title: "Daily support summary", description: "Each morning, post how many tickets are open and the oldest wait.", status: "on", live: 2, folder: "success", owner: "Dev Patel", steps: supportSummaryAgent },
@@ -264,7 +267,10 @@ export const seedVersions: Readonly<Record<string, ReadonlyArray<Version>>> = {
 		{ number: 2, at: "2026-11-12T10:05:00Z", by: "Priya Sethi", note: "Only won deals with an amount.", steps: dealInvoice },
 		{ number: 1, at: "2026-11-03T14:00:00Z", by: "Priya Sethi", note: "", steps: dealInvoice.filter((s) => s.id !== "is-won") },
 	],
-	"failed-payment": [{ number: 1, at: "2026-11-05T15:10:00Z", by: "Priya Sethi", note: "First version.", steps: failedPayment }],
+	"failed-payment": [
+		{ number: 2, at: "2026-11-30T09:10:00Z", by: "Priya Sethi", note: "Say when the card is tried again.", steps: failedPaymentRetry },
+		{ number: 1, at: "2026-11-05T15:10:00Z", by: "Priya Sethi", note: "First version.", steps: failedPayment },
+	],
 	"urgent-tickets": [
 		{ number: 4, at: "2026-11-18T09:05:00Z", by: "Dev Patel", note: "Also catch tickets that say something is down.", steps: urgentTickets },
 		{ number: 3, at: "2026-11-11T13:00:00Z", by: "Dev Patel", note: "Open a follow-up task.", steps: urgentTickets },
@@ -448,3 +454,8 @@ export const seedHeld: Readonly<Record<string, ReadonlyArray<{ readonly id: stri
 		{ id: "held-2", at: "2026-11-30T09:15:00Z", label: "Harbor Co canceled", cause: "off", values: { customer: "Harbor Co", email: "ops@harbor.example", mrr: "240" } },
 	],
 }
+
+/** Versions published with a step on someone else's account, still waiting for that owner's yes. */
+export const seedYesAsks: ReadonlyArray<{ readonly workflow: string; readonly step: string; readonly askedBy: string; readonly at: string }> = [
+	{ workflow: "failed-payment", step: "email", askedBy: "priya", at: "2026-11-30T09:10:00Z" },
+]

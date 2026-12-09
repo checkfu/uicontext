@@ -48,8 +48,8 @@ import { ChangeMembers, GetMembers } from "../queries/Members.ts"
 import { ForgetNotes, GetMemory } from "../queries/Memory.ts"
 import { AddKnowledge, ListKnowledge, RemoveKnowledge } from "../queries/Knowledge.ts"
 import { sampleFilePicker, sampleTextFile } from "../../../FilePicker.core.ts"
-import { PauseAll, ResumeAll, SendRecords, SetAppBlocked, SetSharing, SetStanding, ShareConnection, ShareFolder } from "../writes.ts"
-import { ListStandings } from "../queries/Standings.ts"
+import { PauseAll, ResumeAll, SendRecords, SetAppBlocked, AnswerYes, SetSharing, SetStanding, ShareConnection, ShareFolder } from "../writes.ts"
+import { GetWaitingYes, ListStandings, ListYesRequests } from "../queries/Standings.ts"
 import { NewWorkflow } from "./screens/NewWorkflow.ts"
 import { SendScreen } from "./screens/SendScreen.ts"
 import { ListSends } from "../queries/ListSends.ts"
@@ -160,6 +160,7 @@ const BuilderShell = Native.component({
 		workflows: { query: ListWorkflows, args: () => ({}) },
 		folders: { query: ListFolders, args: () => ({}) },
 		approvals: { query: ListApprovals, args: () => ({}) },
+		yes: { query: ListYesRequests, args: () => ({}) },
 	},
 }).make({
 	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, creating: null, opened: 0 }),
@@ -183,7 +184,7 @@ const BuilderShell = Native.component({
 		const workflows = AsyncResult.getOrElse(h.queries.workflows, () => [])
 		const folders = AsyncResult.getOrElse(h.queries.folders, () => [])
 		const failing = workflows.reduce((n, w) => n + w.failing, 0)
-		const asking = AsyncResult.getOrElse(h.queries.approvals, () => []).filter((a) => a.state._tag === "Pending").length
+		const asking = [...AsyncResult.getOrElse(h.queries.approvals, () => []), ...AsyncResult.getOrElse(h.queries.yes, () => [])].filter((a) => a.state._tag === "Pending").length
 		const places: FrameSection = { items: [
 			{ id: "all", label: "Workflows", href: homeHref(), icon: "flow" },
 			{ id: "approvals", label: "Approvals", href: WorkflowRoute.print(WorkflowRoute.Approvals()), icon: "inbox", ...(asking === 0 ? {} : { count: asking }) },
@@ -289,7 +290,7 @@ const BuilderNoDeps = Native.component({
 const services = Layer.mergeAll(
 	SwitchTab.layer,
 	splitPush(isRecord),
-	GetAssistant.layer, AskAssistant.layer, AnswerAssistant.layer, AnswerFix.layer, GetWorkspace.layer, ListTriggers.layer, ListAudit.layer, GetMap.layer, GetMembers.layer, ChangeMembers.layer, GetMemory.layer, ForgetNotes.layer, ListKnowledge.layer, AddKnowledge.layer, RemoveKnowledge.layer, ListClients.layer, ListClientActivity.layer, MakeGrant.layer, RevokeGrant.layer, AnswerCall.layer, PauseAll.layer, ResumeAll.layer, SetAppBlocked.layer, SetSharing.layer, ShareConnection.layer, ListStandings.layer, SetStanding.layer, ShareFolder.layer, ListSends.layer, SendRecords.layer,
+	GetAssistant.layer, AskAssistant.layer, AnswerAssistant.layer, AnswerFix.layer, GetWorkspace.layer, ListTriggers.layer, ListAudit.layer, GetMap.layer, GetMembers.layer, ChangeMembers.layer, GetMemory.layer, ForgetNotes.layer, ListKnowledge.layer, AddKnowledge.layer, RemoveKnowledge.layer, ListClients.layer, ListClientActivity.layer, MakeGrant.layer, RevokeGrant.layer, AnswerCall.layer, PauseAll.layer, ResumeAll.layer, SetAppBlocked.layer, SetSharing.layer, ShareConnection.layer, ListStandings.layer, SetStanding.layer, ListYesRequests.layer, AnswerYes.layer, GetWaitingYes.layer, ShareFolder.layer, ListSends.layer, SendRecords.layer,
 	...mailboxLayers,
 	ListWorkflows.layer, ListFolders.layer, GetWorkflow.layer, ListVersions.layer, RestoreVersion.layer, ListRuns.layer, ListHeld.layer, GetRun.layer, ListHistory.layer, ListConnections.layer,
 	// the sample's files to pick; an app gives its own picker with `filePickerLayer`
