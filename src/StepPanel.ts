@@ -16,6 +16,8 @@ import { AgentAvatar } from "./AgentEditor.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { CheckboxGroup } from "./CheckboxGroup.ts"
 import { StepPicker } from "./StepPicker.ts"
+import { SampleEmail } from "./SampleEmail.ts"
+import { pullLines, withPull } from "./domain/EmailParser.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { RunStatus } from "./domain/Run.ts"
 import { conditionsFromGroups, conditionsHold, conditionsOf, decodeConditions, encodeConditions, MapperDataType, ruleGroups, ruleHolds, type RuleGroups, written } from "./domain/Conditions.ts"
@@ -643,6 +645,13 @@ const styles = stylex.create({
 	},
 	tools: { display: "inline-flex", alignItems: "center", gap: space.sm },
 	preview: { margin: 0, fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },
+	// a field and the sample email it reads: side by side where the panel is wide, else the email first
+	withSample: { containerType: "inline-size", minWidth: 0 },
+	withSampleGrid: {
+		display: "grid", gap: space.md, alignItems: "start",
+		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 640px)": "minmax(0, 1fr) minmax(0, 1fr)" },
+	},
+	sampleFirst: { order: { default: -1, "@container (min-width: 640px)": 1 } },
 	previewValue: { color: color.fg },
 	// the data list, in a popover beside the field
 	dataPop: { width: "min(92vw, 360px)", maxHeight: "min(60dvh, 440px)", padding: 0, display: "flex", flexDirection: "column" },
@@ -1534,7 +1543,7 @@ export const StepPanel = /* @__PURE__ */ Html.component({
 							labelledBy: labelId,
 						})
 
-			return h.div.key(f.id).attrs(sx(fieldStyles.label)).children(
+			const fieldBox = h.div.key(f.id).attrs(sx(fieldStyles.label)).children(
 				h.div.attrs(sx(styles.labelRow)).children(
 					label,
 					h.div.attrs(sx(styles.tools)).children(
@@ -1555,6 +1564,20 @@ export const StepPanel = /* @__PURE__ */ Html.component({
 				typeHint !== undefined && h.p.key("type").attrs({ id: `${id}-type`, ...sx(styles.warn) }).children(typeHint),
 				hintView,
 				errorView,
+			)
+			const email = f.email
+			if (email === undefined) return fieldBox
+			return h.div.key(f.id).attrs(sx(styles.withSample)).children(
+				h.div.attrs(sx(styles.withSampleGrid)).children(
+					fieldBox,
+					h.div.attrs(sx(styles.sampleFirst)).children(
+						SampleEmail(h, {
+							key: `sample-${f.id}`,
+							props: { ...email, marked: pullLines(value), disabled: !editable(p) },
+							onEmit: { RequestedMark: ({ label: name, value: found }) => StepPanelMessage.UpdatedField({ field: f.id, value: withPull(value, name, found) }) },
+						}),
+					),
+				),
 			)
 		}
 

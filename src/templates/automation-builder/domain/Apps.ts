@@ -390,7 +390,7 @@ export const apps: ReadonlyArray<AppSpec> = [
 			fields: [
 				{ id: "fromContains", label: "Only from", kind: "text", plain: true, placeholder: "harbor.example", hint: "Skip emails whose sender doesn’t contain this. Empty takes every email." },
 				{ id: "pull", label: "Pull out", kind: "long", plain: true, placeholder: "Invoice number = NW-4471\nAmount due = $1,290.00",
-					hint: "One field per line: a name, =, then the value as it reads in the first sample. Each email gives its own value from the same place." },
+					hint: "Mark values in the sample email, or write a line each: a name, =, then the value as it reads there." },
 			],
 			outputs: [{ path: "from", label: "From", type: "email", sample: "billing@harbor.example" }, { path: "subject", label: "Subject", type: "text", sample: "Invoice NW-4471 overdue" }, { path: "body", label: "Body", type: "text", sample: harborBody("NW-4471", "$1,290.00", "Nov 18, 2026") }],
 			samples: [

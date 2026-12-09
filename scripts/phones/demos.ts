@@ -127,6 +127,7 @@ import { StepPanel } from "../../src/native/StepPanel.ts"
 import { HeldRuns } from "../../src/native/HeldRuns.ts"
 import { WorkspaceMap } from "../../src/native/WorkspaceMap.ts"
 import { ReplayInput } from "../../src/native/ReplayInput.ts"
+import { SampleEmail } from "../../src/native/SampleEmail.ts"
 import { TriggerAddress } from "../../src/native/TriggerAddress.ts"
 import { GlyphView } from "../../src/native/Glyph.ts"
 import { Icon } from "../../src/native/Icon.ts"
@@ -1067,6 +1068,13 @@ export const demos: Readonly<Record<string, Demo>> = {
 	})),
 	"replay-input": padded((h) => ReplayInput(h, {
 		props: { label: "Replay Invoice won deals with changes", fields: [{ path: "deal", label: "Deal", value: "Harbor Co renewal" }, { path: "email", label: "Billing email", value: "", type: "email" }] },
+	})),
+	"sample-email": padded((h) => SampleEmail(h, {
+		props: {
+			from: "billing@harbor.example", subject: "Invoice NW-4471 overdue",
+			body: "Hi,\n\nThe invoice below is 14 days overdue.\n\nInvoice number: NW-4471\nAmount due: $1,290.00\nDue date: Nov 18, 2026\n\nThanks,\nHarbor billing",
+			marked: [{ label: "Invoice number", value: "NW-4471" }],
+		},
 	})),
 	call: padded((h) => Call(h, {
 		props: {

@@ -50,30 +50,74 @@ export const extract = (text: string, mark: Pick<EmailPull, "before" | "after">)
 }
 
 /**
- * The shortest mark that finds `value` again in `text`, at its first place: the label on its line
- * ("Invoice number: "), else the line above. Null when the value isn't in the text, or nothing
- * around it tells it apart.
+ * The shortest mark that finds the text from `start` to `end` again: the label on its line
+ * ("Invoice number: "), else a line above, else everything before it. Null when the selection is
+ * blank, or nothing around it tells it apart from the same text elsewhere.
  */
-export const markOf = (text: string, value: string): Pick<EmailPull, "before" | "after"> | null => {
+export const markAt = (text: string, start: number, end: number): Pick<EmailPull, "before" | "after"> | null => {
 	const t = flat(text)
-	const wanted = value.trim()
-	if (wanted === "") return null
-	const s = find(t, wanted, 0)
-	if (s < 0) return null
-	const e = s + wanted.length
+	let s = Math.max(0, Math.min(start, end))
+	let e = Math.min(t.length, Math.max(start, end))
+	while (s < e && /\s/u.test(t[s] ?? "")) s += 1
+	while (e > s && /\s/u.test(t[e - 1] ?? "")) e -= 1
+	if (s >= e) return null
+	const wanted = t.slice(s, e)
 	const lineStart = t.lastIndexOf("\n", s - 1) + 1
 	const own = t.slice(lineStart, s)
-	const above = t.lastIndexOf("\n", lineStart - 2) + 1
-	const befores = [...(own.trim() === "" ? [] : [own.trimStart().slice(-24), own.trimStart()]), t.slice(above, s), t.slice(0, s)]
+	// the lines above, nearest first, skipping blank ones
+	const above: Array<string> = []
+	for (let at = lineStart; at > 0 && above.length < 3;) {
+		const prev = t.lastIndexOf("\n", at - 2) + 1
+		if (t.slice(prev, at - 1).trim() !== "") above.push(t.slice(prev, s))
+		at = prev
+	}
+	const befores = [...(own.trim() === "" ? [] : [own.trimStart().slice(-24), own.trimStart()]), ...above, t.slice(0, s)]
 	const lineEnd = t.indexOf("\n", e) < 0 ? t.length : t.indexOf("\n", e)
 	const rest = t.slice(e, lineEnd)
 	const afters = rest.trim() === "" ? [""] : [rest.slice(0, 12), rest]
 	for (const before of befores) {
 		for (const after of afters) {
-			if (before.length <= MAX_MARK && after.length <= MAX_MARK && extract(t, { before, after }) === t.slice(s, e)) return { before, after }
+			if (before.length <= MAX_MARK && after.length <= MAX_MARK && extract(t, { before, after }) === wanted) return { before, after }
 		}
 	}
 	return null
+}
+
+/** The mark for `value` where it first shows in `text`; null when it isn't there. */
+export const markOf = (text: string, value: string): Pick<EmailPull, "before" | "after"> | null => {
+	const t = flat(text)
+	const wanted = value.trim()
+	const at = wanted === "" ? -1 : find(t, wanted, 0)
+	return at < 0 ? null : markAt(t, at, at + wanted.length)
+}
+
+/** A value a line labels, "Invoice number: NW-4471", as one a person can mark at a tap. */
+export interface LabelledValue {
+	readonly label: string
+	readonly value: string
+	readonly start: number
+	readonly end: number
+}
+const LABELLED = /^([^:\n]{2,40}?):[ \t]+(\S[^\n]*?)[ \t]*$/gmu
+
+/** Every "Label: value" line in a text, with where its value sits. */
+export const labelledValues = (text: string): ReadonlyArray<LabelledValue> =>
+	[...flat(text).matchAll(LABELLED)].map((m) => {
+		const end = m.index + m[0].trimEnd().length
+		return { label: m[1]!.trim(), value: m[2]!, start: end - m[2]!.length, end }
+	})
+
+/** A spec's lines as written: `Invoice number = NW-4471` is { label: "Invoice number", value: "NW-4471" }. */
+export const pullLines = (spec: string): ReadonlyArray<{ readonly label: string; readonly value: string }> =>
+	spec.split("\n").flatMap((line) => {
+		const at = line.indexOf("=")
+		return at < 0 ? [] : [{ label: line.slice(0, at).trim(), value: line.slice(at + 1).trim() }]
+	})
+
+/** A spec with one more field: its line goes at the end. */
+export const withPull = (spec: string, label: string, value: string) => {
+	const kept = spec.replace(/\s+$/u, "")
+	return `${kept}${kept === "" ? "" : "\n"}${label.trim()} = ${value.trim()}`
 }
 
 /** A spec's lines read against the sample: the fields to pull out, or the first problem. */
