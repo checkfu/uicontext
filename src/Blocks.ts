@@ -773,6 +773,23 @@ export const addTableColumn = (blocks: ReadonlyArray<Block>, id: string, at?: nu
 		}),
 	}))
 
+/**
+ * Text rows written into table `id` from cell `row`, `column` on, as a spreadsheet pastes: the
+ * table grows rows and columns to hold them. Empty strings clear their cells.
+ */
+export const pasteCells = (blocks: ReadonlyArray<Block>, id: string, row: number, column: number, cells: ReadonlyArray<ReadonlyArray<string>>) =>
+	withTable(blocks, id, (table) => {
+		const width = Math.max(table.rows[0]?.length ?? 1, column + Math.max(0, ...cells.map((r) => r.length)))
+		const height = Math.max(table.rows.length, row + cells.length)
+		const rows = Array.from({ length: height }, (_, i) =>
+			Array.from({ length: width }, (_, j): ReadonlyArray<Inline> => {
+				const text = cells[i - row]?.[j - column]
+				return text === undefined ? (table.rows[i]?.[j] ?? []) : text === "" ? [] : [{ text }]
+			}),
+		)
+		return { ...table, rows }
+	})
+
 /** Takes row `row` out of table `id`; its last row stays. */
 export const removeTableRow = (blocks: ReadonlyArray<Block>, id: string, row: number) =>
 	withTable(blocks, id, (table) => (table.rows.length <= 1 ? table : { ...table, rows: table.rows.filter((_, i) => i !== row) }))
@@ -1879,6 +1896,13 @@ export const fromHtml = (root: HtmlNodeLike, makeId: MakeId = newBlockId): Reado
  * line breaks and doubled quotes. Null unless every row has the same two or more cells.
  */
 export const fromTsv = (text: string): ReadonlyArray<ReadonlyArray<string>> | null => {
+	const rows = tsvRows(text)
+	const width = rows?.[0]?.length ?? 0
+	return rows !== null && rows.length >= 2 && width >= 2 && rows.every((r) => r.length === width) ? rows : null
+}
+
+/** Tab-separated rows as they come (one row, or rows of different widths, too); null without a tab. */
+export const tsvRows = (text: string): ReadonlyArray<ReadonlyArray<string>> | null => {
 	if (!text.includes("\t")) return null
 	const rows: Array<Array<string>> = []
 	let row: Array<string> = []
@@ -1906,8 +1930,7 @@ export const fromTsv = (text: string): ReadonlyArray<ReadonlyArray<string>> | nu
 	}
 	row.push(cell)
 	rows.push(row)
-	const width = rows[0]!.length
-	return rows.length >= 2 && width >= 2 && rows.every((r) => r.length === width) ? rows : null
+	return rows
 }
 
 /** Plain text (one line per paragraph) into blocks; reads it as Markdown when it looks like it, and tab-separated rows as a table. */
