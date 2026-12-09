@@ -81090,6 +81090,11 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/native/screens/ConnectionList.ts"
         },
         {
+          "path": "src/templates/automation-builder/native/screens/NewWorkflow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/native/screens/NewWorkflow.ts"
+        },
+        {
           "path": "src/templates/automation-builder/native/screens/RunList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/native/screens/RunList.ts"

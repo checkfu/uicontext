@@ -40,13 +40,16 @@ import { StepScreen } from "./screens/StepScreen.ts"
 import { AuditList, TriggerList } from "./screens/WorkspaceScreens.ts"
 import { GetWorkspace, ListAudit, ListTriggers } from "../queries/Workspace.ts"
 import { PauseAll, ResumeAll, ShareFolder } from "../writes.ts"
+import { NewWorkflow } from "./screens/NewWorkflow.ts"
+import { Button } from "../../../native/Button.ts"
+import { Icon } from "../../../native/Icon.ts"
 
 // The workflow builder on a phone: a stack of screens over the same routes, queries and service as
 // the browser's. The workflows are the bottom screen; a workflow pushes over them, then its runs and
 // a run's steps. The tab bar holds Workflows and Run history, and the drawer the folders. On a phone
 // you watch workflows: turn one on or off, run a test, replay a failed run, answer approvals and
-// manage connections, set up and test a step, start from a template and publish. Drawing the flow,
-// adding steps and paths, stays in the browser's editor. On a tablet the places sit in a sidebar, and held sideways a
+// manage connections, make a workflow or start from a template, add and set up its steps, and
+// publish. Drawing the flow on a canvas stays in the browser's editor. On a tablet the places sit in a sidebar, and held sideways a
 // workflow or a run opens beside its list.
 
 const BuilderMessage = UiSchema.TaggedEnum({
@@ -55,6 +58,9 @@ const BuilderMessage = UiSchema.TaggedEnum({
 	ChangedDrawer: { open: Schema.Boolean },
 	PressedBack: {},
 	Opened: { href: Schema.String },
+	PressedNew: {},
+	ClosedNew: {},
+	Created: { id: Schema.String },
 })
 
 /** The routes that open in the detail pane on a split screen. */
@@ -64,6 +70,9 @@ const BuilderModel = Schema.Struct({
 	stack: RouterStack.Stack(WorkflowRoute),
 	now: Schema.String,
 	drawer: Schema.Boolean,
+	/** the New workflow sheet's key while it's open, so each opening starts empty */
+	creating: Schema.NullOr(Schema.Number),
+	opened: Schema.Number,
 })
 
 const push = pushTo(WorkflowRoute)
@@ -123,7 +132,7 @@ const BuilderShell = Native.component({
 		approvals: { query: ListApprovals, args: () => ({}) },
 	},
 }).make({
-	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false }),
+	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, creating: null, opened: 0 }),
 	update: {
 		// a link from the drawer closes it as the screen changes
 		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(WorkflowRoute, stack, navigation), drawer: false }),
@@ -132,6 +141,9 @@ const BuilderShell = Native.component({
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
 		// a place from the tab bar or the drawer takes the screen's place, so it has no way back
 		Opened: ($, { href }) => Option.match(WorkflowRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(switchTab(WorkflowRoute, route).pipe(Command.asNoop)) }),
+		PressedNew: ($) => $.evolve({ creating: $.model.opened, opened: (n) => n + 1, drawer: false }),
+		ClosedNew: ($) => $.evolve({ creating: null }),
+		Created: ($, { id }) => $.evolve({ creating: null }).run(push(WorkflowRoute.Workflow({ params: { id } }))),
 	},
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(WorkflowRoute, model.stack, (navigation) => BuilderMessage.Navigated({ navigation })),
@@ -186,6 +198,8 @@ const BuilderShell = Native.component({
 		})
 		const top = topOf(panes.list)
 		const first = panes.list.length === 1 ? panes.list[0] : undefined
+		// a list of workflows offers a new one, filed in its folder
+		const listing = top._tag === "Workflows" ? top : undefined
 		return Toaster(h, {
 			children: h.view.style({ flex: 1 }).children(
 				AppFrame(h, {
@@ -199,8 +213,14 @@ const BuilderShell = Native.component({
 					navigate: (href) => BuilderMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => BuilderMessage.ChangedDrawer({ open }) },
 					...(panes.list.length > 1 ? { back: { onPress: BuilderMessage.PressedBack() } } : {}),
+					...(listing === undefined ? {} : { actions: Button(h, { label: "New workflow", iconOnly: true, emphasis: "ghost", icon: Icon(h, "plus", 20), onPress: BuilderMessage.PressedNew(), testID: "new-workflow" }) }),
 					main: panes.main,
 					...(panes.detail === undefined ? {} : { detail: panes.detail, detailTitle: panes.record === undefined ? undefined : title(panes.record) }),
+				}),
+				model.creating !== null && NewWorkflow(h, {
+					key: `new:${model.creating}`,
+					props: listing?.search.folder === undefined ? {} : { folder: listing.search.folder },
+					onEmit: { Created: ({ id }) => BuilderMessage.Created({ id }), Closed: () => BuilderMessage.ClosedNew() },
 				}),
 			),
 		})
