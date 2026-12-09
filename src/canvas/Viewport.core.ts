@@ -15,6 +15,7 @@ import {
 } from "./Scene.ts"
 import { dragPart, nodeAt, partAt, placePath, smoothNode, toggleSmooth } from "./Path.ts"
 import { stickyHeight } from "./Sketch.ts"
+import { centeredOn } from "./Svg.ts"
 import { TextFormatAction, textFormatPatch } from "./TextFormat.ts"
 import { isSpacingHandle, spacingChange, spacingDelta, spacingValue } from "./Spacing.ts"
 import { dropGuide, guideAt, overRuler, RULER, RulerGuide, rulerAt, worldAt } from "./Rulers.ts"
@@ -303,7 +304,7 @@ export const CanvasViewportMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** a drop held on screen waited long enough for the app's shapes */
 	LetGoOfDrop: {},
 	/** Mod+V found layers on the system clipboard (`readPaste` in Clipboard.ts) */
-	PastedLayers: { shapes: Schema.Array(Shape) },
+	PastedLayers: { shapes: Schema.Array(Shape), outside: Schema.optional(Schema.Boolean) },
 	/** Mod+V found text and no layers: it becomes a text layer in the middle of the view */
 	PastedText: { text: Schema.String },
 	/** a right-click, or a long press, over `target`: what it's over joins the selection the menu acts on */
@@ -1186,8 +1187,12 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 		}
 		case "LetGoOfDrop":
 			return m.dropped === undefined || m.dropped === null ? none : { model: { ...m, dropped: null }, events: [] }
-		case "PastedLayers":
-			return edit ? { model: m, events: [CanvasViewportEvents.RequestedPaste({ shapes: message.shapes })] } : none
+		case "PastedLayers": {
+			if (!edit) return none
+			// layers from outside a canvas (an SVG) land in the middle of what's in view
+			const shapes = message.outside === true ? centeredOn(message.shapes, { x: view.x + view.w / 2, y: view.y + view.h / 2 }) : message.shapes
+			return { model: m, events: [CanvasViewportEvents.RequestedPaste({ shapes })] }
+		}
 		case "PastedText": {
 			if (!edit) return none
 			if (props.clipboardBehind === true) return { model: m, events: [CanvasViewportEvents.RequestedPaste({})] }

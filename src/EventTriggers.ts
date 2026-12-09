@@ -14,7 +14,7 @@ import { ShownOnce } from "./Secret.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, family, font, space, stroke, weight } from "./tokens.stylex.ts"
 
 // What starts work when an outside app has news: the triggers that stand, each with its address or
 // schedule, its actions and its recent events; then a form to add a hook or a poll. A hook's secret
@@ -30,7 +30,7 @@ const { t } = labels(eventTriggersLabels)
 const styles = stylex.create({
 	root: { display: "grid", gap: space.xl, minWidth: 0 },
 	section: { display: "grid", gap: space.sm, minWidth: 0 },
-	heading: { margin: 0, fontSize: font.md, fontWeight: weight.semibold, color: color.fg },
+	heading: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, color: color.fg },
 	list: {
 		listStyle: "none", margin: 0, padding: 0, display: "grid",
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel, overflow: "hidden",
@@ -46,13 +46,13 @@ const styles = stylex.create({
 	address: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
 	code: {
 		margin: 0, flexGrow: 1, minWidth: 0, paddingBlock: space.xs, paddingInline: space.sm, borderRadius: corner.control, backgroundColor: color.raised, color: color.fg,
-		fontFamily: font.mono, fontSize: font.xs, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+		fontFamily: family.mono, fontSize: font.xs, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
 	},
 	actions: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" },
 	ask: { margin: 0, fontSize: font.sm, color: color.fg, flexBasis: "100%" },
 	events: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: space.xs },
 	event: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", columnGap: space.sm, alignItems: "baseline", fontSize: font.xs },
-	kind: { fontFamily: font.mono, color: color.fg },
+	kind: { fontFamily: family.mono, color: color.fg },
 	preview: { color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
 	when: { color: color.muted, fontVariantNumeric: "tabular-nums" },
 	none: { margin: 0, fontSize: font.sm, color: color.muted },
