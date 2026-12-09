@@ -75,7 +75,7 @@ const ChannelMessages = UiSchema.TaggedEnum({
 	PickedAction: { message: Schema.String, action: Schema.String },
 	PressedRetry: { message: Schema.String },
 	PressedDismiss: { message: Schema.String },
-	ScrolledList: { atEnd: Schema.Boolean, height: Schema.Number, length: Schema.Number },
+	ScrolledList: { atEnd: Schema.Boolean, height: Schema.Number, length: Schema.Number, scrolling: Schema.Boolean },
 })
 
 const ChannelModel = Schema.Struct({
@@ -86,7 +86,8 @@ const ChannelModel = Schema.Struct({
 	/** the reader's own message open for editing, with the text so far */
 	editing: Schema.NullOr(Schema.Struct({ message: Schema.String, draft: Schema.String })),
 	/** whether the list was at its newest, and how tall it was then */
-	seen: Schema.Struct({ atEnd: Schema.Boolean, height: Schema.Number }),
+	/** whether the newest is held in view: set as the reader scrolls, kept while the list shortens */
+	seen: Schema.Struct({ pinned: Schema.Boolean, height: Schema.Number }),
 	/** the newest kept in view after the list shrank, as for the keyboard: how many times, and where its end was */
 	follow: Schema.Struct({ times: Schema.Number, offset: Schema.Number }),
 })
@@ -183,7 +184,7 @@ export const Channel = Native.component({
 	events: ChannelEvents,
 	reads: { locale: localeSource, theme: themeSource },
 }).make({
-	init: () => ({ sheet: null, picker: null, editing: null, seen: { atEnd: false, height: 0 }, follow: { times: 0, offset: 0 } }),
+	init: () => ({ sheet: null, picker: null, editing: null, seen: { pinned: false, height: 0 }, follow: { times: 0, offset: 0 } }),
 	update: ($, message) => {
 		const props = $.props
 		const closed = { sheet: null, picker: null }
@@ -244,11 +245,14 @@ export const Channel = Native.component({
 			PressedRetry: ({ message: id }) => (findMessage(props, id)?.delivery === "failed" ? $.emit(ChannelEvents.RequestedRetry({ message: id })) : $.model),
 			PressedDismiss: ({ message: id }) => (findMessage(props, id)?.ephemeral === true ? $.emit(ChannelEvents.RequestedDismiss({ message: id })) : $.model),
 			// the keyboard (or a growing composer) shortens the list while the newest is in view: it stays
-			// in view. The list's top would stay put, so it scrolls to where its end now is.
-			ScrolledList: ({ atEnd, height, length }) => {
-				const shrank = $.model.seen.atEnd && !atEnd && height < $.model.seen.height - 1
+			// in view. The list's top would stay put, so it scrolls to where its end now is. The keyboard
+			// shortens it in steps as it rises, each before the last scroll lands: only the reader's own
+			// scrolling lets go of the end.
+			ScrolledList: ({ atEnd, height, length, scrolling }) => {
+				const { pinned } = $.model.seen
+				const shrank = !scrolling && pinned && !atEnd && height < $.model.seen.height - 1
 				const follow = { times: $.model.follow.times + 1, offset: Math.max(0, length - height) }
-				return $.evolve({ seen: { atEnd, height }, ...(shrank ? { follow } : {}) })
+				return $.evolve({ seen: { pinned: scrolling ? atEnd : pinned || atEnd, height }, ...(shrank ? { follow } : {}) })
 			},
 		})
 	},
@@ -451,7 +455,7 @@ export const Channel = Native.component({
 						? { target: { _tag: "Offset", offset: model.follow.offset }, id: `end:${model.follow.times}` }
 						: { target: linked ? { _tag: "Key", key: props.focus! } : unreadId === undefined ? { _tag: "End" } : { _tag: "Key", key: ":new" }, id: linked ? `open:${props.focus}` : "open", align: "start" },
 				},
-				onEmit: { Scrolled: ({ atEnd, height, length }) => ChannelMessages.ScrolledList({ atEnd, height, length }) },
+				onEmit: { Scrolled: ({ atEnd, height, length, scrolling }) => ChannelMessages.ScrolledList({ atEnd, height, length, scrolling }) },
 				view: (list) =>
 					list
 						.list(h.scroll.style(s.list).contentContainerStyle(s.listBody).keyboardShouldPersistTaps("handled"))
