@@ -18,7 +18,7 @@ const blocks: ReadonlyArray<Block> = [
 	makeBlock("p3", "callout", [text("Team: $12 a seat, billed monthly.")], { column: 0, color: "blue" }),
 	makeBlock("p4", "callout", [text("Business: $20 a seat, with SSO and audit logs.")], { column: 1, color: "purple" }),
 	{ id: "p5", type: "table", content: [], table: { header: true, rows: [cells("Plan", "Price", "Cost", "Margin"), cells("Team", "$12", "$4.10", "66%"), cells("Business", "$20", "$5.80", "71%")] } },
-	makeBlock("p6", "embed", [], { embed: { kind: "math", id: "e1", title: "Yearly revenue", detail: "R = 12 \\times s \\times p", media: "math" } }),
+	makeBlock("p6", "embed", [], { embed: { kind: "math", id: "e1", title: "Yearly revenue", detail: "R = 12 \\sum_{i=1}^{n} s_i p_i", media: "math" } }),
 	{ id: "p7", type: "button", content: [text("Add a pricing review")], button: { steps: [{ kind: "insert", markdown: "- [ ] Check costs\n- [ ] Update the table" }] } },
 ]
 
