@@ -55,6 +55,10 @@ export const downloadExport = (options: { readonly svg: string; readonly w: numb
 		: rasterize({ ...options, format }).pipe(Effect.map((blob) => saveBlob(blob, file)))
 }
 
+/** Downloads text as `file`: code, a page, tokens. */
+export const downloadText = (text: string, file: string, type = "text/plain"): Effect.Effect<void> =>
+	Effect.sync(() => saveBlob(new Blob([text], { type: `${type};charset=utf-8` }), file))
+
 /** Puts `svg` on the clipboard as a PNG `scale` times its size, to paste into a chat or a doc. Fails with why. */
 export const copyExport = (options: { readonly svg: string; readonly w: number; readonly h: number; readonly scale: number }): Effect.Effect<void, string> =>
 	Effect.gen(function* () {

@@ -15,7 +15,9 @@ import { InspectPanel } from "../../../canvas/InspectPanel.ts"
 import { defaultGrid, GridPattern, setGridField } from "../../../canvas/LayoutGrid.ts"
 import { LayerTree } from "../../../canvas/LayerTree.ts"
 import { sceneToSvg } from "../../../canvas/Export.ts"
-import { copyExport, copyLayers, downloadExport, type ExportFormat, exportFormats, extensionOf } from "../../../canvas/ExportFile.ts"
+import { copyExport, copyLayers, downloadExport, downloadText, type ExportFormat, exportFormats, extensionOf } from "../../../canvas/ExportFile.ts"
+import { type CodeTarget, codeTargets, exportCode } from "../../../canvas/CodeExport.ts"
+import { browserClipboard } from "../../../BrowserClipboard.ts"
 import { fieldChanges } from "../../../canvas/Properties.ts"
 import {
 	alignChanges, applyChanges, type CanvasChange, Constraint, create, distributeChanges, indexScene, Paint, patch, remove, reparent, resizeChanges, runCommand, selectionBounds, type Shape, topmost,
@@ -163,6 +165,8 @@ const FilePageModel = Schema.Struct({
 	/** how many times its size a PNG export is, and what the last export said */
 	exportScale: Schema.Literals([1, 2, 3]),
 	exportFormat: Schema.Literals(exportFormats),
+	/** what Export as code writes: an HTML page, or a React component */
+	codeTarget: Schema.Literals(codeTargets),
 	exported: Schema.NullOr(Schema.String),
 	/** the canvas's right-click menu */
 	canvasMenu: ContextMenuState,
@@ -192,6 +196,9 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 	PickedTokenMode: { mode: TokenMode },
 	PickedExportScale: { scale: Schema.Literals([1, 2, 3]) },
 	PickedExportFormat: { format: Schema.Literals(exportFormats) },
+	PickedCodeTarget: { target: Schema.Literals(codeTargets) },
+	/** Download (or Copy) the selection, or the page, as code */
+	ClickedExportCode: { copy: Schema.Boolean },
 	ClickedExport: {},
 	ClickedCopyImage: {},
 	FinishedExport: { note: Schema.String },
@@ -437,6 +444,22 @@ const ExportFile = Command.make("design-tool/ExportFile", {
 })))
 
 const formatNames: Record<ExportFormat, string> = { png: "PNG", jpeg: "JPG", webp: "WebP", svg: "SVG" }
+const codeNames: Record<CodeTarget, string> = { html: "HTML", react: "React" }
+
+/** Saves code as a file. */
+const ExportCode = Command.make("design-tool/ExportCode", {
+	args: { text: Schema.String, file: Schema.String, type: Schema.String },
+	mode: "switch",
+}, (args) => downloadText(args.text, args.file, args.type).pipe(Effect.as(FilePageMessage.FinishedExport({ note: `Exported ${args.file}` }))))
+
+/** Copies code to the clipboard. */
+const CopyCode = Command.make("design-tool/CopyCode", {
+	args: { text: Schema.String, what: Schema.String },
+	mode: "switch",
+}, (args) => browserClipboard.write(args.text).pipe(Effect.match({
+	onSuccess: () => FilePageMessage.FinishedExport({ note: `Copied ${args.what}` }),
+	onFailure: () => FilePageMessage.FinishedExport({ note: "Couldn't copy. Export the file instead." }),
+})))
 
 /** Copies an export to the clipboard as a PNG. */
 const CopyImage = Command.make("design-tool/CopyImage", {
@@ -1060,7 +1083,7 @@ export const FilePageNoDeps = Html.component({
 			prompt: "", runs: [], review: null, trail: [], versions: file.versions, viewing: null,
 			openRuns: [], naming: null, renamingPage: null, codeFormat: "css" as const, showLayers: false, presenting: null, shown: {}, save: "saved" as const, saveSeq: 0,
 			edit: 0, reveal: $.props.node ?? null, layout: "desktop" as const, tick: 0, moved: 0, nonce: makeRequestNonce(),
-			exportScale: 2 as const, exportFormat: "png" as const, exported: null, canvasMenu: contextMenuClosed, sharing: file.sharing, sharingOpen: false,
+			exportScale: 2 as const, exportFormat: "png" as const, codeTarget: "html" as const, exported: null, canvasMenu: contextMenuClosed, sharing: file.sharing, sharingOpen: false,
 			tokens: { colors: file.colors, numbers: file.numbers, text: file.text, ...(file.themes === undefined ? {} : { themes: file.themes }) }, importing: null, tokenNote: null,
 		}
 	},
@@ -1228,6 +1251,18 @@ export const FilePageNoDeps = Html.component({
 				return $.set({ ...m, exportScale: message.scale })
 			case "PickedExportFormat":
 				return $.set({ ...m, exportFormat: message.format })
+			case "PickedCodeTarget":
+				return $.set({ ...m, codeTarget: message.target })
+			case "ClickedExportCode": {
+				// the one layer picked, or the page; tokens stay custom properties, in the mode shown
+				const index = indexScene(m.canvas.shapes)
+				const ids = m.canvas.selection.length === 0 ? [] : topmost(index, m.canvas.selection)
+				const tokens = m.tokens.colors.map((t) => ({ name: t.name, value: colorIn(t, m.tokenMode) }))
+				const code = exportCode(m.canvas.shapes, ids.length === 1 ? ids[0] : undefined, m.codeTarget, tokens)
+				if (code === null) return $.set({ ...m, exported: "Nothing to export on this page." })
+				if (message.copy) return $.set({ ...m, exported: null }).run(CopyCode.make({ text: code.text, what: `${code.name} as ${codeNames[m.codeTarget]}` }))
+				return $.set({ ...m, exported: null }).run(ExportCode.make({ text: code.text, file: code.file, type: m.codeTarget === "html" ? "text/html" : "text/plain" }))
+			}
 			case "ClickedExport":
 			case "ClickedCopyImage": {
 				// the selection, or the whole page, as it looks in the token mode shown
@@ -1867,6 +1902,12 @@ export const FilePageNoDeps = Html.component({
 			h.div.attrs(sx(styles.actionsRow)).children(
 				Button(h, { size: "sm" }).on("click", FilePageMessage.ClickedExport()).children(`Export ${formatNames[m.exportFormat]}`),
 				Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ClickedCopyImage()).children("Copy as PNG"),
+			),
+			// as code a developer starts from: the page with its CSS, or a component
+			SegmentedControl(h, { key: "code-target", label: "Code", size: "sm", fullWidth: true, value: m.codeTarget, options: codeTargets.map((c) => ({ value: c, label: codeNames[c] })), onChange: (target) => FilePageMessage.PickedCodeTarget({ target: codeTargets.find((c) => c === target) ?? "html" }) }),
+			h.div.attrs(sx(styles.actionsRow)).children(
+				Button(h, { size: "sm" }).on("click", FilePageMessage.ClickedExportCode({ copy: false })).children(`Export ${codeNames[m.codeTarget]}`),
+				Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ClickedExportCode({ copy: true })).children("Copy code"),
 			),
 			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.hint) }).children(m.exported),
 		)

@@ -9,6 +9,7 @@ import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.
 import { answerCanvas, CanvasClipboard, CanvasState, canvasState, changeCanvas, clipboardWith, copyShapes, pasteCanvas, redoCanvas, undoCanvas } from "../../../../canvas/Editor.ts"
 import { layersJson, readPaste } from "../../../../canvas/Clipboard.ts"
 import { besidePage } from "../../../../canvas/Svg.ts"
+import { codeTargets, exportCode } from "../../../../canvas/CodeExport.ts"
 import { CopyText, ReadText } from "../../../../Clipboard.ts"
 import { deviceClipboard } from "../../../../native/Clipboard.ts"
 import { canvasMenuEntries, canvasMenuPick, canvasMenuTitle } from "../../../../canvas/CanvasMenu.ts"
@@ -31,7 +32,7 @@ import { Icon, PathIcon } from "../../../../native/Icon.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
-import { bindChanges, type DesignFile, fillTokenChanges, type FileTokens, layerFacts, layerKind, linkWires, PinnedThread, resolveTokens, settleBindings, TokenMode, topFrameOf } from "../../domain/Design.ts"
+import { bindChanges, colorIn, type DesignFile, fillTokenChanges, type FileTokens, layerFacts, layerKind, linkWires, PinnedThread, resolveTokens, settleBindings, TokenMode, topFrameOf } from "../../domain/Design.ts"
 import { detach, followMains, reinstance, resetOverride } from "../../components/instances.ts"
 import { InstanceSection, TokenBindings, TokenList } from "./Tokens.ts"
 import { GetFile } from "../../queries/GetFile.ts"
@@ -131,6 +132,8 @@ const CanvasMessage = UiSchema.TaggedEnum({
 	PickedMode: { mode: TokenMode },
 	/** share the selection, or the page, as an SVG file */
 	PressedExport: { ids: Schema.Array(Schema.String) },
+	/** share the selected layer as code: an HTML page, or a React component */
+	PressedShareCode: { id: Schema.String, target: Schema.Literals(codeTargets) },
 	PressedCritique: {},
 	/** Fix (or Dismiss) on a finding */
 	DecidedFinding: { id: Schema.String, fix: Schema.Boolean },
@@ -199,6 +202,7 @@ const styles = themed((t) => ({
 	ask: { gap: t.space.md, paddingBottom: t.space.lg },
 	plan: { gap: t.space.xs, padding: t.space.md, borderRadius: t.corner.control, backgroundColor: t.color.raised },
 	planRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
+	codeRow: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
 	planMark: { ...t.type.meta, width: 16, textAlign: "center", color: t.color.agent },
 	planName: { ...t.type.meta, flex: 1, color: t.color.muted },
 	planOn: { color: t.color.fg, fontWeight: t.weight.semibold },
@@ -338,6 +342,14 @@ export const CanvasScreen = Native.component({
 			const out = sceneToSvg(shapes, { sketch: false, look: "design", background: null, padding: 0 }, ids)
 			const name = ids.length === 1 ? (shapes.find((x) => x.id === ids[0])?.name ?? page.name) : page.name
 			return out === null ? $.model : $.run(Share.make({ url: svgFileUrl(out.svg), subject: `${name}.svg` }).pipe(Command.asNoop))
+		},
+		PressedShareCode: ($, { id, target }) => {
+			const file = AsyncResult.getOrElse($.queries.file, () => undefined)
+			const page = file?.pages.find((p) => p.id === $.props.page) ?? file?.pages[0]
+			if (file === undefined || page === undefined) return $.model
+			const tokens = file.colors.map((t) => ({ name: t.name, value: colorIn(t, $.reads.tokenMode.mode) }))
+			const code = exportCode(stateOf($.model, page.shapes).shapes, id, target, tokens)
+			return code === null ? $.model : $.run(Share.make({ message: code.text, subject: code.file }).pipe(Command.asNoop))
 		},
 		PressedCritique: ($) => {
 			const file = AsyncResult.getOrElse($.queries.file, () => undefined)
@@ -644,6 +656,13 @@ export const CanvasScreen = Native.component({
 					),
 					h.text.style(s.agentNote).prop("testID", "distances").children(target === undefined ? "Pick a layer to measure to" : distances.length === 0 ? "They overlap" : distances.map((d) => `${d.axis === "x" ? "↔" : "↕"} ${formatSize(d.size)}`).join("   ")),
 				)]),
+				h.view.key("code").style(s.section).children(
+					h.text.style(s.heading).prop("role", "heading").children("Code"),
+					h.view.style(s.codeRow).children(
+						Button(h, { label: "Share HTML", size: "sm", emphasis: "ghost", icon: Icon(h, "upload", 16), onPress: CanvasMessage.PressedShareCode({ id: selected.id, target: "html" }) }),
+						Button(h, { label: "Share React", size: "sm", emphasis: "ghost", icon: Icon(h, "upload", 16), onPress: CanvasMessage.PressedShareCode({ id: selected.id, target: "react" }) }),
+					),
+				),
 				h.view.key("instance").children(InstanceSection(h, {
 					all,
 					shapes: [selected],

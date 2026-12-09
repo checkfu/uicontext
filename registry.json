@@ -37661,6 +37661,7 @@
         "effect@4.2.1"
       ],
       "registryDependencies": [
+        "checkfu/uicontext/canvas",
         "checkfu/uicontext/canvas-model",
         "checkfu/uicontext/copy-button",
         "checkfu/uicontext/segmented-control"
@@ -37690,6 +37691,11 @@
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/canvas/CodeExport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/CodeExport.ts"
         },
         {
           "path": "src/canvas/Color.ts",
@@ -43445,6 +43451,11 @@
           "path": "src/canvas/Clipboard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Clipboard.ts"
+        },
+        {
+          "path": "src/canvas/CodeExport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/CodeExport.ts"
         },
         {
           "path": "src/canvas/Color.ts",
@@ -80646,6 +80657,16 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/BrowserClipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
+        },
+        {
+          "path": "src/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Clipboard.ts"
+        },
+        {
           "path": "src/Connect.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Connect.core.ts"
@@ -80684,6 +80705,11 @@
           "path": "src/canvas/Clipboard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Clipboard.ts"
+        },
+        {
+          "path": "src/canvas/CodeExport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/CodeExport.ts"
         },
         {
           "path": "src/canvas/Color.ts",
@@ -95345,6 +95371,11 @@
           "path": "src/canvas/Clipboard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Clipboard.ts"
+        },
+        {
+          "path": "src/canvas/CodeExport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/CodeExport.ts"
         },
         {
           "path": "src/canvas/Color.ts",
