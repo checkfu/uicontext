@@ -14,4 +14,6 @@ export const recordListLabels = {
 	"recordList.showSubItems": "Show sub-items ({count})",
 	"recordList.hideSubItems": "Hide sub-items ({count})",
 	"recordList.sizeSelected": "{size} selected",
+	"recordList.writing": "Writing…",
+	"recordList.couldntWrite": "Couldn’t write it",
 } as const

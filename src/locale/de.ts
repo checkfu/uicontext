@@ -2616,6 +2616,8 @@ export const de: Translation = {
 	"recordList.showSubItems": "Unterelemente zeigen ({count})",
 	"recordList.hideSubItems": "Unterelemente ausblenden ({count})",
 	"recordList.sizeSelected": "{size} ausgewählt",
+	"recordList.writing": "Wird geschrieben…",
+	"recordList.couldntWrite": "Konnte nicht geschrieben werden",
 	"recurrenceEditor.addTime": "Uhrzeit hinzufügen",
 	"recurrenceEditor.after": "Nach",
 	"recurrenceEditor.cronCanTSay": "Cron kann diesen Zeitplan nicht ausdrücken; fügen Sie eine Cron-Zeile ein, um ihn zu ersetzen.",

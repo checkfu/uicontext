@@ -25,11 +25,12 @@ import { ViewToolbar } from "../../../../native/ViewToolbar.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { a11yState } from "../../../../native/AccessibilityState.ts"
 import { automationText } from "../../../../domain/Automation.ts"
+import { aiFillLabel, isAiProperty } from "../../../../domain/AiProperty.ts"
 import { fieldsOf, firstMonth, formConfigOf, schemaOf, shownView, timelineRange, viewsOf, withView } from "../../domain/Doc.ts"
 import { GetDatabase } from "../../queries/GetDatabase.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
-import { AddRecord, EditCollection, EditRecord, SubmitForm } from "../../writes.ts"
+import { AddRecord, EditCollection, EditRecord, FillAi, SetProperty, SubmitForm } from "../../writes.ts"
 
 // A database on a screen of its own, from a page's Open: its views as chips, Display and filters to
 // change the one shown (saved on the database for everyone), and the records as that view lays them
@@ -53,6 +54,9 @@ const DatabaseMessage = UiSchema.TaggedEnum({
 	ChangedForm: { form: FormConfig },
 	PressedAutomations: {},
 	ToggledAutomation: { id: Schema.String, on: Schema.Boolean },
+	PressedAi: {},
+	ToggledAiFresh: { key: Schema.String, on: Schema.Boolean },
+	PressedRunAi: { key: Schema.String },
 })
 
 const styles = themed((t) => ({
@@ -63,6 +67,8 @@ const styles = themed((t) => ({
 	place: { ...t.type.body, color: t.color.accent },
 	linked: { ...t.type.body, color: t.color.muted },
 	automations: { gap: t.space.sm, paddingVertical: t.space.xs },
+	aiRow: { flexDirection: "row", alignItems: "center", gap: t.space.md },
+	aiText: { flex: 1, minWidth: 0 },
 	records: { flex: 1, minHeight: 0 },
 	summary: { flexDirection: "row", flexWrap: "wrap", columnGap: t.space.lg, rowGap: t.space.xs, paddingHorizontal: t.space.lg, paddingBottom: t.space.sm },
 	calc: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted, fontVariant: ["tabular-nums"] },
@@ -84,12 +90,14 @@ export const DatabaseScreen = Native.component({
 		scale: TimelineScale,
 		/** the database's automations are listed, to turn on or off */
 		automating: Schema.Boolean,
+		/** its AI properties are listed, to run or pause */
+		aiOpen: Schema.Boolean,
 	}),
 	message: DatabaseMessage,
 	reads: { theme: themeSource },
 	queries: { database: { query: GetDatabase, args: ({ props }) => ({ id: props.id }) } },
 }).make({
-	init: () => ({ outcomes: [], month: null, formOutcome: null, building: false, range: null, scale: "day" as const, automating: false }),
+	init: () => ({ outcomes: [], month: null, formOutcome: null, building: false, range: null, scale: "day" as const, automating: false, aiOpen: false }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadDocs.make()),
 		PickedView: ($, { view }) => $.run(EditCollection.make({ collection: $.props.id, view })),
@@ -110,6 +118,14 @@ export const DatabaseScreen = Native.component({
 			const automations = ($.queries.database.value.collection.automations ?? []).map((a) => (a.id === id ? { ...a, on } : a))
 			return $.run(EditCollection.make({ collection: $.props.id, automations }))
 		},
+		PressedAi: ($) => $.evolve({ aiOpen: (open) => !open }),
+		// fresh: written again as rows change; off, a changed row's cell says it's out of date
+		ToggledAiFresh: ($, { key, on }) => {
+			if (!AsyncResult.isSuccess($.queries.database)) return $.model
+			const property = fieldsOf($.queries.database.value.collection).find((f) => f.key === key)
+			return property?.ai === undefined ? $.model : $.run(SetProperty.make({ collection: $.props.id, property: { ...property, ai: { ...property.ai, paused: !on } }, fill: on }))
+		},
+		PressedRunAi: ($, { key }) => $.run(FillAi.make({ collection: $.props.id, key })),
 		PickedRange: ($, { from, to }) => $.evolve({ range: { from, to } }),
 		PickedScale: ($, { scale }) => $.evolve({ scale }),
 		PressedPage: ($, { page }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page)).pipe(Command.asNoop)),
@@ -146,6 +162,7 @@ export const DatabaseScreen = Native.component({
 					const fields = fieldsOf(collection)
 					const records = collection.items
 					const automations = collection.automations ?? []
+					const ai = fields.filter(isAiProperty)
 					const label = collection.title
 					const shown = filterItems(records, view.filter, fields).length
 					const noun = { one: schema.title.toLowerCase(), other: `${schema.title.toLowerCase()}s` }
@@ -212,7 +229,7 @@ export const DatabaseScreen = Native.component({
 								// a table's every column doesn't fit a phone: a few fields per row, as the card shows
 								return RecordList(h, {
 									key,
-									props: { label, records, fields, view, columns: schema.card.map((k) => ({ key: k })), create: schema.create, outcomes: model.outcomes, empty: { title: `No ${noun.other} here`, hint: `${schema.title}s that match this view show here.` } },
+									props: { label, records, fields, view, columns: [...schema.card, ...ai.map((p) => p.key).filter((k) => !view.hidden.includes(k))].map((k) => ({ key: k })), create: schema.create, outcomes: model.outcomes, empty: { title: `No ${noun.other} here`, hint: `${schema.title}s that match this view show here.` } },
 									onEmit: only(edit),
 								})
 						}
@@ -235,6 +252,19 @@ export const DatabaseScreen = Native.component({
 								.children(h.text.style(s.linked).children(`⚡ ${automations.filter((a) => a.on).length} of ${automations.length} automations on ${model.automating ? "▾" : "▸"}`)),
 							model.automating && h.view.style(s.automations).children(...automations.map((a) =>
 								Switch(h, { key: a.id, checked: a.on, label: automationText(a, fields, schema.title.toLowerCase()), onToggle: (on) => DatabaseMessage.ToggledAutomation({ id: a.id, on }) }))),
+							// what the AI writes in each row: kept fresh as rows change, or run by hand; set up on the web
+							ai.length > 0 && Pressable(h, { onPress: DatabaseMessage.PressedAi(), props: { ...pressFeedback({ opacity: 0.6 }) } })
+								.style({ alignSelf: "flex-start" })
+								.prop("role", "button")
+								.prop("accessibilityState", a11yState({ expanded: model.aiOpen }))
+								.prop("testID", "ai-properties")
+								.children(h.text.style(s.linked).children(`✦ ${ai.length === 1 ? "1 AI property" : `${ai.length} AI properties`} ${model.aiOpen ? "▾" : "▸"}`)),
+							model.aiOpen && h.view.style(s.automations).children(...ai.map((p) => h.view.key(p.key).style(s.aiRow).children(
+								h.view.style(s.aiText).children(
+									Switch(h, { checked: p.ai.paused !== true, label: `${p.label} · ${aiFillLabel(p.ai)}`, description: p.ai.paused === true ? "Paused: changed rows say they’re out of date." : "Written again when a row changes.", onToggle: (on) => DatabaseMessage.ToggledAiFresh({ key: p.key, on }) }),
+								),
+								Button(h, { label: "Run", size: "sm", emphasis: "outline", busy: records.some((r) => r.cells?.[p.key]?.status === "generating"), onPress: DatabaseMessage.PressedRunAi({ key: p.key }), testID: `ai-run-${p.key}` }),
+							))),
 						),
 						ViewToolbar(h, {
 							key: `toolbar:${saved.id}`,

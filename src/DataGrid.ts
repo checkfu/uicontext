@@ -478,6 +478,9 @@ const effectiveFocus = (layout: Layout, focus: DataGridModel["focus"]): NonNulla
 	}
 }
 
+/** Whether a column action shows in `key`'s column menu. */
+const offersOn = (action: ItemAction, key: string): boolean => action.columns === undefined || action.columns.includes(key)
+
 const propertyOf = (props: DataGridProps, key: string): Property | undefined =>
 	key === TITLE ? titlePropertyOf(props) : props.fields.find((p) => p.key === key)
 
@@ -904,7 +907,7 @@ const DataGridAgent = Agent.contract({
 			check: (_model, props, message: { readonly key: string; readonly action: string }) =>
 				propertyOf(props, message.key) === undefined
 					? `There's no column ${message.key}.`
-					: (props.columnActions ?? []).some((a) => a.id === message.action)
+					: (props.columnActions ?? []).some((a) => a.id === message.action && offersOn(a, message.key))
 						? undefined
 						: `${message.action} isn't one of the columns' actions.`,
 			consequential: (_model, props, message: { readonly action: string }) =>
@@ -2372,7 +2375,7 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 			ToggledColumnMenu: ({ key, open }) =>
 				open ? $.evolve({ columnMenu: key }) : model.columnMenu === key ? $.evolve({ columnMenu: null }) : $.model,
 			ClickedColumnAction: ({ key, action }) =>
-				propertyOf(props, key) === undefined || !(props.columnActions ?? []).some((a) => a.id === action)
+				propertyOf(props, key) === undefined || !(props.columnActions ?? []).some((a) => a.id === action && offersOn(a, key))
 					? $.model
 					: $.evolve({ columnMenu: null }).emit(DataGridEvents.RequestedColumnAction({ key, action })),
 			ClickedHideColumn: ({ key }) =>
@@ -2444,7 +2447,6 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 		const layout = layoutOf(withLocale(h, props), model.collapsed)
 		const sorts = layout.view.sort
 		const columnActions = props.columnActions ?? []
-		const hasColumnMenu = columnActions.length > 0 || props.hideable === true || props.freezable === true
 		const range = rangeOf(model, layout)
 		const spread = range !== null && !range.single ? range : null
 		const rangeRows = new Set(spread?.rows.map((r) => r.id) ?? [])
@@ -2588,6 +2590,8 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 				const isFocus = focus.item === HEADER && focus.key === column.key
 				const isField = column.key !== TITLE
 				const locked = isField ? fieldLocked(column.property) : undefined
+				const actions = columnActions.filter((action) => offersOn(action, column.key))
+				const hasMenu = actions.length > 0 || props.hideable === true || props.freezable === true
 				const header = h.th
 					.key(column.key)
 					.ref(Header.at(column.key))
@@ -2597,7 +2601,7 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 						tabindex: isFocus ? "0" : "-1",
 						"aria-sort": at !== 0 || sorted === null ? undefined : sorted === "asc" ? "ascending" : "descending",
 						"aria-colindex": String(i + 2),
-						"aria-keyshortcuts": hasColumnMenu ? "Shift+F10" : undefined,
+						"aria-keyshortcuts": hasMenu ? "Shift+F10" : undefined,
 						title: column.property.description ?? locked,
 						...sx(
 							styles.th,
@@ -2617,7 +2621,7 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 						"keydown",
 						(press) => {
 							const { key, shift, alt, ctrl, meta } = press
-							return hasColumnMenu && !alt && !ctrl && !meta && (key === "ContextMenu" || (shift && key === "F10"))
+							return hasMenu && !alt && !ctrl && !meta && (key === "ContextMenu" || (shift && key === "F10"))
 								? DataGridMessage.ToggledColumnMenu({ key: column.key, open: true })
 								: gridKey(press)
 						},
@@ -2641,7 +2645,7 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 						h.span.attrs(sx(styles.thInner)).children(
 							h.span
 								.attrs({ "aria-hidden": "true", ...sx(styles.kind) })
-								.children(isField ? kindGlyph[column.property.kind] : kindGlyph.text),
+								.children(isField ? (column.property.ai !== undefined ? "✦" : kindGlyph[column.property.kind]) : kindGlyph.text),
 							h.span.attrs(sx(styles.thLabel, numeric(column.property) && styles.thLabelEnd)).children(column.property.label),
 							locked !== undefined &&
 								h.span
@@ -2657,7 +2661,7 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 								h.span
 									.attrs({ "aria-hidden": "true", ...sx(styles.sortMark) })
 									.children(`${sorted === "asc" ? "↑" : "↓"}${sorts.length > 1 ? String(at + 1) : ""}`),
-							hasColumnMenu &&
+							hasMenu &&
 								PopoverTrigger(h, { target: h.id("column-menu", column.key), style: styles.headerMenu })
 									.attrs({
 										tabindex: "-1",
@@ -2671,14 +2675,14 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 									.on("keydown", () => undefined)
 									.children("▾"),
 						),
-						hasColumnMenu &&
+						hasMenu &&
 							Popover(h, {
 								id: h.id("column-menu", column.key),
 								open: model.columnMenu === column.key,
 								onOpenChange: (open) => DataGridMessage.ToggledColumnMenu({ key: column.key, open }),
 								label: t(h, "table.labelColumn", { label: column.property.label }),
 								children: [
-									...columnActions.map((a, index) =>
+									...actions.map((a, index) =>
 										h.button
 											.key(a.id)
 											.attrs({
@@ -2695,7 +2699,7 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 											.key(":freeze")
 											.attrs({
 												type: "button",
-												autofocus: columnActions.length === 0 ? "" : undefined,
+												autofocus: actions.length === 0 ? "" : undefined,
 												...sx(styles.menuAction),
 											})
 											.on("click", DataGridMessage.ClickedFreezeColumn({ key: column.key }))
@@ -2706,7 +2710,7 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 											.key(":hide")
 											.attrs({
 												type: "button",
-												autofocus: columnActions.length === 0 && props.freezable !== true ? "" : undefined,
+												autofocus: actions.length === 0 && props.freezable !== true ? "" : undefined,
 												...sx(styles.menuAction),
 											})
 											.on("click", DataGridMessage.ClickedHideColumn({ key: column.key }))

@@ -455,6 +455,21 @@ describe("native lists and records", () => {
 			}),
 		))
 
+	it("RecordList: a value being written, or that couldn't be, says so in its place", () =>
+		run(
+			Effect.gen(function* () {
+				const summary = { key: "summary", label: "Summary", kind: "text" as const, ai: { preset: "summary" as const } }
+				const records = [
+					{ ...issues[0]!, values: { ...issues[0]!.values, summary: "old" }, cells: { summary: { status: "generating" as const } } },
+					{ ...issues[1]!, values: { ...issues[1]!.values, summary: "" }, cells: { summary: { status: "error" as const, note: "No credits left" } } },
+				]
+				const play = yield* Play.make(RecordList, { ...listProps, records, fields: [...fields, summary], columns: [{ key: "summary" }] })
+				yield* play.expect(Locator.text("✦ Writing…")).toExist()
+				yield* play.expect(Locator.text("✦ No credits left")).toExist()
+				yield* play.expect(Locator.text("old")).toBeAbsent()
+			}),
+		))
+
 	it("RecordList: with refreshing set, a pull asks for a reload, once until it's done", () =>
 		run(
 			Effect.gen(function* () {

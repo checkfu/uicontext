@@ -2616,6 +2616,8 @@ export const fr: Translation = {
 	"recordList.showSubItems": "Afficher les sous-éléments ({count})",
 	"recordList.hideSubItems": "Masquer les sous-éléments ({count})",
 	"recordList.sizeSelected": "{size} sélectionnés",
+	"recordList.writing": "Rédaction…",
+	"recordList.couldntWrite": "Impossible de l’écrire",
 	"recurrenceEditor.addTime": "Ajouter une heure",
 	"recurrenceEditor.after": "Après",
 	"recurrenceEditor.cronCanTSay": "Cron ne peut pas exprimer cette planification ; collez une ligne cron pour la remplacer.",

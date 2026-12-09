@@ -2,6 +2,7 @@ import { Schema } from "effect"
 import { Glyph } from "./Glyph.ts"
 import { RecordChartConfig } from "./RecordChartConfig.ts"
 import { OptionTone } from "./OptionTone.ts"
+import { AiFill } from "./AiFill.ts"
 
 // a choice's color lives on its own, so a block or a comment can name one without the whole record
 export { OptionTone } from "./OptionTone.ts"
@@ -111,6 +112,8 @@ export const Property = /* @__PURE__ */ Schema.Struct({
 	 * default: a ring for a person, nothing otherwise. A property panel always shows the words.
 	 */
 	emptyAs: Schema.optional(Schema.Literals(["blank", "ring", "dash", "label"])),
+	/** an AI property: the app's model writes each cell from the record's other values (domain/AiProperty.ts) */
+	ai: Schema.optional(AiFill),
 })
 export type Property = typeof Property.Type
 

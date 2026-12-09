@@ -956,6 +956,25 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("shows what an AI property wrote on each task, pauses it and runs it again", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/databases/tasks")
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				const screen = Locator.testId("database-screen-tasks")
+				yield* play.fire(role("button", { name: "All tasks" }).pipe(Locator.inside(screen)), "press", press)
+				yield* play.expect(Locator.text("Status Done, owner Theo Lambert, start Dec 3").pipe(Locator.inside(screen))).toExist()
+				yield* play.fire(Locator.testId("ai-properties"), "press", press)
+				const fresh = role("switch", { name: "Summary · AI summary" })
+				yield* play.expect(fresh).toExist()
+				yield* play.fire(fresh, "change", { checked: false })
+				yield* play.expect(Locator.text("Paused: changed rows say they’re out of date.")).toExist()
+				yield* play.fire(Locator.testId("ai-run-summary"), "press", press)
+				yield* play.expect(Locator.text("Status Done, owner Theo Lambert, start Dec 3").pipe(Locator.inside(screen))).toExist()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("charts a database's records, and keeps a change of the chart on its view", () =>
 		run(
 			Effect.gen(function* () {

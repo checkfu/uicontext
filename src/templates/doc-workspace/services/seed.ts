@@ -1,10 +1,10 @@
-import { defaultView, type Item } from "../../../domain/Record.ts"
+import { defaultView, type Item, type Property } from "../../../domain/Record.ts"
 import { type Block, fromMarkdown, type Inline, makeBlock, mentionRef, plainText } from "../../../Blocks.ts"
 import { alignBlocks, blockChanges } from "../../../domain/BlockChanges.ts"
 import { whenLabel } from "../../../domain/DateWords.ts"
 import type { CommentThread, EditorComment } from "../../../domain/Comment.ts"
 import type { SampleTime } from "../../shared/sample.ts"
-import { type AccessRequest, type Collection, me, nameOf, type Page, type PageAnalytics, type PageSuggestion, type PageVersion, people, type Sharing, type Teamspace } from "../domain/Doc.ts"
+import { aiWritten, fieldsOf, type AccessRequest, type Collection, me, nameOf, type Page, type PageAnalytics, type PageSuggestion, type PageVersion, people, type Sharing, type Teamspace } from "../domain/Doc.ts"
 import { pageHref } from "../routes.ts"
 import type { DocSettings } from "../domain/Settings.ts"
 import { defaultAppearance, defaultPersonal } from "../../../domain/Appearance.ts"
@@ -208,9 +208,13 @@ const accountsSeed = (time: SampleTime): ReadonlyArray<Item> => [
 	id: `acct-${i + 1}`, title: String(title), values: { stage: String(stage), owner: String(owner), seats: Number(seats), arr: Number(arr), renews: time.day(String(renews)) },
 }))
 
+/** Launch tasks' AI summary: a line on each task, written again when the task changes. */
+const taskSummary: Property = { key: "summary", label: "Summary", kind: "text", ai: { preset: "summary" } }
+
 export const collectionsSeed = (time: SampleTime): Readonly<Record<string, Collection>> => ({
 	tasks: {
-		title: "Launch tasks", schema: "tasks", items: tasksSeed(time), view: "all",
+		title: "Launch tasks", schema: "tasks", items: aiWritten(tasksSeed(time), [...fieldsOf({ title: "Launch tasks", schema: "tasks", items: [] }), taskSummary], taskSummary.key), view: "all",
+		added: [taskSummary],
 		automations: [
 			{ id: "auto-start", on: true, when: { kind: "set", key: "status", to: "doing" }, then: [{ key: "start", to: { kind: "today" } }] },
 			{ id: "auto-owner", on: false, when: { kind: "added" }, then: [{ key: "start", to: { kind: "today" } }] },
