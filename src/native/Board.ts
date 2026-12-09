@@ -37,7 +37,8 @@ const BoardMessage = UiSchema.TaggedEnum({
 	MeasuredCard: { item: Schema.String, x: Schema.Number, y: Schema.Number, width: Schema.Number, height: Schema.Number },
 	MeasuredList: { group: Schema.String, y: Schema.Number },
 	MeasuredRow: { y: Schema.Number },
-	ScrolledColumn: { group: Schema.String, y: Schema.Number },
+	/** a column stopped scrolling; `end` when its last card drawn is within a screen of the bottom */
+	ScrolledColumn: { group: Schema.String, y: Schema.Number, end: Schema.Boolean },
 	ScrolledRow: { x: Schema.Number },
 	StartedDrag: { item: Schema.String },
 	Dragged: { dx: Schema.Number, dy: Schema.Number },
@@ -68,7 +69,7 @@ const BoardModel = Schema.Struct({
 	row: Schema.Struct({ y: Schema.Number, x: Schema.Number }),
 	/** how far each column is scrolled */
 	offsets: Schema.Record(Schema.String, Schema.Number),
-	/** how many cards each column shows: a page at first, a page more each time the reader asks */
+	/** how many cards each column shows: a screenful at first, a page more each time the reader nears its end or asks */
 	shown: Schema.Record(Schema.String, Schema.Number),
 	/** the card being carried, and how far */
 	drag: Schema.NullOr(Schema.Struct({ item: Schema.String, dx: Schema.Number, dy: Schema.Number })),
@@ -79,8 +80,14 @@ const BoardModel = Schema.Struct({
 })
 type BoardModel = typeof BoardModel.Type
 
-/** Cards a column draws before "Show more": a phone column holds about ten, so a long one waits to be asked. */
+/**
+ * Cards a column draws at first: a phone column holds about six, so a board of thousands opens with
+ * a screenful each. Its first draw of 50 a column took 600 ms to commit on an Android phone.
+ */
+const FIRST_PAGE = 12
+/** Cards a column draws more as it nears its end, or on "Show more". */
 const COLUMN_PAGE = 50
+const shownIn = (model: Pick<BoardModel, "shown">, group: string) => model.shown[group] ?? FIRST_PAGE
 
 /**
  * Where a carried card would land: the column under its middle, and the card it would sit before
@@ -108,7 +115,7 @@ const dropTarget = (model: BoardModel, layout: BoardLayout): { readonly group: s
 		return box !== undefined && y < box.y + box.height / 2
 	})
 	// below the last card drawn in a longer column: before the first it holds back, not at its very end
-	const next = before ?? column.items.slice(model.shown[column.group.value] ?? COLUMN_PAGE).find((i) => i.id !== drag.item)
+	const next = before ?? column.items.slice(shownIn(model, column.group.value)).find((i) => i.id !== drag.item)
 	return { group: column.group.value, before: next?.id ?? null }
 }
 
@@ -228,7 +235,11 @@ export const Board = Native.component({
 			MeasuredCard: ({ item, x, y, width, height }) => $.evolve({ cards: { ...model.cards, [item]: { x, y, width, height } } }),
 			MeasuredList: ({ group, y }) => $.evolve({ lists: { ...model.lists, [group]: y } }),
 			MeasuredRow: ({ y }) => $.evolve({ row: { ...model.row, y } }),
-			ScrolledColumn: ({ group, y }) => $.evolve({ offsets: { ...model.offsets, [group]: y } }),
+			ScrolledColumn: ({ group, y, end }) => {
+				const items = layout.columns.find((c) => c.group.value === group)?.items.length ?? 0
+				const more = end && shownIn(model, group) < items
+				return $.evolve({ offsets: { ...model.offsets, [group]: y }, ...(more ? { shown: { ...model.shown, [group]: shownIn(model, group) + COLUMN_PAGE } } : {}) })
+			},
 			ScrolledRow: ({ x }) => $.evolve({ row: { ...model.row, x } }),
 			StartedDrag: ({ item }) => {
 				const card = layout.byId.get(item)
@@ -245,7 +256,7 @@ export const Board = Native.component({
 			ClosedMove: () => $.evolve({ moving: null }),
 			PickedColumn: ({ group }) => (model.moving === null ? $.model : move(model.moving, group, undefined)),
 			ClickedCreate: ({ group }) => $.emit(BoardEvents.RequestedCreate({ group })),
-			PressedShowMore: ({ group }) => $.evolve({ shown: { ...model.shown, [group]: (model.shown[group] ?? COLUMN_PAGE) + COLUMN_PAGE } }),
+			PressedShowMore: ({ group }) => $.evolve({ shown: { ...model.shown, [group]: shownIn(model, group) + COLUMN_PAGE } }),
 			ClickedDismissRefusal: ({ request }) => $.evolve({ dismissed: [...model.dismissed, request].slice(-50) }),
 		})
 	},
@@ -363,7 +374,7 @@ export const Board = Native.component({
 			const overLimit = limit !== undefined && c.items.length > limit
 			const total = totalField === undefined ? undefined : shortTotal(totalField, sumOf(c.items, totalField.key), locale)
 			const over = target !== null && model.drag !== null && target.group === group
-			const count = model.shown[group] ?? COLUMN_PAGE
+			const count = shownIn(model, group)
 			const hidden = c.items.length - count
 			// a line where the carried card would land
 			const cards = c.items.slice(0, count).flatMap((item) =>
@@ -400,8 +411,8 @@ export const Board = Native.component({
 						.on("layout", ({ layout: box }) => BoardMessage.MeasuredList({ group, y: box.y }))
 						.scrollEventThrottle(32)
 						.prop("scrollEnabled", model.drag === null)
-						.on("scrollEndDrag", ({ y }) => BoardMessage.ScrolledColumn({ group, y }))
-						.on("momentumScrollEnd", ({ y }) => BoardMessage.ScrolledColumn({ group, y }))
+						.on("scrollEndDrag", ({ y, height, contentHeight }) => BoardMessage.ScrolledColumn({ group, y, end: y + height * 2 >= contentHeight }))
+						.on("momentumScrollEnd", ({ y, height, contentHeight }) => BoardMessage.ScrolledColumn({ group, y, end: y + height * 2 >= contentHeight }))
 						.children(
 							...cards,
 							hidden > 0 &&
