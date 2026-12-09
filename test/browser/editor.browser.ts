@@ -250,7 +250,10 @@ describe("K-EDITOR in the browser", () => {
 		caretAtEnd(editor)
 		;(await find<HTMLButtonElement>(root, "#uploaded")).click()
 		await until(() => editor.querySelector("[data-embed]") !== null, "the file card is drawn")
-		await userEvent.keyboard("Next{Home}{Backspace}")
+		await userEvent.keyboard("Next")
+		// the line holds its text before the caret goes back to its start
+		await until(() => held() === "embed: | paragraph:Next", "typing lands on the line after the card")
+		await userEvent.keyboard("{Home}{Backspace}")
 		await until(() => editor.querySelector("[data-selected]") !== null, "the card is chosen")
 		expect(held()).toBe("embed: | paragraph:Next")
 		expect((editor.querySelector("[data-selected]") as HTMLElement).dataset.type).toBe("embed")
