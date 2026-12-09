@@ -1,5 +1,5 @@
 import type { Arrangement, ArrangementChange } from "../../../domain/Arrangement.ts"
-import type { MenuEntry } from "../../../Menu.ts"
+import type { MenuEntry } from "../../../Menu.core.ts"
 import { Schema } from "effect"
 import { CHOSEN_STATUSES, chosenWord, chosenWords } from "../domain/Workspace.ts"
 

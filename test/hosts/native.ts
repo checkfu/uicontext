@@ -10,10 +10,11 @@ const nameOf = (node: Locator.Node) => {
 	return typeof label === "string" ? label : Locator.textOf(node)
 }
 
-export const role = (role: string, options: { readonly name?: string | RegExp } = {}): Locator.Locator =>
-	Locator.make(`role=${role}${options.name === undefined ? "" : ` name=${String(options.name)}`}`, (root) =>
+export const role = (role: string, options: { readonly name?: string | RegExp; readonly checked?: boolean } = {}): Locator.Locator =>
+	Locator.make(`role=${role}${options.name === undefined ? "" : ` name=${String(options.name)}`}${options.checked === undefined ? "" : ` checked=${options.checked}`}`, (root) =>
 		Locator.elements(root).filter((node) => {
 			if (node.props?.role !== role) return false
+			if (options.checked !== undefined && ((node.props?.accessibilityState as { readonly checked?: boolean } | undefined)?.checked === true) !== options.checked) return false
 			const want = options.name
 			if (want === undefined) return true
 			const name = nameOf(node)

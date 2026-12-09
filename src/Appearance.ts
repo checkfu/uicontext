@@ -181,7 +181,7 @@ const Preview = <M>(h: Html.H<M>, theme: AppearanceTheme, scheme: ResolvedAppear
 	)
 }
 
-const Row = <M>(h: Html.H<M>, label: string, control: View.Input<M, unknown>) =>
+const Row = <M, C extends View.Input<M, unknown>>(h: Html.H<M>, label: string, control: C) =>
 	h.div.attrs(sx(styles.row)).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.label) }).children(label), h.div.attrs(sx(styles.control)).children(control))
 
 /** The appearance setting: the workspace's look, and this person's own picks. */

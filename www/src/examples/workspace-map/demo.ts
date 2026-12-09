@@ -40,7 +40,7 @@ const links: ReadonlyArray<MapLink> = [
 	{ from: "flow:digest", to: "app:chat", label: "writes", passive: "written by" },
 ]
 
-export const TeamWorkspace = Html.component({ name: "TeamWorkspaceMap", model: Schema.Struct({}) }).make({
+export const TeamWorkspace = Html.component({ name: "TeamWorkspaceMap", model: Schema.Struct({}), message: Schema.Never }).make({
 	init: () => ({}),
 	update: ($) => $.model,
 	view: (h) => WorkspaceMap(h, { props: { label: "Workspace map", columns, links, kinds } }),

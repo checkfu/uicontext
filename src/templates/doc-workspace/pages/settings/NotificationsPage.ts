@@ -2,7 +2,6 @@ import { Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
-import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../Button.ts"
 import { Select } from "../../../../FormControls.ts"
 import { NotificationMatrix, NotifyValue } from "../../../../NotificationMatrix.ts"
@@ -33,6 +32,7 @@ const NotificationsMessage = UiSchema.TaggedEnum({
 })
 
 const styles = stylex.create({
+	contents: { display: "contents" },
 	digest: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap", fontSize: font.sm, color: color.muted },
 	stack: { display: "grid", gap: space.md },
 	list: { listStyle: "none", margin: 0, padding: 0 },
@@ -63,20 +63,14 @@ const NotificationsPageNoDeps = Html.component({
 		PickedPageLevel: ($, { page, level }) => (isLevel(level) ? $.run(SetNotify.make({ change: { page: { page, level } } })) : $.model),
 		ClickedFollowWorkspace: ($, { page }) => $.run(SetNotify.make({ change: { page: { page, level: null } } })),
 	},
-	view: (h) => {
-		const result = h.queries.notify
-		if (!AsyncResult.isSuccess(result)) {
-			return QueryView(h, result, {
-				label: "Loading notification settings",
-				fill: true,
-				loading: () => SkeletonList(h, { label: "Loading notification settings", shape: "rows", count: 6 }),
-				copy: { Unreachable: "Couldn’t load your notification settings." },
-				retry: NotificationsMessage.ClickedRetry(),
-				ready: () => null,
-			})
-		}
-		const n = result.value
-		return SettingsBody(h, {
+	// QueryView gives content, not an element; the wrapper adds no box, so the settings panel lays out the body
+	view: (h) => h.div.attrs(sx(styles.contents)).children(QueryView(h, h.queries.notify, {
+		label: "Loading notification settings",
+		fill: true,
+		loading: () => SkeletonList(h, { label: "Loading notification settings", shape: "rows", count: 6 }),
+		copy: { Unreachable: "Couldn’t load your notification settings." },
+		retry: NotificationsMessage.ClickedRetry(),
+		ready: (n) => SettingsBody(h, {
 			title: "Notifications",
 			headingLevel: 1,
 			lead: "What reaches you, where, and how often.",
@@ -135,8 +129,8 @@ const NotificationsPageNoDeps = Html.component({
 							))),
 				}),
 			],
-		})
-	},
+		}),
+	})),
 })
 
 export const NotificationsPage = NotificationsPageNoDeps.pipe(Component.provide(Layer.mergeAll(GetNotify.layer, SetNotify.layer).pipe(Layer.provide(DocsLive))))

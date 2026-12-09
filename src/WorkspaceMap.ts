@@ -46,7 +46,7 @@ const styles = stylex.create({
 	item: {
 		position: "absolute", boxSizing: "border-box", display: "grid", alignContent: "center", gap: 2, paddingInline: space.md,
 		borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderInlineStartWidth: 3, borderRadius: corner.card,
-		backgroundColor: { default: color.raised, ":hover": color.hover }, color: color.fg, textDecoration: "none",
+		backgroundColor: { default: color.raised, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.fg, textDecoration: "none",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 		transitionProperty: "opacity, background-color", transitionDuration: { default: motion.base, "@media (prefers-reduced-motion: reduce)": "0ms" }, transitionTimingFunction: motion.easeOut,
 	},

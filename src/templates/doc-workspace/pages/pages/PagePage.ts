@@ -751,7 +751,7 @@ export const PagePageNoDeps = Html.component({
 			if (page == null) return $.model
 			const was = page.style ?? plainStyle
 			const font = change.font === "serif" || change.font === "mono" || change.font === "default" ? change.font : was.font
-			return $.run(SetPageStyle.make({ page: page.id, style: { font, small: change.small ?? was.small, wide: change.wide ?? was.wide } }).pipe(Command.asNoop))
+			return $.run(SetPageStyle.make({ page: page.id, style: { font, small: change.small ?? was.small, wide: change.wide ?? was.wide } }).pipe(Command.match({ onSuccess: () => PagePageMessage.FoundConflict({ conflict: null }), onFailure: () => PagePageMessage.FoundConflict({ conflict: "missing" }) })))
 		},
 		PickedNotify: ($, { level }) => $.run(SetNotify.make({ change: { page: { page: $.props.id, level: Schema.is(WatchLevel)(level) ? level : null } } })),
 		TrashedPage: ($, { next }) => $.run(next === null ? Router.push(DocWorkspaceRoute, DocWorkspaceRoute.Home()).pipe(Command.asNoop) : push(next)),

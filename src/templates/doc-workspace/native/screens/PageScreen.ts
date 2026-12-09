@@ -299,7 +299,7 @@ export const PageScreen = Native.component({
 			if (page == null) return $.model
 			const was = page.style ?? plainStyle
 			const font = change.font === "serif" || change.font === "mono" || change.font === "default" ? change.font : was.font
-			return $.run(SetPageStyle.make({ page: page.id, style: { ...was, font, small: change.small ?? was.small } }).pipe(Command.asNoop))
+			return $.run(SetPageStyle.make({ page: page.id, style: { ...was, font, small: change.small ?? was.small } }).pipe(Command.match({ onSuccess: () => PageMessage.FoundConflict({ conflict: null }), onFailure: () => PageMessage.FoundConflict({ conflict: "missing" }) })))
 		},
 		PickedNotify: ($, { level }) => $.run(SetNotify.make({ change: { page: { page: $.props.id, level: Schema.is(WatchLevel)(level) ? level : null } } })),
 		PressedPublish: ($) => $.evolve({ sheet: "publish" }),

@@ -77076,6 +77076,11 @@
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
           "path": "src/Notifications.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Notifications.ts"
@@ -89196,7 +89201,6 @@
         "@formatjs/intl-locale@5.5.3",
         "@formatjs/intl-pluralrules@7.2.1",
         "@formatjs/intl-relativetimeformat@13.0.6",
-        "@stylexjs/stylex@0.19.2",
         "effect@4.2.1",
         "react-native-svg"
       ],
@@ -89230,11 +89234,6 @@
           "path": "src/BrowserClipboard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
-        },
-        {
-          "path": "src/Button.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
           "path": "src/ChangeSummary.core.ts",
@@ -89277,11 +89276,6 @@
           "target": "~/src/ui/uicontext/components/DiffReview.core.ts"
         },
         {
-          "path": "src/Direction.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Direction.ts"
-        },
-        {
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
@@ -89292,19 +89286,9 @@
           "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
-          "path": "src/EnterNew.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/EnterNew.ts"
-        },
-        {
           "path": "src/FilePicker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
-        },
-        {
-          "path": "src/Kbd.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Kbd.ts"
         },
         {
           "path": "src/Mention.ts",
@@ -89315,16 +89299,6 @@
           "path": "src/Menu.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Menu.core.ts"
-        },
-        {
-          "path": "src/Menu.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Menu.ts"
-        },
-        {
-          "path": "src/Motion.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
           "path": "src/PlanReview.core.ts",
@@ -89357,11 +89331,6 @@
           "target": "~/src/ui/uicontext/components/SettingList.core.ts"
         },
         {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
           "path": "src/Toast.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
@@ -89370,16 +89339,6 @@
           "path": "src/ToolCallGroup.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ToolCallGroup.core.ts"
-        },
-        {
-          "path": "src/Truncated.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Truncated.ts"
-        },
-        {
-          "path": "src/button.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/button.stylex.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -90140,16 +90099,6 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
-        },
-        {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
           "path": "src/variants.ts",

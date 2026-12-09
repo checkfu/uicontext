@@ -125,7 +125,7 @@ const page = (final: boolean) =>
 			h.div.children(
 				Diff(h, {
 					props: { id: "change", before, after, perHunk: true, context: 2, decisions: model.decisions, final },
-					onEmit: { RequestedDecide: ({ hunk, decision }) => PageMessage.Decided({ hunk, decision }), RequestedDecideAll: () => undefined, RequestedComment: () => undefined, RequestedOpenComment: () => undefined },
+					onEmit: { RequestedDecide: ({ hunk, decision }) => PageMessage.Decided({ hunk, decision }), RequestedDecideAll: () => undefined, RequestedComment: () => undefined, RequestedOpenComment: () => undefined, RequestedFold: () => undefined },
 				}),
 			),
 	})

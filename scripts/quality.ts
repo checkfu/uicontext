@@ -51,6 +51,8 @@ export interface Size {
 	/** minified CSS StyleX compiles from it */
 	readonly css: number
 	readonly cssGzip: number
+	/** gzipped JavaScript and CSS a page loads before it draws: the entry and its static imports, not lazy chunks */
+	readonly firstLoadGzip: number
 }
 
 export interface PieceQuality {
@@ -180,13 +182,16 @@ const sizeOf = async (piece: Piece): Promise<Size | null> => {
 	})
 	if (code !== 0) return null
 	const files = readdirSync(out, { recursive: true, encoding: "utf8" }).map((file) => join(out, file))
-	const weigh = (ext: string) => {
-		const text = files.filter((file) => file.endsWith(ext)).map((file) => readFileSync(file)).reduce((all, b) => Buffer.concat([all, b]), Buffer.alloc(0))
+	const weigh = (chosen: ReadonlyArray<string>) => {
+		const text = chosen.map((file) => readFileSync(file)).reduce((all, b) => Buffer.concat([all, b]), Buffer.alloc(0))
 		return [text.length, text.length === 0 ? 0 : gzipSync(text, { level: 9 }).length] as const
 	}
-	const [js, jsGzip] = weigh(".js")
-	const [css, cssGzip] = weigh(".css")
-	return { js, jsGzip, css, cssGzip }
+	const [js, jsGzip] = weigh(files.filter((file) => file.endsWith(".js")))
+	const [css, cssGzip] = weigh(files.filter((file) => file.endsWith(".css")))
+	// the CSS is one file, loaded up front
+	const first = (JSON.parse(readFileSync(join(out, "first-load.json"), "utf8")) as ReadonlyArray<string>).map((name) => join(out, name))
+	const [, firstJsGzip] = weigh(first)
+	return { js, jsGzip, css, cssGzip, firstLoadGzip: firstJsGzip + cssGzip }
 }
 
 const started = performance.now()
@@ -270,19 +275,23 @@ if (failed.length > 0) {
 	process.exit(1)
 }
 
-// Size budget: each piece's gzipped JS and CSS against scripts/size-budget.json. A piece fails when it
-// grows by more than 10% and more than 2 KB. Meant growth: raise its number in the same change.
+// Size budget: each piece's gzipped JS and CSS against scripts/size-budget.json, and separately what a
+// template loads before it draws against `firstLoad` there, so moving code behind import() can't hide
+// growth in either. A piece fails when it grows by more than 10% and more than 2 KB. Meant growth: raise
+// its number in the same change.
 if (report.complete) {
 	const budgetFile = join(root, "scripts/size-budget.json")
-	const budget = JSON.parse(readFileSync(budgetFile, "utf8")) as Record<string, number>
-	const over = report.pieces.flatMap((piece) => {
-		const allowed = budget[piece.slug]
+	const { firstLoad, ...totals } = JSON.parse(readFileSync(budgetFile, "utf8")) as Readonly<Record<string, unknown>>
+	const budget = totals as Readonly<Record<string, number>>
+	const overOf = (limits: Readonly<Record<string, number>>, measure: (size: Size) => number) => report.pieces.flatMap((piece) => {
+		const allowed = limits[piece.slug]
 		if (piece.size === null || allowed === undefined) return []
-		const now = piece.size.jsGzip + piece.size.cssGzip
+		const now = measure(piece.size)
 		return now > allowed * 1.1 && now - allowed > 2048 ? [{ slug: piece.slug, allowed, now }] : []
 	})
-	if (over.length > 0) {
-		for (const { slug, allowed, now } of over) console.error(`${slug} weighs ${now} bytes gzipped, over its budget of ${allowed}. If that's meant, set "${slug}": ${now} in scripts/size-budget.json.`)
-		process.exit(1)
-	}
+	const over = overOf(budget, (size) => size.jsGzip + size.cssGzip)
+	const overFirst = overOf((firstLoad ?? {}) as Readonly<Record<string, number>>, (size) => size.firstLoadGzip)
+	for (const { slug, allowed, now } of over) console.error(`${slug} weighs ${now} bytes gzipped, over its budget of ${allowed}. If that's meant, set "${slug}": ${now} in scripts/size-budget.json.`)
+	for (const { slug, allowed, now } of overFirst) console.error(`${slug} loads ${now} bytes gzipped before it draws, over its first-load budget of ${allowed}. If that's meant, set "${slug}": ${now} under "firstLoad" in scripts/size-budget.json.`)
+	if (over.length > 0 || overFirst.length > 0) process.exit(1)
 }
