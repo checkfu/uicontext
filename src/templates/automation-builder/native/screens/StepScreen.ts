@@ -40,7 +40,8 @@ const StepScreenMessage = UiSchema.TaggedEnum({
 })
 
 const styles = themed((t) => ({
-	body: { padding: t.space.lg },
+	// the screen margin, as the workflow above it has
+	body: { paddingHorizontal: t.space.xl, paddingVertical: t.space.lg },
 } as const))
 
 /** Every step in the order the editor lists them, paths' steps after their owner, and a split's paths before their steps. */

@@ -25,7 +25,7 @@ import { SampleLatency, SampleOutage } from "../../src/templates/shared/sample.t
 import { WhiteboardNative } from "../../src/templates/whiteboard/native/App.ts"
 import { BoardRoute } from "../../src/templates/whiteboard/routes.ts"
 import { seedBoards } from "../../src/templates/whiteboard/services/seed.ts"
-import { role } from "./native.ts"
+import { role, styleOf } from "./native.ts"
 import { iconPaths } from "../../src/icons/paths.ts"
 
 // The data and canvas templates on a phone, driven as a person would: the screens over the browser's
@@ -739,6 +739,19 @@ describe("automation builder on a phone", () => {
 				yield* play.fire(Locator.testId("step-continue"), "press", press)
 				yield* play.fire(Locator.testId("step-test"), "press", press)
 				yield* play.expect(Locator.testId("step-continue")).toExist()
+			}),
+			{ routes: WorkflowRoute },
+		))
+
+	it("sets a step up at the screen's margin, as the workflow above it", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+				yield* play.fire(Locator.testId("workflow-row-lead-intake"), "press", press)
+				yield* play.fire(Locator.testId("step-has-email"), "press", press)
+				yield* play.expect(Locator.testId("step-panel-has-email")).toExist()
+				const panel = Locator.elements(play.root.container).find((n) => n.children?.some((c) => c.props?.["testID"] === "step-panel-has-email") === true)
+				expect(styleOf(panel!)["paddingHorizontal"]).toBe(16)
 			}),
 			{ routes: WorkflowRoute },
 		))
