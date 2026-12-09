@@ -19,7 +19,7 @@ import { limitProblem, resetsOn, resetsWords, stopped, withLimit } from "../../s
 import { ActivityPage } from "../../src/templates/bot-console/pages/activity/ActivityPage.ts"
 import { activityFilters, activityFor, activityLead, activitySeed } from "../../src/templates/bot-console/activity.ts"
 import { covers, decide, sampleVerdict, SAVE_RULE } from "../../src/templates/bot-console/review.ts"
-import { filterAudit } from "../../src/Audit.ts"
+import { auditToCsv, filterAudit } from "../../src/Audit.ts"
 import { PolicyPage } from "../../src/templates/bot-console/pages/policy/PolicyPage.ts"
 import { createRefusal, policyChangeOf, policyItems } from "../../src/templates/bot-console/policy.ts"
 import { ConnectionsPage } from "../../src/templates/bot-console/pages/connections/ConnectionsPage.ts"
@@ -788,6 +788,12 @@ describe("bots: activity", () => {
 			const filters = activityFilters(log)
 			expect(filters.map((f) => f.id)).toEqual(["kind", "actor", "status"])
 			expect(filterAudit(log, filters, { status: "refused" }).every((e) => e.result.status === "refused")).toBe(true)
+			// the export is the rows the filters show, one per entry under a header, and still not what was said
+			const refused = filterAudit(log, filters, { status: "refused" })
+			const csv = auditToCsv(refused).split("\r\n").filter((line) => line !== "")
+			expect(csv[0]).toBe("Time,Who,Kind,On behalf of,Via,What,Target,Where,Outcome,Reason,Detail")
+			expect(csv).toHaveLength(refused.length + 1)
+			expect(auditToCsv(log)).not.toContain("newsletter")
 		})))
 
 	it("records memory, skill and routine changes by the person, with the bot and the thing, not the note's words", () =>

@@ -1,10 +1,9 @@
-import { toCsv } from "./domain/Csv.ts"
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { AuditEntry, AuditFilter, auditClock, auditDay, auditStatusWords as statusWords, auditTime, filterAudit } from "./domain/Audit.ts"
+import { AuditEntry, AuditFilter, auditClock, auditDay, auditStatusWords as statusWords, auditTime, auditToCsv, filterAudit } from "./domain/Audit.ts"
 import { Button, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { Avatar } from "./Glyph.ts"
@@ -97,24 +96,8 @@ export const AuditLogEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 // filtering is plain data, so the phone uses it without the browser's view
 export { filterAudit }
 
-/** The entries as CSV, one row each with a header row, for an export the app hands to the person. */
-export const auditToCsv = (entries: ReadonlyArray<AuditEntry>): string =>
-	toCsv(
-		["Time", "Who", "Kind", "On behalf of", "Via", "What", "Target", "Where", "Outcome", "Reason", "Detail"],
-		entries.map((e) => [
-			e.at,
-			e.actor.name,
-			e.actor.kind,
-			e.onBehalfOf?.name ?? "",
-			e.via ?? "",
-			e.action,
-			e.target?.label ?? "",
-			e.place ?? "",
-			e.result.label ?? english[statusWords[e.result.status].label],
-			e.result.reason ?? "",
-			e.detail ?? "",
-		]),
-	)
+// the CSV is plain data too, so the phone shares the same file
+export { auditToCsv }
 
 
 const count = (n: number) => new Intl.NumberFormat().format(n)
