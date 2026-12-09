@@ -150,7 +150,7 @@ const styles = themed((t) => ({
 	},
 	typing: { ...t.type.meta, color: t.color.muted, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm },
 	quick: { flexDirection: "row", justifyContent: "space-around", paddingBottom: t.space.md },
-	quickChoice: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: t.color.raised },
+	quickChoice: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: t.color.hover },
 	quickText: { fontSize: 26, lineHeight: 32 },
 	option: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.md, borderRadius: t.corner.control },
 	optionPressed: { backgroundColor: t.color.hover },
