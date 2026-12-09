@@ -1574,6 +1574,19 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("names a linked view in the bar by its own name, once", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/databases/theo-tasks")
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* play.expect(Locator.text("↗ Linked to Launch tasks")).toExist()
+				expect(play.root.all(role("heading", { name: "Theo’s launch tasks" }))).toHaveLength(1)
+				yield* play.expect(role("heading", { name: "Database" })).toBeAbsent()
+				yield* play.expect(role("heading", { name: "Untitled" })).toBeAbsent()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("nests sub-items under their task, folds them, and lays the tasks out on a timeline", () =>
 		run(
 			Effect.gen(function* () {
