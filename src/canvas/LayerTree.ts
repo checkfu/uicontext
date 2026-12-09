@@ -325,11 +325,12 @@ export const LayerTree = /* @__PURE__ */ Html.component(LayerTreeLogic).make({
 				// a container shown only to place a match reads quieter than the match
 				const faded = s.hidden === true || row.hiddenByParent || (searching && !row.match)
 				const isComponent = s.kind === "component" || s.kind === "instance" || s.componentSet === true
-				return list.item({ element: h.div.key(s.id).ref(RowRef.at(s.id)), index: at }).attrs({
+				// the list counts every row; a tree counts a row's siblings, written after the list's
+				const placed = h.div.key(s.id).ref(RowRef.at(s.id))
+					.forward((node) => node.attrs({ "aria-posinset": String(position[at]), "aria-setsize": String(siblings.get(s.parent ?? null) ?? 1) }))
+				return list.item({ element: placed, index: at }).attrs({
 					role: "treeitem",
 					"aria-level": String(row.depth + 1),
-					"aria-posinset": String(position[at]),
-					"aria-setsize": String(siblings.get(s.parent ?? null) ?? 1),
 					"aria-selected": isSel ? "true" : "false",
 					"aria-expanded": row.hasChildren ? (row.open ? "true" : "false") : undefined,
 					tabindex: s.id === tabStop ? "0" : "-1",

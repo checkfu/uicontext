@@ -138,6 +138,8 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 						into: Into | null
 						/** what the pointer was last over, whose scroller the edges scroll */
 						near: HTMLElement | null
+						/** the scroller the edges last scrolled: a virtual list may drop the row that found it */
+						down: HTMLElement | null
 						frame: number
 						readonly measured: Map<HTMLElement, Measure>
 						readonly shifted: Set<HTMLElement>
@@ -233,7 +235,8 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 							pos < lo + EDGE ? -SPEED * Math.min(1, (lo + EDGE - pos) / EDGE) : pos > hi - EDGE ? SPEED * Math.min(1, (pos - hi + EDGE) / EDGE) : 0
 						let moved = false
 						const zone = d.target?.zone ?? d.near ?? undefined
-						const down = zone === undefined ? null : scrollerOf(listOf(zone), node, "y")
+						const down = zone === undefined ? null : zone.isConnected ? scrollerOf(listOf(zone), node, "y") : d.down
+						d.down = down
 						if (down !== null) {
 							const r = down.getBoundingClientRect()
 							const by = speed(d.y, r.top, r.bottom)
@@ -364,6 +367,7 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 							target: null,
 							into: null,
 							near: null,
+							down: null,
 							frame: 0,
 							measured: new Map(),
 							shifted: new Set(),
