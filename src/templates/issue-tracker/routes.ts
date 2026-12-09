@@ -20,6 +20,8 @@ export const IssueTrackerRoute = Route.union({
 	Cycle: Route.make("/cycles/:id", { params: { id: Schema.String } }),
 	Projects: Route.make("/projects"),
 	Project: Route.make("/projects/:id", { params: { id: Schema.String } }),
+	/** agents that work on their own: on a schedule, or when an issue, project or cycle changes */
+	Loops: Route.make("/loops"),
 	/** every project between its start and target, with what holds up what */
 	Roadmap: Route.make("/roadmap"),
 	Initiatives: Route.make("/initiatives"),
