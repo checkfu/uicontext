@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { aiActionOf, aiColumnActions, aiDraftFor, aiDraftMissing, aiFillLabel, aiInputs, aiPropertyOf, readsInput, staleAfter, withoutAi } from "../src/domain/AiProperty.ts"
+import { aiActionOf, aiColumnActions, aiDraftFor, aiDraftMissing, aiFillLabel, aiInputs, aiPropertyOf, editedAiDraft, newAiKey, readsInput, staleAfter, withoutAi } from "../src/domain/AiProperty.ts"
 import { Property } from "../src/domain/Record.ts"
 import { Schema } from "effect"
 
@@ -48,5 +48,25 @@ describe("AI properties", () => {
 		expect(aiFillLabel(made.ai!)).toBe("AI translation · French")
 		expect(aiPropertyOf(aiDraftFor(notes, "summary"), notes, "x")).toEqual({ ...notes, ai: { preset: "summary" } })
 		expect(withoutAi(summary)).toEqual({ key: "summary", label: "Summary", kind: "text" })
+	})
+})
+
+describe("editing an AI property's draft", () => {
+	it("keeps a new property's name on its preset until someone types one", () => {
+		const fresh = aiDraftFor(null, "summary")
+		const translated = editedAiDraft(fresh, { preset: "translate" })
+		expect(translated.name).toBe(aiDraftFor(null, "translate").name)
+		const named = editedAiDraft(translated, { name: "French" })
+		expect(editedAiDraft(named, { preset: "keywords", prompt: "x" })).toEqual({ key: null, name: "French", preset: "keywords", prompt: "x" })
+	})
+
+	it("keeps an existing property's name", () => {
+		const draft = aiDraftFor({ key: "notes", label: "Notes", kind: "text" }, "summary")
+		expect(editedAiDraft(draft, { preset: "keywords" }).name).toBe("Notes")
+	})
+
+	it("finds a key no property has", () => {
+		expect(newAiKey([{ key: "ai-1" }, { key: "ai-3" }])).toBe("ai-2")
+		expect(newAiKey([])).toBe("ai-1")
 	})
 })
