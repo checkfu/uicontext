@@ -7,7 +7,7 @@ import { AuditLog } from "../../../../native/AuditLog.ts"
 import { Menu } from "../../../../native/Menu.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
-import { activityFilters } from "../../activity.ts"
+import { activityFilters, activityLead } from "../../activity.ts"
 import { GetActivity, ReloadActivity } from "../../queries/Activity.ts"
 
 // The activity log on a phone: the browser's entries under a heading per day, narrowed by kind, who
@@ -25,6 +25,7 @@ const styles = themed((t) => ({
 	content: { paddingVertical: t.space.lg, gap: t.space.md },
 	bar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.md, paddingHorizontal: t.space.xl },
 	count: { ...t.type.meta, color: t.color.muted, flexShrink: 1 },
+	mine: { ...t.type.meta, color: t.color.muted, paddingBottom: t.space.sm },
 } as const))
 
 export const ActivityScreen = Native.component({
@@ -46,11 +47,12 @@ export const ActivityScreen = Native.component({
 			QueryView(h, h.queries.activity, {
 				label: "Loading activity",
 				retry: ActivityMessage.PressedRetry(),
-				ready: (entries) => {
+				ready: ({ entries, scope }) => {
 					const filters = activityFilters(entries)
 					const shown = filterAudit(entries, filters, model.selected)
 					const narrowed = Object.values(model.selected).some((v) => v !== "")
 					return h.view.style({ gap: 0 }).children(
+						scope === "mine" && h.text.style(s.mine).children(activityLead(scope)),
 						h.view.style(s.bar).children(
 							h.text.style(s.count).children(narrowed ? `${shown.length} of ${entries.length} entries` : `${entries.length} entries, newest first`),
 							Menu(h, {

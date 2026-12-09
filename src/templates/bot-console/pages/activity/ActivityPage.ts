@@ -8,7 +8,7 @@ import { only } from "../../../../Emit.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
-import { activityFilters } from "../../activity.ts"
+import { activityFilters, activityLead } from "../../activity.ts"
 import { GetActivity, ReloadActivity } from "../../queries/Activity.ts"
 import { BotsLive } from "../../services/Bots.ts"
 
@@ -54,15 +54,14 @@ export const ActivityPageNoDeps = Html.component({
 				h.h1.attrs({ id: "activity-title", ...sx(styles.title) }).children("Activity"),
 			),
 			h.div.attrs(sx(styles.scroll)).children(h.div.attrs(sx(styles.body)).children(
-				h.p.attrs(sx(styles.lead)).children("Every turn, approval, routine run and change, with who did it and how it ended. What was said in a chat stays out."),
 				QueryView(h, h.queries.activity, {
 					label: "Loading activity",
 					copy: { Unreachable: "Couldn’t load the activity." },
 					retry: ActivityPageMessage.ClickedRetry(),
-					ready: (entries) => {
+					ready: ({ entries, scope }) => {
 						const filters = activityFilters(entries)
 						const shown = filterAudit(entries, filters, model.selected, model.query)
-						return AuditLog(h, {
+						return [h.p.key("lead").attrs(sx(styles.lead)).children(activityLead(scope)), AuditLog(h, {
 							key: "log",
 							props: {
 								agentId: "bots-activity", label: "Activity", entries: shown, filters, selected: model.selected, query: model.query,
@@ -73,7 +72,7 @@ export const ActivityPageNoDeps = Html.component({
 								RequestedFilters: ({ selected }) => ActivityPageMessage.ChangedFilters({ selected }),
 								RequestedQuery: ({ query }) => ActivityPageMessage.ChangedQuery({ query }),
 							}),
-						})
+						})]
 					},
 				}),
 			)),
