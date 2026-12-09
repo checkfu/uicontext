@@ -28,6 +28,7 @@ import {
 } from "../Channel.core.ts"
 import type { Grouped } from "../Conversation.core.ts"
 import { formatTime, relativeTime } from "../domain/Time.ts"
+import { linkHost } from "../domain/MessageCard.ts"
 import { labels, localeRead } from "../locale/labels.ts"
 import { localeSource } from "../locale/key.ts"
 import { channelLabels } from "../locale/en/channel.ts"
@@ -180,6 +181,7 @@ const styles = themed((t) => ({
 	link: { flexDirection: "row", gap: t.space.md, padding: t.space.md, borderStartWidth: 3, borderColor: t.color.line, backgroundColor: t.color.raised, borderRadius: t.corner.control },
 	linkPressed: { opacity: 0.7 },
 	linkBody: { flex: 1, minWidth: 0, gap: 2 },
+	pendingBar: { height: 10, borderRadius: t.corner.pill, backgroundColor: t.color.line, marginVertical: 3 },
 	linkPicture: { width: 56, height: 56, borderRadius: t.corner.control, backgroundColor: t.color.line },
 	linkTitle: { ...t.type.control, fontSize: t.font.base, color: t.color.info },
 	linkText: { ...t.type.meta, color: t.color.muted },
@@ -434,6 +436,16 @@ export const Channel = Native.component({
 										l.description !== undefined && h.text.style(s.linkText).prop("numberOfLines", 2).children(l.description),
 									),
 									l.image !== undefined && (picture as Native.Element<typeof ChannelMessages.Type, never, {}, "linkPicture">).style(s.linkPicture).prop("source", [{ uri: l.image }]),
+								),
+						),
+						// a preview on its way: its site, and a quiet bar where the title will be
+						...(m.unfurling ?? []).map((url) =>
+							h.view.key(`pending:${url}`).style(s.link).prop("accessible", true).prop("accessibilityLabel", t(h, "channel.loadingPreview", { site: linkHost(url) }))
+								.prop("accessibilityState", a11yState({ busy: true })).prop("testID", "link-pending").children(
+									h.view.style(s.linkBody).children(
+										h.text.style(s.linkText).prop("numberOfLines", 1).children(linkHost(url)),
+										h.view.style({ ...s.pendingBar, width: "70%" }),
+									),
 								),
 						),
 						...(m.attachments ?? []).map((f) => media(f) ?? h.text.key(f.id).style(s.file).prop("numberOfLines", 1).children(`📎 ${f.name}`)),

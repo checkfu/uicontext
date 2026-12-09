@@ -15,6 +15,15 @@ export const LinkPreview = /* @__PURE__ */ Schema.Struct({
 })
 export type LinkPreview = typeof LinkPreview.Type
 
+/** A link's site as a placeholder names it while its preview loads: "design.northwind.dev". */
+export const linkHost = (url: string): string => {
+	try {
+		return new URL(url).hostname.replace(/^www\./u, "")
+	} catch {
+		return url
+	}
+}
+
 export const AppCardTone = /* @__PURE__ */ Schema.Literals(["neutral", "success", "danger", "warning", "info"])
 export type AppCardTone = typeof AppCardTone.Type
 

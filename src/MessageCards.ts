@@ -7,7 +7,8 @@ import { color, corner, density, elevation, font, motion, space, stroke, weight,
 import type { MessageAttachment } from "./Conversation.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { messageCardsLabels } from "./locale/en/messageCards.ts"
-import { LinkPreview, AppCardTone, AppCard } from "./domain/MessageCard.ts"
+import { LinkPreview, AppCardTone, AppCard, linkHost } from "./domain/MessageCard.ts"
+import { shimmer } from "./Motion.ts"
 
 export { LinkPreview, AppCardTone, AppCard }
 
@@ -94,6 +95,8 @@ const styles = stylex.create({
 		position: { default: null, "@media (pointer: coarse)": "relative" },
 	},
 	linkText: { display: "grid", gap: space.xxs, minWidth: 0 },
+	// one bar the height of a title line, so the card doesn't jump when the preview lands
+	bar: { display: "block", blockSize: "0.875rem", inlineSize: "min(16rem, 60vw)", borderRadius: corner.pill, marginBlock: "0.3rem" },
 	site: { fontSize: font.xs, fontWeight: weight.semibold, color: color.muted },
 	title: {
 		fontSize: font.sm,
@@ -248,6 +251,15 @@ export const LinkCard = <M>(h: Html.H<M>, link: LinkPreview) =>
 			link.description !== undefined && h.p.attrs(sx(styles.description)).children(link.description),
 		),
 		link.image !== undefined && h.img.attrs({ src: link.image, alt: "", width: "72", height: "72", loading: "lazy", ...sx(styles.thumb) }),
+	)
+
+/** A link's preview on its way: its site, and a bar where the title will be. */
+export const PendingLinkCard = <M>(h: Html.H<M>, url: string) =>
+	h.div.attrs({ role: "status", "aria-busy": "true", "aria-label": t(h, "messageCards.loadingPreview", { site: linkHost(url) }), ...sx(styles.link) }).children(
+		h.div.attrs({ "aria-hidden": "true", ...sx(styles.linkText) }).children(
+			h.span.attrs(sx(styles.site)).children(linkHost(url)),
+			h.span.attrs(sx(shimmer, styles.bar)),
+		),
 	)
 
 type ButtonBuilder<M> = Html.Element<M, never, Html.Events, HTMLButtonElement, "button">
