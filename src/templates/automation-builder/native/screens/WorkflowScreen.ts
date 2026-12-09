@@ -415,7 +415,7 @@ export const WorkflowScreen = Native.component({
 				workflow.description === "" ? null : h.text.style(s.description).children(workflow.description),
 				viewOnly && h.view.prop("testID", "view-only").children(Callout(h, { tone: "neutral" }, viewOnlyReason(AsyncResult.getOrElse(h.queries.folders, () => []).find((f) => f.id === workflow.folder)))),
 				viewOnly ? null : published
-					? Switch(h, { label: "On", description: workflow.status === "on" ? "Runs each time its trigger fires." : "Its trigger is ignored while off.", checked: workflow.status === "on", onToggle: (on) => WorkflowMessage.Toggled({ on }), testID: "workflow-on" })
+					? Switch(h, { label: "Active", description: workflow.status === "on" ? "Runs each time its trigger fires." : "Its trigger is ignored while off.", checked: workflow.status === "on", onToggle: (on) => WorkflowMessage.Toggled({ on }), testID: "workflow-on" })
 					: h.view.style(s.actions).children(Badge(h, { label: "Draft", tone: "info", size: "sm" }), h.text.style({ ...s.note, flexShrink: 1 }).children("Set up and test each step, then publish it to turn it on.")),
 				h.view.style(s.actions).children(
 					!viewOnly && Button(h, { label: "Run a test", busy: model.busy, busyLabel: "Testing…", onPress: WorkflowMessage.PressedTest(), testID: "run-test" }),
