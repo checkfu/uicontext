@@ -23,6 +23,8 @@ import {
 	aiWritten,
 	editedRecords,
 	type InboxItem,
+	type Notice,
+	noticesOf,
 	me,
 	type MyRequest,
 	people,
@@ -308,6 +310,8 @@ export class Docs extends Context.Service<Docs, {
 			readonly locked: ReadonlyArray<Page>
 			/** others' requests for access, waiting on the person */
 			readonly requests: ReadonlyArray<AccessRequest>
+			/** what notify automations told people, newest last */
+			readonly notices: ReadonlyArray<Notice>
 			/** the person's own requests, by page */
 			readonly mine: Readonly<Record<string, MyRequest>>
 			readonly asked: ReadonlyArray<string>
@@ -344,6 +348,7 @@ export class Docs extends Context.Service<Docs, {
 			views: {},
 			locked: lockedSeed(time),
 			requests: requestsSeed(time),
+			notices: [],
 			mine: {},
 			asked: [],
 			notify: { workspace: "mentions", pages: [{ page: "p-oncall", level: "all" }, { page: "p-allhands", level: "off" }], value: notifyDefault, cadence: {}, digestHour: 8 },
@@ -727,13 +732,15 @@ export class Docs extends Context.Service<Docs, {
 				const from = home0?.templates?.find((t) => t.id === (template ?? home0.rowDefault))
 				const started = from === undefined ? { title: schema.create, values: {}, body: "" } : rowFromTemplate(from, schema.create)
 				const made: Item = { id: yield* id("record"), title: started.title, values: { ...schema.blank, owner: me.id, ...started.values, ...setValues(fields, set, { today, me: me.id }) } }
-				const item = aiRefreshed(runAutomations(s0.collections[collection]?.automations ?? [], fields, null, made, { today, me: me.id }).item, fields, null)
+				const run = runAutomations(s0.collections[collection]?.automations ?? [], fields, null, made, { today, me: me.id })
+				const item = aiRefreshed(run.item, fields, null)
+				const told = noticesOf(s0.collections[collection]?.automations ?? [], run.ran, item, yield* now)
 				// the template's page body starts the row's page
 				const body = from === undefined ? [] : rowTemplateBlocks(from, item.id)
 				yield* Ref.update(state, (s) => {
 					const found = s.collections[collection]
 					if (found === undefined) return s
-					const withItem = { ...s, collections: { ...s.collections, [collection]: { ...found, items: [...found.items, item] } } }
+					const withItem = { ...s, collections: { ...s.collections, [collection]: { ...found, items: [...found.items, item] } }, notices: [...s.notices, ...told] }
 					const page = body.length === 0 ? undefined : rowPage(withItem, item.id)
 					return page === undefined ? withItem : { ...withItem, pages: [...withItem.pages, { ...page, blocks: body }] }
 				})
@@ -751,7 +758,8 @@ export class Docs extends Context.Service<Docs, {
 				const run = after === undefined || before === null ? null : runAutomations(found.automations ?? [], fields, before, after, { today: at.slice(0, 10), me: me.id })
 				// what the AI properties read changed: they write again, or say they're out of date
 				const items = edited.map((i) => (i.id !== item ? i : aiRefreshed(run === null ? i : run.item, fields, key)))
-				return { ...s, collections: { ...s.collections, [collection]: { ...found, items } } }
+				const told = run === null ? [] : noticesOf(found.automations ?? [], run.ran, run.item, at)
+				return { ...s, collections: { ...s.collections, [collection]: { ...found, items } }, notices: [...s.notices, ...told] }
 			}))),
 			applyRowTemplate: (row, template) => roundTrip(Effect.gen(function* () {
 				const s = yield* Ref.get(state)
@@ -1005,12 +1013,14 @@ export class Docs extends Context.Service<Docs, {
 					i.mention?.kind === "reminder" && Date.parse(i.mention.id) <= at
 						? [{ id: `reminder:${p.id}:${b.id}:${i.mention.id}`, kind: "reminder" as const, page: p.id, block: b.id, at: i.mention.id, excerpt: plainText(b.content.filter((x) => x.mention?.kind !== "reminder")).trim().replace(/,$/u, "") }]
 						: [])))
+				// what automations told the person: the row's page opens from it
+				const told = s.notices.flatMap((n): ReadonlyArray<InboxItem> => (n.person === me.id ? [{ id: n.id, kind: "automation", page: n.page, at: n.at, title: n.title, ...(n.message === "" ? {} : { excerpt: n.message }) }] : []))
 				const asks = s.requests.flatMap((r): ReadonlyArray<InboxItem> => s.pages.some((p) => p.id === r.page)
 					? [{ id: `access:${r.id}`, kind: "access", page: r.page, at: r.at, actor: r.person, access: { request: r.id, role: r.role }, ...(r.note === "" ? {} : { excerpt: r.note }) }]
 					: [])
 				// requests first: someone waits on them; then reminders, then mentions
 				const rank = (item: InboxItem) => (item.kind === "access" ? 0 : item.kind === "reminder" ? 1 : item.kind === "mention" ? 3 : 2)
-				return [...asks, ...due, ...reminders, ...mentions].sort((a, b) => rank(a) - rank(b) || b.at.localeCompare(a.at))
+				return [...asks, ...due, ...told, ...reminders, ...mentions].sort((a, b) => rank(a) - rank(b) || b.at.localeCompare(a.at))
 			})),
 			versions: (page) => read(Effect.gen(function* () {
 				const s = yield* Ref.get(state)
