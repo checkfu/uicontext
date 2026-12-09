@@ -37,6 +37,8 @@ const { t } = labels(viewportLabels)
 
 const NativeMessage = UiSchema.TaggedEnum({
 	MeasuredOrigin: { x: Schema.Number, y: Schema.Number },
+	/** a moment after a new size: a screen sliding in has come to rest, so its place on screen is final */
+	SettledLayout: {},
 	/** the finger in press `n` stayed down and still long enough to open the menu */
 	HeldPointer: { n: Schema.Number },
 	/** the touch moved with this many fingers down */
@@ -439,7 +441,9 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 	init: () => ({ origin: { x: 0, y: 0 }, held: null, presses: 0, fingers: 0, touches: [] }),
 	subscriptions: ($) => {
 		const held = $.model.held
-		return [held !== null && Subscription.make("CanvasViewport.hold", String(held.n), () => Stream.fromEffect(Effect.as(Effect.sleep(`${HOLD_MS} millis`), NativeMessage.HeldPointer({ n: held.n }))))]
+		return [
+			$.model.size.w > 0 && Subscription.make("CanvasViewport.settle", `${$.model.size.w}x${$.model.size.h}`, () => Stream.fromEffect(Effect.as(Effect.sleep("500 millis"), NativeMessage.SettledLayout()))),
+			held !== null && Subscription.make("CanvasViewport.hold", String(held.n), () => Stream.fromEffect(Effect.as(Effect.sleep(`${HOLD_MS} millis`), NativeMessage.HeldPointer({ n: held.n }))))]
 	},
 	update: {
 		// the logic has the press; a finger that stays put opens the menu instead
@@ -499,6 +503,8 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 		},
 		// the logic keeps the size; the screen position is the host's to find
 		MeasuredViewport: ($) => $.run(MeasureOrigin.make()),
+		// the size alone doesn't tell when a screen stops sliding in, or moves later: measure again
+		SettledLayout: ($) => $.run(MeasureOrigin.make()),
 		PickedTextFormat: ($) => ($.model.editing === null ? $.model : $.run(FocusDraft.make())),
 		MeasuredOrigin: ($, { x, y }) => (x === $.model.origin.x && y === $.model.origin.y ? $.model : $.evolve({ origin: { x, y } })),
 	},
