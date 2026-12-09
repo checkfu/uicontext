@@ -401,8 +401,11 @@ const styles = stylex.create({
 	queued: { display: "flex", flexWrap: "wrap", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
 	queuedItem: { display: "inline-flex", alignItems: "center", gap: space.xxs, maxInlineSize: "100%", minWidth: 0, paddingInlineStart: space.md, paddingInlineEnd: space.xxs, paddingBlock: space.xxs, borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "dashed", borderColor: color.lineStrong, fontSize: font.sm, color: color.muted },
 	queuedText: { minWidth: 0, paddingBlock: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	// one line that scrolls sideways when narrow, so Send keeps its corner
-	tools: { display: "flex", alignItems: "center", gap: space.xs, flexWrap: "nowrap", minWidth: 0, overflowX: "auto", scrollbarWidth: "none", overscrollBehaviorX: "contain", padding: 3, margin: -3 },
+	// one line that scrolls sideways when narrow, so Send keeps its corner; on a phone its end fades
+	// out, so a cut pill reads as more to scroll rather than a broken label
+	tools: { display: "flex", alignItems: "center", gap: space.xs, flexWrap: "nowrap", minWidth: 0, overflowX: "auto", scrollbarWidth: "none", overscrollBehaviorX: "contain", padding: 3, margin: -3,
+		paddingInlineEnd: { default: 3, "@container (max-width: 480px)": 40 },
+		maskImage: { default: null, "@container (max-width: 480px)": `linear-gradient(to right, #000 calc(100% - 40px), transparent)` } },
 	harness: { paddingInline: space.sm, fontSize: font.xs, color: color.faint, whiteSpace: "nowrap" },
 	pane: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, minWidth: 0, backgroundColor: color.panel },
 	tabs: {
