@@ -48,6 +48,10 @@ export type LibraryFolder = typeof LibraryFolder.Type
 export const FileLibraryProps = /* @__PURE__ */ Schema.Struct({
 	/** what the files are: "Files", "Boards" */
 	label: Schema.String,
+	/** the new button, the search box and every file's place, for files that aren't called files: "New board", "Search boards", "All boards" */
+	newLabel: Schema.optional(Schema.String),
+	searchLabel: Schema.optional(Schema.String),
+	allLabel: Schema.optional(Schema.String),
 	files: Schema.Array(LibraryFile),
 	folders: Schema.Array(LibraryFolder),
 	/** the open place: a folder's id, TRASH, or null for every file */
@@ -113,6 +117,32 @@ export const FileLibraryModel = /* @__PURE__ */ Schema.Struct({
 	confirming: Schema.NullOr(Schema.String),
 })
 export type FileLibraryModel = typeof FileLibraryModel.Type
+
+/** A change to the team's files or folders, as a library's home asks for it. */
+export const LibraryChange = /* @__PURE__ */ Schema.Union([
+	Schema.TaggedStruct("CreateFile", { id: Schema.String, name: Schema.String, page: Schema.String, folder: Schema.NullOr(Schema.String) }),
+	Schema.TaggedStruct("RenameFile", { id: Schema.String, name: Schema.String }),
+	Schema.TaggedStruct("DuplicateFile", { id: Schema.String, copy: Schema.String }),
+	Schema.TaggedStruct("MoveFile", { id: Schema.String, folder: Schema.NullOr(Schema.String) }),
+	Schema.TaggedStruct("TrashFile", { id: Schema.String }),
+	Schema.TaggedStruct("RestoreFile", { id: Schema.String }),
+	Schema.TaggedStruct("DeleteFile", { id: Schema.String }),
+	Schema.TaggedStruct("CreateFolder", { id: Schema.String, name: Schema.String }),
+	Schema.TaggedStruct("RenameFolder", { id: Schema.String, name: Schema.String }),
+	Schema.TaggedStruct("DeleteFolder", { id: Schema.String }),
+	/** a seat on a team file, as an editor: what opening one the person isn't on does */
+	Schema.TaggedStruct("JoinFile", { id: Schema.String }),
+])
+export type LibraryChange = typeof LibraryChange.Type
+
+/** "Habit app copy", "Habit app copy 2": a copy's name that no other file has. */
+export const copyName = (name: string, taken: ReadonlyArray<string>) => {
+	const base = `${name} copy`
+	if (!taken.includes(base)) return base
+	let n = 2
+	while (taken.includes(`${base} ${n}`)) n++
+	return `${base} ${n}`
+}
 
 export const NEW_FOLDER = "@new-folder"
 const FOLDER = "folder:"

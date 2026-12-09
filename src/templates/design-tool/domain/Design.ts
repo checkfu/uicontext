@@ -183,40 +183,18 @@ export const FilesTag = Query.Tag("design-tool/Files")
 export const DesignLibrary = /* @__PURE__ */ Schema.Struct({ files: Schema.Array(LibraryFile), folders: Schema.Array(LibraryFolder) })
 export type DesignLibrary = typeof DesignLibrary.Type
 
-/** A change to the team's files or folders, as the home asks for it. */
-export const LibraryChange = /* @__PURE__ */ Schema.Union([
-	Schema.TaggedStruct("CreateFile", { id: Schema.String, name: Schema.String, page: Schema.String, folder: Schema.NullOr(Schema.String) }),
-	Schema.TaggedStruct("RenameFile", { id: Schema.String, name: Schema.String }),
-	Schema.TaggedStruct("DuplicateFile", { id: Schema.String, copy: Schema.String }),
-	Schema.TaggedStruct("MoveFile", { id: Schema.String, folder: Schema.NullOr(Schema.String) }),
-	Schema.TaggedStruct("TrashFile", { id: Schema.String }),
-	Schema.TaggedStruct("RestoreFile", { id: Schema.String }),
-	Schema.TaggedStruct("DeleteFile", { id: Schema.String }),
-	Schema.TaggedStruct("CreateFolder", { id: Schema.String, name: Schema.String }),
-	Schema.TaggedStruct("RenameFolder", { id: Schema.String, name: Schema.String }),
-	Schema.TaggedStruct("DeleteFolder", { id: Schema.String }),
-	/** a seat on a team file, as an editor: what opening one the person isn't on does */
-	Schema.TaggedStruct("JoinFile", { id: Schema.String }),
-])
-export type LibraryChange = typeof LibraryChange.Type
+export { LibraryChange } from "../../../canvas/FileLibrary.core.ts"
 
-/** What the person may do with a file, from the share entry that is theirs. */
 /** Whether the person has a seat on the file; a team file without one joins on open. */
 export const joinedOf = (sharing: FileSharing) => sharing.entries.some((e) => e.you === true)
 
+/** What the person may do with a file, from the share entry that is theirs. */
 export const roleOf = (sharing: FileSharing): LibraryRole => {
 	const role = sharing.entries.find((e) => e.you === true)?.role
 	return role === "owner" ? "owner" : role === "edit" ? "editor" : "viewer"
 }
 
-/** "Habit app copy", "Habit app copy 2": a copy's name that no other file has. */
-export const copyName = (name: string, taken: ReadonlyArray<string>) => {
-	const base = `${name} copy`
-	if (!taken.includes(base)) return base
-	let n = 2
-	while (taken.includes(`${base} ${n}`)) n++
-	return `${base} ${n}`
-}
+export { copyName } from "../../../canvas/FileLibrary.core.ts"
 
 /** A color's value in a theme; a theme it has no value for shows its light one. */
 export const colorIn = (token: ColorToken, theme: TokenMode): string =>

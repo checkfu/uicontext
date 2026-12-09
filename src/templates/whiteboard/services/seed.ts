@@ -167,8 +167,15 @@ const flowThreads: ReadonlyArray<BoardThread> = [
 ]
 
 export const seedBoards: ReadonlyArray<Board> = [
-	{ id: "retro", name: "Sprint 14 retro", team: "Mobile", shapes: retroShapes, threads: retroThreads, members, me, sketch: true, access: "edit", library: [] },
-	{ id: "checkout", name: "Checkout flow", team: "Mobile", shapes: flowShapes, threads: flowThreads, members, me, sketch: true, access: "view", library: [] },
+	{ id: "retro", name: "Sprint 14 retro", team: "Mobile", shapes: retroShapes, threads: retroThreads, members, me, sketch: true, access: "edit", library: [], folder: "rituals", edited: minutesAgo(12), owner: me.id },
+	{ id: "checkout", name: "Checkout flow", team: "Mobile", shapes: flowShapes, threads: flowThreads, members, me, sketch: true, access: "view", library: [], folder: "mobile", edited: minutesAgo(20), owner: members[0]!.id },
+	{ id: "offsite", name: "Offsite agenda", team: "Mobile", shapes: [], threads: [], members, me, sketch: true, access: "edit", library: [], folder: null, trashed: true, edited: minutesAgo(60 * 24 * 12), owner: me.id },
+]
+
+/** The team's board folders. */
+export const seedBoardFolders: ReadonlyArray<{ readonly id: string; readonly name: string }> = [
+	{ id: "rituals", name: "Team rituals" },
+	{ id: "mobile", name: "Mobile app" },
 ]
 
 /** The board the app opens first. */

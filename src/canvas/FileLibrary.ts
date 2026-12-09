@@ -143,7 +143,7 @@ export const FileLibrary = /* @__PURE__ */ Html.component(FileLibraryLogic).make
 				.on("click", FileLibraryMessage.PickedPlace({ place: id }))
 				.children(name)
 		const places = h.div.attrs({ role: "toolbar", "aria-label": t(h, "fileLibrary.folders"), ...sx(styles.places) }).children(
-			place(null, t(h, "fileLibrary.allFiles")),
+			place(null, props.allLabel ?? t(h, "fileLibrary.allFiles")),
 			...props.folders.map((f) => (renaming === f.id ? nameField(t(h, "fileLibrary.folderName"), `rename-${f.id}`) : place(f.id, f.name))),
 			place(TRASH, t(h, "fileLibrary.trash")),
 			model.naming === NEW_FOLDER
@@ -197,7 +197,7 @@ export const FileLibrary = /* @__PURE__ */ Html.component(FileLibraryLogic).make
 		return h.section.attrs({ "aria-label": props.label, ...sx(styles.root) }).children(
 			h.div.attrs(sx(styles.top)).children(
 				Input(h, { size: "sm", style: styles.search })
-					.attrs({ type: "search", "aria-label": t(h, "fileLibrary.search"), placeholder: t(h, "fileLibrary.search") })
+					.attrs({ type: "search", "aria-label": props.searchLabel ?? t(h, "fileLibrary.search"), placeholder: props.searchLabel ?? t(h, "fileLibrary.search") })
 					.value(model.query)
 					.on("input", ({ value }) => FileLibraryMessage.TypedQuery({ query: value }))
 					.on("keydown", ({ key }) => (key === "Escape" && model.query !== "" ? FileLibraryMessage.TypedQuery({ query: "" }) : undefined)),
@@ -206,7 +206,7 @@ export const FileLibrary = /* @__PURE__ */ Html.component(FileLibraryLogic).make
 						.attrs({ "aria-busy": props.creating === true ? "true" : "false" })
 						.disabled(props.creating === true)
 						.on("click", FileLibraryMessage.PressedNewFile())
-						.children(props.creating === true ? t(h, "fileLibrary.creating") : t(h, "fileLibrary.newFile")),
+						.children(props.creating === true ? t(h, "fileLibrary.creating") : props.newLabel ?? t(h, "fileLibrary.newFile")),
 			),
 			places,
 			files.length === 0

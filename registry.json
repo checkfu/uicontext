@@ -80972,6 +80972,7 @@
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/empty-state",
+        "checkfu/uicontext/file-library",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/inline-notice",
         "checkfu/uicontext/kbd",
@@ -81204,6 +81205,16 @@
           "path": "src/templates/whiteboard/pages/BoardPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/whiteboard/pages/BoardPage.ts"
+        },
+        {
+          "path": "src/templates/whiteboard/pages/BoardsPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/whiteboard/pages/BoardsPage.ts"
+        },
+        {
+          "path": "src/templates/whiteboard/queries/BoardLibrary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/whiteboard/queries/BoardLibrary.ts"
         },
         {
           "path": "src/templates/whiteboard/queries/GetBoard.ts",
@@ -96243,6 +96254,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Export.ts"
         },
         {
+          "path": "src/canvas/FileLibrary.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/FileLibrary.core.ts"
+        },
+        {
           "path": "src/canvas/FlowDrop.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/FlowDrop.ts"
@@ -96458,6 +96474,16 @@
           "target": "~/src/ui/uicontext/components/locale/en/descriptionList.ts"
         },
         {
+          "path": "src/locale/en/dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/dialog.ts"
+        },
+        {
+          "path": "src/locale/en/fileLibrary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/fileLibrary.ts"
+        },
+        {
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
@@ -96553,6 +96579,11 @@
           "target": "~/src/ui/uicontext/components/native/DescriptionList.ts"
         },
         {
+          "path": "src/native/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Dialog.ts"
+        },
+        {
           "path": "src/native/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Direction.ts"
@@ -96598,11 +96629,6 @@
           "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
         },
         {
-          "path": "src/native/Separator.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Separator.ts"
-        },
-        {
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
@@ -96621,6 +96647,16 @@
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/Toggle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Toggle.ts"
+        },
+        {
+          "path": "src/native/canvas/FileLibrary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/canvas/FileLibrary.ts"
         },
         {
           "path": "src/native/canvas/TextBar.ts",
@@ -96696,6 +96732,11 @@
           "path": "src/templates/whiteboard/native/screens/BoardScreen.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/whiteboard/native/screens/BoardScreen.ts"
+        },
+        {
+          "path": "src/templates/whiteboard/queries/BoardLibrary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/whiteboard/queries/BoardLibrary.ts"
         },
         {
           "path": "src/templates/whiteboard/queries/GetBoard.ts",

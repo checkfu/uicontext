@@ -113,7 +113,7 @@ export const FileLibrary = Native.component(FileLibraryLogic).make({
 		const place = (id: string | null, name: string) =>
 			Toggle(h, { label: name, pressed: props.place === id, size: "sm", onPress: FileLibraryMessage.PickedPlace({ place: id }), testID: `place-${id ?? "all"}` }).key(id ?? "all")
 		const places = h.scroll.horizontal(true).style(s.places).contentContainerStyle(s.placeRow).keyboardShouldPersistTaps("handled").prop("role", "toolbar").prop("accessibilityLabel", t(h, "fileLibrary.folders")).children(
-			place(null, t(h, "fileLibrary.allFiles")),
+			place(null, props.allLabel ?? t(h, "fileLibrary.allFiles")),
 			...props.folders.map((f) => (renaming === f.id ? nameField(t(h, "fileLibrary.folderName"), `rename-${f.id}`) : place(f.id, f.name))),
 			place(TRASH, t(h, "fileLibrary.trash")),
 			model.naming === NEW_FOLDER
@@ -169,16 +169,16 @@ export const FileLibrary = Native.component(FileLibraryLogic).make({
 					.key("search")
 					.style(s.search)
 					.value(model.query)
-					.prop("placeholder", t(h, "fileLibrary.search"))
+					.prop("placeholder", props.searchLabel ?? t(h, "fileLibrary.search"))
 					.prop("placeholderTextColor", theme.color.faint)
-					.prop("accessibilityLabel", t(h, "fileLibrary.search"))
+					.prop("accessibilityLabel", props.searchLabel ?? t(h, "fileLibrary.search"))
 					.prop("returnKeyType", "search")
 					.prop("clearButtonMode", "while-editing")
 					.prop("testID", "file-search")
 					.on("input", ({ value }) => FileLibraryMessage.TypedQuery({ query: value })),
 				props.place !== TRASH &&
 					Button(h, {
-						label: props.creating === true ? t(h, "fileLibrary.creating") : t(h, "fileLibrary.newFile"),
+						label: props.creating === true ? t(h, "fileLibrary.creating") : props.newLabel ?? t(h, "fileLibrary.newFile"),
 						tone: "primary",
 						size: "sm",
 						disabled: props.creating === true,
