@@ -42,9 +42,12 @@ const InboxPageModel = Schema.Struct({
 	focusAsked: Schema.Number,
 })
 
+const narrow = "@container (max-width: 639px)"
+
+// the page's gutter, narrower on a phone, so nothing runs to the window's edge
 const styles = stylex.create({
-	ai: { width: "100%", maxWidth: 880, marginInline: "auto", paddingTop: space.md, boxSizing: "border-box" },
-	body: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, width: "100%", maxWidth: 880, marginInline: "auto", paddingBlock: space.md, boxSizing: "border-box" },
+	ai: { width: "100%", maxWidth: 880, marginInline: "auto", paddingTop: space.md, paddingInline: { default: space.xl, [narrow]: space.lg }, boxSizing: "border-box" },
+	body: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, width: "100%", maxWidth: 880, marginInline: "auto", paddingBlock: space.md, paddingInline: { default: space.xl, [narrow]: space.lg }, boxSizing: "border-box" },
 })
 
 export const InboxPageNoDeps = Html.component({
