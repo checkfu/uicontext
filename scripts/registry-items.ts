@@ -57,6 +57,8 @@ const carried = new Set(["src/tokens.stylex.ts"])
  */
 const nativeModules: Readonly<Record<string, ReadonlyArray<string>>> = {
 	"src/native/Icon.ts": ["react-native-svg"],
+	// read and written through the RNCClipboard TurboModule
+	"src/native/Clipboard.ts": ["@react-native-clipboard/clipboard"],
 }
 
 /** Files every item installs: `only()`, which handles some of any piece's events, and the locale every piece reads. */

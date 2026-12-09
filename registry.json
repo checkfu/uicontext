@@ -49020,6 +49020,7 @@
       "description": "The channel for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.1",
+        "@react-native-clipboard/clipboard",
         "effect@4.2.1",
         "react-native-svg"
       ],
@@ -50974,6 +50975,7 @@
       "description": "The copy button for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.1",
+        "@react-native-clipboard/clipboard",
         "effect@4.2.1"
       ],
       "files": [
@@ -55055,6 +55057,7 @@
       "description": "The event triggers for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.1",
+        "@react-native-clipboard/clipboard",
         "effect@4.2.1",
         "react-native-svg"
       ],
@@ -55269,6 +55272,7 @@
       "description": "The client grants for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.1",
+        "@react-native-clipboard/clipboard",
         "effect@4.2.1",
         "react-native-svg"
       ],
@@ -55997,6 +56001,7 @@
       "description": "The trigger address for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.1",
+        "@react-native-clipboard/clipboard",
         "effect@4.2.1"
       ],
       "files": [
@@ -57665,6 +57670,7 @@
       "description": "The terminal for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.1",
+        "@react-native-clipboard/clipboard",
         "effect@4.2.1"
       ],
       "files": [
@@ -57792,6 +57798,7 @@
       "description": "The turn footer for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.1",
+        "@react-native-clipboard/clipboard",
         "effect@4.2.1",
         "react-native-svg"
       ],
@@ -58916,6 +58923,7 @@
       "description": "The background tasks for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.1",
+        "@react-native-clipboard/clipboard",
         "effect@4.2.1",
         "react-native-svg"
       ],
@@ -60484,6 +60492,7 @@
       "description": "The public link for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.1",
+        "@react-native-clipboard/clipboard",
         "effect@4.2.1",
         "react-native-svg"
       ],
@@ -84672,6 +84681,7 @@
         "@formatjs/intl-locale@5.5.3",
         "@formatjs/intl-pluralrules@7.2.1",
         "@formatjs/intl-relativetimeformat@13.0.6",
+        "@react-native-clipboard/clipboard",
         "effect@4.2.1",
         "react-native-svg"
       ],
@@ -86205,6 +86215,7 @@
         "@formatjs/intl-locale@5.5.3",
         "@formatjs/intl-pluralrules@7.2.1",
         "@formatjs/intl-relativetimeformat@13.0.6",
+        "@react-native-clipboard/clipboard",
         "effect@4.2.1",
         "react-native-svg"
       ],
@@ -92179,6 +92190,7 @@
         "@formatjs/intl-locale@5.5.3",
         "@formatjs/intl-pluralrules@7.2.1",
         "@formatjs/intl-relativetimeformat@13.0.6",
+        "@react-native-clipboard/clipboard",
         "effect@4.2.1",
         "react-native-svg"
       ],
@@ -94258,6 +94270,7 @@
         "@formatjs/intl-locale@5.5.3",
         "@formatjs/intl-pluralrules@7.2.1",
         "@formatjs/intl-relativetimeformat@13.0.6",
+        "@react-native-clipboard/clipboard",
         "effect@4.2.1",
         "react-native-svg"
       ],
@@ -95431,6 +95444,7 @@
         "@formatjs/intl-locale@5.5.3",
         "@formatjs/intl-pluralrules@7.2.1",
         "@formatjs/intl-relativetimeformat@13.0.6",
+        "@react-native-clipboard/clipboard",
         "effect@4.2.1",
         "react-native-svg"
       ],
@@ -96534,6 +96548,7 @@
         "@formatjs/intl-locale@5.5.3",
         "@formatjs/intl-pluralrules@7.2.1",
         "@formatjs/intl-relativetimeformat@13.0.6",
+        "@react-native-clipboard/clipboard",
         "effect@4.2.1",
         "react-native-svg"
       ],
