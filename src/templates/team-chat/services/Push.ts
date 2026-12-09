@@ -2,7 +2,7 @@ import { Context, Effect, Layer, PubSub, Ref, Stream } from "effect"
 import { sampleClock } from "../../shared/clock.ts"
 import { roundTrip } from "../../shared/sample.ts"
 import { type ChatEvent, ChatRefused } from "../domain/Chat.ts"
-import { type DevicePush, type Push, type PushPermission, pushFor, type PushWhat } from "../domain/Notifications.ts"
+import { type DevicePush, type OtherDevice, type OtherDevices, type Push, type PushPermission, pushFor, type PushWhat } from "../domain/Notifications.ts"
 import { Chat, ChatLive } from "./Chat.ts"
 
 // Push to this device. A backend keeps each device's subscription and sends it what notifies the
@@ -23,11 +23,27 @@ export class Pushes extends Context.Service<Pushes, {
 	readonly test: Effect.Effect<void, ChatRefused>
 	/** what arrives on this device, as it arrives */
 	readonly pushes: Stream.Stream<Push>
+	/** the reader's other devices, most recently used first */
+	readonly others: Effect.Effect<OtherDevices>
+	/** pushes on or off for another device */
+	readonly setOther: (change: { readonly id: string; readonly on: boolean }) => Effect.Effect<OtherDevice, ChatRefused>
+	/** stop pushing to a device for good, until it signs in again */
+	readonly forget: (id: string) => Effect.Effect<void, ChatRefused>
 }>()("team-chat/Pushes") {
 	static readonly sample = (name: string, permission: PushPermission = "default") => Layer.effect(Pushes, Effect.gen(function* () {
 		const chat = yield* Chat
 		const state = yield* Ref.make<DevicePush>({ name, permission, on: permission === "granted", what: "direct", preview: true, snoozed: false })
 		const tests = yield* PubSub.unbounded<Push>()
+		// the sample's other devices: a phone, a laptop browser and a tablet that's gone quiet
+		const start = yield* sampleClock
+		const ago = (hours: number) => new Date(start - hours * 3_600_000).toISOString()
+		const others = yield* Ref.make<ReadonlyArray<OtherDevice>>([
+			name === "This phone"
+				? { id: "dev-laptop", name: "Work laptop", kind: "browser", on: true, lastActive: ago(1) }
+				: { id: "dev-phone", name: "Phone", kind: "phone", on: true, lastActive: ago(0.2) },
+			{ id: "dev-desktop", name: "Home desktop", kind: "desktop", on: false, lastActive: ago(30) },
+			{ id: "dev-tablet", name: "Tablet", kind: "tablet", on: true, lastActive: ago(24 * 40) },
+		])
 		const iso = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
 
 		const fromMessage = (conversation: string, message: string, parent: string | null) => Effect.gen(function* () {
@@ -73,6 +89,21 @@ export class Pushes extends Context.Service<Pushes, {
 				}))
 			}).pipe(roundTrip),
 			pushes: Stream.merge(fromChat, Stream.fromPubSub(tests)),
+			others: Effect.gen(function* () {
+				const devices = yield* Ref.get(others)
+				return { now: yield* iso, devices: devices.toSorted((a, b) => Date.parse(b.lastActive) - Date.parse(a.lastActive)) }
+			}).pipe(roundTrip),
+			setOther: ({ id, on }) => Effect.gen(function* () {
+				const found = (yield* Ref.get(others)).find((d) => d.id === id)
+				if (found === undefined) return yield* Effect.fail(new ChatRefused({ reason: "That device is gone." }))
+				const next = { ...found, on }
+				yield* Ref.update(others, (list) => list.map((d) => (d.id === id ? next : d)))
+				return next
+			}).pipe(roundTrip),
+			forget: (id) => Effect.gen(function* () {
+				if (!(yield* Ref.get(others)).some((d) => d.id === id)) return yield* Effect.fail(new ChatRefused({ reason: "That device is gone." }))
+				yield* Ref.update(others, (list) => list.filter((d) => d.id !== id))
+			}).pipe(roundTrip),
 		}
 	}))
 }

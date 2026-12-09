@@ -11,6 +11,7 @@ import { GetMe } from "../../queries/GetMe.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { SetNotificationPrefs } from "../../queries/SetNotificationPrefs.ts"
 import { DevicePush } from "../DevicePush.ts"
+import { OtherDevices } from "../OtherDevices.ts"
 import { Loaded } from "../Loaded.ts"
 
 // What notifies the reader on a phone, as on the web: pushes to this phone, keywords that count like a mention, quiet
@@ -56,6 +57,10 @@ export const NotificationsScreen = Native.component({
 					h.view.key("device").style(s.section).children(
 						heading("This phone"),
 						DevicePush(h, { key: "device-push", props: { place: "settings", system: "sample", open: null } }),
+					),
+					h.view.key("devices").style(s.section).children(
+						heading("Your other devices"),
+						OtherDevices(h, { key: "other-devices", props: {} }),
 					),
 					h.view.key("keywords").style(s.section).children(
 						heading("Keywords"),
