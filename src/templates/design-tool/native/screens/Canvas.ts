@@ -35,6 +35,8 @@ import { ReloadFile } from "../../queries/ReloadFile.ts"
 import { AgentRequest, AgentStep, DesignAgent } from "../../services/DesignAgent.ts"
 import { changesBetween, marksOn, outermost, tally } from "../../domain/Compare.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
+import { Chip } from "../../../../native/Chip.ts"
+import { formatSize, measureBetween } from "../../../../canvas/Snap.ts"
 import { batchShapes, finishedBy, keepOnly, markOf, planOf, planProgress, variationsOf } from "../../domain/Batch.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { SaveFollowers, SavePage, SaveThread, SaveTokens, SaveVersion, SaveWires } from "../commands.ts"
@@ -110,6 +112,7 @@ const CanvasMessage = UiSchema.TaggedEnum({
 	PressedKeepAll: {},
 	/** compare the shown version with now, show a side, or stop comparing (null) */
 	PickedCompare: { side: Schema.NullOr(Schema.Literals(["before", "after"])) },
+	PickedMeasure: { id: Schema.String },
 	/** Keep this one, on a variation: the run's other frames are reverted */
 	KeptOnly: { id: Schema.String, base: Schema.Array(Shape) },
 	/** fit the run's variations in view, side by side */
@@ -161,6 +164,8 @@ const CanvasModel = Schema.Struct({
 	viewing: Schema.optional(Schema.NullOr(Schema.String)),
 	/** comparing the shown version with the page now: which side the canvas shows */
 	compare: Schema.optional(Schema.NullOr(Schema.Literals(["before", "after"]))),
+	/** the layer the selection's distances are measured to, in the inspect sheet; its frame when none */
+	measureTo: Schema.optional(Schema.NullOr(Schema.String)),
 	/** runs of autosaves opened in the history */
 	runs: Schema.optional(Schema.Array(Schema.String)),
 	/** a note to steer the agent, or to resume it with */
@@ -291,6 +296,7 @@ export const CanvasScreen = Native.component({
 		Picked: ($, { id }) => $.evolve({ selected: id, canvas: (c) => (c === null ? c : { ...c, selection: [id] }), reveal: `${id}:${$.model.asks}`, asks: (n) => n + 1, sheet: "none" }),
 		Opened: ($, { sheet }) => $.evolve({ sheet }),
 		PickedVersion: ($, { id, latest }) => $.evolve({ viewing: latest ? null : id, selected: null, compare: null }),
+		PickedMeasure: ($, { id }) => $.evolve({ measureTo: id }),
 		PickedCompare: ($, { side }) => ($.model.viewing === null || $.model.viewing === undefined ? $.model : $.evolve({ compare: side })),
 		ToggledVersionRun: ($, { first }) => $.evolve({ runs: (runs) => [...(runs ?? []), first] }),
 		PressedRestore: ($, { changes, base }) => {
@@ -497,6 +503,12 @@ export const CanvasScreen = Native.component({
 		const changes = version === undefined || side === null ? [] : outermost(changesBetween(version.shapes, layers), version.shapes, layers)
 		const shown = side === "after" ? layers : (version?.shapes ?? layers)
 		const selected = model.selected === null ? undefined : index.byId.get(model.selected)
+		const parent = selected?.parent === undefined || selected.parent === null ? null : (index.byId.get(selected.parent) ?? null)
+		// inspect's distances: to the layer's frame, or to a layer beside it
+		const neighbours = selected === undefined ? [] : layers.filter((x) => x.id !== selected.id && (x.parent ?? null) === (selected.parent ?? null)).slice(0, 12)
+		const measureTo = selected === undefined ? null : [parent, ...neighbours].find((x) => x !== null && x.id === model.measureTo)?.id ?? parent?.id ?? null
+		const target = measureTo === null ? undefined : index.byId.get(measureTo)
+		const distances = selected === undefined || target === undefined ? [] : measureBetween(boundsOf(index, selected), boundsOf(index, target))
 		const threads = unresolved(file.threads, page.id)
 		const tokens: FileTokens = { colors: file.colors, numbers: file.numbers, text: file.text, ...(file.themes === undefined ? {} : { themes: file.themes }) }
 		const all = file.pages.flatMap((p) => (p.id === page.id ? layers : p.shapes))
@@ -529,6 +541,7 @@ export const CanvasScreen = Native.component({
 				insets: zoomBarInsets(t),
 				shapes: resolveTokens(shown, file.colors, h.reads.tokenMode.mode, file),
 				...(side !== null && { marks: marksOn(changes, side) }),
+				...(model.sheet === "inspect" && version === undefined && { measureTo }),
 				selection: version === undefined ? state.selection : [],
 				...(version !== undefined && { can: [] }),
 				tool: model.tool,
@@ -574,7 +587,6 @@ export const CanvasScreen = Native.component({
 				Button(h, { label: "Deselect", iconOnly: true, emphasis: "ghost", icon: Icon(h, "close", 16), onPress: CanvasMessage.Selected({ id: null }) }),
 			)
 
-		const parent = selected?.parent === undefined || selected.parent === null ? null : (index.byId.get(selected.parent) ?? null)
 		const inspect = selected === undefined
 			? []
 			: [
@@ -584,6 +596,15 @@ export const CanvasScreen = Native.component({
 
 					onChange: (changes, group) => CanvasMessage.Answered({ event: CanvasViewportEvents.RequestedChange({ changes, group }), base: page.shapes }),
 				})),
+				...(target === undefined && neighbours.length === 0 ? [] : [h.view.key("distances").style(s.section).children(
+					h.text.style(s.heading).prop("role", "heading").children("Distances"),
+					h.scroll.horizontal(true).prop("accessibilityLabel", "Measure to").contentContainerStyle(s.planRow).children(
+						...[...(parent === null ? [] : [parent]), ...neighbours].map((x) => h.view.key(x.id).children(Chip(h, {
+							label: x.id === parent?.id ? `Frame · ${x.name}` : x.name, selected: x.id === measureTo, onPress: CanvasMessage.PickedMeasure({ id: x.id }), testID: `measure-${x.id}`,
+						}))),
+					),
+					h.text.style(s.agentNote).prop("testID", "distances").children(target === undefined ? "Pick a layer to measure to" : distances.length === 0 ? "They overlap" : distances.map((d) => `${d.axis === "x" ? "↔" : "↕"} ${formatSize(d.size)}`).join("   ")),
+				)]),
 				h.view.key("instance").children(InstanceSection(h, {
 					all,
 					shapes: [selected],

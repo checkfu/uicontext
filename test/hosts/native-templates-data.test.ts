@@ -184,6 +184,24 @@ describe("design tool on a phone", () => {
 			{ routes: DesignRoute },
 		))
 
+	it("measures a layer's distances to its frame and to a layer beside it", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/files/habit-app/pages/flows?node=home-dark-card-0")
+				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
+				yield* play.fire(role("button", { name: "Inspect" }), "press", press)
+				const said = () => String((Locator.get(play.root.container, Locator.testId("distances"))!.children[0] as { text?: string }).text)
+				yield* play.expect(Locator.testId("distances")).toExist()
+				// in its list, only the room below it
+				expect(said()).toBe("↕ 208")
+				// to the card under it: the gap between them
+				yield* play.fire(Locator.testId("measure-home-dark-card-1"), "press", press)
+				expect(said()).toMatch(/^↕ \d+$/u)
+				expect(said()).not.toBe("↕ 208")
+			}),
+			{ routes: DesignRoute },
+		))
+
 	it("shows a saved version from the history, restores it as one edit and names a new one", () =>
 		run(
 			Effect.gen(function* () {

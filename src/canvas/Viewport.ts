@@ -1138,7 +1138,7 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 		const marqueeArea = gesture._tag === "Marquee" ? boxFromPoints(gesture.start, gesture.current) : null
 		const marqueeHits = marqueeArea === null ? [] : marqueeCandidates(index, gesture._tag === "Marquee" ? gesture.scope : null).filter((s) => intersects(boundsOf(index, s), marqueeArea))
 		const measuring = (model.alt || mode === "inspect") && selBox !== null && gesture._tag === "Idle" && model.hover !== null && !props.selection.includes(model.hover)
-		const measureTarget = measuring ? live.byId.get(model.hover!) : undefined
+		const measureTarget = measuring ? live.byId.get(model.hover!) : selBox !== null && gesture._tag === "Idle" && props.measureTo !== undefined && props.measureTo !== null && !props.selection.includes(props.measureTo) ? live.byId.get(props.measureTo) : undefined
 		const measures = measureTarget === undefined || selBox === null ? [] : measureBetween(selBox, boundsOf(live, measureTarget))
 		const parentMeasure = (model.alt || mode === "inspect") && selBox !== null && gesture._tag === "Idle" && measureTarget === undefined && selection.length === 1
 			? (() => {

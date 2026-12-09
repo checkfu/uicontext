@@ -159,6 +159,8 @@ export const CanvasViewportProps = /* @__PURE__ */ Schema.Struct({
 	generating: Schema.optional(Schema.Array(Schema.String)),
 	/** top-level layers an agent proposed that wait for review: each outlined, with Keep and Discard on it */
 	proposals: Schema.optional(Schema.Array(Schema.String)),
+	/** a layer to measure the selection against, as inspect does on hover: its frame, or a sibling. A phone has no hover, so it names one */
+	measureTo: Schema.optional(Schema.NullOr(Schema.String)),
 	/** layers outlined by what happened to them, such as two versions compared: new, changed or gone */
 	marks: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, tone: Schema.Literals(["added", "changed", "removed"]) }))),
 	/** report `MovedPointer` for presence */
