@@ -321,6 +321,17 @@ export const mentionText = (mention: MentionRef) =>
 
 export const isTextBlock = (block: Block) =>
 	block.type !== "divider" && block.type !== "embed" && block.type !== "database" && block.type !== "toc" && block.type !== "button"
+/**
+ * The card just before `id` in its column (a database, an embed, a table of contents, a button):
+ * Backspace at the start of a line chooses it rather than taking it away at once. Undefined for
+ * anything else, a divider included.
+ */
+export const cardBefore = (blocks: ReadonlyArray<Block>, id: string): Block | undefined => {
+	const index = indexOf(blocks, id)
+	const block = blocks[index]
+	const previous = blocks[index - 1]
+	return block !== undefined && previous !== undefined && previous.column === block.column && !isTextBlock(previous) && previous.type !== "divider" ? previous : undefined
+}
 /** A heading as a table of contents lists it: 1 for the biggest. */
 export interface Heading {
 	readonly id: string

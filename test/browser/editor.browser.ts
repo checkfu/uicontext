@@ -238,6 +238,20 @@ describe("K-EDITOR in the browser", () => {
 		await until(() => held() === "embed: | paragraph:Next", "typing lands on the line after the card")
 	})
 
+	it("chooses a card with Backspace from the line after it, and takes it away with the next", async () => {
+		const { editor, held, root } = await setup()
+		editor.focus()
+		caretAtEnd(editor)
+		;(await find<HTMLButtonElement>(root, "#uploaded")).click()
+		await until(() => editor.querySelector("[data-embed]") !== null, "the file card is drawn")
+		await userEvent.keyboard("Next{Home}{Backspace}")
+		await until(() => editor.querySelector("[data-selected]") !== null, "the card is chosen")
+		expect(held()).toBe("embed: | paragraph:Next")
+		expect((editor.querySelector("[data-selected]") as HTMLElement).dataset.type).toBe("embed")
+		await userEvent.keyboard("{Backspace}")
+		await until(() => held() === "paragraph:Next", "the second Backspace takes the card away")
+	})
+
 	it("renders an external replacement that arrives during composition without emitting the unfinished text", async () => {
 		const { editor, held, root } = await setup()
 		const endComposition = compose(editor, "Unfinished text")
