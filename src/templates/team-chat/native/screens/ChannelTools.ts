@@ -30,11 +30,12 @@ import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { Chat } from "../../services/Chat.ts"
 import { Loaded } from "../Loaded.ts"
 import { CanvasAi } from "../CanvasAi.ts"
+import { ListFill } from "../ListFill.ts"
 
 // A channel's Canvas and List tabs on a phone. The canvas is the block editor, saved once the writer
-// pauses, with Ask AI over it. The list groups its items by status; a tap opens an item to change its title, status,
-// priority, owner and due date, or remove it. A field at the end adds an item. The reader's changes
-// show at once; the stored list catches up.
+// pauses, with Ask AI over it. The list groups its items by status, with Fill with AI over it; a tap
+// opens an item to change its title, status, priority, owner and due date, or remove it. A field at
+// the end adds an item. The reader's changes show at once; the stored list catches up.
 
 export const ChannelToolsMessage = UiSchema.TaggedEnum({
 	PressedCreate: {},
@@ -52,6 +53,7 @@ export const ChannelToolsMessage = UiSchema.TaggedEnum({
 	ClosedAsk: {},
 	ChangedDrafting: { on: Schema.Boolean },
 	ChangedByAi: {},
+	ChangedListByAi: {},
 })
 type ChannelToolsMessage = typeof ChannelToolsMessage.Type
 
@@ -189,6 +191,7 @@ export const ChannelTools = Native.component({
 		ClosedAsk: ($) => $.evolve({ asking: false }),
 		ChangedDrafting: ($, { on }) => $.evolve({ drafting: on }),
 		ChangedByAi: ($) => $.evolve({ canvas: null, applied: (n) => n + 1 }),
+		ChangedListByAi: ($) => $.evolve({ list: null }),
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
@@ -300,6 +303,11 @@ export const ChannelTools = Native.component({
 							h.text.style(s.title).prop("role", "heading").children(list.title),
 							h.text.style(s.meta).children(`${items.filter((i) => i.status === "done").length} of ${items.length} done`),
 						),
+						ListFill(h, {
+							key: `fill-${h.props.id}`,
+							props: { conversation: h.props.id, items, people: people.map((p) => ({ id: p.id, name: p.name })) },
+							onEmit: { ChangedList: () => ChannelToolsMessage.ChangedListByAi() },
+						}),
 						...groupByStatus(items).map(({ status, items: group }) => h.view.key(status).style(s.group).children(
 							h.view.style(s.groupHead).children(
 								Badge(h, { label: statusLabel[status], tone: statusTone[status], size: "sm" }),

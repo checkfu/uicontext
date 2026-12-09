@@ -2,12 +2,13 @@ import { Context, Effect, Layer, Ref } from "effect"
 import { fromMarkdown, toMarkdown } from "../../../Blocks.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import { ChatRefused } from "../domain/Chat.ts"
-import { type CanvasDestination, type CanvasDraft, CANVAS_PROMPT_MAX } from "../domain/ChannelTools.ts"
+import { type CanvasDestination, type CanvasDraft, CANVAS_PROMPT_MAX, columnOf, type FillCite, type FillColumn, type FillProposal, type ListFill, type ListItem, withColumn } from "../domain/ChannelTools.ts"
 import { Chat, ChatLive } from "./Chat.ts"
 
-// The AI beside a channel's canvas. Asking starts a draft that fills in as the writer goes; the page
-// reads it again until it's all in, or stops it. A draft is the reader's alone, and confirming saves
-// the canvas through `Chat`, the same save their typing makes: the AI itself changes nothing.
+// The AI beside a channel's canvas and list. Asking starts a draft that fills in as the writer goes;
+// the page reads it again until it's all in, or stops it. Filling a list column proposes a value per
+// item with the messages it rests on. Drafts and fills are the reader's alone, and confirming one
+// saves through `Chat`, the same save a click makes: the AI itself changes nothing.
 //
 // To use your model, implement `ChannelAi` over your backend and point `ChannelAiLive` at it.
 
@@ -23,6 +24,17 @@ export class ChannelAi extends Context.Service<ChannelAi, {
 	/** puts the draft on the canvas as the reader left it; answers where it went */
 	readonly settle: (settle: { readonly id: string; readonly destination: CanvasDestination; readonly text: string }) => Effect.Effect<string, ChatRefused>
 	readonly discard: (id: string) => Effect.Effect<void, ChatRefused>
+	/** reads what people said and proposes a value of one column for the list's items; answers it, still reading */
+	readonly fillList: (ask: { readonly conversation: string; readonly column: FillColumn }) => Effect.Effect<ListFill, ChatRefused>
+	/** a fill as it stands */
+	readonly fill: (id: string) => Effect.Effect<ListFill, ChatRefused>
+	/** the reader's fill on this list nobody finished yet, if any */
+	readonly openFill: (conversation: string) => Effect.Effect<ListFill | null>
+	/** sets the column of these items (every pending one when null) to what the fill proposed */
+	readonly applyFill: (apply: { readonly id: string; readonly items: ReadonlyArray<string> | null }) => Effect.Effect<ListFill, ChatRefused>
+	/** leaves one item as it is */
+	readonly skipFill: (skip: { readonly id: string; readonly item: string }) => Effect.Effect<ListFill, ChatRefused>
+	readonly discardFill: (id: string) => Effect.Effect<void, ChatRefused>
 }>()("team-chat/ChannelAi") {
 	static readonly sample = Layer.effect(ChannelAi, Effect.gen(function* () {
 		const chat = yield* Chat
@@ -52,6 +64,22 @@ export class ChannelAi extends Context.Service<ChannelAi, {
 			let n = 0
 			return fromMarkdown(text, () => `ai-${Date.now().toString(36)}-${n++}`)
 		}
+
+		const fills = yield* Ref.make<ReadonlyArray<{ readonly fill: ListFill; readonly ready: number }>>([])
+		const fillNow = (id: string) => Effect.gen(function* () {
+			const now = yield* sampleClock
+			const entry = (yield* Ref.get(fills)).find((e) => e.fill.id === id)
+			if (entry === undefined) return yield* new ChatRefused({ reason: "That fill is gone. Ask again." })
+			return entry.fill.status === "reading" && now >= entry.ready ? { ...entry.fill, status: "ready" as const } : entry.fill
+		})
+		const putFill = (fill: ListFill) => Ref.update(fills, (all) => all.map((e) => (e.fill.id === fill.id ? { ...e, fill } : e)))
+		/** settles proposals; a fill with none left waiting is done */
+		const settleFill = (fill: ListFill, items: ReadonlyArray<string>, status: "applied" | "skipped"): ListFill => {
+			const proposals = fill.proposals.map((p) => (p.status === "pending" && items.includes(p.item) ? { ...p, status } : p))
+			return { ...fill, proposals, status: proposals.some((p) => p.status === "pending") ? fill.status : "done" }
+		}
+		const readyFill = (id: string) => Effect.flatMap(fillNow(id), (fill) =>
+			fill.status === "ready" ? Effect.succeed(fill) : Effect.fail(new ChatRefused({ reason: fill.status === "reading" ? "The AI is still reading. Wait a moment." : "That fill was already settled." })))
 
 		return ChannelAi.of({
 			askCanvas: (ask) => Effect.gen(function* () {
@@ -101,6 +129,56 @@ export class ChannelAi extends Context.Service<ChannelAi, {
 				return note
 			}),
 			discard: (id) => Effect.asVoid(Effect.flatMap(mine(id), () => change(id, (d) => ({ ...d, status: "discarded" })))),
+			fillList: ({ conversation, column }) => Effect.gen(function* () {
+				const unreachable = () => new ChatRefused({ reason: "Couldn’t reach the list. Try again." })
+				const tools = yield* chat.tools(conversation).pipe(Effect.mapError(unreachable))
+				if (tools.list === null) return yield* new ChatRefused({ reason: "This channel has no list yet." })
+				if (tools.list.items.length === 0) return yield* new ChatRefused({ reason: "The list is empty. Add items first." })
+				// the channel first, then the reader's other conversations, newest messages of each
+				const workspace = yield* chat.workspace.pipe(Effect.mapError(unreachable))
+				const others = workspace.conversations.filter((c) => c.id !== conversation && c.archived !== true).slice(0, 12).map((c) => c.id)
+				const said = (yield* Effect.forEach([conversation, ...others], (id) => chat.conversation(id, 30).pipe(
+					Effect.map((d) => d.messages.filter((m) => m.deleted !== true && m.actor.kind === "person" && m.body.trim() !== "").map((m) => ({ message: m.id, conversation: id, who: m.actor.name, whoId: m.actor.id, text: m.body, at: m.at }))),
+					Effect.orElseSucceed(() => []),
+				), { concurrency: "unbounded" })).flat()
+				const people = workspace.people.filter((p) => p.kind === "person")
+				const n = yield* Ref.updateAndGet(counter, (x) => x + 1)
+				const started = yield* sampleClock
+				const proposals = tools.list.items.flatMap((item) => propose(item, column, said, people))
+				const fill: ListFill = { id: `list-fill-${n}`, conversation, column, status: "reading", proposals, read: said.length, at: new Date(started).toISOString() }
+				// a fill asked for again on the same list puts the last one away
+				yield* Ref.update(fills, (all) => [...all.map((e) => (e.fill.conversation === conversation && (e.fill.status === "reading" || e.fill.status === "ready") ? { ...e, fill: { ...e.fill, status: "discarded" as const } } : e)), { fill, ready: started + 1200 }])
+				return fill
+			}),
+			fill: fillNow,
+			openFill: (conversation) => Effect.gen(function* () {
+				const entry = (yield* Ref.get(fills)).findLast((e) => e.fill.conversation === conversation && (e.fill.status === "reading" || e.fill.status === "ready"))
+				return entry === undefined ? null : yield* fillNow(entry.fill.id).pipe(Effect.orElseSucceed(() => null))
+			}),
+			applyFill: ({ id, items }) => Effect.gen(function* () {
+				const fill = yield* readyFill(id)
+				const picked = fill.proposals.filter((p) => p.status === "pending" && (items === null || items.includes(p.item)))
+				if (picked.length === 0) return yield* new ChatRefused({ reason: "Nothing left to apply." })
+				const tools = yield* chat.tools(fill.conversation).pipe(Effect.mapError(() => new ChatRefused({ reason: "Couldn’t reach the list. Try again." })))
+				const at = yield* iso
+				// each item as it is now, with only the column changed; an item since removed is skipped
+				const present = picked.filter((p) => tools.list?.items.some((i) => i.id === p.item) === true)
+				yield* Effect.forEach(present, (p) => chat.changeListItem({ conversation: fill.conversation, item: withColumn(tools.list!.items.find((i) => i.id === p.item)!, fill.column, p.value), at }), { discard: true })
+				const gone = picked.filter((p) => !present.includes(p)).map((p) => p.item)
+				const next = settleFill(settleFill(fill, present.map((p) => p.item), "applied"), gone, "skipped")
+				yield* putFill(next)
+				return next
+			}),
+			skipFill: ({ id, item }) => Effect.gen(function* () {
+				const next = settleFill(yield* readyFill(id), [item], "skipped")
+				yield* putFill(next)
+				return next
+			}),
+			discardFill: (id) => Effect.gen(function* () {
+				const fill = yield* fillNow(id)
+				if (fill.status === "done" || fill.status === "discarded") return
+				yield* putFill({ ...fill, status: "discarded" })
+			}),
 		})
 	}))
 }
@@ -114,13 +192,68 @@ const write = (prompt: string, title: string, canvas: string, said: ReadonlyArra
 	const lower = prompt.toLowerCase()
 	if (/checklist|to-?do|tasks?/u.test(lower)) {
 		// what the canvas already ticked stays ticked
-		const steps = canvas.split("\n").filter((l) => /^(- |\d+\. )/u.test(l)).map((l) => (/^- \[x\] /u.test(l) ? l : `- [ ] ${l.replace(/^(- \[ \] |- |\d+\. )/u, "")}`)).slice(0, 8)
+		const steps = canvas.split("\n").filter((l) => /^(- |\d+\. )/u.test(l)).map((l) => (l.startsWith("- [x] ") ? l : `- [ ] ${l.replace(/^(- \[ \] |- |\d+\. )/u, "")}`)).slice(0, 8)
 		return `## ${title}: checklist\n\n${(steps.length === 0 ? ["- [ ] Agree on what done means", "- [ ] Name an owner for each part", "- [ ] Set a date to check in"] : steps).join("\n")}${from}`
 	}
 	if (/summar|tl;?dr|recap|decid/u.test(lower)) {
 		return `## Where ${title} stands\n\n${(points.length === 0 ? ["Nothing decided on the canvas yet."] : points).map((p) => `- ${p}`).join("\n")}${from}\n\n### Still open\n- Who signs off, and by when?`
 	}
 	return `## ${prompt.split("\n")[0]}\n\n${headings.length === 0 ? `A first pass for ${title}.` : `Built on ${headings.join(", ")}.`}\n\n${(points.length === 0 ? ["Start with the goal", "Then the plan", "Then who does what"] : points).map((p) => `- ${p}`).join("\n")}${from}`
+}
+
+// --- the sample's list fill ------------------------------------------------------------------------------
+
+type Said = { readonly message: string; readonly conversation: string; readonly who: string; readonly whoId: string; readonly text: string; readonly at: string }
+
+const STOP = new Set(["with", "from", "that", "this", "have", "will", "into", "about", "your", "their", "there", "what", "when", "launch", "team", "page"])
+const wordsOf = (text: string) => new Set(text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 4 && !STOP.has(w)).map((w) => w.replace(/s$/u, "")))
+const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+const day = (d: Date) => d.toISOString().slice(0, 10)
+
+/** The day a message names as a deadline, from when it was sent: "by Friday", "on the 18th", "by Dec 12". */
+export const dueIn = (text: string, sent: string): string | null => {
+	const at = new Date(sent)
+	const lower = text.toLowerCase()
+	const weekday = /\b(?:by|on|before|due) (sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/u.exec(lower)
+	if (weekday !== null) {
+		const ahead = (WEEKDAYS.indexOf(weekday[1]!) - at.getUTCDay() + 7) % 7 || 7
+		return day(new Date(at.getTime() + ahead * 86_400_000))
+	}
+	const nth = /\b(?:by|on|before) the (\d{1,2})(?:st|nd|rd|th)\b/u.exec(lower)
+	if (nth !== null) {
+		const date = Number(nth[1])
+		const month = at.getUTCDate() <= date ? at.getUTCMonth() : at.getUTCMonth() + 1
+		return day(new Date(Date.UTC(at.getUTCFullYear(), month, date)))
+	}
+	const named = /\b(?:by|on|before) (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* (\d{1,2})\b/u.exec(lower)
+	if (named !== null) {
+		const then = new Date(Date.UTC(at.getUTCFullYear(), MONTHS.indexOf(named[1]!), Number(named[2])))
+		return day(then < at ? new Date(Date.UTC(at.getUTCFullYear() + 1, then.getUTCMonth(), then.getUTCDate())) : then)
+	}
+	return null
+}
+
+/** What the messages about an item say its column should be, if anything new. */
+const propose = (item: ListItem, column: FillColumn, said: ReadonlyArray<Said>, people: ReadonlyArray<{ readonly id: string; readonly name: string }>): ReadonlyArray<FillProposal> => {
+	const words = wordsOf(item.title)
+	const about = said.filter((m) => [...wordsOf(m.text)].filter((w) => words.has(w)).length >= Math.min(2, words.size))
+	const pick = (test: (m: Said) => string | null): FillProposal[] => {
+		// the newest message that says something wins
+		const found = [...about].sort((a, b) => b.at.localeCompare(a.at)).flatMap((m) => { const value = test(m); return value === null ? [] : [{ m, value }] })[0]
+		if (found === undefined || found.value === columnOf(item, column)) return []
+		const cite: FillCite = { message: found.m.message, conversation: found.m.conversation, who: found.m.who, text: found.m.text.length > 140 ? `${found.m.text.slice(0, 139)}…` : found.m.text }
+		return [{ item: item.id, value: found.value, status: "pending", cites: [cite] }]
+	}
+	switch (column) {
+		case "status": return pick((m) => /\b(done|shipped|merged|signed off|finished|delivered|are in|is in|went out)\b/iu.test(m.text) ? "done"
+			: /\b(blocked|stuck|waits? on|waiting on|can['’]t start)\b/iu.test(m.text) ? "blocked"
+			: /\b(working on|started|drafting|in progress)\b/iu.test(m.text) ? "doing" : null)
+		case "priority": return pick((m) => /\b(urgent|asap|blocker|critical|customers? (say|report|hit))\b/iu.test(m.text) ? "p0" : /\b(soon|important|this week)\b/iu.test(m.text) ? "p1" : null)
+		// who says they'll do it, or who's asked to and says yes
+		case "owner": return pick((m) => (/\b(i['’]ll|i will|i can take|i['’]m taking)\b/iu.test(m.text) && people.some((p) => p.id === m.whoId) ? m.whoId : null))
+		case "due": return pick((m) => dueIn(m.text, m.at))
+	}
 }
 
 /** The implementation the app runs. Swap in your backend's Layer here. */

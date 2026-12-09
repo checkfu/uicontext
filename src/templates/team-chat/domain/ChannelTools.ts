@@ -116,3 +116,69 @@ export const canvasDraftTitle = (prompt: string) => {
 	const cut = line.slice(0, 60)
 	return `${cut.slice(0, cut.lastIndexOf(" ") > 30 ? cut.lastIndexOf(" ") : 60)}…`
 }
+
+// --- AI fill of a list column -------------------------------------------------------------------------
+// The reader asks the AI to fill one column (status, priority, owner or due) of a channel's list from
+// what people said. It proposes a value per item, each with the messages it rests on. Nothing changes
+// until the reader applies a proposal, one at a time or all at once; applying sets that one column of
+// that one item and nothing else.
+
+export const FillColumn = /* @__PURE__ */ Schema.Literals(["status", "priority", "owner", "due"])
+export type FillColumn = typeof FillColumn.Type
+export const fillColumns: ReadonlyArray<FillColumn> = FillColumn.literals
+export const fillColumnLabel: Readonly<Record<FillColumn, string>> = { status: "Status", priority: "Priority", owner: "Owner", due: "Due" }
+
+/** A message a proposal rests on. */
+export const FillCite = /* @__PURE__ */ Schema.Struct({ message: Schema.String, conversation: Schema.String, who: Schema.String, text: Schema.String })
+export type FillCite = typeof FillCite.Type
+
+export const FillProposal = /* @__PURE__ */ Schema.Struct({
+	/** the item's id */
+	item: Schema.String,
+	/** the column's new value: a status, a priority, a person's id or a day */
+	value: Schema.String,
+	/** pending until the reader applies or skips it */
+	status: Schema.Literals(["pending", "applied", "skipped"]),
+	cites: Schema.Array(FillCite),
+})
+export type FillProposal = typeof FillProposal.Type
+
+export const ListFill = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	conversation: Schema.String,
+	column: FillColumn,
+	/** reading until the proposals are in; ready until every one is settled or the fill is thrown away */
+	status: Schema.Literals(["reading", "ready", "done", "discarded"]),
+	proposals: Schema.Array(FillProposal),
+	/** how many messages it read */
+	read: Schema.Number,
+	at: Schema.String,
+})
+export type ListFill = typeof ListFill.Type
+
+/** The item with one column set to `value`. */
+export const withColumn = (item: ListItem, column: FillColumn, value: string): ListItem => {
+	switch (column) {
+		case "status": return { ...item, status: statuses.find((s) => s === value) ?? item.status }
+		case "priority": return { ...item, priority: priorities.find((p) => p === value) ?? item.priority }
+		case "owner": return { ...item, owner: value === "" ? null : value }
+		case "due": return { ...item, due: /^\d{4}-\d{2}-\d{2}$/u.test(value) ? value : item.due }
+	}
+}
+
+/** A column's value as the list shows it: "In progress", "P0", a name, "Dec 3"; "None" when empty. */
+export const columnLabel = (column: FillColumn, value: string | null, nameOf: (id: string) => string | null): string => {
+	if (value === null || value === "") return "None"
+	switch (column) {
+		case "status": { const status = statuses.find((x) => x === value); return status === undefined ? value : statusLabel[status] }
+		case "priority": { const priority = priorities.find((x) => x === value); return priority === undefined ? value : priorityLabel[priority] }
+		case "owner": return nameOf(value) ?? value
+		case "due": return formatDue(value)
+	}
+}
+
+/** The item's value in one column, as text. */
+export const columnOf = (item: ListItem, column: FillColumn): string | null => (column === "status" ? item.status : column === "priority" ? item.priority : column === "owner" ? item.owner : item.due)
+
+/** The proposals still waiting on the reader. */
+export const pendingProposals = (fill: ListFill) => fill.proposals.filter((p) => p.status === "pending")

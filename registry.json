@@ -82338,6 +82338,11 @@
           "target": "~/src/ui/uicontext/components/Search.core.ts"
         },
         {
+          "path": "src/Suggest.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Suggest.core.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -82578,6 +82583,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/components/InviteDialog.ts"
         },
         {
+          "path": "src/templates/team-chat/components/ListFill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/components/ListFill.ts"
+        },
+        {
           "path": "src/templates/team-chat/components/NewChannelDialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/components/NewChannelDialog.ts"
@@ -82636,6 +82646,11 @@
           "path": "src/templates/team-chat/domain/Settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/domain/Settings.ts"
+        },
+        {
+          "path": "src/templates/team-chat/list-fill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/list-fill.ts"
         },
         {
           "path": "src/templates/team-chat/main.ts",
@@ -96707,6 +96722,11 @@
           "target": "~/src/ui/uicontext/components/Search.core.ts"
         },
         {
+          "path": "src/Suggest.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Suggest.core.ts"
+        },
+        {
           "path": "src/TagInput.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/TagInput.core.ts"
@@ -97087,6 +97107,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/stream.ts"
         },
         {
+          "path": "src/locale/en/suggest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/suggest.ts"
+        },
+        {
           "path": "src/locale/en/tagInput.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/tagInput.ts"
@@ -97402,6 +97427,11 @@
           "target": "~/src/ui/uicontext/components/native/Stream.ts"
         },
         {
+          "path": "src/native/Suggest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Suggest.ts"
+        },
+        {
           "path": "src/native/Switch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Switch.ts"
@@ -97527,6 +97557,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/domain/Settings.ts"
         },
         {
+          "path": "src/templates/team-chat/list-fill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/list-fill.ts"
+        },
+        {
           "path": "src/templates/team-chat/native/App.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/native/App.ts"
@@ -97540,6 +97575,11 @@
           "path": "src/templates/team-chat/native/Huddle.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/native/Huddle.ts"
+        },
+        {
+          "path": "src/templates/team-chat/native/ListFill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/native/ListFill.ts"
         },
         {
           "path": "src/templates/team-chat/native/Loaded.ts",

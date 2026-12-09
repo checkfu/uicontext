@@ -245,6 +245,8 @@ export const messages: Readonly<Record<string, ReadonlyArray<Seed>>> = {
 		msg("launch-q3-1", priya, "2026-11-27T11:00:00.000Z", "Launch checklist v2 is attached. Owners are in column C. Plan: https://docs.northwind.dev/launch/q3", {
 			attachments: [{ id: "checklist", name: "Q3-launch-checklist.xlsx", size: 88_000, type: "application/vnd.ms-excel", href: "#" }],
 		}),
+		msg("launch-q3-1b", dana, "2026-11-28T15:30:00.000Z", "Legal review of the comparison table is urgent: the pricing copy waits on it. Legal promised it by Thursday."),
+		msg("launch-q3-1c", lena, "2026-11-29T10:05:00.000Z", "I'll write the launch post and the press kit once the hero art is final."),
 		msg("launch-q3-2", me, "2026-11-30T09:20:00.000Z", "Hero illustration direction is set: we're going with the night-sky version ✨", { reactedBy: { "🎉": names(priya, lena) } }),
 		msg("launch-q3-3", lena, "2026-11-30T11:40:00.000Z", "@Maya Chen the hero shots are in the shared folder, two crops each.", {
 			attachments: [{ id: "hero", name: "hero-night-sky-crop-a.png", size: 2_300_000, type: "image/png", href: art("Hero, crop A", 230), width: 640, height: 400 }],
