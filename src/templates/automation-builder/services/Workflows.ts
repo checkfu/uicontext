@@ -731,11 +731,13 @@ export class Workflows extends Context.Service<Workflows, {
 				const n = yield* Ref.getAndUpdate(next, (x) => x + 1)
 				const trigger = workflow.steps[0]
 				const inputs = records.map((r) => sendInput(trigger, r))
-				const now = inputs.slice(0, SEND_AT_ONCE)
-				const later = inputs.slice(SEND_AT_ONCE)
+				// an off workflow runs nothing: every record waits on its runs until it's on
+				const atOnce = workflow.status === "on" ? SEND_AT_ONCE : 0
+				const now = inputs.slice(0, atOnce)
+				const later = inputs.slice(atOnce)
 				yield* Effect.forEach(now, (input) => execute(workflow, at, "Sent records", { test: false, input }))
 				yield* Ref.update(held, (all) => ({ ...all, [id]: [...(all[id] ?? []), ...later.map((values, i) => ({
-					id: `held-send-${n}-${i}`, at, cause: "send" as const, values, label: Object.values(values).find((v) => v.trim() !== "") ?? `Record ${SEND_AT_ONCE + i + 1}`,
+					id: `held-send-${n}-${i}`, at, cause: atOnce === 0 ? "off" as const : "send" as const, values, label: Object.values(values).find((v) => v.trim() !== "") ?? `Record ${atOnce + i + 1}`,
 				}))] }))
 				const sent: RecordSend = { id: `send-${n}`, workflow: id, title: workflow.title, at, by: builder.name, total: records.length, started: now.length, held: later.length }
 				yield* Ref.update(sendLog, (all) => [sent, ...all])

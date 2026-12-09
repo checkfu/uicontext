@@ -328,7 +328,8 @@ export const WorkflowScreen = Native.component({
 		const drawn = listed.map((line) => {
 			if (line.kind === "add" || line.kind === "addPath") {
 				const key = line.kind === "add" ? `add-${line.path}` : `add-path-${line.step}`
-				return h.view.key(key).style({ ...s.add, paddingStart: titleStart(line.depth) }).children(Button(h, {
+				// a small ghost button pads its label by space.md; pull it back so the plus sits under the titles
+				return h.view.key(key).style({ ...s.add, paddingStart: titleStart(line.depth) - theme.space.md }).children(Button(h, {
 					label: line.kind === "add" ? "Add a step" : "Add a path", size: "sm", emphasis: "ghost",
 					icon: Icon(h, "plus", { size: 16, color: theme.color.accent }),
 					onPress: line.kind === "add" ? WorkflowMessage.PressedAddStep({ path: line.path, index: line.index }) : WorkflowMessage.PressedAddPath({ step: line.step }),

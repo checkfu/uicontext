@@ -8,6 +8,10 @@ import { SEND_AT_ONCE, SEND_MAX, sendFields, type Step, type WorkflowSummary } f
 /** Workflows records can be sent through: the ones that are on. */
 export const sendable = (workflows: ReadonlyArray<WorkflowSummary>) => workflows.filter((w) => w.status === "on" && w.live !== null)
 
+/** The workflows to offer: the ones that are on, and the picked one even once it's off (failed sends can pause it). */
+export const sendChoices = (workflows: ReadonlyArray<WorkflowSummary>, picked: string | undefined) =>
+	workflows.filter((w) => (w.status === "on" && w.live !== null) || (w.id === picked && w.live !== null))
+
 export type SendPreview =
 	| { readonly _tag: "Empty" }
 	| { readonly _tag: "Invalid"; readonly reason: string }

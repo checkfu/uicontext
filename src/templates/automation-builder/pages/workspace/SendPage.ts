@@ -22,7 +22,7 @@ import { ListSends } from "../../queries/ListSends.ts"
 import { ListWorkflows } from "../../queries/ListWorkflows.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { homeHref, runsHref, SIDEBAR, WorkflowRoute } from "../../routes.ts"
-import { sendable, sendLabel, type SendPreview, sendPreview } from "../../sendRecords.ts"
+import { sendable, sendChoices, sendLabel, type SendPreview, sendPreview } from "../../sendRecords.ts"
 import { WorkflowsLive } from "../../services/Workflows.ts"
 import { SendRecords } from "../../writes.ts"
 
@@ -117,7 +117,7 @@ export const SendPageNoDeps = Html.component({
 					empty: () => EmptyState(h, { title: "No workflow is on", hint: "Publish a workflow and turn it on, then send records through it.", actions: [h.a.attrs({ href: homeHref() }).children("All workflows")] }),
 					copy: { Unreachable: "Couldn’t load the workflows." },
 					retry: SendPageMessage.ClickedRetry(),
-					ready: (list) => SendForm(h, model, sendable(list), id, AsyncResult.isSuccess(h.queries.workflow) ? h.queries.workflow.value.steps[0] : undefined),
+					ready: (list) => SendForm(h, model, sendChoices(list, id), id, AsyncResult.isSuccess(h.queries.workflow) ? h.queries.workflow.value.steps[0] : undefined),
 				}),
 				h.section.attrs({ "aria-labelledby": "sends-title", ...sx(styles.section) }).children(
 					h.h2.attrs({ id: "sends-title", ...sx(styles.h2) }).children("Recent sends"),
@@ -136,14 +136,14 @@ export const SendPageNoDeps = Html.component({
 	},
 })
 
-const SendForm = (h: Html.H<SendPageMessage>, model: SendPageModel, workflows: ReadonlyArray<{ readonly id: string; readonly title: string }>, id: string | undefined, trigger: Step | undefined) => {
+const SendForm = (h: Html.H<SendPageMessage>, model: SendPageModel, workflows: ReadonlyArray<{ readonly id: string; readonly title: string; readonly status: string }>, id: string | undefined, trigger: Step | undefined) => {
 	const preview = id === undefined ? ({ _tag: "Empty" } as const) : sendPreview(model.text, trigger)
 	const sent = model.sent
 	return h.form.attrs(sx(styles.form)).on("submit", SendPageMessage.SubmittedSend(), { preventDefault: true }).children(
 		FormField(h, { id: "send-workflow", label: "Workflow" }, (attrs) =>
 			Select(h).attrs({ ...attrs }).value(id ?? "").on("change", ({ value }) => SendPageMessage.PickedWorkflow({ id: value })).children(
 				h.option.attrs({ value: "" }).children("Pick a workflow"),
-				...workflows.map((w) => h.option.key(w.id).attrs({ value: w.id }).children(w.title)),
+				...workflows.map((w) => h.option.key(w.id).attrs({ value: w.id }).children(w.status === "on" ? w.title : `${w.title} (off)`)),
 			)),
 		FormField(h, {
 			id: "send-records",

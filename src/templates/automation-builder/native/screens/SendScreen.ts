@@ -16,7 +16,7 @@ import { ListSends } from "../../queries/ListSends.ts"
 import { ListWorkflows } from "../../queries/ListWorkflows.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { WorkflowRoute } from "../../routes.ts"
-import { sendable, sendLabel, sendPreview } from "../../sendRecords.ts"
+import { sendChoices, sendLabel, sendPreview } from "../../sendRecords.ts"
 import { SendRecords } from "../../writes.ts"
 import { Row, styles as shared } from "../parts.ts"
 
@@ -82,7 +82,7 @@ export const SendScreen = Native.component({
 		const s = { ...shared(theme), ...styles(theme) }
 		const { now, workflow: id } = h.props
 		if (!AsyncResult.isSuccess(h.queries.workflows)) return h.view.style(s.screen).children(LargeTitle(h, h.props.page), QueryView(h, h.queries.workflows, { label: "Loading workflows", fill: true, retry: SendScreenMessage.PressedRetry(), ready: () => null }))
-		const workflows = sendable(h.queries.workflows.value)
+		const workflows = sendChoices(h.queries.workflows.value, id)
 		const chosen = workflows.find((w) => w.id === id)
 		const trigger = AsyncResult.isSuccess(h.queries.workflow) ? h.queries.workflow.value.steps[0] : undefined
 		const preview = sendPreview(model.text, trigger)
@@ -98,6 +98,7 @@ export const SendScreen = Native.component({
 				)
 			: h.view.style(s.form).children(
 				h.text.style(s.title).prop("role", "heading").children(chosen.title),
+				chosen.status !== "on" && h.text.style(s.meta).prop("testID", "send-off").children("Off: new records wait on its runs until it's on."),
 				TextField(h, {
 					key: "records", label: "Records", value: model.text, multiline: true, autoCapitalize: "none", testID: "send-records",
 					description: "CSV with a header row, or a JSON list. Name the fields as the trigger does.",
