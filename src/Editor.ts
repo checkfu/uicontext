@@ -738,12 +738,19 @@ const menuTargets = (model: EditorModel) =>
 	model.hovered === null ? model.chosen : model.chosen.includes(model.hovered) ? model.chosen : [model.hovered]
 
 /** The block menu, for the blocks it acts on. */
+/** The ids still in the document, in their order: a lookup each, so a long page chosen whole stays quick. */
+const present = (blocks: ReadonlyArray<Block>, ids: ReadonlyArray<string>) => {
+	const known = new Set(blocks.map((b) => b.id))
+	return ids.filter((id) => known.has(id))
+}
+
 export const blockMenuEntries = (
 	props: EditorProps,
 	targets: ReadonlyArray<string>,
 	from: object = {},
 ): ReadonlyArray<MenuEntry> => {
-	const blocks = targets.flatMap((id) => props.blocks.filter((b) => b.id === id))
+	const chosen = new Set(targets)
+	const blocks = props.blocks.filter((b) => chosen.has(b.id))
 	const types = new Set(blocks.map((b) => b.type))
 	const colors = new Set(blocks.map((b) => b.color ?? "default"))
 	const text = blocks.some((b) => isTextBlock(b))
@@ -1177,7 +1184,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 				)
 			}
 			case "PickedBlockAction": {
-				const targets = menuTargets($.model).filter((id) => p.blocks.some((b) => b.id === id))
+				const targets = present(p.blocks, menuTargets($.model))
 				const first = targets[0]
 				if (first === undefined) return $.model
 				if (message.value === "copy-link") {
@@ -1257,7 +1264,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 				return $.evolve({ select: { ...putBack(caretAt(block.id, blocks)), cell: to }, nonce: (n) => n + 1, cell: { block: block.id, ...to } }).emit(changed(blocks))
 			}
 			case "PickedBlockOption": {
-				const targets = menuTargets($.model).filter((id) => p.blocks.some((b) => b.id === id))
+				const targets = present(p.blocks, menuTargets($.model))
 				const first = targets[0]
 				if (first === undefined || !editable(p)) return $.model
 				const blocks =

@@ -1427,12 +1427,21 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	}
 
 	/** The block elements in document order, the ones inside columns included, and anything else there. */
-	const blockChildren = (): ReadonlyArray<ChildNode> =>
-		Array.from(root.childNodes).flatMap((child) =>
-			isElement(child) && child.dataset.columns !== undefined
-				? Array.from(child.childNodes).flatMap((column) => Array.from(column.childNodes))
-				: [child],
-		)
+	const blockChildren = (): ReadonlyArray<ChildNode> => {
+		// plain loops: this runs on every key, over every block of a long page
+		const out: Array<ChildNode> = []
+		const rowElements = new Set<Node>(rows.values())
+		for (let child = root.firstChild; child !== null; child = child.nextSibling) {
+			if (!rowElements.has(child)) {
+				out.push(child)
+				continue
+			}
+			for (let column = child.firstChild; column !== null; column = column.nextSibling) {
+				for (let node = column.firstChild; node !== null; node = node.nextSibling) out.push(node)
+			}
+		}
+		return out
+	}
 
 	const toPoint = (node: Node | null, offset: number) => {
 		if (node === null || !root.contains(node)) return null
@@ -1512,25 +1521,35 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		selection = range
 	}
 
+	/** the blocks given a placeholder last time */
+	let withPlaceholder = new Set<string>()
 	const placeholders = () => {
 		const only = doc.length === 1 ? doc[0] : undefined
 		const empty = only !== undefined && only.type === "paragraph" && contentLength(only.content) === 0
 		const caret = focused && selection !== null && isCollapsed(selection) ? selection.anchor.block : null
+		// this runs whenever the caret moves: only empty blocks get a placeholder, so only they and the
+		// ones that had one are looked at, never every block of a long page
+		const wanted = new Map<string, string>()
 		for (const [id] of nodes) {
-			const container = containerOf(id)
 			const block = byId.get(id)
-			if (container === null || block === undefined) continue
-			let text: string | undefined
-			if (contentLength(block.content) === 0) {
-				// a page's empty body is quiet until the caret is in it; a field's (a comment box) always says what goes there
-				if (empty) text = !args.handles || id === caret ? args.emptyPlaceholder : undefined
-				else if (block.type === "paragraph") text = id === caret ? args.placeholder : undefined
-				else if (block.type === "image") text = id === caret && block.image !== undefined ? "Add a caption" : undefined
-				else text = typePlaceholder[block.type]
-			}
-			if (text === undefined || text === "") delete container.dataset.placeholder
-			else if (container.dataset.placeholder !== text) container.dataset.placeholder = text
+			if (block === undefined || contentLength(block.content) !== 0) continue
+			// a page's empty body is quiet until the caret is in it; a field's (a comment box) always says what goes there
+			const text = empty ? (!args.handles || id === caret ? args.emptyPlaceholder : undefined)
+				: block.type === "paragraph" ? (id === caret ? args.placeholder : undefined)
+				: block.type === "image" ? (id === caret && block.image !== undefined ? "Add a caption" : undefined)
+				: typePlaceholder[block.type]
+			if (text !== undefined && text !== "") wanted.set(id, text)
 		}
+		for (const id of withPlaceholder) {
+			if (wanted.has(id)) continue
+			const container = containerOf(id)
+			if (container !== null) delete container.dataset.placeholder
+		}
+		for (const [id, text] of wanted) {
+			const container = containerOf(id)
+			if (container !== null && container.dataset.placeholder !== text) container.dataset.placeholder = text
+		}
+		withPlaceholder = new Set(wanted.keys())
 	}
 
 	// when the key that makes the edit was pressed: a busy page handles keys late, and typing that
@@ -1868,9 +1887,11 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	const sync = (inputType: string, data: string | null) => {
 		const before = doc
 		const placed = blockChildren()
+		const drawn = new Set<Node>()
+		for (const entry of nodes.values()) drawn.add(entry.el)
 		const structural =
 			placed.length !== nodes.size ||
-			placed.some((child) => !isElement(child) || nodes.get(child.dataset.block ?? "")?.el !== child) ||
+			placed.some((child) => !drawn.has(child)) ||
 			Array.from(root.childNodes).some((child) => isElement(child) && child.dataset.columns !== undefined && !Array.from(rows.values()).includes(child))
 		if (structural) {
 			doc = ensureLine(readAll())

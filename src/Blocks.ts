@@ -974,9 +974,10 @@ export const toggleMark = (blocks: ReadonlyArray<Block>, range: Range, mark: Mar
 /** The color all of a range's text has, of one kind; undefined when it has none or several. */
 export const rangeColor = (blocks: ReadonlyArray<Block>, range: Range, kind: TextColor) => {
 	const { from, to } = ordered(blocks, range)
-	const ids = new Set(idsIn(blocks, range))
-	const runs = blocks.flatMap((block) =>
-		ids.has(block.id) && isTextBlock(block)
+	const start = indexOf(blocks, from.block)
+	const end = indexOf(blocks, to.block)
+	const runs = (start < 0 || end < 0 ? [] : blocks.slice(start, end + 1)).flatMap((block) =>
+		isTextBlock(block)
 			? slice(block.content, block.id === from.block ? from.offset : 0, block.id === to.block ? to.offset : Number.POSITIVE_INFINITY)
 			: [],
 	)
@@ -2445,8 +2446,17 @@ const insertCard = (
 // Co-editing: two people's edits to one document, merged block by block
 // ---------------------------------------------------------------------------
 
-const print = (block: Block) => JSON.stringify(block)
-const sameList = (a: ReadonlyArray<Block>, b: ReadonlyArray<Block>) => a.length === b.length && a.every((x, i) => print(x) === print(b[i]!))
+// blocks are never changed in place, so a block's JSON holds for as long as the block does
+const printed = new WeakMap<Block, string>()
+const print = (block: Block) => {
+	let text = printed.get(block)
+	if (text === undefined) {
+		text = JSON.stringify(block)
+		printed.set(block, text)
+	}
+	return text
+}
+const sameList = (a: ReadonlyArray<Block>, b: ReadonlyArray<Block>) => a === b || (a.length === b.length && a.every((x, i) => x === b[i] || print(x) === print(b[i]!)))
 
 /** One value two people may have changed: mine when I changed it, otherwise theirs. */
 export const mergeValue = <A>(base: A, mine: A, theirs: A): A => (JSON.stringify(mine) === JSON.stringify(base) ? theirs : mine)
@@ -2572,7 +2582,6 @@ export const blockPrint = (block: Block): string => {
 	prints.set(block, made)
 	return made
 }
-// blocks are never changed in place, so a block's print holds for as long as the block does
 const prints = new WeakMap<Block, string>()
 
 /**
