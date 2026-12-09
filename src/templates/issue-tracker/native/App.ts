@@ -274,8 +274,9 @@ const TrackerShell = Native.component({
 				: toast.id.startsWith("trashed-project:")
 				? { label: "Undo", message: TrackerMessage.PressedRestoreProject({ id: toast.id.slice("trashed-project:".length) }) }
 				: undefined,
-			children: h.view.style({ flex: 1 }).children(
+			children: (toasts) => h.view.style({ flex: 1 }).children(
 				AppFrame(h, {
+					overlay: toasts,
 					app: { name: "Northstar", mark: "N", href: link(IssueTrackerRoute.Issues()) },
 					sections,
 					tabBar: places.items,

@@ -156,7 +156,8 @@ const TablesShell = Native.component({
 			{ label: `${table} views`, items: views.map((v) => ({ id: `view:${v.id}`, label: v.label, href: link(viewRoute(table, v.id, views[0]?.id)), icon: v.view.layout === "form" ? "doc" as const : "grid" as const })) },
 		]
 		const current = top._tag === "View" ? `view:${top.params.view}` : top._tag === "Record" ? table : views[0] === undefined ? table : `view:${views[0].id}`
-		return Toaster(h, { children: h.view.style({ flex: 1 }).children(AppFrame(h, {
+		return Toaster(h, { children: (toasts) => h.view.style({ flex: 1 }).children(AppFrame(h, {
+			overlay: toasts,
 			app: { name: "Fieldnotes", mark: "F", href: link(TablesRoute.Home()) },
 			sections,
 			// a tab's badge asks for attention; a table's size doesn't, so it stays in the sidebar

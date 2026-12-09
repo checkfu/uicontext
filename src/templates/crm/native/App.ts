@@ -219,8 +219,9 @@ const CrmShell = Native.component({
 				const undo = undoOf(toast.id)
 				return undo === undefined ? undefined : { label: "Undo", message: CrmMessage.PressedUndo(undo) }
 			},
-			children: [
+			children: (toasts) => [
 				AppFrame(h, {
+					overlay: toasts,
 					app: { name: "Ridgeline", mark: "R", href: link(CrmRoute.Pipeline()) },
 					sections,
 					tabBar: places.items,

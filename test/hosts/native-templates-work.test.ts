@@ -696,6 +696,8 @@ describe("issue tracker on native", () => {
 				yield* play.fire(role("switch", { name: "Assign to me" }), "change", { checked: true })
 				yield* play.fire(Locator.testId("new-issue-create"), "press", press)
 				yield* play.expect(Locator.text("Created WEB-")).toExist()
+				// the toast sits over the page, clear of the tab bar
+				yield* play.expect(Locator.text("Created WEB-").pipe(Locator.inside(role("main")))).toExist()
 				yield* play.fire(role("button", { name: "Open" }), "press", press)
 				yield* play.expect(role("button", { name: /Offline banner on checkout/u })).toExist()
 				yield* play.expect(role("button", { name: "Assignee: Kwame Asare" })).toExist()

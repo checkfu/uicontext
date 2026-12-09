@@ -181,8 +181,9 @@ const HelpdeskShell = Native.component({
 		return Toaster(h, {
 			// batches and merges are undone from here, after the screen that made them is gone
 			action: (toast) => (undoOf(toast.id) === undefined && unmergeOf(toast.id) === undefined ? undefined : { label: "Undo", message: HelpdeskMessage.PressedUndo({ toast: toast.id }) }),
-			children: h.view.style({ flex: 1 }).children(
+			children: (toasts) => h.view.style({ flex: 1 }).children(
 				AppFrame(h, {
+					overlay: toasts,
 					app: { name: "Fernhill Support", mark: "F", href: link(HelpdeskRoute.Queue()) },
 					sections,
 					tabBar: tabs.items,

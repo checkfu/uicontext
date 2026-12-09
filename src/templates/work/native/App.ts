@@ -159,7 +159,8 @@ const WorkShell = Native.component({
 			),
 		})
 		return Toaster(h, {
-			children: [AppFrame(h, {
+			children: (toasts) => [AppFrame(h, {
+				overlay: toasts,
 				app: { name: "Work", mark: "W", href: link(WorkRoute.Home()) },
 				sections,
 				tabBar: places,

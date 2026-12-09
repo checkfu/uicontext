@@ -159,8 +159,9 @@ const SchedulingShell = Native.component({
 		const first = panes.list.length === 1 ? panes.list[0] : undefined
 		return Toaster(h, {
 			action: (toast) => (toast.id.startsWith("moved:") ? { label: "Undo", message: SchedulingMessage.PressedUndo({ toast: toast.id }) } : undefined),
-			children: [
+			children: (toasts) => [
 				AppFrame(h, {
+					overlay: toasts,
 					app: { name: "Cadence", mark: "C", href: link(SchedulingRoute.Calendar()) },
 					sections,
 					tabBar: places.items,

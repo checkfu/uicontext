@@ -241,8 +241,9 @@ const StorefrontShell = Native.component({
 				: toast.id.startsWith("removed:") ? { label: "Undo", message: StorefrontMessage.PressedUndo(removedLine(toast.id)) }
 				: statusUndoOf(toast.id).length > 0 ? { label: "Undo", message: StorefrontMessage.PressedUndoStatuses({ toast: toast.id }) }
 				: undefined,
-			children: [
+			children: (toasts) => [
 				AppFrame(h, {
+					overlay: toasts,
 					app: { name: "Fernwood Supply", mark: "F", href: shop.href },
 					sections,
 					tabBar: places.items,
