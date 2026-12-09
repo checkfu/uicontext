@@ -415,6 +415,40 @@ describe("team chat: the sample workspace", () => {
 			expect(events.filter(changesData)).toHaveLength(3)
 		}).pipe(Effect.provide(Chat.sample), Effect.provide(Layer.mergeAll(Layer.succeed(SampleLatency, 0), TestClock.layer())), Effect.runPromise))
 
+	it("calls a person: busy in a huddle, no answer when away and a call back, picked up when free", () =>
+		Effect.gen(function* () {
+			const chat = yield* Chat
+			const ring = () => Effect.map(chat.workspace, (w) => w.ring)
+			// Mira is in the huddle
+			yield* chat.callPerson({ conversation: "dm-mira", video: false, at })
+			expect(yield* ring()).toMatchObject({ direction: "outgoing", person: "mira", status: "busy" })
+			yield* chat.endRing
+			expect(yield* ring()).toBeNull()
+			expect(yield* Effect.flip(chat.callPerson({ conversation: "general", video: false, at }))).toMatchObject({ reason: "Calls are between two people." })
+
+			// Ben is away: it rings out, and he calls back once it's put away
+			yield* chat.callPerson({ conversation: "dm-ben", video: true, at })
+			expect(yield* ring()).toMatchObject({ status: "ringing", video: true })
+			yield* TestClock.adjust("8 seconds")
+			expect(yield* ring()).toMatchObject({ status: "missed" })
+			yield* chat.endRing
+			yield* TestClock.adjust("8 seconds")
+			expect(yield* ring()).toMatchObject({ direction: "incoming", person: "ben", status: "ringing" })
+			yield* chat.answerRing({ accept: true, video: true, at })
+			const call = (yield* chat.workspace).call
+			expect(call).toMatchObject({ conversation: "dm-ben", participants: [{ id: "maya", video: true }, { id: "ben", video: true }] })
+			expect(yield* ring()).toBeNull()
+			expect(yield* Effect.flip(chat.callPerson({ conversation: "dm-theo", video: false, at }))).toMatchObject({ reason: "Leave the call you're in first." })
+			yield* chat.leaveCall
+			expect((yield* chat.workspace).call).toBeNull()
+
+			// someone free picks up after a few rings
+			const lena = yield* chat.openDm(["lena"])
+			yield* chat.callPerson({ conversation: lena, video: false, at })
+			yield* TestClock.adjust("3 seconds")
+			expect((yield* chat.workspace).call).toMatchObject({ conversation: lena })
+		}).pipe(Effect.provide(Chat.sample), Effect.provide(Layer.mergeAll(Layer.succeed(SampleLatency, 0), TestClock.layer())), Effect.runPromise))
+
 	it("previews up to three links a moment after posting, until the author removes them", () =>
 		Effect.gen(function* () {
 			const chat = yield* Chat

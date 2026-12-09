@@ -298,7 +298,7 @@ export const Call = /* @__PURE__ */ Html.component({
 		]
 		const announcement = speakingLine(people, t(h, "call.speaking"))
 		if (props.layout === "bar") {
-			return h.section.attrs({ "aria-label": t(h, "call.nounofInTitle", { nounOf: nounOf(props, true), title: props.title }), ...sx(styles.bar) }).children(
+			return h.section.attrs({ "aria-label": t(h, props.direct === true ? "call.nounofWithTitle" : "call.nounofInTitle", { nounOf: nounOf(props, true), title: props.title }), ...sx(styles.bar) }).children(
 				h.div.attrs(sx(styles.head)).children(
 					h.span.attrs({ "aria-hidden": "true", ...sx(styles.live) }),
 					h.button.attrs({ type: "button", ...sx(styles.title) }).on("click", CallMessage.ClickedLayout()).children(
@@ -326,10 +326,10 @@ export const Call = /* @__PURE__ */ Html.component({
 		}
 		const sharer = people.find((p) => p.sharing === true)
 		// the stage is always dark, as a room with the lights down
-		return h.section.attrs({ "aria-label": t(h, "call.nounofInTitle", { nounOf: nounOf(props, true), title: props.title }), ...sx(scheme.dark, styles.stage) }).children(
+		return h.section.attrs({ "aria-label": t(h, props.direct === true ? "call.nounofWithTitle" : "call.nounofInTitle", { nounOf: nounOf(props, true), title: props.title }), ...sx(scheme.dark, styles.stage) }).children(
 			h.div.attrs(sx(styles.stageHead)).children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.live) }),
-				h.h2.attrs(sx(styles.stageTitle)).children(props.noun === undefined ? props.title : t(h, "call.nounofInTitle", { nounOf: nounOf(props, true), title: props.title })),
+				h.h2.attrs(sx(styles.stageTitle)).children(props.noun === undefined && props.direct !== true ? props.title : t(h, props.direct === true ? "call.nounofWithTitle" : "call.nounofInTitle", { nounOf: nounOf(props, true), title: props.title })),
 				h.span.attrs(sx(styles.stageMeta)).children(`${countLabel(h, people.length, "person")} · ${length}`),
 				h.span.attrs({ role: "status", "aria-live": "polite", ...sx(styles.stageMeta) }).children(announcement),
 			),

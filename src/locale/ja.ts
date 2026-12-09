@@ -422,6 +422,7 @@ export const ja: Translation = {
 	"call.nameSScreen": "{name} の画面",
 	"call.nounofControls": "{nounOf}のコントロール",
 	"call.nounofInTitle": "{title} の{nounOf}",
+	"call.nounofWithTitle": "{title} との{nounOf}",
 	"call.open": "開く",
 	"call.openTheNounof": "{nounOf}を開く",
 	"call.shareScreen": "画面を共有",

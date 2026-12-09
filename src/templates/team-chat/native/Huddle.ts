@@ -54,13 +54,14 @@ const styles = themed((t) => ({
 const HuddleNoDeps = Native.component({
 	name: "Huddle",
 	props: Schema.Struct({ now: Schema.String, layout: CallLayout }),
-	model: Schema.Struct({ muted: Schema.Boolean, video: Schema.Boolean, sharing: Schema.Boolean, inviting: Schema.NullOr(Schema.String) }),
+	model: Schema.Struct({ muted: Schema.Boolean, video: Schema.NullOr(Schema.Boolean), sharing: Schema.Boolean, inviting: Schema.NullOr(Schema.String) }),
 	message: HuddleMessage,
 	events: HuddleEvents,
 	reads: { theme: themeSource },
 	queries: { workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
-	init: () => ({ muted: false, video: false, sharing: false, inviting: null }),
+	// the camera starts as the call began, picked up with video or not, until the reader turns it
+	init: () => ({ muted: false, video: null, sharing: false, inviting: null }),
 	update: {
 		PressedJoin: ($) => {
 			const call = AsyncResult.getOrElse($.queries.workspace, () => undefined)?.call
@@ -69,7 +70,7 @@ const HuddleNoDeps = Native.component({
 		RequestedMute: ($, { muted }) => $.evolve({ muted }),
 		RequestedVideo: ($, { on }) => $.evolve({ video: on }),
 		RequestedShare: ($, { on }) => $.evolve({ sharing: on }),
-		RequestedLeave: ($) => $.evolve({ muted: false, video: false, sharing: false }).emit(HuddleEvents.RequestedLayout({ layout: "bar" })).run(LeaveCall.make({})),
+		RequestedLeave: ($) => $.evolve({ muted: false, video: null, sharing: false }).emit(HuddleEvents.RequestedLayout({ layout: "bar" })).run(LeaveCall.make({})),
 		RequestedLayout: ($, { layout }) => $.emit(HuddleEvents.RequestedLayout({ layout })),
 		RequestedInvite: ($) => $.evolve({ inviting: "" }),
 		ClosedInvite: ($) => $.evolve({ inviting: null }),
@@ -104,10 +105,10 @@ const HuddleNoDeps = Native.component({
 			Call(h, {
 				key: `call:${h.props.layout}`,
 				props: {
-					layout: h.props.layout, title, noun: "huddle", now: h.props.now, startedAt: call.startedAt,
-					participants: call.participants.map((p) => (p.id === ME ? { ...p, muted: model.muted, video: model.video, sharing: model.sharing, speaking: false } : p)),
+					layout: h.props.layout, title, ...(where?.kind === "dm" ? { noun: "call", direct: true } : { noun: "huddle" }), now: h.props.now, startedAt: call.startedAt,
+					participants: call.participants.map((p) => (p.id === ME ? { ...p, muted: model.muted, video: model.video ?? p.video === true, sharing: model.sharing, speaking: false } : p)),
 					invited: ringing(call, ws.people), invite: true, ...(call.chat === undefined ? {} : { chat: call.said ?? 0 }),
-					muted: model.muted, video: model.video, sharing: model.sharing,
+					muted: model.muted, video: model.video ?? call.participants.some((p) => p.id === ME && p.video === true), sharing: model.sharing,
 				},
 				onEmit: {
 					RequestedMute: ({ muted }) => HuddleMessage.RequestedMute({ muted }),

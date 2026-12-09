@@ -14,6 +14,7 @@ export const callLabels = {
 	"call.nameSScreen": "{name}’s screen",
 	"call.nounofControls": "{nounOf} controls",
 	"call.nounofInTitle": "{nounOf} in {title}",
+	"call.nounofWithTitle": "{nounOf} with {title}",
 	"call.open": "Open",
 	"call.openTheNounof": "Open the {nounOf}",
 	"call.shareScreen": "Share screen",

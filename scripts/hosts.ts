@@ -213,6 +213,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "CallProps",
 		skips: { native: { agentId: "agents reach the browser's call; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship" } },
 	},
+	"call-ring": { title: "Call Ring", core: "src/CallRing.core.ts", views: { native: ["src/native/CallRing.ts"] }, props: "CallRingProps" },
 	"avatar-group": { title: "Avatar Group", core: "src/AvatarGroup.core.ts", views: { native: ["src/native/AvatarGroup.ts"] }, props: "AvatarGroupProps" },
 	chip: { title: "Chip", views: { native: ["src/native/Chip.ts"] } },
 	accordion: { title: "Accordion", views: { native: ["src/native/Accordion.ts"] } },

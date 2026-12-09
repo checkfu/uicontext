@@ -20,6 +20,8 @@ export const CallProps = /* @__PURE__ */ Schema.Struct({
 	title: Schema.String,
 	/** what the app calls a call, lowercase: "huddle"; "call" by default */
 	noun: Schema.optional(Schema.String),
+	/** a call with one person, named "Call with Mira Patel" rather than "in" */
+	direct: Schema.optional(Schema.Boolean),
 	/** everyone in the call, the reader included */
 	participants: Schema.Array(CallParticipant),
 	/** people asked to join who haven't yet: faces marked ringing */

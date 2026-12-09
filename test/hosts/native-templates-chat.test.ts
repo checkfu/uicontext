@@ -495,6 +495,25 @@ describe("team chat on a phone", () => {
 			}),
 		))
 
+	it("calls a person from a DM: busy in a huddle, and a ring the reader cancels", () =>
+		run(
+			Effect.gen(function* () {
+				yield* openAt("/c/dm-mira")
+				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+				yield* play.fire(role("button", { name: "Call" }), "press", tap)
+				const ring = Locator.testId("call-ring")
+				yield* play.expect(labeled("Mira Patel, In another call").pipe(Locator.inside(ring))).toExist()
+				yield* play.fire(role("button", { name: "Close" }).pipe(Locator.inside(ring)), "press", tap)
+				yield* play.expect(ring).toBeAbsent()
+				yield* (yield* Router.Router).navigate("/c/dm-ben")
+				yield* play.fire(role("button", { name: "Video call" }), "press", tap)
+				yield* play.expect(labeled("Ben Okafor, Video calling…")).toExist()
+				yield* play.fire(role("button", { name: "Cancel" }).pipe(Locator.inside(ring)), "press", tap)
+				yield* play.expect(ring).toBeAbsent()
+				yield* play.expect(role("heading", { name: "Ben Okafor" })).toExist()
+			}),
+		))
+
 	it("opens Threads from Home, marks one read, and opens one to reply", () =>
 		run(
 			Effect.gen(function* () {

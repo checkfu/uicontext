@@ -31226,6 +31226,97 @@
       ]
     },
     {
+      "name": "call-ring",
+      "type": "registry:item",
+      "title": "Call Ring",
+      "description": "A call to or from one person before it connects: ringing, accept or decline, and what happened when it didn't.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/glyphs"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/CallRing.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CallRing.core.ts"
+        },
+        {
+          "path": "src/CallRing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CallRing.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "agent-tools",
       "type": "registry:item",
       "title": "Agent Tools",
@@ -41768,6 +41859,16 @@
           "target": "~/src/ui/uicontext/components/Call.ts"
         },
         {
+          "path": "src/CallRing.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CallRing.core.ts"
+        },
+        {
+          "path": "src/CallRing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CallRing.ts"
+        },
+        {
           "path": "src/Callout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Callout.ts"
@@ -51483,6 +51584,120 @@
           "path": "src/native/Call.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Call.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "call-ring-core",
+      "type": "registry:item",
+      "title": "Call Ring core",
+      "description": "The call ring's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/CallRing.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CallRing.core.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "call-ring-native",
+      "type": "registry:item",
+      "title": "Call Ring for Effect UI Native",
+      "description": "The call ring for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/CallRing.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CallRing.core.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Avatar.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/CallRing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CallRing.ts"
         },
         {
           "path": "src/native/Icon.ts",
@@ -79461,6 +79676,7 @@
         "checkfu/uicontext/avatar",
         "checkfu/uicontext/button",
         "checkfu/uicontext/call",
+        "checkfu/uicontext/call-ring",
         "checkfu/uicontext/channel",
         "checkfu/uicontext/channel-browser",
         "checkfu/uicontext/channel-header",
@@ -79524,6 +79740,11 @@
           "path": "src/Anchor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Anchor.ts"
+        },
+        {
+          "path": "src/CallRing.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CallRing.core.ts"
         },
         {
           "path": "src/Channel.core.ts",
@@ -93366,6 +93587,11 @@
           "target": "~/src/ui/uicontext/components/Call.core.ts"
         },
         {
+          "path": "src/CallRing.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CallRing.core.ts"
+        },
+        {
           "path": "src/Channel.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Channel.core.ts"
@@ -93899,6 +94125,11 @@
           "path": "src/native/Call.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Call.ts"
+        },
+        {
+          "path": "src/native/CallRing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CallRing.ts"
         },
         {
           "path": "src/native/Channel.ts",

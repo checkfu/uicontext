@@ -20,3 +20,22 @@ export class InviteToCall extends Command.Service<InviteToCall>()("team-chat/Inv
 }) {
 	static readonly layer = this.toLayer(Chat.useSync((chat) => ({ people }) => chat.inviteToCall(people)))
 }
+
+/** Calls the person in a DM: it rings until they pick up, decline or don't answer. */
+export class CallPerson extends Command.Service<CallPerson>()("team-chat/CallPerson", {
+	args: { conversation: Schema.String, video: Schema.Boolean, at: Schema.String }, error: ChatRefused, invalidates: () => [WorkspaceTag],
+}) {
+	static readonly layer = this.toLayer(Chat.useSync((chat) => (call) => chat.callPerson(call)))
+}
+
+/** Picks up a call ringing for the reader, or declines it. */
+export class AnswerRing extends Command.Service<AnswerRing>()("team-chat/AnswerRing", {
+	args: { accept: Schema.Boolean, video: Schema.Boolean, at: Schema.String }, error: ChatRefused, invalidates: () => [WorkspaceTag, MeTag],
+}) {
+	static readonly layer = this.toLayer(Chat.useSync((chat) => (answer) => chat.answerRing(answer)))
+}
+
+/** Stops calling before they pick up, or puts away a call that didn't connect. */
+export class EndRing extends Command.Service<EndRing>()("team-chat/EndRing", { invalidates: () => [WorkspaceTag] }) {
+	static readonly layer = this.toLayer(Chat.useSync((chat) => () => chat.endRing))
+}

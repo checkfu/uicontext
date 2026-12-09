@@ -7,6 +7,7 @@ import * as Agent from "../../agent/Agent.ts"
 import { Avatar, type Glyph } from "../../Glyph.ts"
 import { AppShell } from "../../AppShell.ts"
 import { Call, CallLayout } from "../../Call.ts"
+import { CallRing } from "../../CallRing.ts"
 import { ChannelSidebar, PresenceDot, type SidebarSection } from "../../ChannelSidebar.ts"
 import { type CommandItem, CommandMenu } from "../../CommandMenu.ts"
 import { QueryView } from "../../QueryView.ts"
@@ -48,7 +49,7 @@ import { only } from "../../Emit.ts"
 import { given, localeOf, localeSource } from "../../Locale.ts"
 import { presenceLine, ringing } from "./domain/Presence.ts"
 import { InviteDialog } from "./components/InviteDialog.ts"
-import { InviteToCall, LeaveCall } from "./queries/Calls.ts"
+import { AnswerRing, CallPerson, EndRing, InviteToCall, LeaveCall } from "./queries/Calls.ts"
 import { SettingsPage } from "./pages/settings/SettingsPage.ts"
 import { SaveDraft } from "./queries/SaveDraft.ts"
 import { GetSettings } from "./queries/Settings.ts"
@@ -84,6 +85,12 @@ export const TeamChatMessage = UiSchema.TaggedEnum({
 	RequestedVideoCall: { on: Schema.Boolean },
 	RequestedShareCall: { on: Schema.Boolean },
 	RequestedLeaveCall: {},
+	AnsweredRing: { accept: Schema.Boolean, video: Schema.Boolean },
+	EndedRing: {},
+	CalledAgain: {},
+	MessagedRing: {},
+	FailedRing: { reason: Schema.String },
+	Rang: {},
 	RequestedLayoutCall: { layout: CallLayout },
 	RequestedInviteCall: {},
 	RequestedChatCall: {},
@@ -171,6 +178,16 @@ const push = (route: TeamChatRoute) => Router.push(TeamChatRoute, route).pipe(Co
 const phone = "@container (max-width: 639px)"
 
 const styles = stylex.create({
+	// a call ringing floats over the page's top corner, clear of the composer, and across the top on a phone
+	ring: {
+		position: "fixed",
+		insetBlockStart: space.lg,
+		insetInlineEnd: { default: space.lg, "@media (max-width: 40rem)": space.md },
+		insetInlineStart: { default: "auto", "@media (max-width: 40rem)": space.md },
+		display: "flex",
+		justifyContent: "center",
+		zIndex: 40,
+	},
 	// the frame is the container Home measures: the list on a phone, the last conversation otherwise
 	frame: { containerType: "inline-size", blockSize: "100%", minBlockSize: 0, color: color.fg, backgroundColor: color.app },
 	brand: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, flexGrow: 1 },
@@ -345,6 +362,29 @@ export const TeamChatNoDeps = Html.component({
 			if (call === null || call === undefined || call.chat === undefined) return $.model
 			return $.evolve({ call: (c) => ({ ...c, layout: "bar" as const }) }).run(push(TeamChatRoute.Thread({ params: { id: call.conversation, thread: call.chat }, search: {} })))
 		},
+		// picking up starts the call with the camera as asked
+		AnsweredRing: ($, { accept, video }) => {
+			const answer = AnswerRing.make({ accept, video, at: $.model.now }).pipe(
+				Command.match({ onSuccess: () => TeamChatMessage.Rang(), onFailure: ({ reason }) => TeamChatMessage.FailedRing({ reason }) }),
+			)
+			return accept ? $.evolve({ call: (c) => ({ ...c, video, muted: false, sharing: false }) }).run(answer) : $.run(answer)
+		},
+		EndedRing: ($) => $.run(EndRing.make({})),
+		CalledAgain: ($) => {
+			const ring = AsyncResult.getOrElse($.queries.workspace, () => undefined)?.ring
+			if (ring === null || ring === undefined) return $.model
+			return $.run(CallPerson.make({ conversation: ring.conversation, video: ring.video, at: $.model.now }).pipe(
+				Command.match({ onSuccess: () => TeamChatMessage.Rang(), onFailure: ({ reason }) => TeamChatMessage.FailedRing({ reason }) }),
+			))
+		},
+		MessagedRing: ($) => {
+			const ring = AsyncResult.getOrElse($.queries.workspace, () => undefined)?.ring
+			if (ring === null || ring === undefined) return $.model
+			return $.run(EndRing.make({})).run(push(TeamChatRoute.Conversation({ params: { id: ring.conversation } })))
+		},
+		// the ring had already changed: the refetch shows where it stands
+		FailedRing: ($) => $.run(Refetch.make()),
+		Rang: ($) => $.model,
 		RequestedLeaveCall: ($) => $.evolve({ call: { muted: false, video: false, sharing: false, layout: "bar" } }).run(LeaveCall.make({})),
 		RequestedRecapConversation: ($, { conversation, parent }) => $.evolve({ recap: { conversation, parent, asked: $.model.now } }),
 		// the assistant opens beside the conversation, in place of a summary
@@ -375,6 +415,7 @@ export const TeamChatNoDeps = Html.component({
 		const sections = workspace === undefined ? [] : sectionsWith(workspace.sections, model)
 		const call = workspace?.call ?? null
 		const inCall = call !== null && call.participants.some((p) => p.id === me.id)
+		const ring = workspace?.ring ?? null
 		const label = (c: Conversation) => (c.kind === "public" || c.kind === "private" ? `#${c.name}` : c.name)
 		const callTitle = call === null ? "" : (() => {
 			const c = conversations.find((x) => x.id === call.conversation)
@@ -456,7 +497,7 @@ export const TeamChatNoDeps = Html.component({
 		})
 		const callView = (layout: "bar" | "stage") => call !== null && inCall && Call(h, {
 			key: `call:${layout}`,
-			props: { layout, title: callTitle, noun: "huddle", participants: call.participants.map((p) => (p.id === me.id ? { ...p, muted: model.call.muted, video: model.call.video, sharing: model.call.sharing, speaking: false } : p)),
+			props: { layout, title: callTitle, ...(conversations.find((c) => c.id === call.conversation)?.kind === "dm" ? { noun: "call", direct: true } : { noun: "huddle" }), participants: call.participants.map((p) => (p.id === me.id ? { ...p, muted: model.call.muted, video: model.call.video, sharing: model.call.sharing, speaking: false } : p)),
 				invited: ringing(call, people), invite: true, ...(call.chat === undefined ? {} : { chat: call.said ?? 0 }),
 				muted: model.call.muted, video: model.call.video, sharing: model.call.sharing, startedAt: call.startedAt, now, agentId: `team-chat-call-${layout}` },
 			onEmit: {
@@ -661,6 +702,18 @@ export const TeamChatNoDeps = Html.component({
 					RequestedClose: () => TeamChatMessage.SearchedSwitcher({ query: "" }),
 				}),
 			}),
+			ring !== null && h.div.attrs(sx(styles.ring)).children(CallRing(h, {
+				key: `ring:${ring.id}`,
+				props: { direction: ring.direction, person: { id: ring.person, name: people.find((p) => p.id === ring.person)?.name ?? ring.person }, video: ring.video, status: ring.status },
+				onEmit: {
+					RequestedAccept: ({ video }) => TeamChatMessage.AnsweredRing({ accept: true, video }),
+					RequestedDecline: () => TeamChatMessage.AnsweredRing({ accept: false, video: false }),
+					RequestedCancel: () => TeamChatMessage.EndedRing(),
+					RequestedDismiss: () => TeamChatMessage.EndedRing(),
+					RequestedCallAgain: () => TeamChatMessage.CalledAgain(),
+					RequestedMessage: () => TeamChatMessage.MessagedRing(),
+				},
+			})),
 			InviteDialog(h, {
 				open: model.inviting !== null && inCall, people, me: me.id, call, error: model.inviting === "" ? null : model.inviting,
 				onInvite: (person) => TeamChatMessage.PickedInvite({ person }), onClose: TeamChatMessage.ClosedInvite(),
@@ -671,7 +724,7 @@ export const TeamChatNoDeps = Html.component({
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const TeamChatApp = TeamChatNoDeps.pipe(
-	Component.provide(Layer.mergeAll(GetWorkspace.layer, GetMe.layer, GetSettings.layer, ToggleSection.layer, SetUnreadsOnly.layer, MoveRow.layer, LeaveCall.layer, InviteToCall.layer, DeliverDue.layer, Refetch.layer, SaveDraft.layer).pipe(Layer.provideMerge(ChatLive))),
+	Component.provide(Layer.mergeAll(GetWorkspace.layer, GetMe.layer, GetSettings.layer, ToggleSection.layer, SetUnreadsOnly.layer, MoveRow.layer, LeaveCall.layer, InviteToCall.layer, CallPerson.layer, AnswerRing.layer, EndRing.layer, DeliverDue.layer, Refetch.layer, SaveDraft.layer).pipe(Layer.provideMerge(ChatLive))),
 )
 
 /** The whole app on its own in-memory Router, starting at `route` (Home by default). */
