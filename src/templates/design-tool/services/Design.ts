@@ -4,6 +4,8 @@ import type { FileVersion } from "../../../domain/FileVersion.ts"
 import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
 import { copyName, type DesignFile, type DesignLibrary, type DesignPage, type DevStatus, FileNotFound, type FileSharing, type FileTokens, type Interaction, type LibraryChange, type PinnedThread, roleOf } from "../domain/Design.ts"
 import { seedFile, seedFiles, seedFolders, seedPlaces } from "./seed.ts"
+import { applySettingsChange, type DesignSettings, SettingsRefused, type SettingsChange } from "../domain/Settings.ts"
+import { seedSettings } from "./seedSettings.ts"
 
 // Every read and write the design tool makes goes through this service: the team's files and
 // folders for the home, with what's changed there (new, renamed, copied, moved, trashed, deleted); loading a file, saving its
@@ -20,12 +22,16 @@ export class Design extends Context.Service<Design, {
 	readonly saveThreads: (id: string, threads: ReadonlyArray<PinnedThread>) => Effect.Effect<void, FileNotFound>
 	readonly saveSharing: (id: string, sharing: FileSharing) => Effect.Effect<void, FileNotFound>
 	readonly saveTokens: (id: string, tokens: FileTokens) => Effect.Effect<void, FileNotFound>
+	readonly settings: () => Effect.Effect<DesignSettings, Unreachable>
+	readonly changeSettings: (change: SettingsChange, at: string) => Effect.Effect<void, SettingsRefused>
 }>()("design-tool/Design") {
 	/** The sample team's files in memory, with a short delay on every call. */
 	static readonly sample = Layer.effect(Design, Effect.gen(function* () {
 		const files = yield* Ref.make<Readonly<Record<string, DesignFile>>>(Object.fromEntries(seedFiles.map((f) => [f.id, { ...f, pages: f.pages.map((p) => ({ ...p, shapes: settle(p.shapes) })) }])))
 		const places = yield* Ref.make<Readonly<Record<string, { readonly folder: string | null; readonly trashed: boolean }>>>(seedPlaces)
 		const folders = yield* Ref.make(seedFolders)
+		const settings = yield* Ref.make(seedSettings)
+		const made = yield* Ref.make(0)
 		const get = (id: string) => Effect.flatMap(Ref.get(files), (all) => (all[id] === undefined ? Effect.fail(new FileNotFound({ id })) : Effect.succeed(all[id])))
 		const update = (id: string, f: (file: DesignFile) => DesignFile) => Effect.flatMap(get(id), (file) => Ref.update(files, (all) => ({ ...all, [id]: f(file) })))
 		const place = (id: string, f: (at: { readonly folder: string | null; readonly trashed: boolean }) => { readonly folder: string | null; readonly trashed: boolean }) =>
@@ -115,6 +121,14 @@ export class Design extends Context.Service<Design, {
 			saveThreads: (id, threads) => roundTrip(update(id, (f) => ({ ...f, threads }))),
 			saveSharing: (id, sharing) => roundTrip(update(id, (f) => ({ ...f, sharing }))),
 			saveTokens: (id, tokens) => roundTrip(update(id, (f) => ({ ...f, ...tokens }))),
+			settings: () => read(Ref.get(settings)),
+			changeSettings: (change, at) => roundTrip(Effect.gen(function* () {
+				const n = yield* Ref.getAndUpdate(made, (x) => x + 1)
+				const current = yield* Ref.get(settings)
+				const next = applySettingsChange(current, change, { me: current.me, fresh: `made-${n}`, at })
+				if (next._tag === "Refused") return yield* Effect.fail(new SettingsRefused({ reason: next.reason }))
+				yield* Ref.set(settings, next.settings)
+			})),
 		}
 	}))
 }

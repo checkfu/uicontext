@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { FileLibrary, TRASH } from "../../../canvas/FileLibrary.ts"
 import { frame, PageBar } from "../../../AppFrame.ts"
+import { ButtonLink } from "../../../Button.ts"
 import { QueryView } from "../../../QueryView.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
@@ -12,7 +13,7 @@ import { color, space } from "../../../tokens.stylex.ts"
 import { LibraryChange } from "../domain/Design.ts"
 import { makeRequestNonce } from "../../../RequestNonce.ts"
 import { ChangeLibrary, GetLibrary, ReloadLibrary } from "../queries/GetLibrary.ts"
-import { DesignRoute, filesHref } from "../routes.ts"
+import { DesignRoute, filesHref, settingsHref } from "../routes.ts"
 
 // Home: the team's files, each drawn from its first page. Search, folders and a trash narrow the
 // list; each file opens on its first page, and its menu renames, copies, moves or trashes it. The
@@ -72,7 +73,7 @@ export const FilesPage = Html.component({
 		const shown = library?.folders.find((f) => f.id === folder)
 		const trail = [{ label: "Files", ...(folder === null ? {} : { href: filesHref() }) }, ...(folder === TRASH ? [{ label: "Trash" }] : shown === undefined ? [] : [{ label: shown.name }])]
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail }),
+			PageBar(h, { trail, actions: [ButtonLink(h, settingsHref(), { emphasis: "ghost", size: "sm" }).children("Settings")] }),
 			h.div.attrs(sx(styles.body)).children(
 				h.div.attrs(sx(styles.content)).children(
 					model.note !== null && h.p.attrs({ role: "alert", ...sx(styles.note) }).children(model.note),

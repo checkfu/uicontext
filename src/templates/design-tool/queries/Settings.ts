@@ -1,0 +1,29 @@
+import { Command, Component, Query } from "effect/ui"
+import { Effect, Schema } from "effect"
+import { DesignSettings, SettingsChange, SettingsRefused, SettingsTag } from "../domain/Settings.ts"
+import { Design } from "../services/Design.ts"
+import { Unreachable } from "../../shared/sample.ts"
+
+/** The team's people, look, connected apps, AI clients, their activity and the month's spend. */
+export class GetSettings extends Query.Service<GetSettings>()("design-tool/GetSettings", {
+	args: {},
+	success: DesignSettings,
+	error: Unreachable,
+	staleTime: "5 minutes",
+	tags: [SettingsTag],
+}) {
+	static readonly layer = this.toLayer(Design.useSync((design) => () => design.settings()))
+}
+
+/** A change to the settings; a refusal says why. */
+export class ChangeSettings extends Command.Service<ChangeSettings>()("design-tool/ChangeSettings", {
+	args: { change: SettingsChange, at: Schema.String },
+	success: Schema.Void,
+	error: SettingsRefused,
+	invalidates: () => [SettingsTag],
+}) {
+	static readonly layer = this.toLayer(Design.useSync((design) => ({ change, at }) => design.changeSettings(change, at)))
+}
+
+/** Asks for the settings again: Try again after a failed load. */
+export const ReloadSettings = Command.make("design-tool/ReloadSettings", {}, () => Effect.as(GetSettings.invalidate(), Component.noop))
