@@ -29,7 +29,7 @@ import { sx } from "../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
 import { FormConfig } from "../../../domain/Record.ts"
 import { Collection, type DatabaseSchema, ImportedRows, importNote, fieldsOf, firstMonth, formConfigOf, schemaOf, shownView, tabsOf, timelineRange, viewsOf, withView } from "../domain/Doc.ts"
-import { databaseRoute, DocWorkspaceRoute, formHref } from "../routes.ts"
+import { databaseRoute, DocWorkspaceRoute, formHref, pageRoute } from "../routes.ts"
 import { AddRecord, EditCollection, EditRecord, FillAi, GenerateRow, ImportRows, SetProperty, SetRowDefault, SubmitForm } from "../writes.ts"
 import { Dropzone } from "../../../upload/Dropzone.ts"
 import { MOST_IN_PAGE, ROW, stageHeight, viewHeight } from "./DatabaseLazy.ts"
@@ -60,6 +60,7 @@ const DatabaseMessage = UiSchema.TaggedEnum({
 	ClosedAiDraft: {},
 	SubmittedAiDraft: {},
 	PickedCreateOption: { option: Schema.String },
+	OpenedRow: { item: Schema.String },
 	PickedRowDefault: { template: Schema.NullOr(Schema.String) },
 	EditedRowRequest: { text: Schema.optional(Schema.String), template: Schema.optional(Schema.NullOr(Schema.String)) },
 	ClosedRowRequest: {},
@@ -168,6 +169,8 @@ export const Database = Html.component({
 		PickedRange: ($, { from, to }) => $.evolve({ range: { from, to } }),
 		PickedScale: ($, { scale }) => $.evolve({ scale }),
 		Opened: ($) => $.run(Router.push(DocWorkspaceRoute, databaseRoute($.props.collection)).pipe(Command.asNoop)),
+		// a row opens as its own page
+		OpenedRow: ($, { item }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(item)).pipe(Command.asNoop)),
 		SubmittedForm: ($, { request, values }) => $.evolve({ formOutcome: pending(request) }).run(SubmitForm.make({ collection: $.props.collection, view: shownView($.props.found).id, values }).pipe(Command.match({
 			onSuccess: () => DatabaseMessage.SettledForm({ request, refusal: null }),
 			onFailure: () => DatabaseMessage.SettledForm({ request, refusal: "This form isn’t taking responses right now." }),
@@ -341,13 +344,14 @@ export const Database = Html.component({
 					return h.div.attrs(sx(styles.stage, styles.height(tall(shown)))).children(DataGrid(h, {
 						key,
 						props: {
-							label, agentId, records, fields, view, title: { label: schema.title, width: 260, editable: readOnly === undefined }, selectable: false, resizable: readOnly === undefined, rowHeight: ROW, ...create, calculate: readOnly === undefined, locale,
+							label, agentId, records, fields, view, title: { label: schema.title, width: 260, editable: readOnly === undefined }, selectable: false, resizable: readOnly === undefined, rowHeight: ROW, ...create, calculate: readOnly === undefined, locale, openable: readOnly === undefined,
 							...(readOnly === undefined ? { columnActions: aiColumnActions(fields), addColumn: "Add an AI property" } : {}),
 						},
 						onEmit: only({
 							...edit,
 							RequestedColumnAction: ({ key, action }) => DatabaseMessage.PickedColumnAction({ key, action }),
 							RequestedAddColumn: () => DatabaseMessage.PressedAddProperty(),
+							RequestedOpen: ({ item }) => DatabaseMessage.OpenedRow({ item }),
 						}),
 					}))
 			}

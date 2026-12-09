@@ -312,9 +312,25 @@ export class Docs extends Context.Service<Docs, {
 		})
 		const now = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
 		const id = (prefix: string) => Ref.modify(state, (s) => [`${prefix}-${s.next}`, { ...s, next: s.next + 1 }] as const)
+		/** a row's page before anything is written on it: its title, under the page holding its database */
+		const rowPage = (s: State, id: string): Page | undefined => {
+			for (const [collection, c] of Object.entries(s.collections)) {
+				if (c.source !== undefined) continue
+				const item = c.items.find((i) => i.id === id)
+				if (item === undefined) continue
+				const host = s.pages.find((p) => p.row === undefined && p.blocks.some((b) => b.type === "database" && b.embed !== undefined && (s.collections[b.embed.id]?.source?.id ?? b.embed.id) === collection))
+				return { id, title: item.title, blocks: [], row: collection, ...(host === undefined ? {} : { parent: host.id }) }
+			}
+			return undefined
+		}
 		const find = (s: State, page: string) => {
-			const found = s.pages.find((p) => p.id === page)
+			const found = s.pages.find((p) => p.id === page) ?? rowPage(s, page)
 			return found === undefined ? Effect.fail(new PageNotFound({ id: page })) : Effect.succeed(found)
+		}
+		/** a row's page reads its title and properties from the row as it is now */
+		const withRow = (s: State, page: Page): Page => {
+			const item = page.row === undefined ? undefined : s.collections[page.row]?.items.find((i) => i.id === page.id)
+			return item === undefined ? page : { ...page, title: item.title, record: item }
 		}
 		const decide = (page: string, suggestion: string, indexes: ReadonlyArray<number>, how: "accept" | "reject") =>
 			Ref.update(state, (s) => ({
@@ -329,12 +345,18 @@ export class Docs extends Context.Service<Docs, {
 		const edit = (page: string, change: (page: Page) => Page) => Effect.gen(function* () {
 			const at = yield* now
 			const s = yield* Ref.get(state)
-			yield* find(s, page)
-			const changed = s.pages.map((p) => (p.id === page ? change(p) : p))
+			const found = yield* find(s, page)
+			// a row's page is kept once something is written on it
+			const all = s.pages.some((p) => p.id === page) ? s.pages : [...s.pages, found]
+			const changed = all.map((p) => (p.id === page ? change(p) : p))
 			// a synced block the page holds is written to every other page that holds it
 			const contents = syncedContents(changed.find((p) => p.id === page)!.blocks)
 			const pages = Object.keys(contents).length === 0 ? changed : changed.map((p) => (p.id === page ? p : withSyncedPage(p, contents)))
-			yield* Ref.set(state, { ...s, pages, edited: { ...s.edited, [page]: at, ...Object.fromEntries(pages.filter((p, i) => p !== changed[i]).map((p) => [p.id, at])) } })
+			// a row's title is the row's
+			const row = found.row === undefined ? undefined : s.collections[found.row]
+			const title = changed.find((p) => p.id === page)!.title
+			const collections = row === undefined || found.row === undefined ? s.collections : { ...s.collections, [found.row]: { ...row, items: row.items.map((i) => (i.id === page ? { ...i, title } : i)) } }
+			yield* Ref.set(state, { ...s, pages, collections, edited: { ...s.edited, [page]: at, ...Object.fromEntries(pages.filter((p, i) => p !== changed[i]).map((p) => [p.id, at])) } })
 		})
 		/** keeps a version of the page as it is now: one per person per ten minutes of editing */
 		const snapshot = (page: string, note?: string) => Effect.gen(function* () {
@@ -420,12 +442,12 @@ export class Docs extends Context.Service<Docs, {
 
 		return Docs.of({
 			workspace: read(Effect.map(Ref.get(state), (s) => ({
-				pages: s.pages.map(summary),
+				pages: s.pages.filter((p) => p.row === undefined).map(summary),
 				favorites: s.favorites,
 				trashed: s.trash.length,
 				teamspaces: s.teamspaces,
 				info: Object.fromEntries(s.pages.map((p) => [p.id, infoOf(s, p)])),
-				recent: s.recent.filter((id) => s.pages.some((p) => p.id === id)),
+				recent: s.recent.filter((id) => s.pages.some((p) => p.id === id && p.row === undefined)),
 				asked: s.asked,
 				databases: Object.entries(s.collections).flatMap(([id, c]) => (c.source === undefined ? [{ id, title: c.title }] : [])),
 				synced: s.pages.flatMap((p) => syncedRuns(p.blocks).map((r) => ({ id: r.id, page: p.id, blocks: p.blocks.slice(r.start, r.end) })))
@@ -433,8 +455,9 @@ export class Docs extends Context.Service<Docs, {
 			}))),
 			page: (page) => read(Effect.gen(function* () {
 				const s = yield* Ref.get(state)
-				const found = yield* find(s, page)
-				const ids = found.blocks.flatMap((b) => (b.type === "database" && b.embed !== undefined ? [b.embed.id] : []))
+				const found = withRow(s, yield* find(s, page))
+				// a row's page brings its database, for its properties
+				const ids = [...found.blocks.flatMap((b) => (b.type === "database" && b.embed !== undefined ? [b.embed.id] : [])), ...(found.row === undefined ? [] : [found.row])]
 				return {
 					page: found,
 					collections: shown(s, ids),
@@ -597,12 +620,18 @@ export class Docs extends Context.Service<Docs, {
 				const fields = fieldsOf(s0.collections[collection] ?? { title: "", items: [] })
 				const home0 = s0.collections[collection]
 				const from = home0?.templates?.find((t) => t.id === (template ?? home0.rowDefault))
-				const started = from === undefined ? { title: schema.create, values: {} } : rowFromTemplate(from, schema.create)
+				const started = from === undefined ? { title: schema.create, values: {}, body: "" } : rowFromTemplate(from, schema.create)
 				const made: Item = { id: yield* id("record"), title: started.title, values: { ...schema.blank, owner: me.id, ...started.values, ...setValues(fields, set, { today, me: me.id }) } }
 				const item = aiRefreshed(runAutomations(s0.collections[collection]?.automations ?? [], fields, null, made, { today, me: me.id }).item, fields, null)
+				// the template's page body starts the row's page
+				let n = 0
+				const body: ReadonlyArray<Block> = started.body === "" ? [] : fromMarkdown(started.body, () => `${item.id}-b${++n}`)
 				yield* Ref.update(state, (s) => {
 					const found = s.collections[collection]
-					return found === undefined ? s : { ...s, collections: { ...s.collections, [collection]: { ...found, items: [...found.items, item] } } }
+					if (found === undefined) return s
+					const withItem = { ...s, collections: { ...s.collections, [collection]: { ...found, items: [...found.items, item] } } }
+					const page = body.length === 0 ? undefined : rowPage(withItem, item.id)
+					return page === undefined ? withItem : { ...withItem, pages: [...withItem.pages, { ...page, blocks: body }] }
 				})
 				return item
 			})),

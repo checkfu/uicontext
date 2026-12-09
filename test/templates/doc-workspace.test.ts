@@ -331,6 +331,22 @@ describe("company brain: sample Docs service", () => {
 			expect((yield* docs.database("tasks")).collection.rowDefault).toBeUndefined()
 		})))
 
+	it("opens a row as its own page: a template's body starts it, and its title is the row's", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const bug = yield* docs.addRecord("tasks", [], "bug")
+			const opened = (yield* docs.page(bug.id)).page
+			expect([opened.row, opened.parent, opened.record?.id]).toEqual(["tasks", "p-spec", bug.id])
+			expect(opened.blocks.map((b) => b.type)).toEqual(["heading2", "paragraph", "heading2", "numbered", "heading2", "todo", "todo"])
+			// a row with nothing written yet opens too, and is kept once written on
+			const plain = (yield* docs.page("task-3")).page
+			expect([plain.title, plain.blocks]).toEqual(["Front desk permissions", []])
+			yield* docs.editPage("task-3", { title: "Front desk roles" })
+			expect((yield* docs.database("tasks")).collection.items.find((i) => i.id === "task-3")?.title).toBe("Front desk roles")
+			// rows stay out of the page tree
+			expect((yield* docs.workspace).pages.some((p) => p.id === "task-3" || p.id === bug.id)).toBe(false)
+		})))
+
 	it("nests launch tasks under their parent, refuses loops, and moves what a task blocks when its end moves", () =>
 		run(Effect.gen(function* () {
 			const docs = yield* Docs
