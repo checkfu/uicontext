@@ -1,15 +1,19 @@
 import { Route } from "effect/ui"
 import { Schema } from "effect"
 
-// Every screen of the design tool has a URL: the file on a page, in a mode. Build links with
-// `DesignRoute.print`, never by hand.
+// Every screen of the design tool has a URL: the team's files (in a folder, or the trash), a file on
+// its first page, a page of a file. Build links with `DesignRoute.print`, never by hand.
 export const DesignRoute = Route.union({
-	/** the file's first page */
-	File: Route.make("/"),
-	/** a page of the file; `node` selects a layer and brings it into view */
-	Page: Route.make("/pages/:page", { params: { page: Schema.String }, search: { node: Schema.optional(Schema.String) } }),
+	/** the team's files; `folder` opens a folder, or "@trash" the trash */
+	Files: Route.make("/", { search: { folder: Schema.optional(Schema.String) } }),
+	/** a file, on its first page */
+	File: Route.make("/files/:file", { params: { file: Schema.String } }),
+	/** a page of a file; `node` selects a layer and brings it into view */
+	Page: Route.make("/files/:file/pages/:page", { params: { file: Schema.String, page: Schema.String }, search: { node: Schema.optional(Schema.String) } }),
 	NotFound: Route.make("/*"),
 })
 export type DesignRoute = typeof DesignRoute.Type
 
-export const pageHref = (page: string) => DesignRoute.print(DesignRoute.Page({ params: { page } }))
+export const fileHref = (file: string) => DesignRoute.print(DesignRoute.File({ params: { file } }))
+export const pageHref = (file: string, page: string) => DesignRoute.print(DesignRoute.Page({ params: { file, page } }))
+export const filesHref = (folder?: string | null) => DesignRoute.print(DesignRoute.Files({ search: folder === undefined || folder === null ? {} : { folder } }))

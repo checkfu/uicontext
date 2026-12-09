@@ -281,3 +281,76 @@ export const seedFile: DesignFile = {
 		{ id: "jonah", name: "Jonah Weiss", kind: "person" },
 	],
 }
+
+// --- the team's other files ---------------------------------------------------------------------------
+
+/** The team's folders. */
+export const seedFolders: ReadonlyArray<{ readonly id: string; readonly name: string }> = [
+	{ id: "mobile", name: "Mobile app" },
+	{ id: "web", name: "Website" },
+]
+
+const owner = (c: Collaborator) => ({ id: c.id, name: c.name, kind: "person" as const, role: "owner", lockedReason: "Owner" })
+
+/** A file with the habit app's tokens and team, its own pages, and one autosave `ago` minutes back. */
+const teamFile = (id: string, name: string, project: string, filePages: ReadonlyArray<DesignPage>, ago: number, by: Collaborator, myRole: "owner" | "edit" | "view"): DesignFile => ({
+	...seedFile,
+	id,
+	name,
+	project,
+	pages: filePages,
+	wires: [],
+	dev: {},
+	threads: [],
+	versions: [{ id: `${id}-v1`, name: null, author: by.name, at: minutesAgo(ago) }],
+	snapshots: {},
+	sharing: {
+		general: "restricted",
+		entries: myRole === "owner"
+			? [{ ...owner(me), you: true }]
+			: [owner(by), { id: me.id, name: me.name, kind: "person", role: myRole, you: true }],
+	},
+})
+
+const site: ReadonlyArray<Shape> = inFrame(
+	{ id: "site", kind: "frame", name: "Landing — desktop", x: 0, y: 0, w: 1440, h: 900, fills: fill("site", "#FFFDF8"), clip: true },
+	[
+		{ id: "site-logo", kind: "text", name: "Logo", x: 80, y: 36, w: 200, h: 28, text: "Streaks", fills: fill("site-logo", "#16181D"), font: font(22, 700) },
+		{ id: "site-nav", kind: "text", name: "Nav", x: 980, y: 40, w: 380, h: 20, text: "Features     Pricing     Stories     Sign in", fills: fill("site-nav", "#5E6470"), font: font(15, 500, "right") },
+		{ id: "site-title", kind: "text", name: "Headline", x: 80, y: 220, w: 760, h: 180, text: "Keep the habits\nthat keep you.", fills: fill("site-title", "#16181D"), font: font(76, 700, "left", 1.05) },
+		{ id: "site-sub", kind: "text", name: "Subhead", x: 84, y: 430, w: 560, h: 60, text: "Three small habits a day, counted for you. Free on iPhone and Android.", fills: fill("site-sub", "#5E6470"), font: font(20, 400, "left", 1.45) },
+		{ id: "site-cta", kind: "rect", name: "Button", x: 84, y: 530, w: 200, h: 56, radius: 28, fills: fill("site-cta", "#3D5AFE") },
+		{ id: "site-cta-label", kind: "text", name: "Label", x: 84, y: 548, w: 200, h: 22, text: "Get the app", fills: fill("site-cta-label", "#FFFFFF"), font: font(17, 600, "center") },
+		{ id: "site-phone", kind: "rect", name: "Phone", x: 940, y: 150, w: 330, h: 680, radius: 48, fills: fill("site-phone", "#16181D") },
+		{ id: "site-screen", kind: "rect", name: "Screen", x: 956, y: 166, w: 298, h: 648, radius: 36, fills: fill("site-screen", "#F4F5F7") },
+		{ id: "site-sun", kind: "ellipse", name: "Sun", x: 1030, y: 260, w: 150, h: 150, fills: fill("site-sun", "#FFD166") },
+		{ id: "site-hill", kind: "ellipse", name: "Hill", x: 930, y: 380, w: 360, h: 110, fills: fill("site-hill", "#B8F2C9") },
+	],
+)
+
+const icons: ReadonlyArray<Shape> = inFrame(
+	{ id: "icons", kind: "frame", name: "Icons — 24", x: 0, y: 0, w: 480, h: 200, fills: fill("icons", "#FFFFFF") },
+	[0, 1, 2, 3].flatMap((i): ReadonlyArray<Shape> => [
+		{ id: `icon-${i}`, kind: i % 2 === 0 ? "ellipse" : "rect", name: `Icon ${i + 1}`, x: 48 + i * 104, y: 64, w: 72, h: 72, radius: 12, fills: [], strokes: [{ id: `icon-${i}-s`, color: "#16181D" }], strokeWidth: 6 },
+	]),
+)
+
+/** Every file in the sample team, the habit app first. */
+export const seedFiles: ReadonlyArray<DesignFile> = [
+	seedFile,
+	teamFile("design-system", "Design system", "Foundations", [{ id: "components", name: "Style guide", shapes: componentsPage }], 60 * 3, collaborators[0]!, "edit"),
+	teamFile("onboarding", "Onboarding explorations", "Mobile", [{ id: "explorations", name: "Explorations", shapes: [...welcome, ...empty] }], 60 * 50, me, "owner"),
+	teamFile("landing", "Marketing site — spring launch landing page, hero and pricing explorations", "Website", [{ id: "landing", name: "Landing", shapes: site }], 60 * 24 * 9, collaborators[2]!, "view"),
+	teamFile("untitled", "Untitled", "Drafts", [{ id: "page-1", name: "Page 1", shapes: [] }], 60 * 24 * 5, me, "owner"),
+	teamFile("icons", "Old icon set", "Foundations", [{ id: "icons", name: "Icons", shapes: icons }], 60 * 24 * 40, me, "owner"),
+]
+
+/** Where each file sits: its folder, and whether it's in the trash. */
+export const seedPlaces: Readonly<Record<string, { readonly folder: string | null; readonly trashed: boolean }>> = {
+	"habit-app": { folder: "mobile", trashed: false },
+	"design-system": { folder: null, trashed: false },
+	onboarding: { folder: "mobile", trashed: false },
+	landing: { folder: "web", trashed: false },
+	untitled: { folder: null, trashed: false },
+	icons: { folder: null, trashed: true },
+}

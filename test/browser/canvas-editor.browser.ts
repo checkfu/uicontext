@@ -49,7 +49,7 @@ describe("canvas viewport", () => {
 
 describe("design tool", () => {
 	it("edits a layer's position with maths and its fill by hex, and undoes", async () => {
-		const mounted = mount(DesignTool, { route: DesignRoute.Page({ params: { page: "flows" } }) }, { width: 1440, height: 900, layer: Layer.succeed(SampleLatency, 0) })
+		const mounted = mount(DesignTool, { route: DesignRoute.Page({ params: { file: "habit-app", page: "flows" } }) }, { width: 1440, height: 900, layer: Layer.succeed(SampleLatency, 0) })
 		dispose = mounted.dispose
 		const root = mounted.root
 		await userEvent.click(await find(root, '[data-shape="welcome-sun"]'))
@@ -71,7 +71,7 @@ describe("design tool", () => {
 	})
 
 	it("runs the agent prompt, keeps its frames, and undoes the whole run in one step", async () => {
-		const mounted = mount(DesignTool, { route: DesignRoute.Page({ params: { page: "flows" } }) }, { width: 1440, height: 900, layer: Layer.succeed(SampleLatency, 0) })
+		const mounted = mount(DesignTool, { route: DesignRoute.Page({ params: { file: "habit-app", page: "flows" } }) }, { width: 1440, height: 900, layer: Layer.succeed(SampleLatency, 0) })
 		dispose = mounted.dispose
 		const root = mounted.root
 		await find(root, '[data-shape="welcome"]')
@@ -86,7 +86,7 @@ describe("design tool", () => {
 	})
 
 	it("links a button to a frame and plays the prototype", async () => {
-		const mounted = mount(DesignTool, { route: DesignRoute.Page({ params: { page: "flows" } }) }, { width: 1440, height: 900, layer: Layer.succeed(SampleLatency, 0) })
+		const mounted = mount(DesignTool, { route: DesignRoute.Page({ params: { file: "habit-app", page: "flows" } }) }, { width: 1440, height: 900, layer: Layer.succeed(SampleLatency, 0) })
 		dispose = mounted.dispose
 		const root = mounted.root
 		await userEvent.click(page.getByRole("radio", { name: "Prototype" }))

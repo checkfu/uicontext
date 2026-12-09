@@ -1,3 +1,4 @@
+import { type LibraryRole, LibraryFile, LibraryFolder } from "../../../canvas/FileLibrary.core.ts"
 import { RulerGuide } from "../../../canvas/Rulers.ts"
 import { Query } from "effect/ui"
 import { Schema } from "effect"
@@ -169,6 +170,40 @@ export type DesignFile = typeof DesignFile.Type
 export class FileNotFound extends Schema.TaggedError<FileNotFound>()("FileNotFound", { id: Schema.String }) {}
 
 export const FilesTag = Query.Tag("design-tool/Files")
+
+/** The team's files as the home lists them, and its folders. */
+export const DesignLibrary = /* @__PURE__ */ Schema.Struct({ files: Schema.Array(LibraryFile), folders: Schema.Array(LibraryFolder) })
+export type DesignLibrary = typeof DesignLibrary.Type
+
+/** A change to the team's files or folders, as the home asks for it. */
+export const LibraryChange = /* @__PURE__ */ Schema.Union([
+	Schema.TaggedStruct("CreateFile", { id: Schema.String, name: Schema.String, page: Schema.String, folder: Schema.NullOr(Schema.String) }),
+	Schema.TaggedStruct("RenameFile", { id: Schema.String, name: Schema.String }),
+	Schema.TaggedStruct("DuplicateFile", { id: Schema.String, copy: Schema.String }),
+	Schema.TaggedStruct("MoveFile", { id: Schema.String, folder: Schema.NullOr(Schema.String) }),
+	Schema.TaggedStruct("TrashFile", { id: Schema.String }),
+	Schema.TaggedStruct("RestoreFile", { id: Schema.String }),
+	Schema.TaggedStruct("DeleteFile", { id: Schema.String }),
+	Schema.TaggedStruct("CreateFolder", { id: Schema.String, name: Schema.String }),
+	Schema.TaggedStruct("RenameFolder", { id: Schema.String, name: Schema.String }),
+	Schema.TaggedStruct("DeleteFolder", { id: Schema.String }),
+])
+export type LibraryChange = typeof LibraryChange.Type
+
+/** What the person may do with a file, from the share entry that is theirs. */
+export const roleOf = (sharing: FileSharing): LibraryRole => {
+	const role = sharing.entries.find((e) => e.you === true)?.role
+	return role === "owner" ? "owner" : role === "edit" ? "editor" : "viewer"
+}
+
+/** "Habit app copy", "Habit app copy 2": a copy's name that no other file has. */
+export const copyName = (name: string, taken: ReadonlyArray<string>) => {
+	const base = `${name} copy`
+	if (!taken.includes(base)) return base
+	let n = 2
+	while (taken.includes(`${base} ${n}`)) n++
+	return `${base} ${n}`
+}
 
 /** A color token's value in a mode. */
 export const tokenValue = (colors: ReadonlyArray<ColorToken>, name: string, mode: TokenMode) => {

@@ -855,6 +855,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/fileField.ts"
         },
         {
+          "path": "src/locale/en/fileLibrary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/fileLibrary.ts"
+        },
+        {
           "path": "src/locale/en/fileList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/fileList.ts"
@@ -2183,6 +2188,11 @@
           "path": "src/locale/en/fileField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/fileField.ts"
+        },
+        {
+          "path": "src/locale/en/fileLibrary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/fileLibrary.ts"
         },
         {
           "path": "src/locale/en/fileList.ts",
@@ -3520,6 +3530,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/fileField.ts"
         },
         {
+          "path": "src/locale/en/fileLibrary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/fileLibrary.ts"
+        },
+        {
           "path": "src/locale/en/fileList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/fileList.ts"
@@ -4853,6 +4868,11 @@
           "path": "src/locale/en/fileField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/fileField.ts"
+        },
+        {
+          "path": "src/locale/en/fileLibrary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/fileLibrary.ts"
         },
         {
           "path": "src/locale/en/fileList.ts",
@@ -6193,6 +6213,11 @@
           "path": "src/locale/en/fileField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/fileField.ts"
+        },
+        {
+          "path": "src/locale/en/fileLibrary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/fileLibrary.ts"
         },
         {
           "path": "src/locale/en/fileList.ts",
@@ -42556,6 +42581,16 @@
           "target": "~/src/ui/uicontext/components/canvas/ExportFile.ts"
         },
         {
+          "path": "src/canvas/FileLibrary.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/FileLibrary.core.ts"
+        },
+        {
+          "path": "src/canvas/FileLibrary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/FileLibrary.ts"
+        },
+        {
           "path": "src/canvas/FlowDrop.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/FlowDrop.ts"
@@ -43789,6 +43824,11 @@
           "path": "src/locale/en/fileField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/fileField.ts"
+        },
+        {
+          "path": "src/locale/en/fileLibrary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/fileLibrary.ts"
         },
         {
           "path": "src/locale/en/fileList.ts",
@@ -77356,7 +77396,7 @@
       "name": "design-tool",
       "type": "registry:item",
       "title": "Design",
-      "description": "Design screens with people and agents on one infinite canvas. Ask an agent for a screen, watch it draw, then prototype and hand off. On a phone, draw, edit and comment, and ask the agent too.",
+      "description": "Design screens with people and agents on one infinite canvas, in a team's files and folders. Ask an agent for a screen, watch it draw, then prototype and hand off. On a phone, draw, edit and comment, and ask the agent too.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.1"
@@ -77371,9 +77411,11 @@
         "checkfu/uicontext/color-picker",
         "checkfu/uicontext/comments",
         "checkfu/uicontext/context-menu",
+        "checkfu/uicontext/dialog",
         "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/empty-state",
         "checkfu/uicontext/glyphs",
+        "checkfu/uicontext/input",
         "checkfu/uicontext/inspect-panel",
         "checkfu/uicontext/inspector-controls",
         "checkfu/uicontext/layer-tree",
@@ -77386,6 +77428,7 @@
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/sortable-list",
         "checkfu/uicontext/suggestions",
+        "checkfu/uicontext/toggle",
         "checkfu/uicontext/toolbar",
         "checkfu/uicontext/version-history"
       ],
@@ -77404,6 +77447,11 @@
           "path": "src/IconStroke.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
         },
         {
           "path": "src/RequestNonce.ts",
@@ -77429,6 +77477,16 @@
           "path": "src/canvas/Color.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Color.ts"
+        },
+        {
+          "path": "src/canvas/FileLibrary.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/FileLibrary.core.ts"
+        },
+        {
+          "path": "src/canvas/FileLibrary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/FileLibrary.ts"
         },
         {
           "path": "src/canvas/Geometry.ts",
@@ -77491,6 +77549,26 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/fileLibrary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/fileLibrary.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
           "path": "src/templates/design-tool/App.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/App.ts"
@@ -77531,9 +77609,19 @@
           "target": "~/src/ui/uicontext/components/templates/design-tool/pages/FilePage.ts"
         },
         {
+          "path": "src/templates/design-tool/pages/FilesPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/pages/FilesPage.ts"
+        },
+        {
           "path": "src/templates/design-tool/queries/GetFile.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/queries/GetFile.ts"
+        },
+        {
+          "path": "src/templates/design-tool/queries/GetLibrary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/queries/GetLibrary.ts"
         },
         {
           "path": "src/templates/design-tool/queries/ReloadFile.ts",
@@ -77574,6 +77662,11 @@
           "path": "src/templates/shared/sample.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/sample.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/themes.stylex.ts",
@@ -91166,6 +91259,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Export.ts"
         },
         {
+          "path": "src/canvas/FileLibrary.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/FileLibrary.core.ts"
+        },
+        {
           "path": "src/canvas/FlowDrop.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/FlowDrop.ts"
@@ -91406,6 +91504,16 @@
           "target": "~/src/ui/uicontext/components/locale/en/descriptionList.ts"
         },
         {
+          "path": "src/locale/en/dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/dialog.ts"
+        },
+        {
+          "path": "src/locale/en/fileLibrary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/fileLibrary.ts"
+        },
+        {
           "path": "src/locale/en/formControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
@@ -91536,6 +91644,11 @@
           "target": "~/src/ui/uicontext/components/native/DescriptionList.ts"
         },
         {
+          "path": "src/native/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Dialog.ts"
+        },
+        {
           "path": "src/native/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Direction.ts"
@@ -91631,6 +91744,16 @@
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
         },
         {
+          "path": "src/native/Toggle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Toggle.ts"
+        },
+        {
+          "path": "src/native/canvas/FileLibrary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/canvas/FileLibrary.ts"
+        },
+        {
           "path": "src/native/canvas/LayerTree.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/canvas/LayerTree.ts"
@@ -91706,6 +91829,11 @@
           "target": "~/src/ui/uicontext/components/templates/design-tool/native/screens/Canvas.ts"
         },
         {
+          "path": "src/templates/design-tool/native/screens/Files.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/native/screens/Files.ts"
+        },
+        {
           "path": "src/templates/design-tool/native/screens/Pages.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/native/screens/Pages.ts"
@@ -91729,6 +91857,11 @@
           "path": "src/templates/design-tool/queries/GetFile.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/queries/GetFile.ts"
+        },
+        {
+          "path": "src/templates/design-tool/queries/GetLibrary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/queries/GetLibrary.ts"
         },
         {
           "path": "src/templates/design-tool/queries/ReloadFile.ts",

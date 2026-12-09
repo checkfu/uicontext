@@ -44,7 +44,7 @@ import {
 	BindField, bindChanges, changeTokens, FileTokens, mergeTokens, parseTokens, resolveTokens, shareCandidates, ShareChange, TokenChange, TokenKind, TokenMode, tokensJson, Trigger, triggerNames,
 } from "../domain/Design.ts"
 import { IconButton } from "../../../canvas/Inspector.ts"
-import { DesignRoute, pageHref } from "../routes.ts"
+import { DesignRoute, filesHref, pageHref } from "../routes.ts"
 import { Design, DesignLive } from "../services/Design.ts"
 import { AgentRequest, AgentStep, DesignAgent, DesignAgentLive } from "../services/DesignAgent.ts"
 import { adoptSuggestion, pendingOf, Review, reviewDone, reviewPage, settle, shownOf } from "../domain/Critique.ts"
@@ -418,7 +418,7 @@ const grip = <M>(h: Html.H<M>) =>
  * The file's pages: each a link, with a grip to drag it (or press it and use the arrow keys) into a
  * new place. Double-click a page, or press F2 on it, to rename it.
  */
-const PageList = (h: Html.H<FilePageMessage>, m: FilePageModel, canEdit: boolean) =>
+const PageList = (h: Html.H<FilePageMessage>, m: FilePageModel, canEdit: boolean, file: string) =>
 	KitSortableList(h, {
 		key: "page-order",
 		props: { items: m.pages.map((pg) => pg.id), disabled: !canEdit },
@@ -441,7 +441,7 @@ const PageList = (h: Html.H<FilePageMessage>, m: FilePageModel, canEdit: boolean
 									.on("input", ({ value }) => FilePageMessage.TypedPageName({ name: value }))
 									.on("keydown", ({ key }) => (key === "Enter" ? FilePageMessage.FinishedPageRename() : key === "Escape" ? FilePageMessage.CancelledPageRename() : undefined), { preventDefault: true })
 									.on("blur", FilePageMessage.FinishedPageRename())
-								: h.a.key("link").attrs({ href: pageHref(pg.id), "aria-current": pg.id === m.page ? "page" : undefined, ...(canEdit && { title: "Double-click to rename" }), ...sx(styles.pageLink, pg.id === m.page && styles.pageOn) })
+								: h.a.key("link").attrs({ href: pageHref(file, pg.id), "aria-current": pg.id === m.page ? "page" : undefined, ...(canEdit && { title: "Double-click to rename" }), ...sx(styles.pageLink, pg.id === m.page && styles.pageOn) })
 									.on("dblclick", () => (canEdit ? FilePageMessage.StartedPageRename({ id: pg.id }) : undefined), { preventDefault: true })
 									.on("keydown", ({ key }) => (canEdit && key === "F2" ? FilePageMessage.StartedPageRename({ id: pg.id }) : undefined), { preventDefault: true })
 									.children(pg.name),
@@ -648,6 +648,11 @@ const styles = stylex.create({
 		borderBottomColor: color.line,
 	},
 	file: { display: "grid", minWidth: 0, lineHeight: 1.2 },
+	home: {
+		display: "grid", placeItems: "center", flexShrink: 0, width: 28, height: 28, borderRadius: corner.control, color: color.muted,
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
 	fileName: { fontSize: font.sm, fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	fileMeta: { fontSize: font.xs, color: color.faint, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
 	spacer: { flexGrow: 1 },
@@ -1001,7 +1006,7 @@ export const FilePageNoDeps = Html.component({
 			const target = pages.find((x) => x.shapes.some((y) => y.id === id))
 			if (target === undefined) return $.set(m)
 			if (target.id === m.page) return $.set({ ...m, canvas: { ...m.canvas, selection: [id] }, reveal: `${id}:${m.edit}:${m.tick}`, left: "layers" })
-			return $.set({ ...m, left: "layers" }).run(Router.push(DesignRoute, DesignRoute.Page({ params: { page: target.id }, search: { node: id } })).pipe(Command.asNoop))
+			return $.set({ ...m, left: "layers" }).run(Router.push(DesignRoute, DesignRoute.Page({ params: { file: p.initialFile.id, page: target.id }, search: { node: id } })).pipe(Command.asNoop))
 		}
 		const paintsOf = (list: PaintListName, f: (paints: ReadonlyArray<NonNullable<Shape["fills"]>[number]>, s: Shape) => ReadonlyArray<NonNullable<Shape["fills"]>[number]>) =>
 			patchSelected(m, (s) => ({ [list]: f(s[list] ?? [], s) }))
@@ -1166,7 +1171,7 @@ export const FilePageNoDeps = Html.component({
 				if (viewOnly) return $.set(m)
 				const id = `page-${m.nonce.slice(0, 6)}-${m.pages.length}`
 				const pages = [...withPages(m), { id, name: `Page ${m.pages.length + 1}`, shapes: [] }]
-				return save({ ...m, pages, edit: m.edit + 1 }).run(Router.push(DesignRoute, DesignRoute.Page({ params: { page: id } })).pipe(Command.asNoop))
+				return save({ ...m, pages, edit: m.edit + 1 }).run(Router.push(DesignRoute, DesignRoute.Page({ params: { file: p.initialFile.id, page: id } })).pipe(Command.asNoop))
 			}
 			case "ChangedCanvasMenu":
 				return $.set({ ...m, canvasMenu: message.menu })
@@ -1518,7 +1523,7 @@ export const FilePageNoDeps = Html.component({
 				if (message.value === "comments") return $.set({ ...m, right: "comments" })
 				return $.set(m)
 			case "PickedPage":
-				return message.page === m.page ? $.set(m) : $.set(m).run(Router.push(DesignRoute, DesignRoute.Page({ params: { page: message.page } })).pipe(Command.asNoop))
+				return message.page === m.page ? $.set(m) : $.set(m).run(Router.push(DesignRoute, DesignRoute.Page({ params: { file: p.initialFile.id, page: message.page } })).pipe(Command.asNoop))
 			case "SucceededSave":
 				return message.seq === m.saveSeq ? $.set({ ...m, save: "saved" }) : $.set(m)
 			case "FailedSave":
@@ -1630,7 +1635,7 @@ export const FilePageNoDeps = Html.component({
 							h.p.attrs(sx(styles.sectionLabel)).children("Pages"),
 							canEdit && h.button.attrs({ type: "button", "aria-label": "Add page", title: "Add page", ...sx(styles.iconButton) }).on("click", FilePageMessage.ClickedAddPage()).children("+"),
 						),
-						PageList(h, m, canEdit),
+						PageList(h, m, canEdit, p.initialFile.id),
 					),
 					h.div.key("tree").attrs(sx(styles.tree)).children(LayerTree(h, {
 						key: `layers-${m.page}`,
@@ -1819,6 +1824,11 @@ export const FilePageNoDeps = Html.component({
 		// keys pressed on the panels' rows and buttons reach the canvas: undo right after a drag in the layers
 		return h.div.attrs({ "data-design-file": "", "data-canvas-keys": "", ...sx(styles.root) }).onMount(MeasureWidth()).children(
 			h.header.attrs(sx(styles.top)).children(
+				h.a.attrs({ href: filesHref(), "aria-label": "All files", title: "All files", ...sx(styles.home) }).children(
+					h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }).children(
+						h.path.attrs({ d: "M2.5 2.5h4.5v4.5h-4.5zM9 2.5h4.5v4.5h-4.5zM2.5 9h4.5v4.5h-4.5zM9 9h4.5v4.5h-4.5z", stroke: "currentColor", "stroke-width": "1.4", "stroke-linejoin": "round" }),
+					),
+				),
 				m.layout !== "desktop" && Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-expanded": m.showLayers ? "true" : "false" }).on("click", FilePageMessage.ToggledLayers()).children("Layers"),
 				Menu(h, {
 					key: "file-menu",

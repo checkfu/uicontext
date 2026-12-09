@@ -192,10 +192,9 @@ const polyline = (points: ReadonlyArray<Point>) => points.map((p, i) => `${i ===
 
 // the view's helper carries the native message too, so the drawing helpers take the whole union
 type H = Native.H<CanvasViewportMessage | typeof NativeMessage.Type>
-type Node = Native.NoTextInput<CanvasViewportMessage | typeof NativeMessage.Type>
 
 /** A shape and what it holds, placed in the layer whose top left is the world point `o`, as the browser nests them. */
-const drawShape = (h: H, index: SceneIndex, s: Shape, o: Point, sketch: boolean, editing: string | null): ReadonlyArray<Node> => {
+const drawShape = <M>(h: Native.H<M>, index: SceneIndex, s: Shape, o: Point, sketch: boolean, editing: string | null, ids = true): ReadonlyArray<Native.NoTextInput<M>> => {
 	if (s.hidden === true) return []
 	const width = s.strokeWidth ?? (isConnector(s) || s.kind === "draw" ? 2 : 1)
 	const ink = paint(s.strokes)
@@ -205,7 +204,7 @@ const drawShape = (h: H, index: SceneIndex, s: Shape, o: Point, sketch: boolean,
 	// canvas coordinates: x runs left to right in any language
 	const place = (b: Box, extra: Native.ViewStyle = {}): Native.ViewStyle =>
 		({ position: "absolute", left: b.x - o.x, top: b.y - o.y, width: b.w, height: b.h, opacity: s.opacity ?? 1, ...extra })
-	const kids = (index.children.get(s.id) ?? []).flatMap((k) => drawShape(h, index, k, s, sketch, editing))
+	const kids = (index.children.get(s.id) ?? []).flatMap((k) => drawShape(h, index, k, s, sketch, editing, ids))
 	if (isConnector(s)) {
 		const [a, b] = connectorEnds(index, s)
 		const via = connectorVia(s)
@@ -217,7 +216,7 @@ const drawShape = (h: H, index: SceneIndex, s: Shape, o: Point, sketch: boolean,
 		const text = editing === s.id ? "" : (s.text ?? "")
 		const size = s.font?.size ?? 16
 		const label = text === "" ? null : labelBox(text, size)
-		return [h.view.key(s.id).style(place(box)).prop("testID", `shape-${s.id}`).children(
+		return [h.view.key(s.id).style(place(box)).prop("testID", ids ? `shape-${s.id}` : undefined).children(
 			Drawing(h, { width: box.w, height: box.h, origin: { x: box.x, y: box.y } }, [
 				Path(h, { key: "line", d: sketch ? sketchRoute(s.id, a, b, s.route, 1, via) : path.d, stroke: color, strokeWidth: width, ...(dash === undefined ? {} : { dash }) }),
 				...heads.map((head, i) => Path(h, { key: `head${i}`, d: head.d, stroke: color, strokeWidth: width, ...(head.filled ? { fill: color } : {}) })),
@@ -236,7 +235,7 @@ const drawShape = (h: H, index: SceneIndex, s: Shape, o: Point, sketch: boolean,
 			const outline = sketch && s.highlight !== true
 			const d = outline ? inkOutline(points, inkSize(width)) : polyline(points.map(([x, y]) => ({ x, y })))
 			const pad = width * 2 + PAD
-			return [h.view.key(s.id).style(place({ x: s.x - pad, y: s.y - pad, w: s.w + pad * 2, h: s.h + pad * 2 }, turn)).prop("testID", `shape-${s.id}`).children(
+			return [h.view.key(s.id).style(place({ x: s.x - pad, y: s.y - pad, w: s.w + pad * 2, h: s.h + pad * 2 }, turn)).prop("testID", ids ? `shape-${s.id}` : undefined).children(
 				Drawing(h, { width: s.w + pad * 2, height: s.h + pad * 2, origin: { x: -pad, y: -pad } }, [
 					outline ? Path(h, { key: "ink", d, fill: color }) : Path(h, { key: "ink", d, stroke: color, strokeWidth: s.highlight === true ? width * 4 : width }),
 				]),
@@ -246,7 +245,7 @@ const drawShape = (h: H, index: SceneIndex, s: Shape, o: Point, sketch: boolean,
 			if (s.path === undefined) break
 			const pad = width + PAD
 			const area = s.path.closed ? fill : null
-			return [h.view.key(s.id).style(place({ x: s.x - pad, y: s.y - pad, w: s.w + pad * 2, h: s.h + pad * 2 }, turn)).prop("testID", `shape-${s.id}`).children(
+			return [h.view.key(s.id).style(place({ x: s.x - pad, y: s.y - pad, w: s.w + pad * 2, h: s.h + pad * 2 }, turn)).prop("testID", ids ? `shape-${s.id}` : undefined).children(
 				Drawing(h, { width: s.w + pad * 2, height: s.h + pad * 2, origin: { x: -pad, y: -pad } }, [
 					Path(h, { key: "vector", d: pathData(s.path), ...(area === null ? {} : { fill: area }), ...(ink === null || width <= 0 ? {} : { stroke: ink, strokeWidth: width }) }),
 				]),
@@ -259,7 +258,7 @@ const drawShape = (h: H, index: SceneIndex, s: Shape, o: Point, sketch: boolean,
 			if (sketch || s.kind !== "rect" || (s.fillStyle ?? "solid") !== "solid") {
 				const paths = shapePaths(s, sketch)
 				const hatch = paths.hatch !== ""
-				return [h.view.key(s.id).style(place({ x: s.x - PAD, y: s.y - PAD, w: s.w + PAD * 2, h: s.h + PAD * 2 }, turn)).prop("testID", `shape-${s.id}`).children(
+				return [h.view.key(s.id).style(place({ x: s.x - PAD, y: s.y - PAD, w: s.w + PAD * 2, h: s.h + PAD * 2 }, turn)).prop("testID", ids ? `shape-${s.id}` : undefined).children(
 					Drawing(h, { width: s.w + PAD * 2, height: s.h + PAD * 2, origin: { x: -PAD, y: -PAD } }, [
 						fill === null ? null : Path(h, { key: "area", d: paths.area, fill, ...(hatch ? { fillOpacity: 0.3 } : {}) }),
 						ink === null || width <= 0 ? null : Path(h, { key: "stroke", d: paths.stroke, stroke: ink, strokeWidth: width, ...(dash === undefined ? {} : { dash }) }),
@@ -271,7 +270,7 @@ const drawShape = (h: H, index: SceneIndex, s: Shape, o: Point, sketch: boolean,
 		case "text": {
 			const font = s.font
 			const size = font?.size ?? 16
-			return [h.view.key(s.id).style(place(s, turn)).prop("testID", `shape-${s.id}`).children(
+			return [h.view.key(s.id).style(place(s, turn)).prop("testID", ids ? `shape-${s.id}` : undefined).children(
 				editing === s.id
 					? null
 					: h.text.style({
@@ -286,7 +285,7 @@ const drawShape = (h: H, index: SceneIndex, s: Shape, o: Point, sketch: boolean,
 			return [h.view.key(s.id).style(place({ ...s, h: height }, {
 				...turn, backgroundColor: fill ?? defaultSticky, borderRadius: 2, padding: 16, justifyContent: "center",
 				shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 2 }, elevation: 2,
-			})).prop("testID", `shape-${s.id}`).children(
+			})).prop("testID", ids ? `shape-${s.id}` : undefined).children(
 				editing === s.id ? null : h.text.style({ fontSize: size, lineHeight: size * (s.font?.lineHeight ?? 1.35), color: inkOn((s.fills ?? []).at(-1)?.color ?? defaultSticky), textAlign: "center" }).children(s.text ?? ""),
 			)]
 		}
@@ -305,10 +304,19 @@ const drawShape = (h: H, index: SceneIndex, s: Shape, o: Point, sketch: boolean,
 		}
 	// an image fills its box, cropped to it
 	const picture = s.kind === "image" && s.src !== undefined ? Image(h, { source: s.src, resizeMode: "cover" }).key("picture").style({ position: "absolute", top: 0, left: 0, width: s.w, height: s.h }) : null
-	return [h.view.key(s.id).style(place(s, { ...turn, ...look })).prop("testID", `shape-${s.id}`).children(picture, ...kids)]
+	return [h.view.key(s.id).style(place(s, { ...turn, ...look })).prop("testID", ids ? `shape-${s.id}` : undefined).children(picture, ...kids)]
 }
 
 /** A closed outline through screen points. */
+/**
+ * A scene drawn as the canvas draws it, with nothing to press: its shapes at their world places,
+ * for a view that scales them, such as a file's cover. Test ids stay with the canvas's own shapes.
+ */
+export const drawScene = <M>(h: Native.H<M>, shapes: ReadonlyArray<Shape>, sketch: boolean): ReadonlyArray<Native.NoTextInput<M>> => {
+	const index = indexScene(shapes)
+	return (index.children.get(null) ?? []).flatMap((shape) => drawShape(h, index, shape, { x: 0, y: 0 }, sketch, null, false))
+}
+
 const outlineOf = (points: ReadonlyArray<Point>) => `${polyline(points)}Z`
 
 /** Layers an agent proposed that still wait for Keep or Discard. */
