@@ -20,6 +20,8 @@ export const IssueTrackerRoute = Route.union({
 	Cycle: Route.make("/cycles/:id", { params: { id: Schema.String } }),
 	Projects: Route.make("/projects"),
 	Project: Route.make("/projects/:id", { params: { id: Schema.String } }),
+	/** every project between its start and target, with what holds up what */
+	Roadmap: Route.make("/roadmap"),
 	Initiatives: Route.make("/initiatives"),
 	Initiative: Route.make("/initiatives/:id", { params: { id: Schema.String } }),
 	/** the documents a team keeps on its own; the first team's when `team` is left out */

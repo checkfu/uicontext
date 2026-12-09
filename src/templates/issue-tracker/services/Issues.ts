@@ -80,6 +80,7 @@ import { agent, type SampleRun, sessionAt } from "../domain/Agent.ts"
 import { type AiActivity, type AiChange, type AiLog, type Rating, revertSaid, sameValue } from "../domain/AiActivity.ts"
 import { suggestFor, type TriageSuggestion } from "../domain/Suggestions.ts"
 import type { DelegationSession } from "../../../Delegation.core.ts"
+import { blockerChoices } from "../roadmap.ts"
 
 /** Which sample the in-memory service starts from; tests provide `Layer.succeed(IssuesFixture, "huge")`. */
 export const IssuesFixture: Context.Reference<"sample" | "huge"> = Context.Reference<"sample" | "huge">("issue-tracker/IssuesFixture", {
@@ -143,6 +144,10 @@ export class Issues extends Context.Service<Issues, {
 	readonly saveProject: (save: { readonly id: string | null; readonly draft: ProjectDraft }) => Effect.Effect<Project, IssueRefused>
 	/** moves a project to the trash, or back out; its issues keep it, so restoring brings them back */
 	readonly trashProject: (trash: { readonly id: string; readonly trashed: boolean }) => Effect.Effect<void, IssueRefused>
+	/** moves a project's dates: a bar dragged on the roadmap */
+	readonly scheduleProject: (id: string, start: string, target: string) => Effect.Effect<void, IssueRefused>
+	/** the projects that have to finish before this one starts; a loop is refused */
+	readonly setBlockers: (id: string, blockedBy: ReadonlyArray<string>) => Effect.Effect<void, IssueRefused>
 	/** the signed-in person's notifications, newest first */
 	readonly notifications: Effect.Effect<ReadonlyArray<Notification>, Unreachable>
 	/** what others do while the reader looks */
@@ -638,6 +643,21 @@ export class Issues extends Context.Service<Issues, {
 					: { ...existing, ...fields, members: existing.members.includes(draft.lead) ? existing.members : [...existing.members, draft.lead] }
 				yield* Ref.update(workspace, (w) => ({ ...w, projects: existing === undefined ? [...w.projects, project] : w.projects.map((p) => (p.id === project.id ? project : p)) }))
 				return project
+			})),
+			scheduleProject: (id, start, target) => roundTrip(Effect.gen(function* () {
+				const { projects } = yield* Ref.get(workspace)
+				if (!projects.some((p) => p.id === id && p.trashed !== true)) return yield* new IssueRefused({ reason: "This project no longer exists." })
+				if (target < start) return yield* new IssueRefused({ reason: "The target has to come after the start." })
+				yield* Ref.update(workspace, (w) => ({ ...w, projects: w.projects.map((p) => (p.id === id ? { ...p, start, target } : p)) }))
+			})),
+			setBlockers: (id, blockedBy) => roundTrip(Effect.gen(function* () {
+				const { projects } = yield* Ref.get(workspace)
+				const project = projects.find((p) => p.id === id && p.trashed !== true)
+				if (project === undefined) return yield* new IssueRefused({ reason: "This project no longer exists." })
+				const allowed = new Set([...blockerChoices(projects, id).map((p) => p.id), ...(project.blockedBy ?? [])])
+				const loop = blockedBy.find((b) => !allowed.has(b))
+				if (loop !== undefined) return yield* new IssueRefused({ reason: `${projects.find((p) => p.id === loop)?.name ?? "That project"} already waits on this one.` })
+				yield* Ref.update(workspace, (w) => ({ ...w, projects: w.projects.map((p) => (p.id === id ? { ...p, blockedBy } : p)) }))
 			})),
 			trashProject: ({ id, trashed }) => roundTrip(Effect.gen(function* () {
 				const { projects } = yield* Ref.get(workspace)

@@ -432,6 +432,23 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("shows the roadmap with what slips, and a project's blockers can change", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* (yield* Router.Router).navigate("/roadmap")
+				yield* play.expect(Locator.text("Self-serve signup finishes 19 days late: Checkout redesign ends after it's meant to start.")).toExist()
+				yield* (yield* Router.Router).navigate("/projects/onboarding")
+				yield* play.expect(Locator.testId("blocker-checkout")).toExist()
+				yield* play.fire(role("button", { name: "Change" }), "press", press)
+				yield* play.fire(role("checkbox", { name: "Checkout redesign" }), "press", press)
+				yield* play.expect(Locator.testId("blocker-checkout")).toHaveCount(0)
+				yield* (yield* Router.Router).navigate("/roadmap")
+				yield* play.expect(Locator.text("Self-serve signup finishes 19 days late: Checkout redesign ends after it's meant to start.")).toHaveCount(0)
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("adds an issue to a release by its key, publishes the notes, and shows the release on the issue", () =>
 		run(
 			Effect.gen(function* () {
