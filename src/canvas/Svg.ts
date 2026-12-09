@@ -258,9 +258,9 @@ const skipped = new Set(["defs", "clippath", "mask", "symbol", "style", "title",
 
 /**
  * The layers an SVG document draws: a frame its size, named after its title, holding its shapes.
- * Null when the text isn't SVG or draws nothing. Ids start with `prefix`.
+ * Null when the text isn't SVG or draws nothing. Ids start with `prefix`; `name` names one with no title.
  */
-export const svgToShapes = (text: string, prefix = "svg"): ReadonlyArray<Shape> | null => {
+export const svgToShapes = (text: string, prefix = "svg", name?: string): ReadonlyArray<Shape> | null => {
 	const svg = isSvg(text) ? parseTree(text) : null
 	if (svg === null) return null
 	const ids = new Map<string, Node>()
@@ -421,7 +421,7 @@ export const svgToShapes = (text: string, prefix = "svg"): ReadonlyArray<Shape> 
 				const first = node.children.find((c) => c.tag === "tspan")
 				const size = num(style["font-size"], 16) * scaleOf(here)
 				const anchor = style["text-anchor"]
-				const tw = Math.round(content.length * size * 0.56)
+				const tw = Math.ceil(content.length * size * 0.62) + 2
 				const base = apply(here, num(a["x"] ?? first?.attrs["x"]), num(a["y"] ?? first?.attrs["y"]))
 				const x = anchor === "middle" ? base.x - tw / 2 : anchor === "end" ? base.x - tw : base.x
 				const weight = style["font-weight"] === "bold" ? 700 : style["font-weight"] === "normal" || style["font-weight"] === undefined ? 400 : num(style["font-weight"], 400)
@@ -441,7 +441,7 @@ export const svgToShapes = (text: string, prefix = "svg"): ReadonlyArray<Shape> 
 	if (out.length === 0) return null
 	const round = (v: number) => Math.round(v * 100) / 100
 	const tidy = out.map((s): Shape => ({ ...s, x: round(s.x), y: round(s.y), w: round(s.w), h: round(s.h) }))
-	return [{ id: rootId, kind: "frame", name: title || "SVG", parent: null, x: 0, y: 0, w: round(w), h: round(h), fills: [], clip: true }, ...tidy]
+	return [{ id: rootId, kind: "frame", name: title || name || "SVG", parent: null, x: 0, y: 0, w: round(w), h: round(h), fills: [], clip: true }, ...tidy]
 }
 
 /** A group named `name` around its layers, sized to them. */

@@ -304,7 +304,8 @@ export const CanvasViewportMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** a drop held on screen waited long enough for the app's shapes */
 	LetGoOfDrop: {},
 	/** Mod+V found layers on the system clipboard (`readPaste` in Clipboard.ts) */
-	PastedLayers: { shapes: Schema.Array(Shape), outside: Schema.optional(Schema.Boolean) },
+	/** layers from `outside` a canvas land in the middle of the view, or where they were dropped (`x`, `y` on screen) */
+	PastedLayers: { shapes: Schema.Array(Shape), outside: Schema.optional(Schema.Boolean), x: Schema.optional(Schema.Number), y: Schema.optional(Schema.Number) },
 	/** Mod+V found text and no layers: it becomes a text layer in the middle of the view */
 	PastedText: { text: Schema.String },
 	/** a right-click, or a long press, over `target`: what it's over joins the selection the menu acts on */
@@ -1190,7 +1191,8 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 		case "PastedLayers": {
 			if (!edit) return none
 			// layers from outside a canvas (an SVG) land in the middle of what's in view
-			const shapes = message.outside === true ? centeredOn(message.shapes, { x: view.x + view.w / 2, y: view.y + view.h / 2 }) : message.shapes
+			const at = message.x !== undefined && message.y !== undefined ? world(message.x, message.y) : { x: view.x + view.w / 2, y: view.y + view.h / 2 }
+			const shapes = message.outside === true ? centeredOn(message.shapes, at) : message.shapes
 			return { model: m, events: [CanvasViewportEvents.RequestedPaste({ shapes })] }
 		}
 		case "PastedText": {

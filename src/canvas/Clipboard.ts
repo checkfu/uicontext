@@ -37,12 +37,19 @@ const parse = (json: string): ReadonlyArray<Shape> | null => {
  */
 export type Pasted = { readonly _tag: "Layers"; readonly shapes: ReadonlyArray<Shape>; readonly outside?: boolean } | { readonly _tag: "Text"; readonly text: string }
 
-/** Reads a paste: layers from the HTML or the text, else the text itself. */
-export const readPaste = (data: { readonly html: string; readonly text: string }): Pasted | null => {
+/** An SVG drawing inside HTML, as a web page or another drawing app puts one on the clipboard. */
+const svgIn = (html: string) => /<svg[\s>][\s\S]*<\/svg>/iu.exec(html)?.[0]
+
+/**
+ * Reads a paste: layers from the HTML or the text, an SVG (a file's text, the plain text, or one in
+ * the HTML) as layers from outside, else the text itself. `name` names an SVG with no title.
+ */
+export const readPaste = (data: { readonly html: string; readonly text: string; readonly svg?: string; readonly name?: string }): Pasted | null => {
 	const marked = /data-canvas-layers="([^"]*)"/u.exec(data.html)?.[1]
 	const shapes = (marked === undefined ? null : parse(unattr(marked))) ?? (data.text.trimStart().startsWith("{") ? parse(data.text) : null)
 	if (shapes !== null) return { _tag: "Layers", shapes }
-	const svg = isSvg(data.text) ? svgToShapes(data.text) : null
+	const source = [data.svg, data.text, svgIn(data.html)].find((t) => t !== undefined && isSvg(t))
+	const svg = source === undefined ? null : svgToShapes(source, "svg", data.name)
 	if (svg !== null) return { _tag: "Layers", shapes: svg, outside: true }
 	const text = data.text.replace(/\r\n?/gu, "\n").trim()
 	return text === "" ? null : { _tag: "Text", text }
