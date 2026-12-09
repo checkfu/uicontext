@@ -303,10 +303,11 @@ const styles = stylex.create({
 		top: "50%",
 		display: "flex",
 		gap: space.xxs,
-		padding: space.xxs,
+		// floating over the row on hover; on a touch screen plain buttons in the row
+		padding: { default: space.xxs, "@media (pointer: coarse)": 0 },
 		borderRadius: corner.control,
-		backgroundColor: color.panel,
-		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
+		backgroundColor: { default: color.panel, "@media (pointer: coarse)": "transparent" },
+		boxShadow: { default: `inset 0 0 0 ${stroke.hairline} ${color.line}`, "@media (pointer: coarse)": "none" },
 		transform: { default: "translateY(-50%)", "@media (pointer: coarse)": "none" },
 		opacity: {
 			default: 0,
