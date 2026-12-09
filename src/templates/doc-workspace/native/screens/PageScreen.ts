@@ -23,7 +23,7 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { since } from "../../../shared/clock.ts"
 import { teamspaceOf } from "../../domain/Brain.ts"
-import { generalAccess, me, MOVED_BLOCKS, moveTargetsFor, nameOf, pageLink, people, publicLink, requestRoles, roles, verificationLabel, verificationState } from "../../domain/Doc.ts"
+import { fieldsOf, generalAccess, me, MOVED_BLOCKS, moveTargetsFor, nameOf, pageLink, people, publicLink, requestRoles, roles, verificationLabel, verificationState } from "../../domain/Doc.ts"
 import { GetMyRequest } from "../../queries/GetMyRequest.ts"
 import { GetNotify } from "../../queries/GetNotify.ts"
 import { ownLevel, watchChoices, WatchLevel } from "../../domain/Notify.ts"
@@ -299,7 +299,12 @@ export const PageScreen = Native.component({
 			),
 			Editor(h, {
 				key: `editor:${id}`,
-				props: { id: `page-${id}`, label: page.title || "Untitled", blocks: page.blocks, mentions: true, mentionOptions: mentionOptionsOf(tree), dates: { now, reminders: true }, emptyPlaceholder: "Write something, or type / for blocks", moveTargets: moveTargetsFor(id, tree, workspace?.favorites ?? []) },
+				props: { id: `page-${id}`, label: page.title || "Untitled", blocks: page.blocks, mentions: true, mentionOptions: mentionOptionsOf(tree), dates: { now, reminders: true }, emptyPlaceholder: "Write something, or type / for blocks", moveTargets: moveTargetsFor(id, tree, workspace?.favorites ?? []),
+					// the page's own databases, which a button can add rows to
+					buttonTargets: page.blocks.flatMap((block) => {
+						const found = block.type === "database" && block.embed !== undefined ? collections[block.embed.id] : undefined
+						return found === undefined ? [] : [{ id: block.embed!.id, title: found.title, fields: fieldsOf(found) }]
+					}) },
 				onEmit: only({
 					RequestedChange: ({ blocks }) => PageMessage.EditedBlocks({ blocks }),
 					RequestedMoveBlocks: ({ to, blocks }) => PageMessage.MovedBlocks({ to, blocks }),

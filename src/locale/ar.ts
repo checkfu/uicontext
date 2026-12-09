@@ -1561,6 +1561,7 @@ export const ar: Translation = {
 	"editor.block.table": "جدول",
 	"editor.block.tableDescription": "صفوف وأعمدة من النص.",
 	"editor.editButton": "تعديل الزر",
+	"editor.back": "رجوع",
 	"editor.addRow": "إضافة صف",
 	"editor.addColumn": "إضافة عمود",
 	"editor.addHeaderRow": "إضافة صف عناوين",

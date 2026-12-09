@@ -1268,6 +1268,7 @@ export const ja: Translation = {
 	"editor.block.table": "表",
 	"editor.block.tableDescription": "テキストの行と列。",
 	"editor.editButton": "ボタンを編集",
+	"editor.back": "戻る",
 	"editor.addRow": "行を追加",
 	"editor.addColumn": "列を追加",
 	"editor.addHeaderRow": "見出し行を追加",
