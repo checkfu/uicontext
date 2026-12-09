@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex"
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Effect, Layer, Option, Schema } from "effect"
@@ -9,6 +10,7 @@ import { SkeletonList } from "../../Skeleton.ts"
 import { sx } from "../../Sx.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { frame } from "../../AppFrame.ts"
+import { color, space, stroke } from "../../tokens.stylex.ts"
 import { followLinks, inMemory } from "../shared/links.ts"
 import { BoardsTag } from "./domain/Board.ts"
 import { BoardPage } from "./pages/BoardPage.ts"
@@ -44,6 +46,12 @@ type WhiteboardModel = typeof WhiteboardModel.Type
 
 const FollowLinks = followLinks("Whiteboard/FollowLinks", BoardRoute, (href) => WhiteboardMessage.FollowedLink({ href }))
 const push = (route: BoardRoute) => Router.push(BoardRoute, route).pipe(Command.asNoop)
+// a board as it opens: its bar, then the canvas still empty
+const styles = stylex.create({
+	loading: { display: "grid", gridTemplateRows: "48px minmax(0, 1fr)", height: "100%" },
+	loadingBar: { minWidth: 0, overflow: "hidden", borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, padding: space.md },
+})
+
 const boardOf = (route: BoardRoute) => (route._tag === "Board" ? route.params.id : firstBoard)
 /** Whether a route shows the list of boards rather than one board. */
 const listing = (route: BoardRoute) => route._tag === "Boards" || (route._tag === "Home" && route.search.section === undefined)
@@ -117,7 +125,10 @@ export const WhiteboardNoDeps = Html.component({
 				: QueryView(h, result, {
 					label: "Opening the board",
 					fill: true,
-					loading: () => h.div.attrs(sx(frame.page)).children(SkeletonList(h, { label: "Opening the board", shape: "block" })),
+					loading: () => h.div.attrs({ "aria-busy": "true", ...sx(styles.loading) }).children(
+						h.div.attrs(sx(styles.loadingBar)).children(SkeletonList(h, { label: "Opening the board", count: 1 })),
+						h.div(),
+					),
 					copy: { Unreachable: "Couldn’t load this board." },
 					retry: WhiteboardMessage.ClickedRetry(),
 					ready: (board) => BoardPage(h, {
