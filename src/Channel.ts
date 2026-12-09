@@ -725,8 +725,13 @@ const ChannelAgent = Agent.contract({
 
 // --- drawing a long history ------------------------------------------------------------------------
 
-/** How many messages are drawn at first, and how many more each time the reader nears an edge. */
+/** How many messages are drawn at first. */
 const PAGE = 100
+/**
+ * How many more each time the reader nears an edge: a few screens, drawn a screen ahead. A page of
+ * 100 took 100-150 ms to draw, a hitch mid-scroll; 40 stay within a frame budget's reach.
+ */
+const STEP = 40
 /** The most messages drawn at once: a reader scrolling back far lets go of the newest. */
 const SPAN = 3 * PAGE
 
@@ -944,7 +949,7 @@ const ChannelActions = /* @__PURE__ */ Html.component({
 			const messages = drawable($.props)
 			const at = messages.findIndex((m) => m.id === before)
 			if (at <= 0) return $.model
-			const start = Math.max(0, at - PAGE)
+			const start = Math.max(0, at - STEP)
 			// from the newest page, the stretch above it; from the stretch scrolled back to, the page above that
 			const tail = tailStart(messages, $.props)
 			const end = at >= tail ? tail : Math.min(drawn(messages, $.props, $.model.window).end, start + SPAN)
@@ -955,7 +960,7 @@ const ChannelActions = /* @__PURE__ */ Html.component({
 			const messages = drawable($.props)
 			const at = messages.findIndex((m) => m.id === after)
 			if (at === -1) return $.model
-			const end = Math.min(at + 1 + PAGE, tailStart(messages, $.props))
+			const end = Math.min(at + 1 + STEP, tailStart(messages, $.props))
 			return $.evolve({ window: windowOf(messages, $.props, Math.max(drawn(messages, $.props, $.model.window).start, end - SPAN), end) })
 		},
 		ChangedEditDraft: ($, { draft }) =>
