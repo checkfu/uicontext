@@ -50,7 +50,7 @@ const styles = themed((t) => ({
 	},
 	jump: { paddingTop: t.space.sm, paddingBottom: t.space.xs, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	jumpCount: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
-	countText: { ...t.type.meta, color: "#ffffff", fontWeight: t.weight.semibold, fontVariant: ["tabular-nums"] },
+	countText: { ...t.type.meta, color: t.color.badgeFg, fontWeight: t.weight.semibold, fontVariant: ["tabular-nums"] },
 	dm: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: 64, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm },
 	dmText: { flex: 1, minWidth: 0, gap: 2 },
 	dmTop: { flexDirection: "row", alignItems: "baseline", gap: t.space.sm },
