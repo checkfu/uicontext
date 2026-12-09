@@ -38,6 +38,22 @@ describe("video on native", () => {
 		)
 	})
 
+	it("says so when the player can't play it, and opens it in the phone's viewer next", () => {
+		withVideoView()
+		return run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Video, clip)
+				yield* play.fire(role("button", { name: "Play clip.mp4" }), "press", press)
+				// offline, or a file the player can't read: before, a black frame with a pause button stayed
+				yield* play.fire(Locator.make("player", (root) => players(root)), "failed", {})
+				expect(players(play.root.container)).toHaveLength(0)
+				yield* play.expect(Locator.text("Couldn't play this video")).toExist()
+				yield* play.fire(role("button", { name: "Play clip.mp4" }), "press", press)
+				expect(play.root.emitted).toEqual([{ _tag: "RequestedOpen", uri: clip.uri }])
+			}),
+		)
+	})
+
 	it("asks to open the video in the phone's viewer when the app has no video view", () =>
 		run(
 			Effect.gen(function* () {
