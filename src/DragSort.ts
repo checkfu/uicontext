@@ -140,6 +140,8 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 						near: HTMLElement | null
 						/** the scroller the edges last scrolled: a virtual list may drop the row that found it */
 						down: HTMLElement | null
+						/** whether the edges scrolled in the last frame */
+						scrolled: boolean
 						frame: number
 						readonly measured: Map<HTMLElement, Measure>
 						readonly shifted: Set<HTMLElement>
@@ -267,7 +269,14 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 						const d = drag
 						if (d === null) return
 						d.frame = view.requestAnimationFrame(frame)
-						edgeScroll(d)
+						aim(d)
+						// after looking: a virtual list draws the rows it scrolls to once it hears the scroll,
+						// so a look right after scrolling finds nothing where those rows will be
+						d.scrolled = edgeScroll(d)
+					}
+
+					/** Finds what the pointer is over in the frame the user sees. */
+					const aim = (d: Drag) => {
 						const middle = place(d)
 						if (overInto(d)) return
 						const target = targetAt(d, middle)
@@ -281,9 +290,12 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 
 					/** Tracks the drop target under the pointer; true while there is one. */
 					const overInto = (d: Drag) => {
-						const hit = doc.elementFromPoint(d.x, d.y)?.closest<HTMLElement>("[data-drag-into]") ?? null
+						const under = doc.elementFromPoint(d.x, d.y)
+						const hit = under?.closest<HTMLElement>("[data-drag-into]") ?? null
 						const el = hit !== null && node.contains(hit) ? hit : null
 						const was = d.into
+						// rows just scrolled into view may not be drawn yet: until they are, the last row holds
+						if (el === null && was !== null && d.scrolled && under !== null && node.contains(under)) return true
 						if (el === null) {
 							if (was !== null) {
 								d.into = null
@@ -368,6 +380,7 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 							into: null,
 							near: null,
 							down: null,
+							scrolled: false,
 							frame: 0,
 							measured: new Map(),
 							shifted: new Set(),
