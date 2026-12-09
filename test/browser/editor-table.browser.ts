@@ -174,4 +174,27 @@ describe("table block", () => {
 		await until(() => held().includes("?"), "the caret is in the row above")
 
 	})
+
+	it("spreads a spreadsheet's cells pasted into a cell, growing the table", async () => {
+		const mounted = mount(Host, {}, { width: 1000, height: 700 })
+		dispose = mounted.dispose
+		const held = () => mounted.root.querySelector("#blocks")!.textContent ?? ""
+		const editor = await find(mounted.root, '[contenteditable="true"]')
+		editor.focus()
+		caretAtEnd((await find(mounted.root, '[data-block="a"] [data-text]')) as Node)
+		await userEvent.keyboard("{Enter}/table")
+		await find(document, '[role="option"]')
+		await userEvent.keyboard("{Enter}")
+		await until(() => held().includes("table+head:,,/,,/,,"), "a 3 by 3 table")
+		await userEvent.keyboard("{Tab}{Tab}{Tab}{Tab}")
+		await until(() => document.activeElement?.matches('[data-cell][data-row="1"][data-column="1"]') === true, "in the middle cell")
+		const data = new DataTransfer()
+		data.setData("text/plain", "1\t2\t3\n4\t\t6\n7\t8\t9\n")
+		document.activeElement!.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }))
+		await until(() => held().includes("table+head:,,,/,1,2,3/,4,,6/,7,8,9 |"), `spread from the cell, a row and a column more: ${held()}`)
+		// the caret ends in the last pasted cell
+		await until(() => document.activeElement?.matches('[data-cell][data-row="3"][data-column="3"]') === true, "in the last pasted cell")
+		await userEvent.keyboard("!")
+		await until(() => held().includes("7,8,9! |"), "written after it")
+	})
 })

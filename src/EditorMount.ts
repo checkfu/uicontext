@@ -60,11 +60,13 @@ import {
 	safeHref,
 	setLink,
 	setType,
+	pasteCells,
 	setCell,
 	addTableRow,
 	removeTableRow,
 	addTableColumn,
 	tableRows,
+	tsvRows,
 	textIn,
 	toggleMark,
 	toHtml,
@@ -1990,12 +1992,12 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		emit()
 	}
 	/** A change to the table's shape: drawn again, with the caret in `row`, `column`. */
-	const reshape = (blocks: ReadonlyArray<Block>, id: string, row: number, column: number) => {
+	const reshape = (blocks: ReadonlyArray<Block>, id: string, row: number, column: number, offset: number | "end" = 0) => {
 		if (blocks === doc) return
 		record("format")
 		doc = blocks
 		draw()
-		focusCell(id, row, column)
+		focusCell(id, row, column, offset)
 		emit()
 		follow()
 	}
@@ -2197,10 +2199,19 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			case "keydown":
 				return cellKey(event as KeyboardEvent, cell, block)
 			case "paste": {
-				// a cell takes text: its lines run together
 				const text = (event as ClipboardEvent).clipboardData?.getData("text/plain")
 				event.preventDefault()
-				if (text) document.execCommand("insertText", false, text.replaceAll(/\s*\r?\n\s*/gu, " "))
+				if (!text) return
+				// a spreadsheet's cells spread from this one, and the table grows to hold them
+				const cells = tsvRows(text)
+				const at = placeOf(cell)
+				if (cells !== null && at !== null) {
+					editCell(cell)
+					const last = cells.length - 1
+					return reshape(pasteCells(doc, at.block, at.row, at.column, cells), at.block, at.row + last, at.column + cells[last]!.length - 1, "end")
+				}
+				// otherwise a cell takes text: its lines run together
+				document.execCommand("insertText", false, text.replaceAll(/\s*\r?\n\s*/gu, " "))
 				return
 			}
 			case "drop":
