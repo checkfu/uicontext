@@ -3,7 +3,6 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { frame, PageBar } from "../../../../AppFrame.ts"
 import { Button } from "../../../../Button.ts"
 import { Select } from "../../../../FormControls.ts"
 import { NotificationMatrix, NotifyValue } from "../../../../NotificationMatrix.ts"
@@ -16,11 +15,11 @@ import { color, font, space, stroke, weight } from "../../../../tokens.stylex.ts
 import { digestOn, hourLabel, levelLabel, notifyChannels, notifyGroups, WatchLevel, watchChoices } from "../../domain/Notify.ts"
 import { GetNotify } from "../../queries/GetNotify.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
-import { pageHref, SIDEBAR } from "../../routes.ts"
+import { pageHref } from "../../routes.ts"
 import { DocsLive } from "../../services/Docs.ts"
 import { SetNotify } from "../../writes.ts"
 
-// `/settings/notifications`: how loudly the person hears about the workspace, which events reach the
+// The settings' Notifications tab (`/settings/notifications`): how loudly the person hears about the workspace, which events reach the
 // inbox, email and their phone and how often, the hour the daily digest goes out, and the pages they
 // gave a level of their own (it beats the workspace's, and their subpages follow it).
 
@@ -65,21 +64,21 @@ const NotificationsPageNoDeps = Html.component({
 		ClickedFollowWorkspace: ($, { page }) => $.run(SetNotify.make({ change: { page: { page, level: null } } })),
 	},
 	view: (h) => {
-		const bar = PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Settings" }, { label: "Notifications" }], heading: false })
 		const result = h.queries.notify
 		if (!AsyncResult.isSuccess(result)) {
-			return h.div.attrs(sx(frame.page)).children(bar, QueryView(h, result, {
+			return QueryView(h, result, {
 				label: "Loading notification settings",
 				fill: true,
 				loading: () => SkeletonList(h, { label: "Loading notification settings", shape: "rows", count: 6 }),
 				copy: { Unreachable: "Couldn’t load your notification settings." },
 				retry: NotificationsMessage.ClickedRetry(),
 				ready: () => null,
-			}))
+			})
 		}
 		const n = result.value
-		return h.div.attrs(sx(frame.page)).children(bar, SettingsBody(h, {
+		return SettingsBody(h, {
 			title: "Notifications",
+			headingLevel: 1,
 			lead: "What reaches you, where, and how often.",
 			children: [
 				SettingsSection(h, {
@@ -136,7 +135,7 @@ const NotificationsPageNoDeps = Html.component({
 							))),
 				}),
 			],
-		}))
+		})
 	},
 })
 

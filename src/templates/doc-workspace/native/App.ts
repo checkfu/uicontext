@@ -27,7 +27,7 @@ import { GetPublicForm } from "../queries/GetPublicForm.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListTrash } from "../queries/ListTrash.ts"
 import { SearchPages } from "../queries/SearchPages.ts"
-import { askHref, DocWorkspaceRoute, homeHref, importHref, inboxHref, notificationsHref, pageHref, pageRoute, teamspaceHref, teamspacesHref, todayHref, trashHref } from "../routes.ts"
+import { askHref, DocWorkspaceRoute, homeHref, importHref, inboxHref, notificationsHref, settingsHref, pageHref, pageRoute, teamspaceHref, teamspacesHref, todayHref, trashHref } from "../routes.ts"
 import { DocsLive } from "../services/Docs.ts"
 
 import { AddRecord, AnswerRequest, AskQuestion, AskToJoin, EditTeamspace, ChangeSharing, ClearChat, CreatePage, ImportText, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, MoveBlocks, FavoritePage, OpenDailyNote, PostComment, PublishPage, RequestAccess, ResolveThread, RestorePage, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion } from "../writes.ts"
@@ -37,6 +37,8 @@ import { DatabaseScreen } from "./screens/DatabaseScreen.ts"
 import { FormScreen } from "./screens/FormScreen.ts"
 import { InboxScreen } from "./screens/InboxScreen.ts"
 import { NotificationsScreen } from "./screens/NotificationsScreen.ts"
+import { SettingsScreen } from "./screens/SettingsScreen.ts"
+import { ChangeSettings, GetSettings, SetAi } from "../queries/Settings.ts"
 import { PageScreen } from "./screens/PageScreen.ts"
 import { PublicScreen } from "./screens/PublicScreen.ts"
 import { Search } from "./screens/Search.ts"
@@ -98,6 +100,7 @@ const currentLink = (route: DocWorkspaceRoute, pages: ReadonlyArray<TreePage>, h
 		case "Teamspace": return `teamspace:${route.params.id}`
 		case "Teamspaces": return "teamspaces"
 		case "Notifications": return "notifications"
+		case "Settings": case "SettingsTab": return "settings"
 		case "Import": return "import"
 		case "Page": {
 			if (route.params.id === home) return "home"
@@ -120,6 +123,7 @@ const titleOf = (route: DocWorkspaceRoute, pages: ReadonlyArray<TreePage>, home:
 		case "Teamspace": return "Teamspace"
 		case "Teamspaces": return "Teamspaces"
 		case "Notifications": return "Notifications"
+		case "Settings": case "SettingsTab": return "Settings"
 		case "Import": return "Import"
 		case "Database": return "Database"
 		case "Public": return "On the web"
@@ -131,7 +135,7 @@ const titleOf = (route: DocWorkspaceRoute, pages: ReadonlyArray<TreePage>, home:
 /** The places whose screens draw their large title at the top of their list. */
 const scrollsTitle = (route: DocWorkspaceRoute) => {
 	switch (route._tag) {
-		case "Inbox": case "Trash": case "Teamspaces": case "Teamspace": case "Notifications": case "Import": return true
+		case "Inbox": case "Trash": case "Teamspaces": case "Teamspace": case "Notifications": case "Settings": case "SettingsTab": case "Import": return true
 		default: return false
 	}
 }
@@ -148,6 +152,11 @@ const screen = (s: Native.H<never>, route: DocWorkspaceRoute, o: { readonly now:
 		Teamspaces: () => TeamspacesScreen(s, { key: "teamspaces", props: withPage(page) }),
 		Trash: () => TrashScreen(s, { key: "trash", props: { now: o.now, ...withPage(page) } }),
 		Notifications: () => NotificationsScreen(s, { key: "notifications", props: withPage(page) }),
+		Settings: () => SettingsScreen(s, { key: "settings", props: { tab: "ai", ...withPage(page) } }),
+		// notifications has a screen of its own here
+		SettingsTab: ({ params }) => params.tab === "notifications"
+			? NotificationsScreen(s, { key: "notifications", props: withPage(page) })
+			: SettingsScreen(s, { key: "settings", props: { tab: params.tab, ...withPage(page) } }),
 		Today: () => TodayScreen(s, { key: "today" }),
 		Form: ({ params, search }) => FormScreen(s, { key: `form:${params.collection}:${search.view ?? ""}`, props: { collection: params.collection, view: search.view ?? null } }),
 		Public: ({ params, search }) => PublicScreen(s, { key: `public:${params.link}:${search.page ?? ""}`, props: { link: params.link, page: search.page ?? null } }),
@@ -197,7 +206,7 @@ const DocShell = Native.component({
 		const home = homeOf(pages)
 		// the lists draw their large titles and scroll them away
 		const pageFor = (entry: RouterStack.Entry<DocWorkspaceRoute>): Page | undefined =>
-			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route, pages, home), entry.route._tag === "Notifications" ? "grouped" : undefined) : undefined
+			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route, pages, home), entry.route._tag === "Notifications" || entry.route._tag === "Settings" || entry.route._tag === "SettingsTab" ? "grouped" : undefined) : undefined
 		// a page reads best at full width; one opened from the inbox sits beside it
 		const panes = stackPanes(h, {
 			entries: model.stack,
@@ -237,6 +246,7 @@ const DocShell = Native.component({
 				{ id: "today", label: "Today", href: todayHref(), icon: "calendar" },
 				{ id: "trash", label: "Trash", href: trashHref(), icon: "trash", count: workspace !== null && workspace.trashed > 0 ? workspace.trashed : undefined },
 				{ id: "notifications", label: "Notifications", href: notificationsHref(), icon: "bell" },
+				{ id: "settings", label: "Settings", href: settingsHref(), icon: "settings" },
 				{ id: "import", label: "Import", href: importHref(), icon: "upload" },
 			], end: true },
 		]
@@ -298,7 +308,7 @@ const services = Layer.mergeAll(
 	PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, AskQuestion.layer, ClearChat.layer, OpenDailyNote.layer,
 	EditCollection.layer, AddRecord.layer, EditRecord.layer, ChangeSharing.layer,
 	GetMyRequest.layer, GetPublicPage.layer, PublishPage.layer, RequestAccess.layer, AnswerRequest.layer, EditTeamspace.layer, AskToJoin.layer,
-	GetNotify.layer, SetNotify.layer, GetPublicForm.layer, SubmitForm.layer, ImportText.layer, WriteWithAi.layer, DecideChange.layer, SettleSuggestion.layer,
+	GetNotify.layer, SetNotify.layer, GetPublicForm.layer, SubmitForm.layer, ImportText.layer, WriteWithAi.layer, DecideChange.layer, SettleSuggestion.layer, GetSettings.layer, ChangeSettings.layer, SetAi.layer,
 	// the sample's files; an app gives its own pickers with `filePickerLayer`
 	sampleFilePicker(),
 )

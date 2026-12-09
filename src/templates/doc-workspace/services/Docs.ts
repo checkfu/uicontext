@@ -47,6 +47,8 @@ import {
 	webOf,
 	type Workspace,
 } from "../domain/Doc.ts"
+import { type AdminChange, type AiSettings, type DocSettings, isAdmin, SettingsRefused } from "../domain/Settings.ts"
+import { applyAdminChange } from "../../../domain/WorkspaceAdmin.ts"
 import { notifyDefault, type NotifyChange, type NotifySettings, type WatchLevel } from "../domain/Notify.ts"
 import { pageHref, publicHref } from "../routes.ts"
 import {
@@ -63,6 +65,7 @@ import {
 	questionsSeed,
 	recentSeed,
 	requestsSeed,
+	settingsSeed,
 	sharingSeed,
 	teamspacesSeed,
 	threadsSeed,
@@ -195,6 +198,13 @@ export class Docs extends Context.Service<Docs, {
 	/** how loudly the person hears about the workspace and its pages, and where */
 	readonly notify: Effect.Effect<NotifySettings, Unreachable>
 	readonly setNotify: (change: NotifyChange) => Effect.Effect<void>
+	// settings
+	/** who's here and who's invited, how the workspace looks, and what its AI may do */
+	readonly settings: Effect.Effect<DocSettings, Unreachable>
+	/** a change to people or the look; a refusal says why */
+	readonly changeSettings: (change: AdminChange) => Effect.Effect<void, SettingsRefused>
+	/** the AI's model, how it edits, and its instructions; only owners and admins set the workspace's part */
+	readonly setAi: (ai: AiSettings) => Effect.Effect<void, SettingsRefused>
 }>()("doc-workspace/Docs") {
 	/**
 	 * An in-memory workspace with sample pages, and a short delay on every call. `DocsFixture`, or in
@@ -229,6 +239,7 @@ export class Docs extends Context.Service<Docs, {
 			readonly notify: Omit<NotifySettings, "pages"> & { readonly pages: ReadonlyArray<{ readonly page: string; readonly level: WatchLevel }> }
 			/** edits agents suggested, by page */
 			readonly suggestions: ReadonlyArray<{ readonly page: string; readonly suggestion: PageSuggestion }>
+			readonly settings: DocSettings
 			readonly next: number
 		}
 		const time = yield* sampleTime
@@ -256,6 +267,7 @@ export class Docs extends Context.Service<Docs, {
 			mine: {},
 			asked: [],
 			notify: { workspace: "mentions", pages: [{ page: "p-oncall", level: "all" }, { page: "p-allhands", level: "off" }], value: notifyDefault, cadence: {}, digestHour: 8 },
+			settings: settingsSeed,
 			next: 1,
 		})
 		const now = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
@@ -773,6 +785,21 @@ export class Docs extends Context.Service<Docs, {
 					return page === undefined ? [] : [{ ...p, title: page.title || "Untitled" }]
 				}),
 			}))),
+			settings: read(Effect.map(Ref.get(state), (s) => s.settings)),
+			changeSettings: (change) => roundTrip(Effect.gen(function* () {
+				const fresh = yield* id(change._tag === "Invite" ? "invite" : "team")
+				const s = yield* Ref.get(state)
+				const result = applyAdminChange(s.settings.admin, change, { me: me.id, fresh })
+				if (result._tag === "Refused") return yield* Effect.fail(new SettingsRefused({ reason: result.reason }))
+				yield* Ref.update(state, (s) => ({ ...s, settings: { ...s.settings, admin: result.admin } }))
+			})),
+			setAi: (ai) => roundTrip(Effect.gen(function* () {
+				const s = yield* Ref.get(state)
+				const admin = isAdmin(s.settings.admin, me.id)
+				const shared = ai.model !== s.settings.ai.model || ai.workspace !== s.settings.ai.workspace
+				if (shared && !admin) return yield* Effect.fail(new SettingsRefused({ reason: "Only owners and admins pick the model and write the workspace's instructions." }))
+				yield* Ref.update(state, (s) => ({ ...s, settings: { ...s.settings, ai } }))
+			})),
 			setNotify: (change) => roundTrip(Ref.update(state, (s) => {
 				const n = s.notify
 				const pages = change.page === undefined ? n.pages

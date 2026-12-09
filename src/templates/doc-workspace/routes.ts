@@ -23,6 +23,10 @@ export const DocWorkspaceRoute = Route.union({
 	Import: Route.make("/import"),
 	/** what reaches the person, where and how often */
 	Notifications: Route.make("/settings/notifications"),
+	/** the workspace's settings, on their first tab: its AI */
+	Settings: Route.make("/settings"),
+	/** a tab of the settings: members, appearance */
+	SettingsTab: Route.make("/settings/:tab", { params: { tab: Schema.String } }),
 	/** a published page as anyone with its link reads it, with no sign-in; `page` is one under it */
 	Public: Route.make("/public/:link", { params: { link: Schema.String }, search: { page: Schema.optional(Schema.String) } }),
 	/** a database's form as anyone with its link fills it, with no sign-in; `view` picks one of its forms */
@@ -48,6 +52,10 @@ export const publicRoute = (link: string, page?: string | null) =>
 	DocWorkspaceRoute.Public({ params: { link }, search: page == null ? {} : { page } })
 export const publicHref = (link: string, page?: string | null) => DocWorkspaceRoute.print(publicRoute(link, page))
 export const notificationsHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Notifications())
+/** A tab of the settings; the first, AI, is `/settings` itself. */
+export const settingsRoute = (tab: string) =>
+	tab === "ai" ? DocWorkspaceRoute.Settings() : tab === "notifications" ? DocWorkspaceRoute.Notifications() : DocWorkspaceRoute.SettingsTab({ params: { tab } })
+export const settingsHref = (tab = "ai") => DocWorkspaceRoute.print(settingsRoute(tab))
 export const formRoute = (collection: string, view?: string | null) =>
 	DocWorkspaceRoute.Form({ params: { collection }, search: view == null ? {} : { view } })
 export const formHref = (collection: string, view?: string | null) => DocWorkspaceRoute.print(formRoute(collection, view))
