@@ -481,6 +481,31 @@ export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
 		}
 	}
 
+	// A modal is a window of its own on a device: over the whole screen, tab bar and all, whatever
+	// view holds it. Here it's drawn in a layer at the surface's top, and a mark stands in its place.
+	const modals = document.createElement("div")
+	modals.style.display = "contents"
+	const marks = new Map<Entry, Comment>()
+	const placed = (e: Entry): Node => {
+		if (e.kind !== "modal") return e.node
+		let mark = marks.get(e)
+		if (mark === undefined) {
+			mark = document.createComment("modal")
+			marks.set(e, mark)
+		}
+		if (e.node.parentNode !== modals) modals.append(e.node)
+		return mark
+	}
+	// a modal whose mark left the surface goes with it
+	const closeModals = () => {
+		for (const [e, mark] of marks) {
+			if (mark.isConnected) continue
+			marks.delete(e)
+			e.node.remove()
+			forget(e.node)
+		}
+	}
+
 	const sync = (s: Shadow): Entry => {
 		let e = entries.get(s.tag)
 		if (e === undefined) e = make(s)
@@ -490,7 +515,7 @@ export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
 		if (was?.props !== s.props) paint(e, s.props)
 		// a switch and a spinner draw their own insides, and a text field holds no views
 		if (was?.children !== s.children && e.kind !== "switch" && e.kind !== "input" && e.kind !== "spinner" && e.viewName !== "PullToRefreshView") {
-			place(e.node, s.children.map((child) => sync(child).node))
+			place(e.node, s.children.map((child) => placed(sync(child))))
 			if (e.kind === "view") spaced(e.node)
 		}
 		e.shadow = s
@@ -585,9 +610,10 @@ export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
 		},
 		completeRoot: (_rootTag, set) => {
 			removed = []
-			place(root, (set as Array<Shadow>).map((s) => sync(s).node))
+			place(root, [...(set as Array<Shadow>).map((s) => placed(sync(s))), modals])
 			for (const node of removed) if (!root.contains(node)) forget(node)
 			removed = []
+			closeModals()
 			inset()
 			touchActions()
 			structure(root)
