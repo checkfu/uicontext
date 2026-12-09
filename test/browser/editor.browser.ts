@@ -508,9 +508,12 @@ describe("K-EDITOR in the browser", () => {
 		const transfer = new DataTransfer()
 		transfer.items.add(new File([new Uint8Array([137, 80, 78, 71])], "chart.png", { type: "image/png" }))
 		editor.dispatchEvent(new ClipboardEvent("paste", { clipboardData: transfer, bubbles: true, cancelable: true }))
-		await until(() => held() === "paragraph:Start | image:", "the image block reaches the app")
+		await until(() => held() === "paragraph:Start | image: | paragraph:", "the image block reaches the app")
 		const img = editor.querySelector<HTMLImageElement>("[data-type=image] img")
 		expect(img?.src.startsWith("blob:")).toBe(true)
 		expect(editor.textContent).toContain("Uploading")
+		// the caret went on below the picture: what's typed next is a new line, not its caption
+		await userEvent.keyboard("Next")
+		await until(() => held() === "paragraph:Start | image: | paragraph:Next", "typing lands below the picture")
 	})
 })
