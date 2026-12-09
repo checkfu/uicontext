@@ -22,7 +22,7 @@ const phone = "@container directory (max-width: 639px)"
 
 const styles = stylex.create({
 	root: { containerName: "directory", containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, height: "100%", backgroundColor: color.panel },
-	head: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minHeight: 56, paddingInline: { default: space.xxl, [phone]: space.sm },
+	head: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minHeight: 56, paddingInlineStart: { default: space.xxl, [phone]: space.sm }, paddingInlineEnd: { default: space.xxl, [phone]: space.lg },
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	title: { margin: 0, flexGrow: 1, fontSize: font.base, fontWeight: weight.semibold },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
