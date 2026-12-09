@@ -46,6 +46,9 @@ import {
 	BindField, bindChanges, changeTokens, colorIn, copyTokens, FileTokens, mergeTokens, shownTheme, themesOf, parseTokens, resolveTokens, shareCandidates, ShareChange, TokenChange, TokenKind, TokenMode, tokensJson, Trigger, triggerNames,
 } from "../domain/Design.ts"
 import { mapToTokens, matchLabel, tokenMap } from "../domain/TokenMap.ts"
+import { MadeImage } from "../domain/Imagery.ts"
+import { ImageStudio } from "../components/ImageStudio.ts"
+import { besidePage } from "../../../canvas/Svg.ts"
 import { AsyncResult } from "effect/reactivity"
 import { IconButton } from "../../../canvas/Inspector.ts"
 import { GetLibrary } from "../queries/GetLibrary.ts"
@@ -229,6 +232,9 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 	ClickedDiscardAgent: {},
 	/** the import note's Map to tokens: bind the pasted layers' values to the file's tokens */
 	ClickedMapTokens: {},
+	/** the image studio's Add to page and Use on layer */
+	AddedImage: { image: MadeImage },
+	UsedImage: { image: MadeImage },
 	DismissedImport: {},
 	/** Keep or Revert on a batch in the Agent tab */
 	KeptBatch: { run: Schema.String },
@@ -1485,6 +1491,17 @@ export const FilePageNoDeps = Html.component({
 				const mapped = { ...m, imported: { ...imp, mapped: map.matches.length } }
 				return changes.length === 0 ? $.set(mapped) : save({ ...mapped, canvas: changeCanvas(m.canvas, changes, {}), edit: m.edit + 1 })
 			}
+			case "AddedImage": {
+				if (viewOnly) return $.set(m)
+				const id = `${m.nonce.slice(0, 6)}-img-${m.canvas.made}`
+				const [placed] = besidePage([{ id, kind: "image", name: message.image.name, x: 0, y: 0, w: message.image.w, h: message.image.h, src: message.image.src }], m.canvas.shapes)
+				return save({ ...m, canvas: { ...changeCanvas(m.canvas, [create([placed!])], { selection: [id] }), made: m.canvas.made + 1 }, reveal: `${id}:${m.edit}:${m.tick}`, edit: m.edit + 1 })
+			}
+			case "UsedImage": {
+				const target = m.canvas.selection.length === 1 ? m.canvas.shapes.find((s) => s.id === m.canvas.selection[0] && s.kind === "image") : undefined
+				if (viewOnly || target === undefined) return $.set(m)
+				return save({ ...m, canvas: changeCanvas(m.canvas, [patch([{ id: target.id, patch: { src: message.image.src } }])], {}), edit: m.edit + 1 })
+			}
 			case "DismissedImport":
 				return $.set({ ...m, imported: null })
 			case "ClickedKeepAgent":
@@ -2507,6 +2524,12 @@ const PromptBar = (h: Html.H<FilePageMessage>, m: FilePageModel, run: AgentRun |
 	)
 }
 
+/** The selected image layer, for the image studio to work on. */
+const imageSourceOf = (m: FilePageModel) => {
+	const s = m.canvas.selection.length === 1 ? m.canvas.shapes.find((x) => x.id === m.canvas.selection[0]) : undefined
+	return s === undefined || s.kind !== "image" || s.src === undefined ? null : { src: s.src, w: s.w, h: s.h, name: s.name }
+}
+
 /** The Agent tab: what to ask, and what the agent did, newest last. */
 const AgentPanel = (h: Html.H<FilePageMessage>, m: FilePageModel, canEdit: boolean) => {
 	const working = m.runs.some((r) => r.status === "working")
@@ -2518,6 +2541,11 @@ const AgentPanel = (h: Html.H<FilePageMessage>, m: FilePageModel, canEdit: boole
 		h.div.attrs(sx(agentStyles.suggestions)).children(Button(h, { size: "sm" }).disabled(working).on("click", FilePageMessage.ClickedCritique()).children(m.review?.page === m.page ? "Critique again" : "Critique this page")),
 		m.review !== null && m.review.page === m.page && ReviewList(h, m.review, canEdit),
 		m.runs.map((run) => BatchCard(h, m, run, canEdit)),
+		ImageStudio(h, {
+			key: "studio",
+			props: { source: imageSourceOf(m), canEdit },
+			onEmit: (event) => (event._tag === "RequestedAdd" ? FilePageMessage.AddedImage({ image: event.image }) : FilePageMessage.UsedImage({ image: event.image })),
+		}),
 	)
 }
 

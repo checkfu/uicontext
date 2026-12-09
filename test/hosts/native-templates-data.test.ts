@@ -398,6 +398,30 @@ describe("design tool on a phone", () => {
 			{ routes: DesignRoute },
 		))
 
+	it("makes images in the studio, adds one to the page, and cuts its background out on that layer", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/files/habit-app")
+				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
+				yield* play.expect(role("heading", { name: "Cover" })).toExist()
+				yield* play.fire(role("button", { name: "Ask the agent" }), "press", press)
+				yield* play.expect(Locator.testId("image-studio")).toExist()
+				yield* play.fire(Locator.testId("studio-prompt"), "input", { value: "dunes at dusk" })
+				yield* play.fire(Locator.testId("make-images"), "press", press)
+				yield* play.expect(Locator.text("Made 2 images. Nothing on the page changed.")).toExist()
+				yield* play.fire(Locator.testId("add-studio-0-0"), "press", press)
+				yield* play.expect(Locator.text("dunes at dusk")).toExist()
+				yield* play.fire(role("button", { name: "Ask the agent" }), "press", press)
+				yield* play.fire(role("button", { name: "Remove background" }), "press", press)
+				yield* play.expect(Locator.text("Working on dunes at dusk.")).toExist()
+				yield* play.fire(Locator.testId("make-images"), "press", press)
+				yield* play.expect(Locator.text("Background removed. Add it to the page or use it on the layer.")).toExist()
+				yield* play.fire(Locator.testId("use-studio-0-0"), "press", press)
+				yield* play.expect(Locator.testId("image-studio")).toBeAbsent()
+			}),
+			{ routes: DesignRoute },
+		))
+
 	it("asks the agent for a screen, discards one frame and keeps the rest", () =>
 		run(
 			Effect.gen(function* () {

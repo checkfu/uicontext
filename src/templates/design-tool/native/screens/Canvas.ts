@@ -17,7 +17,7 @@ import { canvasMenuEntries, canvasMenuPick, canvasMenuTitle } from "../../../../
 import { canRedo, canUndo } from "../../../../canvas/History.ts"
 import { sceneToSvg, svgFileUrl } from "../../../../canvas/Export.ts"
 import { ContextMenu, contextMenuClosed, ContextMenuState } from "../../../../native/ContextMenu.ts"
-import { applyChanges, boundsOf, type CanvasChange, CanvasChange as CanvasChangeSchema, create, indexScene, remove, selectionBounds, Shape, type Shape as Layer } from "../../../../canvas/Scene.ts"
+import { applyChanges, boundsOf, type CanvasChange, CanvasChange as CanvasChangeSchema, create, indexScene, patch, remove, selectionBounds, Shape, type Shape as Layer } from "../../../../canvas/Scene.ts"
 import { designTools } from "../../../../canvas/tools.ts"
 import { CanvasTool, CanvasViewportEvents } from "../../../../canvas/Viewport.core.ts"
 import { Button } from "../../../../native/Button.ts"
@@ -44,6 +44,8 @@ import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { Chip } from "../../../../native/Chip.ts"
 import { formatSize, measureBetween } from "../../../../canvas/Snap.ts"
 import { mapToTokens, tokenMap } from "../../domain/TokenMap.ts"
+import { MadeImage } from "../../domain/Imagery.ts"
+import { ImageStudio } from "../ImageStudio.ts"
 import { batchShapes, finishedBy, keepOnly, markOf, planOf, planProgress, variationsOf } from "../../domain/Batch.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { SaveFollowers, SavePage, SaveThread, SaveTokens, SaveVersion, SaveWires } from "../commands.ts"
@@ -121,6 +123,9 @@ const CanvasMessage = UiSchema.TaggedEnum({
 	/** the import note's Map to tokens */
 	PressedMapTokens: {},
 	DismissedImport: {},
+	/** the image studio's Add to page and Use on layer */
+	AddedImage: { image: MadeImage },
+	UsedImage: { image: MadeImage },
 	/** compare the shown version with now, show a side, or stop comparing (null) */
 	PickedCompare: { side: Schema.NullOr(Schema.Literals(["before", "after"])) },
 	PickedMeasure: { id: Schema.String },
@@ -251,6 +256,12 @@ const UNDO = "M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3"
 const REDO = "M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3"
 
 /** The page as edited here, or as loaded. */
+/** The selected image layer, for the image studio to work on. */
+const imageSourceOf = (state: CanvasState) => {
+	const s = state.selection.length === 1 ? state.shapes.find((x) => x.id === state.selection[0]) : undefined
+	return s === undefined || s.kind !== "image" || s.src === undefined ? null : { src: s.src, w: s.w, h: s.h, name: s.name }
+}
+
 const stateOf = (model: CanvasModel, base: ReadonlyArray<Layer>): CanvasState => model.canvas ?? { ...canvasState(base), selection: model.selected === null ? [] : [model.selected] }
 
 /**
@@ -378,6 +389,28 @@ export const CanvasScreen = Native.component({
 			return mapped.evolve({ canvas }).run(save($.props, canvas.shapes))
 		},
 		DismissedImport: ($) => $.evolve({ imported: null }),
+		AddedImage: ($, { image }) => {
+			const file = AsyncResult.getOrElse($.queries.file, () => undefined)
+			const page = file?.pages.find((p) => p.id === $.props.page) ?? file?.pages[0]
+			if (page === undefined) return $.model
+			const before = stateOf($.model, page.shapes)
+			const taken = new Set(before.shapes.map((s) => s.id))
+			let id = `img-${image.id}`
+			for (let n = 2; taken.has(id); n++) id = `img-${image.id}-${n}`
+			const [placed] = besidePage([{ id, kind: "image", name: image.name, x: 0, y: 0, w: image.w, h: image.h, src: image.src }], before.shapes)
+			const canvas = { ...changeCanvas(before, [create([placed!])], { selection: [id] }), made: before.made + 1 }
+			return $.evolve({ canvas, selected: id, sheet: "none" }).run(save($.props, canvas.shapes))
+		},
+		UsedImage: ($, { image }) => {
+			const file = AsyncResult.getOrElse($.queries.file, () => undefined)
+			const page = file?.pages.find((p) => p.id === $.props.page) ?? file?.pages[0]
+			if (page === undefined) return $.model
+			const before = stateOf($.model, page.shapes)
+			const target = before.selection.length === 1 ? before.shapes.find((s) => s.id === before.selection[0] && s.kind === "image") : undefined
+			if (target === undefined) return $.model
+			const canvas = changeCanvas(before, [patch([{ id: target.id, patch: { src: image.src } }])], {})
+			return $.evolve({ canvas, sheet: "none" }).run(save($.props, canvas.shapes))
+		},
 		PressedCritique: ($) => {
 			const file = AsyncResult.getOrElse($.queries.file, () => undefined)
 			const page = file?.pages.find((p) => p.id === $.props.page) ?? file?.pages[0]
@@ -879,6 +912,11 @@ export const CanvasScreen = Native.component({
 					run?.status !== "working" && Button(h, { label: "Design it", icon: Icon(h, "send", 16), disabled: model.prompt.trim() === "", onPress: CanvasMessage.Asked() }),
 					Button(h, { label: model.review?.page === page.id ? "Critique again" : "Critique this page", emphasis: "ghost", onPress: CanvasMessage.PressedCritique() }),
 					model.review !== null && model.review.page === page.id && ReviewList(h, model.review),
+					ImageStudio(h, {
+						key: "studio",
+						props: { source: imageSourceOf(stateOf(model, page.shapes)), canEdit: true },
+						onEmit: (event) => (event._tag === "RequestedAdd" ? CanvasMessage.AddedImage({ image: event.image }) : CanvasMessage.UsedImage({ image: event.image })),
+					}),
 				)),
 			}),
 			Sheet(h, {

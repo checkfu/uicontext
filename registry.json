@@ -81413,6 +81413,7 @@
         "checkfu/uicontext/button",
         "checkfu/uicontext/canvas",
         "checkfu/uicontext/canvas-model",
+        "checkfu/uicontext/chip",
         "checkfu/uicontext/client-grants",
         "checkfu/uicontext/color-picker",
         "checkfu/uicontext/comments",
@@ -81423,6 +81424,7 @@
         "checkfu/uicontext/event-triggers",
         "checkfu/uicontext/file-library",
         "checkfu/uicontext/glyphs",
+        "checkfu/uicontext/input",
         "checkfu/uicontext/inspect-panel",
         "checkfu/uicontext/inspector-controls",
         "checkfu/uicontext/layer-tree",
@@ -81660,6 +81662,16 @@
           "target": "~/src/ui/uicontext/components/templates/design-tool/components/DesignInspector.ts"
         },
         {
+          "path": "src/templates/design-tool/components/ImageStudio.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/components/ImageStudio.core.ts"
+        },
+        {
+          "path": "src/templates/design-tool/components/ImageStudio.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/components/ImageStudio.ts"
+        },
+        {
           "path": "src/templates/design-tool/components/instances.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/components/instances.ts"
@@ -81688,6 +81700,11 @@
           "path": "src/templates/design-tool/domain/Design.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/domain/Design.ts"
+        },
+        {
+          "path": "src/templates/design-tool/domain/Imagery.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/domain/Imagery.ts"
         },
         {
           "path": "src/templates/design-tool/domain/Settings.ts",
@@ -81730,6 +81747,11 @@
           "target": "~/src/ui/uicontext/components/templates/design-tool/queries/GetLibrary.ts"
         },
         {
+          "path": "src/templates/design-tool/queries/Imagery.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/queries/Imagery.ts"
+        },
+        {
           "path": "src/templates/design-tool/queries/ReloadFile.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/queries/ReloadFile.ts"
@@ -81753,6 +81775,11 @@
           "path": "src/templates/design-tool/services/DesignAgent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/services/DesignAgent.ts"
+        },
+        {
+          "path": "src/templates/design-tool/services/Imagery.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/services/Imagery.ts"
         },
         {
           "path": "src/templates/design-tool/services/huge.ts",
@@ -97146,6 +97173,11 @@
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
         },
         {
+          "path": "src/templates/design-tool/components/ImageStudio.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/components/ImageStudio.core.ts"
+        },
+        {
           "path": "src/templates/design-tool/components/instances.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/components/instances.ts"
@@ -97176,6 +97208,11 @@
           "target": "~/src/ui/uicontext/components/templates/design-tool/domain/Design.ts"
         },
         {
+          "path": "src/templates/design-tool/domain/Imagery.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/domain/Imagery.ts"
+        },
+        {
           "path": "src/templates/design-tool/domain/Settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/domain/Settings.ts"
@@ -97189,6 +97226,11 @@
           "path": "src/templates/design-tool/native/App.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/native/App.ts"
+        },
+        {
+          "path": "src/templates/design-tool/native/ImageStudio.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/native/ImageStudio.ts"
         },
         {
           "path": "src/templates/design-tool/native/commands.ts",
@@ -97246,6 +97288,11 @@
           "target": "~/src/ui/uicontext/components/templates/design-tool/queries/GetLibrary.ts"
         },
         {
+          "path": "src/templates/design-tool/queries/Imagery.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/queries/Imagery.ts"
+        },
+        {
           "path": "src/templates/design-tool/queries/ReloadFile.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/queries/ReloadFile.ts"
@@ -97269,6 +97316,11 @@
           "path": "src/templates/design-tool/services/DesignAgent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/services/DesignAgent.ts"
+        },
+        {
+          "path": "src/templates/design-tool/services/Imagery.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/services/Imagery.ts"
         },
         {
           "path": "src/templates/design-tool/services/huge.ts",
