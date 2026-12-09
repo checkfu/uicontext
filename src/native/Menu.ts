@@ -1,6 +1,6 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
-import { type FlatEntry, type MenuEntry, MenuLogic, MenuMessage, type MenuSubmenu, radioValue } from "../Menu.core.ts"
+import { type FlatEntry, type MenuEntry, MenuLogic, MenuMessage, type MenuSubmenu, radioValue, searchFound } from "../Menu.core.ts"
 import { Button } from "./Button.ts"
 import { Icon, type IconName, iconPaths, PathIcon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
@@ -9,7 +9,8 @@ import { a11yState } from "./AccessibilityState.ts"
 
 // Menu on a phone: a button that opens its entries in a sheet from the bottom, where a thumb reaches
 // them. Actions close it; checkbox and radio items leave it open to pick again; a submenu takes the
-// sheet's place, with a row back up. It takes the browser's props and emits the same events:
+// sheet's place, with a row back up. With `search`, a field above the rows finds any item, a
+// submenu's too. It takes the browser's props and emits the same events:
 //
 //   Menu(h, { props: { label: "Options", entries }, onEmit: { RequestedPick: ({ value }) => ... } })
 
@@ -34,6 +35,21 @@ const styles = themed((t) => ({
 	description: { ...t.type.meta, color: t.color.muted },
 	heading: { ...t.type.meta, color: t.color.muted, paddingHorizontal: t.space.md, paddingTop: t.space.md, paddingBottom: t.space.xs },
 	separator: { height: t.stroke.hairline, backgroundColor: t.color.line, marginVertical: t.space.xs, marginHorizontal: t.space.md },
+	field: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: t.space.sm,
+		minHeight: t.density.control,
+		paddingHorizontal: t.space.md,
+		marginBottom: t.space.xs,
+		borderWidth: t.stroke.control,
+		borderColor: t.color.controlLine,
+		borderRadius: t.corner.control,
+		borderCurve: "continuous",
+		backgroundColor: t.color.panel,
+	},
+	input: { ...t.type.body, fontSize: t.font.lg, lineHeight: undefined, flex: 1, minHeight: t.density.control, color: t.color.fg },
+	empty: { ...t.type.body, color: t.color.muted, paddingVertical: t.space.md },
 } as const))
 
 export interface MenuRowsOptions<M> {
@@ -115,6 +131,8 @@ export const Menu = Native.component(MenuLogic).make({
 		const t = themeOf(h)
 		const s = styles(t)
 		const submenu = model.submenu === null ? undefined : props.entries.find((e): e is typeof MenuSubmenu.Type => e._tag === "Submenu" && e.value === model.submenu)
+		// what the search finds, from every level; nothing typed shows the menu as it is
+		const found = props.search !== undefined && model.query.trim() !== "" ? searchFound(props.entries, model.query.trim()) : undefined
 		const iconOnly = props.iconOnly === true
 		const icon = props.icon === "chevron"
 			? PathIcon(h, "M3 4.75l3 3 3-3", { viewBox: 12, size: 14 })
@@ -136,13 +154,32 @@ export const Menu = Native.component(MenuLogic).make({
 				title: submenu?.label ?? props.title ?? props.label,
 				onOpenChange: (open) => (open ? undefined : MenuMessage.RequestedCloseMenu()),
 				children: [
+					props.search !== undefined && submenu === undefined &&
+						h.view.style(s.field).children(
+							Icon(h, "search", { size: 16, color: t.color.muted }),
+							h.input
+								.key(`menu-search-${t.scheme}`)
+								.style(s.input)
+								.value(model.query)
+								.placeholder(props.search.placeholder)
+								.prop("placeholderTextColor", t.color.faint)
+								.prop("selectionColor", t.color.accent)
+								.prop("autoCapitalize", "none")
+								.prop("autoCorrect", false)
+								.prop("returnKeyType", "search")
+								.prop("clearButtonMode", "while-editing")
+								.prop("accessibilityLabel", props.search.placeholder)
+								.prop("testID", "menu-search")
+								.on("input", ({ value }) => MenuMessage.TypedMenuQuery({ query: value })),
+						),
 					submenu !== undefined &&
 						Pressable(h, { onPress: MenuMessage.RequestedCloseSubmenu({ value: submenu.value }), props: { ...pressFeedback(s.pressed) } })
 							.style({ ...s.row, marginHorizontal: -t.space.md })
 							.prop("role", "button")
 							.prop("accessibilityLabel", props.title ?? props.label)
 							.children(Icon(h, "back", { size: 16, color: t.color.muted }), h.text.style({ ...s.label, color: t.color.muted }).children(props.title ?? props.label)),
-					menuRows(h, submenu?._tag === "Submenu" ? submenu.entries : props.entries, {
+					found !== undefined && found.length === 0 && h.text.style(s.empty).prop("accessibilityLiveRegion", "polite").children(props.search?.empty ?? ""),
+					menuRows(h, found ?? (submenu?._tag === "Submenu" ? submenu.entries : props.entries), {
 						pick: (value, checked) => MenuMessage.PickedMenuItem({ value, checked }),
 						openSubmenu: (value) => MenuMessage.RequestedOpenSubmenu({ value }),
 					}),

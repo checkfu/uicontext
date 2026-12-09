@@ -1075,6 +1075,12 @@ describe("doc workspace on a phone", () => {
 				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
 				yield* (yield* Router.Router).navigate("/ask")
 				yield* play.fire(role("button", { name: "Attach" }), "press", press)
+				// the sheet's search finds a page among many
+				const search = Locator.make("the menu's search", (root) => Locator.elements(root).filter((n) => n.props?.["testID"] === "menu-search"))
+				yield* play.fire(search, "input", { value: "nothing like it" })
+				yield* play.expect(Locator.text("No pages match.")).toExist()
+				yield* play.fire(search, "input", { value: "paid" })
+				yield* play.expect(role("menuitem", { name: "📎 A file…" })).toBeAbsent()
 				yield* play.fire(role("menuitem", { name: /Paid time off$/u }), "press", press)
 				yield* play.expect(role("button", { name: "Remove Paid time off" })).toExist()
 				yield* play.fire(role("button", { name: "How many days of paid time off do we get?" }), "press", press)
