@@ -336,6 +336,8 @@ describe("native feedback pieces", () => {
 		const remote = role("button", { name: "Remote" })
 		expect(styleOf(s.get(remote)).accessibilityState).toEqual({ selected: true })
 		expect(styleOf(s.get(remote)).height).toBeGreaterThanOrEqual(44)
+		// as tall as a touch target, and wider still however short its words: a pill, not a circle
+		expect(Number(styleOf(s.get(remote)).minWidth)).toBeGreaterThan(Number(styleOf(s.get(remote)).height))
 		s.fire(remote, "press", { x: 0, y: 0 })
 		s.expect(Locator.text("Removed 1, toggled 1")).toExist()
 	})
