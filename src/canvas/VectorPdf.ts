@@ -5,8 +5,9 @@ import { colorOf, parsePathData, parseTree, type SvgNode, transformOf } from "./
 // lines stay shapes, gradients stay gradients, clipping and opacity hold, and text is text a reader can
 // select and search, set in the standard sans (or mono) face, line for line as the canvas wraps it.
 // Pictures come in at their own resolution, with their transparency. Drop shadows are drawn as soft
-// rings; blurs are left out. Text outside the Latin-1 range has no glyph in the standard faces: it's
-// left out and counted. Pure: a browser resolves the pictures (`svgImages`) and hands them in.
+// rings; blurs are left out. Text outside the Latin-1 range has no glyph in the standard faces: a host
+// that can draw it (a browser can) hands in a `GlyphPainter` and those runs come in as pictures; without
+// one they're left out and counted. Pure: a browser resolves the pictures (`svgImages`) and hands them in.
 
 /** A picture's pixels for the PDF: RGB, and alpha when it has any, each zlib-compressed. */
 export interface PdfImage {
@@ -15,6 +16,29 @@ export interface PdfImage {
 	readonly rgb: Uint8Array
 	readonly alpha?: Uint8Array | undefined
 }
+
+/** A run of text the PDF's fonts can't set (symbols, other scripts, emoji), for a host to draw. */
+export interface GlyphRun {
+	readonly text: string
+	readonly family: string
+	readonly weight: number
+	readonly italic: boolean
+	/** CSS pixels, which are the PDF's points */
+	readonly size: number
+	/** a CSS color, alpha left to the PDF */
+	readonly color: string
+}
+
+/** A drawn run: its picture, how far it advances, and how high its picture's top stands over the baseline. */
+export interface DrawnRun {
+	readonly image: PdfImage
+	readonly width: number
+	readonly height: number
+	readonly top: number
+}
+
+/** Draws a run as a picture, or null when it can't: the run is then left out and counted. */
+export type GlyphPainter = (run: GlyphRun) => DrawnRun | null
 
 /** The pictures an export's SVG shows, by address, for a host to read. */
 export const svgImages = (svg: string): ReadonlyArray<string> => {
@@ -176,6 +200,9 @@ interface Writer {
 	readonly images: ReadonlyMap<string, PdfImage>
 	readonly used: Map<string, string>
 	readonly ids: ReadonlyMap<string, SvgNode>
+	readonly glyphs: GlyphPainter | undefined
+	/** runs drawn as pictures, after the SVG's own pictures */
+	readonly drawn: Array<PdfImage>
 	missing: number
 }
 
@@ -285,6 +312,23 @@ const drawShadow = (w: Writer, kids: ReadonlyArray<SvgNode>, fx: SvgNode, alpha:
 	w.ops.push("Q")
 }
 
+/** Text cut where the fonts' characters give way to others, so each run is set or drawn whole. */
+const runsOf = (text: string): ReadonlyArray<string> => {
+	const out: Array<string> = []
+	let run = "", setting: boolean | null = null
+	for (const ch of text) {
+		// a joiner or a variation selector goes with the character before it
+		const cp = ch.codePointAt(0)!
+		const joins = cp === 0x200d || cp === 0xfe0e || cp === 0xfe0f || (cp >= 0x1f3fb && cp <= 0x1f3ff)
+		const sets = joins ? setting : winAnsiBytes(ch).missing === 0
+		if (setting !== null && sets !== setting) { out.push(run); run = "" }
+		run += ch
+		setting = sets
+	}
+	if (run !== "") out.push(run)
+	return out
+}
+
 const drawText = (w: Writer, n: SvgNode, paint: Paint, alpha: number, filter: ColorFilter | null) => {
 	const a = n.attrs
 	const c = rgbOf(a["fill"] ?? paint.fill ?? "#000000", filter)
@@ -300,19 +344,36 @@ const drawText = (w: Writer, n: SvgNode, paint: Paint, alpha: number, filter: Co
 		? n.children.filter((k) => k.tag === "tspan").map((k) => ({ text: k.text, x: k.attrs["x"], dy: num(k.attrs["dy"]) }))
 		: [{ text: n.text, x: a["x"], dy: 0 }]
 	let y = num(a["y"])
+	const color = `rgb(${Math.round(c.r * 255)} ${Math.round(c.g * 255)} ${Math.round(c.b * 255)})`
+	const weight = num(a["font-weight"], 400), italic = a["font-style"] === "italic", family = a["font-family"] ?? ""
 	w.ops.push("q")
 	alphaOp(w, c.a * alpha, c.a * alpha)
 	w.ops.push(rgbOp(c, "rg"), rgbOp(c, "RG"))
 	for (const line of lines) {
 		y += line.dy
-		const { bytes, missing } = winAnsiBytes(line.text)
-		w.missing += missing
-		if (bytes.trim() === "") continue
-		const width = (widthOf(bytes, face.mono, face.bold) * size) / 1000 + spacing * bytes.length
+		// set in the font where it can be, drawn as a picture where it can't
+		const parts = runsOf(line.text).flatMap((run): ReadonlyArray<{ readonly bytes: string; readonly width: number } | { readonly drawn: DrawnRun; readonly width: number }> => {
+			const { bytes, missing } = winAnsiBytes(run)
+			if (missing === 0) return [{ bytes, width: (widthOf(bytes, face.mono, face.bold) * size) / 1000 + spacing * bytes.length }]
+			const drawn = w.glyphs?.({ text: run, family, weight, italic, size, color }) ?? null
+			if (drawn === null) { w.missing += missing; return [] }
+			return [{ drawn, width: drawn.width + spacing * [...run].length }]
+		})
+		if (parts.every((p) => "bytes" in p && p.bytes.trim() === "")) continue
+		const width = parts.reduce((sum, p) => sum + p.width, 0)
 		const x0 = num(line.x ?? a["x"])
 		const x = anchor === "middle" ? x0 - width / 2 : anchor === "end" ? x0 - width : x0
 		const base = y + drop
-		w.ops.push("BT", `${face.name} ${fmt(size)} Tf`, ...(spacing === 0 ? [] : [`${fmt(spacing)} Tc`]), `1 0 0 -1 ${fmt(x)} ${fmt(base)} Tm`, `${pdfString(bytes)} Tj`, "ET")
+		let at = x
+		for (const part of parts) {
+			if ("bytes" in part) w.ops.push("BT", `${face.name} ${fmt(size)} Tf`, ...(spacing === 0 ? [] : [`${fmt(spacing)} Tc`]), `1 0 0 -1 ${fmt(at)} ${fmt(base)} Tm`, `${pdfString(part.bytes)} Tj`, "ET")
+			else {
+				w.drawn.push(part.drawn.image)
+				const top = base - part.drawn.top
+				w.ops.push("q", `${fmt(part.drawn.width)} 0 0 ${fmt(-part.drawn.height)} ${fmt(at)} ${fmt(top + part.drawn.height)} cm`, `/Im${w.images.size + w.drawn.length - 1} Do`, "Q")
+			}
+			at += part.width
+		}
 		if (decoration === "underline" || decoration === "line-through") {
 			const at = decoration === "underline" ? base + size * 0.12 : base - size * 0.28
 			w.ops.push(`${fmt(x)} ${fmt(at - size * 0.03)} ${fmt(width)} ${fmt(size * 0.06)} re`, "f")
@@ -369,7 +430,7 @@ const walk = (w: Writer, n: SvgNode, inherited: Paint, alpha: number, filter: Co
  * An export's SVG as a one-page PDF its size (a CSS pixel to a point, as design files print), with `images` for its pictures by
  * address. Says how many characters it couldn't set. Null for what isn't SVG.
  */
-export const svgToPdf = (svg: string, images: ReadonlyMap<string, PdfImage> = new Map()): { readonly bytes: Uint8Array; readonly missing: number } | null => {
+export const svgToPdf = (svg: string, images: ReadonlyMap<string, PdfImage> = new Map(), glyphs?: GlyphPainter): { readonly bytes: Uint8Array; readonly missing: number } | null => {
 	const root = parseTree(svg)
 	if (root === null) return null
 	const ids = new Map<string, SvgNode>()
@@ -378,7 +439,7 @@ export const svgToPdf = (svg: string, images: ReadonlyMap<string, PdfImage> = ne
 	const view = (root.attrs["viewBox"] ?? "").split(/[\s,]+/u).map(Number)
 	const w = num(root.attrs["width"], view[2] ?? 0), h = num(root.attrs["height"], view[3] ?? 0)
 	if (!(w > 0 && h > 0)) return null
-	const writer: Writer = { ops: [], alphas: new Map(), shadings: [], masks: [], images, used: new Map(), ids, missing: 0 }
+	const writer: Writer = { ops: [], alphas: new Map(), shadings: [], masks: [], images, used: new Map(), ids, glyphs, drawn: [], missing: 0 }
 	// the page is y-down in CSS pixels, as the SVG is
 	writer.ops.push(`1 0 0 -1 0 ${fmt(h)} cm`)
 	if (view.length === 4 && view.every(Number.isFinite) && view[2]! > 0 && view[3]! > 0) writer.ops.push(`${fmt(w / view[2]!)} 0 0 ${fmt(h / view[3]!)} ${fmt((-view[0]! * w) / view[2]!)} ${fmt((-view[1]! * h) / view[3]!)} cm`)
@@ -387,7 +448,7 @@ export const svgToPdf = (svg: string, images: ReadonlyMap<string, PdfImage> = ne
 	const latin1 = (text: string) => Uint8Array.from(text, (c) => c.charCodeAt(0) & 255)
 	const content = writer.ops.join("\n")
 	const fonts = [...writer.used]
-	const pictures = [...images.values()]
+	const pictures = [...images.values(), ...writer.drawn]
 	// objects: catalog, pages, page, content, fonts, the masks' forms, then each picture and its alpha
 	const fontAt = 5
 	const maskAt = fontAt + fonts.length

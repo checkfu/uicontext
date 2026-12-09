@@ -1,6 +1,6 @@
 import { Effect } from "effect"
 import { svgDataUrl } from "./Export.ts"
-import type { PdfImage } from "./VectorPdf.ts"
+import type { GlyphPainter, PdfImage } from "./VectorPdf.ts"
 
 // Saves an export (`sceneToSvg` in Export.ts) as a file in the browser: the SVG as it is, or painted
 // onto a PNG, JPEG or WebP at a scale, or a one-page vector PDF; or copies it to the clipboard as a PNG. It also puts copied
@@ -91,11 +91,46 @@ const readPicture = (src: string): Effect.Effect<PdfImage | null, string> =>
  * A one-page vector PDF of `svg`: shapes stay shapes and text stays text. Says how many characters the
  * PDF's standard faces couldn't set.
  */
+/** How sharp a drawn run is: four pixels to the point, so it prints clean. */
+const GLYPH_SCALE = 4
+
+/** Draws text the PDF's fonts can't set (symbols, other scripts, emoji) on a canvas, for the PDF to place as a picture. */
+const glyphPainter = (zlib: (data: Uint8Array) => Uint8Array): GlyphPainter | undefined => {
+	const ctx = typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d", { willReadFrequently: true })
+	if (ctx === null) return undefined
+	return (run) => {
+		const font = `${run.italic ? "italic " : ""}${run.weight} ${run.size * GLYPH_SCALE}px ${run.family === "" ? "sans-serif" : run.family}`
+		ctx.font = font
+		const m = ctx.measureText(run.text)
+		const ascent = Math.ceil(m.fontBoundingBoxAscent || run.size * GLYPH_SCALE * 0.9)
+		const descent = Math.ceil(m.fontBoundingBoxDescent || run.size * GLYPH_SCALE * 0.25)
+		const w = Math.ceil(m.width), h = ascent + descent
+		if (w <= 0 || h <= 0 || w > 8192 || h > 8192) return null
+		ctx.canvas.width = w
+		ctx.canvas.height = h
+		ctx.font = font
+		ctx.fillStyle = run.color
+		ctx.textBaseline = "alphabetic"
+		ctx.fillText(run.text, 0, ascent)
+		const data = ctx.getImageData(0, 0, w, h).data
+		const rgb = new Uint8Array(w * h * 3), alpha = new Uint8Array(w * h)
+		for (let i = 0; i < w * h; i++) {
+			// the canvas hands back unpremultiplied color; the alpha becomes the picture's mask
+			rgb[i * 3] = data[i * 4]!
+			rgb[i * 3 + 1] = data[i * 4 + 1]!
+			rgb[i * 3 + 2] = data[i * 4 + 2]!
+			alpha[i] = data[i * 4 + 3]!
+		}
+		return { image: { width: w, height: h, rgb: zlib(rgb), alpha: zlib(alpha) }, width: m.width / GLYPH_SCALE, height: h / GLYPH_SCALE, top: ascent / GLYPH_SCALE }
+	}
+}
+
 export const pdfExport = (options: { readonly svg: string }): Effect.Effect<{ readonly blob: Blob; readonly missing: number }, string> =>
 	Effect.gen(function* () {
 		const { svgImages, svgToPdf } = yield* Effect.tryPromise({ try: () => import("./VectorPdf.ts"), catch: () => "unavailable" })
 		const pictures = yield* Effect.forEach(svgImages(options.svg), (src) => readPicture(src).pipe(Effect.map((img) => [src, img] as const)), { concurrency: 4 })
-		const out = svgToPdf(options.svg, new Map(pictures.flatMap(([src, img]) => (img === null ? [] : [[src, img] as const]))))
+		const { zlibSync } = yield* Effect.tryPromise({ try: () => import("fflate"), catch: () => "unavailable" })
+		const out = svgToPdf(options.svg, new Map(pictures.flatMap(([src, img]) => (img === null ? [] : [[src, img] as const]))), glyphPainter(zlibSync))
 		if (out === null) return yield* Effect.fail("unreadable")
 		return { blob: new Blob([out.bytes as Uint8Array<ArrayBuffer>], { type: "application/pdf" }), missing: out.missing }
 	})
