@@ -17,7 +17,7 @@ import { type ClientGrant, type GrantRequest, grantStands } from "../../../domai
 import { type AdminChange, memberChangeWords, MembersRefused, membersSeed, type WorkspaceAdmin } from "../domain/Members.ts"
 import { applyAdminChange, isAdmin } from "../../../domain/WorkspaceAdmin.ts"
 import { answer, isQualityStep, runCases } from "../domain/AiSteps.ts"
-import { planAgentTools, toolSettingsOf } from "../../../domain/AgentTools.ts"
+import { planAgentTools, toolSettingsOf, turnsOf } from "../../../domain/AgentTools.ts"
 import { connectedTools, pickTools } from "../agentTools.ts"
 import { shareRefusal, type SharingPolicy, sharingPolicies, visibleTo } from "../../../domain/ConnectionSharing.ts"
 import {
@@ -51,6 +51,8 @@ const agentTest = (step: Step, input: Readonly<Record<string, string>>, accounts
 			...sample,
 			tools: plan.allowed.length === 0 ? "None" : plan.allowed.map(label).join(", "),
 			why: picked?.why ?? (settings.detect ? "Every tool of your connected apps that works now." : "The tools chosen on the step."),
+			// the sample agent calls each tool it has once, then answers
+			turns: String(Math.min(turnsOf(step.fields["maxTurns"]), plan.allowed.length + 1)),
 		},
 	}
 }

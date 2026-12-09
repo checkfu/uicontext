@@ -8,7 +8,8 @@ import {
 	earlierSteps, editSequence, editStep, emptyConditions, ERROR_OUTPUT, errorSample, findPath, findStep, flatten, handlerOf, outputOf, outputsOf, type Path, placeOf, type Step, type StepTest, titleOf,
 } from "./domain/Workflow.ts"
 import { aiFieldError, modelLabel } from "./domain/AiSteps.ts"
-import { toolChoices } from "./agentTools.ts"
+import { askChoices, toolChoices } from "./agentTools.ts"
+import { turnsProblem } from "../../domain/AgentTools.ts"
 import type { CaseResult } from "../../domain/AiStepQuality.ts"
 
 // One step's setup as the kit's Step Panel reads it, for the browser's editor and the phone's step
@@ -76,9 +77,11 @@ export const setupOf = (step: Step, steps: ReadonlyArray<Step>, numbers: Readonl
 	const event = eventOf(step.app, step.event)
 	const accounts = connections.filter((c) => c.app === step.app)
 	const account = accounts.find((c) => c.id === step.account)
-	const fields: ReadonlyArray<MapperField> = (event?.fields ?? []).filter((f) => fieldShown(f, step.fields)).map((f) => {
+	const agent = step.app === "ai" && step.event === "agent"
+	const asks = agent ? askChoices(step.fields, connections) : []
+	const fields: ReadonlyArray<MapperField> = (event?.fields ?? []).filter((f) => fieldShown(f, step.fields) && !(agent && f.id === "approve" && asks.length === 0)).map((f) => {
 		const fromAccount = f.fromAccount === true
-		const options = f.kind === "choices" && step.app === "ai" && f.id === "tools" ? toolChoices(connections)
+		const options = agent && f.id === "tools" ? toolChoices(connections) : agent && f.id === "approve" ? asks
 			: fromAccount ? (account === undefined ? [] : (accountChoices[`${step.app}.${f.id}`] ?? [])) : (f.options ?? [])
 		return {
 			id: f.id, label: f.label, kind: f.kind, value: step.fields[f.id] ?? (f.kind === "boolean" ? "false" : f.kind === "conditions" ? emptyConditions : ""),
@@ -92,6 +95,7 @@ export const setupOf = (step: Step, steps: ReadonlyArray<Step>, numbers: Readonl
 			...(fromAccount && account === undefined ? { hint: "Choose an account to see its choices." } : f.hint === undefined ? {} : { hint: f.hint }),
 			...(f.id === "time" ? clockReading(step, state.now) : {}),
 			...(aiFieldError(step, f.id) === undefined ? {} : { error: aiFieldError(step, f.id)! }),
+			...(agent && f.id === "maxTurns" && turnsProblem(step.fields["maxTurns"]) !== undefined ? { error: turnsProblem(step.fields["maxTurns"])! } : {}),
 		}
 	})
 	const testing = state.testing.includes(step.id)
