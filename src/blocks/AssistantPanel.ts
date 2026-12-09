@@ -16,7 +16,7 @@ import { Suggest } from "../Suggest.ts"
 import { Conversation } from "../Conversation.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
-import { AssistantPanelLogic, AssistantPanelMessage, type AssistantPanelModel, type AssistantPanelProps, busyWith, canApply, inFlight, isValueChange, proposed, type ProposedChange, refusalFor } from "./AssistantPanel.core.ts"
+import { AssistantPanelLogic, AssistantPanelMessage, type AssistantPanelModel, type AssistantPanelProps, busyWith, canApply, inFlight, isValueChange, modeOptions, proposalWords, proposed, type ProposedChange, refusalFor } from "./AssistantPanel.core.ts"
 
 // Assistant Panel: a side chat docked beside any work surface (a workflow, a table, a document). In
 // Ask it answers; in Build it proposes changes to the surface: each change shows as a diff or a
@@ -212,6 +212,10 @@ export const AssistantPanel = /* @__PURE__ */ Html.component(AssistantPanelLogic
 		const allowed = canApply(props)
 		const allBusy = inFlight(model, props).some((r) => r.action === "all")
 		const allRefusal = refusalFor(model, props, null)
+		const words = proposalWords(props)
+		const modes = modeOptions(props)
+		// an action it would take reads plainly, and is confirmed or declined by name
+		const actions = props.proposals === "actions"
 		const changeView = (change: ProposedChange) => {
 			const busy = busyWith(model, props, change.id)
 			const dismissing = busy && inFlight(model, props).some((r) => r.change === change.id && r.action === "dismiss")
@@ -223,7 +227,7 @@ export const AssistantPanel = /* @__PURE__ */ Html.component(AssistantPanelLogic
 					h.div.attrs(sx(styles.changeHead)).children(
 						h.h4.attrs(sx(styles.changeTitle)).children(change.title),
 						h.span.attrs({ role: "status", ...sx(styles.state, status === "accepted" && !busy && styles.applied) }).children(
-							dismissing ? "Dismissing…" : busy ? "Applying…" : status === "accepted" ? "Applied" : status === "undone" ? "Undone" : status === "dismissed" ? "Dismissed" : "",
+							dismissing ? words.dismissing : busy ? words.applying : status === "accepted" ? words.applied : status === "undone" ? words.undone : status === "dismissed" ? words.dismissed : "",
 						),
 					),
 					h.button.attrs({ type: "button", title: `Go to ${change.target.label}`, ...sx(styles.target) })
@@ -241,6 +245,12 @@ export const AssistantPanel = /* @__PURE__ */ Html.component(AssistantPanelLogic
 									context: 1,
 									stale: status !== "proposed",
 								} })
+							: actions
+								? h.div.attrs(sx(styles.valueRow)).children(
+									h.span.attrs(sx(styles.field)).children(change.change.field),
+									h.span.attrs(sx(styles.value)).children(change.change.value.label),
+									change.change.reason !== undefined && h.p.attrs(sx(styles.reason)).children(change.change.reason),
+								)
 							: allowed
 								// the chip's ✕ turns the suggestion down, as Dismiss would; ? shows the reason
 								? Suggest(h, { key: change.id, props: {
@@ -267,8 +277,10 @@ export const AssistantPanel = /* @__PURE__ */ Html.component(AssistantPanelLogic
 						status === "accepted"
 							? h.button.key("undo").attrs({ type: "button", "aria-disabled": busy ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 								.on("click", AssistantPanelMessage.ClickedUndo({ change: change.id })).children("Undo")
-							: h.button.key("accept").attrs({ type: "button", "aria-disabled": busy ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
-								.on("click", AssistantPanelMessage.ClickedAccept({ change: change.id })).children(busy ? "Applying…" : "Accept"),
+							: h.button.key("accept").attrs({ type: "button", "aria-disabled": busy ? "true" : undefined, ...sx(...buttonStyle(actions ? { size: "sm", tone: "primary" } : { size: "sm", emphasis: "outline" })) })
+								.on("click", AssistantPanelMessage.ClickedAccept({ change: change.id })).children(busy && !dismissing ? words.applying : words.accept),
+						actions && status === "proposed" && h.button.key("dismiss").attrs({ type: "button", "aria-disabled": busy ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+							.on("click", AssistantPanelMessage.ClickedDismiss({ change: change.id })).children(dismissing ? words.dismissing : words.dismiss),
 					),
 				)
 		}
@@ -279,12 +291,12 @@ export const AssistantPanel = /* @__PURE__ */ Html.component(AssistantPanelLogic
 					h.h2.attrs(sx(styles.title)).children(props.title ?? props.agent.name),
 					props.context !== undefined && h.span.attrs(sx(styles.context)).children(props.context),
 				),
-				SegmentedControl(h, {
+				modes.length > 0 && SegmentedControl(h, {
 					key: "mode",
 					label: "Assistant mode",
 					size: "sm",
 					value: props.mode,
-					options: [{ value: "ask", label: "Ask" }, { value: "build", label: "Build" }],
+					options: modes,
 					onChange: (mode) => AssistantPanelMessage.PickedMode({ mode }),
 				}),
 			),
@@ -294,8 +306,8 @@ export const AssistantPanel = /* @__PURE__ */ Html.component(AssistantPanelLogic
 				slots: {
 					content: h.div.attrs(sx(styles.inner)).children(
 						props.messages.length === 0 && !props.running && h.div.attrs(sx(styles.empty)).children(
-							h.p.attrs(sx(styles.emptyTitle)).children(props.mode === "build" ? "What should change?" : "Ask about this page"),
-							props.mode === "build"
+							h.p.attrs(sx(styles.emptyTitle)).children(props.empty?.title ?? (props.mode === "build" ? "What should change?" : "Ask about this page")),
+							props.empty !== undefined ? props.empty.hint : props.mode === "build"
 								? "Describe the change. Each proposal shows here as a diff to accept or undo."
 								: "Answers use what’s on this page. Switch to Build to have changes proposed.",
 						),
@@ -306,13 +318,13 @@ export const AssistantPanel = /* @__PURE__ */ Html.component(AssistantPanelLogic
 							...(props.running === true ? { pending: { actor: props.agent, children: [Thinking(h)] } } : {}),
 						}),
 						props.messages.length === 0 && props.running === true && Thinking(h),
-						props.changes.length > 0 && h.section.key("changes").attrs({ "aria-label": "Proposed changes", ...sx(styles.changes) }).children(
+						props.changes.length > 0 && h.section.key("changes").attrs({ "aria-label": words.heading, ...sx(styles.changes) }).children(
 							h.div.attrs(sx(styles.changesHead)).children(
-								h.h3.attrs(sx(styles.changesTitle)).children("Proposed changes ", h.span.attrs(sx(styles.count)).children(`${open.length} of ${props.changes.length} open`)),
+								h.h3.attrs(sx(styles.changesTitle)).children(`${words.heading} `, h.span.attrs(sx(styles.count)).children(`${open.length} of ${props.changes.length} open`)),
 								allowed && open.length > 1 && h.button
 									.attrs({ type: "button", "aria-disabled": allBusy ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", tone: "primary" })) })
 									.on("click", AssistantPanelMessage.ClickedAcceptAll())
-									.children(allBusy ? "Applying…" : "Accept all"),
+									.children(allBusy ? words.applying : words.acceptAll),
 							),
 							allRefusal !== null && h.p.attrs({ role: "alert", ...sx(styles.refusal) }).children(allRefusal),
 							h.ol.attrs(sx(styles.list)).children(...props.changes.map(changeView)),

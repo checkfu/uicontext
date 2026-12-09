@@ -58,6 +58,8 @@ export const ChannelHeaderProps = /* @__PURE__ */ Schema.Struct({
 	callable: Schema.optional(Schema.Boolean),
 	/** a Summarize item in the menu (`RequestedSummary`) */
 	summarize: Schema.optional(Schema.Boolean),
+	/** an item in the menu that asks the assistant about this conversation (`RequestedAsk`), by its label: "Ask Scout" */
+	ask: Schema.optional(Schema.String),
 	/** a Translate item in the menu, checked while it's on (`RequestedTranslate`): "Translate to English" */
 	translate: Schema.optional(Schema.Struct({ label: Schema.String, on: Schema.Boolean })),
 	files: Schema.optional(Schema.Number),
@@ -89,6 +91,8 @@ export const ChannelHeaderEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedCopyLink: {},
 	/** with `summarize`: sum up what's been said here */
 	RequestedSummary: {},
+	/** with `ask`: ask the assistant about this conversation */
+	RequestedAsk: {},
 	/** with `translate`: show the conversation in the reader's language (`on`), or as written */
 	RequestedTranslate: { on: Schema.Boolean },
 })
@@ -262,6 +266,7 @@ export const ChannelHeader = /* @__PURE__ */ Html.component({
 		PickedNotifyMenu: ($, { value }) =>
 			value === "copy-link" ? $.emit(ChannelHeaderEvents.RequestedCopyLink())
 			: value === "summarize" && $.props.summarize === true ? $.emit(ChannelHeaderEvents.RequestedSummary())
+			: value === "ask" && $.props.ask !== undefined ? $.emit(ChannelHeaderEvents.RequestedAsk())
 			: $.model,
 		ToggledNotifyMenu: ($, { value, checked }) =>
 			value === "mute" ? $.emit(ChannelHeaderEvents.RequestedMute({ muted: checked }))
@@ -321,6 +326,7 @@ export const ChannelHeader = /* @__PURE__ */ Html.component({
 								] },
 								{ _tag: "Separator" },
 								...(props.summarize === true ? [{ _tag: "Item" as const, value: "summarize", label: t(h, "channelHeader.summarize") }] : []),
+								...(props.ask === undefined ? [] : [{ _tag: "Item" as const, value: "ask", label: props.ask }]),
 								...(props.translate === undefined ? [] : [{ _tag: "Checkbox" as const, value: "translate", label: props.translate.label, checked: props.translate.on }]),
 								{ _tag: "Checkbox", value: "mute", label: t(h, "channelHeader.mute"), checked: props.muted },
 								{ _tag: "Item", value: "copy-link", label: t(h, "channelHeader.copyLink") },

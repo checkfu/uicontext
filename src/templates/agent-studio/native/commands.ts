@@ -25,7 +25,6 @@ export const PhoneAction = Schema.Union([
 	Schema.TaggedStruct("Archive", { archived: Schema.Boolean }),
 	Schema.TaggedStruct("AddComment", { path: Schema.String, side: DiffSide, line: Schema.Number, body: Schema.String }),
 	Schema.TaggedStruct("DeleteComment", { comment: Schema.String }),
-	Schema.TaggedStruct("MarkViewed", { path: Schema.String, viewed: Schema.Boolean }),
 	Schema.TaggedStruct("SendReview", {}),
 	Schema.TaggedStruct("Restore", { checkpoint: Schema.String }),
 	Schema.TaggedStruct("Fork", { checkpoint: Schema.String }),
@@ -66,7 +65,6 @@ const act = (ws: WorkspacesShape, id: string, action: Exclude<PhoneAction, { rea
 	case "Archive": return Effect.asVoid(ws.archive({ id, archived: action.archived }))
 	case "AddComment": return Effect.asVoid(ws.addComment({ id, path: action.path, side: action.side, line: action.line, body: action.body }))
 	case "DeleteComment": return Effect.asVoid(ws.deleteComment({ id, comment: action.comment }))
-	case "MarkViewed": return ws.markViewed === undefined ? missing : Effect.asVoid(ws.markViewed({ id, path: action.path, viewed: action.viewed }))
 	case "SendReview": return Effect.asVoid(ws.sendReview(id))
 	case "Restore": return ws.restoreCheckpoint === undefined ? missing : Effect.asVoid(ws.restoreCheckpoint({ id, checkpoint: action.checkpoint }))
 	case "Share": return ws.shareWorkspace === undefined ? missing : Effect.asVoid(ws.shareWorkspace({ id, on: action.on }))

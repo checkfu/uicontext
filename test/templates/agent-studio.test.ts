@@ -5,7 +5,6 @@ import { checksSummary } from "../../src/Checks.ts"
 import { changeCount } from "../../src/DiffStat.ts"
 import { toolCallSummary } from "../../src/ToolCallGroup.ts"
 import { rowOf } from "../../src/templates/agent-studio/App.ts"
-import { viewedStates } from "../../src/domain/Diff.ts"
 import { harnessOf, ownerOf, turnFiles, watchedOf } from "../../src/templates/agent-studio/domain/Workspace.ts"
 import { modelOptions } from "../../src/templates/agent-studio/components/Pickers.ts"
 import { AI_REVIEWER, Model, modelName, models, setModels, chatOf, chatsOf, diffSize, MAIN_CHAT, running, statusOf, type Workspace } from "../../src/templates/agent-studio/domain/Workspace.ts"
@@ -102,18 +101,12 @@ describe("agent studio: sample Workspaces service", () => {
 	it("sends review comments: the agent edits each line and answers each thread, then the checks run again", () =>
 		run(Effect.gen(function* () {
 			const ws = yield* Workspaces
-			// the reviewer marks the file viewed as it reads now
-			const marked = yield* ws.markViewed!({ id: "webhook-retries", path: "src/webhooks/send.ts", viewed: true })
-			expect(viewedStates(marked.viewed ?? {}, marked.files)).toEqual({ "src/webhooks/send.ts": "viewed" })
 			yield* ws.addComment({ id: "webhook-retries", path: "src/webhooks/send.ts", side: "after", line: 5, body: "Log each retry" })
 			const review = yield* ws.sendReview("webhook-retries")
 			expect(review.comments[0]?.state).toBe("sent")
 			const done = (yield* until("webhook-retries", (w) => w.comments.every((c) => c.state === "addressed") && idle(w)))!
 			expect(done.comments[0]?.reply).toContain("line 5")
 			expect(done.files.find((f) => f.path === "src/webhooks/send.ts")?.after).toContain("// Log each retry")
-			// the agent's edit makes the mark stale
-			expect(viewedStates(done.viewed ?? {}, done.files)).toEqual({ "src/webhooks/send.ts": "changed" })
-			expect(reasonOf(yield* Effect.flip(ws.markViewed!({ id: "webhook-retries", path: "nope.ts", viewed: true })))).toBe("nope.ts isn’t in this change.")
 			expect(done.turns.at(-1)?.comments).toBe(1)
 			// nothing left to send
 			expect(reasonOf(yield* Effect.flip(ws.sendReview("webhook-retries")))).toBe("Write a comment on a line first.")

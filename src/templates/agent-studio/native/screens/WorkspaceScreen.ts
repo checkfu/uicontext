@@ -4,7 +4,6 @@ import { Command, Component, Router, Subscription, UiSchema } from "effect/ui"
 import { Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { checksSummary } from "../../../../domain/Checks.ts"
-import { viewedStates } from "../../../../domain/Diff.ts"
 import { only } from "../../../../Emit.ts"
 import { Approval } from "../../../../native/Approval.ts"
 import { Button } from "../../../../native/Button.ts"
@@ -150,7 +149,7 @@ export const WorkspaceScreen = Native.component({
 		},
 		PickedPane: ($, { pane }) => $.run(Router.replace(StudioRoute, workspaceRoute($.props.id, pane === "chat" ? undefined : pane)).pipe(Command.asNoop)),
 		Acted: ($, { action }) => {
-			if ($.model.busy !== null && action._tag !== "Send" && action._tag !== "Stop" && action._tag !== "Unqueue" && action._tag !== "AddComment" && action._tag !== "DeleteComment" && action._tag !== "MarkViewed") return $.model
+			if ($.model.busy !== null && action._tag !== "Send" && action._tag !== "Stop" && action._tag !== "Unqueue" && action._tag !== "AddComment" && action._tag !== "DeleteComment") return $.model
 			const what = doneWords(action) ?? ""
 			// a checkpoint's request is named by it, so its row shows the wait
 			const busy = action._tag === "Restore" ? `restore:${action.checkpoint}` : action._tag === "Fork" ? `fork:${action.checkpoint}` : action._tag === "RerunCheck" ? `rerun:${action.check}` : action._tag === "AnswerPlan" ? (action.approve ? "approve" : "revise") : action._tag
@@ -318,9 +317,7 @@ export const WorkspaceScreen = Native.component({
 					id: w.id, label: `Changes on ${w.branch}`, scroll,
 					files: files.map((f) => ({ path: f.path, before: f.before ?? "", after: f.after, ...(f.before === null ? { status: "added" as const } : {}) })),
 					// on a teammate's locked workspace you comment for its owner to send
-					// viewed marks are the reader's own, so they work on any workspace they can read
-					comments: w.comments, can: w.archived || pr?.state === "merged" ? ["view"] : mayChange ? ["comment", "send", "view"] : ["comment", "view"],
-					viewed: viewedStates(w.viewed ?? {}, files),
+					comments: w.comments, can: w.archived || pr?.state === "merged" ? [] : mayChange ? ["comment", "send"] : ["comment"],
 					outcome: model.busy === "SendReview" ? { _tag: "Pending", request: "send" } : null,
 					sendLabel: running(w) ? "Send when the agent is done" : "Send to agent",
 				},
@@ -328,7 +325,6 @@ export const WorkspaceScreen = Native.component({
 					RequestedAddComment: ({ path, side, line, body }) => act({ _tag: "AddComment", path, side, line, body }),
 					RequestedDeleteComment: ({ comment }) => act({ _tag: "DeleteComment", comment }),
 					RequestedSend: () => act({ _tag: "SendReview" }),
-					RequestedViewed: ({ path, viewed }) => act({ _tag: "MarkViewed", path, viewed }),
 				}),
 			})
 		const after = [

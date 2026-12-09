@@ -470,6 +470,31 @@ describe("team chat on a phone", () => {
 			}),
 		))
 
+	it("asks Scout about a channel from the bar, and confirms or declines what it offers", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+				yield* play.fire(role("link", { name: "channel design-crit, unread, 1 mention" }), "press", tap)
+				yield* play.fire(role("button", { name: "Ask Scout" }), "press", tap)
+				const ask = Locator.testId("ask-design-crit")
+				yield* play.expect(Locator.text("Ask about #design-crit").pipe(Locator.inside(ask))).toExist()
+				const say = (text: string) => Effect.gen(function* () {
+					yield* play.fire(field.pipe(Locator.inside(ask)), "input", { value: text })
+					yield* play.fire(role("button", { name: "Send" }).pipe(Locator.inside(ask)), "press", tap)
+				})
+				yield* say("Post: Crit moves to Thursday")
+				yield* play.expect(role("heading", { name: /^To confirm/u }).pipe(Locator.inside(ask))).toExist()
+				yield* play.fire(role("button", { name: "Confirm" }).pipe(Locator.inside(ask)), "press", tap)
+				yield* play.expect(Locator.text("Done").pipe(Locator.inside(ask))).toExist()
+				yield* say("Remind me about this")
+				yield* play.fire(role("button", { name: "Decline" }).pipe(Locator.inside(ask)), "press", tap)
+				yield* play.expect(Locator.text("Declined").pipe(Locator.inside(ask))).toExist()
+				// the confirmed post is in the channel
+				yield* play.fire(role("button", { name: "Back to #design-crit" }), "press", tap)
+				yield* play.expect(Locator.text("Crit moves to Thursday").pipe(Locator.inside(Locator.testId("conversation-design-crit")))).toExist()
+			}),
+		))
+
 	it("opens Threads from Home, marks one read, and opens one to reply", () =>
 		run(
 			Effect.gen(function* () {

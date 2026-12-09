@@ -41,6 +41,15 @@ export const AssistantPanelProps = /* @__PURE__ */ Schema.Struct({
 	mentionables: Schema.optional(Schema.Array(Actor)),
 	/** "apply" when the reader may accept and undo changes */
 	can: Schema.optional(Schema.Array(Schema.Literal("apply"))),
+	/** the modes offered; with one, the panel shows no switch. Ask and Build by default */
+	modes: Schema.optional(Schema.Array(AssistantMode)),
+	/**
+	 * what it proposes: edits to what's open (Accept, Dismiss), or actions it would take for the reader,
+	 * such as posting or setting a reminder (Confirm, Decline). Edits by default
+	 */
+	proposals: Schema.optional(Schema.Literals(["changes", "actions"])),
+	/** what an empty panel says, in place of the mode's own words */
+	empty: Schema.optional(Schema.Struct({ title: Schema.String, hint: Schema.String })),
 })
 export type AssistantPanelProps = typeof AssistantPanelProps.Type
 
@@ -76,6 +85,18 @@ export const AssistantPanelEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** follow a change's link to what it targets */
 	RequestedOpenTarget: { change: Schema.String, target: Schema.String },
 })
+
+/** The panel's words for what it proposes: edits are accepted or dismissed, actions confirmed or declined. */
+export const proposalWords = (props: Pick<AssistantPanelProps, "proposals">) =>
+	props.proposals === "actions"
+		? { heading: "To confirm", accept: "Confirm", acceptAll: "Confirm all", dismiss: "Decline", applying: "Doing it…", dismissing: "Declining…", applied: "Done", undone: "Undone", dismissed: "Declined" }
+		: { heading: "Proposed changes", accept: "Accept", acceptAll: "Accept all", dismiss: "Dismiss", applying: "Applying…", dismissing: "Dismissing…", applied: "Applied", undone: "Undone", dismissed: "Dismissed" }
+
+/** The modes to switch between; none when there's one. */
+export const modeOptions = (props: Pick<AssistantPanelProps, "modes">) => {
+	const modes = props.modes ?? ["ask", "build"]
+	return modes.length < 2 ? [] : modes.map((mode) => ({ value: mode, label: mode === "ask" ? "Ask" : "Build" }))
+}
 
 /** One line on each side: a field's value, shown inline rather than as a file diff. */
 export const isValueChange = (before: string, after: string) => !before.trimEnd().includes("\n") && !after.trimEnd().includes("\n")

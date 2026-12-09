@@ -58013,8 +58013,7 @@
       "description": "The code review for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.1",
-        "effect@4.2.1",
-        "react-native-svg"
+        "effect@4.2.1"
       ],
       "files": [
         {
@@ -58043,19 +58042,9 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
-          "path": "src/icons/paths.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/icons/paths.ts"
-        },
-        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
-        },
-        {
-          "path": "src/locale/en/diff.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/diff.ts"
         },
         {
           "path": "src/locale/en/diffReview.ts",
@@ -58091,11 +58080,6 @@
           "path": "src/native/DiffReview.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/DiffReview.ts"
-        },
-        {
-          "path": "src/native/Icon.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
           "path": "src/native/TextField.ts",
@@ -79086,6 +79070,7 @@
       "registryDependencies": [
         "checkfu/uicontext/activity-inbox",
         "checkfu/uicontext/agent-tools",
+        "checkfu/uicontext/alert",
         "checkfu/uicontext/app-bootstrap",
         "checkfu/uicontext/app-shell",
         "checkfu/uicontext/appearance",
@@ -79102,7 +79087,9 @@
         "checkfu/uicontext/command-menu",
         "checkfu/uicontext/composer",
         "checkfu/uicontext/conversation",
+        "checkfu/uicontext/conversation-viewport",
         "checkfu/uicontext/dialog",
+        "checkfu/uicontext/diff",
         "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/editor",
         "checkfu/uicontext/email-sign-in",
@@ -79126,6 +79113,8 @@
         "checkfu/uicontext/settings",
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/status-and-presence",
+        "checkfu/uicontext/streaming-text",
+        "checkfu/uicontext/suggestions",
         "checkfu/uicontext/switch",
         "checkfu/uicontext/tabs",
         "checkfu/uicontext/tag-input",
@@ -79223,6 +79212,16 @@
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
         },
         {
+          "path": "src/blocks/AssistantPanel.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/AssistantPanel.core.ts"
+        },
+        {
+          "path": "src/blocks/AssistantPanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/AssistantPanel.ts"
+        },
+        {
           "path": "src/dates/DateMath.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
@@ -79296,6 +79295,11 @@
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Proposal.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Proposal.ts"
         },
         {
           "path": "src/domain/Run.ts",
@@ -79376,6 +79380,16 @@
           "path": "src/templates/team-chat/agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/agent.ts"
+        },
+        {
+          "path": "src/templates/team-chat/ask.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/ask.ts"
+        },
+        {
+          "path": "src/templates/team-chat/components/AskPanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/components/AskPanel.ts"
         },
         {
           "path": "src/templates/team-chat/components/ChannelCanvas.ts",
@@ -79526,6 +79540,11 @@
           "path": "src/templates/team-chat/queries/ActOnMessage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/ActOnMessage.ts"
+        },
+        {
+          "path": "src/templates/team-chat/queries/Ask.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Ask.ts"
         },
         {
           "path": "src/templates/team-chat/queries/Calls.ts",
@@ -90986,11 +91005,6 @@
           "target": "~/src/ui/uicontext/components/locale/en/dialog.ts"
         },
         {
-          "path": "src/locale/en/diff.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/diff.ts"
-        },
-        {
           "path": "src/locale/en/diffReview.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/diffReview.ts"
@@ -92820,6 +92834,11 @@
           "target": "~/src/ui/uicontext/components/TimePicker.core.ts"
         },
         {
+          "path": "src/blocks/AssistantPanel.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/AssistantPanel.core.ts"
+        },
+        {
           "path": "src/dates/DateMath.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
@@ -92918,6 +92937,11 @@
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Proposal.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Proposal.ts"
         },
         {
           "path": "src/domain/Record.ts",
@@ -93215,6 +93239,11 @@
           "target": "~/src/ui/uicontext/components/native/Appearance.ts"
         },
         {
+          "path": "src/native/AssistantPanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AssistantPanel.ts"
+        },
+        {
           "path": "src/native/Avatar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Avatar.ts"
@@ -93500,6 +93529,11 @@
           "target": "~/src/ui/uicontext/components/templates/shared/sample.ts"
         },
         {
+          "path": "src/templates/team-chat/ask.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/ask.ts"
+        },
+        {
           "path": "src/templates/team-chat/domain/ChannelTools.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/domain/ChannelTools.ts"
@@ -93568,6 +93602,11 @@
           "path": "src/templates/team-chat/native/screens/ActivityScreen.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/native/screens/ActivityScreen.ts"
+        },
+        {
+          "path": "src/templates/team-chat/native/screens/AskScreen.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/native/screens/AskScreen.ts"
         },
         {
           "path": "src/templates/team-chat/native/screens/ChannelTools.ts",
@@ -93648,6 +93687,11 @@
           "path": "src/templates/team-chat/queries/ActOnMessage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/ActOnMessage.ts"
+        },
+        {
+          "path": "src/templates/team-chat/queries/Ask.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Ask.ts"
         },
         {
           "path": "src/templates/team-chat/queries/Calls.ts",

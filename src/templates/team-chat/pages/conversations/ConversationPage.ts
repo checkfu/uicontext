@@ -145,6 +145,7 @@ export const ConversationPageMessage = UiSchema.TaggedEnum({
 	SucceededScheduleMessage: { id: Schema.String },
 	FailedScheduleMessage: { id: Schema.String, reason: Schema.String },
 	RequestedSummaryHeader: {},
+	RequestedAskHeader: {},
 	ClickedSummarizeThread: {},
 	ClickedFollowThread: { on: Schema.Boolean },
 	ClickedJoinHuddle: {},
@@ -163,6 +164,8 @@ type ConversationPageMessage = typeof ConversationPageMessage.Type
 export const ConversationPageEvents = UiSchema.TaggedEnum({
 	/** summarize this conversation, or a thread in it */
 	RequestedRecap: { conversation: Schema.String, parent: Schema.NullOr(Schema.String) },
+	/** ask the assistant about this conversation, with the thread that's open */
+	RequestedAsk: { conversation: Schema.String, parent: Schema.NullOr(Schema.String) },
 	/** the composer's text changed: keep it as this conversation's draft. The app saves it, so leaving mid-word loses nothing. */
 	RequestedSaveDraft: { conversation: Schema.String, text: Schema.String },
 })
@@ -855,6 +858,7 @@ export const ConversationPageNoDeps = Html.component({
 		FailedScheduleMessage: ($, { id, reason }) => $.evolve({ waiting: (all) => all.filter((w) => w.id !== id), error: reason, note: null }),
 		PickedShortcutComposer: ($, { id }) => {
 			if (id === "summarize") return $.emit(ConversationPageEvents.RequestedRecap({ conversation: $.props.id, parent: null }))
+			if (id === "ask") return $.emit(ConversationPageEvents.RequestedAsk({ conversation: $.props.id, parent: $.props.thread }))
 			if (id === "huddle") return $.props.call?.joined === true ? $.model : $.run(JoinCall.make({ conversation: $.props.id, at: $.props.now }))
 			if (id === "canvas" || id === "list") return $.evolve({ tab: id })
 			if (id === "remind") return $.evolve({ draft: { text: "@Dispatch remind me about ", version: ($.model.draft?.version ?? 0) + 1 } })
@@ -862,6 +866,7 @@ export const ConversationPageNoDeps = Html.component({
 			return $.evolve({ sent: (n) => n + 1 }).run(RunWorkflow.make({ conversation: $.props.id, workflow: id, id: `${$.props.id}-workflow-${id}-${$.model.sent}`, at: $.props.now }))
 		},
 		RequestedSummaryHeader: ($) => $.emit(ConversationPageEvents.RequestedRecap({ conversation: $.props.id, parent: null })),
+		RequestedAskHeader: ($) => $.emit(ConversationPageEvents.RequestedAsk({ conversation: $.props.id, parent: $.props.thread })),
 		ClickedFollowThread: ($, { on }) => $.props.thread === null ? $.model : $.run(FollowThread.make({ parent: $.props.thread, on })),
 		ClickedSummarizeThread: ($) => $.props.thread === null ? $.model : $.emit(ConversationPageEvents.RequestedRecap({ conversation: $.props.id, parent: $.props.thread })),
 		ClickedJoinHuddle: ($) => $.props.call?.joined === true ? $.model : $.run(JoinCall.make({ conversation: $.props.id, at: $.props.now })),
@@ -996,6 +1001,7 @@ export const ConversationPageNoDeps = Html.component({
 		const call = props.call
 		const shortcuts = [
 			...(channelLike ? [{ id: "summarize", label: "Summarize this channel", description: "Dispatch reads what’s new" }] : []),
+			{ id: "ask", label: "Ask Scout about this", description: "Only you see it" },
 			...(conversation?.archived === true ? [] : [{ id: "huddle", label: call?.joined === true ? "You’re in the huddle" : call !== null ? "Join the huddle" : "Start a huddle" }]),
 			{ id: "remind", label: "Set a reminder", description: "Ask Dispatch" },
 			...(channelLike ? [{ id: "canvas", label: "Open the canvas" }, { id: "list", label: "Open the list" }] : []),
@@ -1051,6 +1057,7 @@ export const ConversationPageNoDeps = Html.component({
 					files: files.length,
 					pins: pins.length,
 					summarize: true,
+					ask: "Ask Scout",
 					...(detail === undefined || (detail.foreign === null && !detail.translating) ? {} : { translate: { label: "Translate to English", on: detail.translating } }),
 					back,
 					agentId: "team-chat-header",
@@ -1062,6 +1069,7 @@ export const ConversationPageNoDeps = Html.component({
 					RequestedMute: ({ muted }) => ConversationPageMessage.RequestedMuteHeader({ muted }),
 					RequestedCopyLink: () => ConversationPageMessage.RequestedShareCanvas(),
 					RequestedSummary: () => ConversationPageMessage.RequestedSummaryHeader(),
+					RequestedAsk: () => ConversationPageMessage.RequestedAskHeader(),
 					RequestedTranslate: ({ on }) => ConversationPageMessage.RequestedTranslateHeader({ on }),
 					RequestedMembers: () => ConversationPageMessage.RequestedMembersHeader(),
 				}),

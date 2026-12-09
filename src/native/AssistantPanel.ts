@@ -1,6 +1,6 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
-import { AssistantPanelLogic, AssistantPanelMessage, busyWith, canApply, inFlight, isValueChange, proposed, refusalFor } from "../blocks/AssistantPanel.core.ts"
+import { AssistantPanelLogic, AssistantPanelMessage, busyWith, canApply, inFlight, isValueChange, modeOptions, proposalWords, proposed, refusalFor } from "../blocks/AssistantPanel.core.ts"
 import type { ProposedChange } from "../domain/Proposal.ts"
 import { only } from "../Emit.ts"
 import { Button } from "./Button.ts"
@@ -61,13 +61,15 @@ export const AssistantPanel = Native.component(AssistantPanelLogic).make({
 		const allBusy = inFlight(model, props).some((r) => r.action === "all")
 		const allRefusal = refusalFor(model, props, null)
 		const name = props.title ?? props.agent.name
+		const words = proposalWords(props)
+		const modes = modeOptions(props)
 
 		const changeView = (change: ProposedChange) => {
 			const busy = busyWith(model, props, change.id)
 			const dismissing = busy && inFlight(model, props).some((r) => r.change === change.id && r.action === "dismiss")
 			const refusal = refusalFor(model, props, change.id)
 			const status = change.status
-			const state = dismissing ? "Dismissing…" : busy ? "Applying…" : status === "accepted" ? "Applied" : status === "undone" ? "Undone" : status === "dismissed" ? "Dismissed" : ""
+			const state = dismissing ? words.dismissing : busy ? words.applying : status === "accepted" ? words.applied : status === "undone" ? words.undone : status === "dismissed" ? words.dismissed : ""
 			const body = change.change._tag === "Diff"
 				? h.view.style({ gap: 2 }).children(
 					h.text.style(s.before).prop("numberOfLines", isValueChange(change.change.before, change.change.after) ? 2 : 6).children(change.change.before || " "),
@@ -89,8 +91,8 @@ export const AssistantPanel = Native.component(AssistantPanelLogic).make({
 				body,
 				refusal !== null && h.text.style(s.refusal).prop("role", "alert").children(refusal),
 				allowed && status !== "undone" && status !== "dismissed" && h.view.style(s.actions).children(
-					allowed && status === "proposed" && Button(h, { label: busy && !dismissing ? "Applying…" : "Accept", size: "sm", emphasis: "outline", busy: busy && !dismissing, disabled: busy, onPress: AssistantPanelMessage.ClickedAccept({ change: change.id }), testID: `assistant-accept-${change.id}` }),
-					allowed && status === "proposed" && Button(h, { label: "Dismiss", size: "sm", emphasis: "ghost", disabled: busy, onPress: AssistantPanelMessage.ClickedDismiss({ change: change.id }), testID: `assistant-dismiss-${change.id}` }),
+					allowed && status === "proposed" && Button(h, { label: busy && !dismissing ? words.applying : words.accept, size: "sm", emphasis: props.proposals === "actions" ? "solid" : "outline", ...(props.proposals === "actions" ? { tone: "primary" as const } : {}), busy: busy && !dismissing, disabled: busy, onPress: AssistantPanelMessage.ClickedAccept({ change: change.id }), testID: `assistant-accept-${change.id}` }),
+					allowed && status === "proposed" && Button(h, { label: words.dismiss, size: "sm", emphasis: "ghost", disabled: busy, onPress: AssistantPanelMessage.ClickedDismiss({ change: change.id }), testID: `assistant-dismiss-${change.id}` }),
 					allowed && status === "accepted" && Button(h, { label: "Undo", size: "sm", emphasis: "ghost", disabled: busy, onPress: AssistantPanelMessage.ClickedUndo({ change: change.id }), testID: `assistant-undo-${change.id}` }),
 				),
 			)
@@ -102,19 +104,19 @@ export const AssistantPanel = Native.component(AssistantPanelLogic).make({
 					h.text.style(s.title).prop("role", "heading").prop("numberOfLines", 1).children(name),
 					props.context !== undefined && h.text.style(s.context).prop("numberOfLines", 1).children(props.context),
 				),
-				SegmentedControl(h, {
+				modes.length > 0 && SegmentedControl(h, {
 					key: "mode",
 					label: "Assistant mode",
 					size: "sm",
 					value: props.mode,
-					options: [{ value: "ask", label: "Ask" }, { value: "build", label: "Build" }],
+					options: modes,
 					onChange: (mode) => AssistantPanelMessage.PickedMode({ mode }),
 				}),
 			),
 			props.messages.length === 0 && props.running !== true
 				? h.view.key("empty").style(s.empty).children(
-					h.text.style(s.emptyTitle).children(props.mode === "build" ? "What should change?" : "Ask about this page"),
-					h.text.style(s.emptyBody).children(props.mode === "build"
+					h.text.style(s.emptyTitle).children(props.empty?.title ?? (props.mode === "build" ? "What should change?" : "Ask about this page")),
+					h.text.style(s.emptyBody).children(props.empty !== undefined ? props.empty.hint : props.mode === "build"
 						? "Describe the change. Each proposal shows here to accept or undo."
 						: "Answers use what’s on this page. Switch to Build to have changes proposed."),
 				)
@@ -130,8 +132,8 @@ export const AssistantPanel = Native.component(AssistantPanelLogic).make({
 				})),
 			props.changes.length > 0 && h.scroll.key("changes").style(s.changes).contentContainerStyle(s.changesBody).prop("testID", "assistant-changes").children(
 				h.view.style(s.changesHead).children(
-					h.text.style(s.changesTitle).prop("role", "heading").children("Proposed changes  ", h.text.style(s.count).children(`${open.length} of ${props.changes.length} open`)),
-					allowed && open.length > 1 && Button(h, { label: allBusy ? "Applying…" : "Accept all", size: "sm", busy: allBusy, disabled: allBusy, onPress: AssistantPanelMessage.ClickedAcceptAll(), testID: "assistant-accept-all" }),
+					h.text.style(s.changesTitle).prop("role", "heading").children(`${words.heading}  `, h.text.style(s.count).children(`${open.length} of ${props.changes.length} open`)),
+					allowed && open.length > 1 && Button(h, { label: allBusy ? words.applying : words.acceptAll, size: "sm", busy: allBusy, disabled: allBusy, onPress: AssistantPanelMessage.ClickedAcceptAll(), testID: "assistant-accept-all" }),
 				),
 				allRefusal !== null && h.text.style(s.refusal).prop("role", "alert").children(allRefusal),
 				...props.changes.map(changeView),

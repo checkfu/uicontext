@@ -46,7 +46,6 @@ import { ChangePolicy, changePolicySetting, isChangePolicy, ownerOrAnyone } from
 import { only } from "../../../../Emit.ts"
 import { Menu, type MenuEntry } from "../../../../Menu.ts"
 import { emptyArrangement } from "../../../../domain/Arrangement.ts"
-import { viewedStates } from "../../../../domain/Diff.ts"
 import { Arrange, GetArrangement } from "../../queries/GetArrangement.ts"
 import { organizeChange, organizeEntries } from "../../components/Organize.ts"
 import { Workspaces, WorkspacesLive } from "../../services/Workspaces.ts"
@@ -77,7 +76,6 @@ export const WorkspaceAction = Schema.Union([
 	Schema.TaggedStruct("AnswerPlan", { approve: Schema.Boolean, note: Schema.optional(Schema.String) }),
 	Schema.TaggedStruct("AddComment", { path: Schema.String, side: DiffSide, line: Schema.Number, body: Schema.String }),
 	Schema.TaggedStruct("DeleteComment", { comment: Schema.String }),
-	Schema.TaggedStruct("MarkViewed", { path: Schema.String, viewed: Schema.Boolean }),
 	Schema.TaggedStruct("SendReview", {}),
 	Schema.TaggedStruct("CreatePullRequest", {}),
 	Schema.TaggedStruct("RerunCheck", { check: Schema.String }),
@@ -170,7 +168,6 @@ export const WorkspacePageMessage = UiSchema.TaggedEnum({
 	ToggledChecks: { open: Schema.Boolean },
 	ClickedClosePane: {},
 	RequestedLayoutReview: { layout: Schema.Literals(["unified", "split"]) },
-	RequestedViewedReview: { path: Schema.String, viewed: Schema.Boolean },
 	RequestedAddCommentReview: { path: Schema.String, side: DiffSide, line: Schema.Number, body: Schema.String },
 	RequestedDeleteCommentReview: { comment: Schema.String },
 	RequestedSendReview: {},
@@ -210,7 +207,6 @@ export class ApplyWorkspaceAction extends Command.Service<ApplyWorkspaceAction>(
 				case "AnswerPlan": return ws.answerPlan === undefined ? missing : ws.answerPlan({ id, approve: action.approve, note: action.note })
 				case "AddComment": return ws.addComment({ id, path: action.path, side: action.side, line: action.line, body: action.body })
 				case "DeleteComment": return ws.deleteComment({ id, comment: action.comment })
-				case "MarkViewed": return ws.markViewed === undefined ? missing : ws.markViewed({ id, path: action.path, viewed: action.viewed })
 				case "SendReview": return ws.sendReview(id)
 				case "CreatePullRequest": return ws.createPullRequest(id)
 				case "RerunCheck": return ws.rerunCheck({ id, check: action.check })
@@ -715,7 +711,6 @@ export const WorkspacePageNoDeps = Html.component({
 		ToggledChecks: ($, { open }) => $.evolve({ checksOpen: open }),
 		ClickedClosePane: ($) => $.evolve({ paneHidden: true }).run(push(workspaceRoute($.props.id))),
 		RequestedLayoutReview: ($, { layout }) => $.evolve({ layout }),
-		RequestedViewedReview: ($, { path, viewed }) => $.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "MarkViewed", path, viewed } })),
 		RequestedAddCommentReview: ($, { path, side, line, body }) => $.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "AddComment", path, side, line, body } })),
 		RequestedDeleteCommentReview: ($, { comment }) => $.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "DeleteComment", comment } })),
 		RequestedSendReview: ($) => $.evolve({ outcomes: (o) => ({ ...o, SendReview: pending("SendReview") }), error: null })
@@ -1006,9 +1001,7 @@ export const WorkspacePageNoDeps = Html.component({
 							id: w.id, agentId: `agent-studio-review:${w.id}`, label: `Changes on ${w.branch}`,
 							files: changed.map((f) => ({ path: f.path, before: f.before ?? "", after: f.after, ...(f.before === null ? { status: "added" as const } : {}) })),
 							// on a teammate's locked workspace you comment for its owner to send
-							// viewed marks are the reader's own, so they work on any workspace they can read
-							comments: w.comments, layout: model.layout, can: w.archived || pr?.state === "merged" ? ["view"] : mayChange ? ["comment", "send", "view"] : ["comment", "view"], outcome: outcome("SendReview"),
-							viewed: viewedStates(w.viewed ?? {}, changed),
+							comments: w.comments, layout: model.layout, can: w.archived || pr?.state === "merged" ? [] : mayChange ? ["comment", "send"] : ["comment"], outcome: outcome("SendReview"),
 							sendLabel: busy ? "Send when the agent is done" : "Send to agent",
 						},
 						onEmit: {
@@ -1016,7 +1009,6 @@ export const WorkspacePageNoDeps = Html.component({
 							RequestedAddComment: ({ path, side, line, body }) => WorkspacePageMessage.RequestedAddCommentReview({ path, side, line, body }),
 							RequestedDeleteComment: ({ comment }) => WorkspacePageMessage.RequestedDeleteCommentReview({ comment }),
 							RequestedSend: () => WorkspacePageMessage.RequestedSendReview(),
-							RequestedViewed: ({ path, viewed }) => WorkspacePageMessage.RequestedViewedReview({ path, viewed }),
 						},
 					})]
 				case "checks": return pr === null

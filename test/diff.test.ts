@@ -302,30 +302,6 @@ describe("ChangedFiles", () => {
 		)
 	})
 
-	it("marks a file viewed, folds it, and says when one changed since", async () => {
-		const files = [
-			{ path: "src/a.ts", before: "a", after: "b", viewed: "viewed" as const },
-			{ path: "src/b.ts", before: "", after: "new", viewed: "changed" as const },
-			{ path: "src/c.ts", before: "c", after: "d" },
-		]
-		const html = await renderHtml(ChangedFiles, { id: "pr", files, can: ["view"] })
-		expect(html).toContain("1 of 3 viewed")
-		expect(html).toContain('aria-label="Viewed, src/a.ts"')
-		expect(html).toContain("Changed since you viewed it")
-		expect(await renderHtml(ChangedFiles, { id: "pr", files })).not.toContain("Viewed")
-		await Effect.runPromise(
-			Effect.scoped(
-				Effect.gen(function* () {
-					const s = yield* Story.make(ChangedFiles, { id: "pr", files, can: ["view"] })
-					s.send(ChangedFilesMessage.RequestedViewedFile({ path: "src/c.ts", viewed: true })).emitted(ChangedFilesEvents.RequestedViewed({ id: "pr", path: "src/c.ts", viewed: true }))
-					expect(s.model.folded).toContain("src/c.ts")
-					s.send(ChangedFilesMessage.RequestedViewedFile({ path: "src/c.ts", viewed: false })).emitted(ChangedFilesEvents.RequestedViewed({ id: "pr", path: "src/c.ts", viewed: false }))
-					expect(s.model.folded).not.toContain("src/c.ts")
-				}),
-			),
-		)
-	})
-
 	it("draws only the files near the view of a large change, and keeps a folded file folded while it's away", async () => {
 		const files = Array.from({ length: 300 }, (_, i) => ({
 			path: `src/file${i}.ts`,

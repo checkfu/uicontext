@@ -20,8 +20,9 @@ import { color, corner, font, motion, space, stroke, density, weight } from "../
 import { clock, sampleNow, timeZone } from "../shared/clock.ts"
 import { followLinks, inMemory } from "../shared/links.ts"
 import { RecapPanel } from "./components/RecapPanel.ts"
+import { AskPanel } from "./components/AskPanel.ts"
 import { StatusPanel } from "./components/StatusPanel.ts"
-import { changesData, type Conversation, MessagesTag, MeTag, ScheduledTag, WorkspaceTag } from "./domain/Chat.ts"
+import { changesData, type Conversation, conversationLabel, MessagesTag, MeTag, ScheduledTag, WorkspaceTag } from "./domain/Chat.ts"
 import { ActivityPage } from "./pages/activity/ActivityPage.ts"
 import { ConversationPage } from "./pages/conversations/ConversationPage.ts"
 import { SavedPage } from "./pages/saved/SavedPage.ts"
@@ -92,6 +93,7 @@ export const TeamChatMessage = UiSchema.TaggedEnum({
 	/** an agent opens a conversation by its id ("design-crit") */
 	RequestedOpenConversation: { id: Schema.String },
 	RequestedRecapConversation: { conversation: Schema.String, parent: Schema.NullOr(Schema.String) },
+	RequestedAsk: { conversation: Schema.String, parent: Schema.NullOr(Schema.String) },
 	DraftedConversation: { conversation: Schema.String, text: Schema.String },
 	RequestedCatchUpUnreads: {},
 	RequestedClosePanel: {},
@@ -257,13 +259,13 @@ const sectionsWith = (sections: ReadonlyArray<SidebarSection>, model: TeamChatMo
 }
 
 const routeTitle: Record<TeamChatRoute["_tag"], string> = {
-	Home: "Home", Conversation: "Conversation", Files: "Files", Thread: "Thread", Dms: "Direct messages", Activity: "Activity", Unreads: "Unreads", Threads: "Threads",
+	Home: "Home", Conversation: "Conversation", Files: "Files", Thread: "Thread", Ask: "Ask", Dms: "Direct messages", Activity: "Activity", Unreads: "Unreads", Threads: "Threads",
 	Saved: "Saved", Scheduled: "Scheduled", Search: "Search", You: "You", Notifications: "Notifications", NewMessage: "New message", Channels: "Channels",
 	Settings: "Settings", SettingsTab: "Settings", SignIn: "Sign in", Join: "Join", NotFound: "Not found",
 }
 
 const conversationOf = (route: TeamChatRoute): string | undefined =>
-	route._tag === "Conversation" || route._tag === "Thread" || route._tag === "Files" ? route.params.id : undefined
+	route._tag === "Conversation" || route._tag === "Thread" || route._tag === "Files" || route._tag === "Ask" ? route.params.id : undefined
 
 const placeIcons = {
 	unreads: "M4 6h16M4 12h16M4 18h10",
@@ -345,9 +347,15 @@ export const TeamChatNoDeps = Html.component({
 		},
 		RequestedLeaveCall: ($) => $.evolve({ call: { muted: false, video: false, sharing: false, layout: "bar" } }).run(LeaveCall.make({})),
 		RequestedRecapConversation: ($, { conversation, parent }) => $.evolve({ recap: { conversation, parent, asked: $.model.now } }),
+		// the assistant opens beside the conversation, in place of a summary
+		RequestedAsk: ($, { conversation, parent }) => $.evolve({ recap: null }).run(push(TeamChatRoute.Ask({ params: { id: conversation }, search: parent === null ? {} : { t: parent } }))),
 		DraftedConversation: ($, draft) => $.run(SaveDraft.make(draft)),
 		RequestedCatchUpUnreads: ($) => $.evolve({ recap: { conversation: null, parent: null, asked: $.model.now } }),
-		RequestedClosePanel: ($) => $.evolve({ recap: null }),
+		RequestedClosePanel: ($) => {
+			const route = $.model.route
+			if (route._tag !== "Ask") return $.evolve({ recap: null })
+			return $.run(push(route.search.t === undefined ? TeamChatRoute.Conversation({ params: { id: route.params.id } }) : TeamChatRoute.Thread({ params: { id: route.params.id, thread: route.search.t } })))
+		},
 		// ⌘. shows a summary of what's open, or hides the one showing
 		RequestedTogglePanel: ($) => $.evolve({
 			recap: $.model.recap !== null ? null : { conversation: conversationOf($.model.route) ?? ($.model.route._tag === "Home" ? $.model.last : null), parent: null, asked: $.model.now },
@@ -472,6 +480,7 @@ export const TeamChatNoDeps = Html.component({
 			props: { id, thread, ...(focus === undefined ? {} : { focus }), ...(tab === undefined ? {} : { tab }), ...given("presence", dmLine(id)), now, me: { id: me.id, name: me.name }, people, conversations, call: conversationCall(id) },
 			onEmit: {
 				RequestedRecap: ({ conversation, parent }) => TeamChatMessage.RequestedRecapConversation({ conversation, parent }),
+				RequestedAsk: ({ conversation, parent }) => TeamChatMessage.RequestedAsk({ conversation, parent }),
 				RequestedSaveDraft: (draft) => TeamChatMessage.DraftedConversation(draft),
 			},
 		})
@@ -517,6 +526,8 @@ export const TeamChatNoDeps = Html.component({
 				Conversation: (r) => conversationPage(r.params.id, null, r.search.m),
 				Thread: (r) => conversationPage(r.params.id, r.params.thread, r.search.m),
 				Files: (r) => conversationPage(r.params.id, null, undefined, "files"),
+				// the conversation, with the assistant asked about it beside
+				Ask: (r) => conversationPage(r.params.id, r.search.t ?? null),
 				Dms: () => h.div.attrs(sx(styles.page)).children(
 					h.div.attrs(sx(styles.pageHead)).children(
 						h.h1.attrs(sx(styles.pageTitle, styles.flushTitle)).children("Direct messages"),
@@ -556,7 +567,12 @@ export const TeamChatNoDeps = Html.component({
 			PresenceDot(h, me.presence, styles.meDot),
 		)
 		const recap = model.recap
-		const recapLabel = recap === null ? "Summary" : recap.conversation === null ? "Catch up" : recap.parent !== null ? "Thread summary" : "Summary"
+		const nameOfConversation = (id: string) => {
+			const found = workspace?.conversations.find((c) => c.id === id)
+			return found === undefined ? id : conversationLabel(found)
+		}
+		const asking = route._tag === "Ask" ? { conversation: route.params.id, parent: route.search.t ?? null } : null
+		const recapLabel = asking !== null ? "Ask Scout" : recap === null ? "Summary" : recap.conversation === null ? "Catch up" : recap.parent !== null ? "Thread summary" : "Summary"
 		// the workspace's theme, light or dark and density, with the reader's own picks over it
 		const settings = AsyncResult.getOrElse(h.queries.settings, () => undefined)
 		const look = resolveAppearance(settings?.appearance ?? defaultAppearance, settings?.personal ?? defaultPersonal)
@@ -577,7 +593,7 @@ export const TeamChatNoDeps = Html.component({
 				props: {
 					label: workspace?.name ?? "Northwind Labs",
 					mainLabel: "Conversation",
-					panelOpen: recap !== null,
+					panelOpen: recap !== null || asking !== null,
 					panelLabel: recapLabel,
 					storageKey: "team-chat",
 					// a phone needs no drawer: Home is the list, and the tab bar leads there
@@ -631,7 +647,9 @@ export const TeamChatNoDeps = Html.component({
 						inCall && model.call.layout === "bar" && h.div.attrs(sx(styles.callDock)).children(callView("bar")),
 					),
 					main: page,
-					panel: recap !== null && RecapPanel(h, { key: `recap:${recap.conversation ?? "unreads"}:${recap.parent ?? ""}:${recap.asked}`, props: recap }),
+					panel: asking !== null
+						? AskPanel(h, { key: `ask:${asking.conversation}`, props: { ...asking, name: nameOfConversation(asking.conversation), now } })
+						: recap !== null && RecapPanel(h, { key: `recap:${recap.conversation ?? "unreads"}:${recap.parent ?? ""}:${recap.asked}`, props: recap }),
 				},
 			}),
 			CommandMenu(h, {
