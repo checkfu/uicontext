@@ -57,6 +57,9 @@ import { Delegation, working } from "../../../../Delegation.ts"
 import { agent } from "../../domain/Agent.ts"
 import { GetAgentWork, RefreshAgentWork } from "../../queries/GetAgentWork.ts"
 
+/** Who a comment can mention: everyone but the reader. One array, so the comments at rest aren't built again. */
+const mentionable = members.filter((m) => m.id !== meActor.id)
+
 // `/issues/:id`: one issue on its own page. Every property is editable in place in the Properties
 // rail, by click or by its key (s, a, l, p, e), and so are its relations: parent, blocks, blocked by,
 // duplicate of, related. The description is a block editor that saves a second after typing stops.
@@ -623,7 +626,7 @@ export const IssuePageNoDeps = Html.component({
 									agentId: `issue-tracker-comments:${issue.id}`,
 									threads: withReacting(threads, model.reacting, meActor.name),
 									me: meActor,
-									mentionables: members.filter((m) => m.id !== meActor.id),
+									mentionables: mentionable,
 									can: ["comment", "react"],
 									outcomes: model.commentOutcomes,
 									now: h.props.now,

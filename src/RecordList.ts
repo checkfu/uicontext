@@ -71,6 +71,7 @@ import { only } from "./Emit.ts"
 import { countLabel, labels, localeOf, localeSource, withLocale } from "./Locale.ts"
 import { recordListLabels } from "./locale/en/recordList.ts"
 import { dragSort, dragSortAttrs } from "./DragSort.ts"
+import { formatNumber } from "./domain/Format.ts"
 
 const { t } = labels(recordListLabels)
 
@@ -1441,7 +1442,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 		const actionBar =
 			selectable && selected.size > 0
 				? h.div.attrs({ role: "toolbar", "aria-label": t(h, "recordList.labelSelectedRows", { label: props.label }), ...sx(styles.floatingBar) }).children(
-						h.span.attrs(sx(styles.barCount)).children(t(h, "recordList.sizeSelected", { size: selected.size })),
+						h.span.attrs(sx(styles.barCount)).children(t(h, "recordList.sizeSelected", { size: formatNumber(selected.size, localeOf(h, props.locale)) })),
 						...shortcuts.flatMap((s) => {
 							const field = propertyOf(props, s.field)
 							return field === undefined ? [] : [h.button

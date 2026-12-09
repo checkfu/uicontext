@@ -85,6 +85,7 @@ import { direction, inlineKey } from "./Direction.ts"
 import { only } from "./Emit.ts"
 import { countLabel, labels, localeOf, localeSource, withLocale } from "./Locale.ts"
 import { tableLabels } from "./locale/en/table.ts"
+import { formatNumber } from "./domain/Format.ts"
 
 const { t } = labels(tableLabels)
 
@@ -2506,7 +2507,7 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 		const actionBar =
 			selectable && selected.size > 0
 				? h.div.attrs({ role: "toolbar", "aria-label": t(h, "table.labelSelectedRows", { label: props.label }), ...sx(styles.floatingBar) }).children(
-						h.span.attrs(sx(styles.barCount)).children(t(h, "table.sizeSelected", { size: selected.size })),
+						h.span.attrs(sx(styles.barCount)).children(t(h, "table.sizeSelected", { size: formatNumber(selected.size, localeOf(h, props.locale)) })),
 						...(props.actions ?? []).map((a) =>
 							h.button
 								.key(a.id)
