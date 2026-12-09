@@ -555,6 +555,29 @@ describe("design tool on a phone", () => {
 			{ routes: DesignRoute },
 		))
 
+	it("says when Paste finds nothing, as when the phone won't hand over another app's copy", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/files/habit-app")
+				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
+				yield* canvasAtTop
+				yield* play.expect(role("heading", { name: "Cover" })).toExist()
+				const canvas = Locator.testId("canvas")
+				yield* play.fire(canvas, "layout", { layout: { x: 0, y: 0, width: 390, height: 600 } })
+				// a finger held still on an empty spot opens the menu
+				const empty = { x0: 20, y0: 20, moveX: 20, moveY: 20, dx: 0, dy: 0, vx: 0, vy: 0, numberActiveTouches: 1 }
+				yield* play.fire(canvas, "panStart", empty)
+				yield* Effect.sleep("600 millis")
+				yield* play.fire(canvas, "panEnd", empty)
+				yield* play.expect(Locator.text("Select all")).toExist()
+				yield* play.fire(role("menuitem", { name: "Paste" }), "press", press)
+				yield* play.expect(Locator.text("To paste from another app, allow it in Settings.")).toExist()
+				yield* play.fire(role("button", { name: "OK" }), "press", press)
+				yield* play.expect(Locator.testId("empty-paste")).toBeAbsent()
+			}),
+			{ routes: DesignRoute },
+		))
+
 	it("reads a layer's comments and replies, mentioning a collaborator", () =>
 		run(
 			Effect.gen(function* () {
