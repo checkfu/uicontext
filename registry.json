@@ -74863,6 +74863,11 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/services/Workflows.ts"
         },
         {
+          "path": "src/templates/automation-builder/services/huge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/services/huge.ts"
+        },
+        {
           "path": "src/templates/automation-builder/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/services/seed.ts"
@@ -77736,6 +77741,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/components/Conversation.ts"
         },
         {
+          "path": "src/templates/agent-studio/components/HomeList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/components/HomeList.ts"
+        },
+        {
           "path": "src/templates/agent-studio/components/NewWorkspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/components/NewWorkspace.ts"
@@ -77764,6 +77774,11 @@
           "path": "src/templates/agent-studio/components/TurnPlan.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/components/TurnPlan.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/domain/Home.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Home.ts"
         },
         {
           "path": "src/templates/agent-studio/domain/Search.ts",
@@ -78990,6 +79005,11 @@
           "path": "src/templates/team-chat/queries/Threads.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Threads.ts"
+        },
+        {
+          "path": "src/templates/team-chat/queries/Translate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Translate.ts"
         },
         {
           "path": "src/templates/team-chat/routes.ts",
@@ -85088,6 +85108,11 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/services/Workflows.ts"
         },
         {
+          "path": "src/templates/automation-builder/services/huge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/services/huge.ts"
+        },
+        {
           "path": "src/templates/automation-builder/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/services/seed.ts"
@@ -90557,6 +90582,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/components/StudioCommands.ts"
         },
         {
+          "path": "src/templates/agent-studio/domain/Home.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Home.ts"
+        },
+        {
           "path": "src/templates/agent-studio/domain/Search.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Search.ts"
@@ -92934,6 +92964,11 @@
           "path": "src/templates/team-chat/queries/Threads.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Threads.ts"
+        },
+        {
+          "path": "src/templates/team-chat/queries/Translate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Translate.ts"
         },
         {
           "path": "src/templates/team-chat/routes.ts",

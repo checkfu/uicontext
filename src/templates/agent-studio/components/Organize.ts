@@ -63,6 +63,8 @@ export const organizeSettings = (a: Arrangement, id: string) => [
 
 export const BulkAction = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Archive", {}),
+	/** back from the archive, as it was */
+	Schema.TaggedStruct("Restore", {}),
 	Schema.TaggedStruct("MarkRead", {}),
 	Schema.TaggedStruct("Pin", { pinned: Schema.Boolean }),
 	/** null takes them out of their sections */
@@ -84,6 +86,7 @@ const plural = (n: number) => `${n} ${n === 1 ? "workspace" : "workspaces"}`
 export const bulkVerb = (action: BulkAction, sections: ReadonlyArray<{ readonly id: string; readonly name: string }>): string => {
 	switch (action._tag) {
 		case "Archive": return "Archived"
+		case "Restore": return "Restored"
 		case "MarkRead": return "Marked as read:"
 		case "Pin": return action.pinned ? "Pinned" : "Unpinned"
 		case "File": {
