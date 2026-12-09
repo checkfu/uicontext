@@ -140,6 +140,8 @@ const PageProps = Schema.Struct({
 	now: Schema.String,
 	/** the block a citation or a backlink opened the page at */
 	block: Schema.NullOr(Schema.String),
+	/** opens in the editor: a page New page just made */
+	editing: Schema.optional(Schema.Boolean),
 })
 
 /** the title being renamed */
@@ -198,6 +200,7 @@ const styles = themed((t) => ({
 	trust: { flexDirection: "row", alignItems: "center", gap: t.space.xs },
 	trustText: { ...t.type.meta, flexShrink: 1, minWidth: 0, color: t.color.muted },
 	tools: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
+	editBoard: { flexDirection: "row", paddingHorizontal: t.space.lg, paddingTop: t.space.sm },
 	section: { gap: t.space.xs },
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
 	link: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control, paddingHorizontal: t.space.sm, borderRadius: t.corner.control },
@@ -223,14 +226,14 @@ export const PageScreen = Native.component({
 		notify: { query: GetNotify, args: () => ({}) },
 	},
 }).make({
-	init: ($) => $.set({ editing: false, open: [], draft: null, sheet: null, linking: null, publishAsk: null, outcomes: [], seq: 0, writer: null, uploads: [] }).run(ViewPage.make({ id: $.props.id })),
+	init: ($) => $.set({ editing: $.props.editing === true, open: [], draft: null, sheet: null, linking: null, publishAsk: null, outcomes: [], seq: 0, writer: null, uploads: [] }).run(ViewPage.make({ id: $.props.id })),
 	update: {
 		PressedRetry: ($) => $.run(ReloadDocs.make()),
 		PressedOpen: ($, { page }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page)).pipe(Command.asNoop)),
 		PickedDatabaseView: ($, { collection, view }) => $.run(EditCollection.make({ collection, view })),
 		RenamedDatabase: ($, { collection, title }) => $.run(EditCollection.make({ collection, title })),
 		PressedRowTemplate: ($, { template }) => $.run(ApplyRowTemplate.make({ row: $.props.id, template })),
-		PressedWhiteboard: ($) => $.run(EditPage.make({ id: $.props.id, patch: { board: [] } })),
+		PressedWhiteboard: ($) => $.evolve({ editing: false }).run(EditPage.make({ id: $.props.id, patch: { board: [] } })),
 		PressedOpenDatabase: ($, { collection }) => $.run(Router.push(DocWorkspaceRoute, databaseRoute(collection)).pipe(Command.asNoop)),
 		PressedNewRecord: ($, { collection }) => $.run(AddRecord.make({ collection })),
 		PressedButton: ($, { steps }) => {
@@ -469,6 +472,10 @@ export const PageScreen = Native.component({
 					.prop("testID", "page-title")
 					.children(h.text.style({ ...s.title, ...(page.title === "" ? s.untitled : {}) }).prop("numberOfLines", 2).children(`${page.icon === undefined ? "" : `${page.icon} `}${page.title || "Untitled"}`)),
 				editButton,
+			),
+			// a page with nothing on it yet can still become a whiteboard
+			page.blocks.length === 0 && page.row === undefined && h.view.style(s.editBoard).children(
+				Button(h, { label: "Make it a whiteboard", size: "sm", emphasis: "ghost", icon: Icon(h, "board", 14), onPress: PageMessage.PressedWhiteboard(), testID: "page-whiteboard" }),
 			),
 			Editor(h, {
 				key: `editor:${id}`,

@@ -82,6 +82,8 @@ const DocModel = Schema.Struct({
 	/** a question search handed to Ask, and how many so far: each starts Ask over with it */
 	ask: Schema.Struct({ question: Schema.NullOr(Schema.String), n: Schema.Number }),
 	opened: Schema.Number,
+	/** the page New page just made, which opens ready to write in */
+	created: Schema.NullOr(Schema.String),
 })
 
 const push = pushTo(DocWorkspaceRoute)
@@ -115,7 +117,7 @@ const currentLink = (route: DocWorkspaceRoute, pages: ReadonlyArray<TreePage>, h
 	}
 }
 
-const titleOf = (route: DocWorkspaceRoute, pages: ReadonlyArray<TreePage>, home: string): string => {
+const titleOf = (route: DocWorkspaceRoute, pages: ReadonlyArray<TreePage>, home: string, spaces: ReadonlyArray<{ readonly id: string; readonly name: string }>): string => {
 	switch (route._tag) {
 		case "Home": return pages.find((p) => p.id === home)?.title || "Home"
 		// a page the person can't open names nothing
@@ -124,7 +126,7 @@ const titleOf = (route: DocWorkspaceRoute, pages: ReadonlyArray<TreePage>, home:
 		case "Inbox": return "Inbox"
 		case "Trash": return "Trash"
 		case "Today": return "Today"
-		case "Teamspace": return "Teamspace"
+		case "Teamspace": return spaces.find((t) => t.id === route.params.id)?.name ?? "Teamspace"
 		case "Teamspaces": return "Teamspaces"
 		case "Notifications": return "Notifications"
 		case "Settings": return "Settings"
@@ -146,10 +148,10 @@ const scrollsTitle = (route: DocWorkspaceRoute) => {
 }
 
 /** Each route's screen. */
-const screen = (s: Native.H<never>, route: DocWorkspaceRoute, o: { readonly now: string; readonly home: string; readonly ask: { readonly question: string | null; readonly n: number } }, page?: Page) =>
+const screen = (s: Native.H<never>, route: DocWorkspaceRoute, o: { readonly now: string; readonly home: string; readonly created: string | null; readonly ask: { readonly question: string | null; readonly n: number } }, page?: Page) =>
 	DocWorkspaceRoute.match(route, {
 		Home: () => PageScreen(s, { key: `page:${o.home}`, props: { id: o.home, now: o.now, block: null } }),
-		Page: ({ params, search }) => PageScreen(s, { key: `page:${params.id}`, props: { id: params.id, now: o.now, block: search.block ?? null } }),
+		Page: ({ params, search }) => PageScreen(s, { key: `page:${params.id}`, props: { id: params.id, now: o.now, block: search.block ?? null, editing: params.id === o.created } }),
 		Database: ({ params }) => DatabaseScreen(s, { key: `database:${params.id}`, props: { id: params.id, now: o.now } }),
 		Ask: () => AskScreen(s, { key: `ask:${o.ask.n}`, props: { question: o.ask.question, now: o.now } }),
 		AskChat: ({ params }) => AskScreen(s, { key: `ask:${o.ask.n}:${params.chat}`, props: { question: null, chat: params.chat, now: o.now } }),
@@ -186,7 +188,7 @@ const DocShell = Native.component({
 		inbox: { query: GetInbox, args: () => ({}) },
 	},
 }).make({
-	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, searching: null, ask: { question: null, n: 0 }, opened: 0 }),
+	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, searching: null, ask: { question: null, n: 0 }, opened: 0, created: null }),
 	update: {
 		// a link from the drawer closes it as the screen changes
 		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(DocWorkspaceRoute, stack, navigation), drawer: false }),
@@ -202,7 +204,7 @@ const DocShell = Native.component({
 			$.evolve({ searching: null, ask: (a) => ({ question, n: a.n + 1 }) }).run(push(DocWorkspaceRoute.Ask())),
 		// a new page starts private, at the top; More on a page makes one inside it
 		PressedNewPage: ($) => $.evolve({ drawer: false }).run(CreatePage.make({ parent: null, section: "private" }).pipe(Command.map((id) => DocMessage.CreatedPage({ id })))),
-		CreatedPage: ($, { id }) => $.run(push(pageRoute(id))),
+		CreatedPage: ($, { id }) => $.evolve({ created: id }).run(push(pageRoute(id))),
 	},
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(DocWorkspaceRoute, model.stack, (navigation) => DocMessage.Navigated({ navigation })),
@@ -212,22 +214,24 @@ const DocShell = Native.component({
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => null)
 		const pages = workspace?.pages ?? []
 		const home = homeOf(pages)
+		const spaces = workspace?.teamspaces ?? []
 		// the lists draw their large titles and scroll them away
 		const pageFor = (entry: RouterStack.Entry<DocWorkspaceRoute>): Page | undefined =>
-			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route, pages, home), entry.route._tag === "Notifications" || entry.route._tag === "Settings" || entry.route._tag === "SettingsTab" ? "grouped" : undefined) : undefined
+			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route, pages, home, spaces), entry.route._tag === "Notifications" || entry.route._tag === "Settings" || entry.route._tag === "SettingsTab" ? "grouped" : undefined) : undefined
 		// a page reads best at full width; one opened from the inbox sits beside it
 		const panes = stackPanes(h, {
 			entries: model.stack,
 			isRecord,
 			lists: (route) => route._tag === "Inbox",
-			screen: (s, entry): Native.NoTextInput<never, Screens> => screen(s, entry.route, { now: model.now, home, ask: model.ask }, pageFor(entry)),
+			screen: (s, entry): Native.NoTextInput<never, Screens> => screen(s, entry.route, { now: model.now, home, created: model.created, ask: model.ask }, pageFor(entry)),
 			empty: EmptyState(h, { title: "Nothing open", hint: "Pick a mention to read the page." }),
 		})
 		const top = topOf(panes.list)
 		const first = panes.list.length === 1 ? panes.list[0] : undefined
 		const waiting = AsyncResult.getOrElse(h.queries.inbox, () => [])
 		const byId = new Map(pages.map((p) => [p.id, p]))
-		const pageLink = (prefix: string, p: TreePage): FrameLink => ({ id: `${prefix}${p.id}`, label: `${p.icon === undefined ? "" : `${p.icon} `}${p.title || "Untitled"}`, href: pageHref(p.id) })
+		// a page without an icon of its own shows the page glyph, so its name lines up with the rest
+		const pageLink = (prefix: string, p: TreePage): FrameLink => ({ id: `${prefix}${p.id}`, label: `${p.icon === undefined ? "" : `${p.icon} `}${p.title || "Untitled"}`, href: pageHref(p.id), ...(p.icon === undefined ? { icon: "doc" as const } : {}) })
 		const places: ReadonlyArray<FrameLink> = [
 			{ id: "home", label: "Home", href: homeHref(), icon: "doc" },
 			{ id: "ask", label: "Ask AI", href: askHref(), icon: "spark" },
@@ -269,7 +273,7 @@ const DocShell = Native.component({
 					sections,
 					tabBar: places,
 					current: currentLink(topOf(model.stack), pages, home),
-					title: titleOf(top, pages, home),
+					title: titleOf(top, pages, home, spaces),
 					// a page heads itself; the lists' titles show large
 					largeTitle: top._tag !== "Home" && top._tag !== "Page",
 					page: first === undefined ? undefined : pageFor(first),
@@ -282,7 +286,7 @@ const DocShell = Native.component({
 						Button(h, { label: "New page", iconOnly: true, emphasis: "ghost", icon: Icon(h, "plus", 20), onPress: DocMessage.PressedNewPage(), testID: "new-page" }),
 					),
 					main: panes.main,
-					...(panes.detail === undefined ? {} : { detail: panes.detail, detailTitle: panes.record === undefined ? undefined : titleOf(panes.record, pages, home) }),
+					...(panes.detail === undefined ? {} : { detail: panes.detail, detailTitle: panes.record === undefined ? undefined : titleOf(panes.record, pages, home, spaces) }),
 				}),
 				model.searching !== null && Search(h, {
 					key: `search:${model.searching}`,

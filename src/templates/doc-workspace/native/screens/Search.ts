@@ -87,7 +87,7 @@ export const Search = Native.component({
 			title: "Search",
 			onOpenChange: (open) => (open ? undefined : SearchMessage.RequestedClose()),
 			children: [
-				TextField(h, { label: "Search pages", value: model.query, placeholder: "Title or words in a page", onChange: (text) => SearchMessage.ChangedQuery({ text }), returnKey: "search", autoCapitalize: "none", testID: "search-field" }),
+				TextField(h, { label: "Search pages", value: model.query, placeholder: "Title or words in a page", onChange: (text) => SearchMessage.ChangedQuery({ text }), returnKey: "search", autoCapitalize: "none", autoFocus: true, testID: "search-field" }),
 				query !== "" && Pressable(h, { onPress: SearchMessage.PressedAsk(), props: { ...pressFeedback(s.pressed) } })
 					.style(s.ask)
 					.prop("role", "button")

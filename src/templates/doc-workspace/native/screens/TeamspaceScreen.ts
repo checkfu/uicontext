@@ -63,7 +63,8 @@ export const TeamspaceScreen = Native.component({
 		const body = h.view.style({ ...s.column, ...(titled ? s.titledColumn : {}) }).children(
 			h.view.style(s.head).children(
 				h.text.style(s.icon).prop("importantForAccessibility", "no").children(space.icon),
-				h.text.style(s.title).prop("role", "heading").children(space.name),
+				// the large title names it already
+				!titled && h.text.style(s.title).prop("role", "heading").children(space.name),
 				space.description !== "" && h.text.style(s.body).children(space.description),
 			),
 			Button(h, { label: "Open its pages", onPress: TeamspaceMessage.PressedPages({ page: space.page }) }),
