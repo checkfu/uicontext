@@ -1,6 +1,7 @@
 import { Schema } from "effect"
 import { BlockButton } from "./domain/BlockButton.ts"
 import { OptionTone } from "./domain/OptionTone.ts"
+import { formatBytes } from "./domain/Upload.ts"
 
 // The block model behind Editor: a page is a flat list of blocks, each with an id, a type, inline
 // content and an indent (nesting is the indent, as in an outline). Everything here is plain data and
@@ -85,6 +86,8 @@ export const Embed = /* @__PURE__ */ Schema.Struct({
 	href: Schema.optional(Schema.String),
 	/** the file at `href` plays or opens in the page, above its card; without it, only the card shows. `math` shows `detail` as an equation and no card. */
 	media: Schema.optional(EmbedMedia),
+	/** a file the app is still storing: `href` is a local preview until `storedFile` gives its address */
+	uploading: Schema.optional(Schema.Boolean),
 })
 export type Embed = typeof Embed.Type
 
@@ -883,6 +886,30 @@ export const storedImage = (blocks: ReadonlyArray<Block>, id: string, src: strin
 		const { uploading: _, ...image } = b.image
 		return { ...b, image: { ...image, src } }
 	})
+
+/**
+ * A file the person added, as an embed's card while it uploads: its name, its size, and the local
+ * preview it can be read from. A PDF opens in the page once stored.
+ */
+export const fileEmbed = (file: { readonly name: string; readonly size: number; readonly type: string }, preview: string, locale?: string): Embed => ({
+	kind: "file",
+	id: preview,
+	title: file.name,
+	detail: formatBytes(file.size, locale),
+	href: preview,
+	uploading: true,
+})
+
+/** The app stored file block `id` at `href`: the card links there, and a PDF opens in the page. */
+export const storedFile = (blocks: ReadonlyArray<Block>, id: string, href: string, type: string): ReadonlyArray<Block> =>
+	blocks.map((b) => {
+		if (b.id !== id || b.embed === undefined) return b
+		const { uploading: _, ...embed } = b.embed
+		return { ...b, embed: { ...embed, href, ...(type === "application/pdf" ? { media: "pdf" as const } : {}) } }
+	})
+
+/** A file block the app is still storing. */
+export const uploadingFile = (block: Block): boolean => block.type === "embed" && block.embed?.kind === "file" && block.embed.uploading === true
 
 /** A picture's block, at an empty line or after `at`; the caret goes to its caption. */
 export const insertImage = (blocks: ReadonlyArray<Block>, at: string, image: BlockImage | undefined, makeId: MakeId = newBlockId): Edit => {

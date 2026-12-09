@@ -24533,6 +24533,11 @@
           "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
           "path": "src/domain/Record.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
@@ -24541,6 +24546,11 @@
           "path": "src/domain/RecordChartConfig.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
+        },
+        {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
         },
         {
           "path": "src/editor.stylex.ts",
@@ -24571,6 +24581,11 @@
           "path": "src/locale/en/locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -24688,6 +24703,11 @@
           "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
           "path": "src/domain/Record.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
@@ -24696,6 +24716,11 @@
           "path": "src/domain/RecordChartConfig.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
+        },
+        {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
         },
         {
           "path": "src/editor.stylex.ts",
@@ -24716,6 +24741,11 @@
           "path": "src/locale/en/locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -47510,6 +47540,11 @@
           "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
           "path": "src/domain/Record.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
@@ -47518,6 +47553,11 @@
           "path": "src/domain/RecordChartConfig.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
+        },
+        {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -47543,6 +47583,11 @@
           "path": "src/locale/en/sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -48524,6 +48569,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -48552,6 +48602,11 @@
           "path": "src/locale/en/stream.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/stream.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -48876,6 +48931,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -48909,6 +48969,11 @@
           "path": "src/locale/en/sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -49188,6 +49253,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -49216,6 +49286,11 @@
           "path": "src/locale/en/sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -51329,6 +51404,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -51342,6 +51422,11 @@
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -52837,6 +52922,11 @@
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -52850,6 +52940,11 @@
           "path": "src/locale/en/stream.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/stream.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -61369,6 +61464,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -61392,6 +61492,11 @@
           "path": "src/locale/en/stream.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/stream.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -61576,6 +61681,11 @@
           "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
           "path": "src/domain/Record.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
@@ -61584,6 +61694,11 @@
           "path": "src/domain/RecordChartConfig.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
+        },
+        {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -61599,6 +61714,11 @@
           "path": "src/locale/en/suggestedEdits.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/suggestedEdits.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -65958,6 +66078,11 @@
           "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -65981,6 +66106,11 @@
           "path": "src/locale/en/sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -66971,6 +67101,11 @@
           "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
@@ -66979,6 +67114,11 @@
           "path": "src/domain/OptionTone.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
           "path": "src/domain/Record.ts",
@@ -66991,9 +67131,19 @@
           "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/native/Icon.ts",
@@ -74570,6 +74720,11 @@
           "path": "src/templates/doc-workspace/services/Docs.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/services/Docs.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/services/Files.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/services/Files.ts"
         },
         {
           "path": "src/templates/doc-workspace/services/huge.ts",
@@ -82300,6 +82455,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/domain/Viewers.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Viewers.ts"
@@ -82513,6 +82673,11 @@
           "path": "src/locale/en/toast.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/toast.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -87903,6 +88068,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
@@ -87971,6 +88141,11 @@
           "path": "src/locale/en/toast.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/toast.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -94965,6 +95140,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/domain/WorkspaceAdmin.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/WorkspaceAdmin.ts"
@@ -95133,6 +95313,11 @@
           "path": "src/locale/en/toolbar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/toolbar.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/en/versionHistory.ts",
@@ -95828,6 +96013,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
@@ -95901,6 +96091,11 @@
           "path": "src/locale/en/toolbar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/toolbar.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/en/viewport.ts",

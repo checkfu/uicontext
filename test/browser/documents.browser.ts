@@ -36,6 +36,8 @@ const Doc = Html.component({
 					RequestedUpload: () => undefined,
 					RequestedPressButton: () => undefined,
 					RequestedMoveBlocks: () => undefined,
+					RequestedCancelUpload: () => undefined,
+					RequestedRetryUpload: () => undefined,
 				},
 			}),
 			h.output.children(model.blocks.map((b) => `${b.type}${b.indent === undefined ? "" : `>${b.indent}`}:${plainText(b.content)}`).join(" | ")),

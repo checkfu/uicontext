@@ -34,6 +34,7 @@ export const editorLabels = {
 	"editor.block.buttonDescription": "Runs its steps when pressed.",
 	"editor.block.table": "Table",
 	"editor.block.tableDescription": "Rows and columns of text.",
+	"editor.cancel": "Cancel",
 	"editor.editButton": "Edit button",
 	"editor.back": "Back",
 	"editor.addRow": "Add a row",
@@ -73,6 +74,7 @@ export const editorLabels = {
 	"editor.close": "Close",
 	"editor.code": "Code",
 	"editor.color": "Color",
+	"editor.retry": "Retry",
 	"editor.textColor": "Text",
 	"editor.background": "Background",
 	"editor.copyLinkToBlock": "Copy link to block",
@@ -118,5 +120,7 @@ export const editorLabels = {
 	"editor.turnInto": "Turn into",
 	"editor.typeForCommands": "Press '/' for commands",
 	"editor.unsync": "Unsync",
+	"editor.uploadProgress": "{loaded} of {size}",
+	"editor.uploading": "Uploading…",
 	"editor.writeSomethingOrPress": "Write something, or press '/' for commands…",
 } as const

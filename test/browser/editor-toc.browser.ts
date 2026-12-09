@@ -38,6 +38,8 @@ const Host = Html.component({ name: "TocHost", model: Schema.Struct({}), message
 						RequestedUpload: () => undefined,
 						RequestedPressButton: () => undefined,
 						RequestedMoveBlocks: () => undefined,
+						RequestedCancelUpload: () => undefined,
+						RequestedRetryUpload: () => undefined,
 					},
 				}),
 			),

@@ -70,6 +70,7 @@ import {
 	EditorChangeToken,
 	EditorEvents,
 	EditorProps,
+	EditorUpload,
 	itemKey,
 	linkPages,
 	type MenuItem,
@@ -86,7 +87,8 @@ import { ButtonStep } from "./domain/BlockButton.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { iconPaths } from "./icons/paths.ts"
 import { only } from "./Emit.ts"
-import { countLabel, labels, localeSource } from "./Locale.ts"
+import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
+import { formatBytes } from "./domain/Upload.ts"
 import { editorLabels } from "./locale/en/editor.ts"
 import { editorBlocksLabels } from "./locale/en/editorBlocks.ts"
 
@@ -101,6 +103,7 @@ export {
 	EditorComment,
 	EditorEvents,
 	EditorProps,
+	EditorUpload,
 	EditorSync,
 	fuzzyIndexes,
 	fuzzyScore,
@@ -198,7 +201,9 @@ export const EditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	EditedButtonLabel: { block: Schema.String, label: Schema.String },
 	EditedButtonSteps: { block: Schema.String, steps: Schema.Array(ButtonStep) },
 	ClickedComment: { comment: Schema.String },
-	AddedImage: { block: Schema.String, file: ImageFile },
+	AddedFile: { block: Schema.String, file: ImageFile },
+	CanceledUpload: { block: Schema.String },
+	RetriedUpload: { block: Schema.String },
 	// people
 	MovedFocus: { within: Schema.Boolean },
 	HoveredItem: { index: Schema.Number },
@@ -945,13 +950,29 @@ const reportToMessage = (report: EditorReport): EditorMessage => {
 			return EditorMessage.PickedBlocks({ blocks: report.blocks })
 		case "OpenedComment":
 			return EditorMessage.ClickedComment({ comment: report.comment })
-		case "AddedImage":
-			return EditorMessage.AddedImage({ block: report.block, file: report.file })
+		case "AddedFile":
+			return EditorMessage.AddedFile({ block: report.block, file: report.file })
+		case "CanceledUpload":
+			return EditorMessage.CanceledUpload({ block: report.block })
+		case "RetriedUpload":
+			return EditorMessage.RetriedUpload({ block: report.block })
 		case "PressedButton":
 			return EditorMessage.PressedButton({ block: report.block })
 		case "OpenedButton":
 			return EditorMessage.OpenedButton({ block: report.block })
 	}
+}
+
+/** Each file's progress in words ("1.2 MB of 4 MB"), or why it stopped, for the Mount to show. */
+const uploadsOf = (h: object, uploads: EditorProps["uploads"]) => {
+	if (uploads === undefined || uploads.length === 0) return []
+	const locale = localeOf(h, undefined)
+	return uploads.map((u) => ({
+		block: u.block,
+		fraction: u.size > 0 ? u.loaded / u.size : 0,
+		failed: u.failed !== undefined,
+		status: u.failed ?? t(h, "editor.uploadProgress", { loaded: formatBytes(u.loaded, locale), size: formatBytes(u.size, locale) }),
+	}))
 }
 
 const compactOf = (props: EditorProps) => (props.density ?? (props.compact === true ? "compact" : "comfortable")) === "compact"
@@ -1303,8 +1324,12 @@ export const Editor = /* @__PURE__ */ Html.component({
 				return showToolbar($.model, p) ? $.run(HtmlCommand.focus(TurnSelect, silent)) : $.model
 			case "ClickedLink":
 				return $.emit(EditorEvents.RequestedOpenLink({ id: p.id, href: message.href }))
-			case "AddedImage":
+			case "AddedFile":
 				return $.emit(EditorEvents.RequestedUpload({ id: p.id, block: message.block, ...message.file }))
+			case "CanceledUpload":
+				return $.emit(EditorEvents.RequestedCancelUpload({ id: p.id, block: message.block }))
+			case "RetriedUpload":
+				return $.emit(EditorEvents.RequestedRetryUpload({ id: p.id, block: message.block }))
 			case "PressedButton": {
 				// its blocks go in here; the rows it adds are the app's to make
 				const pressed = pressButton(p.blocks, message.block, ids.make)
@@ -1567,7 +1592,12 @@ export const Editor = /* @__PURE__ */ Html.component({
 								editButton: t(h, "editor.editButton"),
 								addRow: t(h, "editor.addRow"),
 								addColumn: t(h, "editor.addColumn"),
+								uploading: t(h, "editor.uploading"),
+								cancel: t(h, "editor.cancel"),
+								retry: t(h, "editor.retry"),
+								remove: t(h, "editor.remove"),
 							},
+							uploads: uploadsOf(h, p.uploads),
 							...(p.pageTitle === undefined ? {} : { pageTitle: p.pageTitle }),
 						}).pipe(Mount.map(reportToMessage)),
 					),

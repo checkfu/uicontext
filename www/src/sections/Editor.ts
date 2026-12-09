@@ -137,6 +137,8 @@ export const EditorSection = Html.component({
 			RequestedUpload: () => undefined,
 			RequestedPressButton: () => undefined,
 			RequestedMoveBlocks: () => undefined,
+			RequestedCancelUpload: () => undefined,
+			RequestedRetryUpload: () => undefined,
 		}
 		return Section(h, {
 			title: "Block editor",
