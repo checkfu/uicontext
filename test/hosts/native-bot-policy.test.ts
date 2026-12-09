@@ -29,6 +29,11 @@ describe("bots policy and activity on native", () => {
 			yield* play.expect(Locator.text("Lately in team chat")).toExist()
 			yield* play.expect(Locator.testId("thread-thread-huila")).toHaveText("Ran with nobody to ask")
 			yield* play.expect(Locator.testId("thread-thread-decaf")).toHaveText("Waiting on Tomás Lind")
+			// a tap opens the thread: the post, Otto's reply, the order and why it ran
+			yield* play.fire(Locator.testId("open-thread-huila"), "press", { x: 0, y: 0 })
+			yield* play.expect(Locator.testId("thread-post")).toExist()
+			yield* play.expect(Locator.text("Ordered 5 bags of Colombia Huila from Halden Imports: 300 kg, $2,970.00, arriving Friday.")).toExist()
+			yield* play.expect(Locator.text("Order 5 bags of Colombia Huila")).toExist()
 		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
 
 	it("shares the activity log as CSV", () =>

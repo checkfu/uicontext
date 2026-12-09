@@ -161,7 +161,7 @@ const seats: ReadonlyArray<Seat> = [
 		},
 		state: "waiting",
 		job: {
-			topics: /\b(?:tickets?|support|customer|refund|reply|damaged|complain|help desk)/iu,
+			topics: /\b(?:tickets?|support|customer|refund|reply|damaged|complain|help desk|forward)/iu,
 			url: "https://help.northfield.example/queue", page: { title: "Help desk · Open", lines: ["#4127 · Bag arrived split · Dana W.", "#4125 · Change subscription day", "#4122 · Grind for moka pot"], highlight: 0 },
 			doing: ["Opening the queue", "Reading the open tickets"],
 			answer: "Three open. Two are simple and answered; one needs you, a refund for a split bag.",
@@ -421,16 +421,18 @@ const reviewSeed: State["review"] = {
 const roasteryThreads = (at: (minutes: number) => string): ReadonlyArray<ChannelThread> => {
 	const sheet = { from: "Roastery sheet", app: true, text: "Colombia Huila is under 20 kg: 11 days left at this pace. @Otto reorder 5 bags." }
 	const tomas = { from: "Tomás Lind", text: "@Otto order 4 bags of the Swiss Water decaf for the cafés, they're nearly out." }
+	const huila = { title: "Order 5 bags of Colombia Huila", tool: "supplier.order", fields: [{ label: "Supplier", value: "Halden Imports" }, { label: "Total", value: "$2,970.00" }] }
+	const decaf = { title: "Order 4 bags of Swiss Water decaf", tool: "supplier.order", fields: [{ label: "Supplier", value: "Halden Imports" }, { label: "Total", value: "$2,184.00" }] }
 	return [
 		{
-			id: "thread-huila", channel: "roastery", at: at(50), ...sheet,
+			id: "thread-huila", channel: "roastery", at: at(50), ...sheet, action: huila,
 			reply: "Ordered 5 bags of Colombia Huila from Halden Imports: 300 kg, $2,970.00, arriving Friday.",
-			outcome: threadOutcome(reviewSeed, "Otto", sheet, { title: "Order 5 bags of Colombia Huila", tool: "supplier.order", fields: [{ label: "Total", value: "$2,970.00" }] }),
+			outcome: threadOutcome(reviewSeed, "Otto", sheet, huila),
 		},
 		{
-			id: "thread-decaf", channel: "roastery", at: at(60 * 3), ...tomas,
+			id: "thread-decaf", channel: "roastery", at: at(60 * 3), ...tomas, action: decaf,
 			reply: "4 bags of Swiss Water decaf from Halden Imports come to $2,184.00. Tomás, approve the order here and I'll place it.",
-			outcome: threadOutcome(reviewSeed, "Otto", tomas, { title: "Order 4 bags of Swiss Water decaf", tool: "supplier.order", fields: [{ label: "Total", value: "$2,184.00" }] }),
+			outcome: threadOutcome(reviewSeed, "Otto", tomas, decaf),
 		},
 	]
 }

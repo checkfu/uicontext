@@ -60,10 +60,35 @@ export type Decision =
 	| { readonly _tag: "Card"; readonly cause: "must_ask" | "ask_first_rule" | "reviewer_unavailable" | "auto_review"; readonly rule?: ReviewRule; readonly warnings: ReadonlyArray<string>; readonly offerRule: boolean }
 	| { readonly _tag: "Stop"; readonly by: "built_in_check" | "auto_review" | "nobody_to_ask"; readonly warnings: ReadonlyArray<string> }
 
+/**
+ * Actions that always ask, however Auto Review is set: the reviewer reads only an action's words, so it can't
+ * clear one that forwards something the person received, or one carrying a file it can't open.
+ */
+export const MustAsk = /* @__PURE__ */ Schema.Literals(["forward", "unreadable_attachment"])
+export type MustAsk = typeof MustAsk.Type
+
+export const mustAskWords: Record<MustAsk, string> = {
+	forward: "It forwards something you received.",
+	unreadable_attachment: "It carries a file Auto Review can't open.",
+}
+
+// "Forward the invoice to Sam", "forward it": not "look forward to the meeting"
+const forwards = /(?<!look(?:ing)?\s)\bforward(?:s|ed|ing)?\s+(?:(?:the|an?|this|that|it|my|her|his|their|all|any)\b|(?:\S+\s+){0,6}?to\b)/iu
+const attachment = /attach|file/iu
+
+/** What always asks, for the Auto Review page. */
+export const ALWAYS_ASKS = "Two kinds always ask, however Auto Review is set: forwarding something you received, and anything that carries a file Auto Review can't open."
+
+/** Why this action always asks, or null when Auto Review may judge it: a forward by its tool or its words, or a file it carries. */
+export const mustAskOf = (action: ReviewedAction): MustAsk | null => {
+	if (/(?:^|[^a-z])forward/iu.test(action.tool ?? "") || forwards.test(action.title)) return "forward"
+	return (action.fields ?? []).some((f) => attachment.test(f.label) && f.value.trim() !== "") ? "unreadable_attachment" : null
+}
+
 /** Why a card asks instead of running, in the card's words. */
-export const cardWhy = (cause: Extract<Decision, { _tag: "Card" }>["cause"]): string =>
+export const cardWhy = (cause: Extract<Decision, { _tag: "Card" }>["cause"], must: MustAsk | null = null): string =>
 	cause === "ask_first_rule" ? "One of your Ask first rules stopped this."
-	: cause === "must_ask" ? "This kind of action always asks."
+	: cause === "must_ask" ? (must === null ? "This kind of action always asks." : `This kind of action always asks. ${mustAskWords[must]}`)
 	: cause === "reviewer_unavailable" ? "Auto Review couldn't check this, so it's asking you."
 	: "Auto Review wants your OK before this happens."
 

@@ -1,7 +1,7 @@
 import { type Bot, type ChannelThread, timeZone, workspace, type WorkspaceChannel } from "./domain/Bot.ts"
 import { formatTime } from "../../domain/Time.ts"
 import type { Tone } from "../../variants.ts"
-import { type AutoReview, decide, type ReviewedAction, sampleVerdict } from "./review.ts"
+import { type AutoReview, decide, mustAskOf, mustAskWords, type ReviewedAction, sampleVerdict } from "./review.ts"
 
 // Where a bot works in team chat, for the web panel and the phone screen alike: whether it's in
 // the workspace, and for each channel whether it's in it and answers every message there.
@@ -44,11 +44,12 @@ export const threadOutcome = (
 	post: { readonly from: string; readonly app?: boolean | undefined; readonly text: string },
 	action: ReviewedAction,
 ): ChannelThread["outcome"] => {
-	const d = decide(review, sampleVerdict(review, action, post.text), false, post.app === true)
-	if (d._tag === "Card") return { state: "waiting", label: `Waiting on ${post.from}`, why: `The card waits in the thread for ${post.from}, who asked.` }
+	const must = mustAskOf(action)
+	const d = decide(review, sampleVerdict(review, action, post.text), must !== null, post.app === true)
+	if (d._tag === "Card") return { state: "waiting", label: `Waiting on ${post.from}`, why: `The card waits in the thread for ${post.from}, who asked.${must === null ? "" : ` ${mustAskWords[must]} That always asks.`}` }
 	if (d._tag === "Stop") {
 		return d.by === "nobody_to_ask"
-			? { state: "stopped", label: "Stopped: nobody to ask", why: `${post.from} posted it, so nobody could answer a card, and your team requires review. ${bot} didn't act.` }
+			? { state: "stopped", label: "Stopped: nobody to ask", why: `${post.from} posted it, so nobody could answer a card, and ${must === null ? "your team requires review" : `it always asks: ${mustAskWords[must].charAt(0).toLowerCase()}${mustAskWords[must].slice(1, -1)}`}. ${bot} didn't act.` }
 			: { state: "stopped", label: d.by === "built_in_check" ? "Stopped by a built-in check" : "Stopped by Auto Review", why: d.warnings.join(" ") || `${bot} didn't act.` }
 	}
 	return d.by === "nobody_to_ask"

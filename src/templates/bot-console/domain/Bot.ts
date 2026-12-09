@@ -31,6 +31,8 @@ export const ChannelThread = /* @__PURE__ */ Schema.Struct({
 	text: Schema.String,
 	/** what the bot said back in the thread */
 	reply: Schema.String,
+	/** what the post asked it to do, as Auto Review read it */
+	action: Schema.optional(Schema.Struct({ title: Schema.String, tool: Schema.optional(Schema.String), fields: Schema.Array(Schema.Struct({ label: Schema.String, value: Schema.String })) })),
 	/** "Ran with nobody to ask", "Stopped: nobody to ask", "Waiting on Tomás Lind" */
 	outcome: Schema.Struct({ state: Schema.Literals(["ran", "stopped", "waiting"]), label: Schema.String, why: Schema.String }),
 })

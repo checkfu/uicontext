@@ -12,7 +12,7 @@ import { SettingList } from "../../../../SettingList.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { ChangeAutoReview, ReviewChange, WatchAutoReview } from "../../queries/AutoReview.ts"
-import { effectWords, MAX_RULE_LENGTH, type ReviewRule, RuleBook, RuleEffect, ruleOwner, reviewSwitches } from "../../review.ts"
+import { ALWAYS_ASKS, effectWords, MAX_RULE_LENGTH, type ReviewRule, RuleBook, RuleEffect, ruleOwner, reviewSwitches } from "../../review.ts"
 import { BotsLive } from "../../services/Bots.ts"
 
 // `/settings/review`: Auto Review. The switch is the person's own; when an admin requires it, it
@@ -108,6 +108,7 @@ export const AutoReviewPageNoDeps = Html.component({
 							onEmit: only({ RequestedSwitch: ({ id, on }) => (id === "required" ? ask({ _tag: "Require", required: on }) : ask({ _tag: "Switch", on })) }),
 						}),
 						model.refusal !== null && h.p.key("refusal").attrs({ role: "alert", ...sx(styles.error) }).children(model.refusal),
+						h.p.key("always").attrs(sx(styles.lead)).children(ALWAYS_ASKS),
 						h.div.key("rules").attrs(sx(styles.section)).children(
 							h.h2.attrs(sx(styles.heading)).children("Custom rules"),
 							h.p.attrs(sx(styles.lead)).children(review.on

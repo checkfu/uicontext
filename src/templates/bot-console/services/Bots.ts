@@ -2,7 +2,8 @@ import type { ImportedNote } from "../memoryImport.ts"
 import { Context, Duration, Effect, Fiber, Layer, Redacted, Stream, SubscriptionRef } from "effect"
 import type { ApprovalField } from "../../../domain/Approval.ts"
 import type { Schedule } from "../../../domain/Schedule.ts"
-import { botModels, type EventApp, eventAppName, modelOf, modelProblem, CARD_LIFETIME, TAKE_OVER_IDLE, timedOutWords } from "../domain/Bot.ts"
+import { botModels, type ChannelThread, type EventApp, eventAppName, modelOf, modelProblem, CARD_LIFETIME, TAKE_OVER_IDLE, timedOutWords } from "../domain/Bot.ts"
+import { inWorkspace, threadOutcome } from "../channels.ts"
 import { activityFor, type ActivityLog, botActor, memberChangeWords, memberTarget, person } from "../activity.ts"
 import type { AuditEntry } from "../../../domain/Audit.ts"
 import { formatCost } from "../../../domain/Format.ts"
@@ -18,7 +19,7 @@ import { bestFit, groupLine, reportFor, wrapLine } from "./voices.ts"
 import type { AdminChange, WorkspaceAdmin } from "../../../domain/WorkspaceAdmin.ts"
 import { changeMembers, type Invitation, invitationOf, joinWith, managesPeople } from "../members.ts"
 import { createRefusal, defaultPolicy, teamChatRefusal, loginRefusal, type PolicyChange, policyAfter, type PolicyView, policyWords, shareRefusal } from "../policy.ts"
-import { type AutoReview, cardWhy, decide, primaryOf, SAVE_RULE, sampleVerdict, type RuleBook, type RuleEffect, ruleProblem, withAllowFromCard } from "../review.ts"
+import { type AutoReview, cardWhy, decide, mustAskOf, primaryOf, SAVE_RULE, sampleVerdict, type RuleBook, type RuleEffect, ruleProblem, withAllowFromCard } from "../review.ts"
 import { budgetRefusal, type Budgets, limitProblem, resetsOn, TURN_HOLD, usedThisMonth, withLimit } from "../budgets.ts"
 import { read as sampleRead, roundTrip, SampleLatency, SampleOutage, sampleFixture, sampleHuge, Unreachable } from "../../shared/sample.ts"
 import { hugeSeed, streamHuge } from "./huge.ts"
@@ -34,6 +35,9 @@ import { parseSearchQuery } from "../../../Search.core.ts"
 // and point `BotsLive` at your Layer. The streams are the live parts: push each status, message,
 // report and frame as it happens, and the directory, the conversations and the schedule follow.
 
+
+/** When the sample's live team chat post arrives, after the service starts. */
+export const LIVE_POST_AFTER = Duration.seconds(40)
 export type MemoryChange =
 	| { readonly _tag: "Correct"; readonly entry: string; readonly text: string }
 	| { readonly _tag: "Forget"; readonly entry: string }
@@ -129,6 +133,20 @@ const replyCard: Card = {
 	then: {
 		send: { doing: ["Sending the reply"], reply: "Sent.", status: "Sam answered. Queue clear." },
 		discard: { reply: "Discarded. The ticket is yours.", status: "Ticket #4131 open for you." },
+	},
+}
+/** A forward with a file: it always asks, whatever Auto Review or a rule says. */
+const forwardCard: Card = {
+	title: "Forward Dana's photo to Halden Imports", tool: "helpdesk.forward",
+	fields: [
+		{ label: "To", value: "claims@halden.example" },
+		{ label: "Attachment", value: "damaged-bag.jpg · 2.4 MB" },
+		{ label: "Note", value: "A customer's bag of Huila arrived split open. Photo attached. Can you credit the bag on our next order?", kind: "long" },
+	],
+	choices: [{ id: "send", label: "Forward", primary: true }, { id: "discard", label: "Don't forward", dismiss: true }],
+	then: {
+		send: { doing: ["Forwarding the photo"], reply: "Forwarded. Halden usually answers a claim within a day.", status: "Claim sent to Halden." },
+		discard: { reply: "Not forwarded. The photo stays on ticket #4127.", status: "Ticket #4127 open for you." },
 	},
 }
 const orderCard: Card = {
@@ -392,10 +410,12 @@ export class Bots extends Context.Service<Bots, {
 		 */
 		const askOrAllow = (bot: Bot, spec: Card, waiting: string, request: string, unattended = false, nobody = false) => Effect.gen(function* () {
 			const review = (yield* read).review
-			const decision = decide(review, sampleVerdict(review, spec, request), false, nobody)
+			// a forward, or a file the reviewer can't open, always asks
+			const must = mustAskOf(spec)
+			const decision = decide(review, sampleVerdict(review, spec, request), must !== null, nobody)
 			const next = spec.then[primaryOf(spec.choices) ?? ""]
 			if (decision._tag === "Stop") {
-				const why = decision.by === "built_in_check" ? "A built-in check stopped it" : decision.by === "nobody_to_ask" ? "Nobody was there to ask, and your team requires review" : "Auto Review stopped it"
+				const why = decision.by === "built_in_check" ? "A built-in check stopped it" : decision.by === "nobody_to_ask" ? `Nobody was there to ask, and ${must === null ? "your team requires review" : "it always asks"}` : "Auto Review stopped it"
 				yield* event(bot.id, "check", why, [spec.title, ...decision.warnings].join(" "))
 				yield* record({ actor: botActor(bot.id, bot.name), onBehalfOf: person(me.name), action: `Tried to ${spec.title.charAt(0).toLowerCase()}${spec.title.slice(1)}`, kind: "approval", place: bot.name, result: { status: "refused", reason: why } })
 				const reply = yield* startReply(bot.id)
@@ -422,7 +442,7 @@ export class Bots extends Context.Service<Bots, {
 				yield* event(bot.id, "check", why, decision.rule?.text ?? spec.title)
 			}
 			// the card says why it asks and what to watch for, where the person answers
-			yield* card(bot.id, spec, decision._tag === "Card" ? { why: cardWhy(decision.cause), warnings: decision.warnings } : undefined, unattended)
+			yield* card(bot.id, spec, decision._tag === "Card" ? { why: cardWhy(decision.cause, must), warnings: decision.warnings } : undefined, unattended)
 			yield* said(bot.id, waiting, "waiting")
 			return { text: `${spec.title} is waiting for ${me.name.split(" ")[0]}'s OK.`, report: undefined }
 		})
@@ -452,6 +472,32 @@ export class Bots extends Context.Service<Bots, {
 			}
 		}) as Effect.Effect<never>
 		yield* Effect.forkScoped(watchExpiry)
+
+		/**
+		 * Team chat goes on while the page is open: LIVE_POST_AFTER in, the roastery sheet posts in #roastery
+		 * for Otto. Otto answers when it's in team chat and in that channel, and the workspace lets bots in;
+		 * Auto Review decides as it's set by then.
+		 */
+		const livePost = Effect.gen(function* () {
+			yield* Effect.sleep(LIVE_POST_AFTER)
+			const s = yield* read
+			const otto = s.bots.find((b) => b.id === "otto")
+			if (otto === undefined || !inWorkspace(otto) || !otto.where.includes("#roastery") || teamChatRefusal(s.policy ?? defaultPolicy) !== null) return
+			const post = { from: "Roastery sheet", app: true, text: "Ethiopia Guji is under 20 kg: 9 days left at this pace. @Otto reorder 3 bags." }
+			const action = { title: "Order 3 bags of Ethiopia Guji", tool: "supplier.order", fields: [{ label: "Supplier", value: "Halden Imports" }, { label: "Total", value: "$1,960.20" }] }
+			const outcome = threadOutcome(s.review, otto.name, post, action)
+			const reply = outcome.state === "ran" ? "Ordered 3 bags of Ethiopia Guji from Halden Imports: 180 kg, $1,960.20, arriving Monday."
+				: outcome.state === "waiting" ? "3 bags of Ethiopia Guji come to $1,960.20. Approve the order here and I'll place it."
+				: "I didn't order the Guji. Nobody could answer a card on an app's post. Ask me in a message and I'll set it up for your OK."
+			const at = yield* now
+			const thread: ChannelThread = { id: nextId("thread-"), channel: "roastery", at, ...post, action, reply, outcome }
+			yield* patchBot(otto.id, (b) => ({ ...b, threads: [thread, ...(b.threads ?? [])] }))
+			yield* record({
+				actor: botActor(otto.id, otto.name), via: "the Roastery sheet's post", action: outcome.state === "ran" ? "Ran an action" : "Asked for approval", kind: "approval",
+				target: { label: action.title }, place: "#roastery", result: outcome.state === "stopped" ? { status: "refused", label: outcome.label } : { status: "succeeded", label: outcome.label },
+			})
+		})
+		if (fixture === undefined && !huge) yield* Effect.forkScoped(livePost)
 
 		/**
 		 * Watches a screen the person took: each click or key moves `keptAt`, and once TAKE_OVER_IDLE passes
@@ -561,6 +607,11 @@ export class Bots extends Context.Service<Bots, {
 				yield* work(bot.id, reply, job.doing)
 				yield* say(bot.id, reply, job.answer)
 				return yield* askOrAllow(bot, postCard, job.status, text)
+			}
+			if (bot.id === "mae" && errand && /\bforward/iu.test(text)) {
+				yield* work(bot.id, reply, ["Finding Dana's photo on #4127", "Writing a note for Halden"])
+				yield* say(bot.id, reply, "Ready to forward Dana's photo to Halden's claims desk.")
+				return yield* askOrAllow(bot, forwardCard, "A forward is waiting for your OK.", text)
 			}
 			if (bot.id === "mae" && errand && /\b(?:reply|refund|answer|late)\b/iu.test(text)) {
 				yield* work(bot.id, reply, job.doing)

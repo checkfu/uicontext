@@ -1,5 +1,8 @@
 import * as Native from "@effect/ui-native/Native"
-import { Command, UiSchema } from "effect/ui"
+import { Command, Router, UiSchema } from "effect/ui"
+import { Pressable } from "@effect/ui-native/kit/Pressable"
+import { Bubble, BubbleGroup, ThreadEvent } from "../../../../native/Messaging.ts"
+import { BotsRoute } from "../../routes.ts"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { accepted, Outcome, pending, pendingOf, refused } from "../../../../domain/Outcome.ts"
@@ -10,7 +13,7 @@ import { ConfirmDialog } from "../../../../native/Dialog.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { RowSeparator } from "../../../../native/Separator.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { pressFeedback, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { type Bot, ChannelChange, workspace } from "../../domain/Bot.ts"
 import { channelRowsOf, channelsSummary, inWorkspace, threadMeta, threadTone } from "../../channels.ts"
 import { ReloadBots } from "../../queries/ReloadBots.ts"
@@ -19,10 +22,12 @@ import { ChangeChannels } from "../../writes.ts"
 
 // Where a bot works in team chat, on a phone: add it to the workspace, pick its channels, and
 // where it answers every message. Taking it out of the workspace asks first. On a bot you can't
-// change, it says why and the switches are off-limits.
+// change, it says why and the switches are off-limits. A thread it answered opens on its own screen:
+// the post, its reply, what it was asked to do and what came of it.
 
 const ChannelsMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
+	PressedThread: { thread: Schema.String },
 	RequestedChange: { change: ChannelChange },
 	PressedDisconnect: {},
 	CancelledDisconnect: {},
@@ -38,10 +43,16 @@ const styles = themed((t) => ({
 	answers: { paddingStart: t.space.lg },
 	refusal: { ...t.type.meta, color: t.color.danger },
 	heading: { ...t.type.body, fontWeight: t.weight.semibold, color: t.color.fg, paddingTop: t.space.md },
-	thread: { gap: t.space.xs, paddingVertical: t.space.md },
+	thread: { gap: t.space.xs, paddingVertical: t.space.md, paddingHorizontal: t.space.md, marginHorizontal: -t.space.md, borderRadius: t.corner.control },
+	threadPressed: { backgroundColor: t.color.hover },
 	badgeRow: { flexDirection: "row" },
 	said: { ...t.type.body, color: t.color.fg },
-	reply: { ...t.type.body, color: t.color.muted, paddingStart: t.space.md, borderStartWidth: 1, borderStartColor: t.color.line },
+	from: { ...t.type.meta, color: t.color.muted, marginBottom: t.space.xs },
+	card: { gap: t.space.sm, padding: t.space.lg, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised },
+	cardTitle: { ...t.type.body, fontWeight: t.weight.semibold, color: t.color.fg },
+	field: { flexDirection: "row", gap: t.space.md },
+	fieldLabel: { ...t.type.meta, color: t.color.muted, minWidth: 72 },
+	fieldValue: { ...t.type.meta, color: t.color.fg, flex: 1, fontVariant: ["tabular-nums"] },
 } as const))
 
 const requestOf = (change: ChannelChange) =>
@@ -49,7 +60,7 @@ const requestOf = (change: ChannelChange) =>
 
 export const ChannelsScreen = Native.component({
 	name: "ChannelsScreen",
-	props: Schema.Struct({ bot: Schema.String }),
+	props: Schema.Struct({ bot: Schema.String, thread: Schema.optional(Schema.NullOr(Schema.String)) }),
 	model: Schema.Struct({ confirming: Schema.Boolean, outcome: Schema.NullOr(Outcome) }),
 	message: ChannelsMessage,
 	reads: { theme: themeSource },
@@ -58,6 +69,7 @@ export const ChannelsScreen = Native.component({
 	init: () => ({ confirming: false, outcome: null }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadBots.make()),
+		PressedThread: ($, { thread }) => $.run(Router.push(BotsRoute, BotsRoute.Channels({ params: { bot: $.props.bot }, search: { thread } })).pipe(Command.asNoop)),
 		RequestedChange: ($, { change }) => {
 			if (pendingOf($.model.outcome) !== null) return $.model
 			const request = requestOf(change)
@@ -81,6 +93,23 @@ export const ChannelsScreen = Native.component({
 		const rows = channelRowsOf(bot)
 		const joined = rows.filter((r) => r.joined).length
 		const locked = bot.locked !== undefined
+		const thread = h.props.thread ?? null
+		if (thread !== null) {
+			const t = (bot.threads ?? []).find((x) => x.id === thread)
+			return h.view.style(s.screen).children(h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+				t === undefined ? h.text.style(s.hint).children("This thread isn't here any more.") : [
+					h.text.key("channel").style(s.heading).prop("role", "heading").children(`#${t.channel}`),
+					h.view.key("post").children(h.text.style(s.from).children(threadMeta(t).replace(`#${t.channel} · `, "")), BubbleGroup(h, { children: Bubble(h, { text: t.text, mentions: [bot.name], testID: "thread-post" }) })),
+					h.view.key("reply").children(h.text.style(s.from).children(bot.name), BubbleGroup(h, { children: Bubble(h, { text: t.reply }) })),
+					t.action !== undefined && h.view.key("action").style(s.card).prop("accessibilityLabel", t.action.title).children(
+						h.text.style(s.cardTitle).children(t.action.title),
+						...t.action.fields.map((f) => h.view.key(f.label).style(s.field).children(h.text.style(s.fieldLabel).children(f.label), h.text.style(s.fieldValue).children(f.value))),
+						h.view.style(s.badgeRow).children(Badge(h, { label: t.outcome.label, tone: threadTone(t), dot: true, size: "sm", testID: `thread-${t.id}` })),
+					),
+					h.view.key("why").children(ThreadEvent(h, { text: t.outcome.why, icon: t.outcome.state === "waiting" ? "pause" : "check" })),
+				],
+			))
+		}
 		return h.view.style(s.screen).children(
 			h.scroll.style(s.screen).contentContainerStyle(s.content).children(
 				h.text.style(s.hint).prop("accessibilityLiveRegion", "polite").children(channelsSummary(bot)),
@@ -103,14 +132,18 @@ export const ChannelsScreen = Native.component({
 						)),
 						(bot.threads ?? []).length > 0 && h.view.key("threads").children(
 							h.text.style(s.heading).prop("role", "heading").children("Lately in team chat"),
-							...(bot.threads ?? []).map((t, i) => h.view.key(t.id).style(s.thread).children(
-								h.text.style(s.hint).children(threadMeta(t)),
-								h.text.style(s.said).children(t.text),
-								h.text.style(s.reply).children(t.reply),
-								h.view.style(s.badgeRow).children(Badge(h, { label: t.outcome.label, tone: threadTone(t), dot: true, size: "sm", testID: `thread-${t.id}` })),
-								h.text.style(s.hint).children(t.outcome.why),
-								i < (bot.threads ?? []).length - 1 && RowSeparator(h, { inset: 0 }),
-							)),
+							...(bot.threads ?? []).flatMap((t, i) => [
+								Pressable(h, { onPress: ChannelsMessage.PressedThread({ thread: t.id }), props: { ...pressFeedback(s.threadPressed) } })
+									.key(t.id).style(s.thread).prop("role", "button").prop("testID", `open-${t.id}`)
+									.prop("accessibilityLabel", `${threadMeta(t)}. ${t.text} ${t.outcome.label}`)
+									.prop("accessibilityHint", "Opens the thread")
+									.children(
+										h.text.style(s.hint).children(threadMeta(t)),
+										h.text.style(s.said).prop("numberOfLines", 2).children(t.text),
+										h.view.style(s.badgeRow).children(Badge(h, { label: t.outcome.label, tone: threadTone(t), dot: true, size: "sm", testID: `thread-${t.id}` })),
+									),
+								i < (bot.threads ?? []).length - 1 && h.view.key(`sep-${t.id}`).children(RowSeparator(h, { inset: 0 })),
+							]),
 						),
 						!locked && h.view.key("disconnect").children(
 							Button(h, { label: `Remove from ${workspace.name}`, size: "sm", emphasis: "ghost", busy: busy === "Disconnect", busyLabel: "Removing…", disabled: busy !== null, onPress: ChannelsMessage.PressedDisconnect() }),

@@ -35,7 +35,7 @@ import { screenImage } from "../../domain/screen.ts"
 import { WatchSession } from "../../queries/WatchSession.ts"
 import { ListSkills } from "../../queries/ListSkills.ts"
 import { KeepControl } from "../../queries/KeepControl.ts"
-import { botHref, BotsRoute, directoryHref, Panel, reportHref } from "../../routes.ts"
+import { botHref, BotsRoute, channelsHref, directoryHref, Panel, reportHref } from "../../routes.ts"
 import { Bots, BotsLive } from "../../services/Bots.ts"
 import { only } from "../../../../Emit.ts"
 import { Menu } from "../../../../Menu.ts"
@@ -518,7 +518,7 @@ export const BotPageNoDeps = Html.component({
 				case "Skills": return SkillsPanel(h, { key: `${where}-${bot.id}`, props: { bot } })
 				case "Team": return TeamPanel(h, { key: `${where}-${bot.id}`, props: { bot } })
 				case "Secrets": return SecretsPanel(h, { key: `${where}-${bot.id}`, props: { bot } })
-				case "Channels": return ChannelsPanel(h, { key: `${where}-${bot.id}`, props: { bot } })
+				case "Channels": return ChannelsPanel(h, { key: `${where}-${bot.id}`, props: { bot, ...(panel.thread === undefined ? {} : { thread: panel.thread, back: where === "sheet" }) } })
 				case "Routine": return routine === undefined
 					? h.p.attrs(sx(styles.none)).children("This routine was deleted.")
 					: h.div.attrs(sx(styles.routine)).children(RoutineEditor(h, {
@@ -537,7 +537,7 @@ export const BotPageNoDeps = Html.component({
 					}), RoutineWebhook(h, { key: `${where}-webhook-${routine.id}`, props: { routine } }), RoutineAppEvents(h, { key: `${where}-events-${routine.id}`, props: { routine } }))
 			}
 		}
-		const panelTitle = panel._tag === "Profile" ? "Profile" : panel._tag
+		const panelTitle = panel._tag === "Profile" ? "Profile" : panel._tag === "Channels" && panel.thread !== undefined ? "Thread" : panel._tag
 
 		return h.div.attrs(sx(styles.root)).onMount(TrackWidth({ at: 880 }).pipe(Mount.map((wide) => BotPageMessage.ChangedWidth({ wide })))).children(
 			h.div.attrs(sx(styles.split)).children(
@@ -604,7 +604,9 @@ export const BotPageNoDeps = Html.component({
 				showPanel && h.aside.attrs({ "aria-label": `${possessive(bot.name)} ${panelTitle.toLowerCase()}`, ...sx(styles.panel) }).children(
 					h.div.attrs(sx(styles.panelHead)).children(
 						panel._tag !== "Profile"
-							? h.a.attrs({ href: botHref(bot.id), "aria-label": "Back to profile", title: "Back to profile", ...sx(styles.iconButton) }).children(icon("back"))
+							? panel._tag === "Channels" && panel.thread !== undefined
+								? h.a.attrs({ href: channelsHref(bot.id), "aria-label": "Back to channels", title: "Back to channels", ...sx(styles.iconButton) }).children(icon("back"))
+								: h.a.attrs({ href: botHref(bot.id), "aria-label": "Back to profile", title: "Back to profile", ...sx(styles.iconButton) }).children(icon("back"))
 							: h.span.attrs({ "aria-hidden": "true", ...sx(styles.spacer) }),
 						h.h2.attrs(sx(styles.panelTitle)).children(panelTitle),
 						h.button.attrs({ type: "button", "aria-label": "Hide panel", title: "Hide panel", ...sx(styles.iconButton) })
