@@ -21,6 +21,7 @@ import { ListWorkspaces } from "../queries/ListWorkspaces.ts"
 import { workspaceHref } from "../routes.ts"
 import { type BulkAction, BulkResult, bulkNotice, bulkVerb } from "./Organize.ts"
 import { PillSelect } from "./Pickers.ts"
+import { formatCount } from "../../../domain/Format.ts"
 
 // Home's list, on a computer: every workspace the person can read, grouped by the status they see, with the
 // pull request, cost and last activity on each row. Filter by repository, status and who started it; tick
@@ -86,7 +87,6 @@ const styles = stylex.create({
 	notice: { margin: 0, fontSize: font.sm, color: color.muted, minBlockSize: "1lh" },
 })
 
-const plural = (n: number) => `${n} ${n === 1 ? "workspace" : "workspaces"}`
 
 export const HomeList = Html.component({
 	name: "HomeList",
@@ -200,7 +200,7 @@ export const HomeList = Html.component({
 				: [
 					h.div.key("toolbar").attrs({ role: "toolbar", "aria-label": "Act on the ticked workspaces", ...sx(styles.toolbar) }).children(
 						Checkbox(h, { key: "all", checked: count > 0 && count === shown.length, indeterminate: count > 0 && count < shown.length, ariaLabel: "Select all listed", onToggle: (selected) => HomeListMessage.ToggledAll({ selected }) }),
-						h.span.attrs({ "aria-live": "polite", ...sx(styles.count) }).children(count === 0 ? plural(shown.length) : `${count} selected`),
+						h.span.attrs({ "aria-live": "polite", ...sx(styles.count) }).children(count === 0 ? formatCount(shown.length, "workspace") : `${count} selected`),
 						count > 0 && [
 							choices.archive && action("archive", "Archive", true),
 							choices.restore && action("restore", "Restore", true),
