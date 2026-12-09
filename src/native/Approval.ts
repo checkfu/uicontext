@@ -118,7 +118,7 @@ export const Approval = Native.component(ApprovalLogic).make({
 								h.view.key(c.id).style(s.choice).children(Button(h, {
 									label: c.label,
 									tone: c.tone ?? (c.primary === true ? "primary" : "neutral"),
-									emphasis: c.primary === true ? "solid" : c.id === dismiss?.id ? "outline" : "ghost",
+									emphasis: c.primary === true ? "solid" : c.id === dismiss?.id ? "outline" : "soft",
 									busy: busy && model.chosen === c.id,
 									busyLabel: `${c.label}…`,
 									disabled: busy,

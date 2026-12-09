@@ -33,7 +33,7 @@ const { t } = labels(approvalLabels)
 // and once answered, the outcome and who answered.
 //
 // One card: a header (the tool's icon and the title, who asks under it), the arguments as a plain
-// key and value grid, and one footer with the answer. Secondary choices are outline or ghost; only
+// key and value grid, and one footer with the answer. The dismissing choice is outlined, others soft; only
 // the main one is solid. While the card has focus, Escape picks the dismissing choice and ⌘↵ (Ctrl+↵)
 // the main one, as the keycaps inside the buttons say. In a list, only the card with focus shows them.
 
@@ -283,7 +283,7 @@ export const Approval = /* @__PURE__ */ Html.component(ApprovalLogic).make({
 											...buttonStyle({
 												size: "sm",
 												tone: c.tone ?? (c.primary === true ? "primary" : "neutral"),
-												emphasis: c.primary === true ? "solid" : c.id === dismiss?.id ? "outline" : "ghost",
+												emphasis: c.primary === true ? "solid" : c.id === dismiss?.id ? "outline" : "soft",
 												style: styles.choice,
 											}),
 										),
