@@ -232,18 +232,34 @@ export const bindChanges = (shapes: ReadonlyArray<Shape>, ids: ReadonlyArray<str
 /** What each bindable field is called. */
 export const bindNames: Record<BindField, string> = { radius: "Corner radius", strokeWidth: "Stroke weight", gap: "Gap", padding: "Padding", text: "Text style" }
 
+// what a number token's name says it measures: "radius/md" rounds corners, "space/4" spaces
+const kindOf: Record<Exclude<BindField, "text">, RegExp> = {
+	radius: /^(radius|radii|corner|rounded)\b/i,
+	strokeWidth: /^(stroke|border)\b/i,
+	gap: /^(space|spacing|gap|gutter)\b/i,
+	padding: /^(space|spacing|padding|inset)\b/i,
+}
+
+/**
+ * The number tokens a field can take: those whose name says they measure it ("radius/md" for a
+ * corner, "space/4" for a gap or padding), and those whose name says nothing a field reads.
+ */
+export const numberTokensFor = (field: Exclude<BindField, "text">, numbers: ReadonlyArray<NumberToken>): ReadonlyArray<NumberToken> =>
+	numbers.filter((t) => kindOf[field].test(t.name) || !Object.values(kindOf).some((kind) => kind.test(t.name)))
+
 /**
  * The fields of the selection a token can drive: corner radius, stroke weight when every layer has a
- * stroke, an auto layout's gap and padding, a text layer's style. None without tokens of the kind.
+ * stroke, an auto layout's gap and padding, a text layer's style. None without tokens of its kind.
  */
 export const bindableFields = (shapes: ReadonlyArray<Shape>, tokens: Pick<FileTokens, "numbers" | "text">): ReadonlyArray<BindField> => {
 	if (shapes.length === 0) return []
-	const numbers = tokens.numbers.length > 0
+	const some = (field: Exclude<BindField, "text">) => numberTokensFor(field, tokens.numbers).length > 0
 	const layout = shapes.every((s) => (s.kind === "frame" || s.kind === "component" || s.kind === "instance") && s.layout !== undefined)
 	return [
-		...(numbers ? ["radius" as const] : []),
-		...(numbers && shapes.every((s) => (s.strokes ?? []).length > 0) ? ["strokeWidth" as const] : []),
-		...(numbers && layout ? ["gap" as const, "padding" as const] : []),
+		...(some("radius") ? ["radius" as const] : []),
+		...(some("strokeWidth") && shapes.every((s) => (s.strokes ?? []).length > 0) ? ["strokeWidth" as const] : []),
+		...(layout && some("gap") ? ["gap" as const] : []),
+		...(layout && some("padding") ? ["padding" as const] : []),
 		...(tokens.text.length > 0 && shapes.every((s) => s.kind === "text") ? ["text" as const] : []),
 	]
 }

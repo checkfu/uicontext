@@ -6,7 +6,7 @@ import {
 } from "../../../canvas/Inspector.ts"
 import type { GridPattern } from "../../../canvas/LayoutGrid.ts"
 import { NumberScrubber } from "../../../canvas/NumberScrubber.ts"
-import { type BindField, bindableFields, bindNames, boundTo, type TextToken } from "../domain/Design.ts"
+import { type BindField, bindableFields, bindNames, boundTo, numberTokensFor, type TextToken } from "../domain/Design.ts"
 import { type OverrideField, overrideNames } from "./instances.ts"
 import type { AlignEdge, Constraint, EffectKind, LayoutAlign, Paint, Shape, Sizing, TextStyle } from "../../../canvas/Scene.ts"
 import { framePresetLabel, framePresets } from "../../../canvas/Viewport.ts"
@@ -332,7 +332,7 @@ const bindings = <M>(h: Html.H<M>, options: Parameters<typeof DesignInspector<M>
 		title: "Tokens",
 		children: fields.map((field) => {
 			const { token: current, mixed } = boundTo(shapes, field)
-			const choices = field === "text" ? styles_.map((t) => [t.name, `${t.name} · ${t.size}/${t.lineHeight}`] as const) : numbers.map((t) => [t.name, `${t.name} · ${t.value}`] as const)
+			const choices = field === "text" ? styles_.map((t) => [t.name, `${t.name} · ${t.size}/${t.lineHeight}`] as const) : numberTokensFor(field, numbers).map((t) => [t.name, `${t.name} · ${t.value}`] as const)
 			return h.label.key(field).attrs(sx(styles.bindRow)).children(
 				h.span.attrs(sx(styles.bindLabel)).children(bindNames[field]),
 				h.select.attrs({ "aria-label": `${bindNames[field]} token`, ...sx(styles.select) })
