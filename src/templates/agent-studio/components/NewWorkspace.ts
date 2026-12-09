@@ -218,7 +218,8 @@ export const NewWorkspaceNoDeps = Html.component({
 			}))
 		},
 		ClickedCancel: ($) => $.emit(NewWorkspaceEvents.RequestedCancel()),
-		SucceededCreateWorkspace: ($, { id }) => $.evolve({ creating: false, task: "" }).emit(NewWorkspaceEvents.RequestedCreate({ id })),
+		// stays Creating… until the new workspace opens in its place, so keys typed meanwhile don't start another
+		SucceededCreateWorkspace: ($, { id }) => $.emit(NewWorkspaceEvents.RequestedCreate({ id })),
 		FailedCreateWorkspace: ($, { reason }) => $.evolve({ creating: false, error: reason }),
 	},
 	view: (h, model) => {
@@ -283,8 +284,9 @@ export const NewWorkspaceNoDeps = Html.component({
 				"aria-label": "What should the agent work on?", placeholder: "A bug to fix, a feature to build, a question…", rows: "4",
 				"aria-invalid": model.error === null ? undefined : "true", "aria-describedby": model.error === null ? undefined : errorId,
 				autofocus: h.props.autoFocus === true ? "" : undefined, ...sx(styles.task),
+				// read-only, not disabled, while it works: the field keeps focus, so typing can't reach the page's shortcuts
+				readonly: busy ? "" : undefined, "aria-busy": busy ? "true" : undefined,
 			})
-				.disabled(busy)
 				.value(model.task)
 				.on("input", ({ value }) => NewWorkspaceMessage.DraftedTask({ task: value }))
 				.on("keydown", HtmlKeyboard.shortcuts([

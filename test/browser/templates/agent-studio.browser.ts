@@ -65,6 +65,22 @@ describe("agent studio template", () => {
 		expect(text(root)).toContain("Edited 2 files")
 	})
 
+	it("keeps the task's field focused while it creates, so a key typed meanwhile starts nothing", async () => {
+		const mounted = mount(AgentStudio, {}, { width: 1440, height: 900, layer: Layer.mergeAll(Layer.succeed(SampleLatency, 400), Layer.succeed(SampleOutage, false)) })
+		dispose = mounted.dispose
+		const root = mounted.root
+		const task = await find<HTMLTextAreaElement>(root, 'textarea[aria-label="What should the agent work on?"]')
+		await userEvent.type(task, "Add a health check for the queue")
+		await userEvent.keyboard("{Enter}")
+		await until(() => text(root).includes("Creating…"), "it creates")
+		expect(document.activeElement).toBe(task)
+		// "n" would open New workspace, were the field to lose focus
+		await userEvent.keyboard("n")
+		expect(document.querySelector('[role="dialog"] textarea')).toBeNull()
+		expect(task.value).toBe("Add a health check for the queue")
+		await until(() => heading(root) === "Add a health check for the queue", "the new workspace opens")
+	})
+
 	it("sends a line comment to the agent, which answers it", async () => {
 		const root = start(workspaceRoute("webhook-retries", "changes"))
 		const add = await find<HTMLButtonElement>(root, '[aria-label="src/webhooks/send.ts"] button[aria-label="Comment on line 5"]')
