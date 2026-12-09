@@ -340,12 +340,12 @@ export class SaveTokens extends Command.Service<SaveTokens>()("design-tool/SaveT
 }
 
 /** Puts copied layers on the system clipboard, as HTML with their picture and as JSON. A refusal leaves the canvas's own copy. */
-const CopyLayers = Command.make("design-tool/CopyLayers", { args: { html: Schema.String, json: Schema.String } }, (args) => copyLayers(args))
+const CopyLayers = Command.make("design-tool/CopyLayers", { args: { html: Schema.String, json: Schema.String } }, (args) =>
+	copyLayers(args).pipe(Effect.match({ onSuccess: () => FilePageMessage.CaughtUpClipboard(), onFailure: () => Component.noop })))
 
 const systemCopy = (m: FilePageModel, clipboard: CanvasClipboard, ids: ReadonlyArray<string>) => {
 	const svg = sceneToSvg(resolveTokens(m.canvas.shapes, m.tokens.colors, m.tokenMode, m.tokens), { sketch: false, look: "design", background: null, padding: 0 }, ids)
 	return CopyLayers.make({ html: layersHtml(clipboard.shapes, svg?.svg ?? null), json: layersJson(clipboard.shapes) })
-		.pipe(Command.match({ onSuccess: () => FilePageMessage.CaughtUpClipboard(), onFailure: () => Component.noop }))
 }
 
 /** Puts the tokens on the clipboard as a design tokens JSON document. */

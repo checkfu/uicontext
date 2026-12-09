@@ -4,6 +4,7 @@ import { type FileVersion, isShown, versionItems, versionName, versionTime } fro
 import { formatNumber } from "../../domain/Format.ts"
 import { labels } from "../../locale/labels.ts"
 import { versionHistoryLabels } from "../../locale/en/versionHistory.ts"
+import { a11yState } from "../AccessibilityState.ts"
 import { Button } from "../Button.ts"
 import { pressFeedback, themed, themeOf } from "../Theme.ts"
 
@@ -55,7 +56,7 @@ export const VersionHistory = <M>(h: Native.H<M>, options: {
 			Pressable(h, { onPress: options.onCurrentChange(v.id), props: pressFeedback(s.pressed) })
 				.style({ ...s.row, ...(on ? s.rowOn : {}) })
 				.prop("role", "button")
-				.prop("accessibilityState", { selected: on })
+				.prop("accessibilityState", a11yState({ selected: on }))
 				.prop("accessibilityLabel", `${name}, ${v.author}, ${when(v)}`)
 				.prop("testID", `version-${v.id}`)
 				.children(
@@ -80,7 +81,7 @@ export const VersionHistory = <M>(h: Native.H<M>, options: {
 					.key(`run-${item.first}`)
 					.style(s.fold)
 					.prop("role", "button")
-					.prop("accessibilityState", { expanded: false })
+					.prop("accessibilityState", a11yState({ expanded: false }))
 					.children(h.text.style(s.foldText).children(t(h, "versionHistory.formatAutosaves", { format: formatNumber(item.items.length, options.locale) })))),
 	)
 }

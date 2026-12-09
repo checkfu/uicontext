@@ -127,6 +127,16 @@ describe("columns", () => {
 			tell(`move ${event.clientX},${event.clientY}${inGutter(event.target) ? " gutter" : ""}`)
 		}
 		const leftPage = () => tell("pointer left the page")
+		// the gutter hides 150ms after the pointer leaves its band: say when such a wait starts and ends
+		const plainTimeout = window.setTimeout
+		window.setTimeout = ((run: () => void, ms?: number, ...rest: Array<unknown>) => {
+			if (ms !== 150) return plainTimeout(run, ms, ...rest)
+			tell("150ms wait set")
+			return plainTimeout(() => {
+				tell("150ms wait ran")
+				run()
+			}, ms)
+		}) as typeof window.setTimeout
 		// what the press landed on, and whether any block was ever lifted
 		let pressed: unknown = null
 		let lifted: Array<string | undefined> = []
@@ -165,6 +175,7 @@ describe("columns", () => {
 			document.removeEventListener("pointermove", track)
 			document.removeEventListener("pointerdown", note, { capture: true })
 			document.documentElement.removeEventListener("pointerleave", leftPage)
+			window.setTimeout = plainTimeout
 			watch.disconnect()
 			await stop()
 		}
@@ -190,7 +201,8 @@ describe("columns", () => {
 					target: box(mounted.root.querySelector(`#live [data-block="${to}"]`)),
 					gutter: box(document.querySelector("[id$='-gutter']")),
 					scroll: [scrollX, scrollY, innerWidth, innerHeight],
-					story: story.slice(-40),
+					// up to just after the press: what led to it
+					story: story.slice(0, story.findIndex((line) => line.includes(" press on ")) + 2 || undefined).slice(-40),
 				}
 				throw new Error(`${String(error)} ${JSON.stringify(seen)}`)
 			})
