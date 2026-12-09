@@ -50106,6 +50106,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
+          "path": "src/locale/en/videoPlayer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/videoPlayer.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -89686,6 +89691,11 @@
           "target": "~/src/ui/uicontext/components/RunPolicy.core.ts"
         },
         {
+          "path": "src/Runs.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Runs.core.ts"
+        },
+        {
           "path": "src/SampleEmail.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/SampleEmail.core.ts"
@@ -90134,6 +90144,11 @@
           "path": "src/locale/en/runPolicy.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/runPolicy.ts"
+        },
+        {
+          "path": "src/locale/en/runs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/runs.ts"
         },
         {
           "path": "src/locale/en/sampleEmail.ts",
@@ -98320,6 +98335,11 @@
           "path": "src/locale/en/upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
+        },
+        {
+          "path": "src/locale/en/videoPlayer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/videoPlayer.ts"
         },
         {
           "path": "src/locale/en/viewingNow.ts",
