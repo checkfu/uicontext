@@ -41,3 +41,25 @@ describe("bot conversation on native, 5,000 messages", () => {
 			expect(Math.min(...drawn(play.root.container))).toBeLessThan(4700)
 		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
 })
+
+describe("bot group on native, 4,700 messages", () => {
+	it("draws the newest page, and a page more above as the reader nears the top", () =>
+		Effect.gen(function* () {
+			vi.stubGlobal("location", { search: "?fixture=huge" })
+			yield* (yield* Router.Router).navigate("/groups/holiday-blend")
+			const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+			const list = Locator.make("group conversation", (root) => Locator.elements(root).filter((n) => n.tag === "scroll" && n.props?.accessibilityLabel === "Holiday blend launch"))
+			yield* play.expect(list).toExist()
+			// every key went to the list: 4,700 guessed heights, and dragging to the top landed on the first message
+			expect(Math.min(...drawn(play.root.container))).toBeGreaterThan(4850)
+			const at = (y: number, content: number) => play.fire(list, "scroll", { x: 0, y, width: 390, height: 600, contentWidth: 390, contentHeight: content })
+			yield* play.fire(list, "layout", { layout: { x: 0, y: 0, width: 390, height: 600 } })
+			yield* play.fire(list, "contentSizeChange", { width: 390, height: 15_000 })
+			yield* at(14_400, 15_000)
+			yield* play.fire(list, "scrollBeginDrag", {})
+			yield* at(0, 15_000)
+			const first = Math.min(...drawn(play.root.container))
+			expect(first).toBeGreaterThan(4500)
+			expect(first).toBeLessThan(4850)
+		}).pipe(Effect.scoped, Effect.provide(layers), Effect.runPromise))
+})

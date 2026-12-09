@@ -10,7 +10,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { PersonaAvatar } from "../../../../native/Persona.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
-import { type Bot, mentionedIn } from "../../domain/Bot.ts"
+import { type Bot, mentionedIn, newestFrom } from "../../domain/Bot.ts"
 import { ReloadBots } from "../../queries/ReloadBots.ts"
 import { WatchBots, WatchGroups } from "../../queries/WatchBots.ts"
 import { WatchGroupSession } from "../../queries/WatchSession.ts"
@@ -27,7 +27,19 @@ const GroupScreenMessage = UiSchema.TaggedEnum({
 	Sent: { text: Schema.String },
 	SucceededSend: {},
 	FailedSend: { reason: Schema.String },
+	/** the reader scrolled near the top of what's drawn: draw a page of older messages */
+	ScrolledConversation: { first: Schema.Number, scrolling: Schema.Boolean },
 })
+
+const GroupScreenModel = Schema.Struct({
+	error: Schema.NullOr(Schema.String),
+	/** pages of older messages drawn above the newest, for the group they were drawn for */
+	older: Schema.optional(Schema.Struct({ group: Schema.String, pages: Schema.Number })),
+})
+
+const olderPages = (model: typeof GroupScreenModel.Type, group: string) => (model.older?.group === group ? model.older.pages : 0)
+/** Older pages load while this many drawn messages are still above the reader, so the scroll doesn't stop at a wall. */
+const NEAR_START = 10
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.panel },
@@ -54,7 +66,7 @@ export const workingLine = (names: ReadonlyArray<string>) =>
 export const GroupScreen = Native.component({
 	name: "GroupScreen",
 	props: Schema.Struct({ group: Schema.String, now: Schema.String }),
-	model: Schema.Struct({ error: Schema.NullOr(Schema.String) }),
+	model: GroupScreenModel,
 	message: GroupScreenMessage,
 	reads: { theme: themeSource },
 	queries: {
@@ -81,6 +93,12 @@ export const GroupScreen = Native.component({
 		},
 		SucceededSend: ($) => $.model,
 		FailedSend: ($, { reason }) => $.evolve({ error: reason }),
+		// only the reader's own scroll loads more: the list opening at the end passes the top on its way
+		ScrolledConversation: ($, { first, scrolling }) => {
+			const pages = olderPages($.model, $.props.group)
+			const count = AsyncResult.isSuccess($.queries.session) ? $.queries.session.value.entries.length : 0
+			return !scrolling || first >= NEAR_START || newestFrom(count, pages) === 0 ? $.model : $.evolve({ older: { group: $.props.group, pages: pages + 1 } })
+		},
 	},
 	view: (h, model) => {
 		const t = themeOf(h)
@@ -97,7 +115,9 @@ export const GroupScreen = Native.component({
 		const name = group?.name ?? "Group"
 		const members = bots.filter((b) => group?.members.includes(b.id) === true)
 		const working = members.filter((b) => session.working.includes(b.id))
-		const entries = session.entries
+		// thousands of messages draw a page at a time; older ones are drawn above as the reader nears the top
+		const from = newestFrom(session.entries.length, olderPages(model, h.props.group))
+		const entries = from === 0 ? session.entries : session.entries.slice(from)
 		const sent = (text: string) => GroupScreenMessage.Sent({ text })
 		return KeyboardAvoidingView(h, {
 			props: { behavior: "padding" },
@@ -110,7 +130,9 @@ export const GroupScreen = Native.component({
 				entries.length === 0
 					? h.view.style(s.list).children(EmptyState(h, { title: `Say hello to ${name}`, hint: "Type @ to ask one of the bots.", headingLevel: 2 }))
 					: VirtualList(h, {
-						props: { keys: entries.map((e) => e.id), itemSize: 96, initialCount: 30, overscan: 8, followEnd: true, scrollTo: { target: { _tag: "End" } } },
+						// keys keep the reader's place as a page lands above; the space held there keeps the scroll going meanwhile
+						props: { keys: entries.map((e) => e.id), itemSize: 96, initialCount: 30, overscan: 8, followEnd: true, scrollTo: { target: { _tag: "End" } }, reserveStart: from === 0 ? 0 : 96 * NEAR_START },
+						onEmit: { Scrolled: ({ first, scrolling }) => GroupScreenMessage.ScrolledConversation({ first, scrolling }) },
 						view: (v) => v.list(h.scroll.style(s.list).contentContainerStyle(s.content).prop("accessibilityLabel", name)).children(
 							v.items.map((index) => v.item({ element: ConversationEntry(h, entries[index]!, { bots, entries, now: h.props.now, retry: sent }) ?? h.view.key(entries[index]!.id), index })),
 						),
