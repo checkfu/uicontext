@@ -78,6 +78,9 @@ const styles = themed((t) => ({
 		borderRadius: t.corner.control - 2,
 	},
 	fit: { flexGrow: 0, flexBasis: "auto" },
+	// segments that share the width center their labels in equal parts: a small inset leaves the
+	// words room, so five fit across a phone uncut
+	shared: { paddingHorizontal: t.space.xs },
 	small: { paddingHorizontal: t.space.md },
 	picked: { backgroundColor: t.color.panel, borderColor: t.color.lineStrong, ...t.shadow.control },
 	// the panel under the picked segment, once the segments are measured; moved by transform only
@@ -200,7 +203,7 @@ const Segments = Native.component({
 					// a disabled Pressable would replace the state with its own, so an inert one just has no press
 					return Pressable(h, inert ? {} : { onPress: SegmentsMessage.Picked({ value: segment.value }), props: { ...pressFeedback(s.pressed) } })
 						.key(segment.value)
-						.style({ ...s.segment, ...(p.full ? {} : s.fit), ...(p.small ? s.small : {}), ...(picked && !sliding ? s.picked : {}), ...(disabled ? s.disabled : {}) })
+						.style({ ...s.segment, ...(p.full ? {} : s.fit), ...(p.small ? s.small : {}), ...(p.full ? s.shared : {}), ...(picked && !sliding ? s.picked : {}), ...(disabled ? s.disabled : {}) })
 						.prop("role", "radio")
 						.prop("accessibilityState", disabled ? { checked: picked, disabled: true } : { checked: picked })
 						.prop("accessibilityLabel", counted ? `${segment.label} ${formatNumber(segment.count!)}` : segment.label)

@@ -6,7 +6,7 @@ import * as RouterStack from "effect/ui/RouterStack"
 import { Locator, Play, Scene, TestHost } from "effect/ui/testing"
 import { Effect, Option, Schema, type Scope } from "effect"
 import type { AppFrameOptions as WebAppFrameOptions } from "../../src/AppFrame.ts"
-import { AppFrame, type AppFrameOptions, type FrameSection } from "../../src/native/AppFrame.ts"
+import { AppFrame, barBack, type AppFrameOptions, type FrameSection } from "../../src/native/AppFrame.ts"
 import { Nav } from "../../src/native/Nav.ts"
 import type { NavSection } from "../../src/Nav.core.ts"
 import { describe, expect, it } from "vitest"
@@ -251,6 +251,16 @@ const run = <A, E>(effect: Effect.Effect<A, E, unknown>) =>
 	runOnHost((effect as Effect.Effect<A, E, Scope.Scope | TestHost.TestHost | Router.Services>).pipe(Effect.provide(RouterStack.layer({ routes: AppRoute }))))
 
 describe("native app frame", () => {
+	it("a back name that would run into the middle title reads Back, and the title keeps clear of it", () => {
+		expect(barBack("Issues", "Back").label).toBe("Issues")
+		expect(barBack("Northwind Labs", "Back").label).toBe("Back")
+		expect(barBack("設定とプロフィール", "戻る").label).toBe("戻る")
+		expect(barBack(undefined, "Back")).toEqual({ label: undefined, clear: 96 })
+		// the title's box starts past the button, so the two never overlap
+		const { clear } = barBack("Channels", "Back")
+		expect(clear).toBeGreaterThanOrEqual(42 + 8 * 8.5)
+	})
+
 	it("draws the first screen with its title, the drawer's button and the tab bar", () =>
 		run(
 			Effect.gen(function* () {

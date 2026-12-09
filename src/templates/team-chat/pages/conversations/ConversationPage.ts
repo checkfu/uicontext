@@ -996,7 +996,7 @@ export const ConversationPageNoDeps = Html.component({
 		const call = props.call
 		const shortcuts = [
 			...(channelLike ? [{ id: "summarize", label: "Summarize this channel", description: "Dispatch reads what’s new" }] : []),
-			{ id: "huddle", label: call?.joined === true ? "You’re in the huddle" : call !== null ? "Join the huddle" : "Start a huddle" },
+			...(conversation?.archived === true ? [] : [{ id: "huddle", label: call?.joined === true ? "You’re in the huddle" : call !== null ? "Join the huddle" : "Start a huddle" }]),
 			{ id: "remind", label: "Set a reminder", description: "Ask Dispatch" },
 			...(channelLike ? [{ id: "canvas", label: "Open the canvas" }, { id: "list", label: "Open the list" }] : []),
 			...workflows.map((w) => ({ id: w.id, label: w.label, description: "Workflow" })),
@@ -1043,6 +1043,7 @@ export const ConversationPageNoDeps = Html.component({
 					...(conversation === undefined ? {} : { members: { total: conversation.memberCount, faces: membersOf.slice(0, 3).map((p) => ({ id: p.id, name: p.name, kind: p.kind })) } }),
 					call: call === null ? null : { people: call.people, joined: call.joined },
 					callLabel: "Huddle",
+					callable: conversation?.archived !== true,
 					notify,
 					muted,
 					tab: model.tab,

@@ -135,6 +135,20 @@ const MENU = "M4 6h16M4 12h16M4 18h16"
 // the system's bar: 44 points, and room for two buttons either side of a title in its middle
 const BAR = 44
 const INLINE_CLEAR = 96
+// the back button's chevron, gap and padding, and the widest name it keeps before it reads "Back"
+const BACK_CHROME = 42
+const BACK_NAME_MAX = 72
+
+/**
+ * What the bar's back button says, and how far the middle title keeps clear of it: the screen under
+ * by name while it's short, "Back" once the name would run into the title (as the system's bar does).
+ * Widths are estimates at the bar's 17-point text: wide scripts take a full em a character.
+ */
+export const barBack = (label: string | undefined, fallback: string): { readonly label: string | undefined; readonly clear: number } => {
+	const width = (text: string) => [...text].reduce((sum, ch) => sum + ((ch.codePointAt(0) ?? 0) >= 0x2e80 ? 17 : 8.5), 0)
+	const shown = label === undefined ? undefined : width(label) <= BACK_NAME_MAX ? label : fallback
+	return { label: shown, clear: Math.max(INLINE_CLEAR, Math.ceil(BACK_CHROME + (shown === undefined ? 0 : width(shown)) + 8)) }
+}
 // titles in bars grow with the reader's text size up to here; past it they'd crowd out the page
 const BAR_TEXT_MAX = 1.6
 
@@ -298,6 +312,7 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 				)
 
 	const back = options.back
+	const backFit = barBack(back?.label, t(h, "appFrame.back"))
 	const lead =
 		back !== undefined
 			? Pressable(h, { onPress: back.onPress, props: { ...pressFeedback(s.barPressed), hitSlop: 4 } })
@@ -307,7 +322,7 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 					.prop("accessibilityLabel", back.label === undefined ? t(h, "appFrame.back") : t(h, "pageHeader.back", { screen: back.label }))
 					.children(
 						Icon(h, "back", { size: 20, color: theme.color.accent }),
-						back.label !== undefined && h.text.style(s.backLabel).prop("numberOfLines", 1).prop("maxFontSizeMultiplier", BAR_TEXT_MAX).prop("importantForAccessibility", "no").children(back.label),
+						backFit.label !== undefined && h.text.style(s.backLabel).prop("numberOfLines", 1).prop("maxFontSizeMultiplier", BAR_TEXT_MAX).prop("importantForAccessibility", "no").children(backFit.label),
 					)
 			: nav !== undefined && !beside
 				? Pressable(h, { onPress: nav.onOpenChange(true), props: { ...pressFeedback(s.barPressed), hitSlop: 4 } })
@@ -327,7 +342,7 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 	// the small title in the bar's middle: a pushed screen's, or a first screen's once its large
 	// title has scrolled under the bar; the large one is then the heading
 	const inlineTitle = (text: string, followed?: Page) =>
-		h.view.key(followed === undefined ? "inline" : `inline:${followed.scroll}`).style(s.inlineBox).prop("pointerEvents", "none").children(
+		h.view.key(followed === undefined ? "inline" : `inline:${followed.scroll}`).style({ ...s.inlineBox, start: backFit.clear, end: backFit.clear }).prop("pointerEvents", "none").children(
 			h.text.style(s.inline).prop("role", followed === undefined ? "heading" : undefined).prop("numberOfLines", 1).prop("maxFontSizeMultiplier", BAR_TEXT_MAX).children(text),
 		)
 	const inline =

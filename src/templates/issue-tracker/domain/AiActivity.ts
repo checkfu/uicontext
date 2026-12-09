@@ -16,15 +16,15 @@ export const aiFeatures = [
 	{ value: "triage", label: "Triage" },
 	{ value: "loop", label: "Loop" },
 ] as const
-export const AiFeature = Schema.Literals(["ask", "agent", "triage", "loop"])
+export const AiFeature = /* @__PURE__ */ Schema.Literals(["ask", "agent", "triage", "loop"])
 export type AiFeature = typeof AiFeature.Type
 export const featureLabel = (feature: AiFeature) => aiFeatures.find((f) => f.value === feature)?.label ?? feature
 
 /** applied: still as the AI left it; reverted: a person put it back; edited: someone changed it since, so it stays */
-export const ChangeStage = Schema.Literals(["applied", "reverted", "edited"])
+export const ChangeStage = /* @__PURE__ */ Schema.Literals(["applied", "reverted", "edited"])
 export type ChangeStage = typeof ChangeStage.Type
 
-export const AiChange = Schema.Struct({
+export const AiChange = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	run: Schema.String,
 	issue: Schema.String,
@@ -37,10 +37,10 @@ export const AiChange = Schema.Struct({
 })
 export type AiChange = typeof AiChange.Type
 
-export const Rating = Schema.Literals(["up", "down"])
+export const Rating = /* @__PURE__ */ Schema.Literals(["up", "down"])
 export type Rating = typeof Rating.Type
 
-export const AiRun = Schema.Struct({
+export const AiRun = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	feature: AiFeature,
 	/** who the AI acted for */
@@ -53,8 +53,8 @@ export const AiRun = Schema.Struct({
 })
 export type AiRun = typeof AiRun.Type
 
-export const HeldStage = Schema.Literals(["waiting", "approved", "declined"])
-export const HeldWrite = Schema.Struct({
+export const HeldStage = /* @__PURE__ */ Schema.Literals(["waiting", "approved", "declined"])
+export const HeldWrite = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	feature: AiFeature,
 	asker: Schema.String,
@@ -72,7 +72,7 @@ export const HeldWrite = Schema.Struct({
 export type HeldWrite = typeof HeldWrite.Type
 
 /** A change as the page shows it: the issue's title and both values in words. */
-export const ShownChange = Schema.Struct({
+export const ShownChange = /* @__PURE__ */ Schema.Struct({
 	...AiChange.fields,
 	title: Schema.String,
 	label: Schema.String,
@@ -81,10 +81,10 @@ export const ShownChange = Schema.Struct({
 })
 export type ShownChange = typeof ShownChange.Type
 
-export const ShownRun = Schema.Struct({ ...AiRun.fields, changes: Schema.Array(ShownChange) })
+export const ShownRun = /* @__PURE__ */ Schema.Struct({ ...AiRun.fields, changes: Schema.Array(ShownChange) })
 export type ShownRun = typeof ShownRun.Type
 
-export const AiActivity = Schema.Struct({ runs: Schema.Array(ShownRun), held: Schema.Array(HeldWrite) })
+export const AiActivity = /* @__PURE__ */ Schema.Struct({ runs: Schema.Array(ShownRun), held: Schema.Array(HeldWrite) })
 export type AiActivity = typeof AiActivity.Type
 
 /** The log the service keeps. */
