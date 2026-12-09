@@ -5,7 +5,8 @@ import type { ChannelMessage } from "../../src/Channel.core.ts"
 import { Channel } from "../../src/native/Channel.ts"
 import { run } from "./native.ts"
 
-// A long history on a phone: the list draws a screenful, and only what it draws is built.
+// A long history on a phone: the list draws a screenful, only what it draws is built, and scrolling
+// to the top asks once for the page above.
 
 const messages = (n: number): ReadonlyArray<ChannelMessage> =>
 	Array.from({ length: n }, (_, i) => ({
@@ -26,6 +27,31 @@ describe("channel on native at scale", () => {
 				// built whole, all 20,000 rows took over five seconds here
 				expect(performance.now() - started).toBeLessThan(2_000)
 				expect(Locator.elements(play.root.container).filter((n) => typeof n.props?.testID === "string" && n.props.testID.startsWith("message-")).length).toBeLessThan(60)
+			}),
+		))
+
+	it("asks once for earlier messages at the top, and again for the page after", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Channel, { label: "#firehose", messages: messages(120).slice(60), me: "ada", earlier: true })
+				const list = Locator.make("list", (root) => Locator.elements(root).filter((n) => n.tag === "scroll"))
+				const at = (y: number) => play.fire(list, "scroll", { x: 0, y, width: 390, height: 600, contentWidth: 390, contentHeight: 4000 })
+				const asked = () => play.root.emitted.filter((e) => e._tag === "RequestedEarlier").length
+				yield* play.fire(list, "layout", { layout: { x: 0, y: 0, width: 390, height: 600 } })
+				yield* play.fire(list, "contentSizeChange", { width: 390, height: 4000 })
+				yield* at(3400)
+				expect(asked()).toBe(0)
+				yield* play.fire(list, "scrollBeginDrag", {})
+				yield* at(0)
+				yield* at(40)
+				yield* at(0)
+				expect(asked()).toBe(1)
+				// the page arrives above: at the top of it, the list asks for the next
+				play.root.setProps({ label: "#firehose", messages: messages(120), me: "ada", earlier: true })
+				yield* play.expect(list).toExist()
+				yield* at(800)
+				yield* at(0)
+				expect(asked()).toBe(2)
 			}),
 		))
 })

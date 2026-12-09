@@ -199,7 +199,8 @@ export const ChannelProps = /* @__PURE__ */ Schema.Struct({
 })
 export type ChannelProps = typeof ChannelProps.Type
 
-export const ChannelEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
+/** What a channel asks of the app, as fields: the phone's channel adds its own. */
+export const ChannelEventFields = {
 	/** add (`on`) or take back the reader's reaction */
 	RequestedReaction: { message: Schema.String, emoji: Schema.String, on: Schema.Boolean },
 	/** the person opened a message's replies */
@@ -226,7 +227,9 @@ export const ChannelEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedRetry: { message: Schema.String },
 	/** move the reader's last-read mark to just before this message */
 	RequestedMarkUnread: { message: Schema.String },
-})
+}
+
+export const ChannelEvents = /* @__PURE__ */ UiSchema.TaggedEnum(ChannelEventFields)
 export type ChannelEvents = typeof ChannelEvents.Type
 
 /**
