@@ -9,10 +9,17 @@ import { formatCount } from "../../../domain/Format.ts"
 import { FormField, Input, Textarea } from "../../../FormControls.ts"
 import { liveRegion, sx } from "../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
-import { CreateWithAiLogic, CreateWithAiMessage, FileProposals, Propose, standing, titleOf } from "../create-with-ai.ts"
+import { only } from "../../../Emit.ts"
+import { Menu } from "../../../Menu.ts"
+import { Thumbs } from "../../../Thumbs.ts"
+import { CreateWithAiLogic, CreateWithAiMessage, estimateOf, FileProposals, Propose, RateProposal, standing, titleOf } from "../create-with-ai.ts"
+import { estimateOptions } from "../domain/Issue.ts"
 import { issueHref } from "../routes.ts"
 import { IssuesLive } from "../services/Issues.ts"
 import { ProposalsLive } from "../services/Proposals.ts"
+
+// "none" in the estimate menu: a menu's value can't be null
+const NONE = "none"
 
 // Create with AI in the browser's New issue form. What it does is in ../create-with-ai.ts, shared
 // with the phone: what to file and its files, Propose, then each proposal to retitle or leave out.
@@ -27,8 +34,25 @@ const styles = stylex.create({
 	tick: { paddingTop: 6 },
 	why: { gridColumnStart: "2", margin: 0, fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	filed: { gridColumnStart: "1", gridColumnEnd: "-1", display: "flex", gap: space.sm, alignItems: "baseline", fontSize: font.sm, color: color.fg },
+	tools: { gridColumnStart: "2", display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm, minWidth: 0 },
 	key: { color: color.muted, fontVariantNumeric: "tabular-nums", textDecoration: "none" },
 })
+
+/** A proposal's points, picked like the New issue form's Estimate chip. */
+const EstimateMenu = (h: Html.H<CreateWithAiMessage>, id: string, current: string | null, disabled: boolean) =>
+	Menu(h, {
+		key: `estimate-${id}`,
+		props: {
+			label: current === null ? "No estimate" : `Estimate: ${current}`,
+			size: "sm",
+			disabled,
+			entries: [{
+				_tag: "Radio", group: "estimate", label: "Estimate", value: current ?? NONE,
+				options: [{ value: NONE, label: "No estimate" }, ...estimateOptions.map((o) => ({ value: o.value, label: formatCount(Number(o.value), "point") }))],
+			}],
+		},
+		onEmit: only({ RequestedPickRadio: ({ value }) => CreateWithAiMessage.PickedEstimate({ id, estimate: value === NONE ? null : value }) }),
+	})
 
 const CreateWithAiNoDeps = Html.component(CreateWithAiLogic).make({
 	view: (h, model) => {
@@ -62,6 +86,10 @@ const CreateWithAiNoDeps = Html.component(CreateWithAiLogic).make({
 					h.span.attrs(sx(styles.tick)).children(Checkbox(h, { key: `tick-${p.id}`, checked: ticked, ariaLabel: `Include ${titleOf(model, p)}`, disabled: busy, onToggle: (on) => CreateWithAiMessage.Ticked({ id: p.id, on }) })),
 					Input(h, { size: "sm" }).attrs({ "aria-label": "Title", autocomplete: "off", disabled: busy ? "" : undefined }).value(titleOf(model, p)).on("input", ({ value }) => CreateWithAiMessage.EditedTitle({ id: p.id, title: value })),
 					h.p.attrs(sx(styles.why)).children(p.description.split("\n\n").at(-1) ?? ""),
+					h.div.attrs(sx(styles.tools)).children(
+						EstimateMenu(h, p.id, estimateOf(model, p), busy),
+						Thumbs(h, { rating: model.ratings[p.id] ?? null, label: `Rate the proposal ${titleOf(model, p)}`, onRate: (rating) => CreateWithAiMessage.Rated({ id: p.id, rating }) }),
+					),
 				)
 			})),
 			chosen.length > 0 && h.div.attrs(sx(styles.row)).children(
@@ -73,4 +101,4 @@ const CreateWithAiNoDeps = Html.component(CreateWithAiLogic).make({
 	},
 })
 
-export const CreateWithAi = CreateWithAiNoDeps.pipe(Component.provide(Layer.mergeAll(Propose.layer.pipe(Layer.provide(ProposalsLive)), FileProposals.layer.pipe(Layer.provide(IssuesLive)))))
+export const CreateWithAi = CreateWithAiNoDeps.pipe(Component.provide(Layer.mergeAll(Layer.mergeAll(Propose.layer, RateProposal.layer).pipe(Layer.provide(ProposalsLive)), FileProposals.layer.pipe(Layer.provide(IssuesLive)))))

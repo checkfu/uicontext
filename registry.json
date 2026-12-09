@@ -1580,6 +1580,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/threadPane.ts"
         },
         {
+          "path": "src/locale/en/thumbs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/thumbs.ts"
+        },
+        {
           "path": "src/locale/en/timeGrid.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/timeGrid.ts"
@@ -2983,6 +2988,11 @@
           "path": "src/locale/en/threadPane.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/threadPane.ts"
+        },
+        {
+          "path": "src/locale/en/thumbs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/thumbs.ts"
         },
         {
           "path": "src/locale/en/timeGrid.ts",
@@ -4395,6 +4405,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/threadPane.ts"
         },
         {
+          "path": "src/locale/en/thumbs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/thumbs.ts"
+        },
+        {
           "path": "src/locale/en/timeGrid.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/timeGrid.ts"
@@ -5803,6 +5818,11 @@
           "path": "src/locale/en/threadPane.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/threadPane.ts"
+        },
+        {
+          "path": "src/locale/en/thumbs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/thumbs.ts"
         },
         {
           "path": "src/locale/en/timeGrid.ts",
@@ -7220,6 +7240,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/threadPane.ts"
         },
         {
+          "path": "src/locale/en/thumbs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/thumbs.ts"
+        },
+        {
           "path": "src/locale/en/timeGrid.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/timeGrid.ts"
@@ -7883,6 +7908,98 @@
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "thumbs",
+      "type": "registry:item",
+      "title": "Thumbs",
+      "description": "Helpful or not, on one thing the AI made: a thumb up and down, the given one lit.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/Thumbs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Thumbs.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Thumb.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Thumb.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/thumbs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/thumbs.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         }
       ]
     },
@@ -42938,6 +43055,11 @@
           "target": "~/src/ui/uicontext/components/domain/TextSearch.ts"
         },
         {
+          "path": "src/domain/Thumb.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Thumb.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -44765,6 +44887,11 @@
           "target": "~/src/ui/uicontext/components/ThumbnailTile.ts"
         },
         {
+          "path": "src/Thumbs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Thumbs.ts"
+        },
+        {
           "path": "src/TimePicker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/TimePicker.core.ts"
@@ -45938,6 +46065,11 @@
           "path": "src/domain/TextSearch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/TextSearch.ts"
+        },
+        {
+          "path": "src/domain/Thumb.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Thumb.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -47243,6 +47375,11 @@
           "path": "src/locale/en/threadPane.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/threadPane.ts"
+        },
+        {
+          "path": "src/locale/en/thumbs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/thumbs.ts"
         },
         {
           "path": "src/locale/en/timeGrid.ts",
@@ -51813,6 +51950,89 @@
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "thumbs-native",
+      "type": "registry:item",
+      "title": "Thumbs for Effect UI Native",
+      "description": "The thumbs for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Thumb.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Thumb.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/thumbs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/thumbs.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/Thumbs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Thumbs.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         }
       ]
     },
@@ -78390,6 +78610,7 @@
         "checkfu/uicontext/switch",
         "checkfu/uicontext/tabs",
         "checkfu/uicontext/teams",
+        "checkfu/uicontext/thumbs",
         "checkfu/uicontext/timeline",
         "checkfu/uicontext/toast",
         "checkfu/uicontext/usage",
@@ -88714,6 +88935,11 @@
           "target": "~/src/ui/uicontext/components/domain/TextSearch.ts"
         },
         {
+          "path": "src/domain/Thumb.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Thumb.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -88967,6 +89193,11 @@
           "path": "src/locale/en/suggest.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/suggest.ts"
+        },
+        {
+          "path": "src/locale/en/thumbs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/thumbs.ts"
         },
         {
           "path": "src/locale/en/toast.ts",
@@ -89332,6 +89563,11 @@
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/Thumbs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Thumbs.ts"
         },
         {
           "path": "src/native/TileRow.ts",

@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex"
 import { AsyncResult } from "effect/reactivity"
 import { Html } from "effect/ui/html"
+import { Thumbs } from "../../../Thumbs.ts"
 import { Button } from "../../../Button.ts"
 import { Select } from "../../../FormControls.ts"
 import { SettingsBody, SettingsSection } from "../../../Settings.ts"
@@ -37,7 +38,6 @@ const styles = stylex.create({
 	before: { textDecoration: "line-through" },
 	stage: { fontSize: font.xs, color: color.muted, paddingInline: space.sm, paddingBlock: 2, borderRadius: corner.pill, backgroundColor: color.raised, whiteSpace: "nowrap" },
 	empty: { margin: 0, padding: space.lg, fontSize: font.sm, color: color.muted },
-	rate: { display: "flex", alignItems: "center", gap: space.xs, fontSize: font.xs, color: color.muted },
 })
 
 const when = (at: string) => formatTime(at, {}, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
@@ -70,14 +70,7 @@ export const AiActivityLog = Html.component(AiActivityLogic).make({
 					h.div.attrs(sx(styles.head)).children(
 						h.p.attrs(sx(styles.title)).children(run.summary),
 						h.div.attrs(sx(styles.actions)).children(
-							h.span.attrs({ role: "group", "aria-label": "Was this helpful?", ...sx(styles.rate) }).children(
-								Button(h, { size: "sm", emphasis: run.rating === "up" ? "soft" : "ghost", iconOnly: true })
-									.attrs({ "aria-label": "Helpful", "aria-pressed": run.rating === "up" ? "true" : "false" })
-									.on("click", AiActivityMessage.PressedRate({ run: run.id, rating: run.rating === "up" ? null : "up" })).children("👍"),
-								Button(h, { size: "sm", emphasis: run.rating === "down" ? "soft" : "ghost", iconOnly: true })
-									.attrs({ "aria-label": "Not helpful", "aria-pressed": run.rating === "down" ? "true" : "false" })
-									.on("click", AiActivityMessage.PressedRate({ run: run.id, rating: run.rating === "down" ? null : "down" })).children("👎"),
-							),
+							Thumbs(h, { rating: run.rating ?? null, label: "Was this helpful?", onRate: (rating) => AiActivityMessage.PressedRate({ run: run.id, rating }) }),
 							open > 1 && Button(h, { size: "sm", emphasis: "outline" }).disabled(model.busy !== null).attrs({ "aria-busy": busy(run.id) ? "true" : undefined })
 								.on("click", AiActivityMessage.PressedRevert({ run: run.id, change: null })).children(`Revert all ${open}`),
 						),

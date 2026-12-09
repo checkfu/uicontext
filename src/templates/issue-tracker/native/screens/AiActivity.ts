@@ -1,6 +1,7 @@
 import * as Native from "@effect/ui-native/Native"
 import { AsyncResult } from "effect/reactivity"
 import { only } from "../../../../Emit.ts"
+import { Thumbs } from "../../../../native/Thumbs.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Menu } from "../../../../native/Menu.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
@@ -83,8 +84,7 @@ export const AiActivityLog = Native.component(AiActivityLogic).make({
 									h.text.style(s.title).children(run.summary),
 									h.text.style(s.meta).children(`${byline(run)} · ${when(run.at)}`),
 									h.view.style(s.actions).children(
-										Button(h, { label: "👍", size: "sm", emphasis: run.rating === "up" ? "soft" : "ghost", onPress: AiActivityMessage.PressedRate({ run: run.id, rating: run.rating === "up" ? null : "up" }), testID: `rate-up-${run.id}` }),
-										Button(h, { label: "👎", size: "sm", emphasis: run.rating === "down" ? "soft" : "ghost", onPress: AiActivityMessage.PressedRate({ run: run.id, rating: run.rating === "down" ? null : "down" }) }),
+										Thumbs(h, { rating: run.rating ?? null, label: "Was this helpful?", onRate: (rating) => AiActivityMessage.PressedRate({ run: run.id, rating }), testID: `rate-${run.id}` }),
 										open > 1 && Button(h, { label: `Revert all ${open}`, size: "sm", emphasis: "outline", disabled: busy, busy: model.busy === run.id, onPress: AiActivityMessage.PressedRevert({ run: run.id, change: null }) }),
 									),
 								),

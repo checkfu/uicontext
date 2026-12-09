@@ -8,9 +8,16 @@ import { Button } from "../../../native/Button.ts"
 import { Checkbox } from "../../../native/Checkbox.ts"
 import { TextField } from "../../../native/TextField.ts"
 import { pressFeedback, themed, themeOf } from "../../../native/Theme.ts"
-import { CreateWithAiLogic, CreateWithAiMessage, FileProposals, Propose, standing, titleOf } from "../create-with-ai.ts"
+import { only } from "../../../Emit.ts"
+import { Menu } from "../../../native/Menu.ts"
+import { Thumbs } from "../../../native/Thumbs.ts"
+import { CreateWithAiLogic, CreateWithAiMessage, estimateOf, FileProposals, Propose, RateProposal, standing, titleOf } from "../create-with-ai.ts"
+import { estimateOptions } from "../domain/Issue.ts"
 import { IssuesLive } from "../services/Issues.ts"
 import { ProposalsLive } from "../services/Proposals.ts"
+
+// "none" in the estimate menu: a menu's value can't be null
+const NONE = "none"
 
 // Create with AI on a phone, in the New issue sheet. What it does is in ../create-with-ai.ts, shared
 // with the browser. The app's photo and file pickers and its recorder come from the app (App.ts).
@@ -23,6 +30,7 @@ const styles = themed((t) => ({
 	divided: { borderTopWidth: t.stroke.hairline, borderTopColor: t.color.line },
 	body: { flex: 1, gap: t.space.xs },
 	why: { ...t.type.meta, color: t.color.muted },
+	tools: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.sm },
 	filed: { ...t.type.body, color: t.color.fg },
 	key: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	pressed: { backgroundColor: t.color.hover },
@@ -72,6 +80,22 @@ export const CreateWithAiNoDeps = Native.component(CreateWithAiLogic).make({
 					h.view.style(s.body).children(
 						TextField(h, { key: `title-${p.id}`, label: "Title", hideLabel: true, value: titleOf(model, p), onChange: (title) => CreateWithAiMessage.EditedTitle({ id: p.id, title }) }),
 						h.text.style(s.why).children(p.description.split("\n\n").at(-1) ?? ""),
+						h.view.style(s.tools).children(
+							Menu(h, {
+								key: `estimate-${p.id}`,
+								props: {
+									label: estimateOf(model, p) === null ? "No estimate" : `Estimate: ${estimateOf(model, p)}`,
+									size: "sm",
+									disabled: busy,
+									entries: [{
+										_tag: "Radio", group: "estimate", label: "Estimate", value: estimateOf(model, p) ?? NONE,
+										options: [{ value: NONE, label: "No estimate" }, ...estimateOptions.map((o) => ({ value: o.value, label: formatCount(Number(o.value), "point") }))],
+									}],
+								},
+								onEmit: only({ RequestedPickRadio: ({ value }) => CreateWithAiMessage.PickedEstimate({ id: p.id, estimate: value === NONE ? null : value }) }),
+							}),
+							Thumbs(h, { rating: model.ratings[p.id] ?? null, label: `Rate the proposal ${titleOf(model, p)}`, onRate: (rating) => CreateWithAiMessage.Rated({ id: p.id, rating }), testID: `rate-${p.id}` }),
+						),
 					),
 				)
 			})),
@@ -87,4 +111,4 @@ export const CreateWithAiNoDeps = Native.component(CreateWithAiLogic).make({
 	},
 })
 
-export const CreateWithAi = CreateWithAiNoDeps.pipe(Component.provide(Layer.mergeAll(Propose.layer.pipe(Layer.provide(ProposalsLive)), FileProposals.layer.pipe(Layer.provide(IssuesLive)))))
+export const CreateWithAi = CreateWithAiNoDeps.pipe(Component.provide(Layer.mergeAll(Layer.mergeAll(Propose.layer, RateProposal.layer).pipe(Layer.provide(ProposalsLive)), FileProposals.layer.pipe(Layer.provide(IssuesLive)))))

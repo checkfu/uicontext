@@ -1,10 +1,12 @@
 import { Effect, Layer } from "effect"
+import { Component } from "effect/ui"
 import { Story } from "effect/ui/testing"
 import { describe, expect, it } from "vitest"
 import type { AiInput } from "../../src/domain/AiInput.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
-import { CreateWithAiMessage, FileProposals, Propose } from "../../src/templates/issue-tracker/create-with-ai.ts"
+import { CreateWithAiMessage, estimateOf, FileProposals, Propose, RateProposal } from "../../src/templates/issue-tracker/create-with-ai.ts"
 import { proposeSample } from "../../src/templates/issue-tracker/domain/Proposals.ts"
+import { IssueRefused } from "../../src/templates/issue-tracker/domain/Issue.ts"
 import { Credits } from "../../src/templates/issue-tracker/services/Credits.ts"
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
 import { Proposals } from "../../src/templates/issue-tracker/services/Proposals.ts"
@@ -55,6 +57,32 @@ describe("issue tracker: Create with AI", () => {
 			expect(detail.activity.map((a) => a.action).slice(-2)).toEqual(["added 2 files", "removed Receipt.png"])
 		})))
 
+	it("Story: a proposal's estimate can be changed or cleared, and its thumb given, taken back, or put back when refused", () =>
+		runHost(Effect.gen(function* () {
+			const s = yield* Story.make(CreateWithAiNoDeps, { team: "web" })
+			s.send(CreateWithAiMessage.EditedText({ text: "Export fails" }))
+			s.send(CreateWithAiMessage.PressedPropose()).resolve(Propose, [{ id: "p1", title: "Export fails", description: "x", inputs: [], estimate: "1" }])
+			const [p] = s.model.proposals
+			expect(estimateOf(s.model, p!)).toBe("1")
+			s.send(CreateWithAiMessage.PickedEstimate({ id: "p1", estimate: "5" }))
+			expect(estimateOf(s.model, p!)).toBe("5")
+			s.send(CreateWithAiMessage.PickedEstimate({ id: "p1", estimate: null }))
+			expect(estimateOf(s.model, p!)).toBeNull()
+			s.send(CreateWithAiMessage.Rated({ id: "p1", rating: "up" })).resolve(RateProposal, Component.noop)
+			expect(s.model.ratings).toEqual({ p1: "up" })
+			s.send(CreateWithAiMessage.Rated({ id: "p1", rating: "down" })).fail(RateProposal, new IssueRefused({ reason: "Couldn’t save that. Try again." }))
+			expect(s.model.ratings).toEqual({ p1: "up" })
+			expect(s.model.problem).toMatch(/Couldn’t save/u)
+			s.send(CreateWithAiMessage.Rated({ id: "p1", rating: null })).resolve(RateProposal, Component.noop)
+			expect(s.model.ratings).toEqual({})
+			s.send(CreateWithAiMessage.PickedEstimate({ id: "p1", estimate: "3" }))
+			s.send(CreateWithAiMessage.PressedCreate())
+			const filed = s.current.pending.find((p) => p.command.name.includes("FileProposals"))
+			expect(filed?.command.args).toMatchObject({ items: [{ id: "p1", estimate: "3" }] })
+			s.resolve(FileProposals, [{ id: "p1", key: "WEB-91", reason: null }])
+			s.emitted(s.current.emitted[0]!)
+		})))
+
 	it("Story: proposes, leaves one out, retitles another, and files the rest", () =>
 		runHost(Effect.gen(function* () {
 			const s = yield* Story.make(CreateWithAiNoDeps, { team: "web" })
@@ -63,8 +91,8 @@ describe("issue tracker: Create with AI", () => {
 			s.send(CreateWithAiMessage.EditedText({ text: "Export fails. Menu overlaps." }))
 			s.send(CreateWithAiMessage.Attached({ inputs: [shot] }))
 			s.send(CreateWithAiMessage.PressedPropose()).resolve(Propose, [
-				{ id: "p1", title: "Export fails", description: "x", inputs: ["in-1"] },
-				{ id: "p2", title: "Menu overlaps", description: "y", inputs: [] },
+				{ id: "p1", title: "Export fails", description: "x", inputs: ["in-1"], estimate: "2" },
+				{ id: "p2", title: "Menu overlaps", description: "y", inputs: [], estimate: null },
 			])
 			s.send(CreateWithAiMessage.Ticked({ id: "p2", on: false }))
 			s.send(CreateWithAiMessage.EditedTitle({ id: "p1", title: "Export to CSV fails" }))

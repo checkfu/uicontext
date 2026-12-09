@@ -1,6 +1,7 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { AiInput } from "../../domain/AiInput.ts"
+import { Thumb } from "../../domain/Thumb.ts"
 import { localeSource } from "../../locale/key.ts"
 import { themeSource } from "../../theme/key.ts"
 import { IssueRefused, IssuesTag } from "./domain/Issue.ts"
@@ -24,11 +25,19 @@ export class Propose extends Command.Service<Propose>()("issue-tracker/Propose",
 
 const Filed = Schema.Struct({ id: Schema.String, key: Schema.NullOr(Schema.String), reason: Schema.NullOr(Schema.String) })
 
+/** The person's thumb on a proposal; null takes it back. */
+export class RateProposal extends Command.Service<RateProposal>()("issue-tracker/RateProposal", {
+	args: { proposal: Schema.String, rating: Schema.NullOr(Thumb) },
+	error: IssueRefused,
+}) {
+	static readonly layer = this.toLayer(Proposals.useSync((proposals) => ({ proposal, rating }) => proposals.rate(proposal, rating)))
+}
+
 /** Files the kept proposals into the team's triage, one by one, as the person's own issues. */
 export class FileProposals extends Command.Service<FileProposals>()("issue-tracker/FileProposals", {
 	args: {
 		team: Schema.String,
-		items: Schema.Array(Schema.Struct({ id: Schema.String, title: Schema.String, description: Schema.String, files: Schema.Array(AiInput) })),
+		items: Schema.Array(Schema.Struct({ id: Schema.String, title: Schema.String, description: Schema.String, estimate: Schema.NullOr(Schema.String), files: Schema.Array(AiInput) })),
 	},
 	success: Schema.Array(Filed),
 	invalidates: () => [IssuesTag],
@@ -37,7 +46,7 @@ export class FileProposals extends Command.Service<FileProposals>()("issue-track
 		Effect.forEach(items, (item) =>
 			issues.create({
 				title: item.title,
-				values: { team, status: "triage", source: "Created with AI" },
+				values: { team, status: "triage", source: "Created with AI", estimate: item.estimate },
 				description: item.description,
 				files: item.files.map(({ id, name, type, size, uri, seconds }) => ({ id, name, type, size, uri, ...(seconds === undefined ? {} : { seconds }) })),
 			}).pipe(Effect.match({
@@ -55,6 +64,12 @@ export const CreateWithAiMessage = UiSchema.TaggedEnum({
 	Refused: { reason: Schema.String },
 	EditedTitle: { id: Schema.String, title: Schema.String },
 	Ticked: { id: Schema.String, on: Schema.Boolean },
+	/** a proposal's points, null for none */
+	PickedEstimate: { id: Schema.String, estimate: Schema.NullOr(Schema.String) },
+	/** a thumb on a proposal; null takes it back */
+	Rated: { id: Schema.String, rating: Schema.NullOr(Thumb) },
+	/** the thumb didn't save: it goes back */
+	RefusedRate: { id: Schema.String, rating: Schema.NullOr(Thumb), reason: Schema.String },
 	PressedCreate: {},
 	Filed: { results: Schema.Array(Filed) },
 	/** a filed issue's link: the form steps aside for it */
@@ -81,6 +96,10 @@ const CreateWithAiDefinition = Component.define({
 		left: Schema.Array(Schema.String),
 		/** a proposal's title as the person changed it */
 		titles: Schema.Record(Schema.String, Schema.String),
+		/** a proposal's points as the person changed them */
+		estimates: Schema.Record(Schema.String, Schema.NullOr(Schema.String)),
+		/** the person's thumbs, by proposal */
+		ratings: Schema.Record(Schema.String, Thumb),
 		/** filed ones, proposal id to issue key */
 		filed: Schema.Record(Schema.String, Schema.String),
 		problem: Schema.NullOr(Schema.String),
@@ -93,6 +112,10 @@ const CreateWithAiDefinition = Component.define({
 /** A proposal's title as it'll be filed. */
 export const titleOf = (model: { readonly titles: Readonly<Record<string, string>> }, proposal: Proposal) => model.titles[proposal.id] ?? proposal.title
 
+/** A proposal's points as they'll be filed: the person's pick, else the AI's guess. */
+export const estimateOf = (model: { readonly estimates: Readonly<Record<string, string | null>> }, proposal: Proposal) =>
+	proposal.id in model.estimates ? (model.estimates[proposal.id] ?? null) : proposal.estimate
+
 /** The proposals still to file, and the ones of those ticked. */
 export const standing = (model: { readonly proposals: ReadonlyArray<Proposal>; readonly left: ReadonlyArray<string>; readonly filed: Readonly<Record<string, string>> }) => {
 	const open = model.proposals.filter((p) => model.filed[p.id] === undefined)
@@ -100,7 +123,7 @@ export const standing = (model: { readonly proposals: ReadonlyArray<Proposal>; r
 }
 
 export const CreateWithAiLogic = CreateWithAiDefinition.logic({
-	init: () => ({ text: "", inputs: [], busy: "idle", proposals: [], left: [], titles: {}, filed: {}, problem: null }),
+	init: () => ({ text: "", inputs: [], busy: "idle", proposals: [], left: [], titles: {}, estimates: {}, ratings: {}, filed: {}, problem: null }),
 	update: ($, message) => {
 		switch (message._tag) {
 			case "EditedText": return $.evolve({ text: message.text })
@@ -115,10 +138,27 @@ export const CreateWithAiLogic = CreateWithAiDefinition.logic({
 				})))
 			}
 			// a new run replaces what's still unfiled; what was filed stays listed
-			case "Proposed": return $.evolve({ busy: "idle", proposals: [...$.model.proposals.filter((p) => $.model.filed[p.id] !== undefined), ...message.proposals], left: [], titles: {} })
+			case "Proposed": return $.evolve({ busy: "idle", proposals: [...$.model.proposals.filter((p) => $.model.filed[p.id] !== undefined), ...message.proposals], left: [], titles: {}, estimates: {} })
 			case "Refused": return $.evolve({ busy: "idle", problem: message.reason })
 			case "EditedTitle": return $.evolve({ titles: (all) => ({ ...all, [message.id]: message.title.slice(0, PROPOSAL_TITLE_MAX) }) })
 			case "Ticked": return $.evolve({ left: (all) => (message.on ? all.filter((id) => id !== message.id) : [...all.filter((id) => id !== message.id), message.id]) })
+			case "PickedEstimate": return $.evolve({ estimates: (all) => ({ ...all, [message.id]: message.estimate }) })
+			case "Rated": {
+				const was = $.model.ratings[message.id] ?? null
+				const set = (rating: Thumb | null) => (all: Readonly<Record<string, Thumb>>) => {
+					const rest = Object.fromEntries(Object.entries(all).filter(([id]) => id !== message.id))
+					return rating === null ? rest : { ...rest, [message.id]: rating }
+				}
+				// the thumb shows at once; a refusal puts the old one back
+				return $.evolve({ ratings: set(message.rating) }).run(RateProposal.make({ proposal: message.id, rating: message.rating }).pipe(Command.match({
+					onSuccess: () => Component.noop,
+					onFailure: ({ reason }) => CreateWithAiMessage.RefusedRate({ id: message.id, rating: was, reason }),
+				})))
+			}
+			case "RefusedRate": {
+				const rest = Object.fromEntries(Object.entries($.model.ratings).filter(([id]) => id !== message.id))
+				return $.evolve({ problem: message.reason, ratings: message.rating === null ? rest : { ...rest, [message.id]: message.rating } })
+			}
 			case "PressedCreate": {
 				const { chosen } = standing($.model)
 				if ($.model.busy !== "idle" || chosen.length === 0) return $.model
@@ -126,7 +166,7 @@ export const CreateWithAiLogic = CreateWithAiDefinition.logic({
 				if (blank !== undefined) return $.evolve({ problem: "Give each issue a title, or leave it out." })
 				return $.evolve({ busy: "creating", problem: null }).run(FileProposals.make({
 					team: $.props.team,
-					items: chosen.map((p) => ({ id: p.id, title: titleOf($.model, p).trim(), description: p.description, files: $.model.inputs.filter((i) => p.inputs.includes(i.id)) })),
+					items: chosen.map((p) => ({ id: p.id, title: titleOf($.model, p).trim(), description: p.description, estimate: estimateOf($.model, p), files: $.model.inputs.filter((i) => p.inputs.includes(i.id)) })),
 				}).pipe(Command.map((results) => CreateWithAiMessage.Filed({ results }))))
 			}
 			case "Filed": {
