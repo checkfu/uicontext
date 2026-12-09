@@ -11,4 +11,7 @@ export const aiDraftLabels = {
 	"aiDraft.empty": "There’s nothing to put there. Write something or discard the draft.",
 	"aiDraft.close": "Close",
 	"aiDraft.failed": "The AI couldn’t write this.",
+	"aiDraft.rate": "Rate this draft",
+	"aiDraft.helpful": "Helpful",
+	"aiDraft.notHelpful": "Not helpful",
 } as const

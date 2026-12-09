@@ -34,6 +34,7 @@ const Message = UiSchema.TaggedEnum({
 	Confirmed: { destination: Schema.String, text: Schema.String },
 	Discarded: {},
 	Closed: {},
+	Rated: { rating: Schema.NullOr(Schema.Literals(["up", "down"])) },
 })
 
 // stands in for the model: a first word after 600ms, then a few every 60ms
@@ -45,12 +46,12 @@ const places = [{ id: "comment", label: "Post as a comment" }, { id: "descriptio
 
 export const DraftFromIssue = Html.component({
 	name: "DraftFromIssue",
-	model: Schema.Struct({ action: Schema.NullOr(Schema.String), status: AiDraftStatus, shown: Schema.Number, run: Schema.Number, posted: Schema.String, note: Schema.String }),
+	model: Schema.Struct({ action: Schema.NullOr(Schema.String), status: AiDraftStatus, shown: Schema.Number, run: Schema.Number, posted: Schema.String, note: Schema.String, rating: Schema.NullOr(Schema.Literals(["up", "down"])) }),
 	message: Message,
 }).make({
-	init: () => ({ action: "spec", status: "draft", shown: answers["spec"]!.text.split(" ").length, run: 0, posted: "", note: "" }),
+	init: () => ({ action: "spec", status: "draft", shown: answers["spec"]!.text.split(" ").length, run: 0, posted: "", note: "", rating: null }),
 	update: {
-		Picked: ($, { value }) => $.evolve({ action: value, status: "writing", shown: 0, run: (n) => n + 1 }).run(WaitForWords.make({ run: $.model.run + 1, first: true })),
+		Picked: ($, { value }) => $.evolve({ action: value, status: "writing", shown: 0, run: (n) => n + 1, rating: null }).run(WaitForWords.make({ run: $.model.run + 1, first: true })),
 		ReceivedWords: ($, { run }) => {
 			if (run !== $.model.run || $.model.status !== "writing" || $.model.action === null) return $.model
 			const total = (answers[$.model.action]?.text ?? "").split(" ").length
@@ -63,6 +64,7 @@ export const DraftFromIssue = Html.component({
 			$.evolve({ status: "applied", posted: text, note: destination === "comment" ? "Posted as a comment on ENG-12." : "Replaced the description of ENG-12." }),
 		Discarded: ($) => $.evolve({ action: null }),
 		Closed: ($) => $.evolve({ action: null }),
+		Rated: ($, { rating }) => $.evolve({ rating }),
 	},
 	view: (h, model) => {
 		const answer = model.action === null ? undefined : answers[model.action]
@@ -85,12 +87,14 @@ export const DraftFromIssue = Html.component({
 					writingLabel: "Reading the issue…",
 					destinations: places,
 					...(model.status === "applied" ? { note: model.note } : {}),
+					rating: model.rating,
 				},
 				onEmit: {
 					RequestedConfirm: ({ destination, text }) => Message.Confirmed({ destination, text }),
 					RequestedDiscard: () => Message.Discarded(),
 					RequestedStop: () => Message.Stopped(),
 					RequestedClose: () => Message.Closed(),
+					RequestedRate: ({ rating }) => Message.Rated({ rating }),
 				},
 			}),
 			model.posted !== "" && h.p.attrs(sx(styles.posted)).children(model.posted),

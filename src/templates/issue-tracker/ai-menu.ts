@@ -8,7 +8,7 @@ import { actionsOf, ASSIST_TEXT_MAX, AssistDestination, AssistDraft, AssistEntit
 import { healthLabel } from "./domain/Workspace.ts"
 import { IssueTrackerRoute } from "./routes.ts"
 import { since } from "../shared/clock.ts"
-import { AskAssist, DiscardDraft, ReadDraft, SettleDraft, StopDraft } from "./queries/Assist.ts"
+import { AskAssist, DiscardDraft, RateDraft, ReadDraft, SettleDraft, StopDraft } from "./queries/Assist.ts"
 
 // The AI menu on a page, for the browser and the phone: the actions the page offers, then the draft
 // the AI writes, read again until it's all in, with Stop. The person edits it, picks where it goes and
@@ -31,6 +31,10 @@ export const AiMenuMessage = UiSchema.TaggedEnum({
 	Thrown: {},
 	/** a phone's sheet put away while the draft stays, or brought back */
 	ToggledSheet: { open: Schema.Boolean },
+	/** a thumb on the draft; null takes it back */
+	Rated: { rating: Schema.NullOr(Schema.Literals(["up", "down"])) },
+	/** the thumb didn't save: it goes back */
+	RefusedRate: { rating: Schema.NullOr(Schema.Literals(["up", "down"])), reason: Schema.String },
 })
 export type AiMenuMessage = typeof AiMenuMessage.Type
 
@@ -127,6 +131,21 @@ export const AiMenuLogic = AiMenuDefinition.logic({
 					onFailure: ({ reason }) => AiMenuMessage.Refused({ reason }),
 				})))
 			}
+			case "Rated": {
+				const draft = $.model.draft
+				if (draft === null) return $.model
+				const was = draft.rating ?? null
+				// the thumb shows at once; a refusal puts the old one back
+				return $.evolve({ draft: { ...draft, rating: message.rating } }).run(RateDraft.make({ id: draft.id, rating: message.rating }).pipe(Command.match({
+					onSuccess: () => AiMenuMessage.Cleared(),
+					onFailure: ({ reason }) => AiMenuMessage.RefusedRate({ rating: was, reason }),
+				})))
+			}
+			case "RefusedRate": {
+				const draft = $.model.draft
+				if (draft === null) return $.model
+				return $.evolve({ problem: message.reason, draft: { ...draft, rating: message.rating } })
+			}
 			case "Cleared": return $.model
 			case "Closed": case "Thrown": return $.evolve({ draft: null, settling: false, stopping: false, problem: null, hidden: false })
 				.emit(AiMenuEvents.Closed({ draft: $.model.draft?.id ?? null, done: message._tag === "Thrown" || finished($.model.draft?.status) }))
@@ -187,5 +206,6 @@ export const draftProps = (entity: AssistEntity, model: { readonly draft: Assist
 		...(draft.note === undefined ? {} : { note: draft.note }),
 		problem: model.problem ?? draft.reason ?? null,
 		max: ASSIST_TEXT_MAX,
+		rating: draft.rating ?? null,
 	}
 }
