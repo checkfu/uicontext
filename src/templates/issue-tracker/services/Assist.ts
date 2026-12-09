@@ -101,6 +101,18 @@ export class Assist extends Context.Service<Assist, {
 						const asked = book.requests.filter((r) => r.customer === ref)
 						return { label: customer.name, body: "", facts: asked.slice(0, 8).map((r) => `“${r.body}” (${r.issue})`) }
 					}
+					case "release": {
+						const book = yield* issues.releases.pipe(Effect.orElseSucceed(() => ({ pipelines: [], releases: [] })))
+						const release = book.releases.find((r) => r.id === ref)
+						if (release === undefined) return yield* new IssueRefused({ reason: "That release is gone." })
+						const scope = release.issues.flatMap((key) => all.filter((i) => i.id === key))
+						const target = release.targetDate === "" ? "no target day" : `target ${release.targetDate}`
+						return {
+							label: release.name,
+							body: release.notes.body,
+							facts: [`${formatNumber(scope.filter(done).length)} of ${formatCount(scope.length, "issue")} done; ${target}`, ...scope.filter((i) => !done(i)).map((i) => `Not done: ${line(i)}`), ...scope.filter(done).map((i) => i.title)],
+						}
+					}
 					case "inbox": {
 						const inbox = yield* issues.notifications.pipe(Effect.orElseSucceed(() => []))
 						const unread = inbox.filter((n) => !n.read)
@@ -130,10 +142,21 @@ export class Assist extends Context.Service<Assist, {
 					return `How ${read.label} got here:\n\n${facts.map((f, i) => `${i + 1}. ${f}`).join("\n")}`
 				case "translate":
 					return `(${languageName(ask.language) ?? ask.language})\n\n${read.label}\n\n${read.body === "" ? bullets : read.body}`
-				case "risks":
+				case "risks": {
+					// a release's risk is what isn't done yet; a cycle's is its scope against capacity
+					if (ask.entity === "release") {
+						const open = read.facts.filter((f) => f.startsWith("Not done: ")).map((f) => `- ${f.slice("Not done: ".length)}`)
+						return `## Risks for ${read.label}\n\n- ${facts[0]}\n${open.length === 0 ? "- Everything in it is done. Check the notes before it goes out." : `${open.join("\n")}\n\nAnything above that isn't done by the target day moves to the next release.`}`
+					}
 					return `## Risks for ${read.label}\n\n${bullets}\n\n- Scope over capacity leaves no room for bugs\n- Work still unassigned near the end`
+				}
 				case "scope_changes":
 					return `## Scope of ${read.label}\n\n${bullets}\n\nNothing was dropped this week. Anything added after the start shows above.`
+				case "customer_summary": {
+					// what people will notice: the done issues' titles, never keys or states
+					const shipped = read.facts.slice(1).filter((f) => !f.startsWith("Not done: "))
+					return `## What's new in ${read.label}\n\n${shipped.length === 0 ? "- Nothing in it is done yet." : shipped.map((f) => `- ${f}`).join("\n")}`
+				}
 				case "summary":
 					return `## Where ${read.label} stands\n\n${bullets}\n\n### Looks stuck\n- Anything In Progress with no change in 5 days`
 				case "missed":
@@ -164,8 +187,16 @@ export class Assist extends Context.Service<Assist, {
 			let n = 0
 			return fromMarkdown(text, () => `ai-${Date.now().toString(36)}-${n++}`)
 		}
-		const teamOf = (entity: AssistEntity, ref: string) => Effect.map(issues.workspace.pipe(Effect.orElseSucceed((): Workspace | null => null)), (w) => {
+		const teamOf = (entity: AssistEntity, ref: string) => Effect.gen(function* () {
 			if (entity === "team") return ref
+			const w = yield* issues.workspace.pipe(Effect.orElseSucceed((): Workspace | null => null))
+			// a release's document goes to the team of its first issue
+			if (entity === "release") {
+				const book = yield* issues.releases.pipe(Effect.orElseSucceed(() => ({ pipelines: [], releases: [] })))
+				const key = book.releases.find((r) => r.id === ref)?.issues[0]
+				const issue = (yield* issues.list.pipe(Effect.orElseSucceed((): ReadonlyArray<Item> => []))).find((i) => i.id === key)
+				if (typeof issue?.values["team"] === "string") return issue.values["team"]
+			}
 			const project = entity === "project" ? w?.projects.find((p) => p.id === ref) : undefined
 			return project?.teams[0] ?? w?.teams[0]?.id ?? ""
 		})
@@ -202,6 +233,9 @@ export class Assist extends Context.Service<Assist, {
 					yield* refused(issues.saveDocument({ id: draft.ref, title: doc.title, icon: doc.icon, blocks: blocksOf(settle.text) }))
 					return `Replaced the content of ${draft.label}.`
 				}
+				case "release:notes":
+					yield* refused(Effect.asVoid(issues.changeRelease({ _tag: "SaveNotes", release: draft.ref, body: settle.text })))
+					return `Saved as the release notes of ${draft.label}.`
 				case "customer:issue": {
 					const team = yield* teamOf("customer", draft.ref)
 					yield* refused(Effect.asVoid(issues.create({ title: draftTitle(settle.text, `${draft.label}: follow-up`), values: { team }, description: settle.text })))
