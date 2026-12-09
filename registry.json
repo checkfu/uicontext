@@ -79126,6 +79126,7 @@
         "checkfu/uicontext/secrets",
         "checkfu/uicontext/segmented-control",
         "checkfu/uicontext/setting-list",
+        "checkfu/uicontext/settings",
         "checkfu/uicontext/sheet",
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/skills",
@@ -79197,6 +79198,11 @@
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Appearance.ts"
         },
         {
           "path": "src/domain/Approval.ts",
@@ -79304,6 +79310,11 @@
           "target": "~/src/ui/uicontext/components/domain/Skill.ts"
         },
         {
+          "path": "src/domain/Team.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Team.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -79312,6 +79323,11 @@
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/domain/WorkspaceAdmin.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/WorkspaceAdmin.ts"
         },
         {
           "path": "src/locale/en/messageCards.ts",
@@ -79424,6 +79440,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/main.ts"
         },
         {
+          "path": "src/templates/bot-console/members.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/members.ts"
+        },
+        {
           "path": "src/templates/bot-console/memoryImport.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/memoryImport.ts"
@@ -79457,6 +79478,16 @@
           "path": "src/templates/bot-console/pages/kept/PagesPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/pages/kept/PagesPage.ts"
+        },
+        {
+          "path": "src/templates/bot-console/pages/members/JoinPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/members/JoinPage.ts"
+        },
+        {
+          "path": "src/templates/bot-console/pages/members/MembersPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/members/MembersPage.ts"
         },
         {
           "path": "src/templates/bot-console/pages/new/NewBotPage.ts",
@@ -79522,6 +79553,11 @@
           "path": "src/templates/bot-console/queries/ListTeamBots.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListTeamBots.ts"
+        },
+        {
+          "path": "src/templates/bot-console/queries/Members.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/Members.ts"
         },
         {
           "path": "src/templates/bot-console/queries/ReloadBots.ts",
@@ -93221,6 +93257,11 @@
           "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
         },
         {
+          "path": "src/domain/Appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Appearance.ts"
+        },
+        {
           "path": "src/domain/Approval.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Approval.ts"
@@ -93351,6 +93392,11 @@
           "target": "~/src/ui/uicontext/components/domain/Skill.ts"
         },
         {
+          "path": "src/domain/Team.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Team.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -93359,6 +93405,11 @@
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/domain/WorkspaceAdmin.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/WorkspaceAdmin.ts"
         },
         {
           "path": "src/frame.ts",
@@ -93811,6 +93862,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/domain/screen.ts"
         },
         {
+          "path": "src/templates/bot-console/members.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/members.ts"
+        },
+        {
           "path": "src/templates/bot-console/memoryImport.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/memoryImport.ts"
@@ -93861,9 +93917,19 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Group.ts"
         },
         {
+          "path": "src/templates/bot-console/native/screens/Join.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Join.ts"
+        },
+        {
           "path": "src/templates/bot-console/native/screens/Learned.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Learned.ts"
+        },
+        {
+          "path": "src/templates/bot-console/native/screens/Members.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Members.ts"
         },
         {
           "path": "src/templates/bot-console/native/screens/NewBot.ts",
@@ -93959,6 +94025,11 @@
           "path": "src/templates/bot-console/queries/ListTeamBots.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListTeamBots.ts"
+        },
+        {
+          "path": "src/templates/bot-console/queries/Members.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/Members.ts"
         },
         {
           "path": "src/templates/bot-console/queries/ReloadBots.ts",
