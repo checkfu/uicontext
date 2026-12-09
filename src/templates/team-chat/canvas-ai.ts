@@ -81,7 +81,7 @@ export const canAsk = (prompt: string) => prompt.trim() !== "" && prompt.length 
 /** Ask AI with no view; the browser and the phone finish it with their own. */
 export const CanvasAiLogic = CanvasAiDefinition.logic({
 	init: ($) => $.set({ prompt: "", fromConversation: true, draft: null, settling: false, stopping: false, problem: null, hidden: false })
-		.run(OpenCanvasDraft.make({ conversation: $.props.conversation }).pipe(Command.match({ onSuccess: (draft) => CanvasAiMessage.Opened({ draft }), onFailure: () => CanvasAiMessage.Opened({ draft: null }) }))),
+		.run(OpenCanvasDraft.make({ conversation: $.props.conversation }).pipe(Command.map((draft) => CanvasAiMessage.Opened({ draft })))),
 	update: ($, message) => {
 		switch (message._tag) {
 			case "ChangedPrompt": return $.evolve({ prompt: message.value, problem: null })
