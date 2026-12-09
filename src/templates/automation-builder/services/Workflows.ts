@@ -8,6 +8,7 @@ import { sampleNow } from "../../shared/clock.ts"
 import type { ConversationMessage } from "../../../Conversation.core.ts"
 import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
 import { accountChoices, apps, appOf, type Connection, eventOf, kindOf } from "../domain/Apps.ts"
+import { workspaceMap, type WorkspaceMapData } from "../workspaceMap.ts"
 import {
 	allPaths, type AssistantState, assistant, builder, changesBetween, changesNote, editSequence, editStep, emptyStep, flatten, type Folder, ApprovalGone, type ApprovalRequest, type HeldRun, type HistoryEntry, holds, needsLook, NeverPublished, NotReadyToPublish,
 	handlerOf, numbering, outputOf, triggerFields, problemOf, problemsOf, publishProblemsOf, resolve, resolveReadable, labeledValue, type RunFix, type RunRecord, type RunSettings, type Step, type StepTest, type TaskUsage, titleOf, type Version,
@@ -132,6 +133,8 @@ export class Workflows extends Context.Service<Workflows, {
 	readonly triggers: Effect.Effect<ReadonlyArray<TriggerEntry>, Unreachable>
 	/** who changed what in the workspace, newest first. Never a trigger's data */
 	readonly audit: Effect.Effect<ReadonlyArray<AuditEntry>, Unreachable>
+	/** how the workspace connects: forms, workflows, sheets and apps, read from every workflow's steps */
+	readonly map: Effect.Effect<WorkspaceMapData, Unreachable>
 	readonly assistant: (id: string) => Effect.Effect<AssistantState, Unreachable>
 	readonly ask: (id: string, ask: { readonly text: string; readonly mode: "build" | "ask"; readonly at: string }) => Effect.Effect<void, WorkflowNotFound>
 	/** accepts, undoes or dismisses proposals; accepting and undoing change the steps */
@@ -785,6 +788,7 @@ export class Workflows extends Context.Service<Workflows, {
 					}]
 				})
 			})),
+			map: read(Effect.map(Ref.get(workflows), workspaceMap)),
 			audit: read(Effect.gen(function* () {
 				const titles = new Map((yield* Ref.get(workflows)).map((w) => [w.id, w.title]))
 				const published = Object.entries(yield* Ref.get(versions)).flatMap(([id, list]) => list.map((v): AuditEntry => ({

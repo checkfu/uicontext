@@ -10,16 +10,18 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { WorkspaceMap } from "../../../../native/WorkspaceMap.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { appOf } from "../../domain/Apps.ts"
-import { GetWorkspace, ListAudit, ListTriggers } from "../../queries/Workspace.ts"
+import { GetMap, GetWorkspace, ListAudit, ListTriggers } from "../../queries/Workspace.ts"
+import { mapKinds, mapTarget } from "../../workspaceMap.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { WorkflowRoute } from "../../routes.ts"
 import { PauseAll, ResumeAll } from "../../writes.ts"
 import { Row, styles as shared } from "../parts.ts"
 
-// The workspace on a phone: the browser's Triggers and Audit log pages
+// The workspace on a phone: the browser's Triggers, Map and Audit log pages
 // (../../pages/workspace/*.ts) as lists. Triggers carries the switch that pauses every workflow.
 
 const styles = themed((t) => ({
@@ -119,6 +121,43 @@ export const AuditList = Native.component({
 			LargeTitle(h, h.props.page),
 			h.view.style(s.padded).children(h.text.style(s.note).children("Who changed what in the workspace. It never shows the data runs carry.")),
 			AuditLog(h, { label: "Audit log", entries: result.value.slice(0, 100), total: result.value.length, testID: "audit-entries" }),
+		)
+	},
+})
+
+const MapListMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PressedItem: { id: Schema.String } })
+
+/** How forms, workflows, sheets and apps connect, as the kit's map list: a press opens the part. */
+export const MapList = Native.component({
+	name: "MapList",
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
+	model: Schema.Struct({}),
+	message: MapListMessage,
+	reads: { theme: themeSource },
+	queries: { map: { query: GetMap, args: () => ({}) } },
+}).make({
+	init: () => ({}),
+	update: {
+		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
+		PressedItem: ($, { id }) => {
+			const target = mapTarget(id)
+			const route = target._tag === "Workflow" ? WorkflowRoute.Workflow({ params: { id: target.id } }) : target._tag === "Triggers" ? WorkflowRoute.Triggers() : WorkflowRoute.Connections()
+			return $.run(Router.push(WorkflowRoute, route).pipe(Command.asNoop))
+		},
+	},
+	view: (h) => {
+		const theme = themeOf(h)
+		const s = { ...shared(theme), ...styles(theme) }
+		const result = h.queries.map
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(LargeTitle(h, h.props.page), QueryView(h, result, { label: "Loading the map", fill: true, retry: MapListMessage.PressedRetry(), ready: () => null }))
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("testID", "map").pipe(pageScroll(h, h.props.page)).children(
+			LargeTitle(h, h.props.page),
+			h.view.style(s.padded).children(h.text.style(s.note).children("How your forms, workflows, sheets and apps connect, read from each workflow’s steps.")),
+			WorkspaceMap(h, {
+				key: "map",
+				props: { label: "Workspace map", kinds: mapKinds, ...result.value },
+				onEmit: { RequestedOpen: ({ id }) => MapListMessage.PressedItem({ id }) },
+			}),
 		)
 	},
 })
