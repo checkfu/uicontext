@@ -15,7 +15,7 @@ import { approvalLabels } from "../locale/en/approval.ts"
 import { Avatar } from "./Avatar.ts"
 import { Button } from "./Button.ts"
 import { PathIcon } from "./Icon.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { alpha, themed, themeOf } from "./Theme.ts"
 
 const { t } = labels(approvalLabels)
 
@@ -24,6 +24,7 @@ const { t } = labels(approvalLabels)
 // the answers as buttons wide enough for a thumb, the main one last. Once answered it says how and
 // by whom; a refused answer says why and lets the person answer again.
 
+const ALERT = "M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"
 const TOOL = "M10.1 2.6a3.4 3.4 0 0 0-4.3 4.3L2.6 10.1a1.4 1.4 0 0 0 2 2l3.3-3.2a3.4 3.4 0 0 0 4.3-4.3l-2 2-1.7-.4-.4-1.7 2-2Z"
 
 const styles = themed((t) => ({
@@ -36,6 +37,10 @@ const styles = themed((t) => ({
 	asker: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: t.space.sm, rowGap: t.space.xxs },
 	askerText: { ...t.type.meta, color: t.color.muted },
 	tool: { ...t.type.code, color: t.color.faint },
+	// what to watch for, between the title and the action's details
+	warnings: { gap: t.space.xs, marginHorizontal: t.space.xl, marginBottom: t.space.lg, paddingVertical: t.space.sm, paddingHorizontal: t.space.md, borderRadius: t.corner.control, borderCurve: "continuous", backgroundColor: alpha(t.color.warning, 0.08) },
+	warning: { flexDirection: "row", alignItems: "flex-start", gap: t.space.sm },
+	warningText: { ...t.type.body, flex: 1, color: t.color.fg },
 	fields: { gap: t.space.md, paddingHorizontal: t.space.xl, paddingBottom: t.space.lg },
 	field: { gap: t.space.xxs },
 	label: { ...t.type.meta, color: t.color.faint },
@@ -90,6 +95,13 @@ export const Approval = Native.component(ApprovalLogic).make({
 						),
 					),
 				),
+				(props.warnings ?? []).length > 0 &&
+					h.view.style(s.warnings).prop("accessibilityLabel", t(h, "approval.headsUp")).children(
+						...(props.warnings ?? []).map((w, i) => h.view.key(`${i}`).style(s.warning).children(
+							h.view.style({ paddingTop: 3 }).prop("importantForAccessibility", "no-hide-descendants").children(PathIcon(h, ALERT, { size: 14, color: theme.color.warning })),
+							h.text.style(s.warningText).prop("selectable", true).children(w),
+						)),
+					),
 				props.fields.length > 0 &&
 					h.view.style(s.fields).children(
 						...props.fields.map((f, i) =>

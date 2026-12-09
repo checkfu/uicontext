@@ -3,7 +3,7 @@ import { changePolicySetting, lockedReason, mayChange } from "../../src/domain/C
 import { describe, expect, it } from "vitest"
 import { formatStamp } from "../../src/domain/Time.ts"
 import { scheduleSentence } from "../../src/ScheduledTasks.ts"
-import { appMentions, askedBefore, draftFrom, modelOf, planSteps, turnState, type GroupSession, sectionOf, mentionedIn, skillCommands, parseSchedule, possessive, routineName } from "../../src/templates/bot-console/domain/Bot.ts"
+import { appMentions, askedBefore, cardFields, draftFrom, modelOf, planSteps, turnState, type GroupSession, sectionOf, mentionedIn, skillCommands, parseSchedule, possessive, routineName } from "../../src/templates/bot-console/domain/Bot.ts"
 import { BotsRoute, panelOf, reportHref, routineHref } from "../../src/templates/bot-console/routes.ts"
 import { Bots } from "../../src/templates/bot-console/services/Bots.ts"
 import { membersOf, taughtByOthers } from "../../src/templates/bot-console/team.ts"
@@ -24,6 +24,7 @@ import { PolicyPage } from "../../src/templates/bot-console/pages/policy/PolicyP
 import { createRefusal, policyChangeOf, policyItems } from "../../src/templates/bot-console/policy.ts"
 import { ConnectionsPage } from "../../src/templates/bot-console/pages/connections/ConnectionsPage.ts"
 import { ssr, textOf } from "../kit-harness.ts"
+import { Approval } from "../../src/Approval.ts"
 import { sessionLimit, totalOf, totalsBy, unpricedNote } from "../../src/templates/bot-console/usage.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { CONVERSATION_PAGE, drawnBlocks, drawnFrom, entryDomId } from "../../src/templates/bot-console/components/Conversation.ts"
@@ -328,6 +329,18 @@ describe("bots: sample service", () => {
 			yield* bots.send("pip", "Draft a teaser post for the new roast", [])
 			const off = (yield* settled(bots, "pip"))!.entries
 			expect(off.find((e) => e._tag === "Event" && e.text === "Ran without review")).toBeDefined()
+		})))
+
+	it("puts what Auto Review says to watch for, and why it asks, on the card", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			yield* bots.send("pip", "Draft a teaser post for the new roast", [])
+			const entries = (yield* settled(bots, "pip"))!.entries
+			const card = entries.findLast((e) => e._tag === "Action" && e.state._tag === "Pending")
+			expect(card).toMatchObject({ warnings: ["Anyone can see it once it's posted."], why: "Auto Review wants your OK before this happens." })
+			expect(cardFields(card as Extract<typeof card, { _tag: "Action" }>).at(-1)).toEqual({ label: "Why", value: "Auto Review wants your OK before this happens." })
+			const page = textOf(yield* Effect.promise(() => ssr(Approval, { id: "a", title: "Publish", digest: "a", actor: { id: "pip", name: "Pip", kind: "agent" }, fields: [], choices: [], can: [], state: { _tag: "Pending" }, warnings: ["It can't be unsent."] })))
+			expect(page).toContain("It can't be unsent.")
 		})))
 
 	it("reads a rule for what it means, and decides as review does: built-in checks, Ask first over Allow, off runs unreviewed", () => {

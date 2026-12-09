@@ -60,6 +60,13 @@ export type Decision =
 	| { readonly _tag: "Card"; readonly cause: "must_ask" | "ask_first_rule" | "reviewer_unavailable" | "auto_review"; readonly rule?: ReviewRule; readonly warnings: ReadonlyArray<string>; readonly offerRule: boolean }
 	| { readonly _tag: "Stop"; readonly by: "built_in_check" | "auto_review"; readonly warnings: ReadonlyArray<string> }
 
+/** Why a card asks instead of running, in the card's words. */
+export const cardWhy = (cause: Extract<Decision, { _tag: "Card" }>["cause"]): string =>
+	cause === "ask_first_rule" ? "One of your Ask first rules stopped this."
+	: cause === "must_ask" ? "This kind of action always asks."
+	: cause === "reviewer_unavailable" ? "Auto Review couldn't check this, so it's asking you."
+	: "Auto Review wants your OK before this happens."
+
 /**
  * The verdict, applied. A built-in check that denies always stops the action. With review on (the
  * person's switch, or the team's requirement): a deny stops it; an Ask first rule, or anything short of

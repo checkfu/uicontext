@@ -32,6 +32,8 @@ export const ApprovalProps = /* @__PURE__ */ Schema.Struct({
 	can: Can(["answer"]),
 	/** shown to people who can't answer: "Only workspace admins can approve this." */
 	whoMayAnswer: Schema.optional(Schema.String),
+	/** what to watch for before answering, one sentence each: "It can't be unsent." */
+	warnings: Schema.optional(Schema.Array(Schema.String)),
 	/** already formatted: "Expires in 30 minutes" */
 	expires: Schema.optional(Schema.String),
 	/** whether the request is pending, answered (with the choice and who made it), expired or retired */

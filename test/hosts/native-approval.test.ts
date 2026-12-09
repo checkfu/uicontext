@@ -51,6 +51,16 @@ describe("approval on native", () => {
 			}),
 		))
 
+	it("says what to watch for on the card", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Approval, { ...props, warnings: ["It can't be unsent.", "It spends money."] })
+				yield* play.expect(Locator.make("heads up", (root) => Locator.elements(root).filter((n) => n.props?.["accessibilityLabel"] === "Heads up"))).toExist()
+				yield* play.expect(Locator.text("It can't be unsent.")).toExist()
+				yield* play.expect(Locator.text("It spends money.")).toExist()
+			}),
+		))
+
 	it("holds the buttons while the answer travels, then shows a refusal and takes another answer", () =>
 		run(
 			Effect.gen(function* () {

@@ -495,6 +495,7 @@ export const seed = (now: number): State => {
 		pip: [
 			{
 				_tag: "Action", id: "pip-teaser", from: "pip", at: at(40), title: "Publish: holiday blend teaser", tool: "social.publish", state: pending,
+				why: "This kind of action always asks.", warnings: ["Anyone can see it once it's posted."],
 				fields: [
 					{ label: "Account", value: "@northfieldcoffee" },
 					{ label: "When", value: "Friday, 9:00 AM" },
@@ -506,6 +507,7 @@ export const seed = (now: number): State => {
 		otto: [
 			{
 				_tag: "Action", id: "otto-reorder", from: "otto", at: at(60 * 15), title: "Order 10 bags of Ethiopia Guji", tool: "supplier.order", state: pending,
+				why: "Auto Review wants your OK before this happens.", warnings: ["It spends money: $6,534.00, more than the last three orders."],
 				fields: [
 					{ label: "Supplier", value: "Halden Imports" },
 					{ label: "Lot", value: "Guji natural G1 · 60 kg bags" },
@@ -519,6 +521,7 @@ export const seed = (now: number): State => {
 		mae: [
 			{
 				_tag: "Action", id: "mae-refund", from: "mae", at: at(60 * 4), title: "Reply to Dana Whitfield", tool: "helpdesk.reply", state: pending,
+				why: "One of your Ask first rules stopped this.", warnings: ["It spends money.", "It can't be unsent."],
 				fields: [
 					{ label: "Ticket", value: "#4127 · Bag arrived split" },
 					{ label: "Refund", value: "$19.50 to the card on file" },

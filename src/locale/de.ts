@@ -154,6 +154,7 @@ export const de: Translation = {
 	"approval.nameWantsTo": "{name} möchte",
 	"approval.askedBy": "Angefragt von {name}",
 	"approval.someoneElseAnswersThis": "Jemand anderes beantwortet dies.",
+	"approval.headsUp": "Hinweis",
 	"artifact.actions": "Aktionen",
 	"artifact.actionsForTitle": "Aktionen für {title}",
 	"artifact.blockedByContentRules": "Durch Inhaltsregeln blockiert.",
