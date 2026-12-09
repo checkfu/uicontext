@@ -14,6 +14,7 @@ import { buildApi, type ApiRow } from "./api-reference.ts"
 import { blockCategories, blocks } from "./blocks.ts"
 import { catalog, itemUrl, renamed, whenInstead } from "./catalog.ts"
 import { componentHref } from "../www/src/components.ts"
+import { multiHost, nativeOnly } from "./hosts.ts"
 import { starters } from "./starters.ts"
 import { buildItems } from "./registry-items.ts"
 
@@ -149,7 +150,41 @@ export const buildIndex = (): McpIndex => {
 				uses: block.uses, apps: [], api: [], example: blockExample(item.name), examples: [], source: block.source,
 			}
 		}
+		// a template's or block's phone install: listed with the template or block it belongs to
+		const parent = /^(.+)-(?:native|core|tui)$/u.exec(item.name)?.[1]
+		if (parent !== undefined && starters[parent] !== undefined) {
+			return { ...base, kind: "app", category: "App templates", url: `${site}/blocks/${parent}`, uses: [], apps: [], api: [], example: null, examples: [] }
+		}
+		if (parent !== undefined && Object.hasOwn(blockEntries, parent)) {
+			return { ...base, kind: "block", category: `Blocks: ${blockCategories[blockEntries[parent]!.category].title}`, url: `${site}/blocks/${parent}`, uses: [], apps: [], api: [], example: null, examples: [] }
+		}
+		// a piece's native view or host-free core: the same docs page as the piece, which installs both
+		if (parent !== undefined && (groupOf.has(parent) || Object.hasOwn(nativeOnly, parent))) {
+			const page = groupOf.has(parent) || nativeOnly[parent]?.page !== undefined
+			const host = multiHost[parent]
+			const view = item.name.endsWith("-tui") ? host?.views.tui : host?.views.native
+			const own = new Set(item.name.endsWith("-core") ? [host?.core] : [host?.core, ...view ?? [], ...nativeOnly[parent]?.views ?? []])
+			return {
+				...base,
+				files: targets.filter((file) => own.has(file.path)).map((file) => file.target.replace(/^~\//u, "")),
+				kind: "component",
+				category: groupOf.get(parent) ?? "Native",
+				url: page ? `${site}${componentHref(parent)}` : `${site}/docs/components`,
+				uses: usesOf(item),
+				apps: appsOf(parent),
+				api: groupOf.has(parent) ? [] : apiOf(parent),
+				example: null,
+				examples: [],
+			}
+		}
 		const now = renamed[item.name]
+		// an old block name installs the block it became
+		if (now !== undefined && Object.hasOwn(blockEntries, now)) {
+			return { ...base, kind: "block", category: `Blocks: ${blockCategories[blockEntries[now]!.category].title}`, url: `${site}/blocks/${now}`, uses: [], apps: [], api: [], example: null, examples: [], renamedTo: now }
+		}
+		if (item.name === "native-setup") {
+			return { ...base, kind: "component", category: "App", url: `${site}/docs/installation#native`, uses: [], apps: [], api: [], example: null, examples: [] }
+		}
 		const slug = now ?? item.name
 		const group = groupOf.get(slug)
 		if (group === undefined) {

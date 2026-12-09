@@ -75,8 +75,14 @@ describe("the MCP index", () => {
 			expect(piece!.install, slug).toBe(`npx shadcn@latest add ${itemUrl(slug)}`)
 			expect(piece!.url, slug).toBe(`https://uicontext.com${componentHref(slug)}`)
 		}
-		const components = index.pieces.filter((p) => p.kind === "component" && p.renamedTo === undefined).map((p) => p.name)
+		// a piece's native view and core list as components too, on the piece's page
+		const components = index.pieces.filter((p) => p.kind === "component" && p.renamedTo === undefined && !/-(native|core|tui)$/u.test(p.name) && p.name !== "native-setup").map((p) => p.name)
 		expect(components.sort()).toEqual(slugs.map(([slug]) => slug).sort())
+		expect(index.pieces.filter((p) => p.kind === "bundle").map((p) => p.name).sort()).toEqual(["all", "domain"])
+		const members = index.pieces.find((p) => p.name === "members-native")
+		expect([members?.kind, members?.category, members?.url]).toEqual(["component", "Settings", `https://uicontext.com${componentHref("members")}`])
+		expect(members?.files).toContain("src/ui/uicontext/components/native/Members.ts")
+		expect(index.pieces.find((p) => p.name === "grouped-list-native")?.api.map((part) => part.name)).toContain("GroupedRow")
 	})
 
 	it("names only what the source exports today: no renamed parts, imports or callbacks, no deprecated props", () => {
