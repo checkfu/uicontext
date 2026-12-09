@@ -1,5 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { touchArea } from "./touch.stylex.ts"
 import { Button } from "./Button.ts"
 import { labels } from "./locale/labels.ts"
 import { similarListLabels } from "./locale/en/similarList.ts"
@@ -43,7 +44,9 @@ const styles = stylex.create({
 	key: { flexShrink: 0, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	title: {
 		// a narrow column wraps a long title rather than cut it to a few words
-		flexGrow: 1, flexShrink: 1, minWidth: 0, color: color.fg, textDecoration: "none", overflowWrap: "anywhere", textUnderlineOffset: 3,
+		flexGrow: 1, flexShrink: 1, minWidth: 0, color: color.fg, textDecoration: "none", overflowWrap: "anywhere", textUnderlineOffset: 3, position: "relative",
+		// a title that wraps to two lines still takes a finger's 44px
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		textDecorationLine: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 	},
 	note: { flexShrink: 0, color: color.muted, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },

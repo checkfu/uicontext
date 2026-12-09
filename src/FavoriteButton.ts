@@ -38,6 +38,7 @@ export const FavoriteButton = <M>(h: Html.H<M>, options: FavoriteButtonOptions) 
 		})
 		.children(h.path.attr("d", iconPaths.star))
 	return Toggle(h, { pressed: options.on, size: options.size ?? "sm", iconOnly: options.labelled !== true })
-		.attrs({ "aria-label": name, title: name })
+		// a labelled star is named by its words, and aria-pressed says whether it's on
+		.attrs({ ...(options.labelled === true ? {} : { "aria-label": name }), title: name })
 		.children(star, options.labelled === true && t(h, options.on ? "favoriteButton.favorited" : "favoriteButton.favorite"))
 }
