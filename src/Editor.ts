@@ -20,6 +20,7 @@ import {
 	colorText,
 	rangeColor,
 	syncBlocks,
+	setTableHeader,
 	deleteBlocks,
 	duplicateBlocks,
 	moveBlocks,
@@ -733,6 +734,14 @@ export const blockMenuEntries = (props: EditorProps, targets: ReadonlyArray<stri
 				},
 			],
 		},
+		// a table's first row can name its columns
+		...(blocks.length === 1 && blocks[0]!.type === "table"
+			? [
+					blocks[0]!.table?.header === true
+						? { _tag: "Item" as const, value: "header-row:off", label: t(from, "editor.removeHeaderRow") }
+						: { _tag: "Item" as const, value: "header-row:on", label: t(from, "editor.addHeaderRow") },
+				]
+			: []),
 		{ _tag: "Separator" },
 		{ _tag: "Item", value: "duplicate", label: many ? "Duplicate blocks" : t(from, "editor.duplicate"), shortcut: "mod+d" },
 		// a synced block shows alike wherever it's placed; Unsync makes its blocks this page's own
@@ -809,6 +818,22 @@ const previewBlocks = (type: BlockType): ReadonlyArray<Block> => {
 			return [{ id: "t", type: "toc", content: [] }, line("a", "Overview", "heading1"), line("b", "How it works", "heading2"), line("c", "Next steps", "heading2")]
 		case "button":
 			return [{ id: "a", type: "button", content: [{ text: "Start a meeting" }], button: { steps: [] } }]
+		case "table":
+			return [
+				{
+					id: "a",
+					type: "table",
+					content: [],
+					table: {
+						header: true,
+						rows: [
+							[[{ text: "Owner" }], [{ text: "Due" }]],
+							[[{ text: "Ana" }], [{ text: "Friday" }]],
+							[[{ text: "Sam" }], [{ text: "Monday" }]],
+						],
+					},
+				},
+			]
 		case "image":
 			return [{ id: "a", type: "image", content: [{ text: "The new onboarding flow" }], image: { src: PREVIEW_PICTURE, width: 4, height: 3 } }]
 		default:
@@ -816,7 +841,7 @@ const previewBlocks = (type: BlockType): ReadonlyArray<Block> => {
 	}
 }
 
-const turnable = blockItems.filter((i) => i.type !== "divider" && i.type !== "image" && i.type !== "toc" && i.columns === undefined)
+const turnable = blockItems.filter((i) => i.type !== "divider" && i.type !== "image" && i.type !== "toc" && i.type !== "table" && i.columns === undefined)
 
 /** A soft gradient that stands in for a picture in the `/` menu's preview. */
 const PREVIEW_PICTURE =
@@ -1133,6 +1158,9 @@ export const Editor = /* @__PURE__ */ Html.component({
 					}
 					case "unsync":
 						return settle(syncBlocks(p.blocks, targets, undefined), first)
+					case "header-row:on":
+					case "header-row:off":
+						return settle(setTableHeader(p.blocks, first, message.value === "header-row:on"), first)
 					case "move-up":
 						return settle(moveBlocks(p.blocks, targets, -1), first)
 					case "move-down":
@@ -1415,6 +1443,8 @@ export const Editor = /* @__PURE__ */ Html.component({
 								database: docWords(h, "editorBlocks.database"),
 								button: docWords(h, "editorBlocks.button"),
 								editButton: t(h, "editor.editButton"),
+								addRow: t(h, "editor.addRow"),
+								addColumn: t(h, "editor.addColumn"),
 							},
 							...(p.pageTitle === undefined ? {} : { pageTitle: p.pageTitle }),
 						}).pipe(Mount.map(reportToMessage)),

@@ -74137,6 +74137,7 @@
         "checkfu/uicontext/kbd",
         "checkfu/uicontext/locale",
         "checkfu/uicontext/markdown",
+        "checkfu/uicontext/menu",
         "checkfu/uicontext/page-keys",
         "checkfu/uicontext/plan-review",
         "checkfu/uicontext/popover",

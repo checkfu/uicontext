@@ -481,3 +481,31 @@ describe("a button block on native", () => {
 			}),
 		))
 })
+
+describe("a table block on native", () => {
+	it("is put in from Insert with focus in its first cell, written cell by cell, and grows", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Editor, { id: "page", label: "Page", blocks: [{ id: "p", type: "paragraph", content: [{ text: "Owners" }] }] })
+				yield* play.fire(Locator.testId("text-p"), "press", press)
+				yield* play.fire(role("button", { name: "Insert" }), "press", press)
+				yield* play.fire(role("button", { name: "Table, Rows and columns of text." }), "press", press)
+				const table = latest(play).find((b) => b.type === "table")!
+				expect(table.table).toMatchObject({ header: true })
+				const first = play.root.get(Locator.testId(`cell-${table.id}-0-0`)) as { readonly props?: { readonly autoFocus?: unknown } }
+				expect(first.props?.autoFocus).toBe(true)
+				yield* play.fire(Locator.testId(`cell-${table.id}-0-0`), "input", { value: "Name" })
+				yield* play.fire(Locator.testId(`cell-${table.id}-1-2`), "input", { value: "Ana" })
+				yield* play.fire(Locator.testId(`add-row-${table.id}`), "press", press)
+				yield* play.fire(Locator.testId(`add-column-${table.id}`), "press", press)
+				const grown = latest(play).find((b) => b.type === "table")!
+				expect(grown.table?.rows.map((r) => r.map((c) => plainTextOf({ id: "", type: "paragraph", content: c })))).toEqual([
+					["Name", "", "", ""],
+					["", "", "Ana", ""],
+					["", "", "", ""],
+					["", "", "", ""],
+				])
+				yield* play.expect(Locator.testId(`cell-${table.id}-3-3`)).toHaveCount(1)
+			}),
+		))
+})

@@ -80,7 +80,7 @@ describe("K-EDITOR", () => {
 		const headings = all.map((i) => i.group).filter((g, i, gs) => gs[i - 1] !== g)
 		expect(headings).toEqual(["Basic blocks", "AI", "Media", "Advanced"])
 		expect(new Set(headings).size).toBe(headings.length)
-		expect(all.filter((i) => i._tag === "Type")).toHaveLength(17)
+		expect(all.filter((i) => i._tag === "Type")).toHaveLength(18)
 		const heading = menuItems(props, { kind: "slash", block: "b2", from: 0, query: "h2" })
 		expect(heading[0]).toMatchObject({ _tag: "Type", item: { type: "heading2" } })
 		const limited = menuItems({ ...props, blockTypes: ["paragraph", "todo"] }, { kind: "slash", block: "b2", from: 0, query: "" })

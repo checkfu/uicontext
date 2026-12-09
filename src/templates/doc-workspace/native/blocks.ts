@@ -1,7 +1,7 @@
 import { Image } from "@effect/ui-native/kit/Image"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
-import { type Block, headingsOf, type Inline, indentOf, mentionText, numbering, plainText } from "../../../Blocks.ts"
+import { type Block, headingsOf, type Inline, indentOf, mentionText, numbering, plainText, tableRows } from "../../../Blocks.ts"
 import { filterItems, formatValue, sortItems } from "../../../domain/RecordQuery.ts"
 import { Checkbox } from "../../../native/Checkbox.ts"
 import { InlineDatabase } from "../../../native/InlineDatabase.ts"
@@ -73,6 +73,12 @@ const styles = themed((t) => ({
 	underline: { textDecorationLine: "underline" },
 	inlineCode: { fontFamily: t.monospace, fontSize: t.font.sm, backgroundColor: t.color.raised },
 	toc: { ...t.type.body, color: t.color.accent },
+	table: { borderWidth: t.stroke.hairline, borderColor: t.color.line, borderRadius: t.corner.control, overflow: "hidden" },
+	tableRow: { flexDirection: "row", borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	cell: { width: 132, paddingHorizontal: t.space.sm, paddingVertical: t.space.xs, borderEndWidth: t.stroke.hairline, borderColor: t.color.line },
+	headCell: { backgroundColor: t.color.raised },
+	cellText: { ...t.type.body, color: t.color.fg },
+	headText: { fontWeight: "600" },
 } as const))
 
 type Styles = ReturnType<typeof styles>
@@ -213,6 +219,24 @@ export const Blocks = <M>(h: Native.H<M>, options: BlocksOptions<M>) => {
 						),
 					},
 				})
+			}
+			case "table": {
+				// rows and columns, sideways when wider than the screen
+				const rows = tableRows(block)
+				const head = block.table?.header === true
+				return h.scroll.horizontal(true).children(
+					h.view.style(s.table).children(
+						...rows.map((cells, row) =>
+							h.view.key(String(row)).style({ ...s.tableRow, ...(row === rows.length - 1 ? { borderBottomWidth: 0 } : {}) }).children(
+								...cells.map((content, column) =>
+									h.view.key(String(column)).style({ ...s.cell, ...(head && row === 0 ? s.headCell : {}) }).children(
+										h.text.style({ ...s.cellText, ...(head && row === 0 ? s.headText : {}) }).children(plainText(content)),
+									),
+								),
+							),
+						),
+					),
+				)
 			}
 			case "toc":
 				return h.view.style({ gap: theme.space.xs }).children(...headingsOf(blocks).map((heading) => h.text.key(heading.id).style({ ...s.toc, marginStart: (heading.level - 1) * theme.space.lg }).children(heading.text)))

@@ -60,6 +60,10 @@ import {
 	safeHref,
 	setLink,
 	setType,
+	setCell,
+	addTableRow,
+	addTableColumn,
+	tableRows,
 	textIn,
 	toggleMark,
 	toHtml,
@@ -150,7 +154,7 @@ export const EditorArgs = /* @__PURE__ */ Schema.Struct({
 	/** where the app's database views are: elements with `data-database-for`, placed over their blocks */
 	databasesId: Schema.String,
 	/** the words drawn inside the document, in the reader's language */
-	words: Schema.Struct({ contents: Schema.String, contentsEmpty: Schema.String, database: Schema.String, button: Schema.String, editButton: Schema.String }),
+	words: Schema.Struct({ contents: Schema.String, contentsEmpty: Schema.String, database: Schema.String, button: Schema.String, editButton: Schema.String, addRow: Schema.String, addColumn: Schema.String }),
 	/** the PageTitle above the body (its `id`): ArrowUp on the first line goes into its title */
 	pageTitle: Schema.optional(Schema.String),
 })
@@ -470,6 +474,8 @@ const englishWords: EditorArgs["words"] = {
 	database: "Database",
 	button: "Button",
 	editButton: "Edit button",
+	addRow: "Add a row",
+	addColumn: "Add a column",
 }
 
 const drawBlock = (
@@ -526,6 +532,47 @@ const drawBlock = (
 			edit.title = words.editButton
 			edit.append(pencilGlyph())
 			node.append(face, edit)
+			return node
+		}
+		case "table": {
+			// each cell is a small editable line of its own; + below and beside add a row and a column
+			node.contentEditable = "false"
+			const frame = el("div", classOf(blockStyles.tableFrame))
+			frame.dataset.table = ""
+			const scroll = el("div", classOf(blockStyles.tableScroll))
+			const table = el("table", classOf(blockStyles.table))
+			const body = el("tbody")
+			tableRows(block).forEach((cells, row) => {
+				const tr = el("tr")
+				cells.forEach((content, column) => {
+					const head = row === 0 && block.table?.header === true
+					const td = el(head ? "th" : "td", classOf(blockStyles.cell, head && blockStyles.headCell))
+					if (head) td.setAttribute("scope", "col")
+					const text = el("div", classOf(blockStyles.cellText))
+					text.contentEditable = "true"
+					text.dataset.cell = ""
+					text.dataset.row = String(row)
+					text.dataset.column = String(column)
+					fillInline(text, content)
+					td.append(text)
+					tr.append(td)
+				})
+				body.append(tr)
+			})
+			table.append(body)
+			scroll.append(table)
+			const add = (action: "add-row" | "add-column", label: string) => {
+				const button = el("button", classOf(blockStyles.tableAdd, action === "add-row" ? blockStyles.tableAddRow : blockStyles.tableAddColumn))
+				button.type = "button"
+				button.tabIndex = -1
+				button.dataset.action = action
+				button.setAttribute("aria-label", label)
+				button.title = label
+				button.textContent = "+"
+				return button
+			}
+			frame.append(scroll, add("add-column", words.addColumn), add("add-row", words.addRow))
+			node.append(frame)
 			return node
 		}
 		case "database": {
@@ -704,6 +751,9 @@ const drawBlock = (
 
 const isElement = (node: Node): node is HTMLElement => node.nodeType === 1
 const isText = (node: Node): node is Text => node.nodeType === 3
+/** The table cell a node is in, if any. */
+const cellOf = (node: Node | null): HTMLElement | null =>
+	node === null ? null : ((isElement(node) ? node : node.parentElement)?.closest<HTMLElement>("[data-cell]") ?? null)
 
 /** Reads a text container's inline content: text, marks, links and mentions. */
 const readInline = (container: HTMLElement): ReadonlyArray<Inline> => {
@@ -841,6 +891,11 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const { typed, timer } = picking
 		picking = null
 		clearTimeout(timer)
+		// what was typed after picking a table goes in its first cell
+		if (cellOf(document.getSelection()?.focusNode ?? null) !== null) {
+			if (typed !== "") document.execCommand("insertText", false, typed)
+			return
+		}
 		const at = read()
 		// after a picked mention's own space, a space typed out of habit isn't doubled
 		const text = at !== null && isCollapsed(at) && typed.startsWith(" ") && afterMentionSpace(doc, at.anchor) ? typed.slice(1) : typed
@@ -895,6 +950,11 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	) => JSON.stringify([block, numbers.get(block.id) ?? 0, hidden.has(block.id), index === 0, block.type === "toc" ? headings : 0])
 
 	const draw = () => {
+		const inCell = cellCaret()
+		drawBlocks()
+		if (inCell !== null && !inCell.cell.isConnected) focusCell(inCell.block, inCell.row, inCell.column, inCell.offset)
+	}
+	const drawBlocks = () => {
 		const numbers = numbering(doc)
 		const hidden = hiddenBlocks(doc)
 		const headings = headingsOf(doc)
@@ -1315,6 +1375,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	const read = (): Range | null => {
 		const sel = document.getSelection()
 		if (sel === null || sel.rangeCount === 0) return null
+		// a table's cells keep their own caret (see "tables" below)
+		if (cellOf(sel.anchorNode) !== null || cellOf(sel.focusNode) !== null) return null
 		const anchor = toPoint(sel.anchorNode, sel.anchorOffset)
 		const focus = toPoint(sel.focusNode, sel.focusOffset)
 		return anchor === null || focus === null ? null : { anchor, focus }
@@ -1345,6 +1407,14 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	}
 
 	const write = (range: Range) => {
+		// the caret in a table goes to the cell it was last in, or its first
+		const table = isCollapsed(range) ? byId.get(range.focus.block) : undefined
+		if (table?.type === "table") {
+			const at = lastCell?.block === table.id ? lastCell : { row: 0, column: 0 }
+			focusCell(table.id, at.row, at.column)
+			selection = range
+			return
+		}
 		const sel = document.getSelection()
 		const a = domPoint(range.anchor)
 		const f = domPoint(range.focus)
@@ -1822,6 +1892,213 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		follow()
 	}
 
+	// ---- tables ----
+	// A table block's cells are each a small editable line of their own, inside the block's
+	// non-editable frame. The page's own handlers don't see what happens in them: one listener here,
+	// ahead of the rest, takes Tab, Enter and the arrows across cells, reads a cell back after each
+	// edit, and adds rows and columns.
+
+	/** The cell the caret was last in, where it goes back to. */
+	let lastCell: { readonly block: string; readonly row: number; readonly column: number } | null = null
+	const placeOf = (cell: HTMLElement) => {
+		const id = blockElementOf(cell)?.dataset.block
+		return id === undefined ? null : { block: id, row: Number(cell.dataset.row), column: Number(cell.dataset.column) }
+	}
+	const cellEl = (block: string, row: number, column: number) =>
+		nodes.get(block)?.el.querySelector<HTMLElement>(`[data-cell][data-row="${row}"][data-column="${column}"]`) ?? null
+	/** Where the caret is in a cell, to put it back after the table is drawn again. */
+	const cellCaret = () => {
+		const sel = document.getSelection()
+		const cell = cellOf(sel?.focusNode ?? null)
+		const place = cell === null ? null : placeOf(cell)
+		if (sel === null || cell === null || place === null || sel.focusNode === null) return null
+		return { ...place, cell, offset: offsetInContainer(cell, sel.focusNode, sel.focusOffset) }
+	}
+	/** Puts the caret in a cell: at `offset`, or at its start (`"end"`: its end). */
+	const focusCell = (block: string, row: number, column: number, offset: number | "end" = 0) => {
+		const cell = cellEl(block, row, column)
+		if (cell === null) return
+		cell.focus({ preventScroll: true })
+		const length = unitsOf(cell).reduce((sum, unit) => sum + unit.length, 0)
+		const [node, at] = domPointIn(cell, offset === "end" ? length : Math.min(offset, length))
+		document.getSelection()?.setBaseAndExtent(node, at, node, at)
+		lastCell = { block, row, column }
+		cell.scrollIntoView({ block: "nearest", inline: "nearest" })
+	}
+	/** After an edit inside a cell: the table's element stays as it is, and is known to show the block. */
+	const keepTable = (id: string) => {
+		byId = new Map(doc.map((b) => [b.id, b]))
+		const index = doc.findIndex((b) => b.id === id)
+		const entry = nodes.get(id)
+		if (entry !== undefined && index >= 0) nodes.set(id, { el: entry.el, key: drawnKey(doc[index]!, index, numbering(doc), hiddenBlocks(doc), headingsOf(doc)) })
+	}
+	const editCell = (cell: HTMLElement) => {
+		const at = placeOf(cell)
+		const block = at === null ? undefined : byId.get(at.block)
+		if (at === null || block?.type !== "table") return
+		const content = readInline(cell)
+		if (JSON.stringify(tableRows(block)[at.row]?.[at.column] ?? []) === JSON.stringify(content)) return
+		record("typing")
+		doc = setCell(doc, at.block, at.row, at.column, content)
+		keepTable(at.block)
+		emit()
+	}
+	/** A change to the table's shape: drawn again, with the caret in `row`, `column`. */
+	const reshape = (blocks: ReadonlyArray<Block>, id: string, row: number, column: number) => {
+		if (blocks === doc) return
+		record("format")
+		doc = blocks
+		draw()
+		focusCell(id, row, column)
+		emit()
+		follow()
+	}
+	/** Out of a table, to the line above or below; past the page's end, a new line. */
+	const leaveTable = (id: string, up: boolean) => {
+		const index = doc.findIndex((b) => b.id === id)
+		const next = doc[index + (up ? -1 : 1)]
+		root.focus({ preventScroll: true })
+		lastCell = null
+		if (next === undefined) {
+			if (up) return
+			return writeAtEnd()
+		}
+		const offset = up && isTextBlock(next) ? contentLength(next.content) : 0
+		write({ anchor: { block: next.id, offset }, focus: { block: next.id, offset } })
+		reveal()
+	}
+	/** Whether the caret is on the cell's first (or last) line. */
+	const onEdgeLine = (cell: HTMLElement, up: boolean) => {
+		const sel = document.getSelection()
+		if (sel === null || sel.rangeCount === 0) return true
+		const caret = sel.getRangeAt(0).getClientRects()[0]
+		if (caret === undefined || caret.height === 0) return true
+		const box = cell.getBoundingClientRect()
+		return up ? caret.top - box.top < caret.height * 0.75 : box.bottom - caret.bottom < caret.height * 0.75
+	}
+	const cellKey = (event: KeyboardEvent, cell: HTMLElement, block: Block) => {
+		const at = placeOf(cell)
+		if (at === null || event.isComposing) return
+		const mod = isMac() ? event.metaKey : event.ctrlKey
+		const rows = tableRows(block)
+		const width = rows[0]!.length
+		const key = event.key
+		if (mod && !event.altKey && (key.toLowerCase() === "z" || (key.toLowerCase() === "y" && !isMac()))) {
+			event.preventDefault()
+			editCell(cell)
+			return key.toLowerCase() === "y" || event.shiftKey ? restore(redo, undo) : restore(undo, redo)
+		}
+		if (key === "Tab" && !mod && !event.altKey) {
+			// Tab goes cell by cell, and past the last cell makes a row; Shift+Tab goes back
+			event.preventDefault()
+			const index = at.row * width + at.column + (event.shiftKey ? -1 : 1)
+			if (index < 0) return
+			if (index >= rows.length * width) return reshape(addTableRow(doc, block.id), block.id, rows.length, 0)
+			return focusCell(block.id, Math.floor(index / width), index % width, "end")
+		}
+		if (key === "Enter" && !event.shiftKey && !mod && !event.altKey) {
+			// Enter goes to the cell below, and from the last row makes one; Shift+Enter breaks the line
+			event.preventDefault()
+			if (at.row + 1 < rows.length) return focusCell(block.id, at.row + 1, at.column, "end")
+			return reshape(addTableRow(doc, block.id), block.id, rows.length, at.column)
+		}
+		if ((key === "ArrowUp" || key === "ArrowDown") && !event.shiftKey && !mod && !event.altKey) {
+			const up = key === "ArrowUp"
+			if (!onEdgeLine(cell, up)) return
+			event.preventDefault()
+			const row = at.row + (up ? -1 : 1)
+			if (row >= 0 && row < rows.length) return focusCell(block.id, row, at.column, up ? "end" : 0)
+			return leaveTable(block.id, up)
+		}
+		if ((key === "ArrowLeft" || key === "ArrowRight") && !event.shiftKey && !mod && !event.altKey) {
+			// from a cell's edge to the next cell's
+			const sel = document.getSelection()
+			if (sel === null || !sel.isCollapsed || sel.focusNode === null) return
+			const offset = offsetInContainer(cell, sel.focusNode, sel.focusOffset)
+			const length = unitsOf(cell).reduce((sum, unit) => sum + unit.length, 0)
+			const back = (key === "ArrowLeft") !== (getComputedStyle(cell).direction === "rtl")
+			if (back ? offset > 0 : offset < length) return
+			const index = at.row * width + at.column + (back ? -1 : 1)
+			if (index < 0 || index >= rows.length * width) return
+			event.preventDefault()
+			return focusCell(block.id, Math.floor(index / width), index % width, back ? "end" : 0)
+		}
+		if (key === "Escape") {
+			// Escape chooses the table as a whole block
+			event.preventDefault()
+			editCell(cell)
+			root.focus({ preventScroll: true })
+			document.getSelection()?.removeAllRanges()
+			if (args.handles) selectBlocks([block.id], block.id)
+		}
+	}
+	const tableEvent = (event: Event) => {
+		const target = event.target as Node | null
+		const blockEl = target === null ? null : blockElementOf(target)
+		const id = blockEl?.dataset.block
+		const block = id === undefined ? undefined : byId.get(id)
+		if (id === undefined || block?.type !== "table") return
+		const cell = cellOf(target)
+		if (event.type === "mousedown" || event.type === "click") {
+			const action = (target as Element).closest?.<HTMLElement>("[data-action]")
+			if (action === null || action === undefined) {
+				if (event.type === "mousedown") clearBlocks()
+				return
+			}
+			// a press on + leaves the caret where it is
+			event.preventDefault()
+			if (event.type !== "click") return
+			const rows = tableRows(block)
+			const from = lastCell?.block === id ? lastCell : { row: 0, column: 0 }
+			if (action.dataset.action === "add-row") reshape(addTableRow(doc, id), id, rows.length, from.column)
+			else if (action.dataset.action === "add-column") reshape(addTableColumn(doc, id), id, from.row, rows[0]!.length)
+			return
+		}
+		if (cell === null) return
+		switch (event.type) {
+			case "focusin": {
+				const at = placeOf(cell)
+				if (at !== null) lastCell = at
+				const caret = { block: id, offset: 0 }
+				if (selection === null || selection.focus.block !== id || !isCollapsed(selection)) {
+					selection = { anchor: caret, focus: caret }
+					report({ _tag: "Selected", selection })
+				}
+				clearBlocks()
+				return
+			}
+			case "input":
+				return editCell(cell)
+			case "keydown":
+				return cellKey(event as KeyboardEvent, cell, block)
+			case "paste": {
+				// a cell takes text: its lines run together
+				const text = (event as ClipboardEvent).clipboardData?.getData("text/plain")
+				event.preventDefault()
+				if (text) document.execCommand("insertText", false, text.replaceAll(/\s*\r?\n\s*/gu, " "))
+				return
+			}
+			case "drop":
+			case "dragstart":
+				event.preventDefault()
+				return
+		}
+	}
+	for (const type of ["beforeinput", "input", "keydown", "keyup", "paste", "copy", "cut", "drop", "dragstart", "compositionstart", "compositionend", "mousedown", "click", "focusin"]) {
+		on(
+			root,
+			type,
+			(event) => {
+				const target = event.target as Element | null
+				if (target?.closest?.("[data-table]") == null) return
+				// the page's own handlers leave a table to this one
+				if (type !== "focusin") event.stopPropagation()
+				tableEvent(event)
+			},
+			{ capture: true },
+		)
+	}
+
 	// ---- events ----
 
 	on<InputEvent>(root, "beforeinput", (event) => {
@@ -2101,6 +2378,25 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	 * ArrowDown on the last line of the last block, when that block is code, a list item, a heading or
 	 * anything but a plain line: down onto a new line after it, so a page never ends where the caret can't leave.
 	 */
+	/** ArrowDown on a block's last line into the table below it, ArrowUp on its first line into the table above. */
+	const intoTable = (event: KeyboardEvent) => {
+		if ((event.key !== "ArrowDown" && event.key !== "ArrowUp") || event.shiftKey || event.altKey || event.metaKey || event.ctrlKey || blockSel.length > 0) return false
+		const sel = read()
+		if (sel === null || !isCollapsed(sel)) return false
+		const up = event.key === "ArrowUp"
+		const index = doc.findIndex((b) => b.id === sel.focus.block)
+		const table = doc[index + (up ? -1 : 1)]
+		if (table?.type !== "table" || table.column !== doc[index]!.column) return false
+		const caret = caretRect(sel)
+		const box = (containerOf(sel.focus.block) ?? nodes.get(sel.focus.block)?.el)?.getBoundingClientRect()
+		if (caret === null || box === undefined) return false
+		if (up ? caret.top - box.top > caret.height * 0.75 : box.bottom - caret.bottom > caret.height * 0.75) return false
+		event.preventDefault()
+		const rows = tableRows(table)
+		focusCell(table.id, up ? rows.length - 1 : 0, 0)
+		return true
+	}
+
 	const downPastEnd = (event: KeyboardEvent) => {
 		if (event.key !== "ArrowDown" || event.shiftKey || event.altKey || event.metaKey || event.ctrlKey || blockSel.length > 0) return false
 		const sel = read()
@@ -2126,6 +2422,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		// a button inside the page (a button block's) takes its own Enter and Space
 		if (event.target instanceof HTMLButtonElement && event.target !== root && (event.key === "Enter" || event.key === " ")) return
 		if (upIntoTitle(event)) return
+		if (intoTable(event)) return
 		if (downPastEnd(event)) return
 		const mod = isMac() ? event.metaKey : event.ctrlKey
 		const key = event.key
@@ -2780,7 +3077,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			// yet: a press may become a drag, so the menu opens as the press lifts without one
 			const target = event.target as Element | null
 			const g = gutter()
-			const handle = target?.closest?.("[data-block-handle]") ?? null
+			// the handle itself, not the block menu that opens inside it
+			const handle = target?.closest?.("[data-menu-popup]") == null ? (target?.closest?.("[data-block-handle]") ?? null) : null
 			if (handle !== null && g !== null && g.contains(handle) && event.button === 0) {
 				event.preventDefault()
 				event.stopPropagation()
@@ -2794,7 +3092,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		(event) => {
 			const target = event.target as Element | null
 			const g = gutter()
-			const handle = target?.closest?.("[data-block-handle]") ?? null
+			// the handle itself, not the block menu that opens inside it
+			const handle = target?.closest?.("[data-menu-popup]") == null ? (target?.closest?.("[data-block-handle]") ?? null) : null
 			if (handle === null || g === null || !g.contains(handle) || event.button !== 0 || hovered === null || !event.isPrimary) return
 			// the handle drags on a press; its menu opens on a click without a drag
 			const ids = blockSel.includes(hovered) ? blockSel : [hovered]
@@ -2874,7 +3173,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		(event) => {
 			const target = event.target as Element | null
 			const g = gutter()
-			const handle = target?.closest?.("[data-block-handle]") ?? null
+			// the handle itself, not the block menu that opens inside it
+			const handle = target?.closest?.("[data-menu-popup]") == null ? (target?.closest?.("[data-block-handle]") ?? null) : null
 			if (handle !== null && g !== null && g.contains(handle) && event.detail > 0) {
 				event.preventDefault()
 				event.stopPropagation()
