@@ -32566,6 +32566,7 @@
         "checkfu/uicontext/empty-state",
         "checkfu/uicontext/inline-notice",
         "checkfu/uicontext/input",
+        "checkfu/uicontext/query-view",
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/status"
       ],
@@ -60110,6 +60111,11 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/domain/Rejection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -60138,6 +60144,11 @@
           "path": "src/locale/en/memory.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/memory.ts"
+        },
+        {
+          "path": "src/locale/en/queryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -60183,6 +60194,11 @@
           "path": "src/native/Memory.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Memory.ts"
+        },
+        {
+          "path": "src/native/QueryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/QueryView.ts"
         },
         {
           "path": "src/native/Skeleton.ts",
@@ -74994,11 +75010,14 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/access-request",
+        "checkfu/uicontext/agent-list",
+        "checkfu/uicontext/agent-settings",
         "checkfu/uicontext/agent-tools",
         "checkfu/uicontext/app-bootstrap",
         "checkfu/uicontext/app-frame",
         "checkfu/uicontext/app-shell",
         "checkfu/uicontext/appearance",
+        "checkfu/uicontext/approval",
         "checkfu/uicontext/avatar",
         "checkfu/uicontext/badge",
         "checkfu/uicontext/board",
@@ -75039,6 +75058,7 @@
         "checkfu/uicontext/record-chart",
         "checkfu/uicontext/record-list",
         "checkfu/uicontext/route-tabs",
+        "checkfu/uicontext/run-history",
         "checkfu/uicontext/secrets",
         "checkfu/uicontext/settings",
         "checkfu/uicontext/sharing",
@@ -75059,9 +75079,19 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/AgentEditor.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AgentEditor.core.ts"
+        },
+        {
           "path": "src/Anchor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Anchor.ts"
+        },
+        {
+          "path": "src/Approval.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Approval.core.ts"
         },
         {
           "path": "src/Calendar.core.ts",
@@ -75254,6 +75284,11 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/AgentOption.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AgentOption.ts"
+        },
+        {
           "path": "src/domain/AiFill.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
@@ -75267,6 +75302,11 @@
           "path": "src/domain/Appearance.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Appearance.ts"
+        },
+        {
+          "path": "src/domain/Approval.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Approval.ts"
         },
         {
           "path": "src/domain/Automation.ts",
@@ -75329,6 +75369,11 @@
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/Notice.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Notice.ts"
+        },
+        {
           "path": "src/domain/OptionTone.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
@@ -75347,6 +75392,11 @@
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Persona.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Persona.ts"
         },
         {
           "path": "src/domain/Record.ts",
@@ -75372,6 +75422,11 @@
           "path": "src/domain/RowTemplate.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RowTemplate.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
           "path": "src/domain/Saas.ts",
@@ -75534,6 +75589,11 @@
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/components/WikiIndex.ts"
         },
         {
+          "path": "src/templates/doc-workspace/domain/Agents.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/domain/Agents.ts"
+        },
+        {
           "path": "src/templates/doc-workspace/domain/Brain.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/domain/Brain.ts"
@@ -75607,6 +75667,11 @@
           "path": "src/templates/doc-workspace/pages/public/PublicPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/pages/public/PublicPage.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/pages/settings/AgentsPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/pages/settings/AgentsPage.ts"
         },
         {
           "path": "src/templates/doc-workspace/pages/settings/NotificationsPage.ts",
@@ -84621,9 +84686,19 @@
           "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
         },
         {
+          "path": "src/AgentEditor.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AgentEditor.core.ts"
+        },
+        {
           "path": "src/Appearance.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Appearance.core.ts"
+        },
+        {
+          "path": "src/Approval.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Approval.core.ts"
         },
         {
           "path": "src/Blocks.ts",
@@ -84936,6 +85011,11 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/AgentOption.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AgentOption.ts"
+        },
+        {
           "path": "src/domain/AiFill.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
@@ -84949,6 +85029,11 @@
           "path": "src/domain/Appearance.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Appearance.ts"
+        },
+        {
+          "path": "src/domain/Approval.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Approval.ts"
         },
         {
           "path": "src/domain/Automation.ts",
@@ -85026,6 +85111,11 @@
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/Notice.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Notice.ts"
+        },
+        {
           "path": "src/domain/OptionTone.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
@@ -85044,6 +85134,11 @@
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Persona.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Persona.ts"
         },
         {
           "path": "src/domain/Record.ts",
@@ -85166,6 +85261,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/appearance.ts"
         },
         {
+          "path": "src/locale/en/approval.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/approval.ts"
+        },
+        {
           "path": "src/locale/en/board.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/board.ts"
@@ -85174,6 +85274,11 @@
           "path": "src/locale/en/calendar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/calendar.ts"
+        },
+        {
+          "path": "src/locale/en/callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/callout.ts"
         },
         {
           "path": "src/locale/en/chart.ts",
@@ -85214,6 +85319,11 @@
           "path": "src/locale/en/datePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/datePicker.ts"
+        },
+        {
+          "path": "src/locale/en/dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/dialog.ts"
         },
         {
           "path": "src/locale/en/editor.ts",
@@ -85406,6 +85516,16 @@
           "target": "~/src/ui/uicontext/components/native/AccountMenu.ts"
         },
         {
+          "path": "src/native/AgentEditor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AgentEditor.ts"
+        },
+        {
+          "path": "src/native/AgentList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AgentList.ts"
+        },
+        {
           "path": "src/native/ApiKeys.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/ApiKeys.ts"
@@ -85424,6 +85544,11 @@
           "path": "src/native/Appearance.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Appearance.ts"
+        },
+        {
+          "path": "src/native/Approval.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Approval.ts"
         },
         {
           "path": "src/native/Avatar.ts",
@@ -85449,6 +85574,11 @@
           "path": "src/native/Calendar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Calendar.ts"
+        },
+        {
+          "path": "src/native/Callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Callout.ts"
         },
         {
           "path": "src/native/Chart.ts",
@@ -85499,6 +85629,11 @@
           "path": "src/native/DatePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/DatePicker.ts"
+        },
+        {
+          "path": "src/native/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Dialog.ts"
         },
         {
           "path": "src/native/Direction.ts",
@@ -85584,6 +85719,11 @@
           "path": "src/native/NotificationMatrix.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/NotificationMatrix.ts"
+        },
+        {
+          "path": "src/native/Persona.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Persona.ts"
         },
         {
           "path": "src/native/Picker.ts",
@@ -85761,6 +85901,11 @@
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/components/Whiteboard.core.ts"
         },
         {
+          "path": "src/templates/doc-workspace/domain/Agents.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/domain/Agents.ts"
+        },
+        {
           "path": "src/templates/doc-workspace/domain/Brain.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/domain/Brain.ts"
@@ -85824,6 +85969,11 @@
           "path": "src/templates/doc-workspace/native/rows.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/native/rows.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/native/screens/AgentsScreen.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/native/screens/AgentsScreen.ts"
         },
         {
           "path": "src/templates/doc-workspace/native/screens/AskScreen.ts",

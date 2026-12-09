@@ -628,6 +628,29 @@ describe("company brain: routes", () => {
 			expect((yield* docs.settings).tokens.map((t) => t.id)).toEqual(["token-laptop", "token-editor"])
 		})))
 
+	it("sets up a custom agent, shares a page, runs it and answers the write it waits on", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			expect(yield* Effect.flip(docs.changeAgent({ _tag: "Create", name: " ", instructions: "" }))).toMatchObject({ reason: "Give the agent a name." })
+			const id = yield* docs.changeAgent({ _tag: "Create", name: " Glossary keeper ", instructions: "Keep the glossary current." })
+			expect((yield* docs.settings).agents[0]).toMatchObject({ id, name: "Glossary keeper", trigger: "manual", version: 0, pages: [] })
+			// it opens only what's shared, so a run waits for a page
+			expect(yield* Effect.flip(docs.changeAgent({ _tag: "Run", id }))).toMatchObject({ reason: "Share a page with it first: it opens only pages you share." })
+			yield* docs.changeAgent({ _tag: "Share", id, page: "p-glossary", level: "edit" })
+			yield* docs.changeAgent({ _tag: "Setup", id, trigger: "schedule" })
+			expect((yield* docs.settings).agents[0]).toMatchObject({ trigger: "schedule", every: 1440, version: 1 })
+			const run = yield* docs.changeAgent({ _tag: "Run", id })
+			const waiting = (yield* docs.settings).runs.find((r) => r.id === run)!
+			expect(waiting).toMatchObject({ stage: "waiting", version: 1, waiting: { title: "Edit Glossary" } })
+			expect(yield* Effect.flip(docs.changeAgent({ _tag: "Run", id }))).toMatchObject({ reason: "It’s already running." })
+			yield* docs.changeAgent({ _tag: "Answer", run, allow: false })
+			expect((yield* docs.settings).runs.find((r) => r.id === run)).toMatchObject({ stage: "done", note: "You denied the edit to Glossary, so it changed nothing." })
+			yield* docs.changeAgent({ _tag: "Pause", id, paused: true })
+			expect(yield* Effect.flip(docs.changeAgent({ _tag: "Run", id }))).toMatchObject({ reason: "Resume it first: a paused agent doesn’t run." })
+			yield* docs.changeAgent({ _tag: "Delete", id })
+			expect((yield* docs.settings).agents.some((a) => a.id === id)).toBe(false)
+		})))
+
 	it("exports a page and the pages under it as Markdown, with its databases as CSV", () =>
 		run(Effect.gen(function* () {
 			const docs = yield* Docs

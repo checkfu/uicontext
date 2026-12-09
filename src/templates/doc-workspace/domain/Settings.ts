@@ -5,6 +5,7 @@ import type { MemberRole } from "../../../Members.core.ts"
 import { WorkspaceAdmin } from "../../../domain/WorkspaceAdmin.ts"
 import type { ApiKey } from "../../../domain/Saas.ts"
 import { formatTime } from "../../../domain/Time.ts"
+import { AgentRun, CustomAgent } from "./Agents.ts"
 
 export { AdminChange, isAdmin, WorkspaceAdmin } from "../../../domain/WorkspaceAdmin.ts"
 
@@ -172,6 +173,11 @@ export const DocSettings = /* @__PURE__ */ Schema.Struct({
 	apps: Schema.Array(ConnectedApp),
 	/** the person's tokens for outside AI tools */
 	tokens: Schema.Array(AiToken),
+	/** the person's custom agents, and their runs, newest first */
+	agents: Schema.Array(CustomAgent),
+	runs: Schema.Array(AgentRun),
+	/** the pages the person may share with an agent */
+	shareable: Schema.Array(Schema.Struct({ id: Schema.String, title: Schema.String })),
 })
 export type DocSettings = typeof DocSettings.Type
 
@@ -199,13 +205,14 @@ export const roles: ReadonlyArray<MemberRole> = [
 /** Roles a new person can be invited with; the first is the default. */
 export const inviteRoles = ["member", "admin", "guest"]
 
-/** The settings' tabs, in order; the first is `/settings`. Native shows Notifications as a screen of its own. */
+/** The settings' tabs, in order; the first is `/settings`. Native shows Notifications and Agents as screens of their own. */
 export const settingsTabs = [
 	{ value: "ai", label: "AI" },
 	{ value: "members", label: "Members" },
 	{ value: "appearance", label: "Appearance" },
 	{ value: "apps", label: "Connected apps" },
 	{ value: "connections", label: "Connections" },
+	{ value: "agents", label: "Agents" },
 	{ value: "notifications", label: "Notifications" },
 ] as const
 export type SettingsTab = (typeof settingsTabs)[number]["value"]

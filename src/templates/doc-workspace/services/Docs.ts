@@ -61,6 +61,7 @@ import {
 import { isEmpty as isEmptyValue } from "../../../domain/RecordQuery.ts"
 import { appHosts, linkCard, LinkRefused, previewApp, webAddress } from "../domain/Previews.ts"
 import { type AdminChange, type AiSettings, type AppChange, applyAppChange, type DocSettings, isAdmin, SettingsRefused } from "../domain/Settings.ts"
+import { type AgentChange, applyAgentChange } from "../domain/Agents.ts"
 import { applyAdminChange } from "../../../domain/WorkspaceAdmin.ts"
 import { notifyDefault, type NotifyChange, type NotifySettings, type WatchLevel } from "../domain/Notify.ts"
 import { pageHref, publicHref } from "../routes.ts"
@@ -261,6 +262,8 @@ export class Docs extends Context.Service<Docs, {
 	readonly previewLink: (link: string) => Effect.Effect<Embed, LinkRefused>
 	/** the AI's model, how it edits, and its instructions; only owners and admins set the workspace's part */
 	readonly setAi: (ai: AiSettings) => Effect.Effect<void, SettingsRefused>
+	/** sets up, shares, pauses, deletes or runs a custom agent, or answers its run: the new agent's or run's id; a refusal says why */
+	readonly changeAgent: (change: AgentChange) => Effect.Effect<string, SettingsRefused>
 }>()("doc-workspace/Docs") {
 	/**
 	 * An in-memory workspace with sample pages, and a short delay on every call. `DocsFixture`, or in
@@ -1002,7 +1005,21 @@ export class Docs extends Context.Service<Docs, {
 					return page === undefined ? [] : [{ ...p, title: page.title || "Untitled" }]
 				}),
 			}))),
-			settings: read(Effect.map(Ref.get(state), (s) => s.settings)),
+			settings: read(Effect.map(Ref.get(state), (s) => ({
+				...s.settings,
+				// what may be shared with an agent: the pages the person can open, by title
+				shareable: s.pages.filter((p) => p.row === undefined).map((p) => ({ id: p.id, title: p.title || "Untitled" })).sort((a, b) => a.title.localeCompare(b.title)),
+			}))),
+			changeAgent: (change) => roundTrip(Effect.gen(function* () {
+				const fresh = yield* id(change._tag === "Create" ? "agent" : "run")
+				const s = yield* Ref.get(state)
+				const at = yield* now
+				const title = (page: string) => s.pages.find((p) => p.id === page)?.title ?? ""
+				const result = applyAgentChange(s.settings, change, { fresh, at, titleOf: title })
+				if (typeof result === "string") return yield* new SettingsRefused({ reason: result })
+				yield* Ref.update(state, (st) => ({ ...st, settings: { ...st.settings, agents: result.agents, runs: result.runs } }))
+				return change._tag === "Create" || change._tag === "Run" ? fresh : ""
+			})),
 			changeApp: (change) => roundTrip(Effect.gen(function* () {
 				const s = yield* Ref.get(state)
 				const apps = applyAppChange(s.settings.apps, change, { me: me.id, email: `${me.id}@oakline.example`, admin: isAdmin(s.settings.admin, me.id) })
