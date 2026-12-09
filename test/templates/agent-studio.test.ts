@@ -7,7 +7,7 @@ import { rowOf } from "../../src/templates/agent-studio/App.ts"
 import { harnessOf, ownerOf, turnFiles, watchedOf } from "../../src/templates/agent-studio/domain/Workspace.ts"
 import { modelOptions } from "../../src/templates/agent-studio/components/Pickers.ts"
 import { AI_REVIEWER, Model, modelName, models, setModels, chatOf, chatsOf, diffSize, MAIN_CHAT, running, statusOf, type Workspace } from "../../src/templates/agent-studio/domain/Workspace.ts"
-import { branchFor } from "../../src/templates/agent-studio/services/seed.ts"
+import { branchFor, titleFor } from "../../src/templates/agent-studio/services/seed.ts"
 import { Workspaces, WorkspacesFixture } from "../../src/templates/agent-studio/services/Workspaces.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { searchChats } from "../../src/templates/agent-studio/domain/Search.ts"
@@ -287,6 +287,11 @@ describe("agent studio: words and rows", () => {
 		expect(branchFor("Add CSV export to the invoices table", [])).toBe("rohan/add-csv-export-invoices")
 		expect(branchFor("Add CSV export to the invoices table", ["rohan/add-csv-export-invoices"])).toBe("rohan/add-csv-export-invoices-2")
 		expect(branchFor("!!!", [])).toBe("rohan/task")
+	})
+
+	it("titles a workspace from the task's first line, capitalized", () => {
+		expect(titleFor("add a theme test.\nUse the tokens")).toBe("Add a theme test")
+		expect(titleFor("why do reminders send twice?")).toBe("Why do reminders send twice")
 	})
 
 	it("folds tool calls into one sentence by kind", () => {

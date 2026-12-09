@@ -475,7 +475,9 @@ export const branchFor = (task: string, taken: ReadonlyArray<string>) => {
 
 /** "Add a CSV export": the task's first line as a title, at most 60 characters. */
 export const titleFor = (task: string) => {
-	const line = (task.trim().split("\n")[0] ?? "").replace(/[.?!]+$/u, "")
+	const first = (task.trim().split("\n")[0] ?? "").replace(/[.?!]+$/u, "")
+	// a task typed in lower case still reads as a title
+	const line = first.charAt(0).toUpperCase() + first.slice(1)
 	return line.length > 60 ? `${line.slice(0, 59).trimEnd()}…` : line
 }
 
