@@ -17,6 +17,7 @@ import { hugeWorkspaces } from "../../src/templates/agent-studio/services/huge.t
 import { Html, HtmlServer } from "effect/ui/html"
 import { Conversation, TURN_PAGE, turnsFrom } from "../../src/templates/agent-studio/components/Conversation.ts"
 import { searchChats } from "../../src/templates/agent-studio/domain/Search.ts"
+import { CATCH_UP_TURNS, catchUpScope, mayCatchUp, newSince, writeCatchUp } from "../../src/templates/agent-studio/domain/CatchUp.ts"
 import { commandOf, studioCommands } from "../../src/templates/agent-studio/components/StudioCommands.ts"
 import { bulkNotice, bulkVerb, organizeChange, organizeEntries, organizeOrder, sectionId } from "../../src/templates/agent-studio/components/Organize.ts"
 import { Organize } from "../../src/templates/agent-studio/queries/GetArrangement.ts"
@@ -648,6 +649,40 @@ describe("agent studio: words and rows", () => {
 			const renamed = yield* ws.renameChat!({ id: "invoices-paging", chat, title: "  Why  paging " })
 			expect(chatOf(renamed, chat).title).toBe("Why paging")
 		})))
+
+	it("catches the person up on a chat: a point per finished turn, what's new alone, refused on a closed chat", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const w = (yield* until("invoices-paging", () => true))!
+			const done = w.turns.filter((t) => t.state !== "running")
+			const all = yield* ws.catchUp!({ id: w.id, chat: MAIN_CHAT, since: 0 })
+			expect(all.covered).toBe(done.length)
+			expect(all.through).toBe(done.at(-1)!.id)
+			expect(all.summary.split("\n")).toHaveLength(done.length)
+			expect(all.summary).toMatch(/^- \*\*/u)
+			const fresh = yield* ws.catchUp!({ id: w.id, chat: MAIN_CHAT, since: done.length - 1 })
+			expect(fresh.covered).toBe(1)
+			expect(reasonOf(yield* Effect.flip(ws.catchUp!({ id: w.id, chat: "gone", since: 0 })))).toBe("That chat was closed.")
+		})))
+
+	it("keeps a catch-up short: the newest turns, older ones counted, out of date once another finishes", () => {
+		const turn = (i: number, state: "done" | "running" | "failed" = "done") => ({
+			id: `t${i}`, prompt: `Step ${i}. More words`, mode: "code" as const, items: [{ _tag: "Text" as const, id: "a", body: `Did **step** ${i}. Then more.` }],
+			state, startedAt: "2026-12-01T10:00:00.000Z", endedAt: null, model: "m", tokens: 0, cost: 0,
+		})
+		const turns = Array.from({ length: CATCH_UP_TURNS + 3 }, (_, i) => turn(i))
+		const c = writeCatchUp(turns, 0)!
+		expect(c.covered).toBe(CATCH_UP_TURNS)
+		expect(c.skipped).toBe(3)
+		expect(catchUpScope(c)).toBe(`Covers ${CATCH_UP_TURNS} turns (3 older left out).`)
+		expect(c.summary.split("\n")[0]).toBe("- **Step 3.** Did step 3.")
+		expect(writeCatchUp([turn(0, "failed")], 0)!.summary).toBe("- **Step 0.** It failed: Did step 0.")
+		expect(writeCatchUp([turn(0, "running")], 0)).toBeNull()
+		expect(mayCatchUp([turn(0)])).toBe(false)
+		expect(mayCatchUp([turn(0)], 1)).toBe(true)
+		expect(newSince([...turns, turn(99)], c.through)).toBe(1)
+		expect(newSince([...turns, turn(100, "running")], c.through)).toBe(0)
+	})
 
 	it("takes a thumb up or down on a finished turn, takes it back, and shows it pressed under the turn", async () => {
 		const rated = await run(Effect.gen(function* () {

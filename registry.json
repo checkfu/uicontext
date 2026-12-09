@@ -81906,6 +81906,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/components/TurnPlan.ts"
         },
         {
+          "path": "src/templates/agent-studio/domain/CatchUp.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/CatchUp.ts"
+        },
+        {
           "path": "src/templates/agent-studio/domain/Home.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Home.ts"
@@ -95555,6 +95560,11 @@
           "target": "~/src/ui/uicontext/components/native/Composer.ts"
         },
         {
+          "path": "src/native/ContextMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ContextMenu.ts"
+        },
+        {
           "path": "src/native/ConversationViewport.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/ConversationViewport.ts"
@@ -95753,6 +95763,11 @@
           "path": "src/templates/agent-studio/components/StudioCommands.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/components/StudioCommands.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/domain/CatchUp.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/CatchUp.ts"
         },
         {
           "path": "src/templates/agent-studio/domain/Home.ts",

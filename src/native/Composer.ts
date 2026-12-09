@@ -3,7 +3,7 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
 import { Effect, Option, Schema } from "effect"
-import { type ComposerFile, type ComposerFormat, ComposerEvents, ComposerLogic, ComposerMessageFields, canSubmit, fileUpload, hasContent, isSending, recalling, showsStop, type Typeahead, typeahead } from "../Composer.core.ts"
+import { type ComposerFile, type ComposerFormat, ComposerEvents, ComposerLogic, ComposerMessageFields, canSubmit, fileUpload, hasContent, isSending, quoteLine, recalling, showsStop, type Typeahead, typeahead } from "../Composer.core.ts"
 import { isImage, PickedFile, PickFailure, PickFiles } from "../FilePicker.core.ts"
 import { formatBytes } from "../domain/Upload.ts"
 import { filePickerLabels } from "../locale/en/filePicker.ts"
@@ -19,7 +19,7 @@ import { Menu } from "./Menu.ts"
 import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState, tabRole } from "./AccessibilityState.ts"
 
-export { ComposerEvents, ComposerProps } from "../Composer.core.ts"
+export { addQuote, ComposerEvents, ComposerProps, MAX_QUOTES, quoteLine, withQuotes } from "../Composer.core.ts"
 
 const { t } = labels(composerLabels)
 const picker = labels(filePickerLabels)
@@ -152,6 +152,9 @@ const styles = themed((t) => ({
 	refusal: { ...t.type.meta, color: t.color.danger, paddingHorizontal: t.space.md },
 	stop: { width: 10, height: 10, borderRadius: 2, backgroundColor: t.color.accentFg },
 	files: { flexDirection: "row", flexWrap: "wrap", gap: t.space.xs, paddingHorizontal: t.space.xs },
+	quotes: { gap: t.space.xs, paddingHorizontal: t.space.xs },
+	quote: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingStart: t.space.sm, borderStartWidth: 2, borderStartColor: t.color.lineStrong },
+	quoteText: { ...t.type.caption, flex: 1, color: t.color.muted },
 	photoItem: { width: 72, gap: t.space.xxs },
 	photo: { width: 72, height: 72, borderRadius: t.corner.control, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised },
 	photoFailed: { borderColor: t.color.danger, opacity: 0.6 },
@@ -291,6 +294,15 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 									.prop("importantForAccessibility", "no")
 									.children(glyph),
 							}).key(format),
+						),
+					),
+				(props.quotes ?? []).length > 0 &&
+					h.view.key("quotes").style(s.quotes).prop("role", "list").prop("accessibilityLabel", t(h, "composer.quotes")).children(
+						...(props.quotes ?? []).map((quote, i) =>
+							h.view.key(`${i}:${quote.length}`).style(s.quote).children(
+								h.text.style(s.quoteText).prop("numberOfLines", 1).children(quoteLine(quote)),
+								!sending && Button(h, { label: t(h, "composer.removeQuote", { n: String(i + 1) }), iconOnly: true, size: "sm", emphasis: "ghost", onPress: ComposerMessage.ClickedRemoveQuote({ index: i }), icon: Icon(h, "close", { size: 14, color: theme.color.muted }) }),
+							),
 						),
 					),
 				model.files.length > 0 &&

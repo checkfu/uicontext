@@ -57,6 +57,7 @@ export type ComposerCommand = typeof ComposerCommand.Type
 
 /** The messages every host shares. A host adds its own: the browser's file picks, drops and pastes. */
 export const ComposerMessageFields = {
+	ClickedRemoveQuote: { index: Schema.Int },
 	UpdatedDraft: { text: Schema.String, caret: Schema.optional(Schema.NullOr(Schema.Number)), end: Schema.optional(Schema.NullOr(Schema.Number)) },
 	/** the app's `initialDraft` changed before anything was typed: a draft saved elsewhere arrived */
 	ChangedInitialDraft: { text: Schema.String },
@@ -146,6 +147,8 @@ export const ComposerEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	},
 	/** With `shortcuts`: one of them was picked from the lightning-bolt menu */
 	RequestedPickShortcut: { id: Schema.String },
+	/** With `quotes`: the person took the `index`th quote off the message */
+	RequestedRemoveQuote: { index: Schema.Int },
 })
 
 /** When a message can go later: "Later today at 13:00". The composer adds "Custom time…" itself. */
@@ -242,7 +245,38 @@ export const isSending = (model: ComposerModel) => model.submission?.request != 
 /** Something to send: words, or files on their own. */
 export const hasContent = (model: ComposerModel) => model.draft.trim() !== "" || model.files.length > 0
 export const canSubmit = (model: ComposerModel, props: ComposerProps) =>
-	(props.disabledReason ?? null) === null && !isSending(model) && hasContent(model) && waitingFiles(model, props).length === 0
+	(props.disabledReason ?? null) === null && !isSending(model) && (hasContent(model) || (props.quotes ?? []).length > 0) && waitingFiles(model, props).length === 0
+
+// Quotes: words the person picked from the conversation go ahead of what they write, each line behind
+// a "> ", so the agent reads what they mean by "this".
+
+/** Quotes one message may carry, and the length of each, so a stray selection can't make an enormous message. */
+export const MAX_QUOTES = 5
+export const MAX_QUOTE_CHARS = 4000
+
+/** A quote as it's sent: each line behind a "> ", its Markdown kept. */
+export const quoted = (markdown: string): string =>
+	markdown.replaceAll(/\r\n?/gu, "\n").trim().split("\n").map((line) => (line === "" ? ">" : `> ${line}`)).join("\n")
+
+/** A message with its quotes ahead of it. */
+export const withQuotes = (quotes: ReadonlyArray<string>, text: string): string =>
+	[...quotes.map(quoted), text].filter((part) => part.trim() !== "").join("\n\n")
+
+/** A quote as its chip reads: the first words on one line, cut short. */
+export const quoteLine = (markdown: string, limit = 80): string => {
+	const line = markdown.replaceAll(/[`*_>~]|\[|\]\([^)]*\)/gu, "").replaceAll(/\s+/gu, " ").trim()
+	return line.length > limit ? `${line.slice(0, limit - 1)}…` : line
+}
+
+/**
+ * The quotes after adding `markdown`: cut to MAX_QUOTE_CHARS, the same words not twice, and a refusal past
+ * MAX_QUOTES. Blank words add nothing.
+ */
+export const addQuote = (quotes: ReadonlyArray<string>, markdown: string): { readonly quotes: ReadonlyArray<string>; readonly refused: boolean } => {
+	const text = markdown.trim().slice(0, MAX_QUOTE_CHARS)
+	if (text === "" || quotes.includes(text)) return { quotes, refused: false }
+	return quotes.length >= MAX_QUOTES ? { quotes, refused: true } : { quotes: [...quotes, text], refused: false }
+}
 
 /** Where an attached file's upload stands: stored, on its way (how far, 0 to 1), or failed and why. */
 export type FileUpload =
@@ -268,7 +302,7 @@ export const waitingFiles = (model: ComposerModel, props: ComposerProps) =>
 	})
 /** Stop shows in the send button's place while the agent runs and there's nothing to send. */
 export const showsStop = (model: ComposerModel, props: ComposerProps) =>
-	props.running === true && !hasContent(model) && !isSending(model)
+	props.running === true && !hasContent(model) && (props.quotes ?? []).length === 0 && !isSending(model)
 
 /** Puts "/name " in place of the "/partial" before the caret. */
 const insertCommand = (draft: string, caret: number | null | undefined, command: ComposerCommand) => {
@@ -445,6 +479,11 @@ export const ComposerProps = /* @__PURE__ */ Schema.Struct({
 	broadcast: Schema.optional(Schema.String),
 	/** when a message can go later: Send gets a menu beside it with these and "Custom time…" (`RequestedSchedule`) */
 	schedule: Schema.optional(Schema.Array(ComposerSchedule)),
+	/**
+	 * words quoted from the conversation, as Markdown: chips above the field, each with Remove
+	 * (`RequestedRemoveQuote`), sent ahead of the message (`withQuotes`). A quote alone can be sent.
+	 */
+	quotes: Schema.optional(Schema.Array(Schema.String)),
 	/** an "Aa" button that shows a formatting toolbar; Mod+B, Mod+I, Mod+Shift+X and Mod+Shift+C work either way */
 	formatting: Schema.optional(Schema.Boolean),
 	/** workflows and forms a lightning-bolt menu offers (`PickedShortcut`) */
@@ -642,16 +681,19 @@ export const ComposerLogic = ComposerDefinition.logic({
 			const file = $.model.files.find((f) => f.id === id)
 			return file !== undefined && fileUpload(file, $.props)._tag === "Failed" ? $.emit(ComposerEvents.RequestedRetryUpload({ id })) : $.model
 		},
+		ClickedRemoveQuote: ($, { index }) => (index < ($.props.quotes ?? []).length ? $.emit(ComposerEvents.RequestedRemoveQuote({ index })) : $.model),
 		ClickedStop: ($) => $.props.running === true ? $.emit(ComposerEvents.RequestedStop()) : $.model,
 		// The field is controlled and messages arrive in order, so every key typed before Enter or Send
 		// is in the draft by now, however slowly the device delivers them
 		SubmittedDraft: ($) => {
 			if (!canSubmit($.model, $.props)) return $.model
 			const { draft, mode, submission, files } = $.model
-			const text = draft.trim()
-			const mentions = $.props.mentionables === undefined ? undefined : [...mentionsIn(text, $.props.mentionables)]
-			const paths = $.props.paths === undefined ? undefined : [...pathsIn(text, $.props.paths)]
-			const command = commandIn(text, $.props.commands ?? [])
+			// who and what the message names, and its command, come from what the person typed, not what they quoted
+			const typed = draft.trim()
+			const text = withQuotes($.props.quotes ?? [], typed)
+			const mentions = $.props.mentionables === undefined ? undefined : [...mentionsIn(typed, $.props.mentionables)]
+			const paths = $.props.paths === undefined ? undefined : [...pathsIn(typed, $.props.paths)]
+			const command = commandIn(typed, $.props.commands ?? [])
 			const sent = {
 				text,
 				mode,

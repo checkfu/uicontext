@@ -33,6 +33,7 @@ import {
 	recalling,
 	showsStop,
 	pathActor,
+	quoteLine,
 	typeahead,
 	waitingFiles,
 } from "./Composer.core.ts"
@@ -55,6 +56,12 @@ import { anchoredTo, anchorName, followAnchor, withAttr } from "./Anchor.ts"
 // it in the browser and adds focus, the selection, and files picked, pasted or dropped.
 
 export {
+	addQuote,
+	MAX_QUOTE_CHARS,
+	MAX_QUOTES,
+	quoted,
+	quoteLine,
+	withQuotes,
 	applyFormat,
 	ComposerChannel,
 	ComposerCommand,
@@ -289,6 +296,41 @@ const styles = stylex.create({
 	attachDisabled: { opacity: 0.5, cursor: "not-allowed", pointerEvents: "none" },
 	file: { opacity: 0 },
 	icon16: { display: "block", width: 16, height: 16 },
+	// quotes sit above the text as one-line chips, each behind a bar like a quote in the message
+	quotes: { display: "grid", gap: space.xs, margin: 0, padding: `${space.xs} ${space.xs} 0`, listStyle: "none" },
+	quote: {
+		display: "flex",
+		alignItems: "center",
+		gap: space.sm,
+		minWidth: 0,
+		paddingBlock: space.xs,
+		paddingInlineStart: space.sm,
+		borderInlineStartWidth: 2,
+		borderInlineStartStyle: "solid",
+		borderInlineStartColor: color.lineStrong,
+		color: color.muted,
+		fontSize: font.sm,
+	},
+	quoteText: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	quoteRemove: {
+		position: "relative",
+		display: "grid",
+		placeItems: "center",
+		flexShrink: 0,
+		width: 20,
+		height: 20,
+		padding: 0,
+		borderWidth: 0,
+		borderRadius: corner.pill,
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: null, ":hover": color.hover } },
+		color: "inherit",
+		cursor: "pointer",
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
+	},
+	// the Quote button ends where the selection does, and stays on screen
+	quoteFloat: { position: "fixed", zIndex: 30, boxShadow: elevation.menu, borderRadius: corner.control, backgroundColor: color.raised },
+	// x is measured from the reading start: the button begins where the selection ends, and stays on screen
+	quoteAt: (x: string, y: string) => ({ insetInlineStart: `min(${x}, calc(100vw - 6rem))`, top: y }),
 	// attachments sit above the text as small cards: a thumbnail for an image, a tile for the rest
 	files: { display: "flex", flexWrap: "wrap", gap: space.sm, margin: 0, padding: `${space.xs} ${space.xs} 0`, listStyle: "none" },
 	fileCard: {
@@ -626,6 +668,7 @@ export const Composer = /* @__PURE__ */ Html.component(ComposerLogic, { message:
 		const listId = h.id("mentions")
 		const fieldId = h.id("field")
 		const stop = showsStop(model, h.props)
+		const quotes = h.props.quotes ?? []
 		const paths = h.props.paths ?? []
 		// only the paths the draft names become chips: a whole repository is too many to match against
 		const named = paths.length === 0 ? [] : pathsIn(model.draft, paths).map(pathActor)
@@ -723,6 +766,20 @@ export const Composer = /* @__PURE__ */ Html.component(ComposerLogic, { message:
 							h.span.attrs(sx(styles.hint)).children(Kbd(h, "enter", { size: "sm" }), t(h, "composer.toPick")),
 							h.span.attrs(sx(styles.hint)).children(Kbd(h, "esc", { size: "sm" }), t(h, "composer.toDismiss")),
 						)),
+					),
+				quotes.length > 0 &&
+					h.ul.key("quotes").attrs({ "aria-label": t(h, "composer.quotes"), ...sx(styles.quotes) }).children(
+						...quotes.map((quote, i) =>
+							h.li.key(`${i}:${quote.length}`).attrs({ title: quote, ...sx(styles.quote) }).children(
+								h.span.attrs(sx(styles.quoteText)).children(quoteLine(quote)),
+								!sending && h.button
+									.attrs({ type: "button", "aria-label": t(h, "composer.removeQuote", { n: String(i + 1) }), title: t(h, "composer.remove"), ...sx(styles.quoteRemove) })
+									.on("click", ComposerMessage.ClickedRemoveQuote({ index: i }))
+									.children(h.svg.attrs({ viewBox: "0 0 10 10", width: "10", height: "10", "aria-hidden": "true" }).children(
+										h.path.attrs({ d: "M2.5 2.5l5 5M7.5 2.5l-5 5", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", ...sx(iconStroke.w150) }),
+									)),
+							),
+						),
 					),
 				model.files.length > 0 &&
 					h.ul.key("files").attrs({ "aria-label": t(h, "composer.attachedFiles"), ...sx(styles.files) }).children(
@@ -923,7 +980,7 @@ export const Composer = /* @__PURE__ */ Html.component(ComposerLogic, { message:
 								"aria-disabled": sending ? "true" : undefined,
 								...sx(...buttonStyle({ tone: "primary", style: h.props.submitLabel === undefined ? styles.send : styles.sendWords })),
 							})
-							.disabled(blocked || !hasContent(model) || waiting.length > 0)
+							.disabled(blocked || !(hasContent(model) || quotes.length > 0) || waiting.length > 0)
 							.children(
 								h.props.submitLabel !== undefined ? h.props.submitLabel : h.svg
 									.attrs({ viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(styles.icon16) })
@@ -963,3 +1020,135 @@ export const Composer = /* @__PURE__ */ Html.component(ComposerLogic, { message:
 			)
 	},
 })
+
+// --- Quoting the conversation
+
+const macLike = () => /mac|iphone|ipad/iu.test(globalThis.navigator?.platform ?? "")
+
+/** Where a quotable selection is: its words as Markdown, and the corner of its last line to put Quote by. */
+export type QuoteSelectionEvent =
+	| { readonly _tag: "Selected"; readonly markdown: string; readonly x: number; readonly y: number }
+	| { readonly _tag: "Cleared" }
+	| { readonly _tag: "Quoted"; readonly markdown: string }
+
+const inlineMarkdown = (nodes: ReadonlyArray<Node>): string => nodes.map((node) => {
+	if (node.nodeType === 3) return node.textContent ?? ""
+	if (!(node instanceof Element)) return ""
+	const inner = inlineMarkdown(Array.from(node.childNodes))
+	switch (node.tagName.toLowerCase()) {
+		case "code": return node.closest("pre") === null ? `\`${inner}\`` : inner
+		case "strong": case "b": return inner.trim() === "" ? inner : `**${inner}**`
+		case "em": case "i": return inner.trim() === "" ? inner : `_${inner}_`
+		case "a": return node.getAttribute("href") === null ? inner : `[${inner}](${node.getAttribute("href")})`
+		case "br": return "\n"
+		default: return inner
+	}
+}).join("")
+
+const blockMarkdown = (nodes: ReadonlyArray<Node>): string => {
+	const out: Array<string> = []
+	let line: Array<Node> = []
+	const flush = () => {
+		const text = inlineMarkdown(line).trim()
+		if (text !== "") out.push(text)
+		line = []
+	}
+	for (const node of nodes) {
+		const tag = node instanceof Element ? node.tagName.toLowerCase() : ""
+		if (tag === "pre") {
+			flush()
+			out.push(`\`\`\`\n${(node.textContent ?? "").replace(/\n$/u, "")}\n\`\`\``)
+		} else if (tag === "li") {
+			flush()
+			out.push(`- ${blockMarkdown(Array.from(node.childNodes))}`)
+		} else if (["p", "div", "ul", "ol", "blockquote", "h1", "h2", "h3", "h4", "table", "section"].includes(tag)) {
+			flush()
+			const inner = blockMarkdown(Array.from(node.childNodes))
+			if (inner !== "") out.push(tag === "blockquote" ? quoted(inner) : inner)
+		} else line.push(node)
+	}
+	flush()
+	// list items stay on adjacent lines; other blocks are paragraphs
+	return out.join(nodes.some((n) => n instanceof Element && n.tagName === "LI") ? "\n" : "\n\n")
+}
+
+/** What a selection says, as Markdown: code, bold, links and lists kept. */
+export const selectionMarkdown = (range: Range): string => blockMarkdown(Array.from(range.cloneContents().childNodes)).trim()
+
+/**
+ * Follows the selection under the element it hangs on, inside what can be quoted (elements marked
+ * `data-find`, the words people and agents wrote): `Selected` with where to put a Quote button (x from
+ * the reading start, y from the top),
+ * `Cleared` when it's gone, and `Quoted` on Mod+L, which quotes it without the button.
+ *
+ *   h.div.onMount(QuoteSelection({}).pipe(Mount.map(quoteMessage)))
+ */
+export const QuoteSelection = /* @__PURE__ */ Mount.makeStream("Composer.QuoteSelection", { args: {} }, (root: HTMLElement) =>
+	Stream.callback<QuoteSelectionEvent>((queue) =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const doc = root.ownerDocument
+				const quotable = (node: Node | null) => {
+					const el = node === null ? null : node instanceof Element ? node : node.parentElement
+					return el !== null && root.contains(el) && el.closest("[data-find]") !== null
+				}
+				const current = () => {
+					const selection = doc.getSelection()
+					if (selection === null || selection.rangeCount === 0 || selection.isCollapsed) return null
+					if (!quotable(selection.anchorNode) || !quotable(selection.focusNode)) return null
+					const range = selection.getRangeAt(0)
+					const markdown = selectionMarkdown(range)
+					if (markdown === "") return null
+					const rects = range.getClientRects()
+					const rect = rects.length === 0 ? range.getBoundingClientRect() : rects[rects.length - 1]!
+					const rtl = doc.defaultView?.getComputedStyle(root).direction === "rtl"
+					return { markdown, x: rtl ? (doc.defaultView?.innerWidth ?? 0) - rect.left : rect.right, y: rect.bottom }
+				}
+				let shown = false
+				let frame = 0
+				const changed = () => {
+					if (frame !== 0) return
+					frame = requestAnimationFrame(() => {
+						frame = 0
+						const found = current()
+						if (found !== null) {
+							shown = true
+							Queue.offerUnsafe(queue, { _tag: "Selected", ...found })
+						} else if (shown) {
+							shown = false
+							Queue.offerUnsafe(queue, { _tag: "Cleared" })
+						}
+					})
+				}
+				const key = (event: KeyboardEvent) => {
+					const mod = macLike() ? event.metaKey : event.ctrlKey
+					if (!mod || event.altKey || event.shiftKey || event.key.toLowerCase() !== "l") return
+					const found = current()
+					if (found === null) return
+					event.preventDefault()
+					shown = false
+					Queue.offerUnsafe(queue, { _tag: "Quoted", markdown: found.markdown })
+				}
+				doc.addEventListener("selectionchange", changed)
+				doc.addEventListener("keydown", key)
+				return () => {
+					doc.removeEventListener("selectionchange", changed)
+					doc.removeEventListener("keydown", key)
+					if (frame !== 0) cancelAnimationFrame(frame)
+				}
+			}),
+			(cleanup) => Effect.sync(cleanup),
+		),
+	),
+)
+
+/** The small Quote button that follows a selection, at the viewport point `QuoteSelection` gave. */
+export const QuoteButton = <M>(h: Html.H<M>, o: { readonly x: number; readonly y: number; readonly quoted: () => M }) =>
+	h.div.key("quote-button").attrs(sx(styles.quoteFloat, styles.quoteAt(`${Math.round(o.x)}px`, `${Math.round(o.y + 6)}px`))).children(
+		h.button
+			.attrs({ type: "button", title: t(h, "composer.quoteKeys", { keys: macLike() ? "⌘L" : "Ctrl+L" }), "aria-keyshortcuts": "Meta+L Control+L", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
+			// pressing it must not clear the selection it quotes
+			.on("mousedown", () => undefined, { preventDefault: true })
+			.on("click", o.quoted())
+			.children(t(h, "composer.quote")),
+	)

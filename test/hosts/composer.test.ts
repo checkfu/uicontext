@@ -6,7 +6,7 @@ import { Effect, Schema } from "effect"
 import { UiSchema } from "effect/ui"
 import { describe, expect, it } from "vitest"
 import type { Actor } from "../../src/domain/Actor.ts"
-import { canSubmit, ComposerEvents, ComposerLogic, ComposerMessage, type ComposerModel, ComposerProps, fileUpload, waitingFiles } from "../../src/Composer.core.ts"
+import { addQuote, canSubmit, ComposerEvents, MAX_QUOTES, withQuotes, ComposerLogic, ComposerMessage, type ComposerModel, ComposerProps, fileUpload, waitingFiles } from "../../src/Composer.core.ts"
 import { Composer as NativeComposer } from "../../src/native/Composer.ts"
 import { Composer } from "../../src/tui/Composer.ts"
 import { role, run } from "./native.ts"
@@ -17,6 +17,25 @@ const ada: Actor = { id: "ada", name: "Ada Lovelace", kind: "person" }
 const composer = { label: "Message Scout", mentionables: [scout, ada] }
 
 describe("composer core", () => {
+	it("sends its quotes ahead of the message, each line behind a mark, and a quote alone", () => {
+		expect(withQuotes(["Line one\n\nLine two"], "Why?")).toBe("> Line one\n>\n> Line two\n\nWhy?")
+		const quotes = ["The sort lives in the address."]
+		const s = Story.start(ComposerLogic, { ...composer, quotes })
+		expect(canSubmit(s.model, { ...composer, quotes })).toBe(true)
+		expect(canSubmit(s.model, composer)).toBe(false)
+		s.send(ComposerMessage.SubmittedDraft())
+		s.emitted(ComposerEvents.RequestedSend({ text: "> The sort lives in the address.", mode: null, queued: false, mentions: [] }), ComposerEvents.RequestedDraft({ text: "" }))
+		s.send(ComposerMessage.ClickedRemoveQuote({ index: 0 })).emitted(ComposerEvents.RequestedRemoveQuote({ index: 0 }))
+	})
+
+	it("adds a quote once, cut to length, and refuses past the most a message takes", () => {
+		expect(addQuote([], "  ").quotes).toEqual([])
+		expect(addQuote(["a"], "a").quotes).toEqual(["a"])
+		expect(addQuote([], "x".repeat(5000)).quotes[0]).toHaveLength(4000)
+		const full = Array.from({ length: MAX_QUOTES }, (_, i) => `q${i}`)
+		expect(addQuote(full, "one more")).toEqual({ quotes: full, refused: true })
+	})
+
 	it("runs with no host: drafts, picks a mention, and sends it with who it mentions", () => {
 		const s = Story.start(ComposerLogic, composer)
 		s.send(ComposerMessage.UpdatedDraft({ text: "@sc", caret: 3 })).emitted(ComposerEvents.RequestedDraft({ text: "@sc" }))
@@ -151,6 +170,18 @@ describe("composer on native", () => {
 				expect(shown(play)).toBe("Page the table")
 				yield* play.fire(field, "input", { value: "Page the table, 25 rows" })
 				yield* play.expect(role("button", { name: "Earlier messages" })).toBeAbsent()
+			}),
+		))
+
+	it("shows each quote above the field, removes one, and sends a quote alone", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Host, { ...composer, quotes: ["Keep the **sort** in the address"] })
+				yield* play.expect(Locator.text("Keep the sort in the address")).toExist()
+				yield* play.fire(role("button", { name: "Remove quote 1" }), "press", press)
+				expect(play.root.model()?.heard).toContainEqual(ComposerEvents.RequestedRemoveQuote({ index: 0 }))
+				yield* play.fire(role("button", { name: "Send" }), "press", press)
+				expect(play.root.model()?.heard).toContainEqual(ComposerEvents.RequestedSend({ text: "> Keep the **sort** in the address", mode: null, queued: false, mentions: [] }))
 			}),
 		))
 

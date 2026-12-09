@@ -18,6 +18,7 @@ import { worstRepos, worstWorkspaces } from "./worst.ts"
 import { hugeWorkspaces, streamHuge } from "./huge.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import { type SharedWorkspace, sharedOf } from "../domain/Share.ts"
+import { type CatchUp, writeCatchUp } from "../domain/CatchUp.ts"
 import { grantProblem, promptNameProblem, type RepoSettings, type SavedPrompt, type StudioSettings, withPrompts } from "../domain/Settings.ts"
 
 // Every read and write the agent studio makes goes through this service: your runner (worktrees on
@@ -164,6 +165,11 @@ export interface WorkspacesShape {
 	readonly renameChat?: (input: { readonly id: string; readonly chat: string; readonly title: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** the person's thumb on a finished turn in any chat; "none" takes it back */
 	readonly rate?: (input: { readonly id: string; readonly turn: string; readonly rating: "up" | "down" | "none" }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
+	/**
+	 * "Catch me up": an agent reads the chat's finished turns after the first `since` and writes a short
+	 * account; left out, the button isn't offered
+	 */
+	readonly catchUp?: (input: { readonly id: string; readonly chat: string; readonly since: number }) => Effect.Effect<CatchUp, WorkspaceRefused | WorkspaceNotFound>
 	/** what the agents may spend, for the usage page's meter; null, or left out, for no budget */
 	readonly budget?: Effect.Effect<Budget | null> | undefined
 	/** where a person connects a repository; with none connected, the studio links here */
@@ -1246,6 +1252,15 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 					return rating === "none" ? rest : { ...t, feedback: rating }
 				}
 				return yield* change(id, (x) => ({ ...x, turns: x.turns.map(rated), ...(x.chats === undefined ? {} : { chats: x.chats.map((c) => ({ ...c, turns: c.turns.map(rated) })) }) }))
+			})),
+			// the sample agent takes a moment to read, then writes a point per turn
+			catchUp: ({ id, chat, since }) => roundTrip(Effect.gen(function* () {
+				const w = yield* find(id)
+				const c = chatIn(w, chat)
+				if (c === undefined) return yield* refuse("That chat was closed.")
+				yield* wait(1400)
+				const written = writeCatchUp(c.turns, since)
+				return written === null ? yield* refuse("Nothing has finished in this chat yet.") : written
 			})),
 			renameWorkspace: ({ id, title }) => roundTrip(Effect.gen(function* () {
 				yield* guard(yield* find(id))
