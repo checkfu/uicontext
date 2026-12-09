@@ -15,7 +15,7 @@ import { Workspaces, WorkspacesFixture } from "../../src/templates/agent-studio/
 import { SampleLatency, sampleTimeAt } from "../../src/templates/shared/sample.ts"
 import { hugeWorkspaces } from "../../src/templates/agent-studio/services/huge.ts"
 import { Html, HtmlServer } from "effect/ui/html"
-import { Conversation, TURN_PAGE, turnsFrom } from "../../src/templates/agent-studio/components/Conversation.ts"
+import { Conversation, ROW_PAGE, TURN_PAGE, turnsFrom } from "../../src/templates/agent-studio/components/Conversation.ts"
 import { searchChats } from "../../src/templates/agent-studio/domain/Search.ts"
 import { commentProblem, looksSecret, pageName, pageText, shareWords, statusOf as pageStatus } from "../../src/templates/agent-studio/domain/Artifact.ts"
 import { CATCH_UP_TURNS, catchUpScope, mayCatchUp, newSince, writeCatchUp } from "../../src/templates/agent-studio/domain/CatchUp.ts"
@@ -373,21 +373,32 @@ describe("agent studio: words and rows", () => {
 		expect(performance.now() - start).toBeLessThan(150)
 	})
 
-	it("draws a long chat's newest turns, and a page more each time the reader reaches the top", async () => {
+	it("draws a long chat's newest turns, as many as fit 200 rows with every group open, and a page more each time the reader reaches the top", async () => {
 		const big = hugeWorkspaces(sampleTimeAt(Date.parse("2026-11-30T14:00:00.000Z")))[0]!
 		expect(big.turns.length).toBe(40)
-		expect(turnsFrom(40, 0)).toBe(40 - TURN_PAGE)
-		expect(turnsFrom(40, 3)).toBe(0)
+		const rows = (from: number, to = big.turns.length) => big.turns.slice(from, to).reduce((n, t) => n + t.items.reduce((m, i) => m + 1 + (i._tag === "Tools" ? i.calls.length : 0), 0), 0)
+		// ten turns of these drew 557 call rows, 5,300 nodes, with every group open
+		const first = turnsFrom(big.turns, 0)
+		expect(rows(first)).toBeLessThanOrEqual(ROW_PAGE)
+		expect(big.turns.length - first).toBeGreaterThan(1)
+		expect(big.turns.length - first).toBeLessThan(TURN_PAGE)
+		const second = turnsFrom(big.turns, 1)
+		expect(second).toBeLessThan(first)
+		expect(rows(second, first)).toBeLessThanOrEqual(ROW_PAGE)
+		expect(turnsFrom(big.turns, 100)).toBe(0)
+		// small turns still come ten at a time
+		const small = big.turns.map((t) => ({ ...t, items: t.items.slice(0, 1) }))
+		expect(turnsFrom(small, 0)).toBe(40 - TURN_PAGE)
 		const Chat = Html.component({ name: "Chat", props: Schema.Struct({ from: Schema.Number }), model: Schema.Struct({}), message: Schema.Never }).make({
 			init: () => ({}),
 			update: ($) => $.model,
 			view: (h) => Conversation(h, { workspace: big, now: "2026-11-30T14:00:00.000Z", timeZone: "UTC", gateOutcome: null, answeredGate: () => undefined as never, openedFile: () => undefined as never, reviewed: () => undefined as never, from: h.props.from }),
 		})
-		const page = (await Effect.runPromise(HtmlServer.renderToHtml(Chat, { from: turnsFrom(40, 0) }))).html
+		const page = (await Effect.runPromise(HtmlServer.renderToHtml(Chat, { from: first }))).html
 		expect(page).toContain("Step 40:")
-		expect(page).toContain("Step 31:")
-		expect(page).not.toContain("Step 30:")
-		expect((await Effect.runPromise(HtmlServer.renderToHtml(Chat, { from: turnsFrom(40, 1) }))).html).toContain("Step 21:")
+		expect(page).toContain(`Step ${first + 1}:`)
+		expect(page).not.toContain(`Step ${first}:`)
+		expect((await Effect.runPromise(HtmlServer.renderToHtml(Chat, { from: second }))).html).toContain(`Step ${second + 1}:`)
 	})
 
 	it("a running workspace's row says what the agent is doing", () =>

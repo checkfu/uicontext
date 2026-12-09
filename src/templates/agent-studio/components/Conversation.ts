@@ -13,7 +13,7 @@ import { sx } from "../../../Sx.ts"
 import { tint } from "../../../tints.stylex.ts"
 import { color, corner, font, space, stroke, weight, family } from "../../../tokens.stylex.ts"
 import { formatBytes } from "../../../domain/Upload.ts"
-import { agentPrompt, type Chat, findPartsOf, MAIN_CHAT, modelName, pullRequestLinksIn, relayWords, turnFiles, type Workspace } from "../domain/Workspace.ts"
+import { agentPrompt, type Chat, findPartsOf, MAIN_CHAT, modelName, pullRequestLinksIn, relayWords, type Turn, turnFiles, type Workspace } from "../domain/Workspace.ts"
 import { PullRequestChips } from "./PullRequestChips.ts"
 import { ArtifactCard } from "../../../Artifact.ts"
 import { artifactHref } from "../routes.ts"
@@ -125,11 +125,30 @@ export interface ConversationOptions<M> {
 	readonly from?: number
 }
 
-/** How many turns a chat draws at first, and how many more each time the reader reaches the top. */
+/** The most turns a chat draws at first, and draws more each time the reader reaches the top. */
 export const TURN_PAGE = 10
 
-/** The first turn drawn: the newest page and the `pages` older ones the reader scrolled back through. */
-export const turnsFrom = (turns: number, pages: number) => Math.max(0, turns - (pages + 1) * TURN_PAGE)
+/**
+ * The most rows a page of turns may draw with every tool group open: a message or a group is a row,
+ * and so is each call. Ten turns of 50 calls each, every group open, drew 5,300 nodes.
+ */
+export const ROW_PAGE = 200
+
+const rowsOf = (turn: Turn) => turn.items.reduce((n, item) => n + 1 + (item._tag === "Tools" ? item.calls.length : 0), 0)
+
+/**
+ * The first turn drawn: the newest page and the `pages` older ones the reader scrolled back through.
+ * A page is up to ten turns, fewer when their rows pass `ROW_PAGE`, and always at least one.
+ */
+export const turnsFrom = (turns: ReadonlyArray<Turn>, pages: number) => {
+	let at = turns.length
+	for (let page = 0; page <= pages && at > 0; page++) {
+		const end = at
+		let rows = 0
+		while (at > 0 && end - at < TURN_PAGE && (at === end || rows + rowsOf(turns[at - 1]!) <= ROW_PAGE)) rows += rowsOf(turns[--at]!)
+	}
+	return at
+}
 
 /** The element id of an item in a turn, so the view can open on it. */
 export const itemDomId = (workspace: string, item: string) => `turn-item-${workspace}-${item}`
