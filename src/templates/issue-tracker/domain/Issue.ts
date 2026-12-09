@@ -199,6 +199,37 @@ const liveTeamOptions = (workspace: Workspace): ReadonlyArray<PropertyOption> =>
 /** The relation fields: the kit edits them as searchable pickers of other issues. */
 export const relationKeys = ["parent", "blocks", "blockedBy", "duplicateOf", "related"] as const
 export type RelationKey = (typeof relationKeys)[number]
+export const relationLabels: Record<RelationKey, string> = { parent: "Parent", blocks: "Blocks", blockedBy: "Blocked by", duplicateOf: "Duplicate of", related: "Related to" }
+
+/** How a toast says a relation was taken back: "WEB-3: no longer blocking WEB-7". */
+export const unrelatedPhrase: Record<RelationKey, string> = { parent: "a sub-issue of", blocks: "blocking", blockedBy: "blocked by", duplicateOf: "a duplicate of", related: "related to" }
+
+/**
+ * What a toast says about archiving, or about a relation taken back ("WEB-3: no longer blocking
+ * WEB-7"); undefined for any other edit, which `describeChange` says.
+ */
+export const editSaid = (change: { readonly item: string; readonly key: string; readonly before: Value; readonly after: Value }): string | undefined => {
+	if (change.key === "archivedAt") return `${change.after === null ? "Unarchived" : "Archived"} ${change.item}`
+	if (!(relationKeys as ReadonlyArray<string>).includes(change.key)) return undefined
+	const list = (v: Value) => (Array.isArray(v) ? v : typeof v === "string" ? [v] : [])
+	const gone = list(change.before).find((x) => !list(change.after).includes(x))
+	return gone === undefined ? undefined : `${change.item}: no longer ${unrelatedPhrase[change.key as RelationKey]} ${gone}`
+}
+
+/** The issues `issue` names in a relation, by relation. */
+export const relationsOf = (issue: Item): ReadonlyArray<{ readonly key: RelationKey; readonly target: string }> =>
+	relationKeys.flatMap((key) => {
+		const v = issue.values[key]
+		return (Array.isArray(v) ? v : typeof v === "string" ? [v] : []).map((target) => ({ key, target: String(target) }))
+	})
+
+/** What a relation is once `target` leaves it: the list without it, or no issue. */
+export const unrelatedValue = (issue: Item, key: RelationKey, target: string): Value => {
+	if (key === "parent" || key === "duplicateOf") return null
+	const current = issue.values[key]
+	return (Array.isArray(current) ? current : []).filter((x) => x !== target)
+}
+
 /** Each relation's other side: blocking WEB-3 means WEB-3 is blocked by this one. */
 export const inverseRelation: Record<RelationKey, RelationKey | null> = {
 	parent: null, blocks: "blockedBy", blockedBy: "blocks", duplicateOf: null, related: "related",

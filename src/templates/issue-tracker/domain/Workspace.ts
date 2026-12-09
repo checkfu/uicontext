@@ -314,6 +314,10 @@ export const isClosed = (states: States, issue: Item) => isClosedCategory(status
 export const isStarted = (states: States, issue: Item) => isStartedCategory(statusCategory(states, issue))
 export const isDone = (states: States, issue: Item) => statusCategory(states, issue) === "completed"
 export const isCanceled = (states: States, issue: Item) => statusCategory(states, issue) === "canceled"
+/** Archived by hand: out of every list; its page, search and Unarchive remain. */
+export const isArchived = (issue: Pick<Item, "values">) => typeof issue.values["archivedAt"] === "string"
+/** Only a finished issue (done or canceled) is archived. */
+export const canArchive = (states: States, issue: Item) => isClosed(states, issue) && !isArchived(issue)
 /** Waiting in triage. */
 export const inTriage = (states: States, issue: Pick<Item, "values">) => statusCategory(states, issue) === "triage"
 

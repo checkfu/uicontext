@@ -1,7 +1,7 @@
 import { Option, Schema } from "effect"
 import { type Item, type Property, type SavedView, Value } from "../../domain/Record.ts"
 import type { CommandItem } from "../../CommandMenu.ts"
-import { issueShortcuts, type RelationKey, relationKeys, statusGlyph } from "./domain/Issue.ts"
+import { issueShortcuts, relationLabels, relationsOf, type RelationKey, relationKeys, statusGlyph } from "./domain/Issue.ts"
 import { cycleName, cycleState, type Workspace, activeTeams, emptyWorkspace } from "./domain/Workspace.ts"
 import { IssueTrackerRoute, MINE, searchRoute } from "./routes.ts"
 import { issueValues } from "./domain/IssueValues.ts"
@@ -17,6 +17,10 @@ export const TrackerCommand = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("set", { key: Schema.String, value: Value }),
 	Schema.TaggedStruct("toggle", { key: Schema.String, value: Schema.String }),
 	Schema.TaggedStruct("relate", { key: Schema.Literals(relationKeys), target: Schema.String }),
+	/** takes `target` out of a relation: unblocks, unrelates, clears the parent or the duplicate */
+	Schema.TaggedStruct("unrelate", { key: Schema.Literals(relationKeys), target: Schema.String }),
+	/** archives a finished issue, or brings one back */
+	Schema.TaggedStruct("archive", { on: Schema.Boolean }),
 	Schema.TaggedStruct("create", {}),
 	Schema.TaggedStruct("shortcuts", {}),
 ])
@@ -24,6 +28,8 @@ export type TrackerCommand = typeof TrackerCommand.Type
 
 const CommandId = /* @__PURE__ */ Schema.fromJsonString(TrackerCommand)
 const idOf = (command: TrackerCommand): string => Schema.encodeSync(CommandId)(command)
+/** A command's id: the command menu runs it, and so does a button given it as its action. */
+export const commandId = idOf
 const go = (route: IssueTrackerRoute) => idOf({ _tag: "go", route })
 /** The command that opens an issue: a search hit for it takes its place. */
 export const openIssueId = (issue: string) => go(IssueTrackerRoute.Issue({ params: { id: issue } }))
@@ -80,8 +86,12 @@ const relationCommands: ReadonlyArray<readonly [RelationKey, string]> = [
 	["parent", "Set parent issue…"],
 ]
 
-/** Change a field of `issue`, or relate it to another: a page of choices for each, the current one marked. */
-export const issueCommands = (issue: Item, fields: ReadonlyArray<Property>, issues: ReadonlyArray<Item>): ReadonlyArray<CommandItem> => {
+/**
+ * Change a field of `issue`, or relate it to another: a page of choices for each, the current one marked.
+ * Relations it holds can be taken back, a duplicate mark too; `archive` offers Archive on a finished
+ * issue and Unarchive on an archived one.
+ */
+export const issueCommands = (issue: Item, fields: ReadonlyArray<Property>, issues: ReadonlyArray<Item>, archive?: "archive" | "unarchive" | null): ReadonlyArray<CommandItem> => {
 	const out: Array<CommandItem> = []
 	const order = ["status", "assignee", "labels", "priority", "estimate", "cycle", "project"]
 	for (const key of order) {
@@ -117,6 +127,19 @@ export const issueCommands = (issue: Item, fields: ReadonlyArray<Property>, issu
 			out.push({ id: idOf({ _tag: "relate", key, target: other.id }), parent, label: other.title, hint: other.id, keywords: [other.id], ...(glyph === undefined ? {} : { glyph }) })
 		}
 	}
+	const held = relationsOf(issue).filter((r) => r.key !== "duplicateOf")
+	if (held.length > 0) {
+		out.push({ id: "relation|remove", label: "Remove relation…", group: "Relations", keywords: ["unrelate", "unblock", "unlink"] })
+		for (const { key, target } of held) {
+			const found = issues.find((i) => i.id === target)
+			const glyph = found === undefined ? undefined : states.find((o) => o.value === issueValues(found).status)?.glyph
+			out.push({ id: idOf({ _tag: "unrelate", key, target }), parent: "relation|remove", label: `${relationLabels[key]} ${found?.title ?? target}`, hint: target, keywords: [target, relationLabels[key]], ...(glyph === undefined ? {} : { glyph }) })
+		}
+	}
+	const duplicate = issue.values["duplicateOf"]
+	if (typeof duplicate === "string") out.push({ id: idOf({ _tag: "unrelate", key: "duplicateOf", target: duplicate }), label: "Remove duplicate", hint: duplicate, group: "Relations", keywords: ["duplicate", "unmark", "undo"] })
+	if (archive === "archive") out.push({ id: idOf({ _tag: "archive", on: true }), label: "Archive issue", group: "This issue", keywords: ["archive", "hide", "done"] })
+	if (archive === "unarchive") out.push({ id: idOf({ _tag: "archive", on: false }), label: "Unarchive issue", group: "This issue", keywords: ["archive", "restore"] })
 	return out
 }
 

@@ -27,12 +27,12 @@ import { ListNotifications } from "../queries/ListNotifications.ts"
 import { ListViews } from "../queries/ListViews.ts"
 import { IssueTrackerRoute, MINE, searchRoute } from "../routes.ts"
 import { IssuesLive } from "../services/Issues.ts"
-import { ChangeAgentWork, ChangeCycle, ChangeInitiative, TrashProject, ChangeComment, ChangeLinks, ChangeNotifications, ChangePullRequest, SummarizeDiscussion, CreateIssue, DecideSuggestion, EditIssue, TriageIssue } from "../writes.ts"
+import { ChangeAgentWork, ChangeCycle, ChangeInitiative, TrashProject, ChangeComment, ChangeLinks, ChangeNotifications, ChangePullRequest, SummarizeDiscussion, CreateIssue, DecideSuggestion, EditIssue, SetIssueValues, TriageIssue } from "../writes.ts"
 import { ListSuggestions } from "../queries/ListSuggestions.ts"
 import { SearchIssues } from "../queries/SearchIssues.ts"
 import { GetAgentWork } from "../queries/GetAgentWork.ts"
 import { InboxScreen } from "./screens/Inbox.ts"
-import { IssueScreen } from "./screens/Issue.ts"
+import { IssueScreen, undoOf } from "./screens/Issue.ts"
 import { IssueList } from "./screens/IssueList.ts"
 import { NewIssue } from "./screens/NewIssue.ts"
 import { CycleScreen, CyclesScreen, InitiativeScreen, InitiativesScreen, ProjectScreen, ProjectsScreen } from "./screens/Plans.ts"
@@ -66,6 +66,8 @@ const TrackerMessage = UiSchema.TaggedEnum({
 	/** the toast's Open, on a new issue */
 	PressedOpenIssue: { id: Schema.String },
 	PressedRestoreProject: { id: Schema.String },
+	/** an edit's toast's Undo: the value it had */
+	PressedUndoEdit: { item: Schema.String, key: Schema.String, value: Value },
 })
 
 /** The routes that open in the detail pane on a split screen. */
@@ -135,6 +137,11 @@ const scrollsTitle = (route: IssueTrackerRoute) => {
 			return true
 		default: return false
 	}
+}
+
+const undoAction = (toast: string) => {
+	const edit = undoOf(toast)
+	return edit === undefined ? undefined : { label: "Undo", message: TrackerMessage.PressedUndoEdit(edit) }
 }
 
 /** Each route's screen. */
@@ -222,6 +229,7 @@ const TrackerShell = Native.component({
 		ClosedNewIssue: ($) => $.evolve({ creating: null }),
 		CreatedIssue: ($) => $.evolve({ creating: null }),
 		PressedOpenIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id } }))),
+		PressedUndoEdit: ($, { item, key, value }) => $.run(SetIssueValues.make({ edits: [{ item, key, value }] }).pipe(Command.asNoop)),
 		PressedRestoreProject: ($, { id }) => $.run(TrashProject.make({ id, trashed: false }).pipe(Command.match({ onSuccess: () => Component.noop, onFailure: () => Component.noop }))),
 	},
 	subscriptions: ({ model }) => [
@@ -273,7 +281,7 @@ const TrackerShell = Native.component({
 				? { label: "Open", message: TrackerMessage.PressedOpenIssue({ id: toast.id.slice("created:".length) }) }
 				: toast.id.startsWith("trashed-project:")
 				? { label: "Undo", message: TrackerMessage.PressedRestoreProject({ id: toast.id.slice("trashed-project:".length) }) }
-				: undefined,
+				: undoAction(toast.id),
 			children: (toasts) => h.view.style({ flex: 1 }).children(
 				AppFrame(h, {
 					overlay: toasts,
@@ -329,7 +337,7 @@ const services = Layer.mergeAll(
 	splitPush(isRecord),
 	ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer, GetSettings.layer,
 	EditIssue.layer, CreateIssue.layer, TriageIssue.layer, ChangeNotifications.layer, ChangeComment.layer,
-	GetAgentWork.layer, ChangeAgentWork.layer, ChangeCycle.layer, ChangeInitiative.layer, TrashProject.layer, SearchIssues.layer, ChangeLinks.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer,
+	GetAgentWork.layer, ChangeAgentWork.layer, ChangeCycle.layer, ChangeInitiative.layer, TrashProject.layer, SetIssueValues.layer, SearchIssues.layer, ChangeLinks.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
