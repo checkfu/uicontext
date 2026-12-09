@@ -1354,6 +1354,22 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("builds an automation on the phone that tells someone", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/databases/tasks")
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* play.fire(Locator.testId("automations"), "press", press)
+				yield* play.fire(Locator.testId("automation-new"), "press", press)
+				yield* play.fire(role("button", { name: "no one" }), "press", press)
+				yield* play.fire(role("radio", { name: "Ana Ruiz" }), "press", press)
+				yield* play.fire(Locator.testId("automation-message"), "input", { value: "{title} needs you" })
+				yield* play.fire(Locator.testId("automation-save"), "press", press)
+				yield* play.expect(Locator.text("notify Ana Ruiz: “{title} needs you”", { exact: false })).toExist()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("nests sub-items under their task, folds them, and lays the tasks out on a timeline", () =>
 		run(
 			Effect.gen(function* () {

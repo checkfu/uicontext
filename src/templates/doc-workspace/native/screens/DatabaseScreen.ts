@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { calculate, calculationLabels, calculationOf } from "../../../../domain/Calculation.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
-import { FormConfig, Value, View } from "../../../../domain/Record.ts"
+import { FormConfig, type Property, Value, View } from "../../../../domain/Record.ts"
 import { filterItems } from "../../../../domain/RecordQuery.ts"
 import { only } from "../../../../Emit.ts"
 import { Board } from "../../../../native/Board.ts"
@@ -24,10 +24,10 @@ import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/
 import { ViewToolbar } from "../../../../native/ViewToolbar.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { a11yState } from "../../../../native/AccessibilityState.ts"
-import { automationText } from "../../../../domain/Automation.ts"
+import { AutomationDraft, automationText, DraftPart, draftAutomation, draftChoices, newDraft, pickedDraft } from "../../../../domain/Automation.ts"
 import { AiDraft, aiDraftFor, aiDraftMissing, aiFillLabel, AiPreset, aiPresetIds, aiPresets, aiPropertyOf, editedAiDraft, isAiPreset, isAiProperty, newAiKey, withoutAi } from "../../../../domain/AiProperty.ts"
 import { RadioGroup } from "../../../../native/RadioGroup.ts"
-import { fieldsOf, firstMonth, ImportedRows, importNote, formConfigOf, nameOf, schemaOf, shownView, timelineRange, viewsOf, withView } from "../../domain/Doc.ts"
+import { fieldsOf, firstMonth, ImportedRows, importNote, formConfigOf, nameOf, people, schemaOf, shownView, timelineRange, viewsOf, withView } from "../../domain/Doc.ts"
 import { GetDatabase } from "../../queries/GetDatabase.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
@@ -35,6 +35,7 @@ import { AddRecord, EditCollection, EditRecord, FillAi, GenerateRow, ImportRows,
 import { FilePicker } from "../../../../native/FilePicker.ts"
 import { PickedFile } from "../../../../FilePicker.core.ts"
 import { Menu } from "../../../../native/Menu.ts"
+import { Icon } from "../../../../native/Icon.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
@@ -60,6 +61,10 @@ const DatabaseMessage = UiSchema.TaggedEnum({
 	PressedBuild: {},
 	ChangedForm: { form: FormConfig },
 	PressedAutomations: {},
+	PressedNewAutomation: {},
+	PickedAutomation: { part: DraftPart, value: Schema.String },
+	PressedSaveAutomation: {},
+	ClosedAutomation: {},
 	ToggledAutomation: { id: Schema.String, on: Schema.Boolean },
 	PressedAi: {},
 	ToggledAiFresh: { key: Schema.String, on: Schema.Boolean },
@@ -99,6 +104,8 @@ const styles = themed((t) => ({
 	place: { ...t.type.body, color: t.color.accent },
 	linked: { ...t.type.body, color: t.color.muted },
 	automations: { gap: t.space.sm, paddingVertical: t.space.xs },
+	draftRow: { flexDirection: "row", alignItems: "center", gap: t.space.md },
+	draftLead: { ...t.type.body, color: t.color.muted, minWidth: 88 },
 	aiRow: { flexDirection: "row", alignItems: "center", gap: t.space.md },
 	newRow: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingHorizontal: t.space.lg, paddingBottom: t.space.sm },
 	note: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted, flex: 1, minWidth: 0 },
@@ -124,6 +131,8 @@ export const DatabaseScreen = Native.component({
 		scale: TimelineScale,
 		/** the database's automations are listed, to turn on or off */
 		automating: Schema.Boolean,
+		/** a new automation being built */
+		automation: Schema.NullOr(AutomationDraft),
 		/** its AI properties are listed, to run or pause */
 		aiOpen: Schema.Boolean,
 		/** an AI property being set up, in its sheet */
@@ -141,7 +150,7 @@ export const DatabaseScreen = Native.component({
 	reads: { theme: themeSource },
 	queries: { database: { query: GetDatabase, args: ({ props }) => ({ id: props.id }) } },
 }).make({
-	init: () => ({ outcomes: [], month: null, formOutcome: null, building: false, range: null, scale: "day" as const, automating: false, aiOpen: false, aiDraft: null, rowRequest: null, rowNote: null, importing: "closed" as const, importUpdate: true }),
+	init: () => ({ outcomes: [], month: null, formOutcome: null, building: false, range: null, scale: "day" as const, automating: false, automation: null, aiOpen: false, aiDraft: null, rowRequest: null, rowNote: null, importing: "closed" as const, importUpdate: true }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadDocs.make()),
 		PickedView: ($, { view }) => $.run(EditCollection.make({ collection: $.props.id, view })),
@@ -157,6 +166,23 @@ export const DatabaseScreen = Native.component({
 		Settled: ($, { request }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
 		PickedMonth: ($, { month }) => $.evolve({ month }),
 		PressedAutomations: ($) => $.evolve({ automating: (open) => !open }),
+		PressedNewAutomation: ($) => (AsyncResult.isSuccess($.queries.database) ? $.evolve({ automation: newDraft(fieldsOf($.queries.database.value.collection)) }) : $.model),
+		PickedAutomation: ($, { part, value }) => {
+			const draft = $.model.automation
+			return draft === null || !AsyncResult.isSuccess($.queries.database) ? $.model : $.evolve({ automation: pickedDraft(draft, part, value, fieldsOf($.queries.database.value.collection)) })
+		},
+		ClosedAutomation: ($) => $.evolve({ automation: null }),
+		PressedSaveAutomation: ($) => {
+			const draft = $.model.automation
+			if (draft === null || !AsyncResult.isSuccess($.queries.database)) return $.model
+			const { collection } = $.queries.database.value
+			const before = collection.automations ?? []
+			// the first number no automation has taken
+			let n = before.length + 1
+			while (before.some((a) => a.id.startsWith(`auto-${n}-`))) n++
+			const made = draftAutomation(draft, fieldsOf(collection), `auto-${n}-${draft.field || "notify"}`)
+			return made === null ? $.model : $.evolve({ automation: null, automating: true }).run(EditCollection.make({ collection: $.props.id, automations: [...before, made] }))
+		},
 		ToggledAutomation: ($, { id, on }) => {
 			if (!AsyncResult.isSuccess($.queries.database)) return $.model
 			const automations = ($.queries.database.value.collection.automations ?? []).map((a) => (a.id === id ? { ...a, on } : a))
@@ -336,6 +362,32 @@ export const DatabaseScreen = Native.component({
 								})
 						}
 					}
+					const automationSheet = (draft: AutomationDraft, fields: ReadonlyArray<Property>, noun: string) => {
+						const choices = draftChoices(draft, fields, noun, people)
+						const pick = (part: DraftPart, lead: string, value: string, options: ReadonlyArray<{ readonly value: string; readonly label: string }>) =>
+							h.view.key(part).style(s.draftRow).children(
+								h.text.style(s.draftLead).children(lead),
+								Menu(h, {
+									key: `automation-${part}`,
+									props: {
+										label: options.find((o) => o.value === value)?.label ?? "Pick one",
+										title: lead,
+										emphasis: "outline",
+										size: "sm",
+										entries: [{ _tag: "Radio" as const, group: part, value, options }],
+									},
+									onEmit: only({ RequestedPickRadio: ({ value }) => DatabaseMessage.PickedAutomation({ part, value }) }),
+								}),
+							)
+						return [
+							pick("when", "When", draft.when, choices.when),
+							draft.when !== "added" && pick("to", "is set to", draft.to, choices.to),
+							pick("field", "set", draft.field, choices.field),
+							draft.field !== "" && pick("value", "to", draft.value, choices.value),
+							pick("notify", "and notify", draft.notify, choices.notify),
+							draft.notify !== "" && TextField(h, { key: "automation-message", label: "What it says", value: draft.message, placeholder: "{title} is ready for review", onChange: (value) => DatabaseMessage.PickedAutomation({ part: "message", value }), testID: "automation-message" }),
+						]
+					}
 					const aiSheet = (draft: AiDraft) => {
 						const asks = aiPresets[draft.preset].asks
 						const missing = aiDraftMissing(draft)
@@ -361,15 +413,18 @@ export const DatabaseScreen = Native.component({
 								.prop("role", "link")
 								.prop("accessibilityLabel", `Open ${page.title || "Untitled"}`)
 								.children(h.text.style(s.place).prop("numberOfLines", 1).children(`In ${page.icon === undefined ? "" : `${page.icon} `}${page.title || "Untitled"}`)),
-							// what fills itself in: each automation in plain words, to turn on or off; made on the web
-							automations.length > 0 && Pressable(h, { onPress: DatabaseMessage.PressedAutomations(), props: { ...pressFeedback({ opacity: 0.6 }) } })
+							// what fills itself in: each automation in plain words, to turn on or off, and a new one
+							Pressable(h, { onPress: automations.length === 0 ? DatabaseMessage.PressedNewAutomation() : DatabaseMessage.PressedAutomations(), props: { ...pressFeedback({ opacity: 0.6 }) } })
 								.style({ alignSelf: "flex-start" })
 								.prop("role", "button")
-								.prop("accessibilityState", a11yState({ expanded: model.automating }))
+								.prop("accessibilityState", automations.length === 0 ? undefined : a11yState({ expanded: model.automating }))
 								.prop("testID", "automations")
-								.children(h.text.style(s.linked).children(`⚡ ${automations.filter((a) => a.on).length} of ${automations.length} automations on ${model.automating ? "▾" : "▸"}`)),
-							model.automating && h.view.style(s.automations).children(...automations.map((a) =>
-								Switch(h, { key: a.id, checked: a.on, label: automationText(a, fields, schema.title.toLowerCase(), nameOf), onToggle: (on) => DatabaseMessage.ToggledAutomation({ id: a.id, on }) }))),
+								.children(h.text.style(s.linked).children(automations.length === 0 ? "⚡ Add an automation" : `⚡ ${automations.filter((a) => a.on).length} of ${automations.length} automations on ${model.automating ? "▾" : "▸"}`)),
+							model.automating && automations.length > 0 && h.view.style(s.automations).children(
+								...automations.map((a) =>
+									Switch(h, { key: a.id, checked: a.on, label: automationText(a, fields, schema.title.toLowerCase(), nameOf), onToggle: (on) => DatabaseMessage.ToggledAutomation({ id: a.id, on }) })),
+								h.view.style({ alignSelf: "flex-start" }).children(Button(h, { label: "New automation", size: "sm", emphasis: "ghost", icon: Icon(h, "plus", 14), onPress: DatabaseMessage.PressedNewAutomation(), testID: "automation-new" })),
+							),
 							// what the AI writes in each row: kept fresh as rows change, or run by hand
 							Pressable(h, { onPress: ai.length === 0 ? DatabaseMessage.PressedNewAi() : DatabaseMessage.PressedAi(), props: { ...pressFeedback({ opacity: 0.6 }) } })
 								.style({ alignSelf: "flex-start" })
@@ -461,6 +516,17 @@ export const DatabaseScreen = Native.component({
 							footer: model.aiDraft === null ? [] : [
 								model.aiDraft.key !== null && Button(h, { label: "Stop using AI", emphasis: "ghost", onPress: DatabaseMessage.PressedStopAi(), testID: "ai-stop" }),
 								Button(h, { label: model.aiDraft.key === null ? "Add" : "Save", tone: "primary", disabled: aiDraftMissing(model.aiDraft) !== null, onPress: DatabaseMessage.PressedSaveAi(), testID: "ai-save" }),
+							],
+						}),
+						// a new automation: when, what it sets, whom it tells, each picked from a list
+						Sheet(h, {
+							key: "automation",
+							open: model.automation !== null,
+							title: "New automation",
+							onOpenChange: (open) => (open ? undefined : DatabaseMessage.ClosedAutomation()),
+							children: model.automation === null ? [] : automationSheet(model.automation, fields, schema.title.toLowerCase()),
+							footer: model.automation === null ? [] : [
+								Button(h, { label: "Save", tone: "primary", disabled: draftAutomation(model.automation, fields, "") === null, onPress: DatabaseMessage.PressedSaveAutomation(), testID: "automation-save" }),
 							],
 						}),
 						// a CSV whose rows join this database, from the phone's files
