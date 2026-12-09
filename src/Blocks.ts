@@ -408,6 +408,28 @@ export const isCollapsed = (range: Range) =>
 	range.anchor.block === range.focus.block && range.anchor.offset === range.focus.offset
 
 /** The selected text, blocks joined by new lines. */
+/**
+ * A comment's range after the text around it was edited: where `quote` still is. The range itself while it
+ * still reads `quote`; else the place in its block (then anywhere) where `quote` is, nearest the old start.
+ */
+export const followQuote = (blocks: ReadonlyArray<Block>, range: Range, quote: string): Range => {
+	if (quote === "" || textIn(blocks, range) === quote) return range
+	const near = range.anchor.offset
+	const home = indexOf(blocks, range.anchor.block)
+	const order = blocks.map((_, i) => i).sort((a, b) => (a === home ? -1 : b === home ? 1 : Math.abs(a - home) - Math.abs(b - home)))
+	for (const index of order) {
+		const block = blocks[index]!
+		if (!isTextBlock(block)) continue
+		const text = plainText(block.content)
+		let best = -1
+		for (let at = text.indexOf(quote); at >= 0; at = text.indexOf(quote, at + 1)) {
+			if (best < 0 || Math.abs(at - near) < Math.abs(best - near)) best = at
+		}
+		if (best >= 0) return { anchor: { block: block.id, offset: best }, focus: { block: block.id, offset: best + quote.length } }
+	}
+	return range
+}
+
 export const textIn = (blocks: ReadonlyArray<Block>, range: Range) => {
 	const { from, to } = ordered(blocks, range)
 	const start = indexOf(blocks, from.block)

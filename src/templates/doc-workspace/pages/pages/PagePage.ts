@@ -7,7 +7,7 @@ import * as Agent from "../../../../agent/Agent.ts"
 import { Avatar } from "../../../../Avatar.ts"
 import { buttonStyle } from "../../../../Button.ts"
 import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
-import { Block, blockPrint, Embed, insertBlocks, insertDatabase, mergeBlocks, othersIn, plainText, Range, storedImage } from "../../../../Blocks.ts"
+import { Block, blockPrint, Embed, insertBlocks, insertDatabase, mergeBlocks, othersIn, plainText, Range, storedImage, followQuote } from "../../../../Blocks.ts"
 import { SidebarButton } from "../../../../AppShell.ts"
 import { Breadcrumbs } from "../../../../Breadcrumbs.ts"
 import { Comments } from "../../../../Comments.ts"
@@ -776,7 +776,9 @@ export const PagePageNoDeps = Html.component({
 		const page = { ...loaded.page, title: model.title ?? loaded.page.title, blocks: writing(model, loaded.page.blocks) }
 		const shownAnchors = anchors.map((a) => {
 			const thread = threads.find((t) => t.id === a.id)
-			return { ...a, count: thread?.comments.length ?? a.count ?? 1, ...(thread?.resolved === true ? { resolved: true } : {}) }
+			// the words commented on, wherever the writing since has moved them
+			const range = thread?.quote === undefined ? a.range : followQuote(page.blocks, a.range, thread.quote)
+			return { ...a, range, count: thread?.comments.length ?? a.count ?? 1, ...(thread?.resolved === true ? { resolved: true } : {}) }
 		})
 		const shown = model.active === null ? threads : threads.filter((t) => t.id === model.active)
 		const databases = page.blocks.filter((b) => b.type === "database" && b.embed !== undefined)
