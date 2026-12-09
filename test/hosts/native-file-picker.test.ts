@@ -3,7 +3,7 @@ import { Component, UiSchema } from "effect/ui"
 import { Locator, Play, Story } from "effect/ui/testing"
 import { Effect, type Layer, type Result, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { FilePickerMessage, filePickerLayer, PickedFile, PickFailed, PickFiles, sampleFilePicker, sampleFiles } from "../../src/FilePicker.core.ts"
+import { bytesOf, FilePickerMessage, filePickerLayer, PickedFile, PickFailed, PickFiles, sampleBytesFile, sampleFilePicker, sampleFiles } from "../../src/FilePicker.core.ts"
 import { FilePicker, PickedFiles } from "../../src/native/FilePicker.ts"
 import { themeSource } from "../../src/native/Theme.ts"
 import { role, run } from "./native.ts"
@@ -34,6 +34,18 @@ describe("PickFiles", () => {
 		const files = result._tag === "Success" ? result.success : []
 		expect(files).toHaveLength(1)
 		expect(files[0]).toMatchObject({ name: "Q3 plan.md", type: "text/markdown", size: 0, text: "text of file:///tmp/Q3%20plan.md" })
+	})
+
+	it("reads bytes as base64, from a source's base64 or raw bytes, and from sample data", async () => {
+		const zip = new Uint8Array([0x50, 0x4b, 0x05, 0x06, 0, 255])
+		const raw = await pick(filePickerLayer({ files: () => Promise.resolve([{ uri: "file:///a.zip" }]), readBytes: () => Promise.resolve(zip) }), { from: "files", read: "bytes" })
+		expect(raw._tag === "Success" && bytesOf(raw.success[0]!)).toEqual(zip)
+		const encoded = await pick(filePickerLayer({ files: () => Promise.resolve([{ uri: "file:///a.zip" }]), readBytes: () => Promise.resolve("UEsFBgD/") }), { from: "files", read: "bytes" })
+		expect(encoded._tag === "Success" && bytesOf(encoded.success[0]!)).toEqual(zip)
+		const sample = await pick(sampleFilePicker([sampleBytesFile("Handbook.zip", "application/zip", zip)]), { from: "files", read: "bytes" })
+		expect(sample._tag === "Success" && bytesOf(sample.success[0]!)).toEqual(zip)
+		const missing = await pick(filePickerLayer({ files: () => Promise.resolve([{ uri: "file:///a.zip" }]) }), { from: "files", read: "bytes" })
+		expect(missing._tag === "Failure" && missing.failure).toMatchObject({ reason: "unreadable", file: "a.zip" })
 	})
 
 	it("leaves out files of other types, and refuses a pick with none of the right type", async () => {

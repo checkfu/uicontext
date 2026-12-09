@@ -1049,15 +1049,17 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
-	it("imports the files picked together under one page", () =>
+	it("imports a zip and a file picked together under one page", () =>
 		run(
 			Effect.gen(function* () {
 				yield* (yield* Router.Router).navigate("/import")
 				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
-				// the sample picker hands over its Markdown note and its CSV: they land together under one page
-				yield* play.fire(role("button", { name: "Choose Markdown or CSV files" }), "press", press)
+				// the sample picker hands over its handbook zip and a Markdown note, read as bytes
+				yield* play.fire(role("button", { name: "Choose files" }), "press", press)
 				yield* play.expect(role("heading", { name: "Imported files" })).toExist()
-				yield* play.expect(Locator.text("Imported 2 files.")).toExist()
+				// the zip's three files and the note
+				yield* play.expect(Locator.text("Imported 4 files.")).toExist()
+				yield* play.expect(Locator.text("Handbook")).toExist()
 			}),
 			{ routes: DocWorkspaceRoute },
 		))
@@ -1069,7 +1071,7 @@ describe("doc workspace on a phone", () => {
 				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
 				yield* play.fire(role("link", { name: "Import" }), "press", press)
 				// the newest import screen: one leaving may still be drawn under it
-				const choose = Locator.make("the top Choose", (root) => Locator.elements(root).filter((n) => n.props?.["role"] === "button" && n.props?.["accessibilityLabel"] === "Choose Markdown or CSV files").slice(-1))
+				const choose = Locator.make("the top Choose", (root) => Locator.elements(root).filter((n) => n.props?.["role"] === "button" && n.props?.["accessibilityLabel"] === "Choose files").slice(-1))
 				yield* play.fire(choose, "press", press)
 				yield* play.expect(role("heading", { name: "Imported files" })).toExist()
 			}),

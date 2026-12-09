@@ -22,6 +22,8 @@ import { NotifyChange, NotifyTag } from "./domain/Notify.ts"
 import { GetPage } from "./queries/GetPage.ts"
 import { rowTemplateBlocks } from "./domain/Templates.ts"
 import { ListTrash } from "./queries/ListTrash.ts"
+import { filesIn, ZipUnreadable } from "../../domain/Zip.ts"
+import { fromBase64 } from "../../FilePicker.core.ts"
 
 // The writes both hosts make, over the `Docs` service. One that answers does so with the service's
 // own result; a page or a screen maps it to its message with `Command.map` or `Command.match`.
@@ -533,22 +535,43 @@ export class SetNotify extends Command.Service<SetNotify>()("doc-workspace/SetNo
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ change }) => docs.setNotify(change)))
 }
 
-/** Imports a file's text as a private page: Markdown as a page, CSV as a database. Answers the page. */
-export class ImportText extends Command.Service<ImportText>()("doc-workspace/ImportText", {
-	args: { name: Schema.String, text: Schema.String },
-	success: Schema.String,
-	invalidates: () => [PagesTag, TreeTag],
-}) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ name, text }) => Effect.map(docs.importFile(name, text), (page) => page.id)))
+/** Why picked files couldn't be imported, in a sentence. */
+export class ImportFailed extends Schema.TaggedError<ImportFailed>()("ImportFailed", { reason: Schema.String }) {}
+
+/** A picked file: its name and bytes. */
+export interface PickedBytes {
+	readonly name: string
+	readonly data: Uint8Array
 }
 
-/** Several files at once, under one page named for them. */
-export class ImportTexts extends Command.Service<ImportTexts>()("doc-workspace/ImportTexts", {
-	args: { name: Schema.String, files: Schema.Array(Schema.Struct({ path: Schema.String, text: Schema.String })) },
+const isZip = (name: string) => /\.zip$/iu.test(name)
+
+/**
+ * Imports picked files, on either host: one Markdown or CSV file is one page; a zip, or several
+ * files, lands under a page of their own with its folders as pages. Answers the page.
+ */
+export const importPicked = (docs: Docs["Service"], files: ReadonlyArray<PickedBytes>): Effect.Effect<string, ImportFailed> => {
+	const utf8 = new TextDecoder()
+	const [only] = files
+	if (only === undefined) return Effect.fail(new ImportFailed({ reason: "Choose a file to import." }))
+	if (files.length === 1 && !isZip(only.name)) return Effect.map(docs.importFile(only.name, utf8.decode(only.data)), (page) => page.id)
+	return Effect.tryPromise({
+		try: () => filesIn(files),
+		catch: (e) => new ImportFailed({ reason: e instanceof ZipUnreadable ? e.message : "Those files couldn’t be read." }),
+	}).pipe(
+		Effect.flatMap((read) => docs.importFiles(files.length === 1 ? only.name : "Imported files", read.map((file) => ({ path: file.path, text: utf8.decode(file.data) })))),
+		Effect.map((page) => page.id),
+	)
+}
+
+/** Files picked on a phone, read as base64 (`read: "bytes"`): see `importPicked`. */
+export class ImportPicked extends Command.Service<ImportPicked>()("doc-workspace/ImportPicked", {
+	args: { files: Schema.Array(Schema.Struct({ name: Schema.String, base64: Schema.String })) },
 	success: Schema.String,
+	error: ImportFailed,
 	invalidates: () => [PagesTag, TreeTag],
 }) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ name, files }) => Effect.map(docs.importFiles(name, files), (page) => page.id)))
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ files }) => importPicked(docs, files.map((file) => ({ name: file.name, data: fromBase64(file.base64) })))))
 }
 
 /** A page's typeface, text size and width, shown at once. */

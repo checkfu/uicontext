@@ -1,3 +1,5 @@
+import { inflate } from "./Inflate.ts"
+
 // A zip of files, stored as they are (no compression): what an export of Markdown and CSV needs, and
 // any unzip tool opens. Names are UTF-8; a folder is a path with "/" in it.
 
@@ -65,10 +67,23 @@ export const zipFiles = (entries: ReadonlyArray<ZipEntry>, at: Date = new Date(0
 /** Why a zip couldn't be read, in a sentence. */
 export class ZipUnreadable extends Error {}
 
+// the platform's decompressor where there is one (browsers); plain code on a phone
+const deflated = async (raw: Uint8Array, name: string): Promise<Uint8Array> => {
+	if (typeof DecompressionStream === "undefined") {
+		try {
+			return inflate(raw)
+		} catch {
+			throw new ZipUnreadable(`${name} is damaged.`)
+		}
+	}
+	const stream = new Blob([raw.slice()]).stream().pipeThrough(new DecompressionStream("deflate-raw"))
+	return new Uint8Array(await new Response(stream).arrayBuffer())
+}
+
 /**
  * The files in a zip, by path: stored ones as they are, compressed ones (deflate, what every zip tool
- * writes) through the platform's decompressor. Folders, and the extra files some systems add
- * ("__MACOSX/", ".DS_Store"), are left out.
+ * writes) through the platform's decompressor, or plain code where there is none. Folders, and the
+ * extra files some systems add ("__MACOSX/", ".DS_Store"), are left out.
  */
 export const unzipFiles = async (zip: Uint8Array): Promise<ReadonlyArray<{ readonly path: string; readonly data: Uint8Array }>> => {
 	const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength)
@@ -97,10 +112,18 @@ export const unzipFiles = async (zip: Uint8Array): Promise<ReadonlyArray<{ reado
 		const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true)
 		const raw = zip.subarray(start, start + size)
 		if (method === 0) out.push({ path, data: raw })
-		else if (method === 8) {
-			const stream = new Blob([raw.slice()]).stream().pipeThrough(new DecompressionStream("deflate-raw"))
-			out.push({ path, data: new Uint8Array(await new Response(stream).arrayBuffer()) })
-		} else throw new ZipUnreadable(`${name} is packed in a way this can't open.`)
+		else if (method === 8) out.push({ path, data: await deflated(raw, name) })
+		else throw new ZipUnreadable(`${name} is packed in a way this can't open.`)
+	}
+	return out
+}
+
+/** Files by path: each zip's contents (`unzipFiles`), and every other file under its own name. */
+export const filesIn = async (files: ReadonlyArray<{ readonly name: string; readonly data: Uint8Array }>): Promise<ReadonlyArray<{ readonly path: string; readonly data: Uint8Array }>> => {
+	const out: Array<{ readonly path: string; readonly data: Uint8Array }> = []
+	for (const file of files) {
+		if (/\.zip$/iu.test(file.name)) out.push(...await unzipFiles(file.data))
+		else out.push({ path: file.name, data: file.data })
 	}
 	return out
 }

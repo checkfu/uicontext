@@ -9,7 +9,7 @@ import { Button } from "./Button.ts"
 import { Icon } from "./Icon.ts"
 import { themed, themeOf, pressFeedback } from "./Theme.ts"
 
-export { FilePickerEvents, FilePickerProps, filePickerLayer, PickFiles, sampleFilePicker, type PickedFile } from "../FilePicker.core.ts"
+export { bytesOf, FilePickerEvents, FilePickerProps, filePickerLayer, PickFiles, sampleFilePicker, type PickedFile } from "../FilePicker.core.ts"
 
 const { t } = labels(filePickerLabels)
 
