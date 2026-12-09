@@ -56,6 +56,31 @@ afterEach(() => dispose())
 const left = (root: ParentNode, sel: string) => root.querySelector(sel)!.getBoundingClientRect()
 
 describe("columns", () => {
+	it("read down: ArrowDown leaves a column for the line below, ArrowUp comes back to the nearest column", async () => {
+		const mounted = mount(Host, {}, { width: 900 })
+		dispose = mounted.dispose
+		const held = () => mounted.root.querySelector("output")!.textContent ?? ""
+		const text = (id: string) => mounted.root.querySelector(`#live [data-block="${id}"] [data-text]`)!
+		await find(mounted.root, `#live [data-block="r1"] [data-text]`)
+		;(mounted.root.querySelector('#live [contenteditable="true"]') as HTMLElement).focus()
+		// from the end of the right column's only line, down to the line below the columns
+		caretAtEnd(text("r1"))
+		await userEvent.keyboard("{ArrowDown}1")
+		await until(() => /\| Below1?[^|]*$/u.test(held()) && held().includes("1"), "the line below the columns")
+		expect(held()).toContain("Right one@1 |")
+		expect(held()).not.toContain("Left one1")
+		// from the start of the line below, up into the left column's last line
+		caretAtEnd(text("z"))
+		await userEvent.keyboard("{Home}{ArrowUp}2")
+		await until(() => held().includes("2"), "typed above")
+		expect(held().split(" | ").find((part) => part.includes("2"))).toMatch(/^2Left two@0$/u)
+		// and down again from the left column's last line: below the columns, not into the right one
+		caretAtEnd(text("l2"))
+		await userEvent.keyboard("{ArrowDown}3")
+		await until(() => held().includes("3"), "typed below")
+		expect(held().split(" | ").find((part) => part.includes("3"))).not.toMatch(/@/u)
+	})
+
 	it("sit side by side, keep Enter in a column, and take a dragged block", async () => {
 		const mounted = mount(Host, {}, { width: 900 })
 		dispose = mounted.dispose
