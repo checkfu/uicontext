@@ -1,7 +1,7 @@
 import * as Native from "@effect/ui-native/Native"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import { Command, Router, UiSchema } from "effect/ui"
-import { Schema } from "effect"
+import { Redacted, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { formatStamp, formatTime, relativeTime } from "../../../../domain/Time.ts"
 import type { RunStatus } from "../../../../domain/Run.ts"
@@ -17,10 +17,13 @@ import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { scheduleSentence } from "../../../../domain/Schedule.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import type { Tone } from "../../../../variants.ts"
-import { nextRunOf, type Routine, timeZone } from "../../domain/Bot.ts"
+import { eventAppName, eventApps, nextRunOf, type Routine, timeZone } from "../../domain/Bot.ts"
+import { Menu } from "../../../../native/Menu.ts"
+import { CopyButton } from "../../../../native/CopyButton.ts"
+import { only } from "../../../../Emit.ts"
 import { WatchBots, WatchRoutines } from "../../queries/WatchBots.ts"
 import { BotsRoute } from "../../routes.ts"
-import { ChangeRoutine, RoutineChange } from "../../writes.ts"
+import { AppEventChange, ChangeAppEvent, ChangeRoutine, ChangeWebhook, RoutineChange } from "../../writes.ts"
 
 // One routine on a phone, as the browser's editor has it: an Active switch, Run now and Delete;
 // its name, the instruction the bot follows, and when it runs as sentences ("Weekdays at 9:00 AM")
@@ -30,7 +33,25 @@ import { ChangeRoutine, RoutineChange } from "../../writes.ts"
 const Draft = Schema.Struct({ name: Schema.String, instruction: Schema.String, schedules: Schema.Array(Schema.String) })
 type Draft = typeof Draft.Type
 
+/** A change to what starts the routine besides its schedule: its webhook, or an app's events. */
+const TriggerChange = Schema.Union([
+	Schema.TaggedStruct("Webhook", { change: Schema.Literals(["Create", "Rotate", "Remove"]) }),
+	Schema.TaggedStruct("Events", { change: AppEventChange }),
+])
+type TriggerChange = typeof TriggerChange.Type
+
+/** A key or secret just made, shown until Done. */
+const Shown = Schema.Struct({ label: Schema.String, value: Schema.Redacted(Schema.String), hint: Schema.String })
+
+const triggerBusy = (c: TriggerChange) => (c._tag === "Webhook" ? `webhook:${c.change}` : `events:${c.change._tag}`)
+
 const Message = UiSchema.TaggedEnum({
+	/** `confirm` when the change stops a key or secret in use */
+	AskedTrigger: { change: TriggerChange, confirm: Schema.Boolean },
+	ConfirmedTrigger: {},
+	CancelledTrigger: {},
+	ChangedTrigger: { change: TriggerChange, made: Schema.NullOr(Schema.Struct({ url: Schema.String, key: Schema.Redacted(Schema.String) })) },
+	DoneShown: {},
 	Edited: { draft: Draft },
 	Discarded: {},
 	Requested: { change: RoutineChange },
@@ -75,12 +96,32 @@ const styles = themed((t) => ({
 	runAt: { ...t.type.body, color: t.color.fg },
 	reason: { ...t.type.meta, color: t.color.muted },
 	pressed: { backgroundColor: t.color.selected },
+	trigger: { gap: t.space.sm },
+	triggerNext: { paddingTop: t.space.md, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
+	triggerName: { ...t.type.body, fontWeight: t.weight.semibold, color: t.color.fg },
+	address: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
+	url: { ...t.type.code, fontSize: t.font.xs, flex: 1, minWidth: 0, paddingHorizontal: t.space.sm, paddingVertical: t.space.xs, borderRadius: t.corner.control, backgroundColor: t.color.raised, color: t.color.fg },
+	shown: { gap: t.space.sm, padding: t.space.md, borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderColor: t.color.warning, backgroundColor: t.color.raised },
 } as const))
+
+/** Makes, replaces or removes a webhook key or an app's signing secret. */
+const triggerCommand = (routine: string, change: TriggerChange) => {
+	const done = (made: { readonly url: string; readonly key: Redacted.Redacted<string> } | null) => Message.ChangedTrigger({ change, made })
+	const failed = (e: { readonly reason: string }) => Message.Refused({ reason: e.reason })
+	return change._tag === "Webhook"
+		? ChangeWebhook.make({ routine, change: change.change }).pipe(Command.match({ onSuccess: done, onFailure: failed }))
+		: ChangeAppEvent.make({ routine, change: change.change }).pipe(Command.match({ onSuccess: done, onFailure: failed }))
+}
 
 export const RoutineScreen = Native.component({
 	name: "RoutineScreen",
 	props: Schema.Struct({ bot: Schema.String, routine: Schema.String, now: Schema.String }),
-	model: Schema.Struct({ draft: Schema.NullOr(Draft), busy: Schema.NullOr(Schema.String), refusal: Schema.NullOr(Schema.String), deleting: Schema.Boolean }),
+	model: Schema.Struct({
+		draft: Schema.NullOr(Draft), busy: Schema.NullOr(Schema.String), refusal: Schema.NullOr(Schema.String), deleting: Schema.Boolean,
+		/** a change that stops a key or secret, waiting for an OK */
+		confirming: Schema.NullOr(TriggerChange),
+		shown: Schema.NullOr(Shown),
+	}),
 	message: Message,
 	reads: { theme: themeSource },
 	queries: {
@@ -88,7 +129,9 @@ export const RoutineScreen = Native.component({
 		routines: { query: WatchRoutines, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ draft: null, busy: null, refusal: null, deleting: false }),
+	init: () => ({ draft: null, busy: null, refusal: null, deleting: false, confirming: null, shown: null }),
+	// a key never outlives the screen that showed it
+	restore: (model) => ({ ...model, busy: null, confirming: null, shown: null }),
 	update: {
 		Edited: ($, { draft }) => $.evolve({ draft, refusal: null }),
 		Discarded: ($) => $.evolve({ draft: null, refusal: null }),
@@ -99,6 +142,22 @@ export const RoutineScreen = Native.component({
 			})))
 		},
 		AskedDelete: ($, { open }) => $.evolve({ deleting: open }),
+		AskedTrigger: ($, { change, confirm }) =>
+			$.model.busy !== null ? $.model
+				: confirm ? $.evolve({ confirming: change })
+				: $.evolve({ busy: triggerBusy(change), confirming: null, shown: null, refusal: null }).run(triggerCommand($.props.routine, change)),
+		ConfirmedTrigger: ($) => {
+			const change = $.model.confirming
+			return change === null ? $.model : $.evolve({ busy: triggerBusy(change), confirming: null, shown: null, refusal: null }).run(triggerCommand($.props.routine, change))
+		},
+		CancelledTrigger: ($) => $.evolve({ confirming: null }),
+		ChangedTrigger: ($, { change, made }) => $.evolve({
+			busy: null,
+			shown: made === null ? null : change._tag === "Webhook"
+				? { label: "Webhook key", value: made.key, hint: "Send it in an X-Webhook-Key header with each POST. It isn't shown again." }
+				: { label: "Signing secret", value: made.key, hint: "Give the app this secret with the event address. It isn't shown again." },
+		}),
+		DoneShown: ($) => $.evolve({ shown: null }),
 		Done: ($, { change }) => {
 			const done = $.evolve({ busy: null, ...(change === "Save" ? { draft: null } : {}) })
 			return change === "Run" ? done.send(ToastProvider, showToast({ id: `ran:${$.props.routine}`, title: "Running now", variant: "success" }))
@@ -122,6 +181,18 @@ export const RoutineScreen = Native.component({
 		const ask = (change: typeof RoutineChange.Type) => Message.Requested({ change })
 		const next = bot?.paused === true ? undefined : nextRunOf(routine, h.props.now)
 		const format = { timeZone, locale: "en-US" }
+		const events = routine.appEvent
+		const confirming = model.confirming
+		const confirmWords = confirming === null ? null
+			: confirming._tag === "Webhook"
+				? confirming.change === "Remove"
+					? { title: "Remove the webhook?", description: "Apps that call its address stop running this routine.", confirm: "Remove webhook" }
+					: { title: "Make a new key?", description: "The old key stops working at once.", confirm: "Make new key" }
+				: confirming.change._tag === "Stop"
+					? { title: `Stop running on ${events === undefined ? "app" : eventAppName(events.app)} events?`, description: "Its events stop running this routine.", confirm: "Stop" }
+					: confirming.change._tag === "Rotate"
+						? { title: "Make a new secret?", description: "The old secret stops working at once.", confirm: "Make new secret" }
+						: { title: `Switch to ${eventAppName(confirming.change.app)}?`, description: "The old app's secret stops working at once.", confirm: "Switch app" }
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
 			h.view.style(s.card).children(
 				h.view.style(s.top).children(
@@ -154,7 +225,62 @@ export const RoutineScreen = Native.component({
 					Button(h, { label: "Save", size: "sm", tone: "accent", busy: model.busy === "Save", busyLabel: "Saving…", onPress: ask({ _tag: "Save", ...draft }), testID: "routine-save" }),
 				),
 			),
-			routine.webhook !== undefined && h.text.style(s.note).children(`Another app can run it too. ${routine.webhook.lastCalledAt === undefined ? "It hasn't called yet." : `Last called ${relativeTime(routine.webhook.lastCalledAt, h.props.now, format)}.`}`),
+			locked === undefined && h.view.style(s.card).prop("testID", "routine-triggers").children(
+				h.text.style(s.heading).prop("role", "heading").children("Also started by"),
+				// its webhook: another app calls an address with a key
+				h.view.style(s.trigger).children(
+					h.text.style(s.triggerName).children("Webhook"),
+					h.text.style(s.note).children(routine.webhook === undefined
+						? "Let another app run it by calling an address, such as when a form is sent."
+						: `Made ${relativeTime(routine.webhook.madeAt, h.props.now, format)}. ${routine.webhook.lastCalledAt === undefined ? "Not called yet." : `Last called ${relativeTime(routine.webhook.lastCalledAt, h.props.now, format)}.`}`),
+					routine.webhook !== undefined && h.view.style(s.address).children(
+						h.text.style(s.url).prop("selectable", true).prop("numberOfLines", 2).children(routine.webhook.url),
+						CopyButton(h, { key: "copy-hook", props: { value: routine.webhook.url, label: "Copy address", accessibleName: "Copy the webhook address", emphasis: "ghost", iconOnly: true } }),
+					),
+					h.view.style(s.actions).children(...(routine.webhook === undefined
+						? [Button(h, { label: "Add webhook", size: "sm", emphasis: "outline", busy: model.busy === "webhook:Create", busyLabel: "Adding…", onPress: Message.AskedTrigger({ change: { _tag: "Webhook", change: "Create" }, confirm: false }), testID: "webhook-add" })]
+						: [
+							Button(h, { label: "New key", size: "sm", emphasis: "outline", busy: model.busy === "webhook:Rotate", busyLabel: "Making a key…", onPress: Message.AskedTrigger({ change: { _tag: "Webhook", change: "Rotate" }, confirm: true }), testID: "webhook-rotate" }),
+							Button(h, { label: "Remove", size: "sm", emphasis: "ghost", tone: "danger", busy: model.busy === "webhook:Remove", busyLabel: "Removing…", onPress: Message.AskedTrigger({ change: { _tag: "Webhook", change: "Remove" }, confirm: true }) }),
+						])),
+				),
+				// an app's events: it signs what it sends with a secret
+				h.view.style({ ...s.trigger, ...s.triggerNext }).children(
+					h.text.style(s.triggerName).children("App events"),
+					h.text.style(s.note).children(events === undefined
+						? "Run it when another app has news, such as a new issue, an error or an incident."
+						: `Runs when ${eventApps.find((a) => a.app === events.app)?.sends ?? "it sends an event"} in ${eventAppName(events.app)}. ${events.lastEventAt === undefined ? "No events yet." : `Last event ${relativeTime(events.lastEventAt, h.props.now, format)}.`}`),
+					events !== undefined && h.view.style(s.address).children(
+						h.text.style(s.url).prop("selectable", true).prop("numberOfLines", 2).children(events.url),
+						CopyButton(h, { key: "copy-events", props: { value: events.url, label: "Copy address", accessibleName: "Copy the event address", emphasis: "ghost", iconOnly: true } }),
+					),
+					h.view.style(s.actions).children(
+						Menu(h, {
+							key: "apps",
+							props: {
+								label: events === undefined ? "Run on app events" : "Switch app", size: "sm", emphasis: events === undefined ? "outline" : "ghost",
+								disabled: model.busy !== null,
+								entries: eventApps.map((a) => ({ _tag: "Item" as const, value: a.app, label: a.name, description: `When ${a.sends}`, disabled: a.app === events?.app })),
+							},
+							onEmit: only({
+								RequestedPick: ({ value }) =>
+									Message.AskedTrigger({ change: { _tag: "Events", change: { _tag: "Listen", app: eventApps.find((a) => a.app === value)?.app ?? "app" } }, confirm: events !== undefined }),
+							}),
+						}),
+						events !== undefined && Button(h, { label: "New secret", size: "sm", emphasis: "outline", busy: model.busy === "events:Rotate", busyLabel: "Making a secret…", onPress: Message.AskedTrigger({ change: { _tag: "Events", change: { _tag: "Rotate" } }, confirm: true }), testID: "events-rotate" }),
+						events !== undefined && Button(h, { label: "Stop", size: "sm", emphasis: "ghost", tone: "danger", busy: model.busy === "events:Stop", busyLabel: "Stopping…", onPress: Message.AskedTrigger({ change: { _tag: "Events", change: { _tag: "Stop" } }, confirm: true }) }),
+					),
+				),
+				model.shown !== null && h.view.style(s.shown).prop("accessibilityLiveRegion", "polite").children(
+					h.text.style(s.triggerName).children(model.shown.label),
+					h.view.style(s.address).children(
+						h.text.style(s.url).prop("selectable", true).prop("testID", "shown-secret").children(Redacted.value(model.shown.value)),
+						CopyButton(h, { key: "copy-shown", props: { value: Redacted.value(model.shown.value), label: "Copy", accessibleName: `Copy the ${model.shown.label.toLowerCase()}` } }),
+					),
+					h.text.style(s.note).children(model.shown.hint),
+					Button(h, { label: "Done", size: "sm", emphasis: "ghost", onPress: Message.DoneShown(), testID: "shown-done" }),
+				),
+			),
 			h.text.style(s.heading).prop("role", "heading").children("Runs"),
 			routine.runs.length === 0
 				? h.text.style(s.note).children("No runs yet. Run it now to see what it does.")
@@ -163,7 +289,7 @@ export const RoutineScreen = Native.component({
 					const body = [
 						h.view.style(s.runText).children(
 							h.text.style(s.runAt).children(runWhen(run.at, h.props.now)),
-							run.reason !== undefined && h.text.style(s.reason).children(run.reason),
+							(run.reason ?? run.startedBy) !== undefined && h.text.style(s.reason).children(run.reason ?? run.startedBy ?? ""),
 						),
 						Badge(h, { label: word, tone, size: "sm" }),
 					]
@@ -172,6 +298,10 @@ export const RoutineScreen = Native.component({
 						: Pressable(h, { onPress: Message.PressedRun({ report: run.report }), props: { ...pressFeedback(s.pressed) } })
 							.key(run.id).style({ ...s.run, ...(i === 0 ? s.first : {}) }).prop("role", "link").prop("accessibilityHint", "Opens its report").children(body)
 				})),
+			ConfirmDialog(h, {
+				key: "trigger", open: confirmWords !== null, title: confirmWords?.title ?? "", description: confirmWords?.description ?? "",
+				confirmLabel: confirmWords?.confirm ?? "", onCancel: Message.CancelledTrigger(), onConfirm: Message.ConfirmedTrigger(),
+			}),
 			ConfirmDialog(h, {
 				key: "delete", open: model.deleting, title: `Delete ${routine.name}?`, description: "It stops running. Its past reports stay.",
 				confirmLabel: "Delete routine", onCancel: Message.AskedDelete({ open: false }), onConfirm: ask({ _tag: "Delete" }),

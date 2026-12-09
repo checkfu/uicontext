@@ -1,7 +1,7 @@
 import { Command } from "effect/ui"
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
 import { ChangePolicy } from "../../domain/ChangePolicy.ts"
-import { Bot, BotDraft, BotRefused, ChannelChange, NewWebhook, SeatRole, SettingChange } from "./domain/Bot.ts"
+import { Bot, BotDraft, BotRefused, ChannelChange, EventApp, NewWebhook, SeatRole, SettingChange } from "./domain/Bot.ts"
 import { MemoryTag } from "./queries/ListMemory.ts"
 import { SkillsTag } from "./queries/ListSkills.ts"
 import { PagesTag } from "./queries/ListPages.ts"
@@ -160,6 +160,23 @@ export class ChangeWebhook extends Command.Service<ChangeWebhook>()("bot-console
 	error: BotRefused,
 }) {
 	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ routine, change }) => bots.changeWebhook(routine, change)))
+}
+
+export const AppEventChange = /* @__PURE__ */ Schema.Union([
+	Schema.TaggedStruct("Listen", { app: EventApp }),
+	Schema.TaggedStruct("Rotate", {}),
+	Schema.TaggedStruct("Stop", {}),
+])
+export type AppEventChange = typeof AppEventChange.Type
+
+/** Has one app's events run a routine (answering with the signing secret to show once), gives it a new secret, or stops listening. */
+export class ChangeAppEvent extends Command.Service<ChangeAppEvent>()("bot-console/ChangeAppEvent", {
+	args: { routine: Schema.String, change: AppEventChange },
+	success: Schema.NullOr(NewWebhook),
+	error: BotRefused,
+}) {
+	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ routine, change }) =>
+		bots.changeAppEvent === undefined ? Effect.fail(new BotRefused({ reason: "App events aren't set up here." })) : bots.changeAppEvent(routine, change)))
 }
 
 /** Pins a bot, turns its alerts on or off, or sets how often it checks in. The bots stream carries the change. */

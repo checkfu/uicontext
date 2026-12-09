@@ -262,8 +262,29 @@ export const GroupSession = /* @__PURE__ */ Schema.Struct({
 })
 export type GroupSession = typeof GroupSession.Type
 
+/** The apps whose events can start a routine, each signing what it sends with a secret it's given. */
+export const EventApp = /* @__PURE__ */ Schema.Literals(["code", "issues", "errors", "oncall", "app"])
+export type EventApp = typeof EventApp.Type
+
+/** Each app by name, and the kind of event it sends, for the picker and the sentence under a routine. */
+export const eventApps: ReadonlyArray<{ readonly app: EventApp; readonly name: string; readonly sends: string }> = [
+	{ app: "code", name: "Code host", sends: "a pull request opens or a push lands" },
+	{ app: "issues", name: "Issue tracker", sends: "an issue is filed or changes" },
+	{ app: "errors", name: "Error tracker", sends: "a new error shows up" },
+	{ app: "oncall", name: "On-call", sends: "an incident starts" },
+	{ app: "app", name: "Another app", sends: "it sends an event" },
+]
+
+/** An app's name: "Issue tracker". */
+export const eventAppName = (app: EventApp) => eventApps.find((a) => a.app === app)?.name ?? "The app"
+
 /** One run of a routine, and the report it wrote. */
-export const Run = /* @__PURE__ */ Schema.Struct({ ...RoutineResult.fields, report: Schema.optional(Schema.String) })
+export const Run = /* @__PURE__ */ Schema.Struct({
+	...RoutineResult.fields,
+	report: Schema.optional(Schema.String),
+	/** what started it, when not its schedule or a person: "Issue tracker: issue filed" */
+	startedBy: Schema.optional(Schema.String),
+})
 export type Run = typeof Run.Type
 
 export const Routine = /* @__PURE__ */ Schema.Struct({
@@ -277,6 +298,8 @@ export const Routine = /* @__PURE__ */ Schema.Struct({
 	runs: Schema.Array(Run),
 	/** another app runs it by calling this address with its key; the key is never shown again */
 	webhook: Schema.optional(Schema.Struct({ url: Schema.String, madeAt: Schema.String, lastCalledAt: Schema.optional(Schema.String) })),
+	/** one app's signed events run it: the address that app posts to; its signing secret is never shown again */
+	appEvent: Schema.optional(Schema.Struct({ app: EventApp, url: Schema.String, madeAt: Schema.String, lastEventAt: Schema.optional(Schema.String) })),
 })
 export type Routine = typeof Routine.Type
 

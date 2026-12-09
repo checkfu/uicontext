@@ -2,7 +2,7 @@ import type { ImportedNote } from "../memoryImport.ts"
 import { Context, Duration, Effect, Fiber, Layer, Redacted, Stream, SubscriptionRef } from "effect"
 import type { ApprovalField } from "../../../domain/Approval.ts"
 import type { Schedule } from "../../../domain/Schedule.ts"
-import { botModels, modelOf, modelProblem } from "../domain/Bot.ts"
+import { botModels, type EventApp, eventAppName, modelOf, modelProblem } from "../domain/Bot.ts"
 import { botActor, memberChangeWords, memberTarget, person } from "../activity.ts"
 import type { AuditEntry } from "../../../domain/Audit.ts"
 import { formatCost } from "../../../domain/Format.ts"
@@ -214,6 +214,13 @@ export class Bots extends Context.Service<Bots, {
 	 * with the key to show once; or removes the webhook, answering null
 	 */
 	readonly changeWebhook: (routine: string, change: "Create" | "Rotate" | "Remove") => Effect.Effect<NewWebhook | null, BotRefused>
+	/**
+	 * has one app's events run a routine, answering with its address and the signing secret to show once (a new secret
+	 * or another app stops the old secret); or stops listening, answering null
+	 */
+	readonly changeAppEvent?: (routine: string, change: { readonly _tag: "Listen"; readonly app: EventApp } | { readonly _tag: "Rotate" } | { readonly _tag: "Stop" }) => Effect.Effect<NewWebhook | null, BotRefused>
+	/** an app's signed event arrives for a routine: it runs, or the event is refused (wrong secret, routine off) */
+	readonly receiveAppEvent?: (input: { readonly routine: string; readonly app: EventApp; readonly secret: string; readonly summary: string }) => Effect.Effect<void, BotRefused>
 	readonly deleteRoutine: (routine: string) => Effect.Effect<void, BotRefused>
 	readonly memory: (bot: string) => Effect.Effect<ReadonlyArray<MemoryEntry>, Unreachable>
 	readonly changeMemory: (bot: string, change: MemoryChange) => Effect.Effect<void, BotRefused>
@@ -276,6 +283,8 @@ export class Bots extends Context.Service<Bots, {
 		const state = yield* SubscriptionRef.make<State>(huge ? hugeSeed(start) : fixture === "worst" ? worstSeed(start) : fixture === "empty" ? emptySeed(start) : seed(start))
 		if (huge) yield* Effect.forkScoped(streamHuge(state))
 		const runs = new Map<string, Fiber.Fiber<void, unknown>>()
+		/** each routine's current signing secret; a real server keeps only a hash */
+		const appSecrets = new Map<string, string>()
 		const busyGroups = new Set<string>()
 		/** bots whose screen a person has taken since it asked */
 		const tookOver = new Set<string>()
@@ -565,6 +574,36 @@ export class Bots extends Context.Service<Bots, {
 				if (!answered.includes(owner)) yield* groupTurn(group, owner, groupLine(owner, text), typing + 1)
 			}
 		})
+
+		/** Starts a routine's run now; `startedBy` says what started it when it wasn't the schedule or a person. */
+		const startRun = (routine: string, startedBy?: string) => Effect.gen(function* () {
+				const r = yield* findRoutine(routine)
+				if (r === undefined) return yield* new BotRefused({ reason: "This routine is gone." })
+				if (r.instruction.trim() === "") return yield* new BotRefused({ reason: "Write an instruction first." })
+				const bot = (yield* read).bots.find((b) => b.id === r.bot)
+				if (bot === undefined) return yield* new BotRefused({ reason: "This routine's bot is gone." })
+				if (bot.paused) return yield* new BotRefused({ reason: `${bot.name} is paused. Resume it to run this.` })
+				if (runs.has(bot.id) || r.runs[0]?.status === "running") return yield* new BotRefused({ reason: `${bot.name} is busy. Try again when it's done.` })
+				const id = nextId("run-")
+				const at = yield* now
+				yield* patchRoutine(routine, (x) => ({ ...x, runs: [{ id, at, status: "running", ...(startedBy === undefined ? {} : { startedBy }) }, ...x.runs] }))
+				yield* patchSession(bot.id, (s) => ({ ...s, running: true }))
+				yield* event(bot.id, "routine", "Running now", r.name, { routine })
+				runs.set(bot.id, yield* Effect.forkDetach(Effect.gen(function* () {
+					const reply = yield* startReply(bot.id)
+					yield* setScreen(bot.id, { state: "live" })
+					yield* work(bot.id, reply, jobs[bot.id]?.doing ?? ["Reading the instruction", "Working on it"])
+					const sample = runNow(routine, yield* now)
+					const report = yield* addReport(bot.id, { ...(sample?.report ?? reportFor(bot, r.name, r.instruction, yield* now)), routine })
+					yield* say(bot.id, reply, sample?.say ?? "Done. Here's the report.", report)
+					yield* patchRoutine(routine, (x) => ({ ...x, runs: x.runs.map((one) => (one.id === id ? { ...one, status: "succeeded" as const, report } : one)) }))
+					const summary = (yield* read).reports.find((x) => x.id === report)?.summary ?? "Report ready."
+					yield* said(bot.id, firstSentence(summary))
+				}).pipe(
+					Effect.onInterrupt(() => patchRoutine(routine, (x) => ({ ...x, runs: x.runs.map((one) => (one.id === id ? { ...one, status: "stopped" as const } : one)) }))),
+					Effect.ensuring(Effect.andThen(Effect.sync(() => runs.delete(bot.id)), finish(bot.id))),
+				)))
+			})
 
 		return Bots.of({
 			bots: live(SubscriptionRef.changes(state).pipe(
@@ -932,33 +971,33 @@ export class Bots extends Context.Service<Bots, {
 				yield* patchRoutine(routine, (x) => ({ ...x, webhook: { url, madeAt } }))
 				return { url, key }
 			})),
-			runRoutine: (routine) => roundTrip(Effect.gen(function* () {
+			runRoutine: (routine) => roundTrip(startRun(routine)),
+			changeAppEvent: (routine, change) => roundTrip(Effect.gen(function* () {
+				yield* guard(yield* routineBot(routine))
 				const r = yield* findRoutine(routine)
 				if (r === undefined) return yield* new BotRefused({ reason: "This routine is gone." })
-				if (r.instruction.trim() === "") return yield* new BotRefused({ reason: "Write an instruction first." })
-				const bot = (yield* read).bots.find((b) => b.id === r.bot)
-				if (bot === undefined) return yield* new BotRefused({ reason: "This routine's bot is gone." })
-				if (bot.paused) return yield* new BotRefused({ reason: `${bot.name} is paused. Resume it to run this.` })
-				if (runs.has(bot.id) || r.runs[0]?.status === "running") return yield* new BotRefused({ reason: `${bot.name} is busy. Try again when it's done.` })
-				const id = nextId("run-")
+				if (change._tag === "Stop") {
+					appSecrets.delete(routine)
+					yield* patchRoutine(routine, (x) => ({ ...x, appEvent: undefined }))
+					return null
+				}
+				if (change._tag === "Rotate" && r.appEvent === undefined) return yield* new BotRefused({ reason: "No app runs this routine yet." })
+				const app = change._tag === "Listen" ? change.app : r.appEvent!.app
+				const secret = `whsec_${crypto.randomUUID().replaceAll("-", "")}`
+				appSecrets.set(routine, secret)
+				const url = r.appEvent?.url ?? `https://hooks.northfield.example/e/${nextId("e")}${routine.replace(/[^a-z0-9]/giu, "").slice(0, 6)}`
+				const madeAt = yield* now
+				yield* patchRoutine(routine, (x) => ({ ...x, appEvent: { app, url, madeAt } }))
+				return { url, key: Redacted.make(secret) }
+			})),
+			receiveAppEvent: ({ routine, app, secret, summary }) => roundTrip(Effect.gen(function* () {
+				const r = yield* findRoutine(routine)
+				// a real server checks the signature on the body with the secret; the sample compares the secret
+				if (r?.appEvent === undefined || r.appEvent.app !== app || appSecrets.get(routine) !== secret) return yield* new BotRefused({ reason: "The event wasn't signed with this routine's secret." })
+				if (!r.active) return yield* new BotRefused({ reason: `${r.name} is off, so the event was ignored.` })
 				const at = yield* now
-				yield* patchRoutine(routine, (x) => ({ ...x, runs: [{ id, at, status: "running" }, ...x.runs] }))
-				yield* patchSession(bot.id, (s) => ({ ...s, running: true }))
-				yield* event(bot.id, "routine", "Running now", r.name, { routine })
-				runs.set(bot.id, yield* Effect.forkDetach(Effect.gen(function* () {
-					const reply = yield* startReply(bot.id)
-					yield* setScreen(bot.id, { state: "live" })
-					yield* work(bot.id, reply, jobs[bot.id]?.doing ?? ["Reading the instruction", "Working on it"])
-					const sample = runNow(routine, yield* now)
-					const report = yield* addReport(bot.id, { ...(sample?.report ?? reportFor(bot, r.name, r.instruction, yield* now)), routine })
-					yield* say(bot.id, reply, sample?.say ?? "Done. Here's the report.", report)
-					yield* patchRoutine(routine, (x) => ({ ...x, runs: x.runs.map((one) => (one.id === id ? { ...one, status: "succeeded" as const, report } : one)) }))
-					const summary = (yield* read).reports.find((x) => x.id === report)?.summary ?? "Report ready."
-					yield* said(bot.id, firstSentence(summary))
-				}).pipe(
-					Effect.onInterrupt(() => patchRoutine(routine, (x) => ({ ...x, runs: x.runs.map((one) => (one.id === id ? { ...one, status: "stopped" as const } : one)) }))),
-					Effect.ensuring(Effect.andThen(Effect.sync(() => runs.delete(bot.id)), finish(bot.id))),
-				)))
+				yield* patchRoutine(routine, (x) => (x.appEvent === undefined ? x : { ...x, appEvent: { ...x.appEvent, lastEventAt: at } }))
+				yield* startRun(routine, `${eventAppName(app)}: ${summary}`)
 			})),
 			deleteRoutine: (routine) => roundTrip(Effect.gen(function* () {
 				yield* guard(yield* routineBot(routine))

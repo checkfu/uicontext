@@ -203,6 +203,28 @@ describe("bots: sample service", () => {
 			expect((yield* Effect.flip(bots.changeWebhook("nope", "Create"))).reason).toBe("This routine is gone.")
 		})))
 
+	it("runs a routine on one app's signed events, refusing an event without its secret", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const routineOf = () => Effect.map(first(bots.routines), (all) => all?.find((r) => r.id === "briefing"))
+			expect((yield* Effect.flip(bots.changeAppEvent!("briefing", { _tag: "Rotate" }))).reason).toBe("No app runs this routine yet.")
+			const made = (yield* bots.changeAppEvent!("briefing", { _tag: "Listen", app: "issues" }))!
+			const listening = (yield* routineOf())!.appEvent!
+			expect(listening.app).toBe("issues")
+			expect(JSON.stringify(listening)).not.toContain(Redacted.value(made.key))
+			const refused = yield* Effect.flip(bots.receiveAppEvent!({ routine: "briefing", app: "issues", secret: "whsec_wrong", summary: "Issue filed" }))
+			expect(refused.reason).toBe("The event wasn't signed with this routine's secret.")
+			// a new secret stops the old one
+			const fresh = (yield* bots.changeAppEvent!("briefing", { _tag: "Rotate" }))!
+			expect((yield* Effect.flip(bots.receiveAppEvent!({ routine: "briefing", app: "issues", secret: Redacted.value(made.key), summary: "Issue filed" }))).reason).toMatch(/signed/u)
+			yield* bots.receiveAppEvent!({ routine: "briefing", app: "issues", secret: Redacted.value(fresh.key), summary: "Issue filed" })
+			const after = (yield* routineOf())!
+			expect(after.runs[0]!.startedBy).toBe("Issue tracker: Issue filed")
+			expect(after.appEvent!.lastEventAt).toBeDefined()
+			expect(yield* bots.changeAppEvent!("briefing", { _tag: "Stop" })).toBeNull()
+			expect((yield* routineOf())!.appEvent).toBeUndefined()
+		})))
+
 	it("pins a bot, turns its alerts off, and sets when it checks in next", () =>
 		run(Effect.gen(function* () {
 			const bots = yield* Bots

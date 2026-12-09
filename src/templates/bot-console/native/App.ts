@@ -54,7 +54,7 @@ import { SettingsScreen } from "./screens/Settings.ts"
 import { ReportScreen } from "./screens/ReportScreen.ts"
 import { ScheduleScreen } from "./screens/Schedule.ts"
 import { Today } from "./screens/Today.ts"
-import { ChangeBotMemory, ChangeBotSkill, ChangeChannels, ChangePage, ChangeRoutine, ChangeSecret, ChangeSettings, ChangeTeam, CreateBot, MarkReportRead, ShareAccount, AddTeamBot } from "../writes.ts"
+import { ChangeAppEvent, ChangeBotMemory, ChangeBotSkill, ChangeChannels, ChangePage, ChangeRoutine, ChangeWebhook, ChangeSecret, ChangeSettings, ChangeTeam, CreateBot, MarkReportRead, ShareAccount, AddTeamBot } from "../writes.ts"
 
 // Bots on a phone: a stack of screens over the same routes, queries and service as the browser's.
 // Today, Bots and Routines are the tab bar; the drawer lists every bot. A bot's conversation pushes
@@ -286,7 +286,7 @@ const services = Layer.mergeAll(
 	SwitchTab.layer,
 	splitPush(isRecord),
 	WatchBots.layer, WatchGroups.layer, WatchReports.layer, WatchRoutines.layer, WatchWaiting.layer, WatchSession.layer, WatchGroupSession.layer, MessageGroup.layer, MarkGroupSeen.layer, MakeGroup.layer, ListMemory.layer, ListSkills.layer,
-	MessageBot.layer, StopReply.layer, ChangeControl.layer, AnswerAction.layer, MarkBotRead.layer, MarkReportRead.layer, ChangeRoutine.layer, ChangeBotMemory.layer, ChangeBotSkill.layer, CreateBot.layer,
+	MessageBot.layer, StopReply.layer, ChangeControl.layer, AnswerAction.layer, MarkBotRead.layer, MarkReportRead.layer, ChangeRoutine.layer, ChangeWebhook.layer, ChangeAppEvent.layer, ChangeBotMemory.layer, ChangeBotSkill.layer, CreateBot.layer,
 	ListPages.layer, ChangePage.layer, ListTeam.layer, ChangeTeam.layer, ListSecrets.layer, ChangeSecret.layer, ListAccounts.layer, ShareAccount.layer, ListTeamBots.layer, AddTeamBot.layer, ChangeSettings.layer, ChangeChannels.layer, SearchWork.layer, GetUsage.layer, GetMembers.layer, ChangeMembers.layer, GetInvitation.layer, JoinWorkspace.layer, GetBudgets.layer, SetLimit.layer, GetActivity.layer, WatchAutoReview.layer, ChangeAutoReview.layer,
 )
 
