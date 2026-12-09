@@ -2608,6 +2608,12 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	/** Blocks that changed place slide from where they were, so a move reads as one. */
 	const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches
 	const placesBefore = () => new Map(visibleBlocks().map(({ block, el: node }) => [block.id, node.getBoundingClientRect()] as const))
+	// slides still running: putting the editor away stops them, so none moves the handles of a page
+	// shown after it (another editor can hold the same ids)
+	const slides = new Set<Animation>()
+	cleanup.push(() => {
+		for (const slide of slides) slide.cancel()
+	})
 	const slideFrom = (was: ReadonlyMap<string, DOMRect>) => {
 		if (reduced()) return followPointer()
 		let slide: Animation | undefined
@@ -2618,7 +2624,10 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			const dx = old.left - now.left
 			const dy = old.top - now.top
 			if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue
-			slide = node.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 180, easing: "cubic-bezier(0.23, 1, 0.32, 1)" })
+			const moving = node.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 180, easing: "cubic-bezier(0.23, 1, 0.32, 1)" })
+			slides.add(moving)
+			void moving.finished.then(() => slides.delete(moving), () => slides.delete(moving))
+			slide = moving
 		}
 		// the gutter was measured mid-slide: once the blocks come to rest it goes beside the one under the pointer
 		if (slide === undefined) followPointer()
