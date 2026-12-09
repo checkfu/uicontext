@@ -1384,7 +1384,12 @@ describe("doc workspace on a phone", () => {
 				yield* play.fire(role("button", { name: /^Ana Ruiz/u }).pipe(Locator.inside(pto)), "press", press)
 				yield* play.fire(field, "selectionChange", { selection: { start: 33, end: 38 } })
 				yield* play.fire(role("button", { name: "Bold" }).pipe(Locator.inside(pto)), "press", press)
-				yield* play.fire(Locator.testId("page-done").pipe(Locator.inside(pto)), "press", press)
+				// Done sits in the app's bar, in place of search and New page, and leaves the editor
+				yield* play.expect(Locator.testId("search")).toBeAbsent()
+				yield* play.fire(Locator.testId("bar-done"), "press", press)
+				yield* play.expect(Locator.testId("bar-done")).toBeAbsent()
+				yield* play.expect(Locator.testId("search")).toExist()
+				yield* play.expect(Locator.testId("page-edit").pipe(Locator.inside(pto))).toExist()
 				yield* play.expect(Locator.text("early")).toExist()
 				yield* play.expect(Locator.text("@Ana Ruiz")).toExist()
 
@@ -1441,7 +1446,7 @@ describe("doc workspace on a phone", () => {
 				yield* play.expect(role("heading", { name: "Product" })).toExist()
 				yield* play.expect(role("heading", { name: "Teamspace" })).toBeAbsent()
 				yield* play.fire(Locator.testId("new-page"), "press", press)
-				yield* play.expect(Locator.testId("page-done")).toExist()
+				yield* play.expect(Locator.testId("bar-done")).toExist()
 			}),
 			{ routes: DocWorkspaceRoute },
 		))

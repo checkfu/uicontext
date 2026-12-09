@@ -1,6 +1,7 @@
 import { Link } from "@effect/ui-native/kit/Link"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
+import type { View } from "effect/ui"
 import { formatNumber } from "../domain/Format.ts"
 import type { FrameAccount, FrameLink, FrameSection } from "../frame.ts"
 import { labels } from "../locale/labels.ts"
@@ -14,6 +15,7 @@ import { TabBar } from "./TabBar.ts"
 import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 import { AccountMenu } from "./AccountMenu.ts"
+import { BarActions, type ShownAction } from "./BarActions.ts"
 
 const { t } = labels({ ...appFrameLabels, ...pageHeaderLabels })
 
@@ -28,6 +30,9 @@ const { t } = labels({ ...appFrameLabels, ...pageHeaderLabels })
 //
 // On a tablet or a phone on its side (under a LayoutProvider, which it reads itself) the links stay beside the page and the tab bar goes, as in the browser. Where the
 // window `splits` (Layout.ts), the app can pass the record its list opened as `detail`, beside it.
+//
+// A screen puts its own buttons in the bar, such as Done while it edits, by reporting them
+// (BarActions.ts): the top screen's take the place of `actions` while it shows them.
 //
 // The app's root holds the stack, as the browser's holds the route:
 //
@@ -112,7 +117,7 @@ export interface AppFrameOptions<M, Main = never, Panel = never, Top = never, St
 	 * heads itself (a document): the bar's title fades in past its own, on a pushed screen too
 	 */
 	readonly page?: Page | undefined
-	/** buttons at the end of the bar */
+	/** buttons at the end of the bar; a screen that reports its own (BarActions.ts) shows them here instead */
 	readonly actions?: Native.NoTextInput<M, Actions>
 	/** the page's views, under the bar: a SegmentedControl or a TabRow, where the browser has a TabStrip */
 	readonly tabs?: Native.NoTextInput<M, Views>
@@ -246,6 +251,12 @@ const styles = themed((t) => ({
 	who: { flex: 1, minWidth: 0 },
 	whoName: { ...t.type.body, fontWeight: t.weight.medium, color: t.color.fg },
 	whoMeta: { ...t.type.meta, color: t.color.faint },
+	// a screen's own buttons: words in the accent, the one that ends a task in bold
+	barAction: { minWidth: t.density.control, height: t.density.control, alignItems: "center", justifyContent: "center", paddingHorizontal: t.space.sm, borderRadius: t.corner.control },
+	barActionLabel: { ...t.type.control, fontSize: t.font.base, color: t.color.accent },
+	barActionPrimary: { fontWeight: t.weight.semibold },
+	barActionDanger: { color: t.color.danger },
+	barActionDisabled: { opacity: 0.4 },
 } as const))
 
 const initials = (name: string) => name.split(/\s+/u).map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase()
@@ -253,15 +264,40 @@ const initials = (name: string) => name.split(/\s+/u).map((part) => part[0] ?? "
 export const AppFrame = <M, Main = never, Panel = never, Top = never, Status = never, Actions = never, Side = never, Views = never>(
 	h: Native.H<M>,
 	options: AppFrameOptions<M, Main, Panel, Top, Status, Actions, Side, Views>,
-) => WithLayout(h, { key: "frame", view: (layout) => frameAt(h, options, layout) })
+) => {
+	const frame = (bar: ScreenBar) => WithLayout(h, { key: "frame", view: (layout) => frameAt(h, options, layout, bar) })
+	// the screens report their bar buttons to it; it hands the frame the top one's
+	return BarActions(h, { key: "bar", props: {}, view: frame }) as unknown as ReturnType<typeof frame>
+}
+
+/** What the frame gets from the screens: their bar buttons, and how a press reaches one. */
+interface ScreenBar {
+	readonly main: ReadonlyArray<ShownAction> | undefined
+	readonly detail: ReadonlyArray<ShownAction> | undefined
+	readonly press: View.Part<"view", [action: ShownAction, pressedStyle?: Native.ViewStyle | undefined]>
+}
 
 const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 	h: Native.H<M>,
 	options: AppFrameOptions<M, Main, Panel, Top, Status, Actions, Side, Views>,
 	layout: LayoutValue,
+	screenBar: ScreenBar,
 ) => {
 	const theme = themeOf(h)
 	const s = styles(theme)
+	const screenActions = (shown: ReadonlyArray<ShownAction>) =>
+		shown.map((action) =>
+			screenBar.press(h.view, action, s.barPressed)
+				.key(`${action.entry}:${action.id}`)
+				.style({ ...s.barAction, ...(action.disabled === true ? s.barActionDisabled : {}) })
+				.prop("role", "button")
+				.prop("accessibilityLabel", action.label)
+				.prop("accessibilityState", a11yState({ disabled: action.disabled === true }))
+				.prop("testID", `bar-${action.id}`)
+				.children(h.text.style({ ...s.barActionLabel, ...(action.tone === "primary" ? s.barActionPrimary : action.tone === "danger" ? s.barActionDanger : {}) }).prop("numberOfLines", 1).prop("maxFontSizeMultiplier", BAR_TEXT_MAX).children(action.label)),
+		)
+	// the top screen's buttons take the app's place while it shows them
+	const actions = screenBar.main !== undefined ? screenActions(screenBar.main) : options.actions
 	const { app, current, drawer, account } = options
 	// `sidebar: false` leaves the drawer out, and its button
 	const nav = options.sidebar === false ? undefined : drawer
@@ -359,19 +395,19 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 				: inlineTitle(title)
 	const views = options.tabs !== undefined
 	const bar =
-		title === undefined && lead === null && options.actions === undefined
+		title === undefined && lead === null && actions === undefined
 			? undefined
 			: !ios
 				? h.view.style({ ...s.bar, ...(views ? s.barOpen : {}), ...(onGround ? s.barGrouped : {}) }).children(
 						lead,
 						title !== undefined && h.text.style(s.title).prop("role", "heading").prop("numberOfLines", 1).children(title),
-						options.actions !== undefined && h.view.style(s.actions).children(options.actions),
+						actions !== undefined && h.view.style(s.actions).children(actions),
 					)
 				: h.view.children(
 						h.view.style({ ...s.bar, ...s.barIos, ...(large || views ? s.barOpen : {}), ...(onGround ? s.barGrouped : {}) }).children(
 							inline,
 							lead,
-							options.actions !== undefined && h.view.style(s.actions).children(options.actions),
+							actions !== undefined && h.view.style(s.actions).children(actions),
 							large && page !== undefined && fadeInPast(h.view.key(`line:${page.scroll}`).style(s.barLine).prop("pointerEvents", "none"), page),
 						),
 						large && page === undefined && h.text.style(s.large).prop("role", "heading").prop("numberOfLines", 1).prop("maxFontSizeMultiplier", BAR_TEXT_MAX).children(title),
@@ -428,8 +464,8 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 					detailHeader:
 						options.detailTitle !== undefined &&
 						(theme.os === "ios"
-							? h.view.style({ ...s.bar, ...s.barIos }).children(inlineTitle(options.detailTitle))
-							: h.view.style(s.bar).children(h.text.style(s.title).prop("role", "heading").prop("numberOfLines", 1).children(options.detailTitle))),
+							? h.view.style({ ...s.bar, ...s.barIos }).children(inlineTitle(options.detailTitle), screenBar.detail !== undefined && h.view.style(s.actions).children(screenActions(screenBar.detail)))
+							: h.view.style(s.bar).children(h.text.style(s.title).prop("role", "heading").prop("numberOfLines", 1).children(options.detailTitle), screenBar.detail !== undefined && h.view.style(s.actions).children(screenActions(screenBar.detail)))),
 				}),
 		header,
 		status: options.status,
