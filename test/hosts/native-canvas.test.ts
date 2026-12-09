@@ -1,11 +1,12 @@
 import { TestDevice } from "@effect/ui-native/testing"
-import { Locator, Play } from "effect/ui/testing"
+import { Locator, Play, Scene } from "effect/ui/testing"
 import { Effect } from "effect"
 import { describe, expect, it } from "vitest"
 import { type Camera, toScreen } from "../../src/canvas/Camera.ts"
 import type { Shape } from "../../src/canvas/Scene.ts"
 import type { CanvasViewportProps } from "../../src/canvas/Viewport.core.ts"
 import { CanvasViewport } from "../../src/native/canvas/Viewport.ts"
+import { themeFor, themeSource } from "../../src/native/Theme.ts"
 import { role, run } from "./native.ts"
 
 // The canvas on a phone: the browser's rules with a finger. A tap selects what the scene's own
@@ -379,4 +380,34 @@ describe("canvas on native", () => {
 				expect(play.root.emitted.filter((e) => e._tag === "RequestedSelect").at(-1)).toMatchObject({ ids: ["a"] })
 			}),
 		))
+})
+
+describe("a whiteboard on native in dark mode", () => {
+	const board = (scheme: "light" | "dark") => {
+		const s = Scene.start(CanvasViewport, {
+			label: "Board", selection: [], tool: "select", sketch: true,
+			shapes: [
+				{ id: "frame", kind: "frame", name: "Went well", parent: null, x: 0, y: 0, w: 300, h: 200, fills: [{ id: "f", color: "#FFFFFF" }] },
+				rect("note", 20, 20, 80, 80, { fills: [{ id: "n", color: "#B2F2BB" }] }),
+				{ id: "words", kind: "text", name: "Text", parent: null, x: 0, y: 240, w: 200, h: 26, text: "Sprint 14", fills: [{ id: "t", color: "#1E1E1E" }] },
+			],
+		})
+		s.shared(themeSource.provider, { name: "default", scheme, reduceMotion: false, fonts: {} })
+		return { s, theme: themeFor({ name: "default", scheme, reduceMotion: false, fonts: {} }) }
+	}
+	const colors = (s: ReturnType<typeof board>["s"], id: string) =>
+		[s.get(Locator.testId(`shape-${id}`)), ...Locator.elements(s.get(Locator.testId(`shape-${id}`)))].flatMap((n) => [n.props?.backgroundColor, n.props?.fill, n.props?.color]).filter((c) => typeof c === "string")
+
+	it("turns its paper and ink to the theme's, and keeps the colors people picked", () => {
+		const { s, theme } = board("dark")
+		expect(colors(s, "frame")).toContain(theme.color.panel)
+		expect(colors(s, "frame").join(" ")).not.toMatch(/#ffffff|255, 255, 255/i)
+		expect(colors(s, "words")).toContain(theme.color.fg)
+		expect(colors(s, "note").join(" ")).toMatch(/178, 242, 187|#b2f2bb/i)
+	})
+
+	it("stays paper in light mode", () => {
+		const { s } = board("light")
+		expect(colors(s, "frame").join(" ")).toMatch(/#ffffff|255, 255, 255/i)
+	})
 })
