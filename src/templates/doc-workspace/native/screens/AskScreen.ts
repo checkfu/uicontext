@@ -92,29 +92,29 @@ export const AskScreen = Native.component({
 		/** the present, for the history's date headings */
 		now: Schema.String,
 	}),
-	model: Schema.Struct({ question: Schema.String, asking: Schema.Boolean, scope: AskScope, sources: AskSources, history: Schema.Boolean, attachError: Schema.NullOr(Schema.String) }),
+	model: Schema.Struct({ question: Schema.String, asking: Schema.Boolean, scope: AskScope, sources: AskSources, history: Schema.Boolean, attachError: Schema.NullOr(Schema.String), pending: Schema.NullOr(Schema.String) }),
 	message: AskMessage,
 	reads: { theme: themeSource },
 	queries: { chat: { query: GetChat, args: () => ({}) }, chats: { query: GetChats, args: () => ({}) }, workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
 	init: ($) => {
 		const question = $.props.question?.trim() ?? ""
-		const start = { question: "", asking: false, scope: everywhere, sources: openSources, history: false, attachError: null }
+		const start = { question: "", asking: false, scope: everywhere, sources: openSources, history: false, attachError: null, pending: null }
 		if (question === "" && $.props.chat !== undefined) return $.set(start).run(OpenChat.make({ id: $.props.chat }))
 		return question === ""
 			? $.set(start)
-			: $.set({ ...start, asking: true }).run(AskQuestion.make({ question, scope: everywhere }).pipe(Command.map(() => AskMessage.Answered())))
+			: $.set({ ...start, asking: true, pending: question }).run(AskQuestion.make({ question, scope: everywhere }).pipe(Command.map(() => AskMessage.Answered())))
 	},
 	update: {
 		ChangedQuestion: ($, { text }) => $.evolve({ question: text }),
 		PressedAsk: ($) => {
 			const question = $.model.question.trim()
 			if (question === "" || $.model.asking) return $.model
-			return $.evolve({ question: "", asking: true }).run(AskQuestion.make({ question, scope: $.model.scope, sources: $.model.sources }).pipe(Command.map(() => AskMessage.Answered())))
+			return $.evolve({ question: "", asking: true, pending: question }).run(AskQuestion.make({ question, scope: $.model.scope, sources: $.model.sources }).pipe(Command.map(() => AskMessage.Answered())))
 		},
 		PressedFollowUp: ($, { question }) =>
-			$.model.asking ? $.model : $.evolve({ asking: true }).run(AskQuestion.make({ question, scope: $.model.scope, sources: $.model.sources }).pipe(Command.map(() => AskMessage.Answered()))),
-		Answered: ($) => $.evolve({ asking: false }),
+			$.model.asking ? $.model : $.evolve({ asking: true, pending: question }).run(AskQuestion.make({ question, scope: $.model.scope, sources: $.model.sources }).pipe(Command.map(() => AskMessage.Answered()))),
+		Answered: ($) => $.evolve({ asking: false, pending: null }),
 		PressedSource: ($, { page, block }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page, block)).pipe(Command.asNoop)),
 		PressedNewChat: ($) => $.run(ClearChat.make()),
 		PressedHistory: ($) => $.evolve({ history: true }),
@@ -178,7 +178,14 @@ export const AskScreen = Native.component({
 				h.view.style(s.question).children(h.text.style(s.questionText).children(t.question)),
 				// an answer is Markdown, as on the web: code, lists and emphasis draw as such
 				t.found
-					? h.view.prop("accessibilityLiveRegion", last ? "polite" : "none").children(Prose(h, { key: `answer:${t.id}`, props: { text: t.answer, size: "reading" } }))
+					? h.view.prop("accessibilityLiveRegion", last ? "polite" : "none").children(Prose(h, {
+						key: `answer:${t.id}`,
+						props: { text: t.answer, size: "reading", citations: t.sources.map((src) => ({ id: String(src.n), label: String(src.n), title: src.title })) },
+						onEmit: only({ RequestedOpenCitation: ({ id }) => {
+							const src = t.sources.find((x) => String(x.n) === id)
+							return src === undefined || src.file === true ? undefined : AskMessage.PressedSource({ page: src.page, block: src.block })
+						} }),
+					}))
 					: h.text.style(s.missing).prop("accessibilityLiveRegion", last ? "polite" : "none").children(t.answer),
 				(t.sources.length > 0 || t.reach !== undefined || t.attached !== undefined) && h.text.style(s.meta).children(
 					[...(t.sources.length > 0 ? [`${formatCount(t.sources.length, "source")} from ${formatCount(t.searched, "page")}`] : []), ...(t.reach === undefined ? [] : [t.reach]), ...(t.attached === undefined ? [] : [`with ${t.attached.join(", ")}`])].join(" · ")),
@@ -249,7 +256,10 @@ export const AskScreen = Native.component({
 					)
 					: h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
 						...turns.map((t, i) => turn(t, i === turns.length - 1)),
-						model.asking && h.view.style(s.turn).children(Skeleton(h, { lines: 3 })),
+						model.asking && h.view.style(s.turn).children(
+							model.pending !== null && h.view.style(s.question).children(h.text.style(s.questionText).children(model.pending)),
+							Skeleton(h, { lines: 3 }),
+						),
 					),
 			(model.sources.attach.length > 0 || model.attachError !== null) && h.view.style(s.chips).children(
 				...model.sources.attach.map((a) =>

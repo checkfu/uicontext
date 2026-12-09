@@ -1093,6 +1093,9 @@ describe("doc workspace on a phone", () => {
 				yield* play.fire(Locator.testId("ask-send"), "press", press)
 				yield* play.expect(Locator.text("with Launch plan.md, Tasks.csv", { exact: false })).toExist()
 				yield* play.expect(Locator.text("📎 Launch plan.md")).toExist()
+				// the answer's [1] is a number to press, and the question stays above it
+				yield* play.expect(Locator.text("When do we ship the beta?")).toExist()
+				yield* play.expect(role("link", { name: "Source 1: Launch plan.md" })).toExist()
 			}),
 			{ routes: DocWorkspaceRoute },
 		))
