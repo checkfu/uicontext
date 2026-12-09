@@ -109,7 +109,8 @@ const csvCell = (value: string | number | null) => {
 	if (value === null) return ""
 	if (typeof value === "number") return Number.isFinite(value) ? String(value) : ""
 	const text = /^[=+\-@\t\r]/u.test(value) ? `'${value}` : value
-	return /[",\n\r]/u.test(text) || /^\s|\s$/u.test(text) ? `"${text.replaceAll('"', '""')}"` : text
+	// Quoting every separator parseCsv might guess keeps its guess on the commas this writes.
+	return /[",;|\t\n\r]/u.test(text) || /^\s|\s$/u.test(text) ? `"${text.replaceAll('"', '""')}"` : text
 }
 
 /** A header and rows as CSV, with the CRLF line ends spreadsheets expect. */
