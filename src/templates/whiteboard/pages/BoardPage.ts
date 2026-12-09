@@ -7,7 +7,7 @@ import { Button } from "../../../Button.ts"
 import { Camera, initialCamera, toWorld } from "../../../canvas/Camera.ts"
 import { answerCanvas, CanvasState, canvasState, changeCanvas, commandCanvas } from "../../../canvas/Editor.ts"
 import { canvasMenuEntries, canvasMenuPick } from "../../../canvas/CanvasMenu.ts"
-import { canRedo, canUndo } from "../../../canvas/History.ts"
+import { canRedo, canUndo, storeImages } from "../../../canvas/History.ts"
 import { alignChanges, type CanvasCommand, distributeChanges, indexScene, isLocked, patch, Shape, topmost } from "../../../canvas/Scene.ts"
 import { CanvasTool, CanvasViewport, CanvasViewportEvents, DrawStyle } from "../../../canvas/Viewport.ts"
 import { direction, inlineKey } from "../../../Direction.ts"
@@ -96,7 +96,7 @@ const BoardPageModel = Schema.Struct({
 	pastes: Schema.Number,
 	camera: Camera,
 	stage: Schema.Struct({ w: Schema.Number, h: Schema.Number }),
-	image: Schema.NullOr(Schema.Struct({ src: Schema.String, w: Schema.Number, h: Schema.Number })),
+	image: Schema.NullOr(Schema.Struct({ src: Schema.String, w: Schema.Number, h: Schema.Number, uploading: Schema.optional(Schema.Boolean) })),
 	library: Schema.Array(LibraryItem),
 	notice: Schema.NullOr(Schema.String),
 	noticeSeq: Schema.Number,
@@ -164,7 +164,10 @@ const BoardPageMessage = UiSchema.TaggedEnum({
 	ClickedPerson: { id: Schema.String },
 	ClickedStopFollowing: {},
 	ClickedLibraryItem: { set: Schema.String, item: Schema.String },
-	PickedImageFile: { src: Schema.String, w: Schema.Number, h: Schema.Number },
+	/** `src` is a local preview of the file, stored meanwhile */
+	PickedImageFile: { src: Schema.String, name: Schema.String, w: Schema.Number, h: Schema.Number },
+	/** a picture is stored: `src` replaces its local `preview` */
+	StoredImage: { preview: Schema.String, src: Schema.String },
 	FailedImageFile: {},
 	ExpiredNotice: { seq: Schema.Number },
 	ClickedStyleToggle: {},
@@ -198,6 +201,16 @@ export class SaveShapes extends Command.Service<SaveShapes>()("whiteboard/SaveSh
 			onSuccess: () => BoardPageMessage.SucceededSave({ seq }),
 			onFailure: () => BoardPageMessage.FailedSave({ seq }),
 		}))))
+}
+
+/** Stores a picture dropped, pasted or picked; until it answers, the board shows the local preview. */
+export class StoreImage extends Command.Service<StoreImage>()("whiteboard/StoreImage", {
+	args: { preview: Schema.String, name: Schema.String },
+	success: BoardPageMessage,
+}) {
+	static readonly layer = this.toLayer(Boards.useSync((boards) => ({ preview, name }) =>
+		// not stored: the preview stays, for as long as the page is open
+		boards.storeImage(preview, name).pipe(Effect.orElseSucceed(() => preview), Effect.map((src) => BoardPageMessage.StoredImage({ preview, src })))))
 }
 
 /** Saves the board's look, link access, name and Library: settings that don't need a reply. */
@@ -241,16 +254,15 @@ const ReadImage = Mount.makeStream("BoardPage.ReadImage", {}, (node: HTMLInputEl
 				const change = () => {
 					const file = node.files?.[0]
 					if (file === undefined) return
-					const reader = new FileReader()
-					reader.onload = () => {
-						const src = String(reader.result)
-						const image = new Image()
-						image.onload = () => Queue.offerUnsafe(queue, BoardPageMessage.PickedImageFile({ src, w: image.naturalWidth || 320, h: image.naturalHeight || 240 }))
-						image.onerror = () => Queue.offerUnsafe(queue, BoardPageMessage.FailedImageFile())
-						image.src = src
+					// a local preview while the app stores it: the board, its undo and its saves hold a short address
+					const src = URL.createObjectURL(file)
+					const image = new Image()
+					image.onload = () => Queue.offerUnsafe(queue, BoardPageMessage.PickedImageFile({ src, name: file.name.replace(/\.[^.]+$/u, "") || "Image", w: image.naturalWidth || 320, h: image.naturalHeight || 240 }))
+					image.onerror = () => {
+						URL.revokeObjectURL(src)
+						Queue.offerUnsafe(queue, BoardPageMessage.FailedImageFile())
 					}
-					reader.onerror = () => Queue.offerUnsafe(queue, BoardPageMessage.FailedImageFile())
-					reader.readAsDataURL(file)
+					image.src = src
 					node.value = ""
 				}
 				node.addEventListener("change", change)
@@ -659,6 +671,8 @@ export const BoardPageNoDeps = Html.component({
 					case "MovedPointer":
 					case "LeftPointer":
 						return $.set(m)
+					case "RequestedUpload":
+						return $.set(m).run(StoreImage.make({ preview: e.preview, name: e.name }))
 					default: {
 						if (!editable || m.presenting !== null) return $.set(m)
 						const canvas = answerCanvas(m.canvas, e, `${prefix()}-v`)
@@ -881,7 +895,15 @@ export const BoardPageNoDeps = Html.component({
 				return insert(placeShapes(item.shapes, { x: at.x + step, y: at.y + step }, (n) => `${prefix()}-l${n}`), `Added ${item.name}`)
 			}
 			case "PickedImageFile":
-				return $.set({ ...m, image: { src: message.src, w: message.w, h: message.h }, canvas: { ...m.canvas, tool: "image" } })
+				return $.set({ ...m, image: { src: message.src, w: message.w, h: message.h, uploading: true }, canvas: { ...m.canvas, tool: "image" } })
+					.run(StoreImage.make({ preview: message.src, name: message.name }))
+			case "StoredImage": {
+				// the stored address replaces the preview everywhere, undo too, and is saved; it isn't an undo step
+				const stored = new Map([[message.preview, message.src]])
+				const image = m.image?.src === message.preview ? { src: message.src, w: m.image.w, h: m.image.h } : m.image
+				const canvas = storeImages(m.canvas, stored)
+				return canvas.shapes === m.canvas.shapes ? $.set({ ...m, image, canvas }) : save({ ...m, image, canvas })
+			}
 			case "FailedImageFile":
 				return say(m, "That file isn't an image this browser can open.")
 			case "ExpiredNotice":
@@ -1097,6 +1119,8 @@ export const BoardPageNoDeps = Html.component({
 				insets: presenting ? {} : m.phone ? { top: 112, bottom: 72 } : { top: m.stage.w < 1200 ? 116 : 60, bottom: 60, left: 72, right: m.panel === "none" ? 0 : 344 },
 				reveal: m.reveal,
 				image: m.image,
+				// a picture dropped or pasted shows from the device while it's stored
+				uploads: true,
 				follow: followed?.cursor ?? null,
 				idPrefix: `${board.id}-${m.nonce.slice(0, 4)}`,
 				agentId: "board-canvas",
@@ -1245,4 +1269,4 @@ export const BoardPageNoDeps = Html.component({
 	},
 })
 
-export const BoardPage = BoardPageNoDeps.pipe(Component.provide(Layer.mergeAll(SaveShapes.layer, SaveSettings.layer).pipe(Layer.provideMerge(BoardsLive))))
+export const BoardPage = BoardPageNoDeps.pipe(Component.provide(Layer.mergeAll(SaveShapes.layer, SaveSettings.layer, StoreImage.layer).pipe(Layer.provideMerge(BoardsLive))))
