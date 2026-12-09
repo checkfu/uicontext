@@ -374,6 +374,7 @@ const billingInbox: ReadonlyArray<Step> = [
 ]
 
 export const seedTemplates: ReadonlyArray<{ readonly template: WorkflowTemplate; readonly steps: ReadonlyArray<Step> }> = [
+	{ template: { id: "team-0", title: "Escalate with an on-call task", description: "Our way: urgent tickets go to #support-urgent and open a task for whoever is on call.", category: "Support", apps: ["Help Desk", "Team Chat", "Task Board"], steps: 4, uses: 0, team: { author: "Priya Sethi", at: "2026-11-21T16:10:00Z", canRemove: true } }, steps: urgentTickets },
 	{ template: { id: "route-leads", title: "Route new leads by company size", description: "Big companies go to sales with a CRM contact; everyone else gets a reply.", category: "Sales", apps: ["Forms", "Pipeline CRM", "Team Chat", "Mail"], steps: 6, uses: 18_400 }, steps: leadIntake.filter((s) => s.id !== "log") },
 	{ template: { id: "invoice-deals", title: "Invoice won deals", description: "Draft an invoice when a deal is won and post it for finance.", category: "Finance", apps: ["Pipeline CRM", "Approval", "Billing", "Team Chat"], steps: 5, uses: 9_120 }, steps: dealInvoice },
 	{ template: { id: "dunning", title: "Follow up on failed payments", description: "Email the customer after a declined card and flag the account as at risk.", category: "Finance", apps: ["Billing", "Mail", "Pipeline CRM"], steps: 4, uses: 7_310 }, steps: failedPayment },

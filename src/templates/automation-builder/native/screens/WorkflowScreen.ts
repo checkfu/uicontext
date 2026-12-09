@@ -26,6 +26,7 @@ import { ListConnections } from "../../queries/ListConnections.ts"
 import { ListRuns } from "../../queries/ListRuns.ts"
 import { assistantRoute, runRoute, stepRoute, WorkflowRoute } from "../../routes.ts"
 import { TestWorkflow } from "../commands.ts"
+import { SaveTemplateSheet } from "./SaveTemplateSheet.ts"
 import { Row, RunBadge, runMeta, runWords, styles as shared } from "../parts.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { ListHeld } from "../../queries/ListHeld.ts"
@@ -80,6 +81,9 @@ const WorkflowMessage = UiSchema.TaggedEnum({
 	Saved: {},
 	PressedVersions: {},
 	PressedDuplicateWorkflow: {},
+	PressedSaveTemplate: {},
+	ClosedTemplate: {},
+	SavedTemplate: { title: Schema.String },
 	DuplicatedWorkflow: { id: Schema.String },
 	PressedAssistant: {},
 	PressedSend: {},
@@ -176,6 +180,8 @@ export const WorkflowScreen = Native.component({
 	model: Schema.Struct({
 		busy: Schema.Boolean, problems: Schema.Array(Schema.Struct({ step: Schema.String, text: Schema.String })), actions: Schema.NullOr(Schema.String), confirming: Schema.Boolean,
 		versions: Schema.Boolean, restoring: Schema.NullOr(Schema.Number),
+		/** Save as template is open, and the name of the last template saved from here */
+		templating: Schema.Boolean, saved: Schema.NullOr(Schema.String),
 		/** each step line's place in the list, measured; a drag finds where it lands from them */
 		lines: Schema.Record(Schema.String, Schema.Struct({ y: Schema.Number, height: Schema.Number })),
 		drag: Schema.NullOr(Schema.Struct({ step: Schema.String, dy: Schema.Number })),
@@ -191,7 +197,7 @@ export const WorkflowScreen = Native.component({
 		versions: { query: ListVersions, args: ({ props, model }) => (model.versions ? { id: props.id } : undefined) },
 	},
 }).make({
-	init: () => ({ busy: false, problems: [], actions: null, confirming: false, versions: false, restoring: null, lines: {}, drag: null }),
+	init: () => ({ busy: false, problems: [], actions: null, confirming: false, versions: false, restoring: null, templating: false, saved: null, lines: {}, drag: null }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
 		Toggled: ($, { on }) =>
@@ -268,6 +274,9 @@ export const WorkflowScreen = Native.component({
 			return next === undefined ? $.model : $.evolve({ actions: null, confirming: false }).run(save($.props.id, next))
 		},
 		Saved: ($) => $.model,
+		PressedSaveTemplate: ($) => $.evolve({ templating: true }),
+		ClosedTemplate: ($) => $.evolve({ templating: false }),
+		SavedTemplate: ($, { title }) => $.evolve({ templating: false, saved: title }),
 		PressedVersions: ($) => $.evolve({ versions: true, restoring: null }),
 		PressedDuplicateWorkflow: ($) => {
 			const workflow = AsyncResult.isSuccess($.queries.workflow) ? $.queries.workflow.value : undefined
@@ -476,6 +485,11 @@ export const WorkflowScreen = Native.component({
 				meta: "A draft copy, to try changes on",
 				onPress: WorkflowMessage.PressedDuplicateWorkflow(),
 				testID: "duplicate",
+			}), Row(h, {
+				title: "Save as template",
+				meta: model.saved === null ? "For your team to start from" : `Saved “${model.saved}”. Find it under Templates.`,
+				onPress: WorkflowMessage.PressedSaveTemplate(),
+				testID: "save-as-template",
 			}), workflow.status === "on" ? Row(h, {
 				title: "Send records",
 				meta: "Run it once for each record you paste",
@@ -483,6 +497,11 @@ export const WorkflowScreen = Native.component({
 				testID: "send-records-row",
 			}) : null),
 			sheet,
+			model.templating && SaveTemplateSheet(h, {
+				key: "save-template",
+				props: { workflow: workflow.id, title: workflow.title, description: workflow.description, now: h.props.now },
+				onEmit: { Closed: () => WorkflowMessage.ClosedTemplate(), Saved: ({ title }) => WorkflowMessage.SavedTemplate({ title }) },
+			}),
 			Sheet(h, {
 				key: "versions",
 				open: model.versions,

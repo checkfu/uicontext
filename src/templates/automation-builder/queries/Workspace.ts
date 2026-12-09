@@ -2,7 +2,7 @@ import { ClientsTag } from "../domain/Clients.ts"
 import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { AuditEntry } from "../../../domain/Audit.ts"
-import { ConnectionsTag, RunsTag, TriggerEntry, WorkflowsTag, Workspace, WorkspaceTag } from "../domain/Workflow.ts"
+import { ConnectionsTag, RunsTag, TemplatesTag, TriggerEntry, WorkflowsTag, Workspace, WorkspaceTag } from "../domain/Workflow.ts"
 import { Workflows } from "../services/Workflows.ts"
 import { Unreachable } from "../../shared/sample.ts"
 import { WorkspaceMapData } from "../workspaceMap.ts"
@@ -35,7 +35,7 @@ export class ListAudit extends Query.Service<ListAudit>()("automation-builder/Li
 	success: Schema.Array(AuditEntry),
 	error: Unreachable,
 	staleTime: "30 seconds",
-	tags: [WorkflowsTag, RunsTag, ConnectionsTag, WorkspaceTag, MembersTag, MemoryTag, KnowledgeTag, ClientsTag],
+	tags: [WorkflowsTag, RunsTag, ConnectionsTag, WorkspaceTag, MembersTag, MemoryTag, KnowledgeTag, ClientsTag, TemplatesTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => () => workflows.audit))
 }

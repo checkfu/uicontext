@@ -29,7 +29,7 @@ import { RunScreen } from "./screens/RunScreen.ts"
 import { WorkflowList } from "./screens/WorkflowList.ts"
 import { AssistantScreen } from "./screens/AssistantScreen.ts"
 import { WorkflowScreen } from "./screens/WorkflowScreen.ts"
-import { AnswerAssistant, AnswerFix, AskAssistant, ConnectApp, DecideApproval, MakeWorkflow, PublishWorkflow, RestoreVersion, SaveSteps, TestStep, UseTemplate, DisconnectAccount, DiscardHeld, NewTriggerAddress, ReplayWithChanges, RunHeld, SetRunPolicy, SetWorkflowOn } from "../writes.ts"
+import { AnswerAssistant, AnswerFix, AskAssistant, ConnectApp, DecideApproval, MakeWorkflow, PublishWorkflow, RestoreVersion, SaveSteps, TestStep, UseTemplate, RemoveTemplate, SaveAsTemplate, DisconnectAccount, DiscardHeld, NewTriggerAddress, ReplayWithChanges, RunHeld, SetRunPolicy, SetWorkflowOn } from "../writes.ts"
 import { ListHeld } from "../queries/ListHeld.ts"
 import { ListApprovals } from "../queries/ListApprovals.ts"
 import { ListTemplates } from "../queries/ListTemplates.ts"
@@ -286,7 +286,7 @@ const services = Layer.mergeAll(
 	ListWorkflows.layer, ListFolders.layer, GetWorkflow.layer, ListVersions.layer, RestoreVersion.layer, ListRuns.layer, ListHeld.layer, GetRun.layer, ListHistory.layer, ListConnections.layer,
 	// the sample's files to pick; an app gives its own picker with `filePickerLayer`
 	sampleFilePicker([sampleTextFile("Escalation contacts.md", "text/markdown", "# Escalation contacts\n\n- Billing: Priya Sethi\n- Outages: Dev Patel\n")]),
-	SetWorkflowOn.layer, SetRunPolicy.layer, NewTriggerAddress.layer, ReplayWithChanges.layer, RunHeld.layer, DiscardHeld.layer, ListApprovals.layer, DecideApproval.layer, ConnectApp.layer, DisconnectAccount.layer, ListTemplates.layer, UseTemplate.layer, MakeWorkflow.layer, SaveSteps.layer, TestStep.layer, PublishWorkflow.layer, TestWorkflow.layer, ReplayRun.layer,
+	SetWorkflowOn.layer, SetRunPolicy.layer, NewTriggerAddress.layer, ReplayWithChanges.layer, RunHeld.layer, DiscardHeld.layer, ListApprovals.layer, DecideApproval.layer, ConnectApp.layer, DisconnectAccount.layer, ListTemplates.layer, UseTemplate.layer, RemoveTemplate.layer, SaveAsTemplate.layer, MakeWorkflow.layer, SaveSteps.layer, TestStep.layer, PublishWorkflow.layer, TestWorkflow.layer, ReplayRun.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

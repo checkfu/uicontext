@@ -19,7 +19,7 @@ import { applyAdminChange, isAdmin } from "../../../domain/WorkspaceAdmin.ts"
 import {
 	allPaths, type AssistantState, assistant, builder, changesBetween, changesNote, editSequence, editStep, emptyStep, flatten, type Folder, ApprovalGone, type ApprovalRequest, type HeldRun, type HistoryEntry, holds, needsLook, NeverPublished, NotReadyToPublish,
 	handlerOf, numbering, outputOf, triggerFields, problemOf, problemsOf, publishProblemsOf, resolve, resolveReadable, labeledValue, type RunFix, type RunRecord, type RunSettings, type Step, type StepTest, type TaskUsage, titleOf, type Version,
-	type Workflow, WorkflowNotFound, type WorkflowSummary, type WorkflowTemplate,
+	type Workflow, WorkflowNotFound, type WorkflowSummary, type WorkflowTemplate, type TemplateInput, TemplateRefused, templateProblem,
 	pausedReason, type TriggerEntry, type Workspace, triggerAddressOf, type RecordSend, SEND_AT_ONCE, sendInput, sendSummary,
 	type Access, folderAccess, type FolderChange, mayShare, NotAllowed, personName, workflowAccess,
 } from "../domain/Workflow.ts"
@@ -78,6 +78,10 @@ export class Workflows extends Context.Service<Workflows, {
 	readonly templates: Effect.Effect<ReadonlyArray<WorkflowTemplate>, Unreachable>
 	/** a draft with the template's steps, untested, each on the first working account for its app */
 	readonly useTemplate: (template: string, folder: string) => Effect.Effect<Workflow, WorkflowNotFound>
+	/** the workflow's draft steps, without accounts or test results, saved for the team to start from */
+	readonly saveAsTemplate: (id: string, input: TemplateInput, at: string) => Effect.Effect<WorkflowTemplate, TemplateRefused>
+	/** removes a team template: its author or an admin */
+	readonly removeTemplate: (template: string) => Effect.Effect<void, TemplateRefused>
 	/** every run of every workflow, newest first */
 	readonly history: Effect.Effect<ReadonlyArray<HistoryEntry>, Unreachable>
 	readonly settings: Effect.Effect<RunSettings, Unreachable>
@@ -203,6 +207,7 @@ export class Workflows extends Context.Service<Workflows, {
 		const fieldEdits = yield* Ref.make<Readonly<Record<string, { readonly step: string; readonly field: string; readonly before: string; readonly after: string }>>>(
 			Object.fromEntries(Object.values(seedProposals).flat().flatMap(({ field, change }) => change.change._tag === "Diff" ? [[change.id, { step: change.target.id, field, before: change.change.before, after: change.change.after }]] : [])))
 		const next = yield* Ref.make(1)
+		const templates = yield* Ref.make(seedTemplates)
 		const workspace = yield* Ref.make<Workspace>({ paused: null })
 		// what people did in the workspace, newest first; publishing is read from the versions
 		const log = yield* Ref.make<ReadonlyArray<AuditEntry>>([])
@@ -591,9 +596,37 @@ export class Workflows extends Context.Service<Workflows, {
 				yield* setWorkflow(id, (w) => ({ ...w, folder }))
 				return yield* find(id)
 			})),
-			templates: read(Effect.succeed(seedTemplates.map((t) => t.template))),
+			templates: read(Effect.map(Ref.get(templates), (all) => all.map((t) => t.template))),
+			saveAsTemplate: (id, input, at) => roundTrip(Effect.gen(function* () {
+				const workflow = yield* Effect.mapError(find(id), () => new TemplateRefused({ reason: "This workflow no longer exists." }))
+				const all = yield* Ref.get(templates)
+				const problem = templateProblem(input, all.map((t) => t.template))
+				if (problem !== undefined) return yield* Effect.fail(new TemplateRefused({ reason: problem }))
+				if (flatten(workflow.steps).every((s) => s.app === "")) return yield* Effect.fail(new TemplateRefused({ reason: "Add a step first: an empty workflow makes an empty template." }))
+				// no accounts, tests or chosen samples: a teammate picks their own
+				const clean = (steps: ReadonlyArray<Step>): ReadonlyArray<Step> => steps.map((s) => ({ ...s, test: null, sample: null, account: null, paths: s.paths.map((p) => ({ ...p, steps: clean(p.steps) })) }))
+				const n = yield* Ref.getAndUpdate(next, (x) => x + 1)
+				const template: WorkflowTemplate = {
+					id: `team-${n}`, title: input.title.trim(), description: input.description.trim(), category: input.category,
+					// the apps a teammate connects; built-in tools need no account
+					apps: [...new Set(flatten(workflow.steps).flatMap((s) => { const app = appOf(s.app); return app === undefined || (app.builtIn !== undefined && app.builtIn !== "trigger") ? [] : [app.name] }))],
+					steps: flatten(workflow.steps).length, uses: 0,
+					team: { author: personName(builder.id), at, canRemove: true },
+				}
+				yield* Ref.update(templates, (list) => [{ template, steps: clean(workflow.steps) }, ...list])
+				yield* record({ at, action: "Saved a workflow as a team template", kind: "workflow", target: { label: template.title } })
+				return template
+			})),
+			removeTemplate: (template) => roundTrip(Effect.gen(function* () {
+				const found = (yield* Ref.get(templates)).find((t) => t.template.id === template)
+				if (found === undefined) return yield* Effect.fail(new TemplateRefused({ reason: "That template is already gone." }))
+				if (found.template.team === undefined) return yield* Effect.fail(new TemplateRefused({ reason: "Starter templates come with the app and stay." }))
+				if (!found.template.team.canRemove) return yield* Effect.fail(new TemplateRefused({ reason: "Only its author or an admin can remove it." }))
+				yield* Ref.update(templates, (list) => list.filter((t) => t.template.id !== template))
+				yield* record({ action: "Removed a team template", kind: "workflow", target: { label: found.template.title } })
+			})),
 			useTemplate: (template, folder) => roundTrip(Effect.gen(function* () {
-				const found = seedTemplates.find((t) => t.template.id === template)
+				const found = (yield* Ref.get(templates)).find((t) => t.template.id === template)
 				if (found === undefined) return yield* Effect.fail(new WorkflowNotFound({ id: template }))
 				const n = yield* Ref.getAndUpdate(next, (x) => x + 1)
 				const accounts = yield* Ref.get(connections)
