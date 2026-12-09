@@ -444,6 +444,31 @@ describe("agent studio: words and rows", () => {
 			expect(opened.pullRequest!.body).toContain("- `src/routes/index.ts`")
 		})))
 
+	it("moves an open pull request onto another base, says when the host refuses, and keeps the person's squash message over the agent's", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			yield* until("invoices-paging", (x) => x.pullRequest !== null)
+			expect(reasonOf(yield* Effect.flip(ws.changeBase!({ id: "invoices-paging", base: "nowhere" })))).toBe("fieldwork/web has no branch nowhere.")
+			const asked = yield* ws.changeBase!({ id: "invoices-paging", base: "rohan/onboarding-copy" })
+			expect(asked.pullRequest!.movingTo).toBe("rohan/onboarding-copy")
+			expect(asked.base).toBe("main")
+			const moved = (yield* until("invoices-paging", (x) => x.pullRequest?.movingTo === undefined))!
+			expect(moved.base).toBe("rohan/onboarding-copy")
+			yield* ws.changeBase!({ id: "invoices-paging", base: "release/2026-12" })
+			const refusedMove = (yield* until("invoices-paging", (x) => x.pullRequest?.baseRefused !== undefined))!
+			expect(refusedMove.base).toBe("rohan/onboarding-copy")
+			expect(refusedMove.pullRequest!.baseRefused).toContain("takes only hotfix branches")
+
+			const created = yield* ws.create({ repo: "fieldwork/api", base: "main", task: "Add a health check for the queue", model: "quill-4", effort: "low", mode: "code" })
+			yield* until(created.id, idle)
+			yield* ws.createPullRequest(created.id)
+			const written = (yield* until(created.id, (x) => x.pullRequest?.commitMessage?.state === "written"))!
+			expect(written.pullRequest!.commitMessage!.text).toMatch(/^Add a health check for the queue \(#\d+\)\n\n- /u)
+			expect(reasonOf(yield* Effect.flip(ws.editCommitMessage!({ id: created.id, message: "  " })))).toBe("A commit message needs a summary line.")
+			const mine = yield* ws.editCommitMessage!({ id: created.id, message: "Check the queue's health\n\nSo the deploy waits for it." })
+			expect(mine.pullRequest!.commitMessage).toEqual({ state: "edited", text: "Check the queue's health\n\nSo the deploy waits for it." })
+		})))
+
 	it("runs an AI review whose comments land as drafts the person can delete or send to the agent", () =>
 		run(Effect.gen(function* () {
 			const ws = yield* Workspaces
@@ -701,7 +726,7 @@ describe("agent studio: Organize, many workspaces at once", () => {
 
 describe("agent studio: Home, every workspace by status", () => {
 	const organize = (ids: ReadonlyArray<string>, action: Parameters<typeof Organize.make>[0]["action"]) =>
-		Effect.provide(Effect.gen(function* () { return yield* (yield* Organize)({ ids, action }) }), Organize.layer)
+		Effect.provide(Effect.gen(function* () { return yield* (yield* Organize)({ ids, action }) }), Organize.layer.pipe(Layer.provide(Query.layer())))
 	const read = <A>(stream: Stream.Stream<A, unknown>) => Stream.runHead(stream).pipe(Effect.map((o) => (o._tag === "Some" ? o.value : undefined)))
 
 	it("groups by the status each person sees, filters, and keeps archived ones to read and restore", () =>

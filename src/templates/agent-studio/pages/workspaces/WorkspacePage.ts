@@ -47,6 +47,8 @@ import { only } from "../../../../Emit.ts"
 import { Menu, type MenuEntry } from "../../../../Menu.ts"
 import { emptyArrangement } from "../../../../domain/Arrangement.ts"
 import { RunPane } from "../../components/RunPane.ts"
+import { SquashMessage } from "../../components/SquashMessage.ts"
+import { TargetBranch } from "../../components/TargetBranch.ts"
 import { GetRepoActions } from "../../queries/GetRepoActions.ts"
 import { viewedStates } from "../../../../domain/Diff.ts"
 import { Arrange, GetArrangement } from "../../queries/GetArrangement.ts"
@@ -72,6 +74,8 @@ export const WorkspaceAction = Schema.Union([
 	Schema.TaggedStruct("OpenChat", {}),
 	Schema.TaggedStruct("CloseChat", { chat: Schema.String }),
 	Schema.TaggedStruct("EditPullRequest", { title: Schema.String, body: Schema.String }),
+	Schema.TaggedStruct("ChangeBase", { base: Schema.String }),
+	Schema.TaggedStruct("EditCommitMessage", { message: Schema.String }),
 	Schema.TaggedStruct("Rename", { title: Schema.String }),
 	Schema.TaggedStruct("ReviewWithAi", {}),
 	Schema.TaggedStruct("AnswerGate", { approve: Schema.Boolean }),
@@ -155,6 +159,11 @@ export const WorkspacePageMessage = UiSchema.TaggedEnum({
 	EditedPullRequestBody: { body: Schema.String },
 	SavedPullRequest: {},
 	CancelledPullRequestEdit: {},
+	RequestedChangeBase: { base: Schema.String },
+	ClickedEditCommitMessage: {},
+	EditedCommitMessage: { message: Schema.String },
+	SavedCommitMessage: {},
+	CancelledCommitMessageEdit: {},
 	ClickedRename: {},
 	ToggledShare: { open: Schema.Boolean },
 	EditedName: { title: Schema.String },
@@ -209,6 +218,8 @@ export class ApplyWorkspaceAction extends Command.Service<ApplyWorkspaceAction>(
 				case "OpenChat": return ws.openChat === undefined ? missing : ws.openChat({ id })
 				case "CloseChat": return ws.closeChat === undefined ? missing : ws.closeChat({ id, chat: action.chat })
 				case "EditPullRequest": return ws.editPullRequest === undefined ? missing : ws.editPullRequest({ id, title: action.title, body: action.body })
+				case "ChangeBase": return ws.changeBase === undefined ? missing : ws.changeBase({ id, base: action.base })
+				case "EditCommitMessage": return ws.editCommitMessage === undefined ? missing : ws.editCommitMessage({ id, message: action.message })
 				case "Rename": return ws.renameWorkspace === undefined ? missing : ws.renameWorkspace({ id, title: action.title })
 				case "ReviewWithAi": return ws.reviewWithAi === undefined ? missing : ws.reviewWithAi(id)
 				case "AnswerGate": return ws.answerGate({ id, approve: action.approve })
@@ -301,6 +312,8 @@ const WorkspacePageModel = Schema.Struct({
 	sending: Schema.optional(Schema.NullOr(Schema.Struct({ chat: Schema.String, text: Schema.String }))),
 	/** the pull request's title and description, while the person edits them */
 	prDraft: Schema.NullOr(Schema.Struct({ title: Schema.String, body: Schema.String })),
+	/** the squash commit message, while the person writes it */
+	commitDraft: Schema.optional(Schema.NullOr(Schema.String)),
 	/** the workspace's name, while the person edits it */
 	nameDraft: Schema.NullOr(Schema.String),
 	/** the plan the person opened or folded, by turn; otherwise it's open while the turn runs */
@@ -612,6 +625,7 @@ export const WorkspacePageNoDeps = Html.component({
 				// the closed chat's tab goes; show the first
 				...(request === `close:${$.model.chat}` ? { chat: MAIN_CHAT } : {}),
 				...(request === "EditPullRequest" ? { prDraft: null } : {}),
+				...(request === "EditCommitMessage" ? { commitDraft: null } : {}),
 				...(request === "Rename" ? { nameDraft: null } : {}),
 				...(taken === null ? {} : { taking: null, stops: $.model.stops + 1, unsent: { ...$.model.unsent, [taken.chat]: { id: `stop-${$.model.stops + 1}`, text: taken.text } } }),
 			})
@@ -697,6 +711,20 @@ export const WorkspacePageNoDeps = Html.component({
 				.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "EditPullRequest", title: draft.title, body: draft.body } }))
 		},
 		CancelledPullRequestEdit: ($) => $.evolve({ prDraft: null }),
+		RequestedChangeBase: ($, { base }) => $.evolve({ outcomes: (o) => ({ ...o, ChangeBase: pending("ChangeBase") }), error: null })
+			.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "ChangeBase", base } })),
+		ClickedEditCommitMessage: ($) => {
+			const message = workspaceOf($.queries.workspace)?.pullRequest?.commitMessage
+			return $.evolve({ commitDraft: message === undefined || message.state === "failed" ? "" : message.text })
+		},
+		EditedCommitMessage: ($, { message }) => ($.model.commitDraft === null || $.model.commitDraft === undefined ? $.model : $.evolve({ commitDraft: message })),
+		SavedCommitMessage: ($) => {
+			const draft = $.model.commitDraft
+			if (draft === null || draft === undefined || $.model.outcomes["EditCommitMessage"]?._tag === "Pending") return $.model
+			return $.evolve({ outcomes: (o) => ({ ...o, EditCommitMessage: pending("EditCommitMessage") }), error: null })
+				.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "EditCommitMessage", message: draft } }))
+		},
+		CancelledCommitMessageEdit: ($) => $.evolve({ commitDraft: null }),
 		ToggledShare: ($, { open }) => $.evolve({ shareOpen: open }),
 		ClickedRename: ($) => {
 			const w = workspaceOf($.queries.workspace)
@@ -792,6 +820,10 @@ export const WorkspacePageNoDeps = Html.component({
 		const summary = checksSummary(checks)
 		const outcome = (request: string) => model.outcomes[request] ?? null
 		const pendingOn = (request: string) => outcome(request)?._tag === "Pending"
+		const refusedOn = (request: string) => {
+			const o = outcome(request)
+			return o?._tag === "Refused" ? o.reason : null
+		}
 		const mode = chat.mode ?? model.mode ?? chat.turns.at(-1)?.mode ?? "code"
 		const latest = chat.turns.at(-1)
 		const act = (action: WorkspaceAction) => WorkspacePageMessage.ClickedAction({ action })
@@ -1056,6 +1088,17 @@ export const WorkspacePageNoDeps = Html.component({
 									.on("click", WorkspacePageMessage.ClickedEditPullRequest()).children("Edit"),
 							),
 						model.prDraft === null && pr.body !== undefined && pr.body.trim() !== "" && h.div.key("pr-body").attrs(sx(styles.prBody)).children(Prose(h, pr.body)),
+						(pr.state === "open" || pr.state === "draft") && TargetBranch(h, {
+							key: `target:${w.id}`,
+							props: { repo: w.repo, base: w.base, branch: w.branch, movingTo: pr.movingTo ?? null, refused: refusedOn("ChangeBase") ?? pr.baseRefused ?? null,
+								canChange: can.changeBase && mayChange, pending: pendingOn("ChangeBase") },
+							onEmit: { RequestedChange: ({ base }) => WorkspacePageMessage.RequestedChangeBase({ base }) },
+						}),
+						pr.commitMessage !== undefined && (pr.state === "open" || pr.state === "draft") && SquashMessage(h, {
+							message: pr.commitMessage, draft: model.commitDraft ?? null, canEdit: can.commitMessage && mayChange, saving: pendingOn("EditCommitMessage"),
+							onEdit: WorkspacePageMessage.ClickedEditCommitMessage(), onInput: (message) => WorkspacePageMessage.EditedCommitMessage({ message }),
+							onSave: WorkspacePageMessage.SavedCommitMessage(), onCancel: WorkspacePageMessage.CancelledCommitMessageEdit(),
+						}),
 						pr.state === "merged" && h.p.attrs(sx(styles.hint)).children(`Merged into ${w.base}${pr.mergedAt === undefined ? "" : ` ${since(pr.mergedAt, props.now, localeOf(h, undefined) ?? "en-US")}`}.`),
 						Checks(h, {
 							key: "pane",

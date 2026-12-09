@@ -79393,9 +79393,19 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/components/RunPane.ts"
         },
         {
+          "path": "src/templates/agent-studio/components/SquashMessage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/components/SquashMessage.ts"
+        },
+        {
           "path": "src/templates/agent-studio/components/StudioCommands.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/components/StudioCommands.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/components/TargetBranch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/components/TargetBranch.ts"
         },
         {
           "path": "src/templates/agent-studio/components/TurnPlan.ts",
@@ -92756,6 +92766,11 @@
           "path": "src/templates/agent-studio/native/main.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/native/main.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/native/screens/MergeDetails.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/native/screens/MergeDetails.ts"
         },
         {
           "path": "src/templates/agent-studio/native/screens/NewWorkspace.ts",

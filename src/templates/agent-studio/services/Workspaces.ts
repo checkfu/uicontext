@@ -8,12 +8,12 @@ import { type BackgroundTask, endTasks } from "../../../domain/BackgroundTask.ts
 import { arrange, type Arrangement, type ArrangementChange, emptyArrangement } from "../../../domain/Arrangement.ts"
 import { read, roundTrip, sampleFixture, sampleHuge, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {
-	AI_REVIEWER, type Attachment, type Budget, changedFiles, CHOSEN_STATUSES, type Chat, chatRunning, harnesses, lockOf, planWaiting, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type Repo, running, sampleBudget, type Turn, type Workspace, type WorkspaceFile,
+	AI_REVIEWER, type Attachment, type Budget, changedFiles, CHOSEN_STATUSES, type Chat, chatRunning, harnesses, lockOf, planWaiting, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type PullRequest, type Repo, running, sampleBudget, type Turn, type Workspace, type WorkspaceFile,
 	withLock, WorkspaceNotFound, WorkspaceRefused,
 } from "../domain/Workspace.ts"
 import type { ChangePolicy } from "../../../domain/ChangePolicy.ts"
 import { runScript } from "./runs.ts"
-import { aiReviewOf, answerFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, pullRequestBody, replyTo, repos as sampleRepos, sampleArrangement, sampleSettings, segmentedText, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, textOf, titleFor, treeOf } from "./seed.ts"
+import { aiReviewOf, answerFor, squashMessageFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, pullRequestBody, replyTo, repos as sampleRepos, sampleArrangement, sampleSettings, segmentedText, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, textOf, titleFor, treeOf } from "./seed.ts"
 import { worstRepos, worstWorkspaces } from "./worst.ts"
 import { hugeWorkspaces, streamHuge } from "./huge.ts"
 import { sampleClock } from "../../shared/clock.ts"
@@ -139,6 +139,10 @@ export interface WorkspacesShape {
 	readonly upload?: (input: { readonly id: string; readonly file: File }) => Effect.Effect<Attachment, WorkspaceRefused | WorkspaceNotFound>
 	/** changes the open pull request's title and description */
 	readonly editPullRequest?: (input: { readonly id: string; readonly title: string; readonly body: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
+	/** moves the open pull request onto another base branch; the host answers on its own time, and `pullRequest.movingTo` says it's asking */
+	readonly changeBase?: (input: { readonly id: string; readonly base: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
+	/** the squash commit message in the person's own words: it wins over the agent's, which never replaces it */
+	readonly editCommitMessage?: (input: { readonly id: string; readonly message: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** an AI reviews the change: `aiReview` runs, then its comments land as drafts by `AI_REVIEWER` */
 	readonly reviewWithAi?: (id: string) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** names the workspace: `title` shows in the list and on its header */
@@ -530,14 +534,26 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				]),
 				doCall({ kind: "run", target: "bun test" }, 2200, terminal("bun test", "✓ keeps the page after sorting\n\n14 passed · 0 failed")),
 				doCall({ kind: "run", target: `git push origin ${w.branch}` }, 1000, (x) => x.pullRequest === null ? x : {
-					...x, pullRequest: { ...x.pullRequest, checks: newChecks(x.repo === "fieldwork/web") },
+					...x, pullRequest: { ...x.pullRequest, checks: newChecks(x.repo === "fieldwork/web"), ...(x.pullRequest.commitMessage?.state === "edited" ? {} : { commitMessage: { state: "writing" as const, text: "" } }) },
 				}),
 				say(failed[0]?.description !== undefined
 					? "Sorting reset the page to 1, which the test says it shouldn’t. It keeps the page now; I pushed the fix and the checks are running again."
 					: "I fixed what the check reported and pushed; the checks are running again."),
 				{ _tag: "Do", apply: (x) => x },
-			]).pipe(Effect.andThen(runChecks(id))))
+			]).pipe(Effect.andThen(Effect.forkIn(Effect.ignore(writeCommitMessage(id)), scope)), Effect.andThen(runChecks(id))))
 		})
+
+		/** The agent writes the squash commit message from the change; one the person wrote stays theirs. */
+		const writeCommitMessage = (id: string) => Effect.gen(function* () {
+			yield* wait(1400)
+			yield* change(id, (x) => x.pullRequest === null || x.pullRequest.commitMessage?.state !== "writing" ? x
+				: { ...x, pullRequest: { ...x.pullRequest, commitMessage: { state: "written", text: squashMessageFor(x) } } })
+		})
+
+		const withoutRefusal = (pr: PullRequest): PullRequest => {
+			const { baseRefused: _, ...rest } = pr
+			return rest
+		}
 
 		const mergeNow = (id: string) => Effect.gen(function* () {
 			const merged = yield* change(id, (w, at) => w.pullRequest === null ? w : { ...w, unread: true, pullRequest: { ...w.pullRequest, state: "merged", mergedAt: at } })
@@ -884,10 +900,10 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				yield* background(id, play(id, [
 					doCall({ kind: "run", target: `git push -u origin ${w.branch}` }, 1200, terminal(`git push -u origin ${w.branch}`, `To fieldwork.dev:${w.repo}.git\n * [new branch]      ${w.branch} -> ${w.branch}`)),
 					doCall({ kind: "fetch", target: `Open pull request #${number}`, label: "Opened a pull request" }, 900, (x) => ({
-						...x, pullRequest: { number, title: x.title, body: pullRequestBody(x), state: drafts.has(id) ? "draft" : "open", checks: newChecks(x.repo === "fieldwork/web"), autoFix: false, autoMerge: false },
+						...x, pullRequest: { number, title: x.title, body: pullRequestBody(x), state: drafts.has(id) ? "draft" : "open", checks: newChecks(x.repo === "fieldwork/web"), autoFix: false, autoMerge: false, commitMessage: { state: "writing", text: "" } },
 					})),
 					say(`Opened #${number}${drafts.has(id) ? " as a draft" : ""}. The checks are running; turn on Auto-merge to ship it once they pass.`),
-				]).pipe(Effect.andThen(runChecks(id))))
+				]).pipe(Effect.andThen(Effect.forkIn(Effect.ignore(writeCommitMessage(id)), scope)), Effect.andThen(runChecks(id))))
 				return yield* find(id)
 			})),
 			rerunCheck: ({ id, check }) => roundTrip(Effect.gen(function* () {
@@ -1032,6 +1048,39 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				if (pr === null || (pr.state !== "open" && pr.state !== "draft")) return yield* refuse("There’s no open pull request to edit.")
 				if (title.trim() === "") return yield* refuse("A pull request needs a title.")
 				return yield* change(id, (x) => x.pullRequest === null ? x : { ...x, pullRequest: { ...x.pullRequest, title: title.trim(), body: body.trimEnd() } })
+			})),
+			changeBase: ({ id, base }) => roundTrip(Effect.gen(function* () {
+				const w = yield* find(id)
+				yield* guard(w)
+				const pr = w.pullRequest
+				if (pr === null || (pr.state !== "open" && pr.state !== "draft")) return yield* refuse("There’s no open pull request to move.")
+				if (pr.movingTo !== undefined) return yield* refuse(`Still moving it to ${pr.movingTo}.`)
+				if (base === w.branch) return yield* refuse("A pull request can’t merge into its own branch.")
+				if (base === w.base) return yield* refuse(`It already merges into ${base}.`)
+				if (!(repos.find((r) => r.id === w.repo)?.branches ?? []).includes(base)) return yield* refuse(`${w.repo} has no branch ${base}.`)
+				const asked = yield* change(id, (x) => x.pullRequest === null ? x : { ...x, pullRequest: { ...withoutRefusal(x.pullRequest), movingTo: base } })
+				// the host answers on its own time; a release branch takes only hotfixes, so it refuses
+				yield* Effect.forkIn(Effect.ignore(Effect.gen(function* () {
+					yield* wait(1600)
+					const moved = yield* change(id, (x) => {
+						if (x.pullRequest === null || x.pullRequest.movingTo !== base) return x
+						const { movingTo: _, ...rest } = x.pullRequest
+						return base.startsWith("release/")
+							? { ...x, pullRequest: { ...rest, baseRefused: `The host refused: ${base} takes only hotfix branches.` } }
+							: { ...x, base, behind: 0, conflicts: [], pullRequest: { ...rest, checks: newChecks(x.repo === "fieldwork/web") } }
+					})
+					if (moved.base === base) yield* runChecks(id)
+				})), scope)
+				return asked
+			})),
+			editCommitMessage: ({ id, message }) => roundTrip(Effect.gen(function* () {
+				const w = yield* find(id)
+				yield* guard(w)
+				const pr = w.pullRequest
+				if (pr === null || (pr.state !== "open" && pr.state !== "draft")) return yield* refuse("There’s no open pull request to merge.")
+				const text = message.trim()
+				if (text === "") return yield* refuse("A commit message needs a summary line.")
+				return yield* change(id, (x) => x.pullRequest === null ? x : { ...x, pullRequest: { ...x.pullRequest, commitMessage: { state: "edited", text } } })
 			})),
 			renameWorkspace: ({ id, title }) => roundTrip(Effect.gen(function* () {
 				yield* guard(yield* find(id))

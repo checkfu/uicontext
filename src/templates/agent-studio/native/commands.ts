@@ -21,6 +21,8 @@ export const PhoneAction = Schema.Union([
 	Schema.TaggedStruct("SetAutoMerge", { on: Schema.Boolean }),
 	Schema.TaggedStruct("FixChecks", {}),
 	Schema.TaggedStruct("Merge", {}),
+	Schema.TaggedStruct("ChangeBase", { base: Schema.String }),
+	Schema.TaggedStruct("EditCommitMessage", { message: Schema.String }),
 	Schema.TaggedStruct("UpdateBranch", {}),
 	Schema.TaggedStruct("Archive", { archived: Schema.Boolean }),
 	Schema.TaggedStruct("AddComment", { path: Schema.String, side: DiffSide, line: Schema.Number, body: Schema.String }),
@@ -64,6 +66,8 @@ const act = (ws: WorkspacesShape, id: string, action: Exclude<PhoneAction, { rea
 	case "SetAutoMerge": return Effect.asVoid(ws.setAutoMerge({ id, on: action.on }))
 	case "FixChecks": return Effect.asVoid(ws.fixChecks(id))
 	case "Merge": return Effect.asVoid(ws.merge(id))
+	case "ChangeBase": return ws.changeBase === undefined ? missing : Effect.asVoid(ws.changeBase({ id, base: action.base }))
+	case "EditCommitMessage": return ws.editCommitMessage === undefined ? missing : Effect.asVoid(ws.editCommitMessage({ id, message: action.message }))
 	case "UpdateBranch": return Effect.asVoid(ws.updateBranch(id))
 	case "Archive": return Effect.asVoid(ws.archive({ id, archived: action.archived }))
 	case "AddComment": return Effect.asVoid(ws.addComment({ id, path: action.path, side: action.side, line: action.line, body: action.body }))

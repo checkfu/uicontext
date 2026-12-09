@@ -12,6 +12,10 @@ export const Capabilities = Schema.Struct({
 	readFiles: Schema.Boolean,
 	attachments: Schema.Boolean,
 	editPullRequest: Schema.Boolean,
+	/** an open pull request's target branch can change */
+	changeBase: Schema.Boolean,
+	/** the person can write the squash commit message */
+	commitMessage: Schema.Boolean,
 	aiReview: Schema.Boolean,
 	rename: Schema.Boolean,
 	/** New workspace searches the repository's branches as you type */
@@ -39,7 +43,7 @@ export const Capabilities = Schema.Struct({
 })
 export type Capabilities = typeof Capabilities.Type
 
-export const noCapabilities: Capabilities = { chats: false, closeChats: false, unqueue: false, files: false, readFiles: false, attachments: false, editPullRequest: false, aiReview: false, rename: false, branchSearch: false, commands: false, draftPullRequests: false, restore: false, fork: false, connectHref: null, settings: false, share: false, policy: false, access: false, arrange: false }
+export const noCapabilities: Capabilities = { chats: false, closeChats: false, unqueue: false, files: false, readFiles: false, attachments: false, editPullRequest: false, changeBase: false, commitMessage: false, aiReview: false, rename: false, branchSearch: false, commands: false, draftPullRequests: false, restore: false, fork: false, connectHref: null, settings: false, share: false, policy: false, access: false, arrange: false }
 
 export class GetCapabilities extends Query.Service<GetCapabilities>()("agent-studio/GetCapabilities", {
 	success: Capabilities,
@@ -53,6 +57,8 @@ export class GetCapabilities extends Query.Service<GetCapabilities>()("agent-stu
 		readFiles: ws.readFile !== undefined,
 		attachments: ws.upload !== undefined,
 		editPullRequest: ws.editPullRequest !== undefined,
+		changeBase: ws.changeBase !== undefined,
+		commitMessage: ws.editCommitMessage !== undefined,
 		aiReview: ws.reviewWithAi !== undefined,
 		rename: ws.renameWorkspace !== undefined,
 		branchSearch: ws.searchBranches !== undefined,
