@@ -63,6 +63,19 @@ const Wide = Html.component({ name: "DetailWideHost", model: Schema.Struct({}), 
 		}),
 })
 
+it("on a phone the title comes first, then the properties, then the body", async () => {
+	const { root, dispose } = mount(Wide, {}, { width: 390 })
+	try {
+		await expect.element(page.getByRole("button", { name: "Priority: High", exact: true })).toBeVisible()
+		const title = root.querySelector("h1")!
+		const aside = root.querySelector("aside")!
+		expect(title.getBoundingClientRect().bottom).toBeLessThanOrEqual(aside.getBoundingClientRect().top)
+		expect(aside.getBoundingClientRect().width).toBeGreaterThan(380)
+	} finally {
+		await dispose()
+	}
+})
+
 it("wrapped under the body on a tablet-wide frame, the properties span the row in two columns", async () => {
 	const { root, dispose } = mount(Wide, {}, { width: 700 })
 	try {
