@@ -299,6 +299,14 @@ export const PastChat = /* @__PURE__ */ Schema.Struct({
 })
 export type PastChat = typeof PastChat.Type
 
+/**
+ * Whether a chat's own address (`/ask/:chat`) is still opening it: no turns yet, nothing being asked,
+ * and the chat is one of the past ones (or the list hasn't come). Show a placeholder then, not the
+ * empty Ask, which would flash before the chat. `chats` null: the list hasn't come.
+ */
+export const chatOpening = (chat: string | null, turns: number, asking: boolean, chats: ReadonlyArray<Pick<PastChat, "id">> | null): boolean =>
+	chat !== null && turns === 0 && !asking && (chats === null || chats.some((c) => c.id === chat))
+
 /** What the person changed about a conversation: its name, and whether it's pinned. */
 export interface ChatLabel {
 	readonly title?: string

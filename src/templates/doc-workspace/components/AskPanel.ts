@@ -13,7 +13,7 @@ import { color, corner, density, elevation, family, font, motion, space, stroke,
 import { parseInline, plainText } from "../../../Blocks.ts"
 import { toBase64 } from "../../../FilePicker.core.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
-import { AskScope, AskSources, type AskTurn, askStarters, everywhere, historyEntries, openSources, pickedSource, attachEntries, attached, attachedFiles, attachKey, attachName, ATTACH_ACCEPT, detached, MAX_FILE_BYTES, reachOf, scopeOfValue, scopeValue, sourceEntries, sourcesLabel, teamspaceOf, toggledSource } from "../domain/Brain.ts"
+import { AskScope, AskSources, type AskTurn, askStarters, chatOpening, everywhere, historyEntries, openSources, pickedSource, attachEntries, attached, attachedFiles, attachKey, attachName, ATTACH_ACCEPT, detached, MAX_FILE_BYTES, reachOf, scopeOfValue, scopeValue, sourceEntries, sourcesLabel, teamspaceOf, toggledSource } from "../domain/Brain.ts"
 import { company, me, people } from "../domain/Doc.ts"
 import { GetChat, GetChats } from "../queries/GetChat.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
@@ -24,6 +24,7 @@ import { formatCount, formatNumber } from "../../../domain/Format.ts"
 import { iconStroke } from "../../../IconStroke.ts"
 import { only } from "../../../Emit.ts"
 import { localeSource } from "../../../Locale.ts"
+import { SkeletonList } from "../../../Skeleton.ts"
 import { AskQuestion, ClearChat, DeleteChat, LabelChat, OpenChat } from "../writes.ts"
 import { ConversationList } from "../../../chat/ConversationList.ts"
 
@@ -323,6 +324,8 @@ export const AskPanelNoDeps = Html.component({
 		const { layout, page } = h.props
 		const chat = AsyncResult.isSuccess(h.queries.chat) ? h.queries.chat.value : []
 		const chats = AsyncResult.isSuccess(h.queries.chats) ? h.queries.chats.value : []
+		// a chat's own address before its turns arrive: not the empty intro, which would flash first
+		const opening = chatOpening(h.props.chat, chat.length, model.pending !== null, AsyncResult.isSuccess(h.queries.chats) ? chats : null)
 		const workspace = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value : null
 		const onPage = page === null ? undefined : workspace?.pages.find((p) => p.id === page)
 		const teamspace = page === null || workspace === null ? undefined : teamspaceOf({ tree: workspace.pages, teamspaces: workspace.teamspaces }, page)
@@ -428,7 +431,9 @@ export const AskPanelNoDeps = Html.component({
 			),
 			h.div.attrs({ "aria-live": "polite", ...sx(styles.scroll) }).children(
 				h.div.attrs(sx(styles.thread, layout === "page" && styles.threadPage)).children(
-					items.length === 0
+					items.length === 0 && opening
+						? SkeletonList(h, { label: "Opening the chat", count: 4 })
+						: items.length === 0
 						? h.div.attrs(sx(styles.empty)).children(
 							h.p.attrs(sx(styles.hello)).children("What do you want to know?"),
 							h.p.attrs(sx(styles.helloHint)).children(`Answers come from ${company}’s pages, the web and your connected apps, with links to where each part came from.`),

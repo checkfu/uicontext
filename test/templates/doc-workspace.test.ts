@@ -3,7 +3,7 @@ import { automationText, draftAutomation, draftChoices, newDraft, pickedDraft } 
 import { trailOf } from "../../src/domain/PageTree.ts"
 import { describe, expect, it } from "vitest"
 import { unzipFiles, zipFiles } from "../../src/domain/Zip.ts"
-import { attached, attachedFiles, attachEntries, detached, everywhere, historyEntries, MAX_ATTACHED, noFilters, openSources, pickedSource, scopeOfValue, scopeValue, sourcesLabel, toggledSource } from "../../src/templates/doc-workspace/domain/Brain.ts"
+import { attached, attachedFiles, chatOpening, attachEntries, detached, everywhere, historyEntries, MAX_ATTACHED, noFilters, openSources, pickedSource, scopeOfValue, scopeValue, sourcesLabel, toggledSource } from "../../src/templates/doc-workspace/domain/Brain.ts"
 import { pageTemplates, templateBlocks } from "../../src/templates/doc-workspace/domain/Templates.ts"
 import { verificationLabel, verificationState } from "../../src/templates/doc-workspace/components/VerifiedBadge.ts"
 import { isQuestion } from "../../src/templates/doc-workspace/components/SearchModal.ts"
@@ -975,5 +975,17 @@ describe("company brain: routes", () => {
 		expect(parsed._tag === "Some" && parsed.value._tag === "Page" && parsed.value.search.block).toBe("x")
 		const unknown = DocWorkspaceRoute.parse("/nowhere/at/all")
 		expect(unknown._tag === "Some" && unknown.value._tag).toBe("NotFound")
+	})
+})
+
+describe("a chat's own address", () => {
+	it("holds a placeholder while it opens, not the empty Ask", () => {
+		const past = [{ id: "chat-expenses" }, { id: "chat-oncall" }]
+		expect(chatOpening("chat-expenses", 0, false, null)).toBe(true)
+		expect(chatOpening("chat-expenses", 0, false, past)).toBe(true)
+		expect(chatOpening("chat-expenses", 3, false, past)).toBe(false)
+		expect(chatOpening("chat-expenses", 0, true, past)).toBe(false)
+		expect(chatOpening("chat-gone", 0, false, past)).toBe(false)
+		expect(chatOpening(null, 0, false, past)).toBe(false)
 	})
 })

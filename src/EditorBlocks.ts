@@ -74,8 +74,12 @@ export const blockStyles = stylex.create({
 		outline: { default: "none", ":focus": "2px solid transparent" },
 		"::before": {
 			content: "attr(data-placeholder)",
+			// one line inside the block: a long hint on a phone ends in "…" rather than running off the page
 			position: "absolute",
 			insetInlineStart: 0,
+			insetInlineEnd: 0,
+			overflow: "hidden",
+			textOverflow: "ellipsis",
 			color: color.faint,
 			pointerEvents: "none",
 			whiteSpace: "nowrap",
