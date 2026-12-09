@@ -521,6 +521,7 @@ export const de: Translation = {
 	"channel.pinned": "Angeheftet",
 	"channel.pinToChannel": "An den Kanal anheften",
 	"channel.pinnedSavedForLater": "Angeheftet · Für später gespeichert",
+	"channel.playName": "{name} abspielen",
 	"channel.react": "Reagieren",
 	"channel.reactWithEmoji": "Mit {emoji} reagieren",
 	"channel.reactWithEmojiname": "Mit {emojiName} reagieren",

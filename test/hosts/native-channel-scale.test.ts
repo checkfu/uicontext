@@ -3,7 +3,7 @@ import { Effect } from "effect"
 import { describe, expect, it } from "vitest"
 import type { ChannelMessage } from "../../src/Channel.core.ts"
 import { Channel } from "../../src/native/Channel.ts"
-import { run } from "./native.ts"
+import { run, styleOf } from "./native.ts"
 
 // A long history on a phone: the list draws a screenful, only what it draws is built, and scrolling
 // to the top asks once for the page above.
@@ -52,6 +52,28 @@ describe("channel on native at scale", () => {
 				yield* at(800)
 				yield* at(0)
 				expect(asked()).toBe(2)
+			}),
+		))
+
+	it("holds a picture's own shape before it loads, and shows a video's poster to play", () =>
+		run(
+			Effect.gen(function* () {
+				const media: ChannelMessage = {
+					id: "p1",
+					actor: { id: "ada", name: "Ada Lovelace", kind: "person" },
+					at: "2026-06-01T09:00:00Z",
+					body: "From the shoot",
+					attachments: [
+						{ id: "tall", name: "tall.png", type: "image/png", href: "https://media.invalid/tall.png", width: 1200, height: 4800 },
+						{ id: "clip", name: "clip.mp4", type: "video/mp4", href: "https://media.invalid/clip.mp4", preview: "https://media.invalid/clip.jpg", width: 1920, height: 1080 },
+						{ id: "notes", name: "notes.pdf", type: "application/pdf", href: "https://media.invalid/notes.pdf" },
+					],
+				}
+				const play = yield* Play.make(Channel, { label: "#shoot", messages: [media], me: "ada" })
+				yield* play.expect(Locator.testId("media-tall")).toExist()
+				expect(styleOf(play.root.get(Locator.testId("media-tall")))).toMatchObject({ aspectRatio: 0.25, width: 65 })
+				expect(styleOf(play.root.get(Locator.testId("media-clip")))).toMatchObject({ aspectRatio: 1920 / 1080, width: 280 })
+				yield* play.expect(Locator.text("📎 notes.pdf")).toExist()
 			}),
 		))
 })

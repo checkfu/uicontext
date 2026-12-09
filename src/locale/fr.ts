@@ -521,6 +521,7 @@ export const fr: Translation = {
 	"channel.pinned": "Épinglé",
 	"channel.pinToChannel": "Épingler au canal",
 	"channel.pinnedSavedForLater": "Épinglé · Enregistré pour plus tard",
+	"channel.playName": "Lire {name}",
 	"channel.react": "Réagir",
 	"channel.reactWithEmoji": "Réagir avec {emoji}",
 	"channel.reactWithEmojiname": "Réagir avec {emojiName}",
