@@ -33,6 +33,7 @@ import { burnLabels } from "./en/burn.ts"
 import { calendarLabels } from "./en/calendar.ts"
 import { callLabels } from "./en/call.ts"
 import { callRingLabels } from "./en/callRing.ts"
+import { workflowFormLabels } from "./en/workflowForm.ts"
 import { calloutLabels } from "./en/callout.ts"
 import { carouselLabels } from "./en/carousel.ts"
 import { cartLabels } from "./en/cart.ts"
@@ -299,6 +300,7 @@ export const en = {
 	...calendarLabels,
 	...callLabels,
 	...callRingLabels,
+	...workflowFormLabels,
 	...calloutLabels,
 	...carouselLabels,
 	...cartLabels,

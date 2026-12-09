@@ -14,6 +14,7 @@ import {
 import type { CanvasDoc, ChannelListDoc, ListItem } from "../domain/ChannelTools.ts"
 import type { Viewer } from "../../../domain/Viewers.ts"
 import type { ProposedChange } from "../../../domain/Proposal.ts"
+import { type ChatWorkflow, fillVariables, isRunLive, type WorkflowFormRequest, type WorkflowRun, type WorkflowStage, workflowProblem } from "../../../domain/ChatWorkflow.ts"
 import * as seed from "./seed.ts"
 import { hugeChannel, hugeChannelId, hugeConversations, hugeIds, hugeThread, hugeTypists } from "./huge.ts"
 import { conversationHref, dmsHref, messageHref, threadHref } from "../routes.ts"
@@ -158,8 +159,19 @@ export class Chat extends Context.Service<Chat, {
 	readonly addListItem: (add: { readonly conversation: string; readonly item: ListItem; readonly at: string }) => Effect.Effect<void>
 	readonly changeListItem: (change: { readonly conversation: string; readonly item: ListItem; readonly at: string }) => Effect.Effect<void>
 	readonly removeListItem: (remove: { readonly conversation: string; readonly id: string; readonly at: string }) => Effect.Effect<void>
-	/** a workflow the reader started from the shortcuts menu posts its message */
-	readonly runWorkflow: (run: { readonly conversation: string; readonly workflow: string; readonly id: string; readonly at: string }) => Effect.Effect<void>
+	/** the workspace's workflows, and their runs newest first */
+	readonly workflows: Effect.Effect<ReadonlyArray<ChatWorkflow>, Unreachable>
+	readonly workflowRuns: Effect.Effect<ReadonlyArray<WorkflowRun>, Unreachable>
+	/** the forms runs are waiting on the reader to fill out, oldest first */
+	readonly workflowForms: Effect.Effect<ReadonlyArray<WorkflowFormRequest>, Unreachable>
+	/** start a workflow from the shortcuts menu: its steps run until one needs the reader */
+	readonly runWorkflow: (run: { readonly conversation: string; readonly workflow: string; readonly id: string; readonly at: string }) => Effect.Effect<void, ChatRefused>
+	/** the reader's answers to the form a run waits on; the run goes on */
+	readonly answerWorkflowForm: (answer: { readonly run: string; readonly answers: Readonly<Record<string, string>>; readonly at: string }) => Effect.Effect<void, ChatRefused>
+	/** stop a run that's waiting or running */
+	readonly cancelWorkflowRun: (cancel: { readonly run: string; readonly at: string }) => Effect.Effect<void, ChatRefused>
+	/** publish, pause or unpublish a workflow; one with a problem can't be published */
+	readonly setWorkflowStage: (change: { readonly id: string; readonly stage: WorkflowStage }) => Effect.Effect<void, ChatRefused>
 	/** who else has a conversation's canvas open, and what they're doing there, as it changes */
 	readonly canvasViewers: (conversation: string) => Stream.Stream<ReadonlyArray<Viewer>>
 	/** who's here and who's invited, the teams, and how the workspace looks */
@@ -244,7 +256,13 @@ interface State {
 	readonly ring?: Ring | null
 	/** what the device has turned off for this app; asking once reports it, and the reader then turns it on */
 	readonly blocked?: ReadonlyArray<Device>
+	/** the workflows as changed here, and their runs with what each step gave */
+	readonly flows?: ReadonlyArray<ChatWorkflow>
+	readonly runs?: ReadonlyArray<StoredRun>
 }
+
+/** A run as the sample keeps it: where it stands, the next step (from 0), and its variables. */
+type StoredRun = WorkflowRun & { readonly next: number; readonly vars: Readonly<Record<string, string>> }
 
 /** What the assistant offers to do for the reader, held until they confirm it. */
 type Offer =
@@ -579,6 +597,32 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		messages: Object.fromEntries(Object.entries(s.messages).map(([k, list]) => [k, list.map((m) => (m.id === id ? f(m) : m))])),
 		threads: Object.fromEntries(Object.entries(s.threads).map(([k, list]) => [k, list.map((m) => (m.id === id ? f(m) : m))])),
 	}))
+	const flowsNow = () => state.flows ?? workflows
+	/**
+	 * Runs a workflow's steps from where it stands: a message posts, an app or AI step gives its
+	 * variable, and a form stops it until the reader answers. The sample's app files an issue and its
+	 * AI writes a short summary.
+	 */
+	const advance = (id: string, at: string): Effect.Effect<void> => Effect.gen(function* () {
+		for (;;) {
+			const run = (state.runs ?? []).find((r) => r.id === id)
+			const flow = run === undefined ? undefined : flowsNow().find((w) => w.id === run.workflow)
+			if (run === undefined || flow === undefined || run.stage !== "running") return
+			const step = flow.steps[run.next]
+			const set = (change: Partial<StoredRun>) => update((s) => ({ ...s, runs: (s.runs ?? []).map((r) => (r.id === id ? { ...r, ...change } : r)) }))
+			if (step === undefined) return yield* set({ stage: "succeeded", step: flow.steps.length, note: "Finished" })
+			if (step._tag === "Form") return yield* set({ stage: "waiting", step: run.next + 1, note: `Waiting for ${run.starterName} to fill out ${step.title}` })
+			if (step._tag === "Message") {
+				const where = step.to === "trigger" || step.to === "starter" ? run.conversation : step.to
+				const body = fillVariables(step.text, run.vars).replaceAll(/ {2,}/gu, " ").replaceAll(/ +\n/gu, "\n").trim()
+				yield* append(where, { id: `${id}-${run.next}`, actor: { id: `workflow-${flow.id}`, name: flow.name, kind: "routine" }, at, body })
+				yield* set({ next: run.next + 1, step: run.next + 1 })
+				continue
+			}
+			const value = step._tag === "App" ? `ISS-${300 + (state.runs ?? []).length}` : "Two deploys shipped, one rollback on Tuesday, the queue migration is next."
+			yield* set({ next: run.next + 1, step: run.next + 1, vars: { ...run.vars, [step.as]: value } })
+		}
+	})
 	const append = (conversation: string, message: ChannelMessage) => update((s) => ({ ...s, messages: { ...s.messages, [conversation]: [...(s.messages[conversation] ?? []), message] } }))
 	const actorOf = (p: Person): Actor => ({ id: p.id, name: p.name, kind: p.kind })
 	/** a message's previews are read from the pages it links to: the sample takes a moment */
@@ -1538,10 +1582,39 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		addListItem: ({ conversation, item, at }) => roundTrip(mapList(conversation, at, (items) => [...items, item])),
 		changeListItem: ({ conversation, item, at }) => roundTrip(mapList(conversation, at, (items) => items.map((x) => (x.id === item.id ? item : x)))),
 		removeListItem: ({ conversation, id, at }) => roundTrip(mapList(conversation, at, (items) => items.filter((x) => x.id !== id))),
+		workflows: read(Effect.sync(() => flowsNow())),
+		workflowRuns: read(Effect.sync(() => (state.runs ?? []).toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at)).map(({ next: _, vars: __, ...run }) => run))),
+		workflowForms: read(Effect.sync(() => (state.runs ?? []).flatMap((run) => {
+			const flow = flowsNow().find((w) => w.id === run.workflow)
+			const step = flow?.steps[run.next]
+			return run.stage === "waiting" && flow !== undefined && step?._tag === "Form"
+				? [{ run: run.id, workflow: flow.id, name: flow.name, conversation: run.conversation, title: step.title, fields: step.fields, at: run.at }]
+				: []
+		}))),
 		runWorkflow: ({ conversation, workflow, id, at }) => roundTrip(Effect.gen(function* () {
-			const flow = workflows.find((w) => w.id === workflow)
-			if (flow === undefined) return
-			yield* append(conversation, { id, actor: { id: `workflow-${flow.id}`, name: flow.name, kind: "routine" }, at, body: flow.body })
+			const flow = flowsNow().find((w) => w.id === workflow)
+			if (flow === undefined || flow.stage !== "published") return yield* new ChatRefused({ reason: "That workflow isn't published." })
+			const run: StoredRun = { id, workflow, starterName: me.name, conversation, stage: "running", step: 1, steps: flow.steps.length, note: "", at, next: 0, vars: { "trigger.person": me.name, "trigger.conversation": conversation } }
+			yield* update((s) => ({ ...s, runs: [...(s.runs ?? []), run], flows: flowsNow().map((w) => (w.id === workflow ? { ...w, runs: w.runs + 1, lastRunAt: at } : w)) }))
+			yield* advance(id, at)
+		})),
+		answerWorkflowForm: ({ run, answers, at }) => roundTrip(Effect.gen(function* () {
+			const found = (state.runs ?? []).find((r) => r.id === run)
+			if (found === undefined || found.stage !== "waiting") return yield* new ChatRefused({ reason: "This form isn't waiting anymore." })
+			yield* update((s) => ({ ...s, runs: (s.runs ?? []).map((r) => (r.id === run ? { ...r, stage: "running" as const, next: r.next + 1, vars: { ...r.vars, ...answers } } : r)) }))
+			yield* advance(run, at)
+		})),
+		cancelWorkflowRun: ({ run }) => roundTrip(Effect.gen(function* () {
+			const found = (state.runs ?? []).find((r) => r.id === run)
+			if (found === undefined || !isRunLive(found.stage)) return yield* new ChatRefused({ reason: "This run already ended." })
+			yield* update((s) => ({ ...s, runs: (s.runs ?? []).map((r) => (r.id === run ? { ...r, stage: "canceled" as const, note: `Canceled at step ${r.next + 1}` } : r)) }))
+		})),
+		setWorkflowStage: ({ id, stage }) => roundTrip(Effect.gen(function* () {
+			const flow = flowsNow().find((w) => w.id === id)
+			if (flow === undefined) return yield* new ChatRefused({ reason: "That workflow is gone." })
+			const problem = stage === "published" ? workflowProblem(flow.steps) : null
+			if (problem !== null) return yield* new ChatRefused({ reason: problem })
+			yield* update((s) => ({ ...s, flows: flowsNow().map((w) => (w.id === id ? { ...w, stage } : w)) }))
 		})),
 		// the sample: whoever last edited a canvas is still in it, writing, with a teammate reading; the
 		// writer stops after a while, and the reader leaves

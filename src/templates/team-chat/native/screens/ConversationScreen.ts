@@ -23,8 +23,10 @@ import { TextField } from "../../../../native/TextField.ts"
 import { Channel } from "../../../../native/Channel.ts"
 import { ChatScreen, ConversationView } from "../../../../native/Conversation.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
-import { ChannelChange, ChannelEdit, channelChangeNote, channelEditOf, channelEditProblem, channelNameOf, typingIn, agentsIn, chatCommands, slashIn, slashPost, type Conversation, conversationLabel, forwardTargets, type ConversationDetail, MessagesTag, type Person, SavedTag, ScheduledTag, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
+import { ChannelChange, ChannelEdit, channelChangeNote, channelEditOf, channelEditProblem, channelNameOf, typingIn, agentsIn, chatCommands, shortcutsOf, slashIn, slashPost, type Conversation, conversationLabel, forwardTargets, type ConversationDetail, MessagesTag, type Person, SavedTag, ScheduledTag, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { RunSlash } from "../../queries/Slash.ts"
+import { AnswerWorkflowForm, CancelWorkflowRun, GetWorkflowForms, GetWorkflows, RunWorkflow } from "../../queries/Workflows.ts"
+import { WorkflowForm } from "../../../../native/WorkflowForm.ts"
 import { ChangeChannel } from "../../queries/ChangeChannel.ts"
 import { fromLocalInput, sendLaterChoices, timeProblem, toLocalInput, whenPhrase } from "../../domain/Schedule.ts"
 import { GetScheduled } from "../../queries/GetScheduled.ts"
@@ -114,6 +116,14 @@ export const ConversationScreenMessage = UiSchema.TaggedEnum({
 	Scheduled: { id: Schema.String, at: Schema.String },
 	FailedSchedule: { id: Schema.String, reason: Schema.String },
 	PressedScheduled: {},
+	PickedWorkflow: { id: Schema.String },
+	StartedWorkflow: { run: Schema.String },
+	FailedWorkflow: { reason: Schema.String },
+	PressedFillWorkflowForm: { run: Schema.String },
+	ClosedWorkflowForm: {},
+	SubmittedWorkflowForm: { answers: Schema.Record(Schema.String, Schema.String) },
+	SkippedWorkflowForm: {},
+	SettledWorkflowForm: { problem: Schema.NullOr(Schema.String) },
 })
 type ConversationScreenMessage = typeof ConversationScreenMessage.Type
 
@@ -297,6 +307,8 @@ export const ConversationScreen = Native.component({
 		details: Schema.NullOr(Schema.Struct({ adding: Schema.Array(Schema.String), busy: Schema.Boolean, error: Schema.NullOr(Schema.String), editing: Schema.NullOr(ChannelEdit), confirmDelete: Schema.Boolean })),
 		/** "Unarchive" from the archived band: on its way */
 		unarchiving: Schema.Boolean,
+		/** the run whose form is open in a sheet, its answers on their way, and why they were refused */
+		workflowForm: Schema.NullOr(Schema.Struct({ run: Schema.String, busy: Schema.Boolean, problem: Schema.NullOr(Schema.String) })),
 		tab: Tab,
 		scheduling: Schema.NullOr(Scheduling),
 		/** text handed back to the composer (a custom time put off), and a count that remounts it */
@@ -317,9 +329,11 @@ export const ConversationScreen = Native.component({
 		me: { query: GetMe, args: () => ({}) },
 		scheduled: { query: GetScheduled, args: ($) => ($.props.thread === null ? {} : undefined) },
 		saved: { query: GetDraft, args: ($) => ($.props.thread === null ? { conversation: $.props.id } : undefined) },
+		flows: { query: GetWorkflows, args: ($) => ($.props.thread === null ? {} : undefined) },
+		forms: { query: GetWorkflowForms, args: ($) => ($.props.thread === null ? {} : undefined) },
 	},
 }).make({
-	init: () => ({ posts: [], typing: [], sent: 0, toggles: [], reactions: 0, gone: [], forwarding: null, joining: false, joinError: null, details: null, unarchiving: false,
+	init: () => ({ posts: [], typing: [], sent: 0, toggles: [], reactions: 0, gone: [], forwarding: null, joining: false, joinError: null, details: null, unarchiving: false, workflowForm: null,
 		tab: "messages" as const, scheduling: null, draft: { text: "", version: 0 }, note: null, problem: null, limit: PAGE, after: PAGE }),
 	update: {
 		// the conversation's own composer keeps a draft; a thread's reply doesn't
@@ -485,6 +499,38 @@ export const ConversationScreen = Native.component({
 		},
 		Scheduled: ($, { at }) => $.evolve({ note: `Scheduled for ${whenPhrase(at, $.props.now)}.`, problem: null }),
 		FailedSchedule: ($, { reason }) => $.evolve({ note: null, problem: reason }),
+		PickedWorkflow: ($, { id }) => {
+			if (!shortcutsOf(AsyncResult.getOrElse($.queries.flows, () => [])).some((w) => w.id === id)) return $.model
+			const run = `${$.props.id}-workflow-${id}-${$.model.sent}`
+			return $.evolve({ sent: (n) => n + 1, problem: null }).run(RunWorkflow.make({ conversation: $.props.id, workflow: id, id: run, at: $.props.now }).pipe(Command.match({
+				onSuccess: () => ConversationScreenMessage.StartedWorkflow({ run }),
+				onFailure: ({ reason }) => ConversationScreenMessage.FailedWorkflow({ reason }),
+			})))
+		},
+		// a run that stops on a form opens it in a sheet at once
+		StartedWorkflow: ($, { run }) => $.evolve({ workflowForm: { run, busy: false, problem: null } }),
+		FailedWorkflow: ($, { reason }) => $.evolve({ problem: reason }),
+		PressedFillWorkflowForm: ($, { run }) => $.evolve({ workflowForm: { run, busy: false, problem: null } }),
+		ClosedWorkflowForm: ($) => $.evolve({ workflowForm: null }),
+		SubmittedWorkflowForm: ($, { answers }) => {
+			const open = $.model.workflowForm
+			if (open === null || open.busy) return $.model
+			return $.evolve({ workflowForm: { ...open, busy: true, problem: null } }).run(AnswerWorkflowForm.make({ run: open.run, answers, at: $.props.now }).pipe(Command.match({
+				onSuccess: () => ConversationScreenMessage.SettledWorkflowForm({ problem: null }),
+				onFailure: ({ reason }) => ConversationScreenMessage.SettledWorkflowForm({ problem: reason }),
+			})))
+		},
+		SkippedWorkflowForm: ($) => {
+			const open = $.model.workflowForm
+			if (open === null) return $.model
+			return $.evolve({ workflowForm: null, note: "Form skipped. The workflow stopped." }).run(CancelWorkflowRun.make({ run: open.run, at: $.props.now }).pipe(Command.match({
+				onSuccess: () => ConversationScreenMessage.SettledWorkflowForm({ problem: null }),
+				onFailure: ({ reason }) => ConversationScreenMessage.FailedWorkflow({ reason }),
+			})))
+		},
+		SettledWorkflowForm: ($, { problem }) => (problem === null
+			? $.evolve({ workflowForm: null })
+			: $.evolve({ workflowForm: (f) => (f === null ? null : { ...f, busy: false, problem }) })),
 		PressedScheduled: ($) => $.run(Router.push(TeamChatRoute, TeamChatRoute.Scheduled()).pipe(Command.asNoop)),
 	},
 	// who's typing here, as others start and stop: in this conversation, or in this thread
@@ -566,6 +612,29 @@ export const ConversationScreen = Native.component({
 			queued > 0 && Pressable(h, { onPress: ConversationScreenMessage.PressedScheduled(), props: { ...pressFeedback(s.pressed) } })
 				.prop("role", "link").prop("testID", "open-scheduled").children(h.text.style(s.link).children("View")),
 		)
+		// forms a workflow run here waits on the reader for; the open one is in a sheet
+		const forms = thread === null ? AsyncResult.getOrElse(h.queries.forms, () => []).filter((f) => f.conversation === h.props.id) : []
+		const openForm = model.workflowForm === null ? undefined : forms.find((f) => f.run === model.workflowForm!.run)
+		const formStrip = forms.length > 0 && openForm === undefined && h.view.style(s.detailsRow).prop("testID", "workflow-strip").children(
+			h.text.style({ ...s.note, flex: 1 }).children(forms.length === 1 ? `${forms[0]!.name} is waiting on you` : `${forms.length} workflow forms are waiting on you`),
+			Pressable(h, { onPress: ConversationScreenMessage.PressedFillWorkflowForm({ run: forms[0]!.run }), props: { ...pressFeedback(s.pressed) } })
+				.prop("role", "button").prop("testID", "fill-workflow-form").children(h.text.style(s.link).children("Fill out")),
+		)
+		const formSheet = Sheet(h, {
+			key: "workflow-form",
+			open: openForm !== undefined,
+			title: openForm?.title ?? "",
+			onOpenChange: (open) => (open ? undefined : ConversationScreenMessage.ClosedWorkflowForm()),
+			children: [openForm !== undefined && h.view.style(s.sheet).children(WorkflowForm(h, {
+				key: `workflow-form:${openForm.run}`,
+				props: { title: openForm.title, workflow: openForm.name, fields: openForm.fields, busy: model.workflowForm?.busy === true, problem: model.workflowForm?.problem ?? null },
+				onEmit: only({
+					RequestedSubmit: ({ answers }) => ConversationScreenMessage.SubmittedWorkflowForm({ answers }),
+					RequestedSkip: () => ConversationScreenMessage.SkippedWorkflowForm(),
+					RequestedLater: () => ConversationScreenMessage.ClosedWorkflowForm(),
+				}),
+			}))],
+		})
 		// a conversation partly in another language offers to read it in English
 		const opened = AsyncResult.isSuccess(h.queries.detail) ? h.queries.detail.value : undefined
 		const translation = thread === null && opened !== undefined && (opened.foreign !== null || opened.translating) && h.view.style(s.detailsRow).prop("testID", "translate-strip").children(
@@ -581,7 +650,7 @@ export const ConversationScreen = Native.component({
 					placeholder: label,
 					mentionables: people.map((p) => ({ id: p.id, name: p.name, kind: p.kind })),
 					emoji: true,
-					...(thread === null ? { commands: chatCommands } : {}),
+					...(thread === null ? { commands: chatCommands, shortcuts: shortcutsOf(AsyncResult.getOrElse(h.queries.flows, () => [])).map((w) => ({ id: w.id, label: w.shortcut, description: "Workflow" })) } : {}),
 					// one line beside Send at rest, so the conversation keeps the screen
 					collapsible: true,
 					...(thread === null ? { schedule: sendLaterChoices(h.props.now, locale) } : { broadcast: "Also send to the conversation" }),
@@ -591,9 +660,10 @@ export const ConversationScreen = Native.component({
 					RequestedDraft: ({ text }) => ConversationScreenMessage.Drafted({ text }),
 					RequestedSend: ({ text, broadcast }) => ConversationScreenMessage.Sent({ text, broadcast: broadcast === true }),
 					RequestedSchedule: ({ preset, text }) => ConversationScreenMessage.RequestedSchedule({ preset, text }),
+					RequestedPickShortcut: ({ id }) => ConversationScreenMessage.PickedWorkflow({ id }),
 				}),
 			})
-			return strip === false && translation === false ? field : h.view.children(translation, strip, field)
+			return strip === false && translation === false && formStrip === false ? field : h.view.children(translation, formStrip, strip, field)
 		}
 		const x = model.scheduling
 		const at = x === null ? null : scheduledAt(x)
@@ -765,6 +835,7 @@ export const ConversationScreen = Native.component({
 		return h.view.style(s.screen).prop("testID", thread === null ? `conversation-${h.props.id}` : `thread-${thread}`).children(
 			forwardSheet,
 			scheduleSheet,
+			formSheet,
 			head,
 			follow,
 			Loaded(h, h.queries.detail, {

@@ -32,6 +32,7 @@ import { NewMessagePage } from "./pages/new-message/NewMessagePage.ts"
 import { SearchPage } from "./pages/search/SearchPage.ts"
 import { UnreadsPage } from "./pages/unreads/UnreadsPage.ts"
 import { ThreadsPage } from "./pages/threads/ThreadsPage.ts"
+import { WorkflowsPage } from "./pages/workflows/WorkflowsPage.ts"
 import { chatEvents, Refetch } from "./queries/ChatEvents.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { GetMe } from "./queries/GetMe.ts"
@@ -39,7 +40,7 @@ import { NotificationSettings } from "./components/NotificationSettings.ts"
 import { unreadBadge } from "./domain/Notifications.ts"
 import { titleWithCount } from "../../domain/Attention.ts"
 import { ReloadChat } from "./queries/ReloadChat.ts"
-import { activityHref, channelsHref, newMessageHref, conversationHref, dmsHref, homeHref, savedHref, scheduledHref, searchHref, settingsHref, signOutHref, TeamChatRoute, threadsHref, unreadsHref, youHref } from "./routes.ts"
+import { activityHref, channelsHref, newMessageHref, conversationHref, dmsHref, homeHref, savedHref, scheduledHref, workflowsHref, searchHref, settingsHref, signOutHref, TeamChatRoute, threadsHref, unreadsHref, youHref } from "./routes.ts"
 import { Chat, ChatLive } from "./services/Chat.ts"
 import { iconStroke } from "../../IconStroke.ts"
 import { formatNumber } from "../../domain/Format.ts"
@@ -291,7 +292,7 @@ const sectionsWith = (sections: ReadonlyArray<SidebarSection>, model: TeamChatMo
 
 const routeTitle: Record<TeamChatRoute["_tag"], string> = {
 	Home: "Home", Conversation: "Conversation", Files: "Files", Thread: "Thread", Ask: "Ask", Dms: "Direct messages", Activity: "Activity", Unreads: "Unreads", Threads: "Threads",
-	Saved: "Saved", Scheduled: "Scheduled", Search: "Search", You: "You", Notifications: "Notifications", NewMessage: "New message", Channels: "Channels",
+	Saved: "Saved", Scheduled: "Scheduled", Workflows: "Workflows", Search: "Search", You: "You", Notifications: "Notifications", NewMessage: "New message", Channels: "Channels",
 	Settings: "Settings", SettingsTab: "Settings", SignIn: "Sign in", Join: "Join", NotFound: "Not found",
 }
 
@@ -304,6 +305,7 @@ const placeIcons = {
 	saved: "M6 4h12v16l-6-4-6 4z",
 	scheduled: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
 	channels: "M9 4 7 20M17 4l-2 16M4 9h16M3 15h16",
+	workflows: "M13 3 4 14h7l-1 7 9-11h-7z",
 	compose: "M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z",
 } as const
 
@@ -482,6 +484,7 @@ export const TeamChatNoDeps = Html.component({
 			{ id: threadsHref(), label: "Threads", group: "Go to" },
 			{ id: savedHref(), label: "Saved", group: "Go to" },
 			{ id: scheduledHref(), label: "Scheduled messages", group: "Go to" },
+			{ id: workflowsHref(), label: "Workflows", group: "Go to" },
 			{ id: channelsHref(), label: "Browse channels", group: "Go to" },
 			{ id: newMessageHref(), label: "New message", group: "Go to" },
 			{ id: TeamChatRoute.print(TeamChatRoute.Channels({ search: { new: "" } })), label: "Create a channel", group: "Go to" },
@@ -558,6 +561,7 @@ export const TeamChatNoDeps = Html.component({
 			place("threads", threadsHref(), "Threads", workspace?.threads ?? 0, route._tag === "Threads"),
 			place("saved", savedHref(), "Saved", workspace?.saved ?? 0, route._tag === "Saved"),
 			place("scheduled", scheduledHref(), "Scheduled", workspace?.scheduled ?? 0, route._tag === "Scheduled"),
+			place("workflows", workflowsHref(), "Workflows", 0, route._tag === "Workflows"),
 			place("channels", channelsHref(), "Browse channels", 0, route._tag === "Channels"),
 			place("compose", newMessageHref(), "New message", 0, route._tag === "NewMessage"),
 		)
@@ -602,6 +606,7 @@ export const TeamChatNoDeps = Html.component({
 				Threads: () => ThreadsPage(h, { key: "threads", props: { now, me: { id: me.id, name: me.name }, people } }),
 				Saved: () => SavedPage(h, { key: "saved", props: { now } }),
 				Scheduled: () => ScheduledPage(h, { key: "scheduled", props: { now, conversations } }),
+				Workflows: () => WorkflowsPage(h, { key: "workflows", props: { now, conversations } }),
 				Search: (r) => SearchPage(h, { key: "search", props: { query: r.search.q ?? "", people, conversations } }),
 				NewMessage: () => NewMessagePage(h, { key: "new-message", props: { me: me.id, people, conversations } }),
 				Channels: (r) => ChannelsPage(h, { key: `channels:${r.search.new ?? ""}`, props: { me: me.id, conversations, ...(r.search.new === undefined ? {} : { create: r.search.new }) } }),

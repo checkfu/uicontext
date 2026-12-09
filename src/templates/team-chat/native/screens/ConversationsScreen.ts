@@ -12,7 +12,7 @@ import { formatStamp } from "../../../../domain/Time.ts"
 import { localeRead } from "../../../../locale/labels.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
-import { channelsHref, newMessageHref, savedHref, scheduledHref, searchHref, TeamChatRoute, threadsHref, unreadsHref } from "../../routes.ts"
+import { channelsHref, newMessageHref, savedHref, scheduledHref, workflowsHref, searchHref, TeamChatRoute, threadsHref, unreadsHref } from "../../routes.ts"
 import { Icon, type IconName } from "../../../../native/Icon.ts"
 import { Loaded } from "../Loaded.ts"
 
@@ -174,6 +174,7 @@ export const ConversationsScreen = Native.component({
 								jump("Threads", threadsHref(), "thread", workspace.threads),
 								jump("Saved", savedHref(), "flag", workspace.saved),
 								jump("Scheduled", scheduledHref(), "clock", workspace.scheduled),
+								jump("Workflows", workflowsHref(), "flow"),
 								jump("Browse channels", channelsHref(), "grid"),
 							)]
 						: [h.view.key("jump").style(s.jump).children(jump("New message", newMessageHref(), "pencil"))]

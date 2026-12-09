@@ -29,8 +29,10 @@ import { ChannelDetailsDialog } from "../../components/ChannelDetailsDialog.ts"
 import { ForwardDialog } from "../../components/ForwardDialog.ts"
 import { ScheduleDialog } from "../../components/ScheduleDialog.ts"
 import { AddUploads, ChangeUpload, simulatedTransport, uploadsLayer, WatchUploads } from "../../../../upload/Uploads.ts"
-import { agentsIn, ChannelChange, ChannelEdit, channelChangeNote, channelEditOf, channelEditProblem, channelNameOf, chatCommands, Conversation, conversationLabel, slashIn, slashPost, typingIn, workflows, type ConversationDetail, MessagesTag, MeTag, Person, SavedTag, ScheduledTag, type Tools, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
+import { agentsIn, ChannelChange, ChannelEdit, channelChangeNote, channelEditOf, channelEditProblem, channelNameOf, chatCommands, Conversation, conversationLabel, shortcutsOf, slashIn, slashPost, typingIn, type ConversationDetail, MessagesTag, MeTag, Person, SavedTag, ScheduledTag, type Tools, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { RunSlash } from "../../queries/Slash.ts"
+import { AnswerWorkflowForm, CancelWorkflowRun, GetWorkflowForms, GetWorkflows, RunWorkflow } from "../../queries/Workflows.ts"
+import { WorkflowForm } from "../../../../WorkflowForm.ts"
 import { ChangeChannel } from "../../queries/ChangeChannel.ts"
 import { ListItem, ListStatus, ListView, newListItem } from "../../domain/ChannelTools.ts"
 import { fromLocalInput, sendLaterChoices, timeProblem, toLocalInput, whenPhrase } from "../../domain/Schedule.ts"
@@ -140,6 +142,13 @@ export const ConversationPageMessage = UiSchema.TaggedEnum({
 	StoppedTyping: { actor: Actor, parent: Schema.NullOr(Schema.String) },
 	RequestedScheduleComposer: { preset: Schema.String, text: Schema.String },
 	PickedShortcutComposer: { id: Schema.String },
+	StartedWorkflow: { run: Schema.String },
+	FailedWorkflow: { reason: Schema.String },
+	ClickedFillWorkflowForm: { run: Schema.String },
+	ClosedWorkflowForm: {},
+	SubmittedWorkflowForm: { answers: Schema.Record(Schema.String, Schema.String) },
+	SkippedWorkflowForm: {},
+	SettledWorkflowForm: { problem: Schema.NullOr(Schema.String) },
 	UpdatedScheduleWhen: { value: Schema.String },
 	UpdatedScheduleBody: { value: Schema.String },
 	ClickedConfirmSchedule: {},
@@ -313,12 +322,6 @@ export class EditList extends Command.Service<EditList>()("team-chat/EditList", 
 			: Effect.void))
 }
 
-/** A shortcut that runs a workflow: posts its message in the conversation. */
-export class RunWorkflow extends Command.Service<RunWorkflow>()("team-chat/RunWorkflow", {
-	args: { conversation: Schema.String, workflow: Schema.String, id: Schema.String, at: Schema.String }, invalidates: () => [MessagesTag],
-}) {
-	static readonly layer = this.toLayer(Chat.useSync((chat) => (run) => chat.runWorkflow(run)))
-}
 
 /** Adds people to the channel, or takes the reader out of it. */
 export class ChangeChannelMembers extends Command.Service<ChangeChannelMembers>()("team-chat/ChangeChannelMembers", {
@@ -425,6 +428,8 @@ const ConversationPageModel = Schema.Struct({
 	/** "Unarchive" from the archived band: on its way */
 	unarchiving: Schema.Boolean,
 	forwarding: Schema.NullOr(Schema.Struct({ message: Schema.String, to: Schema.String, note: Schema.String, busy: Schema.Boolean, error: Schema.NullOr(Schema.String) })),
+	/** the run whose form is open, its answers on their way, and why they were refused */
+	workflowForm: Schema.NullOr(Schema.Struct({ run: Schema.String, busy: Schema.Boolean, problem: Schema.NullOr(Schema.String) })),
 })
 type ConversationPageModel = typeof ConversationPageModel.Type
 
@@ -600,13 +605,15 @@ export const ConversationPageNoDeps = Html.component({
 		tools: { query: GetTools, args: ({ props }) => ({ conversation: props.id }) },
 		scheduled: { query: GetScheduled, args: () => ({}) },
 		uploads: { query: WatchUploads, args: () => ({}) },
+		flows: { query: GetWorkflows, args: () => ({}) },
+		forms: { query: GetWorkflowForms, args: () => ({}) },
 	},
-	restore: (model) => ({ ...model, typing: [], confirmDelete: null, error: null, scheduling: null, note: null, forwarding: null, joining: false, details: null, unarchiving: false }),
+	restore: (model) => ({ ...model, typing: [], confirmDelete: null, error: null, scheduling: null, note: null, forwarding: null, joining: false, details: null, unarchiving: false, workflowForm: null }),
 }).make({
 	init: ($) => ({
 		limit: PAGE, after: PAGE, posts: [], reactions: [], edits: [], deleted: [], saved: [], pinning: [], notify: null, muted: null, sent: 0, editRequest: null, refocus: 0,
 		typing: [], tab: $.props.tab ?? "messages", draft: null, confirmDelete: null, error: null,
-		scheduling: null, waiting: [], canvas: null, list: null, listView: "table" as const, note: null, forwarding: null, joining: false, details: null, unarchiving: false,
+		scheduling: null, waiting: [], canvas: null, list: null, listView: "table" as const, note: null, forwarding: null, joining: false, details: null, unarchiving: false, workflowForm: null,
 	}),
 	subscriptions: ($) => {
 		// each time the newest message changes (on load, hydrated or fetched, and as messages arrive)
@@ -877,9 +884,37 @@ export const ConversationPageNoDeps = Html.component({
 			if (id === "call" || id === "video") return $.run(callPerson($.props, id === "video"))
 			if (id === "canvas" || id === "list") return $.evolve({ tab: id })
 			if (id === "remind") return $.evolve({ draft: { text: "@Dispatch remind me about ", version: ($.model.draft?.version ?? 0) + 1 } })
-			if (!workflows.some((w) => w.id === id)) return $.model
-			return $.evolve({ sent: (n) => n + 1 }).run(RunWorkflow.make({ conversation: $.props.id, workflow: id, id: `${$.props.id}-workflow-${id}-${$.model.sent}`, at: $.props.now }))
+			if (!shortcutsOf(AsyncResult.getOrElse($.queries.flows, () => [])).some((w) => w.id === id)) return $.model
+			const run = `${$.props.id}-workflow-${id}-${$.model.sent}`
+			return $.evolve({ sent: (n) => n + 1, error: null }).run(RunWorkflow.make({ conversation: $.props.id, workflow: id, id: run, at: $.props.now }).pipe(Command.match({
+				onSuccess: () => ConversationPageMessage.StartedWorkflow({ run }),
+				onFailure: ({ reason }) => ConversationPageMessage.FailedWorkflow({ reason }),
+			})))
 		},
+		// a run that stops on a form opens it at once; one that doesn't has already posted
+		StartedWorkflow: ($, { run }) => $.evolve({ workflowForm: { run, busy: false, problem: null } }),
+		FailedWorkflow: ($, { reason }) => $.evolve({ error: reason }),
+		ClickedFillWorkflowForm: ($, { run }) => $.evolve({ workflowForm: { run, busy: false, problem: null } }),
+		ClosedWorkflowForm: ($) => $.evolve({ workflowForm: null }),
+		SubmittedWorkflowForm: ($, { answers }) => {
+			const open = $.model.workflowForm
+			if (open === null || open.busy) return $.model
+			return $.evolve({ workflowForm: { ...open, busy: true, problem: null } }).run(AnswerWorkflowForm.make({ run: open.run, answers, at: $.props.now }).pipe(Command.match({
+				onSuccess: () => ConversationPageMessage.SettledWorkflowForm({ problem: null }),
+				onFailure: ({ reason }) => ConversationPageMessage.SettledWorkflowForm({ problem: reason }),
+			})))
+		},
+		SkippedWorkflowForm: ($) => {
+			const open = $.model.workflowForm
+			if (open === null) return $.model
+			return $.evolve({ workflowForm: null, note: "Form skipped. The workflow stopped." }).run(CancelWorkflowRun.make({ run: open.run, at: $.props.now }).pipe(Command.match({
+				onSuccess: () => ConversationPageMessage.SettledWorkflowForm({ problem: null }),
+				onFailure: ({ reason }) => ConversationPageMessage.FailedWorkflow({ reason }),
+			})))
+		},
+		SettledWorkflowForm: ($, { problem }) => (problem === null
+			? $.evolve({ workflowForm: null })
+			: $.evolve({ workflowForm: (f) => (f === null ? null : { ...f, busy: false, problem }) })),
 		RequestedSummaryHeader: ($) => $.emit(ConversationPageEvents.RequestedRecap({ conversation: $.props.id, parent: null })),
 		RequestedAskHeader: ($) => $.emit(ConversationPageEvents.RequestedAsk({ conversation: $.props.id, parent: $.props.thread })),
 		ClickedFollowThread: ($, { on }) => $.props.thread === null ? $.model : $.run(FollowThread.make({ parent: $.props.thread, on })),
@@ -1014,6 +1049,10 @@ export const ConversationPageNoDeps = Html.component({
 		const scheduleAt = scheduling === null ? null : fromLocalInput(scheduling.when)
 		const scheduleProblem = scheduling === null || !scheduling.tried ? null : scheduling.text.trim() === "" ? "Write a message to send." : timeProblem(scheduleAt, props.now)
 		const call = props.call
+		const flows = AsyncResult.getOrElse(h.queries.flows, () => [])
+		// forms runs here wait on the reader to fill out; the open one shows in a dialog
+		const forms = AsyncResult.getOrElse(h.queries.forms, () => []).filter((f) => f.conversation === props.id)
+		const openForm = model.workflowForm === null ? undefined : forms.find((f) => f.run === model.workflowForm!.run)
 		const shortcuts = [
 			...(channelLike ? [{ id: "summarize", label: "Summarize this channel", description: "Dispatch reads what’s new" }] : []),
 			{ id: "ask", label: "Ask Scout about this", description: "Only you see it" },
@@ -1022,7 +1061,7 @@ export const ConversationPageNoDeps = Html.component({
 				: [{ id: "huddle", label: call?.joined === true ? "You’re in the huddle" : call !== null ? "Join the huddle" : "Start a huddle" }]),
 			{ id: "remind", label: "Set a reminder", description: "Ask Dispatch" },
 			...(channelLike ? [{ id: "canvas", label: "Open the canvas" }, { id: "list", label: "Open the list" }] : []),
-			...workflows.map((w) => ({ id: w.id, label: w.label, description: "Workflow" })),
+			...shortcutsOf(flows).map((w) => ({ id: w.id, label: w.shortcut, description: "Workflow" })),
 		]
 		const toolBody = model.tab === "canvas"
 			? canvas === null
@@ -1166,6 +1205,11 @@ export const ConversationPageNoDeps = Html.component({
 										h.span.attrs(sx(styles.liveWho)).children(peopleIn(call.names)),
 									),
 									Button(h, { size: "sm", tone: "success" }).on("click", ConversationPageMessage.ClickedJoinHuddle()).children("Join"),
+								),
+								forms.length > 0 && openForm === undefined && h.p.attrs(sx(styles.waiting)).children(
+									FormIcon(h),
+									forms.length === 1 ? `${forms[0]!.name} is waiting on you: ${forms[0]!.title}` : `${forms.length} workflow forms are waiting on you`,
+									Button(h, { size: "sm", emphasis: "outline" }).on("click", ConversationPageMessage.ClickedFillWorkflowForm({ run: forms[0]!.run })).children("Fill out"),
 								),
 								waiting.length > 0 && h.p.attrs(sx(styles.waiting)).children(
 									ClockIcon(h),
@@ -1321,6 +1365,24 @@ export const ConversationPageNoDeps = Html.component({
 				onClose: ConversationPageMessage.ClosedScheduleDialog(),
 			}),
 			Dialog(h, {
+				key: "workflow-form",
+				open: openForm !== undefined,
+				title: openForm?.title ?? "",
+				size: "sm",
+				onOpenChange: () => ConversationPageMessage.ClosedWorkflowForm(),
+				children: [
+					DialogBody(h, [openForm !== undefined && WorkflowForm(h, {
+						key: `workflow-form:${openForm.run}`,
+						props: { title: openForm.title, workflow: openForm.name, fields: openForm.fields, busy: model.workflowForm?.busy === true, problem: model.workflowForm?.problem ?? null },
+						onEmit: {
+							RequestedSubmit: ({ answers }) => ConversationPageMessage.SubmittedWorkflowForm({ answers }),
+							RequestedSkip: () => ConversationPageMessage.SkippedWorkflowForm(),
+							RequestedLater: () => ConversationPageMessage.ClosedWorkflowForm(),
+						},
+					})]),
+				],
+			}),
+			Dialog(h, {
 				key: "delete",
 				open: model.confirmDelete !== null,
 				title: "Delete this message?",
@@ -1351,6 +1413,7 @@ const Svg = <M>(h: Html.H<M>, d: string, size = 16) =>
 	h.svg.attrs({ width: String(size), height: String(size), viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(iconStroke.w180) })
 		.children(h.path.attrs({ d }))
 const HeadphonesIcon = <M>(h: Html.H<M>) => Svg(h, "M4 13v-1a8 8 0 0 1 16 0v1M4 13v3a2 2 0 0 0 2 2h1v-6H6a2 2 0 0 0-2 2Zm16 0v3a2 2 0 0 1-2 2h-1v-6h1a2 2 0 0 1 2 2Z", 18)
+const FormIcon = <M>(h: Html.H<M>) => Svg(h, "M8 4h8v3H8zM6 6H5v15h14V6h-1M9 12h6M9 16h4", 14)
 const ClockIcon = <M>(h: Html.H<M>) => Svg(h, "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z", 14)
 const SparkIcon = <M>(h: Html.H<M>) => Svg(h, "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6", 14)
 
@@ -1364,6 +1427,6 @@ export const ConversationPage = ConversationPageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(
 		GetConversation.layer, GetThread.layer, FollowThread.layer, GetTools.layer, GetScheduled.layer, PostMessage.layer, EditMessage.layer, DeleteMessage.layer, ReactToMessage.layer, SaveMessage.layer, PinMessage.layer, ForwardMessage.layer, JoinConversation.layer, ChangeChannelMembers.layer, RunSlash.layer, ChangeChannel.layer,
 		MarkRead.layer, MarkUnread.layer, MarkThreadRead.layer, GetDraft.layer, SetNotify.layer, SetMuted.layer, JoinCall.layer, CallPerson.layer, ActOnCard.layer, TranslateConversation.layer,
-		ScheduleMessage.layer, AskAgent.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, RunWorkflow.layer,
+		ScheduleMessage.layer, AskAgent.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, RunWorkflow.layer, GetWorkflows.layer, GetWorkflowForms.layer, AnswerWorkflowForm.layer, CancelWorkflowRun.layer,
 	).pipe(Layer.provide(ChatLive), Layer.merge(uploadsLayer(chatTransport))),
 ))
