@@ -397,7 +397,7 @@ export const WorkspaceScreen = Native.component({
 					files: files.map((f) => ({ path: f.path, before: f.before ?? "", after: f.after, ...(f.before === null ? { status: "added" as const } : {}) })),
 					// on a teammate's locked workspace you comment for its owner to send
 					// viewed marks are the reader's own, so they work on any workspace they can read
-					comments: w.comments, can: w.archived || pr?.state === "merged" ? ["view"] : mayChange ? ["comment", "send", "view"] : ["comment", "view"],
+					comments: w.comments, can: [...(w.archived || pr?.state === "merged" ? ["view" as const] : mayChange ? ["comment" as const, "send" as const, "view" as const] : ["comment" as const, "view" as const]), "copy" as const],
 					viewed: viewedStates(w.viewed ?? {}, files),
 					outcome: model.busy === "SendReview" ? { _tag: "Pending", request: "send" } : null,
 					sendLabel: running(w) ? "Send when the agent is done" : "Send to agent",

@@ -7,10 +7,12 @@ import { contract } from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { formatNumber } from "./domain/Format.ts"
-import { type Change, Decision, type DiffLine, type Hunk, type Op, applyDecisions, diff, diffLines, diffWords, hunks, words, DiffSide, ViewedState } from "./domain/Diff.ts"
+import { type Change, Decision, type DiffLine, type Hunk, type Op, applyDecisions, diff, diffLines, diffWords, firstChangedLine, hunks, words, DiffSide, ViewedState } from "./domain/Diff.ts"
+import { type CodeToken, type CodeTokenKind, languageOfPath, paintLine, tokenLines } from "./domain/Syntax.ts"
+import { CopyButton } from "./CopyButton.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { choice, color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
@@ -181,6 +183,28 @@ const styles = stylex.create({
 		color: "inherit",
 	},
 	plain: { textDecoration: "none", color: "inherit", backgroundColor: "transparent" },
+	// syntax colors, the same as a code block's
+	synComment: { color: color.faint, fontStyle: "italic" },
+	synString: { color: choice.green },
+	synNumber: { color: choice.orange },
+	synKeyword: { color: choice.purple },
+	synType: { color: choice.blue },
+	synFunction: { color: choice.indigo },
+	synProperty: { color: choice.blue },
+	// the path opens the file at its first change
+	titleOpen: {
+		padding: 0,
+		borderWidth: 0,
+		backgroundColor: "transparent",
+		font: "inherit",
+		color: "inherit",
+		cursor: "pointer",
+		textDecorationLine: { default: "none", ":hover": "underline" },
+		textUnderlineOffset: 3,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: 2,
+		borderRadius: 2,
+	},
 	colNum: { width: { default: 48, [tiny]: 34 } },
 	colSign: { width: 20 },
 	hunkCell: {
@@ -346,8 +370,32 @@ export const InlineDiff = <M>(h: Html.H<M>, options: {
 const endsWithNewline = (text: string) => text.endsWith("\n")
 export const newlineDiffers = (before: string, after: string) => endsWithNewline(before) !== endsWithNewline(after)
 
-const lineText = <M>(h: Html.H<M>, line: DiffLine, noteEnd: boolean) => {
-	const content = line.words === undefined ? [line.text === "" ? " " : line.text] : wordsView(h, line.words)
+const synStyle: Readonly<Record<Exclude<CodeTokenKind, "plain">, stylex.StyleXStyles>> = {
+	comment: styles.synComment,
+	string: styles.synString,
+	number: styles.synNumber,
+	keyword: styles.synKeyword,
+	type: styles.synType,
+	function: styles.synFunction,
+	property: styles.synProperty,
+}
+
+const runView = <M>(h: Html.H<M>, run: { readonly kind: CodeTokenKind; readonly text: string }) =>
+	run.kind === "plain" ? run.text : h.span.attrs(sx(synStyle[run.kind])).children(run.text)
+
+/** A line's text, its changed words marked and, with `tokens`, its code colored. */
+const lineText = <M>(h: Html.H<M>, line: DiffLine, noteEnd: boolean, tokens: ReadonlyArray<CodeToken> | null = null) => {
+	const colored = tokens !== null && tokens.length > 0
+	const content =
+		line.words === undefined
+			? colored && tokens.map((t) => t.text).join("") === line.text ? tokens.map((t) => runView(h, t)) : [line.text === "" ? " " : line.text]
+			: !colored
+				? wordsView(h, line.words)
+				: paintLine(tokens, line.words.map((c) => ({ text: c.value, mark: c.op }))).map((runs, i) => {
+						const op = line.words![i]!.op
+						const painted = runs.map((r) => runView(h, r))
+						return op === "equal" ? h.span.children(...painted) : op === "insert" ? h.ins.attrs(sx(styles.addedWord)).children(...painted) : h.del.attrs(sx(styles.removedWord)).children(...painted)
+					})
 	const annotation = noteEnd && line.terminator === "" && h.small.children(" ", t(h, "diff.noNewlineAtEnd"))
 	if (line.op === "insert") return h.span.children(h.ins.attrs(sx(styles.plain)).children(...content), annotation)
 	if (line.op === "delete") return h.span.children(h.del.attrs(sx(styles.plain)).children(...content), annotation)
@@ -400,6 +448,10 @@ export const DiffProps = /* @__PURE__ */ Schema.Struct({
 	title: Schema.optional(Schema.String),
 	/** code (monospace, line numbers) or text (prose, no numbers) */
 	kind: Schema.optional(Schema.Literals(["code", "text"])),
+	/** colors the code: "ts", "json" or "sh"; uncolored without one */
+	language: Schema.optional(Schema.String),
+	/** the file's path, for Copy path and Open; the title by default */
+	path: Schema.optional(Schema.String),
 	/** `unified` shows one column, `split` shows before and after side by side (one column when the box is narrow); `unified` by default */
 	layout: Schema.optional(Schema.Literals(["unified", "split"])),
 	/** unchanged lines shown around each change; 3 by default */
@@ -422,8 +474,8 @@ export const DiffProps = /* @__PURE__ */ Schema.Struct({
 	comments: Schema.optional(Schema.Array(DiffComment)),
 	/** the line whose thread shows under it, in the `thread` slot */
 	openComment: Schema.optional(Schema.NullOr(DiffLineRef)),
-	/** "comment" offers a button on each line to start a discussion; "view" a Viewed mark on the header */
-	can: Schema.optional(Schema.Array(Schema.Literals(["comment", "view"]))),
+	/** "comment" offers a button on each line to start a discussion; "view" a Viewed mark on the header; "open" makes the path open the file at its first change; "copy" a button that copies the path */
+	can: Schema.optional(Schema.Array(Schema.Literals(["comment", "view", "open", "copy"]))),
 	/** the person's mark: viewed as it reads now, or changed since they viewed it */
 	viewed: Schema.optional(ViewedState),
 })
@@ -466,6 +518,7 @@ export const DiffMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedLoad: {},
 	ClickedFold: {},
 	ClickedViewed: {},
+	ClickedOpen: {},
 	ClickedAddComment: { side: DiffSide, line: Schema.Number },
 	ClickedComment: { comment: Schema.String },
 	PressedCommentKey: { key: Schema.String, side: DiffSide, line: Schema.Number },
@@ -506,6 +559,8 @@ export const DiffEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedFold: { id: Schema.String, folded: Schema.Boolean },
 	/** the Viewed mark was pressed: mark the change viewed as it reads now, or take the mark off */
 	RequestedViewed: { id: Schema.String, viewed: Schema.Boolean },
+	/** the path was pressed: open the file at `line`, where the change starts (1-based, in the after text) */
+	RequestedOpen: { id: Schema.String, line: Schema.Number },
 })
 
 /** A thread opened under a line takes focus, so the person types the comment at once. */
@@ -849,6 +904,8 @@ export const Diff = /* @__PURE__ */ Html.component({
 		TappedLine: ($, ref) => (canComment($.props) && $.props.stale !== true ? $.evolve({ tapped: lineKey(ref), cursor: lineKey(ref) }) : $.model),
 		// a file that changed since it was viewed is marked again as it reads now
 		ClickedViewed: ($) => ($.props.can ?? []).includes("view") ? $.emit(DiffEvents.RequestedViewed({ id: $.props.id, viewed: $.props.viewed !== "viewed" })) : $.model,
+		ClickedOpen: ($) =>
+			($.props.can ?? []).includes("open") ? $.emit(DiffEvents.RequestedOpen({ id: $.props.id, line: firstChangedLine(computed($.props).lines) })) : $.model,
 		ClickedFold: ($) =>
 			$.props.collapsible !== true ? $.model
 				: $.props.folded !== undefined ? $.emit(DiffEvents.RequestedFold({ id: $.props.id, folded: !$.props.folded }))
@@ -882,6 +939,14 @@ export const Diff = /* @__PURE__ */ Html.component({
 		for (const c of p.comments ?? []) comments.set(lineKey(c), [...(comments.get(lineKey(c)) ?? []), c])
 		const opened = p.openComment === undefined || p.openComment === null ? null : lineKey(p.openComment)
 		const targets = commenting && diffed !== null ? commentTargets(p, model) : []
+		// each side's text colored whole, so a line inside a block comment or a template string reads as one
+		const colored = code && diffed !== null && p.language !== undefined
+		const beforeTokens = colored ? tokenLines(p.before, p.language!) : null
+		const afterTokens = colored ? tokenLines(p.after, p.language!) : null
+		const tokensOf = (line: DiffLine) =>
+			line.op === "delete"
+				? (line.before === undefined ? null : beforeTokens?.[line.before - 1] ?? null)
+				: (line.after === undefined ? null : afterTokens?.[line.after - 1] ?? null)
 		const cursor = targets.some((t) => lineKey(t) === model.cursor) ? model.cursor : targets[0] === undefined ? null : lineKey(targets[0])
 
 		const addButton = (ref: DiffLineRef) => {
@@ -950,7 +1015,7 @@ export const Diff = /* @__PURE__ */ Html.component({
 							h.span.attrs({ "aria-hidden": "true" }).children(line.op === "insert" ? "+" : line.op === "delete" ? "−" : ""),
 							ref !== null && addButton(ref),
 						),
-					h.td.attrs(sx(styles.code, code && styles.codeLine)).children(lineText(h, line, noteEnd), markers(ref), line.op === "equal" && line.before !== line.after && markers(line.before === undefined ? null : { side: "before", line: line.before })),
+					h.td.attrs(sx(styles.code, code && styles.codeLine)).children(lineText(h, line, noteEnd, tokensOf(line)), markers(ref), line.op === "equal" && line.before !== line.after && markers(line.before === undefined ? null : { side: "before", line: line.before })),
 				)
 		}
 
@@ -966,7 +1031,7 @@ export const Diff = /* @__PURE__ */ Html.component({
 						h.span.attrs({ "aria-hidden": "true" }).children(line?.op === "insert" ? "+" : line?.op === "delete" ? "−" : ""),
 						ref !== null && addButton(ref),
 					),
-				(commenting && ref !== null ? h.td.on("click", DiffMessage.TappedLine(ref)) : h.td).attrs(sx(styles.code, code && styles.codeLine, tint, commenting && ref !== null && styles.tappable)).children(line === null ? "" : lineText(h, line, noteEnd), markers(ref)),
+				(commenting && ref !== null ? h.td.on("click", DiffMessage.TappedLine(ref)) : h.td).attrs(sx(styles.code, code && styles.codeLine, tint, commenting && ref !== null && styles.tappable)).children(line === null ? "" : lineText(h, line, noteEnd, tokensOf(line)), markers(ref)),
 			]
 		}
 
@@ -1117,7 +1182,16 @@ export const Diff = /* @__PURE__ */ Html.component({
 						})
 						.on("click", DiffMessage.ClickedFold())
 						.children(Chevron(h, folded)),
-				p.title !== undefined && h.h3.attrs({ title: p.title, ...sx(styles.title) }).children(h.span.attrs(sx(styles.titleText)).children(p.title)),
+				p.title !== undefined && h.h3.attrs({ title: p.title, ...sx(styles.title) }).children(
+					(p.can ?? []).includes("open")
+						? h.button
+								.attrs({ type: "button", "aria-label": t(h, "diff.openAtLine", { path: p.path ?? p.title, line: diffed === null ? 1 : firstChangedLine(diffed.lines) }), ...sx(styles.titleText, styles.titleOpen) })
+								.on("click", DiffMessage.ClickedOpen())
+								.children(p.title)
+						: h.span.attrs(sx(styles.titleText)).children(p.title),
+				),
+				(p.can ?? []).includes("copy") && (p.path ?? p.title) !== undefined &&
+					CopyButton(h, { props: { value: p.path ?? p.title ?? "", label: t(h, "diff.copyPath"), accessibleName: t(h, "diff.copyPathOf", { path: p.path ?? p.title ?? "" }), emphasis: "ghost", iconOnly: true } }),
 				diffed !== null &&
 					h.span
 						.attrs(sx(styles.counts))
@@ -1198,8 +1272,8 @@ export const ChangedFilesProps = /* @__PURE__ */ Schema.Struct({
 	layout: Schema.optional(Schema.Literals(["unified", "split"])),
 	/** unchanged lines around each change; 3 by default */
 	context: Schema.optional(Schema.Number),
-	/** "comment" offers a button on each line; "view" a Viewed mark on each file */
-	can: Schema.optional(Schema.Array(Schema.Literals(["comment", "view"]))),
+	/** "comment" offers a button on each line; "view" a Viewed mark on each file; "open" makes each path open its file at the first change; "copy" a button that copies each path */
+	can: Schema.optional(Schema.Array(Schema.Literals(["comment", "view", "open", "copy"]))),
 	/** the line whose thread shows under it, in the `thread` slot */
 	openComment: Schema.optional(Schema.NullOr(FileLineRef)),
 })
@@ -1225,6 +1299,7 @@ export const ChangedFilesMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	OpenedCommentFile: { path: Schema.String, comment: Schema.String },
 	RequestedFoldFile: { path: Schema.String, folded: Schema.Boolean },
 	RequestedViewedFile: { path: Schema.String, viewed: Schema.Boolean },
+	RequestedOpenFile: { path: Schema.String, line: Schema.Number },
 	CompletedFocusFile: { found: Schema.Boolean, retry: Schema.Number },
 	CompletedWaitForPaint: { retry: Schema.Number },
 })
@@ -1238,6 +1313,8 @@ export const ChangedFilesEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedOpenComment: { id: Schema.String, path: Schema.String, comment: Schema.String },
 	/** a file's Viewed mark was pressed: mark it viewed as it reads now, or take the mark off */
 	RequestedViewed: { id: Schema.String, path: Schema.String, viewed: Schema.Boolean },
+	/** a path was pressed: open its file at `line`, where its change starts */
+	RequestedOpen: { id: Schema.String, path: Schema.String, line: Schema.Number },
 })
 
 const treeNarrow = "@container files (max-width: 760px)"
@@ -1456,6 +1533,7 @@ export const ChangedFiles = /* @__PURE__ */ Html.component({
 		// a file marked viewed folds away, and opens again when the mark comes off
 		RequestedViewedFile: ($, { path, viewed }) => $.evolve({ folded: (all) => (viewed ? [...all.filter((p) => p !== path), path] : all.filter((p) => p !== path)) })
 			.emit(ChangedFilesEvents.RequestedViewed({ id: $.props.id, path, viewed })),
+		RequestedOpenFile: ($, { path, line }) => $.emit(ChangedFilesEvents.RequestedOpen({ id: $.props.id, path, line })),
 		RequestedFoldFile: ($, { path, folded }) => $.evolve({ folded: (all) => (folded ? [...all.filter((p) => p !== path), path] : all.filter((p) => p !== path)) }),
 		ClickedLayout: ($, { layout }) => ((($.props.layout ?? "unified") === layout) ? $.model : $.emit(ChangedFilesEvents.RequestedLayout({ id: $.props.id, layout }))),
 		ToggledTree: ($) => $.evolve({ treeOpen: (o) => !o }),
@@ -1566,6 +1644,8 @@ export const ChangedFiles = /* @__PURE__ */ Html.component({
 											id: file.path,
 											agentId: `${p.agentId ?? `files:${p.id}`}:${file.path}`,
 											title: file.status === "renamed" && file.from !== undefined ? `${file.from} → ${file.path}` : file.path,
+											path: file.path,
+											...(languageOfPath(file.path) === null ? {} : { language: languageOfPath(file.path)! }),
 											before: file.before,
 											after: file.after,
 											layout,
@@ -1585,6 +1665,7 @@ export const ChangedFiles = /* @__PURE__ */ Html.component({
 											RequestedOpenComment: ({ comment }) => ChangedFilesMessage.OpenedCommentFile({ path: file.path, comment }),
 											RequestedFold: ({ folded }) => ChangedFilesMessage.RequestedFoldFile({ path: file.path, folded }),
 											RequestedViewed: ({ viewed }) => ChangedFilesMessage.RequestedViewedFile({ path: file.path, viewed }),
+											RequestedOpen: ({ line }) => ChangedFilesMessage.RequestedOpenFile({ path: file.path, line }),
 										}),
 										slots: {
 											thread: p.openComment !== undefined && p.openComment !== null && p.openComment.path === file.path ? h.slots.thread : false,

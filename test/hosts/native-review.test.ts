@@ -45,6 +45,17 @@ describe("code review on native", () => {
 			expect(play.root.emitted.at(-1)).toEqual(DiffReviewEvents.RequestedViewed({ id: "ws-1", path: "test/retry.test.ts", viewed: true }))
 		})))
 
+	it("opens a file where its change starts, and copies its path", () =>
+		run(Effect.gen(function* () {
+			const play = yield* Play.make(DiffReview, { ...props, can: ["open", "copy"] })
+			yield* play.expect(role("button", { name: "Copy the path of src/retry.ts" })).toExist()
+			yield* play.fire(Locator.testId("open-src/retry.ts"), "press", press)
+			expect(play.root.emitted).toEqual([DiffReviewEvents.RequestedOpen({ id: "ws-1", path: "src/retry.ts", line: 1 })])
+			const closed = yield* Play.make(DiffReview, props)
+			yield* closed.expect(Locator.testId("open-src/retry.ts")).toBeAbsent()
+			yield* closed.expect(role("button", { name: "Copy the path of src/retry.ts" })).toBeAbsent()
+		})))
+
 	it("opens a line's thread, deletes a draft, and shows a refused send", () =>
 		run(Effect.gen(function* () {
 			const play = yield* Play.make(DiffReview, { ...props, outcome: { _tag: "Refused", request: "send", reason: "The agent is busy." } })

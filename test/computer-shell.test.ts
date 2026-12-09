@@ -157,6 +157,8 @@ describe("FileEditor", () => {
 				expect(html).toContain("<pre")
 				expect(html.match(/<span[^>]*>[abc]<\/span>/gu)?.length).toBe(3)
 				expect(html).not.toContain("<textarea")
+				const at = yield* HtmlServer.renderToHtml(FileEditor, { ...file, value: "a\nb\nc", readOnly: "Locked", line: 2 })
+				expect(at.html).toMatch(/<span aria-current="true"[^>]*>b<\/span>/u)
 			}),
 		))
 })

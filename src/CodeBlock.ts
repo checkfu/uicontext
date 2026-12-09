@@ -20,64 +20,8 @@ const { t } = labels(codeBlockLabels)
 // Code always reads left to right, in right-to-left pages too, and scrolls sideways rather than
 // wrapping unless `wrap` is set. Copy puts the whole code on the clipboard, folded lines included.
 
-export type CodeTokenKind = "comment" | "string" | "number" | "keyword" | "type" | "function" | "property" | "plain"
-export interface CodeToken {
-	readonly kind: CodeTokenKind
-	readonly text: string
-}
-
-const keywords = new Set([
-	"as", "async", "await", "break", "case", "catch", "class", "const", "continue", "default", "else", "export", "extends", "false",
-	"for", "from", "function", "if", "import", "in", "instanceof", "interface", "let", "new", "null", "of", "readonly", "return",
-	"satisfies", "static", "switch", "this", "throw", "true", "try", "type", "typeof", "undefined", "var", "while", "yield",
-])
-const shellWords = new Set(["cd", "export", "if", "then", "fi", "for", "do", "done", "sudo"])
-
-const code = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|(\b\d[\d_]*(?:\.\d+)?\b)|([A-Za-z_$][\w$]*)|(\s+)|([\s\S])/gu
-const shell = /(#[^\n]*)|("(?:\\.|[^"\\\n])*"|'[^'\n]*')|(\s--?[\w-]+)|([^\s"'#]+)|(\s+)/gu
-
-/** Splits source into lines of colored tokens: TypeScript, JavaScript and JSON share a grammar; `sh` has its own. */
-export const tokenize = (source: string, language: string): ReadonlyArray<ReadonlyArray<CodeToken>> => {
-	const tokens: Array<CodeToken> = []
-	if (language === "sh" || language === "bash" || language === "shell") {
-		let first = true
-		for (const [text, comment, string, flag] of source.matchAll(shell)) {
-			const kind: CodeTokenKind = comment !== undefined ? "comment" : string !== undefined ? "string" : flag !== undefined ? "property" : /^\s+$/u.test(text) ? "plain" : first || shellWords.has(text) ? "function" : "plain"
-			if (!/^\s+$/u.test(text)) first = false
-			if (text.includes("\n")) first = true
-			tokens.push({ kind, text })
-		}
-	} else if (language === "text" || language === "") {
-		tokens.push({ kind: "plain", text: source })
-	} else {
-		const json = language === "json"
-		let previous = ""
-		for (const match of source.matchAll(code)) {
-			const [text, comment, string, number, word] = match
-			let kind: CodeTokenKind = "plain"
-			if (comment !== undefined) kind = "comment"
-			// a JSON key is a string followed by a colon
-			else if (string !== undefined) kind = json && /^\s*:/u.test(source.slice((match.index ?? 0) + text.length)) ? "property" : "string"
-			else if (number !== undefined) kind = "number"
-			else if (word !== undefined) {
-				const next = source.slice((match.index ?? 0) + text.length).match(/^\s*(.)/u)?.[1]
-				kind = keywords.has(word) ? "keyword" : previous === "." ? "property" : next === "(" ? "function" : /^[A-Z]/u.test(word) ? "type" : "plain"
-			}
-			if (!/^\s+$/u.test(text)) previous = text
-			tokens.push({ kind, text })
-		}
-	}
-	// split tokens that hold line breaks into lines
-	const lines: Array<Array<CodeToken>> = [[]]
-	for (const token of tokens) {
-		token.text.split("\n").forEach((part, i) => {
-			if (i > 0) lines.push([])
-			if (part !== "") lines.at(-1)!.push({ kind: token.kind, text: part })
-		})
-	}
-	if (lines.length > 1 && lines.at(-1)!.length === 0) lines.pop()
-	return lines
-}
+export { type CodeToken, type CodeTokenKind, tokenize } from "./domain/Syntax.ts"
+import { type CodeTokenKind, tokenize } from "./domain/Syntax.ts"
 
 const styles = stylex.create({
 	root: {

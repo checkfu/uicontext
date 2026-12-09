@@ -268,6 +268,41 @@ describe("K-DIFF line comments", () => {
 		))
 })
 
+describe("K-DIFF code", () => {
+	const code = { id: "f", title: "src/a.ts", path: "src/a.ts", before: "const a = 1\n// note\n", after: "const a = 2\n// note\nexport const b = \"x\"\n", language: "ts" }
+
+	it("colors the code on both sides, changed words included", async () => {
+		const plain = await renderHtml(Diff, { ...code, language: undefined } as never)
+		const html = await renderHtml(Diff, code)
+		// "const" and "export" are keywords, the comment and the string get their own color
+		expect(html.match(/<span class="[^"]+">const<\/span>/gu)?.length ?? 0).toBeGreaterThanOrEqual(3)
+		expect(html).toMatch(/<span class="[^"]+">\/\/ note<\/span>/u)
+		expect(html).toMatch(/<span class="[^"]+">"x"<\/span>/u)
+		expect(plain).not.toMatch(/<span class="[^"]+">const<\/span>/u)
+		// the changed number keeps its word mark, now colored inside it
+		expect(html).toMatch(/<ins[^>]*><span class="[^"]+">2<\/span><\/ins>/u)
+	})
+
+	it("copies the path, and opens the file where the change starts", async () => {
+		const html = await renderHtml(Diff, { ...code, can: ["open", "copy"] })
+		expect(html).toContain('aria-label="Copy the path of src/a.ts"')
+		expect(html).toContain('aria-label="Open src/a.ts at line 1"')
+		expect(await renderHtml(Diff, code)).not.toContain("Copy the path")
+		await Effect.runPromise(
+			Effect.scoped(
+				Effect.gen(function* () {
+					const s = yield* Story.make(Diff, { ...code, before: "a\nb\nc\nd", after: "a\nb\nc\nD", can: ["open"] })
+					s.send(DiffMessage.ClickedOpen()).emitted(DiffEvents.RequestedOpen({ id: "f", line: 4 }))
+					const removed = yield* Story.make(Diff, { ...code, before: "a\nb\nc", after: "a\nc", can: ["open"] })
+					removed.send(DiffMessage.ClickedOpen()).emitted(DiffEvents.RequestedOpen({ id: "f", line: 2 }))
+					const closed = yield* Story.make(Diff, { ...code, can: [] })
+					closed.send(DiffMessage.ClickedOpen())
+				}),
+			),
+		)
+	})
+})
+
 describe("ChangedFiles", () => {
 	it("groups files by folder, folding a folder of one folder into its name", () => {
 		const tree = fileTree([

@@ -2,7 +2,10 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
 import { DiffReviewLogic, DiffReviewMessage, drafts, lineKey, refusalOf, sending, threadAt } from "../DiffReview.core.ts"
-import { type DiffLine, diffLines, hunks, type ReviewCommentState } from "../domain/Diff.ts"
+import { type DiffLine, diffLines, firstChangedLine, hunks, type ReviewCommentState } from "../domain/Diff.ts"
+import { type CodeToken, type CodeTokenKind, languageOfPath, paintLine, tokenLines } from "../domain/Syntax.ts"
+import { CopyButton } from "./CopyButton.ts"
+import type { Theme } from "./Theme.ts"
 import { countLabel, labels } from "../locale/labels.ts"
 import { diffReviewLabels } from "../locale/en/diffReview.ts"
 import { diffLabels } from "../locale/en/diff.ts"
@@ -35,6 +38,9 @@ const styles = themed((t) => ({
 	file: { borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel, overflow: "hidden" },
 	fileHead: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.lg, paddingVertical: t.space.md, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised },
 	path: { ...t.type.code, color: t.color.fg },
+	pathOpen: { color: t.color.accent },
+	added_: { backgroundColor: alpha(t.color.success, 0.22) },
+	removed_: { backgroundColor: alpha(t.color.danger, 0.22) },
 	fileName: { flex: 1, minWidth: 0, gap: 2 },
 	fileHeadFolded: { borderBottomWidth: 0 },
 	changedSince: { ...t.type.meta, color: t.color.warning },
@@ -80,6 +86,11 @@ const styles = themed((t) => ({
 /** A file's height before it's measured: its head and the lines it shows. */
 const estimateOf = (file: { readonly before: string; readonly after: string }) =>
 	44 + 24 * Math.min(PHONE_LINES, Math.max(file.before.split("\n").length, file.after.split("\n").length))
+
+/** A token's color, the same as the browser's code. */
+const tokenColor = (theme: Theme, kind: Exclude<CodeTokenKind, "plain">) =>
+	kind === "comment" ? theme.color.faint : kind === "string" ? theme.choice.green : kind === "number" ? theme.choice.orange
+		: kind === "keyword" ? theme.choice.purple : kind === "function" ? theme.choice.indigo : theme.choice.blue
 
 /** The line's number and side a comment on it names: the after side, unless the line was removed. */
 const refOf = (line: DiffLine) => (line.after !== undefined ? { side: "after" as const, line: line.after } : { side: "before" as const, line: line.before ?? 0 })
@@ -130,8 +141,26 @@ export const DiffReview = Native.component(DiffReviewLogic).make({
 			),
 		)
 
+		const run = (r: { readonly kind: CodeTokenKind; readonly text: string }) =>
+			r.kind === "plain" ? r.text : h.text.style({ color: tokenColor(theme, r.kind), ...(r.kind === "comment" ? { fontStyle: "italic" as const } : {}) }).children(r.text)
+		/** A line's text, colored when its file has a grammar; changed words keep their wash. */
+		const lineRuns = (line: DiffLine, tokens: ReadonlyArray<CodeToken> | null) => {
+			if (tokens === null || tokens.length === 0) return [line.text === "" ? " " : line.text]
+			if (line.words === undefined) return tokens.map((t) => t.text).join("") === line.text ? tokens.map(run) : [line.text]
+			return paintLine(tokens, line.words.map((c) => ({ text: c.value, mark: c.op }))).map((runs, i) => {
+				const op = line.words![i]!.op
+				return op === "equal" ? h.text.children(...runs.map(run)) : h.text.style(op === "insert" ? s.added_ : s.removed_).children(...runs.map(run))
+			})
+		}
+
 		const fileView = (file: typeof props.files[number]) => {
 			const all = diffLines(file.before, file.after)
+			const language = languageOfPath(file.path)
+			const beforeTokens = language === null ? null : tokenLines(file.before, language)
+			const afterTokens = language === null ? null : tokenLines(file.after, language)
+			const tokensOf = (line: DiffLine) =>
+				line.op === "delete" ? (line.before === undefined ? null : beforeTokens?.[line.before - 1] ?? null) : (line.after === undefined ? null : afterTokens?.[line.after - 1] ?? null)
+			const firstLine = firstChangedLine(all)
 			const parts = hunks(all)
 			const added = all.filter((l) => l.op === "insert").length
 			const removed = all.filter((l) => l.op === "delete").length
@@ -159,7 +188,7 @@ export const DiffReview = Native.component(DiffReviewLogic).make({
 					const body = [
 						h.text.style(s.number).children(String(ref.line)),
 						h.text.style({ ...s.sign, ...(line.op === "insert" ? s.signInsert : line.op === "delete" ? s.signDelete : {}) }).children(sign),
-						h.text.style(s.text).children(line.text === "" ? " " : line.text),
+						h.text.style(s.text).children(...lineRuns(line, tokensOf(line))),
 						marks !== undefined && h.text.style({ ...s.count, ...(marks.open ? {} : s.countDone) }).children(String(marks.count)),
 					]
 					const tint = isOpen ? s.lineOpen : line.op === "insert" ? s.lineInsert : line.op === "delete" ? s.lineDelete : {}
@@ -177,12 +206,20 @@ export const DiffReview = Native.component(DiffReviewLogic).make({
 			const mark = props.viewed?.[file.path]
 			// a file marked viewed folds to its head; one that changed since shows again, and says so
 			const folded = mark === "viewed"
+			const nameLabel = `${file.path}, ${added} added, ${removed} removed${mark === "changed" ? `, ${t(h, "diff.changedSinceViewed")}` : ""}`
+			const nameBody = [
+				h.text.style({ ...s.path, ...(props.can.includes("open") ? s.pathOpen : {}) }).prop("numberOfLines", 2).children(file.path),
+				mark === "changed" && h.text.style(s.changedSince).children(t(h, "diff.changedSinceViewed")),
+			]
 			return h.view.key(file.path).style(s.file).children(
 				h.view.style({ ...s.fileHead, ...(folded ? s.fileHeadFolded : {}) }).children(
-					h.view.style(s.fileName).prop("accessible", true).prop("accessibilityLabel", `${file.path}, ${added} added, ${removed} removed${mark === "changed" ? `, ${t(h, "diff.changedSinceViewed")}` : ""}`).children(
-						h.text.style(s.path).prop("numberOfLines", 2).children(file.path),
-						mark === "changed" && h.text.style(s.changedSince).children(t(h, "diff.changedSinceViewed")),
-					),
+					props.can.includes("open")
+						? Pressable(h, { onPress: DiffReviewMessage.PressedOpenFile({ path: file.path, line: firstLine }), props: { ...pressFeedback(s.pressed) } })
+							.style(s.fileName).prop("role", "button").prop("accessibilityLabel", nameLabel)
+							.prop("accessibilityHint", t(h, "diff.openAtLine", { path: file.path, line: firstLine })).prop("testID", `open-${file.path}`)
+							.children(...nameBody)
+						: h.view.style(s.fileName).prop("accessible", true).prop("accessibilityLabel", nameLabel).children(...nameBody),
+					props.can.includes("copy") && CopyButton(h, { key: `copy-${file.path}`, props: { value: file.path, label: t(h, "diff.copyPath"), accessibleName: t(h, "diff.copyPathOf", { path: file.path }), emphasis: "ghost", iconOnly: true } }),
 					file.status === "added" && h.text.style(s.status).children("New"),
 					h.text.style(s.added).children(`+${added}`),
 					h.text.style(s.removed).children(`−${removed}`),

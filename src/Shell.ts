@@ -1,8 +1,8 @@
-import { UiSchema, type View } from "effect/ui"
+import { Component, Mount, UiSchema, type View } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { VirtualList } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
+import { Effect, Schema, Stream } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Button, ButtonLabel } from "./Button.ts"
 import { sx } from "./Sx.ts"
@@ -496,6 +496,8 @@ export const FileEditorProps = /* @__PURE__ */ Schema.Struct({
 	outcome: Schema.optional(Schema.NullOr(Outcome)),
 	/** the id agents see this editor by; `file:<id>` when left out */
 	agentId: Schema.optional(Schema.String),
+	/** opens at this line, 1-based: scrolled into view and marked (selected when editable) */
+	line: Schema.optional(Schema.Number),
 })
 export type FileEditorProps = typeof FileEditorProps.Type
 
@@ -651,6 +653,8 @@ const editorStyles = stylex.create({
 			userSelect: "none",
 		},
 	},
+	// the line the editor opened at
+	lineAt: { backgroundColor: `color-mix(in srgb, ${choice.blue} 12%, transparent)`, boxShadow: `inset 2px 0 0 ${choice.blue}` },
 	foot: {
 		display: "flex",
 		alignItems: "center",
@@ -665,6 +669,30 @@ const editorStyles = stylex.create({
 	},
 	grow: { flexGrow: 1 },
 	notice: { paddingInline: space.md, paddingTop: space.md },
+})
+
+/** Scrolls the file to a line and marks it, when the editor opens and whenever the line changes. */
+const AtLine = /* @__PURE__ */ Mount.make("FileEditor.AtLine", { args: { line: Schema.Number } }, (node: HTMLElement, initial, changes) => {
+	const go = (line: number) => Effect.sync(() => {
+		if (line < 1) return
+		requestAnimationFrame(() => {
+			const area = node.querySelector("textarea")
+			if (area !== null) {
+				const lines = area.value.split("\n")
+				const at = Math.min(line, lines.length)
+				const start = lines.slice(0, at - 1).reduce((n, l) => n + l.length + 1, 0)
+				area.setSelectionRange(start, start + (lines[at - 1]?.length ?? 0))
+				const height = Number.parseFloat(getComputedStyle(area).lineHeight) || 20
+				area.scrollTop = Math.max((at - 1) * height - area.clientHeight / 3, 0)
+				return
+			}
+			node.querySelector("pre")?.children[line - 1]?.scrollIntoView({ block: "center" })
+		})
+	})
+	return go(initial.line).pipe(
+		Effect.andThen(Stream.runForEach(changes, ({ line }) => go(line))),
+		Effect.as(Component.noop),
+	)
 })
 
 /** One file: edit and save it, or read it with line numbers. Key it by path, so each file keeps its own draft. */
@@ -707,7 +735,8 @@ export const FileEditor = /* @__PURE__ */ Html.component({
 		const value = text(model, p)
 		const dirty = liveDraft(model, p)
 		const elsewhere = dirty && !model.sent && model.base !== null && model.base !== p.value
-		return h.section.attrs({ "aria-label": p.path, ...sx(editorStyles.wrap) }).children(
+		const section = h.section.attrs({ "aria-label": p.path, ...sx(editorStyles.wrap) })
+		return (p.line === undefined ? section : section.onMount(AtLine({ line: p.line }))).children(
 			h.header.key("head").attrs(sx(editorStyles.head)).children(
 				h.p.attrs({ title: p.path, ...sx(editorStyles.path) }).children(h.bdi.children(p.path)),
 				dirty && h.span.attrs({ role: "img", "aria-label": t(h, "shell.unsavedChanges"), ...sx(editorStyles.dot) }),
@@ -754,7 +783,7 @@ export const FileEditor = /* @__PURE__ */ Html.component({
 				: h.pre
 						.key("text")
 						.attrs({ dir: "ltr", role: "region", "aria-label": t(h, "shell.contentsOfPath", { path: p.path }), tabindex: "0", ...sx(editorStyles.pre, mono.block) })
-						.children(...value.split("\n").map((l, i) => h.span.key(`${i}`).attrs(sx(editorStyles.line)).children(l))),
+						.children(...value.split("\n").map((l, i) => h.span.key(`${i}`).attrs({ ...(i + 1 === p.line ? { "aria-current": "true" } : {}), ...sx(editorStyles.line, i + 1 === p.line && editorStyles.lineAt) }).children(l))),
 			h.footer
 				.key("foot")
 				.attrs(sx(editorStyles.foot))
