@@ -16,7 +16,9 @@ const styles = stylex.create({
 	head: { display: "flex", flexWrap: "wrap", alignItems: "end", justifyContent: "space-between", columnGap: space.md, rowGap: space.sm,
 		paddingTop: space.lg, paddingInline: { default: space.xl, [narrow]: space.lg },
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	text: { display: "grid", gap: space.xs, minWidth: 0, flexBasis: "18rem", flexGrow: 1, paddingBottom: space.sm },
+	// one column no wider than the head: a name or description of one long word wraps rather than run off
+	text: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.xs, minWidth: 0, flexBasis: "18rem", flexGrow: 1, paddingBottom: space.sm },
+	wrap: { minWidth: 0, overflowWrap: "anywhere" },
 	titleRow: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm, minWidth: 0 },
 	titleButton: { padding: 0, margin: 0, borderWidth: 0, backgroundColor: "transparent", color: "inherit", font: "inherit", textAlign: "start", cursor: "pointer",
 		borderRadius: `calc(${corner.control} - 2px)`, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textDecorationColor: color.lineStrong, textUnderlineOffset: 4,
@@ -57,7 +59,7 @@ export const WorkflowHeader = <M, const A extends View.Input<M, unknown> = never
 }) => h.div.attrs(sx(styles.head)).children(
 	h.div.attrs(sx(styles.text)).children(
 		h.div.attrs(sx(styles.titleRow)).children(
-			h.h1.attrs(sx(frame.title)).children(
+			h.h1.attrs(sx(frame.title, styles.wrap)).children(
 				options.onEdit === undefined
 					? options.title
 					: h.button.attrs({ type: "button", "aria-label": `${options.title}, edit name and description`, ...sx(styles.titleButton) }).on("click", options.onEdit).children(options.title),
@@ -66,7 +68,7 @@ export const WorkflowHeader = <M, const A extends View.Input<M, unknown> = never
 			options.live != null && h.span.attrs(sx(frame.pill)).children(`v${options.live}`),
 			options.changed === true && options.live != null && h.span.attrs(sx(frame.pill, styles.changed)).children("Unpublished changes"),
 		),
-		h.p.attrs(sx(frame.hint, options.description === "" && styles.empty)).children(options.description === "" ? "No description yet" : options.description),
+		h.p.attrs(sx(frame.hint, styles.wrap, options.description === "" && styles.empty)).children(options.description === "" ? "No description yet" : options.description),
 	),
 	h.div.attrs(sx(styles.right)).children(
 		options.aside !== undefined && h.div.attrs(sx(styles.aside)).children(options.aside),

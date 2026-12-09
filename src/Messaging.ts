@@ -21,7 +21,8 @@ const enter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(4px)
 const fade = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } })
 
 const styles = stylex.create({
-	group: { display: "flex", flexDirection: "column", gap: 3, minWidth: 0 },
+	// never wider than its row: a stretch of one long word or address would otherwise widen it past the edge
+	group: { display: "flex", flexDirection: "column", gap: 3, minWidth: 0, maxWidth: "100%" },
 	mineGroup: { alignItems: "flex-end" },
 	theirsGroup: { alignItems: "flex-start" },
 	bubble: {

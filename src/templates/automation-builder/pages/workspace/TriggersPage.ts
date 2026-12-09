@@ -178,9 +178,10 @@ const styles = stylex.create({
 	list: { listStyle: "none", margin: 0, padding: 0, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, overflow: "hidden" },
 	row: { display: "flex", flexDirection: { default: "row", [narrow]: "column" }, alignItems: { default: "flex-start", [narrow]: "stretch" }, justifyContent: "space-between", gap: { default: space.md, [narrow]: space.xs }, paddingBlock: space.md, paddingInline: space.lg,
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: { default: color.line, ":last-child": "transparent" } },
-	rowText: { display: "grid", gap: space.xxs, minWidth: 0, flexGrow: 1 },
+	// one column no wider than the row: a name of one long word wraps rather than run off
+	rowText: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.xxs, minWidth: 0, flexGrow: 1 },
 	rowEnd: { display: "flex", flexDirection: { default: "column", [narrow]: "row" }, alignItems: { default: "flex-end", [narrow]: "center" }, gap: space.xs, flexShrink: 0 },
-	title: { fontSize: font.base, fontWeight: weight.medium, color: color.fg, textDecorationLine: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
+	title: { fontSize: font.base, fontWeight: weight.medium, color: color.fg, overflowWrap: "anywhere", textDecorationLine: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
 	meta: { margin: 0, fontSize: font.sm, color: color.muted },
 	problem: { fontSize: font.sm, color: color.danger },
 	address: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0 },
