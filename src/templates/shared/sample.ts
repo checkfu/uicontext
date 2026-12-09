@@ -30,6 +30,9 @@ export const sampleFixture = (): "worst" | "empty" | undefined => {
 	return fixture === "worst" || fixture === "empty" ? fixture : undefined
 }
 
+/** In development, `?fixture=huge` in the page's URL: start from the size case, for measuring long lists. */
+export const sampleHuge = (): boolean => fixtureParam() === "huge"
+
 /**
  * When true, the reads that can fail with `Unreachable` do, so tests and demos can show it. In
  * development, `?fixture=offline` in the page's URL turns it on.

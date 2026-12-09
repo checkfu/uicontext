@@ -230,6 +230,17 @@ describe("Terminal", () => {
 			expect(html).toContain('aria-label="Copy bun run build and its output"')
 			expect(textOf(html)).toMatch(/three warning ?: big bundle/)
 		}))
+
+	it("draws only the lines near the view of a hundred-thousand-line log, newest first", () => {
+		const output = Array.from({ length: 100_000 }, (_, i) => `\x1b[32m✓\x1b[0m case ${i}`).join("\n")
+		return serverHtml((h) => Terminal(h, { label: "Shell", entries: [{ id: "1", command: "bun test", output: [{ text: output }], exitCode: 0 }] })).then((html) => {
+			// the prompt row and every line count toward the set, though few are drawn
+			expect(html).toContain('aria-setsize="100001"')
+			expect(html).toContain("case 99999")
+			expect(html).not.toContain("case 0<")
+			expect(html.length).toBeLessThan(100_000)
+		})
+	})
 })
 
 // A page owning a file, for the editor's agent contract.

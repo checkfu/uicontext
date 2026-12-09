@@ -425,7 +425,8 @@ const styles = stylex.create({
 		paddingInlineEnd: { default: 3, "@container (max-width: 480px)": 40 },
 		maskImage: { default: null, "@container (max-width: 480px)": `linear-gradient(to right, #000 calc(100% - 40px), transparent)` } },
 	harness: { paddingInline: space.sm, fontSize: font.xs, color: color.faint, whiteSpace: "nowrap" },
-	pane: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, minWidth: 0, backgroundColor: color.panel },
+	// as tall as the panel, so the pane's body scrolls and a long log or diff draws only what shows
+	pane: { display: "flex", flexDirection: "column", flexGrow: 1, blockSize: "100%", minHeight: 0, minWidth: 0, backgroundColor: color.panel },
 	tabs: {
 		display: "flex",
 		alignItems: "center",

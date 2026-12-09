@@ -1,5 +1,6 @@
 import { UiSchema, type View } from "effect/ui"
 import { Html } from "effect/ui/html"
+import { VirtualList } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
@@ -11,7 +12,7 @@ import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
-import { type AnsiStyle, parseAnsi, TerminalEntry, terminalText } from "./domain/Terminal.ts"
+import { type AnsiStyle, TerminalEntry, type TerminalPiece, type TerminalRow, terminalRows, terminalText } from "./domain/Terminal.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { Callout } from "./Callout.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
@@ -22,9 +23,9 @@ const { t } = labels(shellLabels)
 // Shell Pane: a session's workspace as panes: the shell's output (`Terminal`), the files
 // (`FileTree`), one file (`FileEditor`), and a switcher between panes (`PaneSwitcher`).
 //
-// - `Terminal` is a read-only log of commands and their output. The scroll box is `column-reverse`,
-//   so the browser keeps it at the newest line while the person is at the bottom, and leaves it
-//   alone once they scroll up. No script.
+// - `Terminal` is a read-only log of commands and their output. It keeps to the newest line while the
+//   person is at the bottom and leaves it alone once they scroll up. Only the lines near the view
+//   are drawn, so a log of any length stays light.
 // - `FileTree` nests native <details> for folders; a file is a button that asks the app to open it.
 // - `FileEditor` is a <textarea> with a draft the person saves (⌘S or Ctrl+S, or Save), or, read-only,
 //   a <pre> with line numbers from CSS counters.
@@ -70,10 +71,8 @@ const plain = (style: AnsiStyle) =>
 	style.fg === undefined && style.bg === undefined && style.bold !== true && style.dim !== true && style.italic !== true && style.underline !== true
 
 const termStyles = stylex.create({
-	// the scroll box: column-reverse keeps it at the bottom with no script
 	scroll: {
-		display: "flex",
-		flexDirection: "column-reverse",
+		display: "block",
 		overflowY: "auto",
 		overscrollBehavior: "contain",
 		minHeight: 0,
@@ -92,20 +91,20 @@ const termStyles = stylex.create({
 		color: color.fg,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	log: { display: "flex", flexDirection: "column", gap: space.md, margin: 0, padding: 0, listStyle: "none" },
-	entry: { display: "flex", flexDirection: "column", gap: space.xxs },
+	log: { margin: 0, padding: 0 },
+	// the space between one command and the next
+	entryStart: { paddingBlockStart: space.md },
 	// a command too long for the line starts on its own line under the folder, not in a sliver beside it
-	prompt: { display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: space.sm, margin: 0, overflowWrap: "anywhere" },
+	prompt: { display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: space.sm, flexGrow: 1, minWidth: 0, margin: 0, overflowWrap: "anywhere" },
 	cwd: { color: color.info, whiteSpace: "nowrap" },
 	dollar: { color: color.faint, userSelect: "none" },
 	command: { color: color.fg, fontWeight: weight.semibold },
-	out: { margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: color.muted },
+	out: { margin: 0, minBlockSize: "1lh", whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: color.muted },
 	err: { color: color.danger },
-	exit: { display: "flex", gap: space.sm, alignItems: "center" },
+	exit: { display: "flex", gap: space.sm, alignItems: "center", paddingBlockStart: space.xxs },
 	// the copy button sits at the end of the prompt line; it shows on hover and focus with a fine
 	// pointer, and always on touch, where there is no hover
 	head: { display: "flex", alignItems: "flex-start", gap: space.sm, minWidth: 0 },
-	headGrow: { flexGrow: 1, minWidth: 0 },
 	copy: {
 		// shrinks to the button on a narrow screen, so "Copied" wraps under it instead of overflowing
 		flexShrink: 1,
@@ -139,26 +138,37 @@ const termStyles = stylex.create({
 	},
 })
 
-/** One entry's output as styled spans, with the lines before the last `maxLines` folded away. */
-const TerminalOutput = <M>(h: Html.H<M>, entry: TerminalEntry, maxLines: number) => {
-	// parse every chunk in order, carrying the style across chunks, and split the result into lines
-	type Piece = { readonly text: string; readonly style: AnsiStyle; readonly error: boolean }
-	const lines: Array<Array<Piece>> = [[]]
-	let style: AnsiStyle = {}
-	for (const chunk of entry.output) {
-		const parsed = parseAnsi(chunk.text, style)
-		style = parsed.style
-		for (const segment of parsed.segments) {
-			segment.text.split("\n").forEach((part, i) => {
-				if (i > 0) lines.push([])
-				if (part.length > 0) lines.at(-1)?.push({ text: part, style: segment.style, error: chunk.error === true })
-			})
-		}
-	}
-	// a trailing newline ends the last line; it doesn't start an empty one
-	if (lines.length > 1 && lines.at(-1)?.length === 0) lines.pop()
-	const hidden = Math.max(0, lines.length - maxLines)
-	const piece = (p: Piece, key: string) =>
+/**
+ * The shell's output, newest at the bottom. Read-only: it shows what the agent ran, in its ANSI
+ * colors, and each command copies with its output. It opens at the newest line and follows new
+ * lines while the reader is there, and stays put once they scroll up. Only the lines near the view
+ * are drawn. `role=log` announces new lines politely.
+ */
+export const Terminal = <M>(
+	h: Html.H<M>,
+	options: {
+		/** the log's accessible name: "Terminal" */
+		readonly label: string
+		/** the commands and their output, oldest first */
+		readonly entries: ReadonlyArray<TerminalEntry>
+		/** "loading" shows a placeholder; "ready" by default */
+		readonly status?: "loading" | "ready"
+		/** what shows before anything has run; "Nothing has run yet" when left out */
+		readonly empty?: { readonly title: string; readonly hint?: string }
+		/** lines are still arriving */
+		readonly streaming?: boolean
+		/** lines of one command's output shown before the rest fold away; all of them by default */
+		readonly maxLines?: number
+		/** a Copy button on each command, for its prompt and output; true by default */
+		readonly copy?: boolean
+	},
+) => {
+	if (options.status === "loading") return SkeletonList(h, { label: t(h, "shell.loadingLabel", { label: options.label.toLowerCase() }), shape: "rows", count: 6 })
+	if (options.entries.length === 0 && options.streaming !== true) return EmptyState(h, options.empty ?? { title: t(h, "shell.nothingHasRunYet") })
+	const rows = terminalRows(options.entries, { maxLines: options.maxLines ?? Number.POSITIVE_INFINITY, copy: options.copy !== false })
+	const lastEntry = options.entries.at(-1)
+	const cursor = options.streaming === true && (lastEntry === undefined || lastEntry.exitCode === null)
+	const piece = (p: TerminalPiece, key: string) =>
 		p.error || !plain(p.style)
 			? h.span
 					.key(key)
@@ -175,117 +185,70 @@ const TerminalOutput = <M>(h: Html.H<M>, entry: TerminalEntry, maxLines: number)
 					)
 					.children(p.text)
 			: p.text
-	return [
-		// earlier lines as one plain text node: cheap to build however long the output grows
-		hidden > 0 &&
-			h.details
-				.key("earlier")
-				.attrs(sx(termStyles.earlier))
-				.children(
-					h.summary
-						.attrs(sx(termStyles.earlierSummary))
-						.children(countLabel(h, hidden, "earlierLine")),
-					h.pre
-						.attrs({ dir: "ltr", ...sx(termStyles.earlierText, mono.block) })
-						.children(
-							lines
-								.slice(0, hidden)
-								.map((line) => line.map((p) => p.text).join(""))
-								.join("\n"),
+	const rowView = (row: TerminalRow, last: boolean) => {
+		switch (row._tag) {
+			case "Head": {
+				const e = row.entry
+				return [
+					h.div.attrs(sx(termStyles.head, stylex.defaultMarker())).children(
+						h.p.attrs(sx(termStyles.prompt)).children(
+							e.command !== undefined && [
+								e.cwd !== undefined && h.span.attrs(sx(termStyles.cwd)).children(e.cwd),
+								h.span.attrs({ "aria-hidden": "true", ...sx(termStyles.dollar) }).children("$"),
+								h.code.attrs(sx(termStyles.command)).children(e.command),
+							],
 						),
-				),
-		h.pre.key("out").attrs({ dir: "ltr", ...sx(termStyles.out, mono.block) }).children(
-			...lines.slice(hidden).flatMap((line, i) => [
-				...(i > 0 ? ["\n"] : []),
-				...line.map((p, j) => piece(p, `${hidden + i}.${j}`)),
-			]),
-		),
-	]
-}
-
-/**
- * The shell's output, newest at the bottom. Read-only: it shows what the agent ran, in its ANSI
- * colors, and each command copies with its output. `tabindex=0` lets a keyboard user scroll it;
- * `role=log` announces new lines politely.
- */
-export const Terminal = <M>(
-	h: Html.H<M>,
-	options: {
-		/** the log's accessible name: "Terminal" */
-		readonly label: string
-		/** the commands and their output, oldest first */
-		readonly entries: ReadonlyArray<TerminalEntry>
-		/** "loading" shows a placeholder; "ready" by default */
-		readonly status?: "loading" | "ready"
-		/** what shows before anything has run; "Nothing has run yet" when left out */
-		readonly empty?: { readonly title: string; readonly hint?: string }
-		/** lines are still arriving */
-		readonly streaming?: boolean
-		/** lines of one command's output shown before the rest fold away; 400 by default */
-		readonly maxLines?: number
-		/** a Copy button on each command, for its prompt and output; true by default */
-		readonly copy?: boolean
-	},
-) =>
-	options.status === "loading"
-		? SkeletonList(h, { label: t(h, "shell.loadingLabel", { label: options.label.toLowerCase() }), shape: "rows", count: 6 })
-		: options.entries.length === 0 && options.streaming !== true
-			? EmptyState(h, options.empty ?? { title: t(h, "shell.nothingHasRunYet") })
-			: h.div
-					.attrs({
-						role: "log",
-						"aria-label": options.label,
-						"aria-busy": options.streaming === true ? "true" : undefined,
-						tabindex: "0",
-						...sx(termStyles.scroll, mono.block),
-					})
-					.children(
-						h.ol.attrs(sx(termStyles.log)).children(
-							...options.entries.map((e, i) => {
-								const last = i === options.entries.length - 1
-								const running = e.exitCode === null
-								const copy =
-									options.copy !== false &&
-									(e.command !== undefined || e.output.length > 0) &&
-									h.span.attrs(sx(termStyles.copy)).children(
-										CopyButton(h, {
-											key: `copy-${e.id}`,
-											props: {
-												value: terminalText([e]),
-												label: t(h, "shell.copy"),
-												accessibleName: e.command === undefined ? "Copy output" : `Copy ${e.command} and its output`,
-											},
-										}),
-									)
-								return h.li.key(e.id).attrs(sx(termStyles.entry, stylex.defaultMarker())).children(
-									h.div.attrs(sx(termStyles.head)).children(
-										h.div.attrs(sx(termStyles.headGrow)).children(
-											e.command !== undefined &&
-												h.p
-													.attrs(sx(termStyles.prompt))
-													.children(
-														e.cwd !== undefined && h.span.attrs(sx(termStyles.cwd)).children(e.cwd),
-														h.span.attrs({ "aria-hidden": "true", ...sx(termStyles.dollar) }).children("$"),
-														h.code.attrs(sx(termStyles.command)).children(e.command),
-													),
-										),
-										copy,
-									),
-									e.output.length > 0 && TerminalOutput(h, e, options.maxLines ?? 400),
-									running &&
-										last &&
-										options.streaming === true &&
-										h.span.attrs({ "aria-hidden": "true", ...sx(termStyles.cursor) }),
-									e.exitCode !== undefined &&
-										e.exitCode !== null &&
-										e.exitCode !== 0 &&
-										h.div
-											.attrs(sx(termStyles.exit))
-											.children(StatusBadge(h, { tone: "danger", label: t(h, "shell.exitedWithExitcode", { exitCode: e.exitCode }) })),
-								)
+						options.copy !== false && h.span.attrs(sx(termStyles.copy)).children(
+							CopyButton(h, {
+								key: `copy-${e.id}`,
+								props: { value: terminalText([e]), label: t(h, "shell.copy"), accessibleName: e.command === undefined ? "Copy output" : `Copy ${e.command} and its output` },
 							}),
 						),
-					)
+					),
+				]
+			}
+			case "Earlier":
+				return [
+					// earlier lines as one plain text node: cheap to build however long the output grows
+					h.details.attrs(sx(termStyles.earlier)).children(
+						h.summary.attrs(sx(termStyles.earlierSummary)).children(countLabel(h, row.lines.length, "earlierLine")),
+						h.pre.attrs({ dir: "ltr", ...sx(termStyles.earlierText, mono.block) }).children(row.lines.map((line) => line.map((p) => p.text).join("")).join("\n")),
+					),
+				]
+			case "Line":
+				return [
+					h.pre.attrs({ dir: "ltr", ...sx(termStyles.out, mono.block) }).children(
+						...row.line.map((p, j) => piece(p, String(j))),
+						// an empty line keeps its height
+						row.line.length === 0 && "\n",
+						last && cursor && h.span.attrs({ "aria-hidden": "true", ...sx(termStyles.cursor) }),
+					),
+				]
+			case "Exit":
+				return [h.div.attrs(sx(termStyles.exit)).children(StatusBadge(h, { tone: "danger", label: t(h, "shell.exitedWithExitcode", { exitCode: row.code }) }))]
+		}
+	}
+	const keys = rows.map((r) => r.key)
+	return VirtualList(h, {
+		key: `terminal:${options.label}`,
+		props: { keys, itemSize: 20, initialCount: 60, overscan: 20, followEnd: { threshold: 24 }, scrollTo: { target: { _tag: "End" } } },
+		view: (list) =>
+			list
+				.viewport(h.div)
+				.attrs({ role: "log", "aria-label": options.label, "aria-busy": options.streaming === true ? "true" : undefined, ...sx(termStyles.scroll, mono.block) })
+				.children(
+					list.list(h.div).attrs(sx(termStyles.log)).children(
+						...list.items.map((index) => {
+							const row = rows[index]!
+							const last = index === rows.length - 1
+							return list.item({ element: h.div.key(row.key), index }).attrs(sx(row.first && index > 0 && termStyles.entryStart)).children(...rowView(row, last))
+						}),
+					),
+					// a command that has printed nothing yet still shows the cursor
+					(rows.length === 0 || rows.at(-1)?._tag !== "Line") && cursor && h.span.attrs({ "aria-hidden": "true", ...sx(termStyles.cursor) }),
+				),
+	})
+}
 
 // ---------------------------------------------------------------------------
 // FileTree
