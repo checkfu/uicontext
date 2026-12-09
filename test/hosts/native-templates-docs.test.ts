@@ -16,6 +16,7 @@ import { WorkRoute } from "../../src/templates/work/routes.ts"
 import { TeamAssistantNative } from "../../src/templates/team-assistant/native/App.ts"
 import { TeamAssistantRoute } from "../../src/templates/team-assistant/routes.ts"
 import { role } from "./native.ts"
+import { languages } from "../../src/native/tokens.ts"
 
 // The docs and agent templates on a phone, driven as a person would: the screens over the browser's
 // routes, queries and sample services, on a native stack.
@@ -532,6 +533,27 @@ describe("bot console on a phone", () => {
 })
 
 describe("agent studio on a phone", () => {
+	it("marks unread workspaces and bots with the platform's blue, as its own lists do", () =>
+		run(
+			Effect.gen(function* () {
+				const blue = languages.default.color.info[0]
+				const dotIn = (row: RegExp) => Locator.make(`blue dot in ${row}`, (r) => Locator.elements(r).filter((n) =>
+					n.props?.role === "button" && row.test(String(n.props?.accessibilityLabel ?? "")) && Locator.elements(n).some((d) => d.props?.width === 8 && d.props?.backgroundColor === blue)))
+				const studio = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+				yield* studio.expect(dotIn(/, unread\b/u)).toExist()
+			}),
+			{ routes: StudioRoute },
+		).then(() => run(
+			Effect.gen(function* () {
+				const blue = languages.default.color.info[0]
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				yield* (yield* Router.Router).navigate("/bots")
+				yield* play.expect(Locator.make("Sol's blue dot", (r) => Locator.elements(r).filter((n) =>
+					/^Sol\. Unread\b/u.test(String(n.props?.accessibilityLabel ?? "")) && Locator.elements(n).some((d) => d.props?.width === 8 && d.props?.backgroundColor === blue)))).toExist()
+			}),
+			{ routes: BotsRoute },
+		)))
+
 	it("shows usage by person and each repository's monthly limit", () =>
 		run(
 			Effect.gen(function* () {

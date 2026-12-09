@@ -39,7 +39,8 @@ const styles = themed((t) => ({
 	row: { flexDirection: "row", gap: t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, minHeight: t.density.row, backgroundColor: t.color.panel },
 	rowPressed: { backgroundColor: t.color.hover },
 	dot: { width: 8, height: 8, borderRadius: 4, marginTop: 7 },
-	dotOn: { backgroundColor: t.color.accent },
+	// unread is blue, as in the platform's own lists
+	dotOn: { backgroundColor: t.color.info },
 	text: { flex: 1, minWidth: 0, gap: 4 },
 	top: { flexDirection: "row", alignItems: "baseline", gap: t.space.sm },
 	title: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg, flex: 1 },
