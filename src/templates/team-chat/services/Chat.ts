@@ -420,6 +420,28 @@ const othersReaction = (reactions: ReadonlyArray<Reaction>, emoji: string, name:
 		? reactions.map((r) => (r.emoji !== emoji || r.names?.includes(name) === true ? r : { ...r, count: r.count + 1, ...(r.names === undefined ? {} : { names: [...r.names, name] }) }))
 		: [...reactions, { emoji, count: 1, mine: false, names: [name] }]
 
+/**
+ * What `pick` finds in a list, kept per key. Lists are never changed in place, so a list that only grew
+ * at the end (a post) is read from where it stopped, and an edit is read from the first message that
+ * changed. A new `inputs` (say, the reader's keywords) reads it again from the start.
+ */
+const scanner = <A, B>(pick: (a: A) => B | null) => {
+	const kept = new Map<string, { readonly list: ReadonlyArray<A>; readonly inputs: unknown; readonly found: ReadonlyArray<readonly [number, B]> }>()
+	return (key: string, list: ReadonlyArray<A>, inputs?: unknown): ReadonlyArray<B> => {
+		const was = kept.get(key)
+		if (was !== undefined && was.list === list && was.inputs === inputs) return was.found.map(([, b]) => b)
+		let from = 0
+		if (was !== undefined && was.inputs === inputs) while (from < was.list.length && from < list.length && was.list[from] === list[from]) from++
+		const found: Array<readonly [number, B]> = was === undefined || from === 0 ? [] : was.found.filter(([i]) => i < from)
+		for (let i = from; i < list.length; i++) {
+			const b = pick(list[i]!)
+			if (b !== null) found.push([i, b])
+		}
+		kept.set(key, { list, inputs, found })
+		return found.map(([, b]) => b)
+	}
+}
+
 /** How far back a conversation loads to show its "New" line: further back, it opens at the newest. */
 const UNREAD_REACH = 2_000
 
@@ -493,21 +515,24 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		}
 	}
 
+	// The messages in a list that have a thread, kept until a thread starts or goes
+	const withThreads = scanner((m: ChannelMessage) => (state.threads[m.id] === undefined ? null : m))
+	const parentsIn = (conversation: string) => withThreads(conversation, state.messages[conversation] ?? [], Object.keys(state.threads).join("\n"))
 	const unreadIn = (c: Conversation) => {
 		const list = state.messages[c.id] ?? []
 		const mark = state.lastRead[c.id] ?? null
-		const from = mark === null ? 0 : list.findIndex((m) => m.id === mark) + 1
+		const from = mark === null ? 0 : list.findLastIndex((m) => m.id === mark) + 1
 		return list.slice(Math.max(0, from)).filter((m) => m.actor.id !== me.id && m.deleted !== true)
 	}
 	/** The threads the reader follows in conversations they're in, newest reply first. */
 	const followedThreads = (): ReadonlyArray<ThreadSummary> => state.conversations
 		.filter((c) => c.members.includes(me.id))
-		.flatMap((c) => (state.messages[c.id] ?? []).flatMap((p): ReadonlyArray<ThreadSummary> => {
-			const replies = state.threads[p.id] ?? []
+		.flatMap((c) => parentsIn(c.id).flatMap((p): ReadonlyArray<ThreadSummary> => {
+			const replies = state.threads[p.id]!
 			const last = replies.at(-1)
 			if (last === undefined || !followsThread({ starter: p.actor.id, repliers: replies.map((r) => r.actor.id) }, me.id, state.followed[p.id])) return []
 			const mark = state.threadRead[p.id]
-			const from = mark === undefined ? 0 : replies.findIndex((r) => r.id === mark) + 1
+			const from = mark === undefined ? 0 : replies.findLastIndex((r) => r.id === mark) + 1
 			const unread = replies.slice(from).filter((r) => r.actor.id !== me.id && r.deleted !== true).length
 			const people = [...new Map(replies.toReversed().map((r) => [r.actor.id, r.actor] as const)).values()]
 			return [{ conversation: c, parent: view(p), replies: replies.length, unread, last: view(last), people }]
@@ -539,43 +564,51 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		}
 	}
 
+	// Activity is read after every post. What calls the reader in each list is kept and only new messages are read.
+	type Called = { readonly m: ChannelMessage; readonly keyword: string | null; readonly reacted: boolean }
+	const calledIn = scanner((m: ChannelMessage): Called | null => {
+		if (m.actor.id === me.id) return (m.reactions ?? []).some((r) => (r.names ?? []).some((name) => name !== me.name)) ? { m, keyword: null, reacted: true } : null
+		if (m.deleted === true) return null
+		const mention = mentions(m.body, me)
+		const keyword = mention ? null : keywordIn(m.body, state.prefs.keywords)
+		return mention || keyword !== null ? { m, keyword, reacted: false } : null
+	})
 	const activityOf = (): ReadonlyArray<ActivityItem> => {
 		const items: Array<ActivityItem> = []
-		const personActor = (a: Actor) => a
+		const keywords = state.prefs.keywords
 		for (const c of state.conversations.filter((x) => x.members.includes(me.id))) {
 			const label = c.kind === "public" || c.kind === "private" ? `#${c.name}` : c.name
-			const all = [...(state.messages[c.id] ?? []).map((m) => ({ m, parent: undefined as string | undefined })),
-				...(state.messages[c.id] ?? []).flatMap((p) => (state.threads[p.id] ?? []).map((m) => ({ m, parent: p.id as string | undefined })))]
-			for (const { m, parent } of all) {
-				const keyword = mentions(m.body, me) ? null : keywordIn(m.body, state.prefs.keywords)
-				if (m.actor.id !== me.id && m.deleted !== true && (mentions(m.body, me) || keyword !== null)) {
+			const list = state.messages[c.id] ?? []
+			const parents = parentsIn(c.id)
+			const called = [...calledIn(c.id, list, keywords).map((x) => ({ ...x, parent: undefined as string | undefined })),
+				...parents.flatMap((p) => calledIn(`thread:${p.id}`, state.threads[p.id]!, keywords).map((x) => ({ ...x, parent: p.id as string | undefined })))]
+			for (const { m, parent, keyword, reacted } of called) {
+				if (!reacted) {
 					const id = `mention:${m.id}`
-					items.push({ id, kind: "mention", actor: personActor(m.actor), context: label, snippet: m.body, at: m.at, unread: !state.activityRead.includes(id),
+					items.push({ id, kind: "mention", actor: m.actor, context: label, snippet: m.body, at: m.at, unread: !state.activityRead.includes(id),
 						href: messageHref(c.id, m.id, parent), ...(keyword === null ? {} : { keyword }) })
+					continue
 				}
 				// one row per message reacted to: "Mira Patel and 2 others reacted 👀 💯", not a row per person
-				if (m.actor.id === me.id) {
-					const reacted = (m.reactions ?? []).flatMap((r) => (r.names ?? []).filter((name) => name !== me.name).map((name) => ({ emoji: r.emoji, who: personByName(name) })))
-						.filter((r) => r.who !== undefined)
-					const people = [...new Map(reacted.map((r) => [r.who!.id, r.who!])).values()]
-					const first = people[0]
-					if (first !== undefined) {
-						const id = `reaction:${m.id}`
-						items.push({ id, kind: "reaction", actor: { id: first.id, name: first.name, kind: first.kind }, emoji: [...new Set(reacted.map((r) => r.emoji))].join(" "),
-							...(people.length > 1 ? { others: people.length - 1 } : {}), context: label, snippet: m.body,
-							at: new Date(Date.parse(m.at) + 7 * 60_000).toISOString(), unread: !state.activityRead.includes(id), href: messageHref(c.id, m.id) })
-					}
-				}
+				const who = (m.reactions ?? []).flatMap((r) => (r.names ?? []).filter((name) => name !== me.name).map((name) => ({ emoji: r.emoji, who: personByName(name) })))
+					.filter((r) => r.who !== undefined)
+				const people = [...new Map(who.map((r) => [r.who!.id, r.who!])).values()]
+				const first = people[0]
+				if (first === undefined) continue
+				const id = `reaction:${m.id}`
+				items.push({ id, kind: "reaction", actor: { id: first.id, name: first.name, kind: first.kind }, emoji: [...new Set(who.map((r) => r.emoji))].join(" "),
+					...(people.length > 1 ? { others: people.length - 1 } : {}), context: label, snippet: m.body,
+					at: new Date(Date.parse(m.at) + 7 * 60_000).toISOString(), unread: !state.activityRead.includes(id), href: messageHref(c.id, m.id) })
 			}
-			for (const p of state.messages[c.id] ?? []) {
-				const replies = state.threads[p.id] ?? []
+			for (const p of parents) {
+				const replies = state.threads[p.id]!
 				if (!followsThread({ starter: p.actor.id, repliers: replies.map((r) => r.actor.id) }, me.id, state.followed[p.id])) continue
 				const lastMine = replies.findLastIndex((r) => r.actor.id === me.id)
 				const after = replies.slice(lastMine + 1).filter((r) => r.actor.id !== me.id && !mentions(r.body, me))
 				const last = after.at(-1)
 				if (last === undefined) continue
 				const mark = state.threadRead[p.id]
-				const readUpTo = mark === undefined ? -1 : replies.findIndex((r) => r.id === mark)
+				const readUpTo = mark === undefined ? -1 : replies.findLastIndex((r) => r.id === mark)
 				const others = new Set(after.map((r) => r.actor.id))
 				items.push({ id: `thread:${p.id}`, kind: "thread", actor: last.actor, others: others.size - 1, context: label, snippet: last.body, at: last.at,
 					unread: replies.findIndex((r) => r.id === last.id) > readUpTo, href: threadHref(c.id, p.id) })
