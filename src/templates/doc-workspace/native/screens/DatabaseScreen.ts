@@ -198,7 +198,7 @@ export const DatabaseScreen = Native.component({
 		},
 		PressedRunAi: ($, { key }) => $.run(FillAi.make({ collection: $.props.id, key })),
 		// setting one up: a name, what it writes, and the words that asks for
-		PressedNewAi: ($) => $.evolve({ aiDraft: aiDraftFor(null, "summary") }),
+		PressedNewAi: ($) => $.evolve({ aiDraft: aiDraftFor(null, "summary", AsyncResult.isSuccess($.queries.database) ? fieldsOf($.queries.database.value.collection) : []) }),
 		PressedEditAi: ($, { key }) => {
 			if (!AsyncResult.isSuccess($.queries.database)) return $.model
 			const property = fieldsOf($.queries.database.value.collection).find((f) => f.key === key)
@@ -206,8 +206,9 @@ export const DatabaseScreen = Native.component({
 		},
 		EditedAiDraft: ($, { name, preset, prompt, inputs }) => {
 			if ($.model.aiDraft === null) return $.model
-			const draft = editedAiDraft($.model.aiDraft, { name, preset, prompt })
-			return $.evolve({ aiDraft: inputs === undefined || !AsyncResult.isSuccess($.queries.database) ? draft : withAiInputs(draft, inputs, fieldsOf($.queries.database.value.collection)) })
+			const fields = AsyncResult.isSuccess($.queries.database) ? fieldsOf($.queries.database.value.collection) : []
+			const draft = editedAiDraft($.model.aiDraft, { name, preset, prompt }, fields)
+			return $.evolve({ aiDraft: inputs === undefined ? draft : withAiInputs(draft, inputs, fields) })
 		},
 		ClosedAiDraft: ($) => $.evolve({ aiDraft: null }),
 		PressedSaveAi: ($) => {

@@ -146,20 +146,30 @@ export const AiDraft = /* @__PURE__ */ Schema.Struct({
 })
 export type AiDraft = typeof AiDraft.Type
 
-/** A draft for `property` filled by `preset`, keeping its prompt when the preset stays. */
-export const aiDraftFor = (property: Property | null, preset: AiPreset): AiDraft => ({
+/** A name for a new AI property of `preset` that no column has: "Summary", or "Summary 2" when that's taken. */
+export const freeAiName = (preset: AiPreset, properties: ReadonlyArray<Pick<Property, "label">> = []): string => {
+	const base = aiPresets[preset].label.replace(/^AI /u, "").replace(/^./u, (c) => c.toUpperCase())
+	const taken = new Set(properties.map((p) => p.label.trim().toLowerCase()))
+	if (!taken.has(base.toLowerCase())) return base
+	let n = 2
+	while (taken.has(`${base} ${n}`.toLowerCase())) n += 1
+	return `${base} ${n}`
+}
+
+/** A draft for `property` filled by `preset`, keeping its prompt when the preset stays; a new one is named apart from `properties`. */
+export const aiDraftFor = (property: Property | null, preset: AiPreset, properties: ReadonlyArray<Pick<Property, "label">> = []): AiDraft => ({
 	key: property?.key ?? null,
-	name: property?.label ?? aiPresets[preset].label.replace(/^AI /u, "").replace(/^./u, (c) => c.toUpperCase()),
+	name: property?.label ?? freeAiName(preset, properties),
 	preset,
 	prompt: property?.ai?.preset === preset ? (property.ai.prompt ?? "") : "",
 	inputs: property?.ai?.inputs ?? null,
 })
 
 /** The draft after an edit; a new property's name follows its preset until someone types one. */
-export const editedAiDraft = (draft: AiDraft, change: { readonly name?: string | undefined; readonly preset?: AiPreset | undefined; readonly prompt?: string | undefined }): AiDraft => {
+export const editedAiDraft = (draft: AiDraft, change: { readonly name?: string | undefined; readonly preset?: AiPreset | undefined; readonly prompt?: string | undefined }, properties: ReadonlyArray<Pick<Property, "label">> = []): AiDraft => {
 	const preset = change.preset ?? draft.preset
-	const follows = change.name === undefined && draft.key === null && draft.name === aiDraftFor(null, draft.preset).name
-	return { key: draft.key, name: follows ? aiDraftFor(null, preset).name : (change.name ?? draft.name), preset, prompt: change.prompt ?? draft.prompt, inputs: draft.inputs }
+	const follows = change.name === undefined && draft.key === null && draft.name === freeAiName(draft.preset, properties)
+	return { key: draft.key, name: follows ? freeAiName(preset, properties) : (change.name ?? draft.name), preset, prompt: change.prompt ?? draft.prompt, inputs: draft.inputs }
 }
 
 /** What an AI property can read: the title, then every other column that isn't written by AI. */
