@@ -555,6 +555,37 @@ describe("team chat: the worst case", () => {
 		}), "worst"))
 })
 
+describe("team chat: the huge sample", () => {
+	// 50,000 messages in #firehose and 500 channels: the sidebar's counts and Activity are read after
+	// every post, so a post reads only what is new, not every message again
+	it("reads the sidebar and Activity after a post in a few milliseconds, and finds what the post brought", () =>
+		Effect.gen(function* () {
+			const chat = yield* Chat
+			const timed = <A, E>(read: Effect.Effect<A, E>) => Effect.gen(function* () {
+				const start = performance.now()
+				yield* read
+				return performance.now() - start
+			})
+			const prefs = (yield* chat.me).prefs
+			yield* chat.setPrefs({ ...prefs, keywords: [...prefs.keywords, "drained"] })
+			yield* chat.workspace
+			const keywordHits = Effect.map(chat.activity, ({ items }) => items.filter((i) => i.keyword === "drained").length)
+			expect(yield* keywordHits).toBe(0)
+			const times: Array<number> = []
+			for (let i = 0; i < 5; i++) {
+				yield* chat.post({ id: `m-huge-${i}`, conversation: "firehose", body: `Post ${i}`, at })
+				times.push(yield* timed(chat.workspace), yield* timed(chat.activity))
+			}
+			expect(times.toSorted((a, b) => a - b)[5]).toBeLessThan(25)
+			// the crowd posts "Update n: shard i drained." into the channel and its long thread
+			yield* TestClock.adjust("10 seconds")
+			expect(yield* keywordHits).toBeGreaterThanOrEqual(2)
+			// a new keyword reads every message again: "Retro notes are up" is one line in 13
+			yield* chat.setPrefs({ ...prefs, keywords: ["retro"] })
+			expect((yield* chat.activity).items.filter((i) => i.keyword === "retro").length).toBeGreaterThan(3_000)
+		}).pipe(Effect.scoped, Effect.provide(Chat.sample), Effect.provide(Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(ChatFixture, "huge"), TestClock.layer())), Effect.runPromise), 30_000)
+})
+
 describe("team chat: a conversation's files", () => {
 	it("lists files newest first and narrows them by kind and by who shared", () =>
 		run(Effect.gen(function* () {
