@@ -31,7 +31,7 @@ import { SearchPages } from "../queries/SearchPages.ts"
 import { askHref, DocWorkspaceRoute, homeHref, importHref, inboxHref, notificationsHref, settingsHref, pageHref, pageRoute, teamspaceHref, teamspacesHref, todayHref, trashHref } from "../routes.ts"
 import { DocsLive } from "../services/Docs.ts"
 
-import { AddRecord, ApplyRowTemplate, AnswerRequest, AskQuestion, AskToJoin, EditTeamspace, ChangeSharing, ClearChat, CreatePage, DeleteChat, OpenChat, ImportText, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, FillAi, GenerateRow, ImportRows, SetRowDefault, SetProperty, MoveBlocks, FavoritePage, OpenDailyNote, PostComment, PublishPage, RequestAccess, ResolveThread, RestorePage, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion, SetPageStyle, PageMarkdown } from "../writes.ts"
+import { AddRecord, ApplyRowTemplate, AnswerRequest, AskQuestion, AskToJoin, EditTeamspace, ChangeSharing, ClearChat, CreatePage, DeleteChat, OpenChat, ImportText, ImportTexts, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, FillAi, GenerateRow, ImportRows, SetRowDefault, SetProperty, MoveBlocks, FavoritePage, OpenDailyNote, PostComment, PublishPage, RequestAccess, ResolveThread, RestorePage, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion, SetPageStyle, PageMarkdown } from "../writes.ts"
 import { AskScreen } from "./screens/AskScreen.ts"
 import { ImportScreen } from "./screens/ImportScreen.ts"
 import { DatabaseScreen } from "./screens/DatabaseScreen.ts"
@@ -315,7 +315,7 @@ const services = Layer.mergeAll(
 	PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, AskQuestion.layer, ClearChat.layer, OpenChat.layer, DeleteChat.layer, GetChats.layer, OpenDailyNote.layer,
 	EditCollection.layer, AddRecord.layer, ApplyRowTemplate.layer, EditRecord.layer, SetProperty.layer, FillAi.layer, GenerateRow.layer, ImportRows.layer, SetRowDefault.layer, ChangeSharing.layer,
 	GetMyRequest.layer, GetPublicPage.layer, PublishPage.layer, RequestAccess.layer, AnswerRequest.layer, EditTeamspace.layer, AskToJoin.layer,
-	GetNotify.layer, SetNotify.layer, GetPublicForm.layer, SubmitForm.layer, ImportText.layer, WriteWithAi.layer, DecideChange.layer, SettleSuggestion.layer, SetPageStyle.layer, PageMarkdown.layer, GetSettings.layer, ChangeSettings.layer, ChangeApp.layer, SetAi.layer, CreateToken.layer, PreviewLink.layer, RevokeToken.layer, ChangeAgent.layer,
+	GetNotify.layer, SetNotify.layer, GetPublicForm.layer, SubmitForm.layer, ImportText.layer, ImportTexts.layer, WriteWithAi.layer, DecideChange.layer, SettleSuggestion.layer, SetPageStyle.layer, PageMarkdown.layer, GetSettings.layer, ChangeSettings.layer, ChangeApp.layer, SetAi.layer, CreateToken.layer, PreviewLink.layer, RevokeToken.layer, ChangeAgent.layer,
 	// the sample's files; an app gives its own pickers with `filePickerLayer`, and its own storage for `SendFile`
 	sampleFilePicker(),
 	SendFile.layer,

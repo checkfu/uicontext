@@ -542,6 +542,15 @@ export class ImportText extends Command.Service<ImportText>()("doc-workspace/Imp
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ name, text }) => Effect.map(docs.importFile(name, text), (page) => page.id)))
 }
 
+/** Several files at once, under one page named for them. */
+export class ImportTexts extends Command.Service<ImportTexts>()("doc-workspace/ImportTexts", {
+	args: { name: Schema.String, files: Schema.Array(Schema.Struct({ path: Schema.String, text: Schema.String })) },
+	success: Schema.String,
+	invalidates: () => [PagesTag, TreeTag],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ name, files }) => Effect.map(docs.importFiles(name, files), (page) => page.id)))
+}
+
 /** A page's typeface, text size and width, shown at once. */
 export class SetPageStyle extends Command.Service<SetPageStyle>()("doc-workspace/SetPageStyle", {
 	args: { page: Schema.String, style: PageStyle },

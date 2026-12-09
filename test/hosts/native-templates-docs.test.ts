@@ -1049,33 +1049,29 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
-	it("imports a Markdown file as a page", () =>
+	it("imports the files picked together under one page", () =>
 		run(
 			Effect.gen(function* () {
 				yield* (yield* Router.Router).navigate("/import")
 				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
-				yield* play.fire(role("button", { name: "Choose a Markdown or CSV file" }), "press", press)
-				yield* play.expect(role("heading", { name: "Launch plan" })).toExist()
-				yield* play.expect(Locator.text("Before launch")).toExist()
+				// the sample picker hands over its Markdown note and its CSV: they land together under one page
+				yield* play.fire(role("button", { name: "Choose Markdown or CSV files" }), "press", press)
+				yield* play.expect(role("heading", { name: "Imported files" })).toExist()
+				yield* play.expect(Locator.text("Imported 2 files.")).toExist()
 			}),
 			{ routes: DocWorkspaceRoute },
 		))
 
-	it("imports a CSV as a database from the menu's Import", () =>
+	it("imports from the menu's Import", () =>
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
 				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
 				yield* play.fire(role("link", { name: "Import" }), "press", press)
 				// the newest import screen: one leaving may still be drawn under it
-				const choose = Locator.make("the top Choose", (root) => Locator.elements(root).filter((n) => n.props?.["role"] === "button" && n.props?.["accessibilityLabel"] === "Choose a Markdown or CSV file").slice(-1))
-				// the sample picker offers its Markdown note first, then its CSV
+				const choose = Locator.make("the top Choose", (root) => Locator.elements(root).filter((n) => n.props?.["role"] === "button" && n.props?.["accessibilityLabel"] === "Choose Markdown or CSV files").slice(-1))
 				yield* play.fire(choose, "press", press)
-				yield* play.expect(role("heading", { name: "Launch plan" })).toExist()
-				yield* (yield* Router.Router).navigate("/import")
-				yield* play.fire(choose, "press", press)
-				yield* play.expect(role("heading", { name: "Tasks" })).toExist()
-				yield* play.expect(Locator.text("Write release notes")).toExist()
+				yield* play.expect(role("heading", { name: "Imported files" })).toExist()
 			}),
 			{ routes: DocWorkspaceRoute },
 		))
