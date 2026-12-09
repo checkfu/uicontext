@@ -3,7 +3,8 @@ import { Schema } from "effect"
 import { directionSource, inlineKey, readingDirection } from "../direction/key.ts"
 import { localeSource } from "../locale/key.ts"
 import { themeSource } from "../theme/key.ts"
-import { type CanvasChange, CanvasChange as CanvasChangeSchema, indexScene, patch, reparent, Shape, type ShapeKind } from "./Scene.ts"
+import { box, union } from "./Geometry.ts"
+import { type CanvasChange, CanvasChange as CanvasChangeSchema, indexScene, moveChanges, patch, reparent, Shape, type ShapeKind } from "./Scene.ts"
 
 // A canvas's layer tree without a host: its props, the rows it shows, and what a click, a key, a
 // drag, a rename or a toggle asks of the app. The browser's `LayerTree` (LayerTree.ts) and the
@@ -147,12 +148,37 @@ export const dropChanges = (shapes: ReadonlyArray<Shape>, ids: ReadonlyArray<str
 	const index = indexScene(shapes)
 	const target = index.byId.get(over)
 	if (target === undefined || ids.includes(over) || ids.some((id) => isWithin(index, over, id))) return []
-	if (place === "inside") return [reparent(ids, over, null)]
+	if (place === "inside") return [...placeInside(shapes, ids, over), reparent(ids, over, null)]
 	const parent = target.parent ?? null
 	const siblings = (index.children.get(parent) ?? []).map((s) => s.id).filter((id) => !ids.includes(id))
 	const at = siblings.indexOf(over)
 	const before = place === "before" ? siblings[at + 1] ?? null : over
-	return [reparent(ids, parent, before)]
+	return [...(parent === null ? [] : placeInside(shapes, ids, parent)), reparent(ids, parent, before)]
+}
+
+/**
+ * Layers dropped into a frame from elsewhere land where they can be seen: where they sat in their
+ * old frame if that fits, else in the middle, else at the frame's top left. Layers already inside it,
+ * and frames that lay out or fit their children, keep them where they are.
+ */
+const placeInside = (shapes: ReadonlyArray<Shape>, ids: ReadonlyArray<string>, parent: string): ReadonlyArray<CanvasChange> => {
+	const index = indexScene(shapes)
+	const into = index.byId.get(parent)
+	const moving = ids.flatMap((id) => {
+		const s = index.byId.get(id)
+		return s === undefined || (s.parent ?? null) === parent ? [] : [s]
+	})
+	if (into === undefined || into.kind === "group" || into.layout !== undefined || moving.length === 0) return []
+	const b = union(moving.map((s) => box(s.x, s.y, s.w, s.h)))!
+	const fits = (x: number, y: number) => x >= into.x && y >= into.y && x + b.w <= into.x + into.w && y + b.h <= into.y + into.h
+	if (fits(b.x, b.y)) return []
+	const olds = new Set(moving.map((s) => s.parent ?? null))
+	const old = olds.size === 1 ? index.byId.get([...olds][0] ?? "") : undefined
+	const kept = old === undefined ? null : { x: b.x + into.x - old.x, y: b.y + into.y - old.y }
+	const at = kept !== null && fits(kept.x, kept.y) ? kept
+		: b.w <= into.w && b.h <= into.h ? { x: Math.round(into.x + (into.w - b.w) / 2), y: Math.round(into.y + (into.h - b.h) / 2) }
+		: { x: into.x, y: into.y }
+	return [moveChanges(shapes, moving.map((s) => s.id), at.x - b.x, at.y - b.y)]
 }
 
 /** Brings a layer one step toward the front or the back of its siblings; none at the end. */
