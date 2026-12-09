@@ -462,6 +462,22 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "SuggestProps",
 		skips: { native: { agentId: "agents reach the browser's suggestion; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship" } },
 	},
+	"inline-ai": {
+		title: "Inline AI",
+		core: "src/InlineAi.core.ts",
+		views: { native: ["src/native/InlineAi.ts"] },
+		props: "InlineAiProps",
+		skips: {
+			native: {
+				agentId: "agents reach the browser's prompt; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
+				prompt: "the core sends it again on Try again and Generate",
+				can: "the core's allowed(props) reads it",
+				locale: "generatedText(props) formats the time with it",
+				timeZone: "generatedText(props) formats the time with it",
+				attribution: "a phone marks an AI value with the spark; the byline is the browser's",
+			},
+		},
+	},
 	"tree-view": { title: "Tree View", core: "src/TreeView.core.ts", views: { native: ["src/native/TreeView.ts"] }, props: "TreeViewProps" },
 	"search-list": {
 		title: "Search List",

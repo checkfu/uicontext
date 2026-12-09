@@ -195,6 +195,14 @@ export class AskQuestion extends Command.Service<AskQuestion>()("doc-workspace/A
 	static readonly layer = this.toLayer(Docs.useSync((docs) => (input) => Effect.map(docs.ask(input), (turn) => turn.id)))
 }
 
+/** Ask AI on a page: the answer, as Markdown, to a quick action (`action`) or a typed prompt. */
+export class WriteWithAi extends Command.Service<WriteWithAi>()("doc-workspace/WriteWithAi", {
+	args: { action: Schema.NullOr(Schema.String), prompt: Schema.String, text: Schema.String, page: Schema.String, title: Schema.String },
+	success: Schema.String,
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => (input) => docs.write(input)))
+}
+
 /** Today's note, made the first time; answers its id. */
 export class OpenDailyNote extends Command.Service<OpenDailyNote>()("doc-workspace/OpenDailyNote", {
 	args: { section: PageSection },

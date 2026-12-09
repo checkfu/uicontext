@@ -30,3 +30,22 @@ export const Member = /* @__PURE__ */ Schema.Struct({
 	role: Schema.String,
 })
 export type Member = typeof Member.Type
+
+/** Who did something, for whom, through what and who approved it: what Attribution draws. */
+export const AttributionData = /* @__PURE__ */ Schema.Struct({
+	/** what happened, as a past-tense verb: "Sent", "Posted", "Edited". Leave out for a plain byline. */
+	action: Schema.optional(Schema.String),
+	/** who did it */
+	actor: Actor,
+	/** the person an agent or routine acted for */
+	onBehalfOf: Schema.optional(Actor),
+	/** the tool or place it went through: "the API", "#support", "MCP" */
+	via: Schema.optional(Schema.String),
+	approvedBy: Schema.optional(Actor),
+	/** an ISO timestamp; shown in the reader's locale */
+	at: Schema.optional(Schema.String),
+	/** a link back to where it came from (the source thread, the run) */
+	href: Schema.optional(Schema.String),
+	hrefLabel: Schema.optional(Schema.String),
+})
+export type AttributionData = typeof AttributionData.Type

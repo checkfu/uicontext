@@ -27,6 +27,7 @@ import { Approval } from "../../src/native/Approval.ts"
 import { Ask } from "../../src/native/Ask.ts"
 import { Delegation } from "../../src/native/Delegation.ts"
 import { RecordLinks } from "../../src/native/RecordLinks.ts"
+import { InlineAi } from "../../src/native/InlineAi.ts"
 import { Suggest } from "../../src/native/Suggest.ts"
 import { Checkpoints } from "../../src/native/Checkpoints.ts"
 import { PlanReview } from "../../src/native/PlanReview.ts"
@@ -1238,6 +1239,11 @@ export const demos: Readonly<Record<string, Demo>> = {
 		main: h.view.style(styles(themeOf(h)).body).children(...rows(h, "Review the draft", "Standup notes", "Invoice 1042")),
 	})),
 	inbox: scene((h) => Inbox(h, { props: inbox })),
+	"inline-ai": padded((h) => h.view.style({ gap: 24 }).children(
+		InlineAi(h, { key: "rewrite", props: { id: "rewrite", status: "proposed", original: "Due to the fact that the migration is taking longer than we anticipated, the billing page will ship next week.", result: "The migration is taking longer than planned, so the billing page ships next week.", keepOptions: [{ id: "replace", label: "Replace selection" }, { id: "below", label: "Insert below" }] } }),
+		InlineAi(h, { key: "ask", props: { id: "ask", status: "idle", result: "", presets: [{ id: "summarize", label: "Summarize", prompt: "Summarize it", group: "Write" }, { id: "actions", label: "Find action items", prompt: "List the action items", group: "Write" }, { id: "brainstorm", label: "Brainstorm ideas", prompt: "Brainstorm ideas", group: "Write" }] } }),
+		InlineAi(h, { key: "cell", props: { id: "cell", variant: "cell", status: "succeeded", result: "Churn risk: low. Renewed early twice.", label: "Summary" } }),
+	)),
 	suggestions: padded((h) => h.view.style({ gap: 16 }).children(
 		Suggest(h, { key: "assignee", props: { id: "s1", field: "Assignee", value: { value: "priya", label: "Priya Das", glyph: { _tag: "Person", id: "priya", name: "Priya Das", agent: false } }, status: "pending", reason: "Priya fixed the last three checkout bugs.", source: "Triage" } }),
 		Suggest(h, { key: "label", props: { id: "s2", field: "Label", value: { value: "bug", label: "Bug" }, status: "auto-applied", source: "Triage" } }),

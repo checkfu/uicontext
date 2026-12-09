@@ -1,7 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
-import { Actor, ActorKind } from "./domain/Actor.ts"
+import { Actor, ActorKind, AttributionData } from "./domain/Actor.ts"
 import { formatTime } from "./domain/Time.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
@@ -21,25 +20,8 @@ const { t } = labels(attributionLabels)
 //   AiMark(h)                                       // "AI", for a value a model wrote
 
 // The actor lives in the domain; these names stay for code that imports them from here.
-export { Actor, ActorKind }
+export { Actor, ActorKind, AttributionData }
 
-export const AttributionData = /* @__PURE__ */ Schema.Struct({
-	/** what happened, as a past-tense verb: "Sent", "Posted", "Edited". Leave out for a plain byline. */
-	action: Schema.optional(Schema.String),
-	/** who did it */
-	actor: Actor,
-	/** the person an agent or routine acted for */
-	onBehalfOf: Schema.optional(Actor),
-	/** the tool or place it went through: "the API", "#support", "MCP" */
-	via: Schema.optional(Schema.String),
-	approvedBy: Schema.optional(Actor),
-	/** an ISO timestamp; shown in the reader's locale */
-	at: Schema.optional(Schema.String),
-	/** a link back to where it came from (the source thread, the run) */
-	href: Schema.optional(Schema.String),
-	hrefLabel: Schema.optional(Schema.String),
-})
-export type AttributionData = typeof AttributionData.Type
 
 /** The words between the names, for callers in other languages. */
 export interface AttributionWords {

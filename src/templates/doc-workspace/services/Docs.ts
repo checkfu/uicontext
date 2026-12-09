@@ -6,6 +6,7 @@ import { type Block, type Embed, fromMarkdown, insertDatabase, plainText, synced
 import type { CommentThread, EditorComment } from "../../../domain/Comment.ts"
 import { ancestorsOf, movePage, type TreePage } from "../../../domain/PageTree.ts"
 import { read, roundTrip, sampleFixture, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
+import { draftWriting } from "../domain/Writer.ts"
 import { answerQuestion, type AskScope, type AskTurn, type Corpus, type SearchFilters, type SearchHit, searchWorkspace } from "../domain/Brain.ts"
 import {
 	type AccessRequest,
@@ -147,6 +148,8 @@ export class Docs extends Context.Service<Docs, {
 	readonly preview: (question: string) => Effect.Effect<AskTurn>
 	/** starts a new conversation */
 	readonly clearChat: Effect.Effect<void>
+	/** Ask AI on a page: the answer to a quick action (or a typed prompt) over the picked text, as Markdown */
+	readonly write: (input: { readonly action: string | null; readonly prompt: string; readonly text: string; readonly page: string; readonly title: string }) => Effect.Effect<string>
 	// trust
 	/** verifies a page until a time (null: with no end), or removes its verification (`until` undefined) */
 	readonly verifyPage: (id: string, until: string | null | undefined) => Effect.Effect<void, PageNotFound>
@@ -568,6 +571,11 @@ export class Docs extends Context.Service<Docs, {
 				return answerQuestion(corpusOf(yield* Ref.get(state)), { id: "preview", question, scope: { kind: "all", id: null }, at: yield* now })
 			})),
 			clearChat: roundTrip(Ref.update(state, (s) => ({ ...s, chat: [] }))),
+			write: (input) => Effect.gen(function* () {
+				// a model takes a moment before its first words
+				if ((yield* Effect.service(SampleLatency)) > 0) yield* Effect.sleep("600 millis")
+				return draftWriting(input)
+			}),
 			verifyPage: (page, until) => roundTrip(Effect.gen(function* () {
 				const at = yield* now
 				yield* editMeta(page, (p) => {
