@@ -1,4 +1,5 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
+import { Open } from "@effect/ui-native/kit/Linking"
 import { ProseLine } from "./Prose.ts"
 import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
@@ -62,6 +63,7 @@ const ChannelMessages = UiSchema.TaggedEnum({
 	ToggledPicker: { message: Schema.String, open: Schema.Boolean },
 	PressedReplies: { message: Schema.String },
 	PressedThreadLink: { message: Schema.String },
+	PressedLinkPreview: { url: Schema.String },
 	PickedEdit: { message: Schema.String },
 	ChangedEditDraft: { draft: Schema.String },
 	SubmittedEdit: {},
@@ -91,6 +93,12 @@ const ChannelModel = Schema.Struct({
 	seen: Schema.Struct({ pinned: Schema.Boolean, height: Schema.Number }),
 	/** the newest kept in view after the list shrank, as for the keyboard: how many times, and where its end was */
 	follow: Schema.Struct({ times: Schema.Number, offset: Schema.Number }),
+})
+
+// a link's picture: the platform's image view, clipped by its frame
+const picture = Native.defineView(() => new Native.Element<any, never, {}, "linkPicture">("linkPicture"), {
+	viewName: "RCTImageView",
+	defaults: { resizeMode: "cover", overflow: "hidden" },
 })
 
 const styles = themed((t) => ({
@@ -135,7 +143,10 @@ const styles = themed((t) => ({
 	fieldLabel: { ...t.type.meta, color: t.color.faint, minWidth: 72 },
 	fieldValue: { ...t.type.meta, color: t.color.fg, flex: 1 },
 	actions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
-	link: { gap: 2, padding: t.space.md, borderStartWidth: 3, borderColor: t.color.line, backgroundColor: t.color.raised, borderRadius: t.corner.control },
+	link: { flexDirection: "row", gap: t.space.md, padding: t.space.md, borderStartWidth: 3, borderColor: t.color.line, backgroundColor: t.color.raised, borderRadius: t.corner.control },
+	linkPressed: { opacity: 0.7 },
+	linkBody: { flex: 1, minWidth: 0, gap: 2 },
+	linkPicture: { width: 56, height: 56, borderRadius: t.corner.control, backgroundColor: t.color.line },
 	linkTitle: { ...t.type.control, fontSize: t.font.base, color: t.color.info },
 	linkText: { ...t.type.meta, color: t.color.muted },
 	file: { ...t.type.meta, color: t.color.muted },
@@ -201,6 +212,7 @@ export const Channel = Native.component({
 			PressedReplies: ({ message: id }) =>
 				!canReply(props) || findMessage(props, id) === undefined ? $.model : $.evolve(closed).emit(ChannelEvents.RequestedOpenThread({ message: id })),
 			PressedThreadLink: ({ message: id }) => $.emit(ChannelEvents.RequestedOpenThread({ message: id })),
+			PressedLinkPreview: ({ url }) => $.run(Open.make({ url }).pipe(Command.asNoop)),
 			PickedEdit: ({ message: id }) => {
 				const found = findMessage(props, id)
 				return found === undefined || !canEdit(props, found) ? $.evolve(closed) : $.evolve({ ...closed, editing: { message: id, draft: found.body } })
@@ -345,11 +357,15 @@ export const Channel = Native.component({
 								m.forwarded.body.trim() !== "" && h.text.style(s.quoteBody).prop("numberOfLines", 8).children(m.forwarded.body),
 							),
 						...(m.links ?? []).map((l) =>
-							h.view.key(l.url).style(s.link).children(
-								h.text.style(s.linkTitle).prop("numberOfLines", 1).children(l.title),
-								h.text.style(s.linkText).children(l.site),
-								l.description !== undefined && h.text.style(s.linkText).prop("numberOfLines", 2).children(l.description),
-							),
+							Pressable(h, { onPress: ChannelMessages.PressedLinkPreview({ url: l.url }), props: { ...pressFeedback(s.linkPressed) } })
+								.key(l.url).style(s.link).prop("role", "link").prop("accessibilityLabel", `${l.title}, ${l.site}`).children(
+									h.view.style(s.linkBody).children(
+										h.text.style(s.linkText).prop("numberOfLines", 1).children(l.site),
+										h.text.style(s.linkTitle).prop("numberOfLines", 2).children(l.title),
+										l.description !== undefined && h.text.style(s.linkText).prop("numberOfLines", 2).children(l.description),
+									),
+									l.image !== undefined && (picture as Native.Element<typeof ChannelMessages.Type, never, {}, "linkPicture">).style(s.linkPicture).prop("source", [{ uri: l.image }]),
+								),
 						),
 						...(m.attachments ?? []).map((f) => h.text.key(f.id).style(s.file).prop("numberOfLines", 1).children(`📎 ${f.name}`)),
 						card(m),

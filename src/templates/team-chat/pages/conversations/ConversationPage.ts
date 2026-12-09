@@ -34,6 +34,7 @@ import { RunSlash } from "../../queries/Slash.ts"
 import { ChangeChannel } from "../../queries/ChangeChannel.ts"
 import { ListItem, ListStatus, ListView, newListItem } from "../../domain/ChannelTools.ts"
 import { fromLocalInput, sendLaterChoices, timeProblem, toLocalInput, whenPhrase } from "../../domain/Schedule.ts"
+import { ActOnCard } from "../../queries/ActOnMessage.ts"
 import { chatEvents } from "../../queries/ChatEvents.ts"
 import { GetConversation } from "../../queries/GetConversation.ts"
 import { GetScheduled } from "../../queries/GetScheduled.ts"
@@ -246,12 +247,6 @@ export class SetMuted extends Command.Service<SetMuted>()("team-chat/SetMuted", 
 	args: { conversation: Schema.String, muted: Schema.Boolean }, invalidates: () => [MessagesTag],
 }) {
 	static readonly layer = this.toLayer(Chat.useSync((chat) => (mute) => chat.setMuted(mute)))
-}
-
-export class ActOnCard extends Command.Service<ActOnCard>()("team-chat/ActOnCard", {
-	args: { message: Schema.String, action: Schema.String, at: Schema.String }, invalidates: () => [MessagesTag],
-}) {
-	static readonly layer = this.toLayer(Chat.useSync((chat) => (act) => chat.act(act)))
 }
 
 export class ScheduleMessage extends Command.Service<ScheduleMessage>()("team-chat/ScheduleMessage", {
