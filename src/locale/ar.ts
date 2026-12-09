@@ -310,6 +310,7 @@ export const ar: Translation = {
 	"board.nOfLimitOver": "{n} من {limit}، تجاوز الحد",
 	"board.new": "جديد",
 	"board.noCards": "لا توجد بطاقات",
+	"board.showMore": "عرض {n} أخرى",
 	"board.noMatches": "لا توجد نتائج مطابقة",
 	"board.peekAtName": "معاينة {name}",
 	"board.peekSpace": "معاينة (Space)",

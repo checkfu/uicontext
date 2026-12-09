@@ -17,6 +17,7 @@ import { Sheet } from "./Sheet.ts"
 import { Skeleton } from "./Skeleton.ts"
 import { alpha, themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
+import { formatNumber } from "../domain/Format.ts"
 
 export { BoardCardProperty, BoardEvents, BoardProps } from "../Board.core.ts"
 
@@ -47,6 +48,7 @@ const BoardMessage = UiSchema.TaggedEnum({
 	ClosedMove: {},
 	PickedColumn: { group: Schema.String },
 	ClickedCreate: { group: Schema.String },
+	PressedShowMore: { group: Schema.String },
 	ClickedDismissRefusal: { request: Schema.String },
 })
 type BoardMessage = typeof BoardMessage.Type
@@ -66,6 +68,8 @@ const BoardModel = Schema.Struct({
 	row: Schema.Struct({ y: Schema.Number, x: Schema.Number }),
 	/** how far each column is scrolled */
 	offsets: Schema.Record(Schema.String, Schema.Number),
+	/** how many cards each column shows: a page at first, a page more each time the reader asks */
+	shown: Schema.Record(Schema.String, Schema.Number),
 	/** the card being carried, and how far */
 	drag: Schema.NullOr(Schema.Struct({ item: Schema.String, dx: Schema.Number, dy: Schema.Number })),
 	/** the card whose "Move to" sheet is open */
@@ -74,6 +78,9 @@ const BoardModel = Schema.Struct({
 	said: Schema.String,
 })
 type BoardModel = typeof BoardModel.Type
+
+/** Cards a column draws before "Show more": a phone column holds about ten, so a long one waits to be asked. */
+const COLUMN_PAGE = 50
 
 /**
  * Where a carried card would land: the column under its middle, and the card it would sit before
@@ -100,7 +107,9 @@ const dropTarget = (model: BoardModel, layout: BoardLayout): { readonly group: s
 		const box = model.cards[i.id]
 		return box !== undefined && y < box.y + box.height / 2
 	})
-	return { group: column.group.value, before: before?.id ?? null }
+	// below the last card drawn in a longer column: before the first it holds back, not at its very end
+	const next = before ?? column.items.slice(model.shown[column.group.value] ?? COLUMN_PAGE).find((i) => i.id !== drag.item)
+	return { group: column.group.value, before: next?.id ?? null }
 }
 
 const styles = themed((t) => ({
@@ -151,6 +160,8 @@ const styles = themed((t) => ({
 	dismiss: { ...t.type.meta, color: t.color.fg, fontWeight: t.weight.semibold, paddingVertical: t.space.xs },
 	drop: { height: 3, borderRadius: 2, backgroundColor: alpha(t.color.accent, 0.6), marginHorizontal: t.space.sm },
 	empty: { ...t.type.meta, color: t.color.faint, textAlign: "center", paddingVertical: t.space.lg },
+	more: { minHeight: t.density.control, alignItems: "center", justifyContent: "center", borderRadius: t.corner.control },
+	moreText: { ...t.type.control, color: t.color.muted },
 	option: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.md, borderRadius: t.corner.control },
 	optionText: { ...t.type.control, fontSize: t.font.lg, color: t.color.fg, flex: 1 },
 	options: { marginHorizontal: -t.space.md },
@@ -179,6 +190,7 @@ export const Board = Native.component({
 		lists: {},
 		row: { y: 0, x: 0 },
 		offsets: {},
+		shown: {},
 		drag: null,
 		moving: null,
 		said: "",
@@ -233,6 +245,7 @@ export const Board = Native.component({
 			ClosedMove: () => $.evolve({ moving: null }),
 			PickedColumn: ({ group }) => (model.moving === null ? $.model : move(model.moving, group, undefined)),
 			ClickedCreate: ({ group }) => $.emit(BoardEvents.RequestedCreate({ group })),
+			PressedShowMore: ({ group }) => $.evolve({ shown: { ...model.shown, [group]: (model.shown[group] ?? COLUMN_PAGE) + COLUMN_PAGE } }),
 			ClickedDismissRefusal: ({ request }) => $.evolve({ dismissed: [...model.dismissed, request].slice(-50) }),
 		})
 	},
@@ -350,8 +363,10 @@ export const Board = Native.component({
 			const overLimit = limit !== undefined && c.items.length > limit
 			const total = totalField === undefined ? undefined : shortTotal(totalField, sumOf(c.items, totalField.key), locale)
 			const over = target !== null && model.drag !== null && target.group === group
+			const count = model.shown[group] ?? COLUMN_PAGE
+			const hidden = c.items.length - count
 			// a line where the carried card would land
-			const cards = c.items.flatMap((item) =>
+			const cards = c.items.slice(0, count).flatMap((item) =>
 				over && target.before === item.id && item.id !== model.drag?.item ? [marker(`drop-${item.id}`), card(item)] : [card(item)],
 			)
 			return h.view
@@ -389,6 +404,13 @@ export const Board = Native.component({
 						.on("momentumScrollEnd", ({ y }) => BoardMessage.ScrolledColumn({ group, y }))
 						.children(
 							...cards,
+							hidden > 0 &&
+								Pressable(h, { onPress: BoardMessage.PressedShowMore({ group }), props: pressFeedback(s.pressed) })
+									.key("more")
+									.style(s.more)
+									.prop("role", "button")
+									.prop("testID", `more-${group || "none"}`)
+									.children(h.text.style(s.moreText).children(t(h, "board.showMore", { n: formatNumber(Math.min(hidden, COLUMN_PAGE), locale) }))),
 							over && target.before === null && marker("drop-end"),
 							c.items.length === 0 && h.text.style(s.empty).children(model.drag === null ? t(h, "board.noCards") : t(h, "board.dropACardHere")),
 						),

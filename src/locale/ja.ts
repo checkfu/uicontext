@@ -309,6 +309,7 @@ export const ja: Translation = {
 	"board.nOfLimitOver": "{n}/{limit}、上限超過",
 	"board.new": "新規",
 	"board.noCards": "カードはありません",
+	"board.showMore": "さらに {n} 件表示",
 	"board.noMatches": "一致するものはありません",
 	"board.peekAtName": "{name} をプレビュー",
 	"board.peekSpace": "プレビュー（Space）",

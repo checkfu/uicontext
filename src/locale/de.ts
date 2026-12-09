@@ -309,6 +309,7 @@ export const de: Translation = {
 	"board.nOfLimitOver": "{n} von {limit}, über dem Limit",
 	"board.new": "Neu",
 	"board.noCards": "Keine Karten",
+	"board.showMore": "{n} weitere anzeigen",
 	"board.noMatches": "Keine Treffer",
 	"board.peekAtName": "Vorschau von {name}",
 	"board.peekSpace": "Vorschau (Leertaste)",
