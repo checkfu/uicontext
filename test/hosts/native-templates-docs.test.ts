@@ -260,6 +260,20 @@ describe("bot console on a phone", () => {
 			{ routes: BotsRoute },
 		))
 
+	it("reads the activity log and narrows it to refusals", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				yield* (yield* Router.Router).navigate("/activity")
+				yield* play.expect(Locator.text("Asked to refund an order")).toExist()
+				yield* play.fire(role("button", { name: "Filter" }), "press", press)
+				yield* play.fire(role("radio", { name: /^Refused/u }), "press", press)
+				yield* play.expect(Locator.text("Asked to refund an order")).toBeAbsent()
+				yield* play.expect(Locator.text("Tried to post to Instagram")).toExist()
+			}),
+			{ routes: BotsRoute },
+		))
+
 	it("opens a group from the bots, asks one bot by name, and starts a new group", () =>
 		run(
 			Effect.gen(function* () {

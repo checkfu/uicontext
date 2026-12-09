@@ -16,6 +16,9 @@ import { MembersPage } from "../../src/templates/bot-console/pages/members/Membe
 import { JoinPage } from "../../src/templates/bot-console/pages/members/JoinPage.ts"
 import { BudgetsPanel } from "../../src/templates/bot-console/components/BudgetsPanel.ts"
 import { limitProblem, resetsOn, resetsWords, stopped, withLimit } from "../../src/templates/bot-console/budgets.ts"
+import { ActivityPage } from "../../src/templates/bot-console/pages/activity/ActivityPage.ts"
+import { activityFilters } from "../../src/templates/bot-console/activity.ts"
+import { filterAudit } from "../../src/Audit.ts"
 import { ConnectionsPage } from "../../src/templates/bot-console/pages/connections/ConnectionsPage.ts"
 import { ssr, textOf } from "../kit-harness.ts"
 import { sessionLimit, totalOf, totalsBy, unpricedNote } from "../../src/templates/bot-console/usage.ts"
@@ -586,6 +589,40 @@ describe("bots: budgets", () => {
 		expect(limitProblem(null)).toBeUndefined()
 		expect(withLimit({ team: 100, bots: { wren: 10 } }, "wren", null)).toEqual({ team: 100, bots: {} })
 	})
+})
+
+describe("bots: activity", () => {
+	it("records turns, refusals, approvals and changes, never what was said", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const first = yield* bots.activity
+			expect(first.map((e) => e.result.status)).toContain("waiting")
+			yield* bots.send("pip", "Draft the newsletter about the holiday blend", [])
+			yield* bots.setLimit("juno", 0.01)
+			yield* Effect.flip(bots.send("juno", "Plan the week", []))
+			yield* bots.changeMembers({ _tag: "Suspend", person: "jo", suspended: true })
+			const log = yield* bots.activity
+			expect(log.slice(0, 4).map((e) => [e.action, e.result.status])).toEqual([
+				["Suspended a member", "succeeded"],
+				["Didn't start a turn", "refused"],
+				["Set a monthly limit", "succeeded"],
+				["Started a turn", "succeeded"],
+			])
+			expect(log[1]!.result.reason).toBe("Over its monthly budget")
+			expect(log[2]!.target?.label).toBe("Juno · $0.01")
+			// what was said stays out of the log
+			expect(JSON.stringify(log)).not.toContain("newsletter")
+			const filters = activityFilters(log)
+			expect(filters.map((f) => f.id)).toEqual(["kind", "actor", "status"])
+			expect(filterAudit(log, filters, { status: "refused" }).every((e) => e.result.status === "refused")).toBe(true)
+		})))
+
+	it("draws the activity log in the browser", () =>
+		Effect.runPromise(Effect.gen(function* () {
+			const page = textOf(yield* Effect.promise(() => ssr(ActivityPage, { sidebarId: "sidebar" })))
+			expect(page).toContain("Asked to refund an order")
+			expect(page).toContain("Posting waits for a person's OK")
+		})))
 })
 
 describe("bots: words", () => {

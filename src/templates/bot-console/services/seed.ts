@@ -1,6 +1,8 @@
 import type { WorkspaceAdmin } from "../../../domain/WorkspaceAdmin.ts"
 import { membersSeed } from "../members.ts"
 import { type Limits, usedThisMonth } from "../budgets.ts"
+import { activitySeed } from "../activity.ts"
+import type { AuditEntry } from "../../../domain/Audit.ts"
 import { nextRun, type Schedule } from "../../../domain/Schedule.ts"
 import type { Bot, BotSecret, BotTeam, Entry, Group, GroupSession, KeptPage, MemoryEntry, Report, Routine, Run, Screen, Session, Skill } from "../domain/Bot.ts"
 import { timeZone, waitsOnPerson } from "../domain/Bot.ts"
@@ -33,6 +35,8 @@ export interface State {
 	readonly admin: WorkspaceAdmin
 	/** the team's monthly limit and each bot's that has one, in dollars */
 	readonly limits: Limits
+	/** what happened, newest first, without what was said */
+	readonly activity: ReadonlyArray<AuditEntry>
 }
 
 const money = (n: number) => formatNumber(n, "en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })
@@ -598,6 +602,7 @@ export const seed = (now: number): State => {
 		},
 		admin: membersSeed,
 		limits: limitsSeed(now),
+		activity: activitySeed(now),
 		shelf: [
 			{
 				id: "tally", name: "Tally", persona: { shape: "hexagon", color: "brown" }, role: "Bookkeeping", owner: "Tomás Lind",

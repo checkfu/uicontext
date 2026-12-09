@@ -3,6 +3,9 @@ import { Context, Duration, Effect, Fiber, Layer, Redacted, Stream, Subscription
 import type { ApprovalField } from "../../../domain/Approval.ts"
 import type { Schedule } from "../../../domain/Schedule.ts"
 import { botModels, modelOf, modelProblem } from "../domain/Bot.ts"
+import { botActor, memberChangeWords, memberTarget, person } from "../activity.ts"
+import type { AuditEntry } from "../../../domain/Audit.ts"
+import { formatCost } from "../../../domain/Format.ts"
 import { modelNameOf } from "../../../domain/ModelOffer.ts"
 import {
 	type Bot, type BotDraft, checkIns, type SettingChange, type NewWebhook, type SentFile, type ChannelChange, workspace, type WorkHit, type AppAccount, type BotSecret, type BotTeam, connections, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type KeptPage, type MemoryEntry, parseSchedule, type Report, type Routine, type SeatRole,
@@ -239,6 +242,8 @@ export class Bots extends Context.Service<Bots, {
 	readonly budgets: Effect.Effect<Budgets, Unreachable>
 	/** sets a monthly limit, or removes it with null; no bot is the team's. Owners and admins only */
 	readonly setLimit: (bot: string | null, limit: number | null) => Effect.Effect<void, BotRefused>
+	/** what happened in the workspace, newest first: turns, approvals, routines and changes, never what was said */
+	readonly activity: Effect.Effect<ReadonlyArray<AuditEntry>, Unreachable>
 	/** who's in the workspace and who's invited */
 	readonly members: Effect.Effect<WorkspaceAdmin, Unreachable>
 	/** a change to who's here, asked by the person using the app; a refusal says why */
@@ -274,6 +279,8 @@ export class Bots extends Context.Service<Bots, {
 			const found = s.bots.find((b) => b.id === bot)
 			return found === undefined ? Effect.fail(new BotNotFound({ bot })) : Effect.succeed(found)
 		})
+		/** adds an entry to the top of the activity log */
+		const record = (entry: Omit<AuditEntry, "id" | "at">) => Effect.flatMap(now, (at) => update((s) => ({ ...s, activity: [{ ...entry, id: nextId("act-"), at }, ...s.activity] })))
 		/** refuses when the person may not change the bot: see `lockOf` */
 		const guard = (bot: string) => Effect.flatMap(read, (s) => {
 			const reason = lockOf(s, bot)
@@ -561,8 +568,12 @@ export class Bots extends Context.Service<Bots, {
 				if (found.paused) return yield* new BotRefused({ reason: `${found.name} is paused. Resume it to send messages.` })
 				if (runs.has(bot)) return yield* new BotRefused({ reason: `${found.name} is still working. Stop it or wait for the reply.` })
 				const overBudget = budgetRefusal(found, budgetsOf(yield* read, yield* sampleClock))
-				if (overBudget !== undefined) return yield* new BotRefused({ reason: overBudget })
+				if (overBudget !== undefined) {
+					yield* record({ actor: botActor(found.id, found.name), onBehalfOf: person(me.name), action: "Didn't start a turn", kind: "budget", place: found.name, result: { status: "refused", reason: "Over its monthly budget" } })
+					return yield* new BotRefused({ reason: overBudget })
+				}
 				const at = yield* now
+				yield* record({ actor: botActor(found.id, found.name), onBehalfOf: person(me.name), action: "Started a turn", kind: "turn", place: found.name, result: { status: "succeeded" } })
 				yield* append(bot, { _tag: "Person", id: nextId("msg-"), text, at, mentions: [...mentions], ...(about === undefined ? {} : { about }), ...(files.length === 0 ? {} : { files: [...files] }) })
 				yield* patchSession(bot, (s) => ({ ...s, running: true }))
 				yield* patchBot(bot, (b) => ({ ...b, at, state: "thinking", unread: false }))
@@ -643,6 +654,10 @@ export class Bots extends Context.Service<Bots, {
 				yield* patchEntry(bot, entry, (e) => (e._tag === "Action" ? { ...e, state: { _tag: "Answered", choice, at, actor: { id: me.id, name: me.name, kind: "person" } } }
 					: e._tag === "Question" ? { ...e, answer: choice.trim() } : e))
 				// running before the work starts, so a watcher never sees the card answered and the bot idle
+				if (target._tag === "Action") {
+					const found = s.bots.find((b) => b.id === bot)
+					yield* record({ actor: person(me.name), action: `Answered ${found?.name ?? bot}'s request`, kind: "approval", target: { label: target.title }, place: found?.name ?? bot, result: { status: "succeeded", label: choice } })
+				}
 				yield* patchSession(bot, (x) => ({ ...x, running: true }))
 				runs.set(bot, yield* Effect.forkDetach(followUp(bot, entry, choice)))
 			})),
@@ -689,12 +704,16 @@ export class Bots extends Context.Service<Bots, {
 				const problem = limitProblem(limit)
 				if (problem !== undefined) return yield* new BotRefused({ reason: problem })
 				yield* update((x) => ({ ...x, limits: withLimit(x.limits, bot, limit) }))
+				const name = bot === null ? "Team" : s.bots.find((b) => b.id === bot)?.name ?? bot
+				yield* record({ actor: person(me.name), action: limit === null ? "Removed a monthly limit" : "Set a monthly limit", kind: "budget", target: { label: limit === null ? name : `${name} · ${formatCost(limit)}` }, result: { status: "succeeded" } })
 			})),
+			activity: sampleRead(Effect.map(read, (s) => s.activity)),
 			members: sampleRead(Effect.map(read, (s) => s.admin)),
 			changeMembers: (change) => roundTrip(Effect.gen(function* () {
 				const result = changeMembers((yield* read).admin, change, nextId("member-"))
 				if (result._tag === "Refused") return yield* Effect.fail(new BotRefused({ reason: result.reason }))
 				yield* update((s) => ({ ...s, admin: result.admin }))
+				yield* record({ actor: person(me.name), action: memberChangeWords(change), kind: "member", ...memberTarget(change, result.admin), result: { status: "succeeded" } })
 			})),
 			invitation: (code) => sampleRead(Effect.map(read, (s) => invitationOf(s.admin, code))),
 			join: (code, name) => roundTrip(Effect.gen(function* () {
