@@ -986,7 +986,7 @@ export const PagePageNoDeps = Html.component({
 											RequestedDiscard: () => PagePageMessage.ClosedWriter(),
 											RequestedStop: () => PagePageMessage.StoppedWriter(),
 										},
-										fallback: (result) => (result._tag === "Failure" ? h.p.attrs({ role: "alert", ...sx(styles.writerFailed) }).children("Couldn’t load Ask AI. Try again.") : null),
+										fallback: (result) => (result._tag === "Failure" ? h.p.attrs({ role: "alert", ...sx(styles.writerFailed) }).children("Couldn’t load Ask AI. Try again.") : h.span),
 									}),
 									databases: databases.map((block) => {
 										const collection = block.embed!.id

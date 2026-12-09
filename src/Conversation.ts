@@ -828,12 +828,14 @@ const threadDefinition = {
 	events: ConversationViewEvents,
 }
 
-// Copy works on its own: the message's Markdown goes on the clipboard, and the button says so.
+// Copy works on its own: the message's Markdown goes on the clipboard, and the button says so. The
+// headless thread takes no layer, so the command brings the browser's clipboard, unless one is provided above.
 const CopyMessage = /* @__PURE__ */ Command.make(
 	"Conversation.CopyMessage",
 	{ args: { text: Schema.String, message: Schema.String, attempt: Schema.Number }, mode: "switch" },
 	({ text, message, attempt }) =>
 		writeClipboard(text).pipe(
+			Effect.provide(browserClipboardLayer),
 			Effect.match({
 				onSuccess: () => ConversationViewMessage.CompletedCopy({ attempt, message, copied: true }),
 				onFailure: () => ConversationViewMessage.CompletedCopy({ attempt, message, copied: false }),
@@ -1165,7 +1167,7 @@ const ThreadActions = ThreadActionsDefinition.make({
 		),
 		copied: model.copied ?? null,
 	}),
-}).pipe(Component.provide(browserClipboardLayer))
+})
 
 /**
  * A thread with caller-rendered bodies. Look up each body by `message.id` and key any child

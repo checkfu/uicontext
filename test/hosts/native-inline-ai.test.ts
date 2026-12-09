@@ -32,7 +32,7 @@ describe("inline AI on native", () => {
 			yield* play.fire(role("button", { name: "Insert below" }), "press", press)
 			expect(play.root.emitted).toEqual([InlineAiEvents.RequestedKeep({ id: "w1", option: "below" })])
 			// the same answer isn't sent to be kept twice
-			yield* play.expect(role("button", { name: "Replace selection", disabled: true })).toExist()
+			yield* play.expect(Locator.make("Replace selection, disabled", (root) => Locator.elements(root).filter((n) => n.props?.accessibilityLabel === "Replace selection" && (n.props?.accessibilityState as { disabled?: boolean } | undefined)?.disabled === true))).toExist()
 			yield* play.fire(role("button", { name: "Discard" }), "press", press)
 			expect(play.root.emitted.at(-1)).toEqual(InlineAiEvents.RequestedDiscard({ id: "w1" }))
 		})))
