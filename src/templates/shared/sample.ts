@@ -33,6 +33,14 @@ export const sampleFixture = (): "worst" | "empty" | "huge" | undefined => {
 	return fixture === "worst" || fixture === "empty" || fixture === "huge" ? fixture : undefined
 }
 
+/**
+ * The query state a page hydrates. The development server renders the plain sample, since it has no
+ * page URL to read `?fixture=` from, so a page asked for a fixture drops that state and loads its own
+ * data. Before, it sometimes showed the plain sample instead.
+ */
+export const hydrationState = (state: string, search: string, dev: boolean): string =>
+	dev && new URLSearchParams(search).has("fixture") ? "{}" : state
+
 /** In development, `?fixture=huge` in the page's URL: start from the size case, for measuring long lists. */
 export const sampleHuge = (): boolean => fixtureParam() === "huge"
 

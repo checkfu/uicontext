@@ -3,6 +3,7 @@ import { BrowserRouter, HtmlHydrate } from "effect/ui/html"
 import { Effect, Option } from "effect"
 import * as AgentConfirm from "../../src/agent/AgentConfirm.ts"
 import * as AgentPage from "../../src/agent/AgentPage.ts"
+import { hydrationState } from "../../src/templates/shared/sample.ts"
 import { allow, tasks } from "./agent.config.ts"
 import { pathForGalleryHash } from "./components.ts"
 import { movedPages } from "./pages.ts"
@@ -85,7 +86,7 @@ const preloadLink = (event: Event) => {
 for (const type of ["pointerover", "focusin", "touchstart"] as const) document.addEventListener(type, preloadLink, { passive: true, capture: true })
 
 const main = Effect.gen(function* () {
-	const app = yield* HtmlHydrate.hydrateEffect(Site, props, root, JSON.parse(state))
+	const app = yield* HtmlHydrate.hydrateEffect(Site, props, root, JSON.parse(hydrationState(state, location.search, import.meta.env.DEV)))
 	if (galleryPath !== undefined) {
 		// Redirect once the home page the server rendered is live, so hydration sees the URL it rendered.
 		yield* app.adopted
