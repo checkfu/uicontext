@@ -24,7 +24,7 @@ import { ListTeamBots } from "../queries/ListTeamBots.ts"
 import { ListSecrets } from "../queries/ListSecrets.ts"
 import { WatchBots, WatchGroups, WatchReports, WatchRoutines, WatchWaiting } from "../queries/WatchBots.ts"
 import { WatchGroupSession, WatchSession } from "../queries/WatchSession.ts"
-import { botHref, BotsRoute, directoryHref, pagesHref, searchHref, scheduleHref, todayHref, usageHref, membersHref, activityHref, reviewHref } from "../routes.ts"
+import { botHref, BotsRoute, directoryHref, pagesHref, searchHref, scheduleHref, todayHref, usageHref, membersHref, activityHref, reviewHref, policyHref } from "../routes.ts"
 import { WebOnly, webUrl } from "../../shared/native/WebOnly.ts"
 import { BotsLive } from "../services/Bots.ts"
 import { KeepControl } from "../queries/KeepControl.ts"
@@ -45,11 +45,13 @@ import { MembersScreen } from "./screens/Members.ts"
 import { ActivityScreen } from "./screens/Activity.ts"
 import { RoutineScreen } from "./screens/Routine.ts"
 import { AutoReviewScreen } from "./screens/AutoReview.ts"
+import { PolicyScreen } from "./screens/Policy.ts"
 import { JoinScreen } from "./screens/Join.ts"
 import { GetUsage } from "../queries/GetUsage.ts"
 import { GetBudgets, SetLimit } from "../queries/Budgets.ts"
 import { GetActivity } from "../queries/Activity.ts"
 import { ChangeAutoReview, WatchAutoReview } from "../queries/AutoReview.ts"
+import { ChangePolicy, WatchPolicy } from "../queries/Policy.ts"
 import { ChangeMembers, GetInvitation, GetMembers, JoinWorkspace } from "../queries/Members.ts"
 import { SearchWork } from "../queries/SearchWork.ts"
 import { SettingsScreen } from "./screens/Settings.ts"
@@ -104,6 +106,7 @@ const currentLink = (route: BotsRoute): string | undefined => {
 		case "Members": return "members"
 		case "Activity": return "activity"
 		case "ReviewSettings": return "review"
+		case "PolicySettings": return "policy"
 		case "Bot": case "Report": case "Routine": case "Memory": case "Skills": case "Team": case "Secrets": case "Settings": case "Channels": return `bot:${route.params.bot}`
 		default: return undefined
 	}
@@ -143,6 +146,7 @@ const screen = (s: Native.H<never>, route: BotsRoute, now: string, page?: Page) 
 		Members: () => MembersScreen(s, { key: "members", props: {} }),
 		Activity: () => ActivityScreen(s, { key: "activity", props: {} }),
 		ReviewSettings: () => AutoReviewScreen(s, { key: "review", props: {} }),
+		PolicySettings: () => PolicyScreen(s, { key: "policy", props: {} }),
 		Join: ({ params }) => JoinScreen(s, { key: `join:${params.code}`, props: { code: params.code } }),
 		New: () => Directory(s, { key: "bots", props: { now, ...withPage(page) } }),
 		NotFound: () => Today(s, { key: "today", props: { now, ...withPage(page) } }),
@@ -225,7 +229,7 @@ const BotsShell = Native.component({
 		] }
 		const sections: ReadonlyArray<FrameSection> = [
 			places,
-			{ items: [{ id: "pages", label: "Pages", href: pagesHref(), icon: "doc" }, { id: "search", label: "Search past work", href: searchHref(), icon: "search" }, { id: "usage", label: "Usage", href: usageHref(), icon: "chart" }, { id: "members", label: "Members", href: membersHref(), icon: "people" }, { id: "activity", label: "Activity", href: activityHref(), icon: "activity" }, { id: "review", label: "Auto Review", href: reviewHref(), icon: "lock" }] },
+			{ items: [{ id: "pages", label: "Pages", href: pagesHref(), icon: "doc" }, { id: "search", label: "Search past work", href: searchHref(), icon: "search" }, { id: "usage", label: "Usage", href: usageHref(), icon: "chart" }, { id: "members", label: "Members", href: membersHref(), icon: "people" }, { id: "activity", label: "Activity", href: activityHref(), icon: "activity" }, { id: "review", label: "Auto Review", href: reviewHref(), icon: "lock" }, { id: "policy", label: "Policy", href: policyHref(), icon: "settings" }] },
 			{ label: "Bots", items: bots.map((b) => ({ id: `bot:${b.id}`, label: b.name, href: botHref(b.id), icon: "bot" as const })) },
 		]
 		// a first screen draws its large title and scrolls it away
@@ -289,7 +293,7 @@ const services = Layer.mergeAll(
 	splitPush(isRecord),
 	WatchBots.layer, WatchGroups.layer, WatchReports.layer, WatchRoutines.layer, WatchWaiting.layer, WatchSession.layer, WatchGroupSession.layer, MessageGroup.layer, MarkGroupSeen.layer, MakeGroup.layer, ListMemory.layer, ListSkills.layer,
 	MessageBot.layer, StopReply.layer, ChangeControl.layer, KeepControl.layer, AnswerAction.layer, MarkBotRead.layer, MarkReportRead.layer, ChangeRoutine.layer, ChangeWebhook.layer, ChangeAppEvent.layer, ChangeBotMemory.layer, ChangeBotSkill.layer, CreateBot.layer,
-	ListPages.layer, ChangePage.layer, ListTeam.layer, ChangeTeam.layer, ListSecrets.layer, ChangeSecret.layer, ListAccounts.layer, ShareAccount.layer, ListTeamBots.layer, AddTeamBot.layer, ChangeSettings.layer, ChangeChannels.layer, SearchWork.layer, GetUsage.layer, GetMembers.layer, ChangeMembers.layer, GetInvitation.layer, JoinWorkspace.layer, GetBudgets.layer, SetLimit.layer, GetActivity.layer, WatchAutoReview.layer, ChangeAutoReview.layer, LinkCards.layer,
+	ListPages.layer, ChangePage.layer, ListTeam.layer, ChangeTeam.layer, ListSecrets.layer, ChangeSecret.layer, ListAccounts.layer, ShareAccount.layer, ListTeamBots.layer, AddTeamBot.layer, ChangeSettings.layer, ChangeChannels.layer, SearchWork.layer, GetUsage.layer, GetMembers.layer, ChangeMembers.layer, GetInvitation.layer, JoinWorkspace.layer, GetBudgets.layer, SetLimit.layer, GetActivity.layer, WatchAutoReview.layer, ChangeAutoReview.layer, WatchPolicy.layer, ChangePolicy.layer, LinkCards.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

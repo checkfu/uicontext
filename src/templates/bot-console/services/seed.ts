@@ -1,3 +1,4 @@
+import type { WorkspacePolicy } from "../policy.ts"
 import type { AutoReview } from "../review.ts"
 import type { WorkspaceAdmin } from "../../../domain/WorkspaceAdmin.ts"
 import { membersSeed } from "../members.ts"
@@ -40,6 +41,8 @@ export interface State {
 	readonly activity: ReadonlyArray<AuditEntry>
 	/** Auto Review: the person's switch, the team's requirement, and the custom rules */
 	readonly review: Omit<AutoReview, "admin">
+	/** what members may do with bots; the default when left out */
+	readonly policy?: WorkspacePolicy
 }
 
 const money = (n: number) => formatNumber(n, "en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })

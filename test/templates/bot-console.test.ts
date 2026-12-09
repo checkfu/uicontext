@@ -20,6 +20,8 @@ import { ActivityPage } from "../../src/templates/bot-console/pages/activity/Act
 import { activityFilters, activityFor, activityLead, activitySeed } from "../../src/templates/bot-console/activity.ts"
 import { covers, decide, sampleVerdict, SAVE_RULE } from "../../src/templates/bot-console/review.ts"
 import { filterAudit } from "../../src/Audit.ts"
+import { PolicyPage } from "../../src/templates/bot-console/pages/policy/PolicyPage.ts"
+import { createRefusal, policyChangeOf, policyItems } from "../../src/templates/bot-console/policy.ts"
 import { ConnectionsPage } from "../../src/templates/bot-console/pages/connections/ConnectionsPage.ts"
 import { ssr, textOf } from "../kit-harness.ts"
 import { sessionLimit, totalOf, totalsBy, unpricedNote } from "../../src/templates/bot-console/usage.ts"
@@ -785,6 +787,47 @@ describe("bots: activity", () => {
 		expect(mine.entries.map((e) => e.id)).toEqual(["act-3", "act-9", "act-10"])
 		expect(activityLead("mine")).toMatch(/Owners and admins see everyone's/u)
 	})
+
+	it("holds members to the workspace's policy: creating, sharing a bot, and shared logins", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const policy = () => first(bots.policy).pipe(Effect.map((p) => p!))
+			expect(yield* policy()).toEqual({ policy: { membersMayCreate: true, sharing: "everyone", sharedLogins: true }, admin: true })
+			yield* bots.changePolicy({ _tag: "Create", on: false })
+			yield* bots.changePolicy({ _tag: "Sharing", sharing: "admins" })
+			// the owner isn't held to it
+			const draft = { ...draftFrom("Every Friday, sum up the week's refunds"), name: "Refunds" }
+			yield* bots.create(draft)
+			const log = (yield* bots.activity).entries
+			expect(log.find((e) => e.action === "Limited creating bots to owners and admins")).toMatchObject({ kind: "setting", place: "Policy" })
+			// shared logins off holds for everyone
+			yield* bots.changePolicy({ _tag: "Logins", on: false })
+			expect(reasonOf(yield* Effect.flip(bots.shareAccount("mae", "mail", true)))).toBe("Shared logins are off in this workspace. Each person signs in to the app on their own.")
+			// Bea hands the workspace to Tomás and is a member now
+			yield* bots.changeMembers({ _tag: "Role", person: "tomas", role: "owner" })
+			yield* bots.changeMembers({ _tag: "Role", person: "bea", role: "member" })
+			const member = yield* policy()
+			expect(member.admin).toBe(false)
+			expect(createRefusal(member)).toBe("Only owners and admins can create bots here.")
+			expect(reasonOf(yield* Effect.flip(bots.create({ ...draft, name: "Another" })))).toBe("Only owners and admins can create bots here.")
+			expect(reasonOf(yield* Effect.flip(bots.changeTeam("mae", { _tag: "Share", on: true })))).toBe("Only owners and admins can share a bot with the team here.")
+			expect(reasonOf(yield* Effect.flip(bots.changePolicy({ _tag: "Create", on: true })))).toBe("Only owners and admins change the policy.")
+		})))
+
+	it("reads the policy's rows and the change each asks for", () => {
+		const view = { policy: { membersMayCreate: false, sharing: "admins" as const, sharedLogins: true }, admin: false }
+		expect(policyItems(view).map((i) => [i.id, i.on ?? i.value])).toEqual([["create", false], ["sharing", "admins"], ["logins", true]])
+		expect(policyChangeOf("sharing", "everyone")).toEqual({ _tag: "Sharing", sharing: "everyone" })
+		expect(policyChangeOf("sharing", "nobody")).toBeNull()
+		expect(policyChangeOf("create", true)).toEqual({ _tag: "Create", on: true })
+	})
+
+	it("draws the policy in the browser", () =>
+		Effect.runPromise(Effect.gen(function* () {
+			const page = textOf(yield* Effect.promise(() => ssr(PolicyPage, { sidebarId: "sidebar" })))
+			expect(page).toContain("Members may create bots")
+			expect(page).toContain("Who may share a bot with the team")
+		})))
 
 	it("draws the activity log in the browser", () =>
 		Effect.runPromise(Effect.gen(function* () {

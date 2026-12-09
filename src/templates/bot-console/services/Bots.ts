@@ -17,6 +17,7 @@ import { sessionLimit, type UsagePeriod, usagePeriods, type UsageReport, type Us
 import { bestFit, groupLine, reportFor, wrapLine } from "./voices.ts"
 import type { AdminChange, WorkspaceAdmin } from "../../../domain/WorkspaceAdmin.ts"
 import { changeMembers, type Invitation, invitationOf, joinWith, managesPeople } from "../members.ts"
+import { createRefusal, defaultPolicy, loginRefusal, type PolicyChange, policyAfter, type PolicyView, policyWords, shareRefusal } from "../policy.ts"
 import { type AutoReview, decide, primaryOf, SAVE_RULE, sampleVerdict, type RuleBook, type RuleEffect, ruleProblem, withAllowFromCard } from "../review.ts"
 import { budgetRefusal, type Budgets, limitProblem, resetsOn, TURN_HOLD, usedThisMonth, withLimit } from "../budgets.ts"
 import { read as sampleRead, roundTrip, SampleLatency, SampleOutage, sampleFixture, sampleHuge, Unreachable } from "../../shared/sample.ts"
@@ -266,6 +267,10 @@ export class Bots extends Context.Service<Bots, {
 	readonly budgets: Effect.Effect<Budgets, Unreachable>
 	/** sets a monthly limit, or removes it with null; no bot is the team's. Owners and admins only */
 	readonly setLimit: (bot: string | null, limit: number | null) => Effect.Effect<void, BotRefused>
+	/** the workspace's policy as this person sees it, and again after each change */
+	readonly policy: Stream.Stream<PolicyView, Unreachable>
+	/** owners and admins change what members may do; a refusal says why */
+	readonly changePolicy: (change: PolicyChange) => Effect.Effect<void, BotRefused>
 	/** what happened in the workspace, newest first: turns, approvals, routines and changes, never what was said */
 	/** the log as the person may see it: everything for owners and admins, only their own for members */
 	readonly activity: Effect.Effect<ActivityLog, Unreachable>
@@ -822,6 +827,8 @@ export class Bots extends Context.Service<Bots, {
 			markRead: (bot) => patchBot(bot, (b) => (b.unread ? { ...b, unread: false } : b)),
 			markGroupRead: (group) => patchGroup(group, (g) => (g.unread ? { ...g, unread: false } : g)),
 			create: (draft) => roundTrip(Effect.gen(function* () {
+				const refusal = createRefusal(policyFor(yield* read))
+				if (refusal !== null) return yield* new BotRefused({ reason: refusal })
 				const name = draft.name.trim()
 				if (name === "") return yield* new BotRefused({ reason: "Give your bot a name." })
 				if (draft.instructions.trim() === "") return yield* new BotRefused({ reason: "Say what your bot should do." })
@@ -858,6 +865,18 @@ export class Bots extends Context.Service<Bots, {
 				Stream.map((s) => reviewFor(s)),
 				Stream.changesWith((a, b) => JSON.stringify(a) === JSON.stringify(b)),
 			),
+			policy: Stream.unwrap(sampleRead(Effect.succeed(SubscriptionRef.changes(state)))).pipe(
+				Stream.map(policyFor),
+				Stream.changesWith((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+			),
+			changePolicy: (change) => roundTrip(Effect.gen(function* () {
+				const s = yield* read
+				if (!managesPeople(s.admin)) return yield* new BotRefused({ reason: "Only owners and admins change the policy." })
+				const next = policyAfter(s.policy ?? defaultPolicy, change)
+				if (JSON.stringify(next) === JSON.stringify(s.policy ?? defaultPolicy)) return
+				yield* update((x) => ({ ...x, policy: next }))
+				yield* record({ actor: person(me.name), action: policyWords(change), kind: "setting", place: "Policy", result: { status: "succeeded" } })
+			})),
 			setAutoReview: (on) => roundTrip(Effect.gen(function* () {
 				const s = yield* read
 				if (s.review.required && !on) return yield* new BotRefused({ reason: "Your admin requires Auto Review. You can't turn it off." })
@@ -1161,14 +1180,15 @@ export class Bots extends Context.Service<Bots, {
 			})),
 			team: (bot) => sampleRead(Effect.map(read, (s) => teamOf(s, bot))),
 			changeTeam: (bot, change) => roundTrip(Effect.gen(function* () {
-				const team = teamOf(yield* read, bot)
+				const s = yield* read
+				const team = teamOf(s, bot)
 				const owners = team.seats.filter((x) => x.role === "owner")
 				const mine = team.seats.find((x) => x.id === me.id)?.role
 				const next = ((): BotTeam | string => {
 					if (change._tag === "Policy") return mine === "owner" ? { ...team, policy: change.policy } : `Only ${ownerName(team)} can change this.`
 					if (mine !== "owner" && mine !== "manager") return "Only an owner or manager can change who has a seat."
 					switch (change._tag) {
-						case "Share": return { ...team, shared: change.on }
+						case "Share": return change.on ? shareRefusal(policyFor(s)) ?? { ...team, shared: true } : { ...team, shared: false }
 						case "Invite": {
 							const email = change.email.trim().toLowerCase()
 							if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/u.test(email)) return "That isn't an email address."
@@ -1257,6 +1277,8 @@ export class Bots extends Context.Service<Bots, {
 				const account = accountsOf(s, bot).find((a) => a.app === app)
 				if (account === undefined) return yield* new BotRefused({ reason: `${found.name} doesn't use that app anymore.` })
 				yield* guard(bot)
+				const refused = shared ? loginRefusal(policyFor(s)) : null
+				if (refused !== null) return yield* new BotRefused({ reason: refused })
 				if ((account.sharedBy !== null) === shared) return
 				const { [app]: _, ...rest } = s.sharing[bot] ?? {}
 				yield* update((x) => ({ ...x, sharing: { ...x.sharing, [bot]: shared ? { ...rest, [app]: me.name } : rest } }))
@@ -1278,6 +1300,8 @@ export class Bots extends Context.Service<Bots, {
 
 /** The apps a bot signs in to, with whether each is shared; team chat is the workspace, not an account. */
 /** Auto Review as this person sees it: the team's rules locked unless they're an admin. */
+const policyFor = (s: State): PolicyView => ({ policy: s.policy ?? defaultPolicy, admin: managesPeople(s.admin) })
+
 const reviewFor = (s: State): AutoReview => {
 	const admin = managesPeople(s.admin)
 	return { ...s.review, admin, team: s.review.team.map((r) => ({ ...r, locked: !admin })) }
