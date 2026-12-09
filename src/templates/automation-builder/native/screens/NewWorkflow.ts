@@ -15,7 +15,6 @@ const NewWorkflowMessage = UiSchema.TaggedEnum({
 	ChangedDescription: { value: Schema.String },
 	PressedCreate: {},
 	SucceededCreate: { id: Schema.String },
-	FailedCreate: {},
 	RequestedClose: {},
 })
 
@@ -41,14 +40,10 @@ export const NewWorkflow = Native.component({
 			if ($.model.creating) return $.model
 			if (title === "") return $.evolve({ error: "Give the workflow a name." })
 			return $.evolve({ creating: true, error: null }).run(
-				MakeWorkflow.make({ title, description: $.model.description.trim(), ...($.props.folder === undefined ? {} : { folder: $.props.folder }) }).pipe(Command.match({
-					onSuccess: (w) => NewWorkflowMessage.SucceededCreate({ id: w.id }),
-					onFailure: () => NewWorkflowMessage.FailedCreate(),
-				})),
+				MakeWorkflow.make({ title, description: $.model.description.trim(), ...($.props.folder === undefined ? {} : { folder: $.props.folder }) }).pipe(Command.map((w) => NewWorkflowMessage.SucceededCreate({ id: w.id }))),
 			)
 		},
 		SucceededCreate: ($, { id }) => $.emit(NewWorkflowEvents.Created({ id })),
-		FailedCreate: ($) => $.evolve({ creating: false, error: "Couldn’t create it. Try again." }),
 		RequestedClose: ($) => $.emit(NewWorkflowEvents.Closed()),
 	},
 	view: (h, model) =>

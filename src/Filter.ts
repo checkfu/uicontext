@@ -1372,24 +1372,27 @@ const bar = stylex.create({
 	narrow: { display: { default: "none", "@container (max-width: 1023px)": "flex" }, flexShrink: 0 },
 	wideAlone: { display: { default: "flex", "@container (max-width: 559px)": "none" }, flexShrink: 0 },
 	narrowAlone: { display: { default: "none", "@container (max-width: 559px)": "flex" }, flexShrink: 0 },
-	// one row on a narrow bar: the chips scroll, Display shows its glyph, and More holds Clear and the count
+	// one row on a narrow bar: the chips scroll, Display shows its glyph, and More holds Clear and the count.
+	// Menus too wide to sit beside Filter take a row of their own, wrapping if they must.
 	controls: {
 		display: "flex",
 		alignItems: { default: "flex-start", "@container (max-width: 559px)": "center" },
-		flexWrap: { default: "wrap", "@container (max-width: 559px)": "nowrap" },
+		flexWrap: "wrap",
 		columnGap: space.sm,
 		rowGap: space.xs,
 		paddingTop: space.sm,
 	},
 	controlsAlone: { paddingTop: 0 },
-	filter: { flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0 },
+	// on a narrow bar the chips scroll, so the filter asks only for room to show Filter
+	filter: { flexGrow: 1, flexShrink: 1, flexBasis: { default: "auto", "@container (max-width: 559px)": 0 }, minWidth: { default: 0, "@container (max-width: 559px)": 64 } },
 	menus: {
 		display: "flex",
 		alignItems: "center",
 		justifyContent: "flex-end",
 		gap: space.xs,
-		flexWrap: { default: "wrap", "@container (max-width: 559px)": "nowrap" },
-		flexShrink: 0,
+		flexWrap: "wrap",
+		flexShrink: { default: 0, "@container (max-width: 559px)": 1 },
+		minWidth: 0,
 		minHeight: 32,
 		marginInlineStart: "auto",
 	},
@@ -1408,7 +1411,7 @@ const bar = stylex.create({
 	countNarrow: {
 		position: { default: null, "@container (max-width: 559px)": "absolute" },
 		width: { default: null, "@container (max-width: 559px)": 1 },
-		height: { default: 28, "@container (max-width: 559px)": 1 },
+		height: { default: `calc(${density.row} - 8px)`, "@container (max-width: 559px)": 1 },
 		overflow: { default: null, "@container (max-width: 559px)": "hidden" },
 		clipPath: { default: null, "@container (max-width: 559px)": "inset(50%)" },
 	},
