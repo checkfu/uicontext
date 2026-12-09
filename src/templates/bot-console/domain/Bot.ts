@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { formatCount } from "../../../domain/Format.ts"
 import { ChangePolicy, type Standing } from "../../../domain/ChangePolicy.ts"
 import { ApprovalChoice, ApprovalField, ApprovalState } from "../../../domain/Approval.ts"
 import { ComputerControl, ComputerState } from "../../../domain/Computer.ts"
@@ -201,6 +202,8 @@ export const Entry = /* @__PURE__ */ Schema.Union([
 		warnings: Schema.optional(Schema.Array(Schema.String)),
 		/** why it asks instead of running: "One of your Ask first rules stopped this." */
 		why: Schema.optional(Schema.String),
+		/** a card raised with nobody watching (a routine's run) waits CARD_LIFETIME, then expires unanswered */
+		expiresAt: Schema.optional(Schema.String),
 		choices: Schema.Array(ApprovalChoice),
 		state: ApprovalState,
 		/** after an approval, "offer" shows "Always allow next time"; "saved" once its rule is kept */
@@ -212,6 +215,22 @@ export type Entry = typeof Entry.Type
 /** A card's details, with why it asks while it waits. */
 export const cardFields = (entry: Extract<Entry, { _tag: "Action" }>) =>
 	entry.why !== undefined && entry.state._tag === "Pending" ? [...entry.fields, { label: "Why", value: entry.why }] : entry.fields
+
+/** How long a card raised with nobody watching waits for an answer before it expires. */
+export const CARD_LIFETIME = 30 * 60_000
+
+/** "Expires in 18 minutes" on a waiting card that will expire; nothing otherwise. */
+export const expiresWords = (entry: Extract<Entry, { _tag: "Action" }>, now: string): string | undefined => {
+	if (entry.expiresAt === undefined || entry.state._tag !== "Pending") return undefined
+	const minutes = Math.max(1, Math.ceil((Date.parse(entry.expiresAt) - Date.parse(now)) / 60_000))
+	return `Expires in ${formatCount(minutes, "minute")}`
+}
+
+/** The card's `expires`, ready to spread into its props. */
+export const expiresProp = (entry: Extract<Entry, { _tag: "Action" }>, now: string): { readonly expires?: string } => {
+	const expires = expiresWords(entry, now)
+	return expires === undefined ? {} : { expires }
+}
 
 /** A card that waits on the person: an action to approve, or a question still open. */
 export const waitsOnPerson = (entry: Entry) =>

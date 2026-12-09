@@ -17,7 +17,7 @@ import { Menu } from "../../../../native/Menu.ts"
 import { turnModelMenu, turnModelOf } from "../../settings.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
-import { appMentions, type Bot, cardFields, type Entry, mentionedIn, newestFrom, questionProps, quietNote, skillCommands, timeZone } from "../../domain/Bot.ts"
+import { appMentions, type Bot, cardFields, type Entry, expiresProp, mentionedIn, newestFrom, questionProps, quietNote, skillCommands, timeZone } from "../../domain/Bot.ts"
 import { WatchSession } from "../../queries/WatchSession.ts"
 import { WatchBots } from "../../queries/WatchBots.ts"
 import { ListSkills } from "../../queries/ListSkills.ts"
@@ -201,6 +201,7 @@ export const BotScreen = Native.component({
 						props: {
 							id: e.id, title: e.title, fields: cardFields(e), digest: e.id, choices: e.choices,
 							...(e.warnings === undefined ? {} : { warnings: e.warnings }),
+							...expiresProp(e, h.props.now),
 							actor: { id: e.from, name: nameOf(e.from), kind: "agent" },
 							...(e.tool === undefined ? {} : { tool: e.tool }),
 							can: ["answer"], state: e.state, timeZone,
