@@ -28,7 +28,10 @@ const screen = (n: number, x: number, y: number): ReadonlyArray<Shape> => {
 	return shapes
 }
 
-const layers: ReadonlyArray<Shape> = Array.from({ length: 40 }, (_, n) => screen(n, (n % 8) * 440, Math.floor(n / 8) * 840)).flat()
+// 80 between screens side by side; a row below also clears the screen names, which sit above each frame
+const across = 360 + 80
+const down = 760 + 160
+const layers: ReadonlyArray<Shape> = Array.from({ length: 40 }, (_, n) => screen(n, (n % 8) * across, Math.floor(n / 8) * down)).flat()
 
 /** The 1,000-layer file. */
 export const hugeFile: DesignFile = teamFile("huge", "Stress — 1,000 layers", "Drafts", [{ id: "screens", name: "Screens", shapes: layers }], 30, me, "owner")
