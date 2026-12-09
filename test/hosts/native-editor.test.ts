@@ -173,6 +173,12 @@ describe("native editor", () => {
 				yield* play.fire(role("button", { name: "Ada Lovelace" }), "press", press)
 				expect(latest(play).find((b) => b.id === "b")?.content.at(-2)).toEqual({ text: "Ada Lovelace", mention: ada })
 				expect(value(play, "b")).toBe("Ship it on **Friday** @Ada Lovelace ")
+				// a space typed out of habit after the mention's own isn't doubled; the next word is
+				yield* play.fire(Locator.testId("block-b"), "selectionChange", { selection: { start: 36, end: 36 } })
+				yield* play.fire(Locator.testId("block-b"), "input", { value: "Ship it on **Friday** @Ada Lovelace  " })
+				expect(value(play, "b")).toBe("Ship it on **Friday** @Ada Lovelace ")
+				yield* play.fire(Locator.testId("block-b"), "input", { value: "Ship it on **Friday** @Ada Lovelace and" })
+				expect(latest(play).find((b) => b.id === "b")?.content.at(-1)).toEqual({ text: " and" })
 			}),
 		))
 
@@ -440,6 +446,25 @@ describe("block actions and a tablet's keyboard on native", () => {
 				yield* open(play as never, "a")
 				yield* play.fire(Locator.testId("editor-search-actions"), "input", { value: "zzz" })
 				yield* play.expect(Locator.text("No results")).toHaveCount(1)
+			}),
+		))
+
+	it("chooses a database above on Backspace before taking it away, as the web does", () =>
+		run(
+			Effect.gen(function* () {
+				const blocks: ReadonlyArray<Block> = [
+					{ id: "t", type: "paragraph", content: [{ text: "Tasks" }] },
+					{ id: "db", type: "database", content: [], embed: { kind: "database", id: "tasks", title: "Tasks" } },
+					{ id: "e", type: "paragraph", content: [] },
+				]
+				const play = yield* Play.make(Editor, { id: "page", label: "Page", blocks })
+				yield* play.fire(Locator.testId("block-e"), "focus", {})
+				yield* play.fire(Locator.testId("block-e"), "selectionChange", { selection: { start: 0, end: 0 } })
+				yield* play.fire(Locator.testId("block-e"), "keyPress", { key: "Backspace" })
+				// the empty line goes and the database stays, its actions open
+				expect(latest(play).map((b) => b.id)).toEqual(["t", "db"])
+				yield* play.fire(Locator.testId("block-action-delete"), "press", press)
+				expect(latest(play).map((b) => b.id)).not.toContain("db")
 			}),
 		))
 
