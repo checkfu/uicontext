@@ -533,8 +533,22 @@ const othersOf = (model: PagePageModel, saved: ReadonlyArray<Block>) =>
 	model.body === null ? saved : othersIn(saved, model.body, model.base ?? saved, new Set(model.sent))
 
 /** The page as the person is writing it, with what others saved meanwhile merged in block by block. */
-const writing = (model: PagePageModel, saved: ReadonlyArray<Block>): ReadonlyArray<Block> =>
-	model.body === null ? saved : mergeBlocks(model.base ?? saved, model.body, othersOf(model, saved))
+const writing = (model: PagePageModel, saved: ReadonlyArray<Block>): ReadonlyArray<Block> => {
+	if (model.body === null) return saved
+	// asked again for every key and every render: a long page merges once per change
+	const last = lastWriting
+	if (last !== null && last.body === model.body && last.base === model.base && last.saved === saved && last.sent === model.sent) return last.out
+	const out = mergeBlocks(model.base ?? saved, model.body, othersOf(model, saved))
+	lastWriting = { body: model.body, base: model.base, saved, sent: model.sent, out }
+	return out
+}
+let lastWriting: {
+	readonly body: ReadonlyArray<Block>
+	readonly base: ReadonlyArray<Block> | null
+	readonly saved: ReadonlyArray<Block>
+	readonly sent: ReadonlyArray<string>
+	readonly out: ReadonlyArray<Block>
+} | null = null
 
 /** A save remembers its blocks, the last few hundred, to know them when they come back. */
 const MOST_SENT = 400
