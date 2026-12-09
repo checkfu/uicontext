@@ -1,4 +1,7 @@
+import { transformSync } from "@babel/core"
 import { parse } from "@babel/parser"
+import stylexPlugin from "@stylexjs/babel-plugin"
+import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import { elementTag, exportCode, pascal } from "../src/canvas/CodeExport.ts"
 import { jpegPdf } from "../src/canvas/Pdf.ts"
@@ -86,6 +89,48 @@ describe("code export", () => {
 		expect(out.text).toContain("width: 320,")
 		// it parses as TypeScript
 		expect(() => parse(out.text, { sourceType: "module", plugins: ["typescript"] })).not.toThrow()
+	})
+
+	it("writes Effect UI views the StyleX compiler accepts, for every kind of layer and style", () => {
+		// every style the exporter writes: auto layout, gradients and stacked fills, token and plain borders,
+		// dashes, shadows, blur, rotation, opacity, type, clipping, images, vectors, names that start with a digit or repeat
+		const worst: ReadonlyArray<Shape> = [
+			...page,
+			{ id: "big", kind: "frame", name: "1 Hero — light", x: 0, y: 400, w: 600, h: 400, layout: { direction: "column", gap: 12, padding: [24, 16, 24, 16], alignX: "center", alignY: "end" }, fills: [{ id: "g", color: "#000000", gradient: { angle: 90, stops: [{ color: "#FF0000", at: 0 }, { color: "#0000FF", at: 1 }] } }], strokes: [{ id: "b", color: "#16181D", token: "color/ink" }], strokeWidth: 2, dash: "dashed", effects: [{ id: "s1", kind: "drop-shadow", x: 0, y: 4, blur: 12, spread: 0, color: "#00000033" }, { id: "s2", kind: "inner-shadow", x: 0, y: 1, blur: 0, spread: 0, color: "#FFFFFF" }], opacity: 0.9, rotation: 4, radius: 8, clip: true },
+			{ id: "t2", kind: "text", name: "Title", parent: "big", x: 0, y: 0, w: 300, h: 40, text: "Say \"hi\" `${x}`\n—again", font: { ...font, letterSpacing: -0.5, align: "center", italic: true }, fills: [{ id: "c", color: "#11223380" }] },
+			{ id: "t3", kind: "text", name: "Title", parent: "big", x: 0, y: 0, w: 300, h: 40, text: "", font },
+			{ id: "stack", kind: "rect", name: "Stack", parent: "big", x: 0, y: 0, w: 40, h: 40, fills: [{ id: "a", color: "#FF0000" }, { id: "b", color: "#00FF00", opacity: 0.5 }], effects: [{ id: "bl", kind: "blur", x: 0, y: 0, blur: 6, spread: 0, color: "#000000" }] },
+			{ id: "pic", kind: "image", name: "Photo", parent: "big", x: 0, y: 0, w: 80, h: 60, src: "data:image/png;base64,AAAA" },
+			{ id: "dot", kind: "ellipse", name: "Dot", parent: "big", x: 0, y: 0, w: 10, h: 10, fills: [{ id: "d", color: "#3355FF" }] },
+			{ id: "ln", kind: "line", name: "Rule", parent: "big", x: 0, y: 0, w: 100, h: 0, strokes: [{ id: "l", color: "#000000" }] },
+		]
+		const compile = (text: string) => transformSync(text, {
+			filename: join(import.meta.dirname, "../src/Exported.ts"),
+			babelrc: false,
+			configFile: false,
+			parserOpts: { plugins: ["typescript"] },
+			plugins: [[stylexPlugin, { dev: false, unstable_moduleResolution: { type: "commonJS", rootDir: join(import.meta.dirname, "..") } }]],
+		})
+		for (const id of ["card", "big", undefined]) {
+			const out = exportCode(worst, id, "effect", tokens)!
+			const result = compile(out.text)
+			// the styles compiled to atomic classes: no call to create is left, and the CSS came out
+			expect(result?.code).not.toContain("stylex.create(")
+			const rules = (result?.metadata as { readonly stylex?: ReadonlyArray<unknown> } | undefined)?.stylex ?? []
+			expect(rules.length).toBeGreaterThan(10)
+		}
+		// no style names a property twice (TypeScript rejects that) or writes a multi-value shorthand (StyleX's lint does)
+		const blocks = exportCode(worst, "big", "effect", tokens)!.text.split(/\n\t[a-zA-Z0-9]+: \{\n/u).slice(1).map((b) => b.split("\n\t},")[0]!)
+		for (const block of blocks) {
+			const keys = block.split("\n").map((l) => l.trim().split(":")[0])
+			expect(new Set(keys).size).toBe(keys.length)
+			expect(block).not.toMatch(/\b(padding|margin): "\S+ \S+/u)
+		}
+		const css = JSON.stringify((compile(exportCode(worst, "big", "effect", tokens)!.text)?.metadata as { readonly stylex?: unknown } | undefined)?.stylex)
+		expect(css).toContain("linear-gradient(90deg")
+		expect(css).toContain("var(--color-ink,#16181D)")
+		expect(css).toContain("border-style:dashed")
+		expect(css).toContain("padding-top:24px")
 	})
 
 	it("prints a phone's PDF from the SVG alone on a page its size, and says so where printing is missing", async () => {

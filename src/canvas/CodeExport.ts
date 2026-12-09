@@ -34,8 +34,8 @@ export const cssOf = (shape: Shape): ReadonlyArray<readonly [string, string]> =>
 		out.push(["display", "flex"], ["flex-direction", shape.layout.direction], ["gap", px(shape.layout.gap)], ["padding", [t, r, b, l].map(px).join(" ")])
 		out.push(["align-items", align[shape.layout.direction === "row" ? shape.layout.alignY : shape.layout.alignX]], ["justify-content", align[shape.layout.direction === "row" ? shape.layout.alignX : shape.layout.alignY]])
 	}
-	if ((shape.radius ?? 0) > 0) out.push(["border-radius", px(shape.radius!)])
 	if (shape.kind === "ellipse") out.push(["border-radius", "50%"])
+	else if ((shape.radius ?? 0) > 0) out.push(["border-radius", px(shape.radius!)])
 	const fills = (shape.fills ?? []).filter((f) => f.visible !== false)
 	if (shape.kind === "text") {
 		const f = fills[0]
@@ -176,13 +176,17 @@ export const exportCode = (
 // --- Effect UI with StyleX -------------------------------------------------------------------------
 
 const camelKey = (k: string) => k.replace(/-([a-z])/gu, (_, c: string) => c.toUpperCase())
-/** StyleX keeps longhands: a border is its width, style and color. Token colors fall back to the file's value. */
+/** StyleX keeps longhands: a border is its width, style and color; padding is its four sides. Token colors fall back to the file's value. */
 const stylexDeclarations = (css: ReadonlyArray<readonly [string, string]>, vars: ReadonlyMap<string, string>) =>
 	css.flatMap(([k, v]): ReadonlyArray<readonly [string, string]> => {
 		const value = v.replace(/var\((--[a-z0-9-]+)\)/giu, (all, name: string) => (vars.has(name) ? `var(${name}, ${vars.get(name)})` : all))
 		if (k === "border") {
 			const [width = "1px", style = "solid", ...color] = value.split(" ")
 			return [["borderWidth", width], ["borderStyle", style], ["borderColor", color.join(" ")]]
+		}
+		if (k === "padding") {
+			const [t = "0", r = t, b = t, l = r] = value.split(" ")
+			return [["paddingTop", t], ["paddingInlineEnd", r], ["paddingBottom", b], ["paddingInlineStart", l]]
 		}
 		if (k === "background") return [[value.startsWith("linear-gradient") ? "backgroundImage" : "backgroundColor", value]]
 		return [[camelKey(k), value]]
@@ -199,7 +203,7 @@ const effectView = (tree: Node, name: string, title: string, tokens: ReadonlyArr
 	const entries: Array<string> = []
 	const keyOf = new Map<Node, string>()
 	const collect = (n: Node) => {
-		const key = camelKey(n.cls).replace(/^(\d)/u, "l$1")
+		const key = n.cls.replace(/-([a-z0-9])/gu, (_, c: string) => c.toUpperCase()).replace(/^(\d)/u, "l$1")
 		keyOf.set(n, key)
 		keys.push(key)
 		entries.push(`\t${key}: {\n${stylexDeclarations(n.css, vars).map(([k, v]) => `\t\t${k}: ${stylexValue(v)},`).join("\n")}\n\t},`)
