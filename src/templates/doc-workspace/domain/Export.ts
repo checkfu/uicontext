@@ -66,3 +66,38 @@ export const exportFiles = (pages: ReadonlyArray<Page>, collections: Readonly<Re
 	if (page !== undefined) write(page, "", new Set())
 	return out
 }
+
+/** A database as a Markdown table: its title column, then every field, a row per record. */
+const databaseTable = (id: string, collection: Collection): Block => {
+	const fields = fieldsOf(collection)
+	const cell = (text: string | number) => (text === "" ? [] : [{ text: String(text) }])
+	return {
+		id,
+		type: "table",
+		content: [],
+		table: {
+			header: true,
+			rows: [
+				[schemaOf(collection).title, ...fields.map((f) => f.label)].map(cell),
+				...collection.items.map((item) => [item.title, ...fields.map((f) => cellText(f, item.values[f.key]))].map(cell)),
+			],
+		},
+	}
+}
+
+/**
+ * Page `root` as one Markdown text, to share from a phone: its title, its body, and each database on
+ * it as a table under the database's name. Null when the page isn't there.
+ */
+export const markdownOfPage = (pages: ReadonlyArray<Page>, collections: Readonly<Record<string, Collection>>, root: string): string | null => {
+	const page = pages.find((p) => p.id === root)
+	if (page === undefined) return null
+	const blocks = page.blocks.flatMap((block): ReadonlyArray<Block> => {
+		if (block.type !== "database" || block.embed === undefined) return [block]
+		const found = collections[block.embed.id]
+		const collection = found?.source === undefined ? found : (collections[found.source.id] ?? found)
+		if (collection === undefined) return []
+		return [{ id: `${block.id}:title`, type: "heading3", content: [{ text: block.embed.title || collection.title }] }, databaseTable(block.id, collection)]
+	})
+	return `# ${page.icon === undefined ? "" : `${page.icon} `}${page.title || "Untitled"}\n\n${toMarkdown(blocks)}\n`
+}

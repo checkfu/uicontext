@@ -307,6 +307,15 @@ export class ImportRows extends Command.Service<ImportRows>()("doc-workspace/Imp
 		docs.importRows(collection, csv, update)))
 }
 
+/** A page as one Markdown text, its databases as tables, with its title: what a phone shares. */
+export class PageMarkdown extends Command.Service<PageMarkdown>()("doc-workspace/PageMarkdown", {
+	args: { page: Schema.String },
+	success: Schema.Struct({ title: Schema.String, markdown: Schema.String }),
+	error: PageNotFound,
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page }) => docs.pageMarkdown(page)))
+}
+
 /** One response to a database's form: a new record with its answers. */
 export class SubmitForm extends Command.Service<SubmitForm>()("doc-workspace/SubmitForm", {
 	args: { collection: Schema.String, view: Schema.String, values: Schema.Record(Schema.String, Value) },
