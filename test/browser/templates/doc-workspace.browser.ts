@@ -228,6 +228,27 @@ describe("company brain template", () => {
 		await until(() => text(root).includes("Shipped the beta"), "with the typing kept")
 	})
 
+	it("keeps one workspace across screens that load later: today's note shows in the tree, in search and in the trash", async () => {
+		const root = start()
+		await until(() => title(root).includes("Oakline wiki"), "the wiki loads")
+		;(await find<HTMLAnchorElement>(root, 'a[href="/today"]')).click()
+		await until(() => !title(root).includes("Oakline wiki") && title(root) !== "", "today's note opens")
+		const note = title(root)
+		const tree = () => [...root.querySelectorAll('[role="tree"]')].map((t) => t.textContent).join(" ")
+		await until(() => tree().includes(note), "the tree lists the note the today screen made")
+		await userEvent.keyboard("{Control>}k{/Control}")
+		await userEvent.type(await find<HTMLInputElement>(document.body, 'input[aria-label="Search pages"]'), note)
+		await until(() => (document.querySelector("#search-rows")?.textContent ?? "").includes(note), "search finds it")
+		await userEvent.keyboard("{Escape}")
+		;(await find<HTMLAnchorElement>(root, 'a[href="/trash"]')).click()
+		await until(() => text(root).includes("Pricing draft (old)"), "the trash opens")
+		const restore = [...root.querySelectorAll("button")].find((b) => b.textContent === "Restore")
+		if (restore === undefined) throw new Error("No restore button.")
+		await userEvent.click(restore)
+		await until(() => title(root).includes("Pricing draft (old)"), "the restored page opens")
+		await until(() => tree().includes("Pricing draft (old)") && tree().includes(note), "the tree has both")
+	})
+
 	it("shows who links here, opens a page from search with the keyboard, and opens today's note ready to write", async () => {
 		const root = start(DocWorkspaceRoute.Page({ params: { id: "p-research" } }))
 		await until(() => /Linked from \d+ pages?/u.test(text(root)), "the backlinks show")
