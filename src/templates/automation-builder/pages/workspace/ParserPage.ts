@@ -240,6 +240,18 @@ const emailsColumn = (h: H, model: Model, box: Mailbox, templates: ReadonlyArray
 		),
 	)
 
+/** The fields a template pulls, each with what it finds in the email on show. */
+const fieldList = (h: H, open: ParserTemplate, email: MailboxEmail | undefined) =>
+	open.pulls.length > 0 && h.ul.attrs({ "aria-label": `Fields of ${open.name}`, ...sx(styles.fields) }).children(...open.pulls.map((p) => {
+		const found = email === undefined ? "" : extract(parsedOf(email)[p.part], p)
+		return h.li.key(p.name).attrs(sx(styles.fieldRow)).children(
+			h.span.attrs(sx(styles.fieldName)).children(p.label),
+			h.code.attrs(sx(styles.token)).children(p.name),
+			h.span.attrs(sx(styles.found, found === "" && styles.missing)).children(found === "" ? "not in this email" : found),
+			Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Remove ${p.label}` }).on("click", ParserPageMessage.ClickedRemoveField({ name: p.name })).children("Remove"),
+		)
+	}))
+
 const templateEditor = (h: H, open: ParserTemplate, email: MailboxEmail | undefined, reads: boolean) =>
 	h.div.attrs(sx(styles.editor)).children(
 		h.label.attrs(sx(styles.field)).children(
@@ -257,15 +269,7 @@ const templateEditor = (h: H, open: ParserTemplate, email: MailboxEmail | undefi
 			),
 		),
 		email !== undefined && h.p.attrs(sx(styles.muted)).children(reads ? "Reads the email on show." : open.pulls.length === 0 ? "Mark a field to read emails with it." : "Doesn’t read the email on show: another template does, or its sender or subject don’t fit."),
-		open.pulls.length > 0 && h.ul.attrs({ "aria-label": `Fields of ${open.name}`, ...sx(styles.fields) }).children(...open.pulls.map((p) => {
-			const found = email === undefined ? "" : extract(parsedOf(email)[p.part], p)
-			return h.li.key(p.name).attrs(sx(styles.fieldRow)).children(
-				h.span.attrs(sx(styles.fieldName)).children(p.label),
-				h.code.attrs(sx(styles.token)).children(p.name),
-				h.span.attrs(sx(styles.found, found === "" && styles.missing)).children(found === "" ? "not in this email" : found),
-				Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Remove ${p.label}` }).on("click", ParserPageMessage.ClickedRemoveField({ name: p.name })).children("Remove"),
-			)
-		})),
+		fieldList(h, open, email),
 		h.div.children(Button(h, { size: "sm", emphasis: "ghost", tone: "danger" }).on("click", ParserPageMessage.ClickedRemoveTemplate()).children("Delete template")),
 	)
 

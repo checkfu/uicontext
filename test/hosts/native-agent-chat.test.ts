@@ -14,7 +14,9 @@ import { SampleLatency } from "../../src/templates/shared/sample.ts"
 
 const layers = Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"), RouterStack.layer({ routes: StudioRoute }), Layer.succeed(SampleLatency, 0), Layer.succeed(WorkspacesFixture, "huge"))
 const chat = Locator.make("chat", (root) => Locator.elements(root).filter((n) => n.tag === "scroll" && n.props?.accessibilityLabel === "Chat with the agent"))
-const groups = Locator.make("tool groups", (root) => Locator.elements(root).filter((n) => n.props?.role === "button" && n.props?.accessibilityState?.expanded !== undefined))
+/** A view's expanded state, as it last told screen readers. */
+const expandedOf = (n: Locator.Node) => (n.props?.["accessibilityState"] as { readonly expanded?: boolean } | undefined)?.expanded
+const groups = Locator.make("tool groups", (root) => Locator.elements(root).filter((n) => n.props?.role === "button" && expandedOf(n) !== undefined))
 const press = { x: 0, y: 0 }
 
 describe("agent chat on native, 2,000 tool calls", () => {
@@ -32,10 +34,10 @@ describe("agent chat on native, 2,000 tool calls", () => {
 			expect(Locator.elements(list).length).toBeLessThan(600)
 			const group = groups.all(list).at(-1)!
 			const label = String(group.props?.accessibilityLabel)
-			expect(group.props?.accessibilityState?.expanded).toBe(false)
+			expect(expandedOf(group)).toBe(false)
 			const header = Locator.make(label, (root) => groups.all(root).filter((n) => n.props?.accessibilityLabel === label))
 			yield* play.fire(header, "press", press)
-			expect(play.root.get(header).props?.accessibilityState?.expanded).toBe(true)
+			expect(expandedOf(play.root.get(header))).toBe(true)
 			// away: its row unmounts
 			yield* play.fire(chat, "scrollBeginDrag", {})
 			yield* at(0)
@@ -44,6 +46,6 @@ describe("agent chat on native, 2,000 tool calls", () => {
 			yield* play.fire(Locator.testId("jump-to-latest"), "press", press)
 			yield* at(59_400)
 			yield* play.expect(header).toExist()
-			expect(play.root.get(header).props?.accessibilityState?.expanded).toBe(true)
+			expect(expandedOf(play.root.get(header))).toBe(true)
 		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
 })
