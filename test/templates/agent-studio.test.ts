@@ -6,6 +6,7 @@ import { changeCount } from "../../src/DiffStat.ts"
 import { toolCallSummary } from "../../src/ToolCallGroup.ts"
 import { rowOf } from "../../src/templates/agent-studio/App.ts"
 import { viewedStates } from "../../src/domain/Diff.ts"
+import { freeTab, stageWords } from "../../src/templates/agent-studio/domain/Run.ts"
 import { harnessOf, ownerOf, turnFiles, watchedOf } from "../../src/templates/agent-studio/domain/Workspace.ts"
 import { modelOptions } from "../../src/templates/agent-studio/components/Pickers.ts"
 import { AI_REVIEWER, Model, modelName, models, setModels, chatOf, chatsOf, diffSize, MAIN_CHAT, running, statusOf, type Workspace } from "../../src/templates/agent-studio/domain/Workspace.ts"
@@ -117,6 +118,27 @@ describe("agent studio: sample Workspaces service", () => {
 			expect(done.turns.at(-1)?.comments).toBe(1)
 			// nothing left to send
 			expect(reasonOf(yield* Effect.flip(ws.sendReview("webhook-retries")))).toBe("Write a comment on a line first.")
+		})))
+
+	it("runs repository actions in terminal tabs: a server stays up, a lint fails, Stop ends a run", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const { actions, fallback } = yield* ws.actionsFor!("webhook-retries")
+			expect(fallback).toBe("start")
+			expect(actions.map((a) => a.name)).toEqual(["start", "test"])
+			const dark = yield* ws.actionsFor!("dark-mode")
+			expect(dark.actions.map((a) => a.name)).toEqual(["dev", "test", "lint", "typecheck"])
+			yield* ws.runAction!({ id: "dark-mode", tab: 1, action: "dev" })
+			expect(reasonOf(yield* Effect.flip(ws.runAction!({ id: "dark-mode", tab: 1, action: "test" })))).toBe("Terminal 1 is still running dev. Stop it first.")
+			expect(reasonOf(yield* Effect.flip(ws.runAction!({ id: "dark-mode", tab: 2, action: "deploy" })))).toBe("deploy isn’t one of this repository’s actions.")
+			yield* ws.runAction!({ id: "dark-mode", tab: 2, action: "lint" })
+			const served = (yield* until("dark-mode", (w) => w.runs?.find((r) => r.tab === 1)?.port === 5173 && w.runs.find((r) => r.tab === 2)?.stage === "failed"))!
+			expect(stageWords(served.runs!.find((r) => r.tab === 1)!)).toBe("Serving on port 5173")
+			expect(stageWords(served.runs!.find((r) => r.tab === 2)!)).toBe("Failed with exit code 1")
+			const stopped = yield* ws.stopRun!({ id: "dark-mode", tab: 1 })
+			expect(stopped.runs!.find((r) => r.tab === 1)).toMatchObject({ stage: "stopped", exitCode: 130 })
+			expect(reasonOf(yield* Effect.flip(ws.stopRun!({ id: "dark-mode", tab: 1 })))).toBe("Nothing is running in terminal 1.")
+			expect(freeTab(stopped.runs ?? [])).toBe(1)
 		})))
 
 	it("answers the approval, then the agent finishes the turn", () =>

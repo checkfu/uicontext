@@ -9,6 +9,8 @@ import { only } from "../../../../Emit.ts"
 import { Approval } from "../../../../native/Approval.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Menu } from "../../../../native/Menu.ts"
+import { actionToRun, liveRun, RUN_TABS, runEntry, stageWords } from "../../domain/Run.ts"
+import { GetRepoActions } from "../../queries/GetRepoActions.ts"
 import type { MenuEntry } from "../../../../Menu.core.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { Checkpoints } from "../../../../native/Checkpoints.ts"
@@ -58,6 +60,8 @@ type PhonePane = typeof PhonePane.Type
 
 const WorkspaceScreenMessage = UiSchema.TaggedEnum({
 	PickedPane: { pane: PhonePane },
+	PickedRunTab: { tab: Schema.Number },
+	PickedRunAction: { name: Schema.String },
 	Acted: { action: PhoneAction },
 	ToggledShare: {},
 	ToggledOrganize: {},
@@ -115,6 +119,10 @@ const styles = themed((t) => ({
 	prTitle: { ...t.type.cardTitle, color: t.color.fg },
 	line: { ...t.type.code, fontSize: t.font.sm, color: t.color.fg },
 	hint: { ...t.type.meta, color: t.color.faint },
+	hintBad: { color: t.color.danger },
+	runBar: { gap: t.space.sm },
+	runRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
+	grow: { flex: 1, minWidth: 0 },
 	empty: { flex: 1, justifyContent: "center", padding: t.space.xl },
 } as const))
 
@@ -131,15 +139,21 @@ export const WorkspaceScreen = Native.component({
 		returned: Schema.optional(Schema.NullOr(Schema.Struct({ id: Schema.String, text: Schema.String }))),
 		/** the message a Send in flight carries, so a refused one goes back in the field */
 		sending: Schema.optional(Schema.NullOr(Schema.String)),
+		/** the terminal's tab: 0 is the agent's commands, 1 to 4 the person's */
+		runTab: Schema.optional(Schema.Number),
+		/** the action picked for Run */
+		runPick: Schema.optional(Schema.NullOr(Schema.String)),
 	}),
 	message: WorkspaceScreenMessage,
 	reads: { theme: themeSource },
-	queries: { workspace: { query: GetWorkspace, args: ({ props }) => ({ id: props.id }) }, capabilities: { query: GetCapabilities, args: () => ({}) }, arrangement: { query: GetArrangement, args: () => ({}) } },
+	queries: { workspace: { query: GetWorkspace, args: ({ props }) => ({ id: props.id }) }, capabilities: { query: GetCapabilities, args: () => ({}) }, arrangement: { query: GetArrangement, args: () => ({}) }, actions: { query: GetRepoActions, args: ({ props }) => ({ id: props.id }) } },
 }).make({
 	init: ($) => $.set({ busy: null }).run(MarkSeen.make({ id: $.props.id })),
 	subscriptions: ($) => [watchUnread($.props.id, AsyncResult.isSuccess($.queries.workspace) && $.queries.workspace.value.unread)],
 	update: {
 		ToggledShare: ($) => $.evolve({ sharing: $.model.sharing !== true }),
+		PickedRunTab: ($, { tab }) => $.evolve({ runTab: tab }),
+		PickedRunAction: ($, { name }) => $.evolve({ runPick: name }),
 		ToggledOrganize: ($) => $.evolve({ organizing: $.model.organizing !== true }),
 		PickedOrganize: ($, pick) => {
 			const change = organizeChange($.props.id, pick)
@@ -399,9 +413,45 @@ export const WorkspaceScreen = Native.component({
 		)
 
 		// the log is its own scroll, so a long one draws only the lines in view
+		const repoActions = AsyncResult.isSuccess(h.queries.actions) ? h.queries.actions.value : { actions: [] }
+		const runTab = model.runTab ?? 0
+		const tabRun = (w.runs ?? []).find((r) => r.tab === runTab)
+		const runAction = actionToRun(repoActions.actions, repoActions.fallback, model.runPick ?? null)
+		const canRun = mayChange && !w.archived && runAction !== undefined
+		const runLive = liveRun(tabRun)
+		const runBar = repoActions.actions.length > 0 && h.view.key("run-bar").style(s.runBar).children(
+			SegmentedControl(h, {
+				key: "run-tabs", value: String(runTab), label: "Terminal", fullWidth: true,
+				options: [{ value: "0", label: "Agent" }, ...RUN_TABS.map((t) => {
+					const r = (w.runs ?? []).find((x) => x.tab === t)
+					return { value: String(t), label: liveRun(r) ? `${t} •` : String(t) }
+				})],
+				onChange: (value) => WorkspaceScreenMessage.PickedRunTab({ tab: Number(value) }),
+			}),
+			runTab !== 0 && canRun && h.view.style(s.runRow).children(
+				Menu(h, {
+					key: "run-action",
+					props: {
+						label: `Action, ${runLive && tabRun !== undefined ? tabRun.action : runAction.name}`, title: "Action", emphasis: "outline", size: "sm", disabled: runLive,
+						entries: [{ _tag: "Radio", group: "action", label: "Action", value: runLive && tabRun !== undefined ? tabRun.action : runAction.name, options: repoActions.actions.map((a) => ({ value: a.name, label: a.name, description: a.port === undefined ? a.command : `${a.command} · port ${a.port}` })) }],
+					},
+					onEmit: only({ RequestedPickRadio: ({ value }) => WorkspaceScreenMessage.PickedRunAction({ name: value }) }),
+				}),
+				h.view.style(s.grow).children(tabRun === undefined ? null : h.text.style({ ...s.hint, ...(tabRun.stage === "failed" ? s.hintBad : {}) }).prop("numberOfLines", 1).children(`${tabRun.action}: ${stageWords(tabRun)}`)),
+				runLive
+					? Button(h, { label: "Stop", size: "sm", emphasis: "outline", tone: "danger", busy: model.busy === "StopRun", onPress: act({ _tag: "StopRun", tab: runTab }), testID: "run-stop" })
+					: Button(h, { label: `Run ${runAction.name}`, size: "sm", tone: "accent", busy: model.busy === "RunAction", onPress: act({ _tag: "RunAction", tab: runTab, action: runAction.name }), testID: "run" }),
+			),
+		)
 		const terminal = h.view.key("terminal").style({ ...s.body, ...s.content }).children(
-			Terminal(h, { label: "Terminal", entries: w.terminal, streaming: running(w), scroll: true, empty: { title: "Nothing run yet", hint: "Commands the agent runs show here." } }),
-			w.terminal.length > 0 && h.text.style(s.hint).children("The latest output. Type commands on a computer."),
+			runBar,
+			runTab === 0
+				? Terminal(h, { label: "Agent's commands", entries: w.terminal, streaming: running(w), scroll: true, empty: { title: "Nothing run yet", hint: "Commands the agent runs show here." } })
+				: Terminal(h, {
+					label: `Terminal ${runTab}`, entries: tabRun === undefined ? [] : [runEntry(tabRun)], streaming: runLive, scroll: true,
+					empty: { title: `Terminal ${runTab} is free`, hint: canRun ? `Press Run to start ${runAction.name}.` : "Only people who can change this workspace run actions." },
+				}),
+			runTab === 0 && w.terminal.length > 0 && h.text.style(s.hint).children("What the agent ran, with its output."),
 		)
 
 		const actions: Array<MenuEntry> = [

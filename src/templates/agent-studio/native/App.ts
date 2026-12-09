@@ -16,6 +16,7 @@ import { clock, sampleNow } from "../../shared/clock.ts"
 import { me, statusOf } from "../domain/Workspace.ts"
 import { GetBudget } from "../queries/GetBudget.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
+import { GetRepoActions } from "../queries/GetRepoActions.ts"
 import { ListModels } from "../queries/ListModels.ts"
 import { ListBranches } from "../queries/ListBranches.ts"
 import { ListRepos } from "../queries/ListRepos.ts"
@@ -159,7 +160,7 @@ const StudioNoDeps = Native.component({
 
 const services = Layer.mergeAll(
 	SwitchTab.layer,
-	ListWorkspaces.layer, ListRepos.layer, ListModels.layer, ListBranches.layer, GetWorkspace.layer, GetBudget.layer,
+	ListWorkspaces.layer, ListRepos.layer, ListModels.layer, ListBranches.layer, GetWorkspace.layer, GetRepoActions.layer, GetBudget.layer,
 	ActOnWorkspace.layer, GetArrangement.layer, Arrange.layer, Organize.layer, MarkSeen.layer, StartWorkspace.layer, GetSettings.layer, SetConnection.layer, RevokeGrant.layer, GetCapabilities.layer,
 )
 

@@ -34,6 +34,10 @@ export const sampleSettings = (list: ReadonlyArray<Repo>): StudioSettings => ({
 			: [{ key: "DATABASE_URL", value: "postgres://localhost:5432/fieldwork", secret: true }],
 		budget: i === 0 ? 250 : null,
 		turnCap: 5,
+		actions: i === 0
+			? [{ name: "dev", command: "bun run dev --port 5173", port: 5173 }, { name: "test", command: "bun test" }, { name: "lint", command: "bun run lint" }, { name: "typecheck", command: "bun run typecheck" }]
+			: [{ name: "start", command: "bun run start", port: 8787 }, { name: "test", command: "bun test" }],
+		defaultAction: i === 0 ? "dev" : "start",
 	})),
 	prompts: [
 		{ name: "review", description: "Review the changes so far", body: "Review the changes on this branch as a careful teammate would. List real problems first, then smaller ones. $ARGUMENTS" },

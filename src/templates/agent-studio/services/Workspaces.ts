@@ -1,6 +1,7 @@
 import { Context, Duration, Effect, Fiber, Layer, Redacted, Stream, SubscriptionRef } from "effect"
 import { checksSummary } from "../../../domain/Checks.ts"
 import { changeCount, type DiffSide, textFingerprint } from "../../../domain/Diff.ts"
+import { liveRun, type RepoAction, type Run, RUN_TABS } from "../domain/Run.ts"
 import type { Checkpoint } from "../../../domain/Checkpoint.ts"
 import type { ToolCall } from "../../../domain/ToolCall.ts"
 import { type BackgroundTask, endTasks } from "../../../domain/BackgroundTask.ts"
@@ -11,6 +12,7 @@ import {
 	withLock, WorkspaceNotFound, WorkspaceRefused,
 } from "../domain/Workspace.ts"
 import type { ChangePolicy } from "../../../domain/ChangePolicy.ts"
+import { runScript } from "./runs.ts"
 import { aiReviewOf, answerFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, pullRequestBody, replyTo, repos as sampleRepos, sampleArrangement, sampleSettings, segmentedText, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, textOf, titleFor, treeOf } from "./seed.ts"
 import { worstRepos, worstWorkspaces } from "./worst.ts"
 import { hugeWorkspaces, streamHuge } from "./huge.ts"
@@ -102,6 +104,12 @@ export interface WorkspacesShape {
 	readonly sendReview: (id: string) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** pushes the branch and opens a pull request; its checks start */
 	readonly createPullRequest: (id: string) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
+	/** the repository's actions (dev, test, lint) and which one Run runs when none is picked */
+	readonly actionsFor?: (id: string) => Effect.Effect<{ readonly actions: ReadonlyArray<RepoAction>; readonly fallback?: string }, Unreachable>
+	/** runs a repository action in a terminal tab; a tab still running something refuses */
+	readonly runAction?: (input: { readonly id: string; readonly tab: number; readonly action: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
+	/** stops what a terminal tab is running */
+	readonly stopRun?: (input: { readonly id: string; readonly tab: number }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	readonly rerunCheck: (input: { readonly id: string; readonly check: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** asks the agent to fix the failing checks */
 	readonly fixChecks: (id: string) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
@@ -580,8 +588,50 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		const drafts = new Set<string>()
 		const settingsRef = yield* SubscriptionRef.make<StudioSettings>(sampleSettings(repos))
 		const arrangementRef = yield* SubscriptionRef.make<Arrangement>(fixture === "sample" ? sampleArrangement : emptyArrangement)
+		const runKey = (id: string, tab: number) => `run:${id}:${tab}`
+		const setRun = (id: string, tab: number, f: (r: Run) => Run) =>
+			SubscriptionRef.update(ref, (all) => all.map((x) => (x.id === id ? { ...x, runs: (x.runs ?? []).map((r) => (r.tab === tab ? f(r) : r)) } : x)))
 		const service: WorkspacesShape = {
 			...(connectHref === undefined ? {} : { connectHref }),
+			actionsFor: (id) => read(Effect.gen(function* () {
+				const repo = (yield* SubscriptionRef.get(ref)).find((x) => x.id === id)?.repo
+				const r = (yield* SubscriptionRef.get(settingsRef)).repos.find((x) => x.repo === repo)
+				return { actions: r?.actions ?? [], ...(r?.defaultAction === undefined ? {} : { fallback: r.defaultAction }) }
+			})),
+			runAction: ({ id, tab, action }) => roundTrip(Effect.gen(function* () {
+				const w = yield* find(id)
+				yield* guard(w)
+				if (!RUN_TABS.some((t) => t === tab)) return yield* refuse("Pick a terminal tab.")
+				const found = (yield* SubscriptionRef.get(settingsRef)).repos.find((r) => r.repo === w.repo)?.actions?.find((a) => a.name === action)
+				if (found === undefined) return yield* refuse(`${action} isn’t one of this repository’s actions.`)
+				const busy = (w.runs ?? []).find((r) => r.tab === tab && liveRun(r))
+				if (busy !== undefined) return yield* refuse(`Terminal ${tab} is still running ${busy.action}. Stop it first.`)
+				const script = runScript(found)
+				const fresh: Run = { tab, action: found.name, command: found.command, stage: "running", output: [] }
+				yield* SubscriptionRef.update(ref, (all) => all.map((x) => (x.id === id ? { ...x, runs: [...(x.runs ?? []).filter((r) => r.tab !== tab), fresh].sort((a, b) => a.tab - b.tab) } : x)))
+				// prints line by line; a server stays up on its port, anything else ends with its exit code
+				const fiber = yield* Effect.forkIn(Effect.gen(function* () {
+					for (const line of script.lines) {
+						yield* wait(300)
+						yield* setRun(id, tab, (r) => ({ ...r, output: [...r.output, line] }))
+					}
+					yield* setRun(id, tab, (r) => (script.exit === null
+						? { ...r, ...(found.port === undefined ? {} : { port: found.port }) }
+						: { ...r, stage: script.exit === 0 ? "succeeded" : "failed", exitCode: script.exit }))
+				}), scope)
+				working.set(runKey(id, tab), fiber)
+				return yield* find(id)
+			})),
+			stopRun: ({ id, tab }) => roundTrip(Effect.gen(function* () {
+				const w = yield* find(id)
+				yield* guard(w)
+				if (!liveRun((w.runs ?? []).find((r) => r.tab === tab))) return yield* refuse(`Nothing is running in terminal ${tab}.`)
+				const fiber = working.get(runKey(id, tab))
+				if (fiber !== undefined) yield* Fiber.interrupt(fiber)
+				working.delete(runKey(id, tab))
+				yield* setRun(id, tab, ({ port: _, ...r }) => ({ ...r, stage: "stopped", exitCode: 130, output: [...r.output, { text: "^C" }] }))
+				return yield* find(id)
+			})),
 			draftPullRequests: true,
 			commands: () => read(Effect.map(SubscriptionRef.get(settingsRef), (s) => s.prompts.map((p) => ({ name: p.name, ...(p.description === undefined ? {} : { description: p.description }) })))),
 			settings: read(SubscriptionRef.get(settingsRef)),

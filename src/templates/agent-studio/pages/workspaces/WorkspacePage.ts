@@ -16,7 +16,7 @@ import { ConversationViewport } from "../../../../ConversationViewport.ts"
 import { DiffSide } from "../../../../Diff.ts"
 import { DiffReview } from "../../../../DiffReview.ts"
 import { DiffStat } from "../../../../DiffStat.ts"
-import { FileEditor, type FileNode, FileTree, Terminal } from "../../../../Shell.ts"
+import { FileEditor, type FileNode, FileTree } from "../../../../Shell.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
@@ -46,6 +46,8 @@ import { ChangePolicy, changePolicySetting, isChangePolicy, ownerOrAnyone } from
 import { only } from "../../../../Emit.ts"
 import { Menu, type MenuEntry } from "../../../../Menu.ts"
 import { emptyArrangement } from "../../../../domain/Arrangement.ts"
+import { RunPane } from "../../components/RunPane.ts"
+import { GetRepoActions } from "../../queries/GetRepoActions.ts"
 import { viewedStates } from "../../../../domain/Diff.ts"
 import { Arrange, GetArrangement } from "../../queries/GetArrangement.ts"
 import { organizeChange, organizeEntries } from "../../components/Organize.ts"
@@ -78,6 +80,8 @@ export const WorkspaceAction = Schema.Union([
 	Schema.TaggedStruct("AddComment", { path: Schema.String, side: DiffSide, line: Schema.Number, body: Schema.String }),
 	Schema.TaggedStruct("DeleteComment", { comment: Schema.String }),
 	Schema.TaggedStruct("MarkViewed", { path: Schema.String, viewed: Schema.Boolean }),
+	Schema.TaggedStruct("RunAction", { tab: Schema.Number, action: Schema.String }),
+	Schema.TaggedStruct("StopRun", { tab: Schema.Number }),
 	Schema.TaggedStruct("SendReview", {}),
 	Schema.TaggedStruct("CreatePullRequest", {}),
 	Schema.TaggedStruct("RerunCheck", { check: Schema.String }),
@@ -96,7 +100,7 @@ export type WorkspaceAction = typeof WorkspaceAction.Type
 const stopRequest = (chat: string): string => (chat === MAIN_CHAT ? "Stop" : `stop:${chat}`)
 
 /** The request an action's outcome is filed under: one per kind, and one per check for a re-run. */
-const requestOf = (action: WorkspaceAction) => (action._tag === "RerunCheck" ? `rerun:${action.check}` : action._tag === "SetAutoFix" ? "auto-fix" : action._tag === "SetAutoMerge" ? "auto-merge"
+const requestOf = (action: WorkspaceAction) => (action._tag === "RerunCheck" ? `rerun:${action.check}` : action._tag === "RunAction" || action._tag === "StopRun" ? `run:${action.tab}` : action._tag === "SetAutoFix" ? "auto-fix" : action._tag === "SetAutoMerge" ? "auto-merge"
 	: action._tag === "StopChat" ? `stop:${action.chat}` : action._tag === "CloseChat" ? `close:${action.chat}` : action._tag === "Unqueue" ? `unqueue:${action.text}`
 	: action._tag === "Restore" ? `restore:${action.checkpoint}` : action._tag === "Fork" ? `fork:${action.checkpoint}` : action._tag === "SetPolicy" ? "policy" : action._tag)
 
@@ -171,6 +175,8 @@ export const WorkspacePageMessage = UiSchema.TaggedEnum({
 	ClickedClosePane: {},
 	RequestedLayoutReview: { layout: Schema.Literals(["unified", "split"]) },
 	RequestedViewedReview: { path: Schema.String, viewed: Schema.Boolean },
+	PickedRunTab: { tab: Schema.Number },
+	PickedRunAction: { name: Schema.String },
 	RequestedAddCommentReview: { path: Schema.String, side: DiffSide, line: Schema.Number, body: Schema.String },
 	RequestedDeleteCommentReview: { comment: Schema.String },
 	RequestedSendReview: {},
@@ -210,6 +216,8 @@ export class ApplyWorkspaceAction extends Command.Service<ApplyWorkspaceAction>(
 				case "AnswerPlan": return ws.answerPlan === undefined ? missing : ws.answerPlan({ id, approve: action.approve, note: action.note })
 				case "AddComment": return ws.addComment({ id, path: action.path, side: action.side, line: action.line, body: action.body })
 				case "DeleteComment": return ws.deleteComment({ id, comment: action.comment })
+				case "RunAction": return ws.runAction === undefined ? missing : ws.runAction({ id, tab: action.tab, action: action.action })
+				case "StopRun": return ws.stopRun === undefined ? missing : ws.stopRun({ id, tab: action.tab })
 				case "MarkViewed": return ws.markViewed === undefined ? missing : ws.markViewed({ id, path: action.path, viewed: action.viewed })
 				case "SendReview": return ws.sendReview(id)
 				case "CreatePullRequest": return ws.createPullRequest(id)
@@ -298,6 +306,10 @@ const WorkspacePageModel = Schema.Struct({
 	/** the plan the person opened or folded, by turn; otherwise it's open while the turn runs */
 	planOpen: Schema.NullOr(Schema.Struct({ turn: Schema.String, open: Schema.Boolean })),
 	outcomes: Schema.Record(Schema.String, Outcome),
+	/** the Terminal pane's tab: 0 is the agent's commands, 1 to 4 the person's */
+	runTab: Schema.optional(Schema.Number),
+	/** the action picked for Run, until the person picks another */
+	runPick: Schema.optional(Schema.NullOr(Schema.String)),
 	/** the share panel under the header is open */
 	shareOpen: Schema.Boolean,
 	error: Schema.NullOr(Schema.String),
@@ -562,6 +574,7 @@ export const WorkspacePageNoDeps = Html.component({
 		arrangement: { query: GetArrangement, args: () => ({}) },
 		models: { query: ListModels, args: () => ({}) },
 		// the slash commands the composer offers, from the repository's saved prompts
+		actions: { query: GetRepoActions, args: ({ props }) => ({ id: props.id }) },
 		commands: { query: ListCommands, args: ({ queries }) => {
 			const w = workspaceOf(queries.workspace)
 			return w === undefined ? undefined : { repo: w.repo }
@@ -715,6 +728,8 @@ export const WorkspacePageNoDeps = Html.component({
 		ToggledChecks: ($, { open }) => $.evolve({ checksOpen: open }),
 		ClickedClosePane: ($) => $.evolve({ paneHidden: true }).run(push(workspaceRoute($.props.id))),
 		RequestedLayoutReview: ($, { layout }) => $.evolve({ layout }),
+		PickedRunTab: ($, { tab }) => $.evolve({ runTab: tab }),
+		PickedRunAction: ($, { name }) => $.evolve({ runPick: name }),
 		RequestedViewedReview: ($, { path, viewed }) => $.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "MarkViewed", path, viewed } })),
 		RequestedAddCommentReview: ($, { path, side, line, body }) => $.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "AddComment", path, side, line, body } })),
 		RequestedDeleteCommentReview: ($, { comment }) => $.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "DeleteComment", comment } })),
@@ -1054,7 +1069,20 @@ export const WorkspacePageNoDeps = Html.component({
 						}),
 						locked !== undefined && pr.state !== "merged" ? h.p.attrs(sx(styles.hint)).children(locked) : h.div.attrs(sx(styles.pr)).children(stripActions),
 												]
-				case "terminal": return Terminal(h, { label: "Terminal", entries: w.terminal, streaming: busy, empty: { title: "Nothing has run yet", hint: "Commands the agent runs show here with their output." } })
+				case "terminal": {
+					const repoActions = AsyncResult.isSuccess(h.queries.actions) ? h.queries.actions.value : { actions: [] }
+					const tab = model.runTab ?? 0
+					const runRequest = outcome(`run:${tab}`)
+					return RunPane(h, {
+						agent: w.terminal, agentBusy: busy, actions: repoActions.actions, fallback: repoActions.fallback, runs: w.runs ?? [],
+						tab, picked: model.runPick ?? null, busy: runRequest?._tag === "Pending", canRun: mayChange && !w.archived,
+						error: runRequest?._tag === "Refused" ? runRequest.reason : null,
+						onTab: (t) => WorkspacePageMessage.PickedRunTab({ tab: t }),
+						onAction: (name) => WorkspacePageMessage.PickedRunAction({ name }),
+						onRun: (t, name) => act({ _tag: "RunAction", tab: t, action: name }),
+						onStop: (t) => act({ _tag: "StopRun", tab: t }),
+					})
+				}
 				case "browser": return BrowserPreview(h, { workspace: w })
 				case "tasks": return BackgroundTasks(h, {
 					key: `tasks-pane:${w.id}`,
@@ -1239,6 +1267,6 @@ export const WorkspacePageNoDeps = Html.component({
 
 /** The page with its query and Commands, over the root's `Workspaces`. */
 export const WorkspacePage = WorkspacePageNoDeps.pipe(Component.provide(Layer.mergeAll(
-	Layer.mergeAll(GetWorkspace.layer, GetCapabilities.layer, GetArrangement.layer, Arrange.layer, ListCommands.layer, ListFiles.layer, ReadFile.layer, ApplyWorkspaceAction.layer, UploadFiles.layer, MarkRead.layer).pipe(Layer.provide(WorkspacesLive)),
+	Layer.mergeAll(GetWorkspace.layer, GetRepoActions.layer, GetCapabilities.layer, GetArrangement.layer, Arrange.layer, ListCommands.layer, ListFiles.layer, ReadFile.layer, ApplyWorkspaceAction.layer, UploadFiles.layer, MarkRead.layer).pipe(Layer.provide(WorkspacesLive)),
 	ListModels.layer,
 )))
