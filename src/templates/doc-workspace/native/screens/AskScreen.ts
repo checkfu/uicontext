@@ -11,14 +11,16 @@ import { Icon } from "../../../../native/Icon.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
-import { AskScope, AskSources, type AskTurn, askStarters, everywhere, historyEntries, openSources, pickedSource, scopeOfValue, scopeValue, sourceEntries, sourcesLabel } from "../../domain/Brain.ts"
+import { AskScope, AskSources, type AskTurn, askStarters, everywhere, openSources, pickedSource, scopeOfValue, scopeValue, sourceEntries, sourcesLabel } from "../../domain/Brain.ts"
 import { GetChat, GetChats } from "../../queries/GetChat.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { me, people } from "../../domain/Doc.ts"
 import { Menu } from "../../../../native/Menu.ts"
 import { only } from "../../../../Emit.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
-import { AskQuestion, ClearChat, DeleteChat, OpenChat } from "../../writes.ts"
+import { AskQuestion, ClearChat, DeleteChat, LabelChat, OpenChat } from "../../writes.ts"
+import { ConversationList } from "../../../../native/ConversationList.ts"
+import { Sheet } from "../../../../native/Sheet.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 
 // Ask on a phone: a question to the whole workspace, answered from its pages with numbered sources.
@@ -33,7 +35,12 @@ const AskMessage = UiSchema.TaggedEnum({
 	Answered: {},
 	PressedSource: { page: Schema.String, block: Schema.NullOr(Schema.String) },
 	PressedNewChat: {},
-	PickedHistory: { value: Schema.String },
+	PressedHistory: {},
+	ClosedHistory: {},
+	OpenedChat: { id: Schema.String },
+	RenamedChat: { id: Schema.String, title: Schema.String },
+	PinnedChat: { id: Schema.String, pinned: Schema.Boolean },
+	DeletedChat: { id: Schema.String },
 	PickedScope: { value: Schema.String },
 	PickedSource: { group: Schema.String, value: Schema.String },
 })
@@ -62,22 +69,31 @@ const styles = themed((t) => ({
 	starterText: { ...t.type.body, flex: 1, color: t.color.fg },
 	tools: { flexDirection: "row", alignItems: "center", gap: t.space.xs, paddingHorizontal: t.space.md, paddingVertical: t.space.xs, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	grow: { flex: 1 },
+	historyBody: { maxHeight: 520 },
 } as const))
 
 export const AskScreen = Native.component({
 	name: "AskScreen",
 	/** a question search handed over, asked as the screen opens */
-	props: Schema.Struct({ question: Schema.NullOr(Schema.String) }),
-	model: Schema.Struct({ question: Schema.String, asking: Schema.Boolean, scope: AskScope, sources: AskSources }),
+	props: Schema.Struct({
+		question: Schema.NullOr(Schema.String),
+		/** a past chat to open, from its address */
+		chat: Schema.optional(Schema.String),
+		/** the present, for the history's date headings */
+		now: Schema.String,
+	}),
+	model: Schema.Struct({ question: Schema.String, asking: Schema.Boolean, scope: AskScope, sources: AskSources, history: Schema.Boolean }),
 	message: AskMessage,
 	reads: { theme: themeSource },
 	queries: { chat: { query: GetChat, args: () => ({}) }, chats: { query: GetChats, args: () => ({}) }, workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
 	init: ($) => {
 		const question = $.props.question?.trim() ?? ""
+		const start = { question: "", asking: false, scope: everywhere, sources: openSources, history: false }
+		if (question === "" && $.props.chat !== undefined) return $.set(start).run(OpenChat.make({ id: $.props.chat }))
 		return question === ""
-			? $.set({ question: "", asking: false, scope: everywhere, sources: openSources })
-			: $.set({ question: "", asking: true, scope: everywhere, sources: openSources }).run(AskQuestion.make({ question, scope: everywhere }).pipe(Command.map(() => AskMessage.Answered())))
+			? $.set(start)
+			: $.set({ ...start, asking: true }).run(AskQuestion.make({ question, scope: everywhere }).pipe(Command.map(() => AskMessage.Answered())))
 	},
 	update: {
 		ChangedQuestion: ($, { text }) => $.evolve({ question: text }),
@@ -91,12 +107,12 @@ export const AskScreen = Native.component({
 		Answered: ($) => $.evolve({ asking: false }),
 		PressedSource: ($, { page, block }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page, block)).pipe(Command.asNoop)),
 		PressedNewChat: ($) => $.run(ClearChat.make()),
-		PickedHistory: ($, { value }) => {
-			const [action, ...rest] = value.split(":")
-			const id = rest.join(":")
-			if (action === "delete") return $.run(DeleteChat.make({ id }))
-			return $.model.asking ? $.model : $.run(OpenChat.make({ id }))
-		},
+		PressedHistory: ($) => $.evolve({ history: true }),
+		ClosedHistory: ($) => $.evolve({ history: false }),
+		OpenedChat: ($, { id }) => ($.model.asking ? $.model : $.evolve({ history: false }).run(OpenChat.make({ id }))),
+		RenamedChat: ($, { id, title }) => $.run(LabelChat.make({ id, title })),
+		PinnedChat: ($, { id, pinned }) => $.run(LabelChat.make({ id, pinned })),
+		DeletedChat: ($, { id }) => $.run(DeleteChat.make({ id })),
 		PickedScope: ($, { value }) => $.evolve({ scope: scopeOfValue(value) }),
 		PickedSource: ($, { group, value }) => $.evolve({ sources: pickedSource($.model.sources, group, value) }),
 	},
@@ -110,6 +126,7 @@ export const AskScreen = Native.component({
 		const scopeName = model.scope.kind === "all" ? "All sources" : (teamspaces.find((t) => t.id === model.scope.id)?.name ?? "Teamspace")
 		// a teamspace narrows only an answer from everything
 		const narrow = model.scope.kind === "all" ? model.sources : { ...model.sources, teamspace: null }
+		const current = chats.find((c) => c.current)?.id
 		const tools = h.view.key("tools").style(s.tools).children(
 			Menu(h, {
 				key: "scope",
@@ -125,11 +142,7 @@ export const AskScreen = Native.component({
 				onEmit: only({ RequestedPickRadio: ({ group, value }) => AskMessage.PickedSource({ group, value }) }),
 			}),
 			h.view.style(s.grow),
-			chats.length > 0 && Menu(h, {
-				key: "history",
-				props: { label: "History", emphasis: "ghost", size: "sm", align: "end", entries: historyEntries(chats) },
-				onEmit: only({ RequestedPick: ({ value }) => AskMessage.PickedHistory({ value }) }),
-			}),
+			chats.length > 0 && Button(h, { label: "History", size: "sm", emphasis: "ghost", onPress: AskMessage.PressedHistory(), testID: "ask-history" }),
 			turns.length > 0 && Button(h, { label: "New chat", size: "sm", emphasis: "ghost", icon: Icon(h, "plus", 14), onPress: AskMessage.PressedNewChat(), testID: "ask-new-chat" }),
 		)
 
@@ -160,8 +173,31 @@ export const AskScreen = Native.component({
 				),
 			)
 
+		const history = Sheet(h, {
+			key: "history",
+			open: model.history,
+			title: "History",
+			onOpenChange: (open) => (open ? undefined : AskMessage.ClosedHistory()),
+			children: h.scroll.style(s.historyBody).keyboardShouldPersistTaps("handled").children(ConversationList(h, {
+				key: "chats",
+				props: {
+					conversations: chats.map((c) => ({ id: c.id, title: c.title, updatedAt: c.updatedAt, ...(c.pinned === true ? { pinned: true } : {}) })),
+					...(current === undefined ? {} : { current }),
+					now: h.props.now,
+					share: false,
+				},
+				onEmit: {
+					RequestedOpen: ({ id }) => AskMessage.OpenedChat({ id }),
+					RequestedRename: ({ id, title }) => AskMessage.RenamedChat({ id, title }),
+					RequestedPin: ({ id, pinned }) => AskMessage.PinnedChat({ id, pinned }),
+					RequestedDelete: ({ id }) => AskMessage.DeletedChat({ id }),
+				},
+			})),
+		})
+
 		return h.view.style(s.screen).children(
 			tools,
+			history,
 			AsyncResult.isInitial(chat)
 				? h.view.style(s.loading).children(Skeleton(h, { lines: 3 }))
 				: turns.length === 0 && !model.asking

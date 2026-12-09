@@ -433,6 +433,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		skips: { native: { agentId: "agents reach the browser's settings; a phone has no WebMCP" } },
 	},
 	"agent-list": { title: "Agent List", views: { native: ["src/native/AgentList.ts"] } },
+	"conversation-list": { title: "Conversation List", core: "src/chat/ConversationList.core.ts", views: { native: ["src/native/ConversationList.ts"] } },
 	"run-history": {
 		title: "Run History",
 		core: "src/Runs.core.ts",

@@ -1,4 +1,4 @@
-import { Command, Component, Mount, UiSchema } from "effect/ui"
+import { Command, Component, Mount, Router, UiSchema } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
@@ -15,13 +15,14 @@ import { AskScope, AskSources, type AskTurn, askStarters, everywhere, historyEnt
 import { company, me, people } from "../domain/Doc.ts"
 import { GetChat, GetChats } from "../queries/GetChat.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
-import { askHref, pageHref } from "../routes.ts"
+import { askChatHref, askHref, DocWorkspaceRoute, pageHref } from "../routes.ts"
 import { Docs, DocsLive } from "../services/Docs.ts"
 import { formatCount, formatNumber } from "../../../domain/Format.ts"
 import { iconStroke } from "../../../IconStroke.ts"
 import { only } from "../../../Emit.ts"
 import { localeSource } from "../../../Locale.ts"
-import { AskQuestion, ClearChat, DeleteChat, OpenChat } from "../writes.ts"
+import { AskQuestion, ClearChat, DeleteChat, LabelChat, OpenChat } from "../writes.ts"
+import { ConversationList } from "../../../chat/ConversationList.ts"
 
 // Ask: questions answered from the workspace. Each answer cites the pages it read with `[n]`
 // markers, and lists them as cards that open the page at the cited block. Follow-ups, Copy and Try
@@ -42,6 +43,9 @@ export const AskPanelMessage = UiSchema.TaggedEnum({
 	CompletedCopyAnswer: { turn: Schema.String },
 	ClickedNewChat: {},
 	PickedHistory: { value: Schema.String },
+	RequestedRenameChat: { id: Schema.String, title: Schema.String },
+	RequestedPinChat: { id: Schema.String, pinned: Schema.Boolean },
+	RequestedDeleteChat: { id: Schema.String },
 	ClickedClose: {},
 	SucceededAskQuestion: { turn: Schema.String },
 })
@@ -62,6 +66,7 @@ const ScrollIntoView = Mount.make("AskPanel.ScrollIntoView", { args: { key: Sche
 	}))
 
 const Composer = Html.ref("AskPanel.composer", "textarea")
+const CHAT_ID = "chat-id"
 const silent = () => Component.noop
 
 const AskPanelProps = Schema.Struct({
@@ -70,6 +75,10 @@ const AskPanelProps = Schema.Struct({
 	page: Schema.NullOr(Schema.String),
 	/** a question to ask as it opens, from search's "Ask AI" */
 	initialQuestion: Schema.NullOr(Schema.String),
+	/** a past chat to open, from its address */
+	chat: Schema.NullOr(Schema.String),
+	/** the present, for the history's date headings */
+	now: Schema.String,
 })
 type AskPanelProps = typeof AskPanelProps.Type
 
@@ -102,7 +111,13 @@ const AskAgent = Agent.contract({
 })
 
 const styles = stylex.create({
-	root: { display: "flex", flexDirection: "column", minHeight: 0, height: "100%", backgroundColor: color.panel },
+	root: { display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0, height: "100%", backgroundColor: color.panel },
+	// the full page keeps the history beside the chat, when there's room
+	split: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 960px)": "260px minmax(0, 1fr)" }, flexGrow: 1, minHeight: 0 },
+	history: { display: { default: "none", "@container (min-width: 960px)": "flex" }, flexDirection: "column", minHeight: 0, padding: space.md,
+		borderInlineEndWidth: stroke.hairline, borderInlineEndStyle: "solid", borderInlineEndColor: color.line, backgroundColor: color.panel },
+	// the history menu stands in for the list where the list doesn't fit
+	historyMenu: { display: { default: "contents", "@container (min-width: 960px)": "none" } },
 	head: { display: "flex", alignItems: "center", gap: space.xs, minHeight: 48, paddingInline: space.lg, flexShrink: 0,
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	headHidden: { minHeight: 0, paddingInline: 0, borderBottomWidth: 0 },
@@ -212,6 +227,7 @@ export const AskPanelNoDeps = Html.component({
 	init: ($) => {
 		const question = $.props.initialQuestion?.trim() ?? ""
 		const start: AskPanelModel = { draft: "", scope: everywhere, sources: openSources, pending: null, copied: null }
+		if (question === "" && $.props.chat !== null) return $.set(start).run(OpenChat.make({ id: $.props.chat })).run(HtmlCommand.focus(Composer, silent))
 		if (question === "") return $.set(start).run(HtmlCommand.focus(Composer, silent))
 		return $.set({ ...start, pending: { question, again: null } }).run(AskQuestion.make({ question, scope: everywhere }).pipe(answered))
 	},
@@ -246,7 +262,17 @@ export const AskPanelNoDeps = Html.component({
 		},
 		ClickedCopy: ($, { turn, text }) => $.run(CopyAnswer.make({ turn, text })),
 		CompletedCopyAnswer: ($, { turn }) => $.evolve({ copied: turn }),
-		ClickedNewChat: ($) => $.evolve({ pending: null, draft: "", copied: null }).run(ClearChat.make()).run(HtmlCommand.focus(Composer, silent)),
+		ClickedNewChat: ($) => {
+			const next = $.evolve({ pending: null, draft: "", copied: null }).run(ClearChat.make())
+			// a new chat has no address of its own: leave the old chat's
+			return $.props.chat === null ? next.run(HtmlCommand.focus(Composer, silent)) : next.run(Router.push(DocWorkspaceRoute, DocWorkspaceRoute.Ask()).pipe(Command.asNoop))
+		},
+		RequestedRenameChat: ($, { id, title }) => $.run(LabelChat.make({ id, title })),
+		RequestedPinChat: ($, { id, pinned }) => $.run(LabelChat.make({ id, pinned })),
+		RequestedDeleteChat: ($, { id }) => {
+			const next = $.evolve({ pending: null, copied: null }).run(DeleteChat.make({ id }))
+			return id === $.props.chat ? next.run(Router.push(DocWorkspaceRoute, DocWorkspaceRoute.Ask()).pipe(Command.asNoop)) : next
+		},
 		PickedHistory: ($, { value }) => {
 			const [action, ...rest] = value.split(":")
 			const id = rest.join(":")
@@ -334,15 +360,16 @@ export const AskPanelNoDeps = Html.component({
 				...(onPage === undefined ? [] : [{ value: `${onDatabase ? "database" : "page"}:${onPage.id}`, label: `${onPage.icon ?? "📄"} ${onPage.title || "Untitled"}${onDatabase ? " (database)" : ""}` }]),
 			] },
 		]
-		return h.div.attrs(sx(styles.root)).children(
+		const current = chats.find((c) => c.current)?.id
+		const body = h.div.attrs(sx(styles.root)).children(
 			// as a page, the bar above already says Ask AI: the header shows only once there's a chat to start over or reopen
 			h.header.attrs(sx(styles.head, ...(layout === "page" && chat.length === 0 && chats.length === 0 ? [visuallyHidden, styles.headHidden] : []))).children(
 				h.h2.attrs(sx(styles.headTitle)).children(Spark(h), layout === "page" ? "Ask" : "Ask AI"),
-				chats.length > 0 && Menu(h, {
+				chats.length > 0 && h.span.attrs(sx(layout === "page" && styles.historyMenu)).children(Menu(h, {
 					key: "history",
 					props: { label: "History", entries: historyEntries(chats), emphasis: "ghost", size: "sm", align: "end" },
 					onEmit: only({ RequestedPick: ({ value }) => AskPanelMessage.PickedHistory({ value }) }),
-				}),
+				})),
 				chat.length > 0 && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", AskPanelMessage.ClickedNewChat()).children("New chat"),
 				layout === "panel" && h.a.attrs({ href: askHref(), "aria-label": "Open as a full page", title: "Open as a full page", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
 					.children(FrameIcon(h, "stage", 15)),
@@ -392,10 +419,30 @@ export const AskPanelNoDeps = Html.component({
 				),
 			),
 		)
+		if (layout === "panel") return body
+		return h.div.attrs(sx(styles.split)).children(
+			h.nav.attrs({ "aria-label": "Chats", ...sx(styles.history) }).children(ConversationList(h, {
+				key: "chats",
+				props: {
+					conversations: chats.map((c) => ({ id: c.id, title: c.title, updatedAt: c.updatedAt, ...(c.pinned === true ? { pinned: true } : {}) })),
+					...(current === undefined ? {} : { current }),
+					now: h.props.now,
+					// a chat's address, with its id where ":id" is
+					href: askChatHref(CHAT_ID).replace(CHAT_ID, ":id"),
+					share: false,
+				},
+				onEmit: only({
+					RequestedRename: ({ id, title }) => AskPanelMessage.RequestedRenameChat({ id, title }),
+					RequestedPin: ({ id, pinned }) => AskPanelMessage.RequestedPinChat({ id, pinned }),
+					RequestedDelete: ({ id }) => AskPanelMessage.RequestedDeleteChat({ id }),
+				}),
+			})),
+			body,
+		)
 	},
 })
 
 /** Ask with its queries and Commands, over the root's `Docs`. */
 export const AskPanel = AskPanelNoDeps.pipe(Component.provide(
-	Layer.mergeAll(GetChat.layer, GetChats.layer, GetWorkspace.layer, AskQuestion.layer, ClearChat.layer, OpenChat.layer, DeleteChat.layer).pipe(Layer.provide(DocsLive)),
+	Layer.mergeAll(GetChat.layer, GetChats.layer, GetWorkspace.layer, AskQuestion.layer, ClearChat.layer, OpenChat.layer, DeleteChat.layer, LabelChat.layer).pipe(Layer.provide(DocsLive)),
 ))

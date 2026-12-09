@@ -2,7 +2,7 @@ import { Effect, Layer } from "effect"
 import { trailOf } from "../../src/domain/PageTree.ts"
 import { describe, expect, it } from "vitest"
 import { unzipFiles, zipFiles } from "../../src/domain/Zip.ts"
-import { everywhere, noFilters, openSources, pickedSource, scopeOfValue, scopeValue, sourcesLabel } from "../../src/templates/doc-workspace/domain/Brain.ts"
+import { everywhere, historyEntries, noFilters, openSources, pickedSource, scopeOfValue, scopeValue, sourcesLabel } from "../../src/templates/doc-workspace/domain/Brain.ts"
 import { pageTemplates, templateBlocks } from "../../src/templates/doc-workspace/domain/Templates.ts"
 import { verificationLabel, verificationState } from "../../src/templates/doc-workspace/components/VerifiedBadge.ts"
 import { isQuestion } from "../../src/templates/doc-workspace/components/SearchModal.ts"
@@ -519,6 +519,20 @@ describe("company brain: search and answers", () => {
 			expect((yield* docs.chat).map((t) => t.id)).toHaveLength(4)
 			yield* docs.clearChat
 			expect(yield* docs.chat).toEqual([])
+		})))
+
+	it("renames and pins past chats, pinned first in the history menu", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			expect((yield* docs.chats).find((c) => c.id === "chat-expenses")?.pinned).toBe(true)
+			yield* docs.labelChat("chat-oncall", { title: "On call" })
+			yield* docs.labelChat("chat-oncall", { pinned: true })
+			yield* docs.labelChat("chat-expenses", { pinned: false })
+			const chats = yield* docs.chats
+			expect(chats.find((c) => c.id === "chat-oncall")).toMatchObject({ title: "On call", pinned: true })
+			expect(chats.find((c) => c.id === "chat-expenses")?.pinned).toBeUndefined()
+			const first = historyEntries(chats)[0]
+			expect(first).toMatchObject({ label: "On call", value: "open:chat-oncall" })
 		})))
 
 	it("narrows an answer by its sources, and asks one database", () =>

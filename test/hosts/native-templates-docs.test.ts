@@ -1028,11 +1028,41 @@ describe("doc workspace on a phone", () => {
 				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
 				yield* (yield* Router.Router).navigate("/ask")
 				yield* play.fire(role("button", { name: "History" }), "press", press)
-				yield* play.fire(role("menuitem", { name: /^How do I file an expense\?/u }), "press", press)
+				// the pinned chat sits first, under Pinned
+				yield* play.expect(Locator.text("Pinned")).toExist()
+				yield* play.fire(role("button", { name: "How do I file an expense?" }), "press", press)
 				yield* play.expect(Locator.text("What's the limit for meals?")).toExist()
 				yield* play.fire(role("button", { name: "All sources" }), "press", press)
 				yield* play.fire(role("radio", { name: /Engineering/u }), "press", press)
 				yield* play.expect(role("button", { name: "Engineering" })).toExist()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
+	it("renames and unpins a past Ask chat from History", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* (yield* Router.Router).navigate("/ask")
+				yield* play.fire(role("button", { name: "History" }), "press", press)
+				yield* play.fire(role("button", { name: "Options for Who is on call this week?" }), "press", press)
+				yield* play.fire(role("menuitem", { name: "Rename" }), "press", press)
+				yield* play.fire(Locator.testId("conversation-title"), "input", { value: "On call" })
+				yield* play.fire(role("button", { name: "Save" }), "press", press)
+				yield* play.expect(role("button", { name: "On call" })).toExist()
+				yield* play.fire(role("button", { name: "Options for How do I file an expense?" }), "press", press)
+				yield* play.fire(role("menuitem", { name: "Unpin" }), "press", press)
+				yield* play.expect(Locator.text("Pinned")).toBeAbsent()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
+	it("opens a past chat from its address", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/ask/chat-oncall")
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* play.expect(Locator.text("Who is on call this week?")).toExist()
 			}),
 			{ routes: DocWorkspaceRoute },
 		))
