@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { frameSrc, makeBlock, toMarkdown } from "../src/Blocks.ts"
 import { flatten, parseTex } from "../src/Tex.ts"
+import { layTex, type TexKit } from "../src/EditorBlocks.ts"
 
 describe("typeset math", () => {
 	it("reads the TeX people write by hand", () => {
@@ -52,4 +53,19 @@ describe("framed pages", () => {
 			expect(frameSrc(bad), bad).toBeUndefined()
 		}
 	})
+
+	it("stacks a sum's limits above and below it on its own line, and beside it in a line of text", () => {
+		// a kit that writes the layout as text: [tag:children]
+		const kit: TexKit<string> = { node: (tag, styles, children) => `[${tag}${styles.length > 0 ? "*" : ""}:${children.join("")}]`, text: (value) => value }
+		const tex = parseTex("\\sum_{i=1}^{n} k")!
+		const display = layTex(kit, tex, true)
+		const inline = layTex(kit, tex)
+		// display: n, then ∑, then i=1, in one column; no sup or sub
+		expect(display).not.toMatch(/\[su[pb]/u)
+		expect(display).toMatch(/n.*∑.*i.*=.*1/u)
+		expect(inline).toMatch(/\[sup\*?:.*n/u)
+		// an integral keeps its limits beside it either way
+		expect(layTex(kit, parseTex("\\int_0^1 x")!, true)).toMatch(/\[sub/u)
+	})
 })
+

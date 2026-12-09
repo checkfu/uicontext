@@ -641,7 +641,7 @@ const drawBlock = (
 				if (tex === undefined) box.textContent = source
 				else {
 					box.setAttribute("aria-hidden", "true")
-					box.append(layTex(domKit, tex))
+					box.append(layTex(domKit, tex, true))
 				}
 				node.append(box)
 				return node

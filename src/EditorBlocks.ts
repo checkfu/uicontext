@@ -455,6 +455,8 @@ export const blockStyles = stylex.create({
 	mathRootIndex: { fontSize: "0.65em", alignSelf: "flex-start", marginInlineEnd: "-0.2em" },
 	mathRootBody: { borderBlockStartWidth: "1px", borderBlockStartStyle: "solid", borderBlockStartColor: "currentColor", paddingInlineStart: "0.1em", paddingInlineEnd: "0.05em" },
 	mathScript: { fontSize: "0.7em", lineHeight: 0 },
+	mathLimits: { display: "inline-flex", flexDirection: "column", alignItems: "center", verticalAlign: "middle", lineHeight: 1, paddingInline: "0.1em" },
+	mathLimit: { fontSize: "0.7em", lineHeight: 1.3 },
 	mathMatrix: { display: "inline-grid", verticalAlign: "middle", columnGap: "0.9em", rowGap: "0.2em", paddingInline: "0.2em" },
 	mathCell: { textAlign: "center" },
 	mathOver: { display: "inline-flex", flexDirection: "column", alignItems: "center", verticalAlign: "baseline", lineHeight: 1 },
@@ -799,8 +801,14 @@ const EM = "\u2003"
 const EN = "\u2002"
 const THIN = "\u2009"
 
-/** Lays a formula out. */
-export const layTex = <N>(k: TexKit<N>, tex: Tex): N => {
+// a sum, product, union or intersection: in an equation of its own, its limits sit above and below
+const LIMIT_OPERATORS = new Set(["\u2211", "\u220F", "\u2210", "\u22C3", "\u22C2"])
+
+/**
+ * Lays a formula out. `display` for an equation on its own line, where a sum's limits go above and
+ * below it; in a line of text they sit beside it, as written.
+ */
+export const layTex = <N>(k: TexKit<N>, tex: Tex, display = false): N => {
 	const go = (t: Tex): N => layTex(k, t)
 	switch (tex._tag) {
 		case "text": {
@@ -808,7 +816,7 @@ export const layTex = <N>(k: TexKit<N>, tex: Tex): N => {
 			return k.node("span", style === undefined ? [] : [style], [k.text(tex.text)])
 		}
 		case "row":
-			return k.node("span", [], tex.children.map(go))
+			return k.node("span", [], tex.children.map((child) => layTex(k, child, display)))
 		case "space":
 			return k.text(tex.em >= 0.9 ? EM.repeat(Math.round(tex.em)) : tex.em >= 0.25 ? EN : tex.em > 0 ? THIN : "")
 		case "frac":
@@ -824,6 +832,13 @@ export const layTex = <N>(k: TexKit<N>, tex: Tex): N => {
 				],
 			)
 		case "script": {
+			if (display && tex.base._tag === "text" && LIMIT_OPERATORS.has(tex.base.text)) {
+				return k.node("span", [blockStyles.mathLimits], [
+					...(tex.sup === undefined ? [] : [k.node("span", [blockStyles.mathLimit], [go(tex.sup)])]),
+					go(tex.base),
+					...(tex.sub === undefined ? [] : [k.node("span", [blockStyles.mathLimit], [go(tex.sub)])]),
+				])
+			}
 			const marks = [
 				...(tex.sup === undefined ? [] : [k.node("sup", [blockStyles.mathScript], [go(tex.sup)])]),
 				...(tex.sub === undefined ? [] : [k.node("sub", [blockStyles.mathScript], [go(tex.sub)])]),
@@ -1024,7 +1039,7 @@ export const BlocksView = <M>(
 						.children(
 							tex === undefined
 								? h.code.attrs(sx(blockStyles.math, blockStyles.mathSource)).children(source)
-								: h.div.attrs({ "aria-hidden": "true", ...sx(blockStyles.math) }).children(layTex(kit, tex)),
+								: h.div.attrs({ "aria-hidden": "true", ...sx(blockStyles.math) }).children(layTex(kit, tex, true)),
 						)
 				}
 				const href = e.href === undefined ? undefined : safeHref(e.href)
