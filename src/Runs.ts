@@ -766,6 +766,7 @@ export const RunDetail = /* @__PURE__ */ Html.component({
 			...(run.version === undefined ? [] : [["Version", run.version] as const]),
 		]
 		const reasons = steps.filter((s) => s.reasonHref !== undefined && s.reason !== undefined)
+		const started = steps.filter((s) => s.started !== undefined)
 		const failed = steps.filter((s) => (s.status === "failed" || s.status === "refused") && (s.fix !== undefined || s.reason !== undefined) && s.reasonHref === undefined)
 		return h.article.attrs({ "aria-label": t(h, "runs.runTitle", { title: run.title }), ...sx(styles.detail) }).children(
 			h.header.attrs(sx(styles.head)).children(
@@ -814,6 +815,10 @@ export const RunDetail = /* @__PURE__ */ Html.component({
 							h.time.attrs({ datetime: run.startedAt }).children(formatDateTime(run.startedAt, where, { zone: true })),
 						),
 					...facts.flatMap(([k, v]) => [h.dt.attrs(sx(styles.dt)).children(k), h.dd.attrs(sx(styles.dd)).children(v)]),
+					...(run.startedBy === undefined ? [] : [
+						h.dt.attrs(sx(styles.dt)).children(t(h, "runs.startedBy")),
+						h.dd.attrs(sx(styles.dd)).children(h.a.attrs({ href: run.startedBy.href, ...sx(styles.link) }).children(run.startedBy.label)),
+					]),
 				),
 			h.div
 				.attrs({ "aria-live": streaming ? "polite" : "off", "aria-busy": streaming ? "true" : "false" })
@@ -823,6 +828,12 @@ export const RunDetail = /* @__PURE__ */ Html.component({
 							? SkeletonList(h, { label: t(h, "runs.waitingForTheFirst"), shape: "rows", count: 2 })
 							: EmptyState(h, { title: t(h, "runs.noSteps"), hint: t(h, "runs.thisRunEndedBefore") })
 						: AgentPlan(h, { steps: steps.map((s) => toStep(s, locale)), label: t(h, "runs.steps") }),
+				),
+			started.length > 0 &&
+				h.ul.attrs({ "aria-label": t(h, "runs.runsItStarted"), ...sx(styles.reasons) }).children(
+					...started.map((s) =>
+						h.li.key(s.id).children(`${s.title}: `, h.a.attrs({ href: s.started?.href, ...sx(styles.link) }).children(s.started?.label ?? "")),
+					),
 				),
 			failed.length > 0 &&
 				h.ul.attrs({ "aria-label": t(h, "runs.stepsToFix"), ...sx(styles.problems) }).children(
