@@ -77349,6 +77349,7 @@
         "checkfu/uicontext/calendar",
         "checkfu/uicontext/canvas",
         "checkfu/uicontext/canvas-model",
+        "checkfu/uicontext/checkbox-group",
         "checkfu/uicontext/chip",
         "checkfu/uicontext/citations",
         "checkfu/uicontext/comments",
@@ -83035,6 +83036,11 @@
           "path": "src/templates/team-chat/components/DevicePush.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/components/DevicePush.ts"
+        },
+        {
+          "path": "src/templates/team-chat/components/DevicePushSettings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/components/DevicePushSettings.ts"
         },
         {
           "path": "src/templates/team-chat/components/ForwardDialog.ts",
