@@ -20,7 +20,7 @@ const Bar = Native.component({ name: "Bar", props: Schema.Struct({}), model: Sch
 	view: (h) => Toolbar(h, { tool: "select", groups: boardTools, onToolChange: (tool) => Message.Picked({ tool }) }),
 })
 
-const all = (s: Scene.Scene<any, any>) => s.all(Locator.make("all", (root) => Locator.elements(root)))
+const all = (s: Scene.Scene<any, any, any, any>) => s.all(Locator.make("all", (root) => Locator.elements(root)))
 
 const start = (scheme: "light" | "dark", os: "ios" | "android") => {
 	const value = { name: "default", scheme, reduceMotion: false, fonts: {}, os } as const

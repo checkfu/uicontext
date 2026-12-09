@@ -279,8 +279,8 @@ export const Settings = Native.component({
 							})),
 							// a new rule: what it matches, and whether it always or never runs
 							editable && h.view.key("add-rule").style(s.entry).children(
-								SegmentedControl(h, { label: "Rule", value: ruleDraft(model, r.repo).effect, options: [{ value: "allow", label: "Always" }, { value: "deny", label: "Never" }], onChange: (effect) => SettingsMessage.PickedRuleEffect({ repo: r.repo, effect }) }),
-								SegmentedControl(h, { label: "Matches", value: ruleDraft(model, r.repo).kind, options: RULE_KINDS.map((k) => ({ value: k.value, label: k.label })), onChange: (kind) => SettingsMessage.PickedRuleKind({ repo: r.repo, kind }) }),
+								SegmentedControl(h, { key: "effect", label: "Rule", value: ruleDraft(model, r.repo).effect, options: [{ value: "allow", label: "Always" }, { value: "deny", label: "Never" }], onChange: (effect) => SettingsMessage.PickedRuleEffect({ repo: r.repo, effect }) }),
+								SegmentedControl(h, { key: "kind", label: "Matches", value: ruleDraft(model, r.repo).kind, options: RULE_KINDS.map((k) => ({ value: k.value, label: k.label })), onChange: (kind) => SettingsMessage.PickedRuleKind({ repo: r.repo, kind }) }),
 								TextField(h, {
 									key: `rule-pattern-${r.repo}`, label: "Pattern", value: ruleDraft(model, r.repo).pattern,
 									placeholder: RULE_KINDS.find((k) => k.value === ruleDraft(model, r.repo).kind)?.placeholder ?? "", autoCapitalize: "none", returnKey: "done",
