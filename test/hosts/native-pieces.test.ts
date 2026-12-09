@@ -117,6 +117,16 @@ describe("native pieces", () => {
 		expect(styleOf(s.get(digest)).value).toBe(true)
 	})
 
+	it("Switch on iOS: off is the platform's light track with a white thumb, in light and dark", () => {
+		for (const scheme of ["light", "dark"] as const) {
+			const s = Scene.start(Screen, {})
+			s.shared(themeSource.provider, { name: "default", scheme, reduceMotion: false, fonts: {} })
+			const off = styleOf(s.get(role("switch", { name: "Weekly digest" })))
+			const track = scheme === "dark" ? "#39393d" : "#e9e9ea"
+			expect(off).toMatchObject({ thumbColor: "#ffffff", iosBackgroundColor: track, trackColor: { false: track } })
+		}
+	})
+
 	it("TextField: the label names the input, and an error marks it and is read with it", () => {
 		const s = Scene.start(Screen, {})
 		const email = Locator.tag("input")
