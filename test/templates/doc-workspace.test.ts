@@ -1,6 +1,7 @@
 import { Effect, Layer } from "effect"
 import { trailOf } from "../../src/domain/PageTree.ts"
 import { describe, expect, it } from "vitest"
+import { unzipFiles, zipFiles } from "../../src/domain/Zip.ts"
 import { noFilters } from "../../src/templates/doc-workspace/domain/Brain.ts"
 import { pageTemplates, templateBlocks } from "../../src/templates/doc-workspace/domain/Templates.ts"
 import { verificationLabel, verificationState } from "../../src/templates/doc-workspace/components/VerifiedBadge.ts"
@@ -686,6 +687,34 @@ describe("company brain: routes", () => {
 			yield* docs.createPage({ parent: null, section: "private" })
 			expect((yield* docs.settings).runs).toHaveLength(before + 1)
 		})))
+
+	it("imports a zip's files under one page, folders as pages, a page beside its folder as that folder", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const root = yield* docs.importFiles("Handbook.zip", [
+				{ path: "Handbook/Time off/Holidays.md", text: "# Holidays\n\nTwelve a year." },
+				{ path: "Handbook/Time off.md", text: "# Time off\n\nAsk your lead." },
+				{ path: "Handbook/Team.csv", text: "Name,Role\nAda,Lead" },
+				{ path: "Handbook/logo.png", text: "" },
+			])
+			const tree = (yield* docs.workspace).pages
+			const under = (parent: string) => tree.filter((p) => p.parent === parent).map((p) => p.title).sort()
+			expect(root.title).toBe("Handbook")
+			// the zip's one top folder is the page it lands under
+			expect(under(root.id)).toEqual(["Team", "Time off"])
+			const timeOff = tree.find((p) => p.parent === root.id && p.title === "Time off")!
+			expect(under(timeOff.id)).toEqual(["Holidays"])
+			expect((yield* docs.page(root.id)).page.blocks[0]?.content[0]?.text).toBe("Imported from Handbook.zip. Left out 1 file it can’t read: logo.png.")
+			// files picked together, rather than a zip, say how many
+			const picked = yield* docs.importFiles("Imported files", [{ path: "Notes.md", text: "Hi" }, { path: "Tasks.csv", text: "Name\nShip" }])
+			expect((yield* docs.page(picked.id)).page.blocks[0]?.content[0]?.text).toBe("Imported 2 files.")
+		})))
+
+	it("reads a zip back as the files an export wrote", async () => {
+		const zip = zipFiles([{ path: "A/B.md", data: "# B" }, { path: "__MACOSX/A/._B.md", data: "x" }, { path: "A/", data: "" }])
+		expect(await unzipFiles(zip)).toEqual([{ path: "A/B.md", data: new TextEncoder().encode("# B") }])
+		await expect(unzipFiles(new Uint8Array([1, 2, 3]))).rejects.toThrow("That isn't a zip file.")
+	})
 
 	it("exports a page and the pages under it as Markdown, with its databases as CSV", () =>
 		run(Effect.gen(function* () {

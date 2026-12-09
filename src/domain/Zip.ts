@@ -62,6 +62,49 @@ export const zipFiles = (entries: ReadonlyArray<ZipEntry>, at: Date = new Date(0
 	return out
 }
 
+/** Why a zip couldn't be read, in a sentence. */
+export class ZipUnreadable extends Error {}
+
+/**
+ * The files in a zip, by path: stored ones as they are, compressed ones (deflate, what every zip tool
+ * writes) through the platform's decompressor. Folders, and the extra files some systems add
+ * ("__MACOSX/", ".DS_Store"), are left out.
+ */
+export const unzipFiles = async (zip: Uint8Array): Promise<ReadonlyArray<{ readonly path: string; readonly data: Uint8Array }>> => {
+	const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength)
+	// the directory's end record sits in the last 64 KB, after an optional comment
+	let end = -1
+	for (let i = zip.length - 22; i >= Math.max(0, zip.length - 65_557); i--) {
+		if (view.getUint32(i, true) === 0x06054b50) { end = i; break }
+	}
+	if (end < 0) throw new ZipUnreadable("That isn't a zip file.")
+	const count = view.getUint16(end + 10, true)
+	let pos = view.getUint32(end + 16, true)
+	const utf8 = new TextDecoder()
+	const out: Array<{ readonly path: string; readonly data: Uint8Array }> = []
+	for (let n = 0; n < count; n++) {
+		if (view.getUint32(pos, true) !== 0x02014b50) throw new ZipUnreadable("The zip's list of files is damaged.")
+		const method = view.getUint16(pos + 10, true)
+		const size = view.getUint32(pos + 20, true)
+		const nameLength = view.getUint16(pos + 28, true)
+		const extra = view.getUint16(pos + 30, true)
+		const comment = view.getUint16(pos + 32, true)
+		const local = view.getUint32(pos + 42, true)
+		const path = utf8.decode(zip.subarray(pos + 46, pos + 46 + nameLength))
+		pos += 46 + nameLength + extra + comment
+		const name = path.split("/").at(-1) ?? ""
+		if (path.endsWith("/") || path.startsWith("__MACOSX/") || name.startsWith(".")) continue
+		const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true)
+		const raw = zip.subarray(start, start + size)
+		if (method === 0) out.push({ path, data: raw })
+		else if (method === 8) {
+			const stream = new Blob([raw.slice()]).stream().pipeThrough(new DecompressionStream("deflate-raw"))
+			out.push({ path, data: new Uint8Array(await new Response(stream).arrayBuffer()) })
+		} else throw new ZipUnreadable(`${name} is packed in a way this can't open.`)
+	}
+	return out
+}
+
 /** A file or folder name: no slashes or characters file systems refuse, and never empty. */
 export const safeFileName = (name: string, fallback = "Untitled"): string => {
 	const clean = name.replaceAll(/[\\/:*?"<>|\u0000-\u001f]+/gu, " ").replaceAll(/\s+/gu, " ").trim().replace(/^\.+/u, "").slice(0, 80).trim()

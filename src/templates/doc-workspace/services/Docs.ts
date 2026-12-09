@@ -134,6 +134,8 @@ export class Docs extends Context.Service<Docs, {
 	 * a database of its rows. Answers the page
 	 */
 	readonly importFile: (name: string, text: string) => Effect.Effect<Page>
+	/** a zip's or a folder's files as pages under one page in Private, its folders as pages between; the root page says what it left out */
+	readonly importFiles: (name: string, files: ReadonlyArray<{ readonly path: string; readonly text: string }>) => Effect.Effect<Page>
 	/** saves what's unsaved as the person leaves: it can't wait for an answer, so a real service sends it with `keepalive` */
 	readonly keepPage: (id: string, patch: PagePatch) => Effect.Effect<void>
 	readonly movePage: (move: PageMove) => Effect.Effect<void>
@@ -455,6 +457,28 @@ export class Docs extends Context.Service<Docs, {
 				return agents === s.settings ? s : { ...s, settings: { ...s.settings, agents: agents.agents, runs: agents.runs } }
 			})
 		})
+		const importable = /\.(?:md|markdown|txt|csv|tsv)$/iu
+		/** a Markdown, text or CSV file as a page: Markdown's first heading titles it; a CSV is a database of its rows */
+		const importOne = (name: string, text: string, place: { readonly section: "private" } | { readonly parent: string }) => Effect.gen(function* () {
+			const at = yield* now
+			const pageId = yield* id("page")
+			const base = name.replace(/\.[^.]*$/u, "").trim() || "Imported"
+			let n = 0
+			const blockId = () => `${pageId}-${++n}`
+			if (/\.(?:csv|tsv)$/iu.test(name)) {
+				const collection = yield* id("db")
+				const table = csvTable(parseCsv(text), (row) => `${collection}-r${row}`)
+				const made: Collection = { title: base, items: table.items, view: "all", table: { title: table.title, fields: table.fields } }
+				const page: Page = { id: pageId, title: base, icon: "📊", blocks: [{ id: blockId(), type: "database", content: [], embed: { kind: "database", id: collection, title: base } }], author: me.id, createdAt: at, ...place }
+				yield* Ref.update(state, (s) => ({ ...s, pages: [...s.pages, page], collections: { ...s.collections, [collection]: made }, edited: { ...s.edited, [page.id]: at } }))
+				return page
+			}
+			const blocks = fromMarkdown(text.trim(), blockId)
+			const heading = blocks[0]?.type === "heading1" ? plainText(blocks[0].content).trim() : ""
+			const page: Page = { id: pageId, title: heading || base, blocks: heading === "" ? blocks : blocks.slice(1), author: me.id, createdAt: at, ...place }
+			yield* Ref.update(state, (s) => ({ ...s, pages: [...s.pages, page], edited: { ...s.edited, [page.id]: at } }))
+			return page
+		})
 		const descendants = (pages: ReadonlyArray<Page>, page: string) => pages.filter((p) => ancestorsOf(pages, p.id).includes(page))
 		const editThreads = (change: (thread: CommentThread) => CommentThread) =>
 			Ref.update(state, (s) => ({ ...s, threads: s.threads.map((t) => ({ ...t, thread: change(t.thread) })) }))
@@ -562,25 +586,39 @@ export class Docs extends Context.Service<Docs, {
 				})
 				return page
 			})),
-			importFile: (name, text) => roundTrip(Effect.gen(function* () {
+			importFile: (name, text) => roundTrip(importOne(name, text, { section: "private" })),
+			importFiles: (name, files) => roundTrip(Effect.gen(function* () {
 				const at = yield* now
-				const pageId = yield* id("page")
-				const base = name.replace(/\.[^.]*$/u, "").trim() || "Imported"
-				let n = 0
-				const blockId = () => `${pageId}-${++n}`
-				if (/\.(?:csv|tsv)$/iu.test(name)) {
-					const collection = yield* id("db")
-					const table = csvTable(parseCsv(text), (row) => `${collection}-r${row}`)
-					const made: Collection = { title: base, items: table.items, view: "all", table: { title: table.title, fields: table.fields } }
-					const page: Page = { id: pageId, title: base, icon: "📊", blocks: [{ id: blockId(), type: "database", content: [], embed: { kind: "database", id: collection, title: base } }], author: me.id, createdAt: at, section: "private" }
-					yield* Ref.update(state, (s) => ({ ...s, pages: [...s.pages, page], collections: { ...s.collections, [collection]: made }, edited: { ...s.edited, [page.id]: at } }))
-					return page
+				// a zip of one folder: the page it lands under stands for that folder
+				const tops = new Set(files.map((f) => (f.path.includes("/") ? f.path.split("/")[0] : "")))
+				const top = tops.size === 1 ? [...tops][0]! : ""
+				const inside = top === "" ? files : files.map((f) => ({ ...f, path: f.path.slice(top.length + 1) }))
+				const readable = inside.filter((f) => importable.test(f.path)).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+				const left = inside.filter((f) => !importable.test(f.path)).map((f) => f.path.split("/").at(-1) ?? f.path)
+				const rootId = yield* id("page")
+				const note = `${/\.zip$/iu.test(name) ? `Imported from ${name}.` : `Imported ${files.length === 1 ? "1 file" : `${files.length} files`}.`}${left.length === 0 ? "" : ` Left out ${left.length === 1 ? "1 file" : `${left.length} files`} it can’t read: ${left.slice(0, 5).join(", ")}${left.length > 5 ? "…" : ""}.`}`
+				const root: Page = { id: rootId, title: name.replace(/\.zip$/iu, "").trim() || "Imported", icon: "🗂️", blocks: [{ id: `${rootId}-1`, type: "paragraph", content: [{ text: note }] }], author: me.id, createdAt: at, section: "private" }
+				yield* Ref.update(state, (s) => ({ ...s, pages: [...s.pages, root], edited: { ...s.edited, [root.id]: at } }))
+				// a folder becomes a page; "Plan.md" beside a "Plan/" folder is that folder's page, as an export writes them
+				const pageAt = new Map<string, string>([["", rootId]])
+				const folder = (path: string): Effect.Effect<string> => Effect.gen(function* () {
+					const found = pageAt.get(path)
+					if (found !== undefined) return found
+					const cut = path.lastIndexOf("/")
+					const parent = yield* folder(cut < 0 ? "" : path.slice(0, cut))
+					const made = yield* id("page")
+					const page: Page = { id: made, title: path.slice(cut + 1), blocks: [], author: me.id, createdAt: at, parent }
+					yield* Ref.update(state, (s) => ({ ...s, pages: [...s.pages, page], edited: { ...s.edited, [made]: at } }))
+					pageAt.set(path, made)
+					return made
+				})
+				for (const file of readable) {
+					const cut = file.path.lastIndexOf("/")
+					const parent = yield* folder(cut < 0 ? "" : file.path.slice(0, cut))
+					const page = yield* importOne(file.path.slice(cut + 1), file.text, { parent })
+					pageAt.set(file.path.replace(/\.[^./]*$/u, ""), page.id)
 				}
-				const blocks = fromMarkdown(text.trim(), blockId)
-				const heading = blocks[0]?.type === "heading1" ? plainText(blocks[0].content).trim() : ""
-				const page: Page = { id: pageId, title: heading || base, blocks: heading === "" ? blocks : blocks.slice(1), author: me.id, createdAt: at, section: "private" }
-				yield* Ref.update(state, (s) => ({ ...s, pages: [...s.pages, page], edited: { ...s.edited, [page.id]: at } }))
-				return page
+				return root
 			})),
 			editPage: (page, patch) => roundTrip(Effect.andThen(edit(page, patched(patch)), patch.blocks === undefined && patch.title === undefined ? Effect.void : snapshot(page))),
 			// no round trip: the page that sends it may be gone before an answer would come
