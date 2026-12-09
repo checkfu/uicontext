@@ -425,7 +425,7 @@ export const apps: ReadonlyArray<AppSpec> = [
 				samples: [{ id: "call-1", label: "From Escalate urgent tickets", detail: "Urgent ticket from Halcyon Health", values: { input: "Urgent ticket from Halcyon Health", caller: "Escalate urgent tickets" } }],
 			},
 			{
-				id: "call", label: "Call a workflow", kind: "action", description: "Starts a workflow that begins with When another workflow calls it, with the data you give.",
+				id: "call", label: "Call a workflow", kind: "action", description: "Starts a workflow that begins with When another workflow calls it, with the data you give. It starts at this step and runs on its own; this run goes on without waiting.",
 				testNote: "Tests don’t start the other workflow.",
 				fields: [
 					{ id: "workflow", label: "Workflow", kind: "select", required: true, hint: "Workflows that start with When another workflow calls it." },
