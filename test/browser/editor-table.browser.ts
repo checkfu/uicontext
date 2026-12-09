@@ -197,4 +197,29 @@ describe("table block", () => {
 		await userEvent.keyboard("!")
 		await until(() => held().includes("7,8,9! |"), "written after it")
 	})
+
+	it("takes no room below for its + row: it shows over the line below on hover", async () => {
+		const mounted = mount(Host, {}, { width: 1000, height: 700 })
+		dispose = mounted.dispose
+		const editor = await find(mounted.root, '[contenteditable="true"]')
+		editor.focus()
+		caretAtEnd((await find(mounted.root, '[data-block="a"] [data-text]')) as Node)
+		await userEvent.keyboard("{Enter}/table")
+		await find(document, '[role="option"]')
+		await userEvent.keyboard("{Enter}")
+		const block = await find(mounted.root, '[data-type="table"]')
+		await until(() => block.querySelector("table") !== null, "a table")
+		const below = block.getBoundingClientRect().bottom - block.querySelector("table")!.getBoundingClientRect().bottom
+		expect(below).toBeLessThanOrEqual(6)
+		// away from the table, the + doesn't catch presses meant for the line below
+		await commands.pointTo('[data-block="a"]', 4)
+		const add = block.querySelector<HTMLElement>('[data-action="add-row"]')!
+		const middle = () => {
+			const box = add.getBoundingClientRect()
+			return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+		}
+		expect(add.contains(middle())).toBe(false)
+		await commands.pointTo('[data-type="table"] [data-cell][data-row="2"][data-column="1"]', 4)
+		await until(() => add.contains(middle()) && getComputedStyle(add).opacity === "1", "the + shows over the table's foot")
+	})
 })
