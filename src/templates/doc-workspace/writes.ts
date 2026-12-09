@@ -1,9 +1,10 @@
 import { Command } from "effect/ui"
 import { Automation, FieldSet } from "../../domain/Automation.ts"
+import { type ButtonStep, rowEdits } from "../../domain/BlockButton.ts"
 import { Effect, Schema } from "effect"
 import { Block } from "../../Blocks.ts"
 import { applyBlockChange } from "../../domain/BlockChanges.ts"
-import { aiWriting, ChatTag, ImportedRows, type Collection, PageNotFound, type DatabaseDetail, me, NewComment, type PageDetail, PageStyle, shareEntryFor, PagePatch, PagesTag, type Teamspace, TeamspaceAccess, TeamspaceRole, TrashTag, TreeTag, withProperty } from "./domain/Doc.ts"
+import { aiWriting, ChatTag, fieldsOf, type Page, ImportedRows, type Collection, PageNotFound, type DatabaseDetail, me, NewComment, type PageDetail, PageStyle, shareEntryFor, PagePatch, PagesTag, type Teamspace, TeamspaceAccess, TeamspaceRole, TrashTag, TreeTag, withProperty } from "./domain/Doc.ts"
 import { SettingsTag } from "./domain/Settings.ts"
 import { GetDatabase } from "./queries/GetDatabase.ts"
 import { Property, SavedView, Value } from "../../domain/Record.ts"
@@ -382,6 +383,28 @@ export class ApplyRowTemplate extends Command.Service<ApplyRowTemplate>()("doc-w
 	})],
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ row, template }) => Effect.ignore(docs.applyRowTemplate(row, template))))
+}
+
+/** The database `page` is a row of, for the editor's button steps: they can then set its fields. */
+export const buttonRowOf = (page: Pick<Page, "row" | "record">, collections: Readonly<Record<string, Collection>>) => {
+	const found = page.row === undefined || page.record === undefined ? undefined : collections[page.row]
+	return found === undefined ? {} : { buttonRow: { id: page.row!, title: found.title, fields: fieldsOf(found) } }
+}
+
+/**
+ * What a button pressed on `page` runs: the rows its steps add, and the fields they set on the page
+ * when it's a database's row; `problem` says why some couldn't run (the rest still do).
+ */
+export const pressButton = (steps: ReadonlyArray<ButtonStep>, page: Pick<Page, "row" | "record">, collections: Readonly<Record<string, Collection>>, now: string) => {
+	const found = page.row === undefined || page.record === undefined ? undefined : collections[page.row]
+	const edits = rowEdits(steps, found === undefined ? undefined : { fields: fieldsOf(found) }, { today: now.slice(0, 10), me: me.id })
+	return {
+		commands: [
+			...steps.flatMap((step) => (step.kind === "add" ? [AddRecord.make({ collection: step.collection, set: step.set })] : [])),
+			...edits.values.map(({ key, value }) => EditRecord.make({ collection: page.row!, item: page.record!.id, key, value })),
+		],
+		problem: edits.problem,
+	}
 }
 
 export class EditRecord extends Command.Service<EditRecord>()("doc-workspace/EditRecord", {

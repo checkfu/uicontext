@@ -181,6 +181,8 @@ export const EditorProps = /* @__PURE__ */ Schema.Struct({
 	databaseHeights: Schema.optional(Schema.Record(Schema.String, Schema.Number)),
 	/** the databases a button block can add rows to, with their fields; without them a button only puts blocks in */
 	buttonTargets: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, title: Schema.String, fields: Schema.Array(Property) }))),
+	/** the database this page is a row of, with its fields: a button can then set the page's own fields */
+	buttonRow: Schema.optional(Schema.Struct({ id: Schema.String, title: Schema.String, fields: Schema.Array(Property) })),
 	/**
 	 * the block menu offers Sync, which makes the chosen blocks a synced block (`Block.synced`), and
 	 * Unsync. The app keeps a synced block alike on every page that holds it

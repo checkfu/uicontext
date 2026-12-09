@@ -591,6 +591,28 @@ describe("editing a button's steps on native", () => {
 				expect(steps()).toEqual([{ kind: "insert", markdown: "- [ ] Repro" }])
 			}),
 		))
+
+	it("sets the page's own fields when the page is a row", () =>
+		run(
+			Effect.gen(function* () {
+				const blocks: ReadonlyArray<Block> = [{ id: "go", type: "button", content: [{ text: "Close" }], button: { steps: [] } }]
+				const status = { key: "status", label: "Status", kind: "select" as const, options: [{ value: "open", label: "Open" }, { value: "done", label: "Done" }] }
+				const play = yield* Play.make(Editor, { id: "page", label: "Page", blocks, buttonRow: { id: "tasks", title: "Tasks", fields: [status] } })
+				const steps = () => latest(play).find((b) => b.id === "go")?.button?.steps
+				yield* play.fire(Locator.testId("button-go"), "longPress", press)
+				yield* play.fire(Locator.testId("button-go"), "pressOut", press)
+				yield* Effect.sleep("200 millis")
+				yield* play.fire(Locator.testId("block-action-button"), "press", press)
+				// no databases on the page: only the row's own fields
+				yield* play.expect(Locator.testId("button-add-row")).toHaveCount(0)
+				yield* play.fire(Locator.testId("button-edit-page"), "press", press)
+				yield* play.expect(Locator.testId("step-database-0")).toHaveCount(0)
+				yield* play.fire(Locator.testId("step-add-set-0"), "press", press)
+				yield* play.fire(Locator.testId("choice-status"), "press", press)
+				yield* play.fire(Locator.testId("choice-v:done"), "press", press)
+				expect(steps()).toEqual([{ kind: "edit", set: [{ key: "status", to: { kind: "value", value: "done" } }] }])
+			}),
+		))
 })
 
 describe("a table block on native", () => {

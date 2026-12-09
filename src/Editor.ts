@@ -1914,6 +1914,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 					ButtonEditor(h, {
 						block: model.buttonEditor === null ? undefined : p.blocks.find((b) => b.id === model.buttonEditor && b.type === "button"),
 						targets: p.buttonTargets ?? [],
+						row: p.buttonRow,
 						onClose: EditorMessage.ClosedButton(),
 						onLabel: (label) => EditorMessage.EditedButtonLabel({ block: model.buttonEditor ?? "", label }),
 						onSteps: (steps) => EditorMessage.EditedButtonSteps({ block: model.buttonEditor ?? "", steps }),

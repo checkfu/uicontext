@@ -1343,6 +1343,7 @@ export const ja: Translation = {
 	"editor.buttonInsert": "ブロックを挿入",
 	"editor.buttonInsertHint": "ボタンの下に入れるブロック（Markdown）",
 	"editor.buttonAddRow": "行を追加",
+	"editor.buttonEditPage": "このページを編集",
 	"editor.buttonSetField": "フィールドを設定",
 	"editor.buttonField": "フィールド",
 	"editor.buttonValue": "値",

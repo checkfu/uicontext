@@ -56,6 +56,7 @@ export const editorLabels = {
 	"editor.buttonInsert": "Insert blocks",
 	"editor.buttonInsertHint": "Blocks to put under the button, as Markdown",
 	"editor.buttonAddRow": "Add a row",
+	"editor.buttonEditPage": "Edit this page",
 	"editor.buttonSetField": "Set a field",
 	"editor.buttonField": "Field",
 	"editor.buttonValue": "Value",

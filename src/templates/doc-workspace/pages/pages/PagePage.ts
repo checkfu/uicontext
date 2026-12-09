@@ -80,7 +80,7 @@ import { iconStroke } from "../../../../IconStroke.ts"
 import { only } from "../../../../Emit.ts"
 import { TitleDrafts, TitleDraftsMessage } from "../../components/TitleDrafts.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { AddRecord, ApplyRowTemplate, ChangeSharing, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, FillAi, GenerateRow, ImportRows, SetRowDefault, MoveBlocks, SetProperty, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion, SetPageStyle } from "../../writes.ts"
+import { AddRecord, ApplyRowTemplate, buttonRowOf, ChangeSharing, DeleteComment, pressButton, EditCollection, EditComment, EditPage, EditRecord, FillAi, GenerateRow, ImportRows, SetRowDefault, MoveBlocks, SetProperty, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion, SetPageStyle } from "../../writes.ts"
 
 // `/pages/:id` (and `/`, the company wiki): one page. A cover, an icon, a big title and, for a page
 // that is a record, its properties; a wiki page's owner and verification; then blocks you move with
@@ -702,7 +702,13 @@ export const PagePageNoDeps = Html.component({
 			// the stored picture replaces the preview; "Uploading…" comes off
 			return $.evolve({ body: storedImage(shown, block, src), base: othersOf($.model, saved), unsaved: true, edits: (e) => e + 1 })
 		},
-		PressedButton: ($, { steps }) => $.run(...steps.flatMap((step) => (step.kind === "add" ? [AddRecord.make({ collection: step.collection, set: step.set })] : []))),
+		PressedButton: ($, { steps }) => {
+			if (!AsyncResult.isSuccess($.queries.detail)) return $.model
+			const { page, collections } = $.queries.detail.value
+			const { commands, problem } = pressButton(steps, page, collections, $.props.now)
+			const ran = $.run(...commands)
+			return problem === null ? ran : ran.send(ToastProvider, showToast({ id: `button:${page.id}`, title: "Couldn’t edit this page", description: problem, variant: "neutral" }))
+		},
 		MovedBlocks: ($, { to, blocks }) => {
 			const target = AsyncResult.isSuccess($.queries.workspace) ? $.queries.workspace.value.pages.find((p) => p.id === to) : undefined
 			const title = target === undefined ? "another page" : `${target.icon === undefined ? "" : `${target.icon} `}${target.title || "Untitled"}`
@@ -1103,6 +1109,7 @@ export const PagePageNoDeps = Html.component({
 										const found = collections[block.embed!.id]
 										return found === undefined ? [] : [{ id: block.embed!.id, title: found.title, fields: fieldsOf(found) }]
 									}),
+									...buttonRowOf(page, collections),
 									syncs: true,
 									uploads: editorUploads(model.uploads),
 									emptyPlaceholder: "Write something, press ‘/’ for blocks, or ‘@’ to mention…",

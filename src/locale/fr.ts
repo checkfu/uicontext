@@ -1343,6 +1343,7 @@ export const fr: Translation = {
 	"editor.buttonInsert": "Insérer des blocs",
 	"editor.buttonInsertHint": "Blocs à placer sous le bouton, en Markdown",
 	"editor.buttonAddRow": "Ajouter une ligne",
+	"editor.buttonEditPage": "Modifier cette page",
 	"editor.buttonSetField": "Définir un champ",
 	"editor.buttonField": "Champ",
 	"editor.buttonValue": "Valeur",
