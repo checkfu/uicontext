@@ -1426,7 +1426,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 			.on("focusout", ({ within }) => (within ? undefined : EditorMessage.MovedFocus({ within: false })))
 			.children(
 				// keyed: the static copy goes away when the editor is live, and nothing else may move
-				!model.live && BlocksView(h, { blocks: p.blocks, density: compactOf(p) ? "compact" : "comfortable" }).key("static"),
+				!model.live && BlocksView(h, { blocks: p.blocks, density: compactOf(p) ? "compact" : "comfortable", ...(p.databaseHeights === undefined ? {} : { databaseHeights: p.databaseHeights }) }).key("static"),
 				h.div.key("layer").attrs({ id: ids.layer, "aria-hidden": "true", ...sx(styles.layer) }),
 				h.div
 					.key("root")

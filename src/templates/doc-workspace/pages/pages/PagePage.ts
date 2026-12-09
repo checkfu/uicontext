@@ -29,7 +29,7 @@ import { color, corner, density, elevation, font, motion, space, stroke, weight 
 import { since } from "../../../shared/clock.ts"
 import { frame, FrameIcon } from "../../../../AppFrame.ts"
 import { SaveOnLeave } from "../../../shared/leave.ts"
-import { Database, DatabaseLoading } from "../../components/DatabaseLazy.ts"
+import { blockHeight, Database, DatabaseLoading } from "../../components/DatabaseLazy.ts"
 import { LinkedFrom } from "../../components/LinkedFrom.ts"
 import { PageAnalyticsPanel, PageHistory } from "../../components/PagePanels.ts"
 import { VerifiedBadge } from "../../components/VerifiedBadge.ts"
@@ -824,6 +824,11 @@ export const PagePageNoDeps = Html.component({
 									held: model.draft?.range ?? null,
 									blockLink: pageLink(page.id),
 									moveTargets: moveTargetsFor(page.id, tree, workspace?.favorites ?? []),
+									// the size each database's view will have, for the page before it's live
+									databaseHeights: Object.fromEntries(databases.flatMap((block) => {
+										const found = collections[block.embed!.id]
+										return found === undefined ? [] : [[block.id, blockHeight(found)]]
+									})),
 									// the page's own databases, which a button can add rows to
 									buttonTargets: databases.flatMap((block) => {
 										const found = collections[block.embed!.id]

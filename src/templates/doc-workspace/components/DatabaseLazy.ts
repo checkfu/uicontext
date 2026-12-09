@@ -37,6 +37,16 @@ export const stageHeight = (layout: DatabaseLayout, shown: number, full: boolean
 	}
 }
 
+/** The title, tabs and toolbar around a view's records in a page, and the block's own padding. */
+const CHROME = 108
+
+/** How tall a database block will be in a page, once its view is in: the size to keep while it loads. */
+export const blockHeight = (found: Collection): number => {
+	const saved = shownView(found)
+	const shown = filterItems(found.items, saved.view.filter, fieldsOf(found)).length
+	return CHROME + Number.parseFloat(stageHeight(saved.view.layout, shown, false) ?? "240px")
+}
+
 const styles = stylex.create({
 	body: { display: "flex", flexDirection: "column", gap: space.sm, minWidth: 0 },
 	// the view's toolbar: Filter at the start, Display and the count at the end
