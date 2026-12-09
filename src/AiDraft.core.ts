@@ -12,6 +12,8 @@ import { themeSource } from "./theme/key.ts"
 //   AiDraft(h, { key: draft.id, props: { id: draft.id, title: "Draft a spec", status: draft.status, text: draft.text,
 //     destinations: [{ id: "comment", label: "Post as a comment" }, { id: "description", label: "Replace the description" }] },
 //     onEmit: { RequestedConfirm: ({ destination, text }) => ..., RequestedDiscard: () => ..., RequestedStop: () => ... } })
+//
+// With `rating`, a thumb up and down sit beside the title once the text is written.
 
 export const AiDraftStatus = /* @__PURE__ */ Schema.Literals([
 	/** the AI is writing: `text` is what it wrote so far */
@@ -28,6 +30,10 @@ export const AiDraftStatus = /* @__PURE__ */ Schema.Literals([
 	"failed",
 ])
 export type AiDraftStatus = typeof AiDraftStatus.Type
+
+/** The person's thumb on what the AI wrote. */
+export const AiDraftRating = /* @__PURE__ */ Schema.Literals(["up", "down"])
+export type AiDraftRating = typeof AiDraftRating.Type
 
 export const AiDraftOption = /* @__PURE__ */ Schema.Struct({ id: Schema.String, label: Schema.String })
 export type AiDraftOption = typeof AiDraftOption.Type
@@ -59,6 +65,8 @@ export const AiDraftProps = /* @__PURE__ */ Schema.Struct({
 	problem: Schema.optional(Schema.NullOr(Schema.String)),
 	/** the most the draft may hold */
 	max: Schema.optional(Schema.Number),
+	/** the person's thumb on what was written; null for none. Left out, no thumbs show */
+	rating: Schema.optional(Schema.NullOr(AiDraftRating)),
 })
 export type AiDraftProps = typeof AiDraftProps.Type
 
@@ -81,6 +89,7 @@ export const AiDraftMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PressedDiscard: {},
 	PressedStop: {},
 	PressedClose: {},
+	PressedRate: { rating: AiDraftRating },
 })
 export type AiDraftMessage = typeof AiDraftMessage.Type
 
@@ -93,10 +102,14 @@ export const AiDraftEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedStop: { id: Schema.String },
 	/** done with an applied or failed draft */
 	RequestedClose: { id: Schema.String },
+	/** a thumb on what was written; null takes it back */
+	RequestedRate: { id: Schema.String, rating: Schema.NullOr(AiDraftRating) },
 })
 export type AiDraftEvents = typeof AiDraftEvents.Type
 
 export const writing = (status: AiDraftStatus) => status === "writing" || status === "stopping"
+/** Thumbs show once something is written, when the app keeps them. */
+export const rates = (props: AiDraftProps) => props.rating !== undefined && (props.status === "draft" || props.status === "settling" || props.status === "applied")
 /** The text in the box: the person's edits, else what the AI wrote. */
 export const draftText = (props: AiDraftProps, model: AiDraftModel) => model.edits ?? props.text
 export const destinationOf = (props: AiDraftProps, model: AiDraftModel) =>
@@ -141,5 +154,7 @@ export const AiDraftLogic = /* @__PURE__ */ AiDraftDefinition.logic({
 		PressedDiscard: ($) => ($.props.status === "settling" || $.props.status === "applied" ? $.model : $.emit(AiDraftEvents.RequestedDiscard({ id: $.props.id }))),
 		PressedStop: ($) => ($.props.status === "writing" ? $.emit(AiDraftEvents.RequestedStop({ id: $.props.id })) : $.model),
 		PressedClose: ($) => ($.props.status === "applied" || $.props.status === "failed" ? $.emit(AiDraftEvents.RequestedClose({ id: $.props.id })) : $.model),
+		// pressing the thumb given takes it back
+		PressedRate: ($, { rating }) => (rates($.props) ? $.emit(AiDraftEvents.RequestedRate({ id: $.props.id, rating: $.props.rating === rating ? null : rating })) : $.model),
 	},
 })

@@ -7,10 +7,11 @@ import { labels } from "./Locale.ts"
 import { aiDraftLabels } from "./locale/en/aiDraft.ts"
 import { Stream } from "./Stream.ts"
 import { liveRegion, sx } from "./Sx.ts"
-import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
-import { AiDraftLogic, AiDraftMessage, choiceOf, destinationOf, draftText, writing } from "./AiDraft.core.ts"
+import { color, corner, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { iconPaths } from "./icons/paths.ts"
+import { AiDraftLogic, AiDraftMessage, type AiDraftRating, choiceOf, destinationOf, draftText, rates, writing } from "./AiDraft.core.ts"
 
-export { AiDraftEvents, AiDraftOption, AiDraftProps, AiDraftStatus } from "./AiDraft.core.ts"
+export { AiDraftEvents, AiDraftOption, AiDraftProps, AiDraftRating, AiDraftStatus } from "./AiDraft.core.ts"
 
 const { t } = labels(aiDraftLabels)
 
@@ -40,6 +41,24 @@ const styles = stylex.create({
 	actions: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 	problem: { margin: 0, fontSize: font.sm, color: color.danger },
 	note: { margin: 0, fontSize: font.sm, color: color.fg },
+	thumbs: { display: "inline-flex", alignItems: "center", gap: space.xxs, marginInlineStart: "auto", flexShrink: 0 },
+	thumb: {
+		display: "inline-grid",
+		placeItems: "center",
+		inlineSize: { default: 28, "@media (pointer: coarse)": 40 },
+		blockSize: { default: 28, "@media (pointer: coarse)": 40 },
+		padding: 0,
+		borderWidth: 0,
+		borderRadius: corner.control,
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
+		color: { default: color.faint, "@media (hover: hover) and (pointer: fine)": { default: color.faint, ":hover": color.fg } },
+		cursor: "pointer",
+		transform: { default: "none", ":active": `scale(${motion.press})` },
+		transitionProperty: "transform, background-color, color",
+		transitionDuration: motion.fast,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	thumbOn: { color: color.fg, backgroundColor: color.selected },
 })
 
 export const AiDraft = /* @__PURE__ */ Html.component(AiDraftLogic).make({
@@ -52,10 +71,24 @@ export const AiDraft = /* @__PURE__ */ Html.component(AiDraftLogic).make({
 		const choice = choiceOf(props, model)
 		const problem = model.empty ? t(h, "aiDraft.empty") : (props.problem ?? (props.status === "failed" ? t(h, "aiDraft.failed") : null))
 		const id = (part: string) => `ai-draft-${props.id.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")}-${part}`
+		const thumb = (kind: AiDraftRating) => {
+			const on = props.rating === kind
+			const label = kind === "up" ? t(h, "aiDraft.helpful") : t(h, "aiDraft.notHelpful")
+			return h.button.key(kind).attrs({ type: "button", "aria-pressed": on ? "true" : "false", "aria-label": label, title: label, ...sx(styles.thumb, on && styles.thumbOn) })
+				.on("click", AiDraftMessage.PressedRate({ rating: kind }))
+				.children(
+					h.svg.attrs({ width: "15", height: "15", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.65", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })
+						.children(h.path.attr("d", iconPaths[kind === "up" ? "thumbUp" : "thumbDown"])),
+				)
+		}
 		return h.section.attrs({ "aria-label": `${t(h, "aiDraft.region")}: ${props.title}`, "aria-busy": busy || settling ? "true" : "false", ...sx(styles.root) }).children(
 			h.div.attrs(sx(styles.head)).children(
 				AiMark(h),
 				h.h3.attrs(sx(styles.title)).children(props.title),
+				rates(props) && h.span.attrs({ role: "group", "aria-label": t(h, "aiDraft.rate"), ...sx(styles.thumbs) }).children(
+					thumb("up"),
+					thumb("down"),
+				),
 			),
 			props.source !== undefined && h.p.attrs(sx(styles.source)).children(editing ? `${props.source}. ${t(h, "aiDraft.hint")}` : props.source),
 			busy && Stream(h, {

@@ -29,6 +29,8 @@ export class Assist extends Context.Service<Assist, {
 	/** puts the draft where the person picked, as they left it; answers where it went */
 	readonly settle: (settle: AssistSettle) => Effect.Effect<string, IssueRefused>
 	readonly discard: (id: string) => Effect.Effect<void, IssueRefused>
+	/** a thumb on what the AI wrote, or none: heard by the people tuning it, changes nothing else */
+	readonly rate: (id: string, rating: "up" | "down" | null) => Effect.Effect<void, IssueRefused>
 }>()("issue-tracker/Assist") {
 	static readonly sample = Layer.effect(Assist, Effect.gen(function* () {
 		const issues = yield* Issues
@@ -246,6 +248,10 @@ export class Assist extends Context.Service<Assist, {
 				return note
 			})),
 			discard: (id) => roundTrip(change(id, (d) => (d.status === "applied" ? d : { ...d, status: "discarded" }))),
+			rate: (id, rating) => roundTrip(Effect.gen(function* () {
+				if ((yield* Ref.get(store)).every((e) => e.draft.id !== id)) return yield* new IssueRefused({ reason: "That draft is gone. Ask again." })
+				yield* change(id, (d) => ({ ...d, rating }))
+			})),
 		}
 	}))
 }

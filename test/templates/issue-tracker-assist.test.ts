@@ -92,4 +92,17 @@ describe("issue tracker: AI menu", () => {
 			yield* assist.discard(asked.id)
 			expect(yield* assist.drafts).toHaveLength(0)
 		})))
+
+	it("keeps the asker's thumb on a draft, and takes it back", () =>
+		run(Effect.gen(function* () {
+			const assist = yield* Assist
+			const asked = yield* assist.ask({ entity: "team", ref: "web", label: "Web", action: "summary", language: "" })
+			yield* TestClock.adjust("30 seconds")
+			yield* assist.rate(asked.id, "down")
+			expect((yield* assist.draft(asked.id)).rating).toBe("down")
+			yield* assist.rate(asked.id, null)
+			expect((yield* assist.draft(asked.id)).rating).toBeNull()
+			const gone = yield* assist.rate("nope", "up").pipe(Effect.flip)
+			expect(gone.reason).toMatch(/gone/u)
+		})))
 })

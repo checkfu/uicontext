@@ -70,6 +70,7 @@ const CanvasAiNoDeps = Html.component(CanvasAiLogic).make({
 						RequestedDiscard: () => CanvasAiMessage.Discarded(),
 						RequestedStop: () => CanvasAiMessage.PressedStop(),
 						RequestedClose: () => CanvasAiMessage.Closed(),
+						RequestedRate: () => undefined,
 					},
 				}),
 			),

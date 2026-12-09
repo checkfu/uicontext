@@ -24,12 +24,13 @@ import { boardFields, issueCard } from "../../components/board.ts"
 import { scopeIssues, viewOrder } from "../../components/scope.ts"
 import { EditIssue } from "../../writes.ts"
 import { issueFieldsFor, issueShortcuts } from "../../domain/Issue.ts"
-import { emptyWorkspace, type Workspace } from "../../domain/Workspace.ts"
+import { emptyWorkspace, teamIn, type Workspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
 import { IssueScope, IssueTrackerRoute, MINE, viewRoute } from "../../routes.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
+import { AiMenu } from "../AiMenu.ts"
 import { IssueRow } from "./rows.ts"
 
 // A list of issues on a phone: the scope's saved views as tabs, each view's issues in its groups
@@ -69,6 +70,7 @@ const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	list: { flex: 1 },
 	tabs: { paddingBottom: t.space.sm },
+	ai: { paddingHorizontal: t.space.xl },
 	content: { paddingBottom: t.space.xxl },
 	group: { flexDirection: "row", alignItems: "center", gap: t.space.sm, height: GROUP, paddingHorizontal: t.space.xl, paddingTop: t.space.md, backgroundColor: t.color.app },
 	groupLabel: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
@@ -185,7 +187,11 @@ export const IssueList = Native.component({
 			selection: { picking: picked.size > 0, selected: picked.has(issue.id), onLongPress: IssueListMessage.LongPressedIssue({ id: issue.id }) },
 		})
 		const page = h.props.page
-		// the title and the views, over the list and scrolling with it
+		// a team's issues, or the saved view in front of you: the AI reads the issues the view holds
+		const ai = saved === undefined || loading ? null : scope._tag === "Team"
+			? AiMenu(h, { key: `ai:team:${scope.team}`, props: { entity: "team", ref: scope.team, label: teamIn(workspace, scope.team)?.name ?? "Team", heading: false } })
+			: AiMenu(h, { key: `ai:view:${saved.id}`, props: { entity: "view", ref: saved.id, label: saved.label, heading: false, issues: ordered(all, scope, workspace, saved.view, fields).issues.slice(0, 200).map((i) => i.id) } })
+		// the title, the views and the AI menu, over the list and scrolling with it
 		const header = h.view.key("header").children(
 			LargeTitle(h, page),
 			views.length > 1 && saved !== undefined && h.view.style(s.tabs).children(
@@ -197,6 +203,7 @@ export const IssueList = Native.component({
 					onChange: (view) => IssueListMessage.PickedView({ view }),
 				}),
 			),
+			ai !== null && h.view.key("ai").style(s.ai).children(ai),
 		)
 
 		const list = () => {

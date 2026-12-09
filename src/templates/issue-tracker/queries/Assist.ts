@@ -54,6 +54,14 @@ export class SettleDraft extends Command.Service<SettleDraft>()("issue-tracker/S
 	static readonly layer = this.toLayer(Assist.useSync((assist) => (settle) => assist.settle(settle)))
 }
 
+/** A thumb on a draft; null takes it back. */
+export class RateDraft extends Command.Service<RateDraft>()("issue-tracker/RateDraft", {
+	args: { id: Schema.String, rating: Schema.NullOr(Schema.Literals(["up", "down"])) },
+	error: IssueRefused,
+}) {
+	static readonly layer = this.toLayer(Assist.useSync((assist) => ({ id, rating }) => assist.rate(id, rating)))
+}
+
 export class DiscardDraft extends Command.Service<DiscardDraft>()("issue-tracker/DiscardDraft", {
 	args: { id: Schema.String },
 	error: IssueRefused,

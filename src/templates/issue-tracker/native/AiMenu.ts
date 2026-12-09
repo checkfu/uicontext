@@ -9,7 +9,7 @@ import { Sheet } from "../../../native/Sheet.ts"
 import { pressFeedback, themed, themeOf } from "../../../native/Theme.ts"
 import { AiMenuLogic, AiMenuMessage, draftProps, menuEntries } from "../ai-menu.ts"
 import { titleOfDraft } from "../domain/Assist.ts"
-import { AskAssist, DiscardDraft, ReadDraft, SettleDraft, StopDraft } from "../queries/Assist.ts"
+import { AskAssist, DiscardDraft, RateDraft, ReadDraft, SettleDraft, StopDraft } from "../queries/Assist.ts"
 import { AssistLive } from "../services/Assist.ts"
 
 // The AI menu on a phone. What it does is in ../ai-menu.ts, shared with the browser: a row with the
@@ -71,6 +71,7 @@ const AiMenuNoDeps = Native.component(AiMenuLogic).make({
 						RequestedDiscard: () => AiMenuMessage.Discarded(),
 						RequestedStop: () => AiMenuMessage.PressedStop(),
 						RequestedClose: () => AiMenuMessage.Closed(),
+						RequestedRate: ({ rating }) => AiMenuMessage.Rated({ rating }),
 					},
 				}),
 			}),
@@ -78,4 +79,4 @@ const AiMenuNoDeps = Native.component(AiMenuLogic).make({
 	},
 })
 
-export const AiMenu = AiMenuNoDeps.pipe(Component.provide(Layer.mergeAll(AskAssist.layer, ReadDraft.layer, StopDraft.layer, SettleDraft.layer, DiscardDraft.layer).pipe(Layer.provide(AssistLive))))
+export const AiMenu = AiMenuNoDeps.pipe(Component.provide(Layer.mergeAll(AskAssist.layer, ReadDraft.layer, StopDraft.layer, SettleDraft.layer, DiscardDraft.layer, RateDraft.layer).pipe(Layer.provide(AssistLive))))

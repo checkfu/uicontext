@@ -40,6 +40,8 @@ export const AssistDraft = /* @__PURE__ */ Schema.Struct({
 	reason: Schema.optional(Schema.String),
 	/** for "applied": where it went */
 	note: Schema.optional(Schema.String),
+	/** the asker's thumb on what was written */
+	rating: Schema.optional(Schema.NullOr(Schema.Literals(["up", "down"]))),
 })
 export type AssistDraft = typeof AssistDraft.Type
 

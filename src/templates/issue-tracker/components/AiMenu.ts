@@ -7,7 +7,7 @@ import { Menu } from "../../../Menu.ts"
 import { liveRegion, sx } from "../../../Sx.ts"
 import { color, font, space, weight } from "../../../tokens.stylex.ts"
 import { AiMenuLogic, AiMenuMessage, draftProps, menuEntries } from "../ai-menu.ts"
-import { AskAssist, DiscardDraft, ReadDraft, SettleDraft, StopDraft } from "../queries/Assist.ts"
+import { AskAssist, DiscardDraft, RateDraft, ReadDraft, SettleDraft, StopDraft } from "../queries/Assist.ts"
 import { AssistLive } from "../services/Assist.ts"
 
 // The AI menu on a page in the browser. What it does is in ../ai-menu.ts, shared with the phone: a
@@ -50,10 +50,11 @@ const AiMenuNoDeps = Html.component(AiMenuLogic).make({
 					RequestedDiscard: () => AiMenuMessage.Discarded(),
 					RequestedStop: () => AiMenuMessage.PressedStop(),
 					RequestedClose: () => AiMenuMessage.Closed(),
+					RequestedRate: ({ rating }) => AiMenuMessage.Rated({ rating }),
 				},
 			}),
 		)
 	},
 })
 
-export const AiMenu = AiMenuNoDeps.pipe(Component.provide(Layer.mergeAll(AskAssist.layer, ReadDraft.layer, StopDraft.layer, SettleDraft.layer, DiscardDraft.layer).pipe(Layer.provide(AssistLive))))
+export const AiMenu = AiMenuNoDeps.pipe(Component.provide(Layer.mergeAll(AskAssist.layer, ReadDraft.layer, StopDraft.layer, SettleDraft.layer, DiscardDraft.layer, RateDraft.layer).pipe(Layer.provide(AssistLive))))

@@ -20,6 +20,7 @@ export const AiDraftWorstCase = <M>(h: Html.H<M>) =>
 			choice: { label: "Health", options: [{ id: "onTrack", label: "On track" }, { id: "atRisk", label: "At risk" }, { id: "offTrack", label: "Off track" }], with: ["update"] },
 			problem: "You can’t post updates on this project. Ask its lead to add you.",
 			max: 20000,
+			rating: "down",
 		},
 	})
 

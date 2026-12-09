@@ -45,4 +45,20 @@ describe("AI draft", () => {
 		expect(s.current.emitted).toEqual([])
 		s.send(AiDraftMessage.PressedStop()).emitted(AiDraftEvents.RequestedStop({ id: "d1" }))
 	})
+
+	it("takes a thumb once it's written, and takes it back on a second press", () => {
+		const s = Story.start(AiDraft, props({ rating: null }))
+		s.send(AiDraftMessage.PressedRate({ rating: "down" })).emitted(AiDraftEvents.RequestedRate({ id: "d1", rating: "down" }))
+		const rated = Story.start(AiDraft, props({ rating: "up" }))
+		rated.send(AiDraftMessage.PressedRate({ rating: "up" })).emitted(AiDraftEvents.RequestedRate({ id: "d1", rating: null }))
+	})
+
+	it("shows no thumbs while writing, or when the app keeps none", () => {
+		const writing = Story.start(AiDraft, props({ status: "writing", rating: null }))
+		writing.send(AiDraftMessage.PressedRate({ rating: "up" }))
+		expect(writing.current.emitted).toEqual([])
+		const none = Story.start(AiDraft, props())
+		none.send(AiDraftMessage.PressedRate({ rating: "up" }))
+		expect(none.current.emitted).toEqual([])
+	})
 })
