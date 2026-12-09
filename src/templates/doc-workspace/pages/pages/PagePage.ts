@@ -660,10 +660,18 @@ export const PagePageNoDeps = Html.component({
 		},
 		ClosedWriter: ($) => $.evolve({ writer: null }),
 		DecidedChange: ($, { suggestion, index, how, force }) =>
-			$.run(DecideChange.make({ page: $.props.id, suggestion, index, how, force }).pipe(Command.map((conflict) => PagePageMessage.FoundConflict({ conflict })))),
-		SettledSuggestion: ($, { suggestion, how }) => $.run(SettleSuggestion.make({ page: $.props.id, suggestion, how })),
+			$.run(DecideChange.make({ page: $.props.id, suggestion, index, how, force }).pipe(Command.match({
+				onSuccess: (conflict) => PagePageMessage.FoundConflict({ conflict }),
+				onFailure: () => PagePageMessage.FoundConflict({ conflict: "missing" }),
+			}))),
+		SettledSuggestion: ($, { suggestion, how }) => $.run(SettleSuggestion.make({ page: $.props.id, suggestion, how }).pipe(Command.match({
+			onSuccess: () => PagePageMessage.FoundConflict({ conflict: null }),
+			onFailure: () => PagePageMessage.FoundConflict({ conflict: "missing" }),
+		}))),
 		FoundConflict: ($, { conflict }) =>
-			conflict === null ? $.model : $.send(ToastProvider, showToast({ id: `conflict:${$.model.edits}`, title: conflict === "gone" ? "That block is gone from the page" : "The page changed there since", description: "Accept anyway to take the suggestion over it.", variant: "neutral" })),
+			conflict === null ? $.model : $.send(ToastProvider, showToast(conflict === "missing"
+				? { id: `conflict:${$.model.edits}`, title: "This page is gone", description: "It may be in the trash.", variant: "neutral" }
+				: { id: `conflict:${$.model.edits}`, title: conflict === "gone" ? "That block is gone from the page" : "The page changed there since", description: "Accept anyway to take the suggestion over it.", variant: "neutral" })),
 		PickedEditorCommand: ($, { command, block }) =>
 			command === WRITER ? (() => {
 				const saved = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.page.blocks : null

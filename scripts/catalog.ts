@@ -439,6 +439,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"style-panel": ["Style Panel", "A whiteboard's quick styles, such as color, fill and line.", "src/canvas/StylePanel.ts"],
 		"inspect-panel": ["Inspect Panel", "A layer's specs and its code as CSS or a component, with copy, for handoff.", "src/canvas/InspectPanel.ts"],
 		"version-history": ["Version History", "A file's named versions and autosaves, to preview and restore.", "src/canvas/VersionHistory.ts"],
+		"file-library": ["File Library", "A team's canvas files as cards in folders, with search, a menu per file and a trash.", "src/canvas/FileLibrary.ts", "src/canvas/FileLibrary.core.ts"],
 	},
 	"Settings": {
 		"sign-in-form": ["Sign-in Form", "Sign in, accept an invitation and manage sessions.", "src/Session.ts"],
@@ -703,6 +704,7 @@ export const whenInstead: Readonly<Record<string, readonly [instead: string, whe
 	"style-panel": ["inspector-controls", "the canvas is a design file"],
 	"inspect-panel": ["inspector-controls", "people change the layer"],
 	"version-history": ["activity-feed", "you show what changed, not versions to restore"],
+	"file-library": ["tree-view", "the files nest in a tree rather than sit as cards in folders"],
 	"session-timeout": ["sign-in-form", "the person is already signed out and needs to sign in"],
 	"sign-in-form": ["account-menu", "the person is already signed in"],
 	settings: ["setting-list", "you lay out the rows yourself"],

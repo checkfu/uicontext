@@ -58,6 +58,8 @@ const setupDoc = async () => {
 	const mounted = mount(Doc, {})
 	dispose = mounted.dispose
 	const editor = await find(mounted.root, '[role="textbox"][contenteditable="true"]')
+	// the box shows before its Mount draws the blocks into it
+	await find(editor, '[data-block="three"] [data-text]')
 	const held = () => mounted.root.querySelector("output")!.textContent ?? ""
 	const caretIn = (id: string) => {
 		const text = editor.querySelector(`[data-block="${id}"] [data-text]`)!

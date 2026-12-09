@@ -14,7 +14,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { formatNumber } from "../../../../domain/Format.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { since } from "../../../shared/clock.ts"
@@ -91,7 +91,7 @@ const styles = stylex.create({
 	body: { fontSize: font.sm, overflowWrap: "anywhere" },
 	clamp: { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 3, overflow: "hidden" },
 	more: {
-		display: "flex", alignItems: "center", gap: space.sm, minBlockSize: 32, paddingInline: space.md, fontSize: font.xs, fontWeight: weight.medium, color: color.accent,
+		display: "flex", alignItems: "center", gap: space.sm, minBlockSize: density.control, paddingInline: space.md, fontSize: font.xs, fontWeight: weight.medium, color: color.accent,
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 	},
 	faces: { display: "flex" },

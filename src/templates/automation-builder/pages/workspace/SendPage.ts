@@ -14,6 +14,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { EmptyState } from "../../../../States.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, family, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { formatNumber } from "../../../../domain/Format.ts"
 import { relativeTime } from "../../../../domain/Time.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { type RecordSend, sendSummary, type Step } from "../../domain/Workflow.ts"
@@ -117,7 +118,7 @@ export const SendPageNoDeps = Html.component({
 					empty: () => EmptyState(h, { title: "No workflow is on", hint: "Publish a workflow and turn it on, then send records through it.", actions: [h.a.attrs({ href: homeHref() }).children("All workflows")] }),
 					copy: { Unreachable: "Couldn’t load the workflows." },
 					retry: SendPageMessage.ClickedRetry(),
-					ready: (list) => SendForm(h, model, sendChoices(list, id), id, AsyncResult.isSuccess(h.queries.workflow) ? h.queries.workflow.value.steps[0] : undefined),
+					ready: (list) => SendForm(h, model, sendChoices(list, id), id, AsyncResult.isSuccess(h.queries.workflow) ? h.queries.workflow.value.steps[0] : undefined, locale),
 				}),
 				h.section.attrs({ "aria-labelledby": "sends-title", ...sx(styles.section) }).children(
 					h.h2.attrs({ id: "sends-title", ...sx(styles.h2) }).children("Recent sends"),
@@ -136,7 +137,7 @@ export const SendPageNoDeps = Html.component({
 	},
 })
 
-const SendForm = (h: Html.H<SendPageMessage>, model: SendPageModel, workflows: ReadonlyArray<{ readonly id: string; readonly title: string; readonly status: string }>, id: string | undefined, trigger: Step | undefined) => {
+const SendForm = (h: Html.H<SendPageMessage>, model: SendPageModel, workflows: ReadonlyArray<{ readonly id: string; readonly title: string; readonly status: string }>, id: string | undefined, trigger: Step | undefined, locale: string) => {
 	const preview = id === undefined ? ({ _tag: "Empty" } as const) : sendPreview(model.text, trigger)
 	const sent = model.sent
 	return h.form.attrs(sx(styles.form)).on("submit", SendPageMessage.SubmittedSend(), { preventDefault: true }).children(
@@ -155,7 +156,7 @@ const SendForm = (h: Html.H<SendPageMessage>, model: SendPageModel, workflows: R
 				.value(model.text)
 				.on("input", ({ value }) => SendPageMessage.EditedRecords({ text: value }))
 				.on("keydown", ({ key, meta, ctrl, composing }) => (key === "Enter" && (meta || ctrl) && !composing ? SendPageMessage.SubmittedSend() : undefined), { preventDefault: true })),
-		preview._tag === "Ready" && Preview(h, preview),
+		preview._tag === "Ready" && Preview(h, preview, locale),
 		model.error !== null && Callout(h, { tone: "danger" }, model.error),
 		sent !== null && Callout(h, { tone: sent.held > 0 ? "warning" : "success", href: runsHref(sent.workflow), linkLabel: sent.held > 0 ? "Run the rest" : "See its runs" }, sendSummary(sent)),
 		h.div.attrs(sx(styles.actions)).children(
@@ -167,7 +168,7 @@ const SendForm = (h: Html.H<SendPageMessage>, model: SendPageModel, workflows: R
 }
 
 /** What the pasted records hold: the sentence, then the first few as the trigger will read them. */
-const Preview = (h: Html.H<SendPageMessage>, preview: Extract<SendPreview, { readonly _tag: "Ready" }>) => {
+const Preview = (h: Html.H<SendPageMessage>, preview: Extract<SendPreview, { readonly _tag: "Ready" }>, locale: string) => {
 	const shown = preview.records.slice(0, 5)
 	const columns = preview.names.slice(0, 6)
 	return h.div.attrs(sx(styles.preview)).children(
@@ -177,7 +178,7 @@ const Preview = (h: Html.H<SendPageMessage>, preview: Extract<SendPreview, { rea
 			h.thead.children(h.tr.children(...columns.map((c) => h.th.key(c).attrs({ scope: "col", ...sx(styles.th, preview.extra.includes(c) && styles.extra) }).children(c)))),
 			h.tbody.children(...shown.map((r, i) => h.tr.key(String(i)).children(...columns.map((c) => h.td.key(c).attrs(sx(styles.td)).children(r[c] ?? ""))))),
 		)),
-		preview.records.length > shown.length && h.p.attrs(sx(styles.meta)).children(`and ${(preview.records.length - shown.length).toLocaleString("en-US")} more`),
+		preview.records.length > shown.length && h.p.attrs(sx(styles.meta)).children(`and ${formatNumber(preview.records.length - shown.length, locale)} more`),
 	)
 }
 
