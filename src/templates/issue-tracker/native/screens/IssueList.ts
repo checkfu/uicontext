@@ -1,3 +1,4 @@
+import { Pressable } from "@effect/ui-native/kit/Pressable"
 import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
@@ -6,19 +7,23 @@ import { AsyncResult } from "effect/reactivity"
 import { only } from "../../../../Emit.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import type { Item } from "../../../../domain/Record.ts"
-import { Edit, type Group, groupItems } from "../../../../domain/RecordQuery.ts"
+import { Edit, type Group, groupItems, pickForAll, picksMany } from "../../../../domain/RecordQuery.ts"
+import { a11yState } from "../../../../native/AccessibilityState.ts"
+import { Button } from "../../../../native/Button.ts"
+import { Icon } from "../../../../native/Icon.ts"
+import { Sheet } from "../../../../native/Sheet.ts"
 import { Board } from "../../../../native/Board.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { GlyphView } from "../../../../native/Glyph.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { TabRow } from "../../../../native/Tabs.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { pressFeedback, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { boardFields, issueCard } from "../../components/board.ts"
 import { scopeIssues, viewOrder } from "../../components/scope.ts"
 import { EditIssue } from "../../writes.ts"
-import { issueFieldsFor } from "../../domain/Issue.ts"
+import { issueFieldsFor, issueShortcuts } from "../../domain/Issue.ts"
 import { emptyWorkspace, type Workspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
@@ -31,7 +36,8 @@ import { IssueRow } from "./rows.ts"
 // (by status, most often), every row with its status ring, key, title, priority and assignee. A
 // row opens its issue over the list. Only the rows on screen are drawn. A board view shows its columns
 // side by side; a long press carries a card to another column. The title and the tabs head the list
-// and scroll away with it.
+// and scroll away with it. A long press on a row starts picking rows: a bar at the foot changes the
+// picked issues' status, assignee, labels, priority or estimate at once, as the browser's does.
 
 const IssueListMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
@@ -40,6 +46,11 @@ const IssueListMessage = UiSchema.TaggedEnum({
 	RequestedEdit: Edit.fields,
 	SucceededEdit: { request: Schema.String },
 	FailedEdit: { request: Schema.String, reason: Schema.String },
+	LongPressedIssue: { id: Schema.String },
+	PressedDone: {},
+	PressedField: { key: Schema.String },
+	PickedValue: { value: Schema.NullOr(Schema.String) },
+	ClosedPicker: {},
 })
 
 const IssueListProps = Schema.Struct({
@@ -63,12 +74,33 @@ const styles = themed((t) => ({
 	groupLabel: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
 	groupCount: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
 	loading: { padding: t.space.xl, gap: t.space.lg },
+	// the picked rows' bar, over the list's foot
+	bar: {
+		position: "absolute", start: t.space.md, end: t.space.md, bottom: t.space.md, gap: t.space.sm, paddingVertical: t.space.sm,
+		backgroundColor: t.color.overlay, borderWidth: t.stroke.hairline, borderColor: t.color.line, borderRadius: t.corner.card, borderCurve: "continuous", ...t.shadow.raised,
+	},
+	barHead: { flexDirection: "row", alignItems: "center", paddingStart: t.space.lg, paddingEnd: t.space.xs },
+	barCount: { ...t.type.control, color: t.color.fg, flex: 1, fontVariant: ["tabular-nums"] },
+	barFields: { flexDirection: "row", gap: t.space.sm, paddingHorizontal: t.space.md },
+	picking: { paddingBottom: 132 },
+	options: { marginHorizontal: -t.space.md },
+	option: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.md, borderRadius: t.corner.control },
+	optionLabel: { ...t.type.control, fontSize: t.font.lg, color: t.color.fg, flex: 1, minWidth: 0 },
+	optionPressed: { backgroundColor: t.color.hover },
+	optionDot: { width: 10, height: 10, borderRadius: 5, marginHorizontal: 3 },
 } as const))
 
 export const IssueList = Native.component({
 	name: "IssueList",
 	props: IssueListProps,
-	model: Schema.Struct({ outcomes: Schema.Array(Outcome) }),
+	model: Schema.Struct({
+		outcomes: Schema.Array(Outcome),
+		/** the picked issues; picking while any are */
+		selected: Schema.Array(Schema.String),
+		/** the field whose choices are open for the picked issues */
+		field: Schema.NullOr(Schema.String),
+		seq: Schema.Number,
+	}),
 	message: IssueListMessage,
 	reads: { theme: themeSource },
 	queries: {
@@ -77,7 +109,7 @@ export const IssueList = Native.component({
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ outcomes: [] }),
+	init: () => ({ outcomes: [], selected: [], field: null, seq: 0 }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadIssues.make()),
 		// the tabs swap the view in place, so Back leaves the list rather than walking its tabs
@@ -85,7 +117,29 @@ export const IssueList = Native.component({
 			const views = AsyncResult.getOrElse($.queries.views, () => []).filter((v) => ($.props.scope._tag === "Mine") === v.id.startsWith(MINE))
 			return $.run(Router.replace(IssueTrackerRoute, viewRoute($.props.scope, view, views[0]?.id)).pipe(Command.asNoop))
 		},
-		PressedIssue: ($, { id }) => $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id } })).pipe(Command.asNoop)),
+		// while picking, a press picks a row or lets it go
+		PressedIssue: ($, { id }) => $.model.selected.length > 0
+			? $.evolve({ selected: (all) => (all.includes(id) ? all.filter((x) => x !== id) : [...all, id]) })
+			: $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id } })).pipe(Command.asNoop)),
+		LongPressedIssue: ($, { id }) => ($.model.selected.includes(id) ? $.model : $.evolve({ selected: (all) => [...all, id] })),
+		PressedDone: ($) => $.evolve({ selected: [], field: null }),
+		PressedField: ($, { key }) => $.evolve({ field: key }),
+		ClosedPicker: ($) => $.evolve({ field: null }),
+		PickedValue: ($, { value }) => {
+			const key = $.model.field
+			const all = AsyncResult.getOrElse($.queries.issues, () => [])
+			const property = issueFieldsFor(AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace), all).find((f) => f.key === key)
+			if (key === null || property === undefined) return $.evolve({ field: null })
+			const picked = all.filter((i) => $.model.selected.includes(i.id))
+			const edits = pickForAll(picked, property, value).map((e, i) => ({ ...e, request: `bulk.${$.model.seq}.${i}` }))
+			// a field that holds several stays open for more picks
+			return $.evolve({ field: picksMany(property) ? key : null, seq: (n) => n + 1, outcomes: (o) => [...o.slice(-40), ...edits.map((e) => pending(e.request))] }).run(
+				...edits.map((e) => EditIssue.make({ id: e.item, key, value: e.value }).pipe(Command.match({
+					onSuccess: () => IssueListMessage.SucceededEdit({ request: e.request }),
+					onFailure: (err) => IssueListMessage.FailedEdit({ request: e.request, reason: err._tag === "IssueRefused" ? err.reason : "This issue is gone." }),
+				}))),
+			)
+		},
 		RequestedEdit: ($, { request, item, key, value }) =>
 			$.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(
 				EditIssue.make({ id: item, key, value }).pipe(Command.match({
@@ -107,7 +161,11 @@ export const IssueList = Native.component({
 		const saved = views.find((v) => v.id === h.props.view) ?? views[0]
 		const loading = AsyncResult.isInitial(h.queries.issues) || saved === undefined
 
-		const row = (issue: Item) => IssueRow(h, { issue, fields, onPress: IssueListMessage.PressedIssue({ id: issue.id }) })
+		const picked = new Set(model.selected)
+		const row = (issue: Item) => IssueRow(h, {
+			issue, fields, onPress: IssueListMessage.PressedIssue({ id: issue.id }),
+			selection: { picking: picked.size > 0, selected: picked.has(issue.id), onLongPress: IssueListMessage.LongPressedIssue({ id: issue.id }) },
+		})
 		const page = h.props.page
 		// the title and the views, over the list and scrolling with it
 		const header = h.view.key("header").children(
@@ -152,7 +210,7 @@ export const IssueList = Native.component({
 					initialCount: 20,
 				},
 				view: (vl) =>
-					vl.list(h.scroll.style(s.list).contentContainerStyle(s.content).pipe(pageScroll(h, page))).children(
+					vl.list(h.scroll.style(s.list).contentContainerStyle({ ...s.content, ...(picked.size > 0 ? s.picking : {}) }).pipe(pageScroll(h, page))).children(
 						header,
 						vl.items.map((index) => {
 							const entry = entries[index]!
@@ -170,6 +228,57 @@ export const IssueList = Native.component({
 			})
 		}
 
-		return h.view.style(s.screen).children(list())
+		// the picked issues' bar: how many, Done, and a button per field
+		const bar = () => {
+			const shown = new Set(all.map((i) => i.id))
+			const count = model.selected.filter((id) => shown.has(id)).length
+			return h.view.style(s.bar).prop("role", "toolbar").prop("accessibilityLabel", "Picked issues").prop("testID", "issue-bulk-bar").children(
+				h.view.style(s.barHead).children(
+					h.text.style(s.barCount).prop("accessibilityLiveRegion", "polite").children(`${count} selected`),
+					Button(h, { label: "Done", size: "sm", emphasis: "ghost", onPress: IssueListMessage.PressedDone() }),
+				),
+				h.scroll.prop("horizontal", true).prop("showsHorizontalScrollIndicator", false).contentContainerStyle(s.barFields).children(
+					issueShortcuts.filter((sc) => fields.some((f) => f.key === sc.field)).map((sc) =>
+						Button(h, { label: sc.label, size: "sm", emphasis: "outline", ...(count === 0 ? { disabled: true } : { onPress: IssueListMessage.PressedField({ key: sc.field }) }) }).key(sc.field)),
+				),
+			)
+		}
+		// the open field's choices for the picked issues; a pick sets them all
+		const picker = () => {
+			const property = fields.find((f) => f.key === model.field)
+			const items = all.filter((i) => picked.has(i.id))
+			const many = property !== undefined && picksMany(property)
+			const holds = (value: string | null) => property !== undefined && items.length > 0 && items.every((i) => {
+				const v = i.values[property.key] ?? null
+				return many ? (value !== null && Array.isArray(v) && v.includes(value)) : v === value
+			})
+			const choices = property === undefined ? [] : [...(property.options ?? []), ...(many ? [] : [{ value: null, label: property.empty ?? `No ${property.label.toLowerCase()}` }])]
+			return Sheet(h, {
+				key: "bulk-picker",
+				open: property !== undefined,
+				title: property?.label ?? "",
+				description: `${items.length} ${items.length === 1 ? "issue" : "issues"}`,
+				onOpenChange: (open) => (open ? undefined : IssueListMessage.ClosedPicker()),
+				children: [h.view.style(s.options).prop("role", many ? "list" : "radiogroup").prop("accessibilityLabel", property?.label).children(choices.map((o) => {
+					const on = holds(o.value)
+					return Pressable(h, { onPress: IssueListMessage.PickedValue({ value: o.value }), props: { ...pressFeedback(s.optionPressed) } })
+						.key(o.value ?? ":none")
+						.style(s.option)
+						.prop("role", many ? "checkbox" : "radio")
+						.prop("accessibilityLabel", o.label)
+						.prop("accessibilityState", a11yState({ checked: on }))
+						.children(
+							// each choice leads with its glyph or its tone's dot, as on the issue
+							"glyph" in o && o.glyph !== undefined
+								? h.view.prop("importantForAccessibility", "no-hide-descendants").children(GlyphView(h, o.glyph))
+								: "tone" in o && o.tone !== undefined && h.view.style({ ...s.optionDot, backgroundColor: theme.choice[o.tone] }),
+							h.text.style(s.optionLabel).prop("numberOfLines", 1).children(o.label),
+							on && Icon(h, "check", { size: 18, color: theme.color.accent }),
+						)
+				}))],
+			})
+		}
+
+		return h.view.style(s.screen).children(list(), picked.size > 0 && bar(), picker())
 	},
 })

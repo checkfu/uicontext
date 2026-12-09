@@ -333,8 +333,8 @@ const firstIssue = await Effect.gen(function* () {
 	const view = (yield* issues.views).find((v) => !v.id.startsWith(MINE))!.view
 	const shown = viewOrder(scopeIssues(all, { _tag: "All" }, defaultStates), view, fields)
 	const status = fields.find((f) => f.key === "status")!
-	const first = groupItems(shown, fields.find((f) => f.key === (view.groupBy ?? "status")) ?? status, {})[0]!.items[0]!
-	return { ...first, status: statusOptions.find((o) => o.value === first.values["status"])!.label }
+	const [first, second] = groupItems(shown, fields.find((f) => f.key === (view.groupBy ?? "status")) ?? status, {})[0]!.items
+	return { ...first!, second: second!.id, status: statusOptions.find((o) => o.value === first!.values["status"])!.label }
 }).pipe(Effect.provide(Issues.sample.pipe(Layer.provide(fast))), Effect.runPromise)
 
 /** The first issue in the first group whose SLA clock runs. */
@@ -572,6 +572,26 @@ describe("issue tracker on native", () => {
 				yield* play.expect(Locator.testId(`issue-row-${firstIssue.id}`)).toExist()
 				const row = play.root.get(Locator.testId(`issue-row-${firstIssue.id}`))
 				expect(Number(styleOf(row)["paddingVertical"])).toBeGreaterThanOrEqual(12)
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
+	it("picks two issues with a long press and sets their priority at once", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.fire(Locator.testId(`issue-row-${firstIssue.id}`), "longPress", press)
+				yield* play.expect(Locator.text("1 selected")).toExist()
+				yield* play.fire(Locator.testId(`issue-row-${firstIssue.second}`), "press", press)
+				yield* play.expect(Locator.text("2 selected")).toExist()
+				yield* play.fire(role("button", { name: "Priority" }).pipe(Locator.inside(Locator.testId("issue-bulk-bar"))), "press", press)
+				yield* play.fire(role("radio", { name: "Urgent" }), "press", press)
+				yield* play.expect(role("radio", { name: "Urgent" })).toBeAbsent()
+				yield* play.fire(role("button", { name: "Done" }), "press", press)
+				yield* play.expect(Locator.testId("issue-bulk-bar")).toBeAbsent()
+				// a press opens an issue again, and both took the priority
+				yield* play.fire(Locator.testId(`issue-row-${firstIssue.id}`), "press", press)
+				yield* play.expect(role("button", { name: "Priority: Urgent" })).toExist()
 			}),
 			{ routes: IssueTrackerRoute },
 		))
