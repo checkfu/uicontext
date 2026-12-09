@@ -351,7 +351,14 @@ export const RunHistoryProps = /* @__PURE__ */ Schema.Struct({
 })
 export type RunHistoryProps = typeof RunHistoryProps.Type
 
-const RunHistoryModel = /* @__PURE__ */ Schema.Struct({ checked: Schema.Array(Schema.String), confirming: Pending, filter: RunFilter })
+/** Runs drawn at first, and how many more each Show more draws, of the runs already loaded. */
+export const RUN_PAGE = 100
+
+const RunHistoryModel = /* @__PURE__ */ Schema.Struct({
+	checked: Schema.Array(Schema.String), confirming: Pending, filter: RunFilter,
+	/** pages drawn past the first: thousands of runs draw a page at a time */
+	pages: Schema.optional(Schema.Number),
+})
 type RunHistoryModel = typeof RunHistoryModel.Type
 
 const RunHistoryMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
@@ -486,6 +493,16 @@ const RunHistoryAgent = Agent.contract({
  * Past and current runs as a table: status, what ran and why it failed, trigger, start time in the
  * person's time zone, duration and cost. Rows link to their run when they have an href.
  */
+/** The outcome the chips filter by: all, when the chips are off or none of the runs has it. */
+const filterIn = (p: RunHistoryProps, model: RunHistoryModel) => {
+	if (p.filters === false || model.filter === "all") return "all"
+	return p.runs.some((r) => filterOf(r) === model.filter) ? model.filter : "all"
+}
+const shownOf = (p: RunHistoryProps, model: RunHistoryModel) => {
+	const filter = filterIn(p, model)
+	return filter === "all" ? p.runs : p.runs.filter((r) => filterOf(r) === filter)
+}
+
 export const RunHistory = /* @__PURE__ */ Html.component({
 	name: "RunHistory",
 	props: RunHistoryProps,
@@ -539,8 +556,13 @@ export const RunHistory = /* @__PURE__ */ Html.component({
 			return ids.length === 0 ? $.model : $.evolve({ confirming: { action: "delete", from: "failed", ids } })
 		},
 		ClickedCancelConfirm: ($) => $.evolve({ confirming: null }),
-		ClickedFilter: ($, { filter }) => $.evolve({ filter, checked: [] }),
-		ClickedMore: ($) => (($.props.hasMore ?? $.props.more) === true && $.props.loadingMore !== true ? $.emit(RunHistoryEvents.RequestedMore()) : $.model),
+		ClickedFilter: ($, { filter }) => $.evolve({ filter, checked: [], pages: 0 }),
+		// the runs already here draw first; past them, the app loads older ones
+		ClickedMore: ($) => {
+			const pages = $.model.pages ?? 0
+			if (shownOf($.props, $.model).length > (pages + 1) * RUN_PAGE) return $.evolve({ pages: pages + 1 })
+			return ($.props.hasMore ?? $.props.more) === true && $.props.loadingMore !== true ? $.emit(RunHistoryEvents.RequestedMore()) : $.model
+		},
 		ConfirmedAction: ($) => {
 			const pending = $.model.confirming
 			if (pending === null) return $.model
@@ -570,10 +592,11 @@ export const RunHistory = /* @__PURE__ */ Html.component({
 		const counts = { all: p.runs.length, failed: 0, succeeded: 0, active: 0, other: 0 }
 		for (const run of p.runs) counts[filterOf(run)]++
 		const kinds = (["failed", "succeeded", "active", "other"] as const).filter((f) => counts[f] > 0)
-		const filter = p.filters === false || (model.filter !== "all" && counts[model.filter] === 0) ? "all" : model.filter
-		const shown = filter === "all" ? p.runs : p.runs.filter((r) => filterOf(r) === filter)
+		const filter = filterIn(p, model)
+		const shown = shownOf(p, model)
+		const drawn = shown.slice(0, ((model.pages ?? 0) + 1) * RUN_PAGE)
 		const groups: Array<{ readonly name: string | undefined; readonly runs: Array<RunSummary> }> = []
-		for (const run of shown) {
+		for (const run of drawn) {
 			const existing = groups.find((g) => g.name === run.group)
 			if (existing !== undefined) existing.runs.push(run)
 			else groups.push({ name: run.group, runs: [run] })
@@ -757,7 +780,7 @@ export const RunHistory = /* @__PURE__ */ Html.component({
 					),
 				),
 			),
-			LoadMore(h, { hasMore: p.hasMore ?? p.more, loadingMore: p.loadingMore, onMore: RunHistoryMessage.ClickedMore(), label: t(h, "runs.loadOlderRuns") }),
+			LoadMore(h, { hasMore: drawn.length < shown.length || (p.hasMore ?? p.more), loadingMore: p.loadingMore, onMore: RunHistoryMessage.ClickedMore(), label: t(h, "runs.loadOlderRuns") }),
 			ConfirmDialog(h, {
 				open: confirming !== null,
 				title:
