@@ -18,6 +18,7 @@ export const boardLabels = {
 	"board.nOfLimitOver": "{n} of {limit}, over the limit",
 	"board.new": "New",
 	"board.noCards": "No cards",
+	"board.showMore": "Show {n} more",
 	"board.noMatches": "No matches",
 	"board.peekAtName": "Peek at {name}",
 	"board.peekSpace": "Peek (Space)",
