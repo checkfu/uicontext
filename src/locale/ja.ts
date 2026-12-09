@@ -604,6 +604,8 @@ export const ja: Translation = {
 	"channelHeader.mute": "ミュート",
 	"channelHeader.nothing": "通知しない",
 	"channelHeader.notifyMeAbout": "通知の対象",
+	"channelHeader.pushNotifications": "プッシュ通知",
+	"channelHeader.sameAsAbove": "上と同じ",
 	"channelHeader.startACallword": "{callWord}を開始",
 	"channelHeader.summarize": "要約",
 	"channelHeader.views": "ビュー",

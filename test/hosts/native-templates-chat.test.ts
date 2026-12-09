@@ -234,6 +234,24 @@ describe("team chat on a phone", () => {
 			}),
 		))
 
+	it("sets what a channel notifies and pushes from its details", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+				yield* play.fire(role("link", { name: /^channel design-crit/u }), "press", tap)
+				yield* play.fire(Locator.testId("channel-details"), "press", tap)
+				const pushNothing = role("radio", { name: "Nothing" }).pipe(Locator.inside(Locator.testId("push-level")))
+				const pushSame = role("radio", { name: "Same as above" }).pipe(Locator.inside(Locator.testId("push-level")))
+				yield* play.expect(pushSame).toExist()
+				expect(styleOf(play.root.get(pushSame)).accessibilityState).toEqual({ checked: true })
+				yield* play.fire(pushNothing, "press", tap)
+				expect(styleOf(play.root.get(pushNothing)).accessibilityState).toEqual({ checked: true })
+				const mentions = role("radio", { name: "Mentions only" }).pipe(Locator.inside(Locator.testId("notify-level")))
+				yield* play.fire(mentions, "press", tap)
+				expect(styleOf(play.root.get(mentions)).accessibilityState).toEqual({ checked: true })
+			}),
+		))
+
 	it("opens a channel's canvas, starts its list, adds an item and marks it done", () =>
 		run(
 			Effect.gen(function* () {

@@ -71,6 +71,8 @@ export class Chat extends Context.Service<Chat, {
 	/** follow a thread to hear about its new replies, or unfollow it to stop */
 	readonly followThread: (follow: { readonly parent: string; readonly on: boolean }) => Effect.Effect<void>
 	readonly setNotify: (notify: { readonly conversation: string; readonly level: NotifyLevel }) => Effect.Effect<void>
+	/** what a conversation pushes to the reader's devices; null goes back to its notify level */
+	readonly setPush: (push: { readonly conversation: string; readonly level: NotifyLevel | null }) => Effect.Effect<void>
 	readonly setMuted: (mute: { readonly conversation: string; readonly muted: boolean }) => Effect.Effect<void>
 	readonly moveRow: (move: { readonly row: string; readonly section: string; readonly index: number }) => Effect.Effect<void>
 	readonly toggleSection: (toggle: { readonly section: string; readonly collapsed: boolean }) => Effect.Effect<void>
@@ -231,6 +233,7 @@ interface State {
 	readonly sections: ReadonlyArray<Section>
 	readonly unreadsOnly: boolean
 	readonly notify: Readonly<Record<string, NotifyLevel>>
+	readonly push?: Readonly<Record<string, NotifyLevel>>
 	readonly muted: ReadonlyArray<string>
 	readonly saved: ReadonlyArray<string>
 	readonly status: UserStatus | null
@@ -381,7 +384,12 @@ const hugeState = (): State => {
 // --- what the reader keeps between visits ------------------------------------------------------------
 
 const STORAGE_KEY = "uicontext:team-chat:v4"
-type Kept = Pick<State, "lastRead" | "threadRead" | "followed" | "drafts" | "sections" | "unreadsOnly" | "notify" | "muted" | "saved" | "status" | "away" | "pausedUntil" | "prefs" | "activityRead"
+
+const pushOf = (state: State, id: string) => {
+	const level = state.push?.[id]
+	return level === undefined ? {} : { push: level }
+}
+type Kept = Pick<State, "lastRead" | "threadRead" | "followed" | "drafts" | "sections" | "unreadsOnly" | "notify" | "push" | "muted" | "saved" | "status" | "away" | "pausedUntil" | "prefs" | "activityRead"
 	| "reminders" | "done" | "conversations" | "admin">
 
 const load = (state: State): State => {
@@ -401,7 +409,7 @@ const keep = (state: State) => {
 	try {
 		const kept: Kept = {
 			lastRead: state.lastRead, threadRead: state.threadRead, followed: state.followed, drafts: state.drafts, sections: state.sections, unreadsOnly: state.unreadsOnly,
-			notify: state.notify, muted: state.muted, saved: state.saved, status: state.status, away: state.away, pausedUntil: state.pausedUntil, prefs: state.prefs,
+			notify: state.notify, push: state.push ?? {}, muted: state.muted, saved: state.saved, status: state.status, away: state.away, pausedUntil: state.pausedUntil, prefs: state.prefs,
 			activityRead: state.activityRead, reminders: state.reminders, done: state.done, conversations: state.conversations, admin: state.admin,
 		}
 		globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(kept))
@@ -1168,6 +1176,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 					lastRead: state.lastRead[id] ?? null,
 					readers: readersOf(id, window),
 					notify: state.notify[id] ?? "all",
+					...pushOf(state, id),
 					muted: state.muted.includes(id),
 					draft: state.drafts[id] ?? "",
 					next: state.posted + 1,
@@ -1187,6 +1196,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 				lastRead: state.lastRead[id] ?? null,
 				readers: readersOf(id, shown),
 				notify: state.notify[id] ?? (isDirect(conversation) ? "all" : "all"),
+				...pushOf(state, id),
 				muted: state.muted.includes(id),
 				draft: state.drafts[id] ?? "",
 				next: state.posted + 1,
@@ -1269,6 +1279,10 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			return last === undefined || s.threadRead[parent] === last ? s : { ...s, threadRead: { ...s.threadRead, [parent]: last } }
 		})),
 		setNotify: ({ conversation, level }) => roundTrip(update((s) => ({ ...s, notify: { ...s.notify, [conversation]: level } }))),
+		setPush: ({ conversation, level }) => roundTrip(update((s) => {
+			const rest = Object.fromEntries(Object.entries(s.push ?? {}).filter(([id]) => id !== conversation))
+			return { ...s, push: level === null ? rest : { ...rest, [conversation]: level } }
+		})),
 		setMuted: ({ conversation, muted }) => roundTrip(update((s) => ({ ...s, muted: muted ? [...s.muted.filter((m) => m !== conversation), conversation] : s.muted.filter((m) => m !== conversation) }))),
 		moveRow: ({ row, section, index }) => roundTrip(update((s) => {
 			const without = s.sections.map((x) => ({ ...x, rows: x.rows.filter((r) => r !== row) }))

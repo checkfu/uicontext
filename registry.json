@@ -37866,6 +37866,7 @@
         "checkfu/uicontext/canvas-model",
         "checkfu/uicontext/kbd",
         "checkfu/uicontext/menu",
+        "checkfu/uicontext/scroll-area",
         "checkfu/uicontext/segmented-control"
       ],
       "files": [
@@ -68917,6 +68918,11 @@
           "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
         },
         {
+          "path": "src/native/EdgeFade.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EdgeFade.ts"
+        },
+        {
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
@@ -84005,6 +84011,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/GetWorkspace.ts"
         },
         {
+          "path": "src/templates/team-chat/queries/Notify.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Notify.ts"
+        },
+        {
           "path": "src/templates/team-chat/queries/Push.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Push.ts"
@@ -89277,6 +89288,11 @@
           "path": "src/native/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/EdgeFade.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EdgeFade.ts"
         },
         {
           "path": "src/native/Editor.ts",
@@ -99379,6 +99395,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/GetWorkspace.ts"
         },
         {
+          "path": "src/templates/team-chat/queries/Notify.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Notify.ts"
+        },
+        {
           "path": "src/templates/team-chat/queries/Push.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Push.ts"
@@ -101373,6 +101394,11 @@
           "target": "~/src/ui/uicontext/components/native/Direction.ts"
         },
         {
+          "path": "src/native/EdgeFade.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EdgeFade.ts"
+        },
+        {
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
@@ -102179,6 +102205,11 @@
           "path": "src/native/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/EdgeFade.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EdgeFade.ts"
         },
         {
           "path": "src/native/EmptyState.ts",

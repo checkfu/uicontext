@@ -46,6 +46,7 @@ import { ChatLive } from "../services/Chat.ts"
 import { ActivityScreen, MarkActivityRead } from "./screens/ActivityScreen.ts"
 import { ChangeMembership, ChannelsScreen, CreateChannel } from "./screens/ChannelsScreen.ts"
 import { NewMessageScreen, OpenDm } from "./screens/NewMessageScreen.ts"
+import { SetNotify, SetPush } from "../queries/Notify.ts"
 import { AskAgent, ChangeMessage, ChangeChannelMembers, ConversationScreen, conversationTitle, ForwardMessage, JoinConversation, PostMessage, ReactToMessage, ScheduleMessage } from "./screens/ConversationScreen.ts"
 import { RunSlash } from "../queries/Slash.ts"
 import { ChangeChannel } from "../queries/ChangeChannel.ts"
@@ -400,7 +401,7 @@ export const TeamChatNative = TeamChatNativeNoDeps.pipe(
 			splitPush(isRecord),
 			SwitchTab.layer,
 			Refetch.layer, GetWorkspace.layer, GetConversation.layer, GetDraft.layer, KeepDraft.layer, GetThread.layer, FollowThread.layer, GetMe.layer, SetNotificationPrefs.layer, GetActivity.layer,
-			PostMessage.layer, AskAgent.layer, ReactToMessage.layer, ChangeMessage.layer, ForwardMessage.layer, ChangeMembership.layer, CreateChannel.layer, JoinConversation.layer, ChangeChannelMembers.layer, RunSlash.layer, ChangeChannel.layer, ActOnCard.layer, TranslateConversation.layer, OpenDm.layer,
+			PostMessage.layer, AskAgent.layer, ReactToMessage.layer, ChangeMessage.layer, ForwardMessage.layer, ChangeMembership.layer, CreateChannel.layer, JoinConversation.layer, ChangeChannelMembers.layer, RunSlash.layer, ChangeChannel.layer, ActOnCard.layer, TranslateConversation.layer, SetNotify.layer, SetPush.layer, OpenDm.layer,
 			GetUnreads.layer, MarkConversationRead.layer, MarkAllRead.layer, GetThreads.layer, ReadThread.layer, ReadAllThreads.layer, GetSaved.layer, CompleteSaved.layer, Unsave.layer,
 			GetScheduled.layer, SendScheduledNow.layer, CancelScheduled.layer, GetWorkflows.layer, GetWorkflowRuns.layer, GetWorkflowForms.layer, RunWorkflow.layer, AnswerWorkflowForm.layer, CancelWorkflowRun.layer, SetWorkflowStage.layer, SaveWorkflow.layer, DesignWorkflow.layer, SearchChat.layer, MarkActivityRead.layer,
 			ScheduleMessage.layer, GetTools.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, GetSettings.layer, ChangeSettings.layer, GetRecap.layer, CallPerson.layer, AnswerRing.layer, EndRing.layer, UseDevice.layer, GetAsk.layer, AskAbout.layer, AnswerAsk.layer,

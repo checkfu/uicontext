@@ -56,7 +56,7 @@ export class Pushes extends Context.Service<Pushes, {
 			if (found === undefined) return null
 			return pushFor({
 				device, prefs: me.prefs, me: { name: me.person.name, timeZone: me.person.timeZone }, pausedUntil: me.pausedUntil,
-				conversation: { ...detail.conversation, notify: detail.notify, muted: detail.muted },
+				conversation: { ...detail.conversation, notify: detail.notify, muted: detail.muted, push: detail.push },
 				message: { id: found.id, author: found.actor.name, body: found.body },
 				parent, following: thread?.following ?? false, now: yield* iso,
 			})

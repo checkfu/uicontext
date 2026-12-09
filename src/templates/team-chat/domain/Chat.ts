@@ -208,6 +208,8 @@ export const ConversationDetail = /* @__PURE__ */ Schema.Struct({
 	/** how far the others have read, among these messages: "Seen by" sits under each one's last */
 	readers: Schema.Array(Schema.Struct({ actor: Actor, lastRead: Schema.String })),
 	notify: NotifyLevel,
+	/** what pushes to the reader's devices, when it differs from `notify` and the device's own choice */
+	push: Schema.optional(NotifyLevel),
 	muted: Schema.Boolean,
 	draft: Schema.String,
 	/** the next number for a message's id */

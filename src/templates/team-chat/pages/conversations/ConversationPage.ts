@@ -37,6 +37,7 @@ import { ChangeChannel } from "../../queries/ChangeChannel.ts"
 import { ListItem, ListStatus, ListView, newListItem } from "../../domain/ChannelTools.ts"
 import { fromLocalInput, sendLaterChoices, timeProblem, toLocalInput, whenPhrase } from "../../domain/Schedule.ts"
 import { ActOnCard } from "../../queries/ActOnMessage.ts"
+import { SetNotify, SetPush } from "../../queries/Notify.ts"
 import { TranslateConversation } from "../../queries/Translate.ts"
 import { chatEvents } from "../../queries/ChatEvents.ts"
 import { GetConversation } from "../../queries/GetConversation.ts"
@@ -128,6 +129,7 @@ export const ConversationPageMessage = UiSchema.TaggedEnum({
 	FailedCall: { reason: Schema.String },
 	Rang: {},
 	RequestedNotifyHeader: { level: NotifyLevel },
+	RequestedPushHeader: { level: Schema.NullOr(NotifyLevel) },
 	RequestedMuteHeader: { muted: Schema.Boolean },
 	RequestedTranslateHeader: { on: Schema.Boolean },
 	ClickedConfirmDelete: {},
@@ -270,12 +272,6 @@ export class MarkThreadRead extends Command.Service<MarkThreadRead>()("team-chat
 	static readonly layer = this.toLayer(Chat.useSync((chat) => (thread) => chat.markThreadRead(thread)))
 }
 
-export class SetNotify extends Command.Service<SetNotify>()("team-chat/SetNotify", {
-	args: { conversation: Schema.String, level: NotifyLevel }, invalidates: () => [MessagesTag],
-}) {
-	static readonly layer = this.toLayer(Chat.useSync((chat) => (notify) => chat.setNotify(notify)))
-}
-
 export class SetMuted extends Command.Service<SetMuted>()("team-chat/SetMuted", {
 	args: { conversation: Schema.String, muted: Schema.Boolean }, invalidates: () => [MessagesTag],
 }) {
@@ -398,6 +394,8 @@ const ConversationPageModel = Schema.Struct({
 	/** pins and unpins on their way to the server */
 	pinning: Schema.Array(Schema.Struct({ message: Schema.String, on: Schema.Boolean })),
 	notify: Schema.NullOr(NotifyLevel),
+	/** a push level on its way to the server: `level` null follows the notify level */
+	push: Schema.NullOr(Schema.Struct({ level: Schema.NullOr(NotifyLevel) })),
 	muted: Schema.NullOr(Schema.Boolean),
 	sent: Schema.Number,
 	editRequest: Schema.NullOr(Schema.Struct({ message: Schema.String, request: Schema.String })),
@@ -617,7 +615,7 @@ export const ConversationPageNoDeps = Html.component({
 	restore: (model) => ({ ...model, typing: [], confirmDelete: null, error: null, scheduling: null, note: null, forwarding: null, joining: false, details: null, unarchiving: false, workflowForm: null }),
 }).make({
 	init: ($) => ({
-		limit: PAGE, after: PAGE, posts: [], reactions: [], edits: [], deleted: [], saved: [], pinning: [], notify: null, muted: null, sent: 0, editRequest: null, refocus: 0,
+		limit: PAGE, after: PAGE, posts: [], reactions: [], edits: [], deleted: [], saved: [], pinning: [], notify: null, push: null, muted: null, sent: 0, editRequest: null, refocus: 0,
 		typing: [], tab: $.props.tab ?? "messages", draft: null, confirmDelete: null, error: null,
 		scheduling: null, waiting: [], canvas: null, list: null, listView: "table" as const, note: null, forwarding: null, joining: false, details: null, unarchiving: false, workflowForm: null,
 	}),
@@ -852,6 +850,7 @@ export const ConversationPageNoDeps = Html.component({
 		Rang: ($) => $.model,
 		ClickedCallPerson: ($) => $.run(JoinCall.make({ conversation: $.props.id, at: $.props.now })),
 		RequestedNotifyHeader: ($, { level }) => $.evolve({ notify: level }).run(SetNotify.make({ conversation: $.props.id, level })),
+		RequestedPushHeader: ($, { level }) => $.evolve({ push: { level } }).run(SetPush.make({ conversation: $.props.id, level })),
 		RequestedMuteHeader: ($, { muted }) => $.evolve({ muted }).run(SetMuted.make({ conversation: $.props.id, muted })),
 		RequestedTranslateHeader: ($, { on }) => $.run(TranslateConversation.make({ conversation: $.props.id, on })),
 		// one person types in one place at a time
@@ -1005,6 +1004,7 @@ export const ConversationPageNoDeps = Html.component({
 		const forwarding = model.forwarding?.message
 		const forwarded = forwarding === undefined ? undefined : [...messages, ...threadMessages].find((m) => m.id === forwarding)
 		const notify = model.notify ?? detail?.notify ?? "all"
+		const push = model.push === null ? detail?.push ?? null : model.push.level
 		const muted = model.muted ?? detail?.muted ?? false
 		const membersOf = (conversation?.members ?? []).flatMap((id) => people.filter((p) => p.id === id))
 		const dmWith = conversation !== undefined && conversation.kind === "dm" ? membersOf.find((p) => p.id !== props.me.id) : undefined
@@ -1118,6 +1118,7 @@ export const ConversationPageNoDeps = Html.component({
 					callable: conversation?.archived !== true,
 					callMenu: dmWith !== undefined,
 					notify,
+					push,
 					muted,
 					tab: model.tab,
 					tabs: channelLike ? ["messages", "canvas", "list", "files", "pins"] : ["messages", "files", "pins"],
@@ -1133,6 +1134,7 @@ export const ConversationPageNoDeps = Html.component({
 					RequestedTab: ({ tab }) => ConversationPageMessage.RequestedTabHeader({ tab }),
 					RequestedCall: ({ video }) => ConversationPageMessage.RequestedCallHeader({ video: video === true }),
 					RequestedNotify: ({ level }) => ConversationPageMessage.RequestedNotifyHeader({ level }),
+					RequestedPush: ({ level }) => ConversationPageMessage.RequestedPushHeader({ level }),
 					RequestedMute: ({ muted }) => ConversationPageMessage.RequestedMuteHeader({ muted }),
 					RequestedCopyLink: () => ConversationPageMessage.RequestedShareCanvas(),
 					RequestedSummary: () => ConversationPageMessage.RequestedSummaryHeader(),
@@ -1437,7 +1439,7 @@ const chatTransport = simulatedTransport({
 export const ConversationPage = ConversationPageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(
 		GetConversation.layer, GetThread.layer, FollowThread.layer, GetTools.layer, GetScheduled.layer, PostMessage.layer, EditMessage.layer, DeleteMessage.layer, ReactToMessage.layer, SaveMessage.layer, PinMessage.layer, ForwardMessage.layer, JoinConversation.layer, ChangeChannelMembers.layer, RunSlash.layer, ChangeChannel.layer,
-		MarkRead.layer, MarkUnread.layer, MarkThreadRead.layer, GetDraft.layer, SetNotify.layer, SetMuted.layer, JoinCall.layer, CallPerson.layer, ActOnCard.layer, TranslateConversation.layer,
+		MarkRead.layer, MarkUnread.layer, MarkThreadRead.layer, GetDraft.layer, SetNotify.layer, SetPush.layer, SetMuted.layer, JoinCall.layer, CallPerson.layer, ActOnCard.layer, TranslateConversation.layer,
 		ScheduleMessage.layer, AskAgent.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, RunWorkflow.layer, GetWorkflows.layer, GetWorkflowForms.layer, AnswerWorkflowForm.layer, CancelWorkflowRun.layer,
 	).pipe(Layer.provide(ChatLive), Layer.merge(uploadsLayer(chatTransport))),
 ))

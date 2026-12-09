@@ -41,6 +41,12 @@ describe("team chat: push to this device", () => {
 		expect(pushFor({ ...dm, device: { ...on, permission: "denied" } })).toBeNull()
 		expect(pushFor({ ...dm, device: { ...on, preview: false } })).toMatchObject({ title: "design-crit", body: "New message" })
 		expect(pushFor({ ...base, parent: "p1", following: true })?.title).toBe("Ben Ortiz in #design-crit, in a thread")
+		// a conversation's own push level wins over its notify level and the device's choice
+		expect(pushFor({ ...base, conversation: { ...base.conversation, push: "all" } })).not.toBeNull()
+		expect(pushFor({ ...dm, conversation: { ...dm.conversation, push: "nothing" } })).toBeNull()
+		expect(pushFor({ ...dm, conversation: { ...dm.conversation, push: "mentions" } })).not.toBeNull()
+		expect(pushFor({ ...base, device: { ...on, what: "all" }, conversation: { ...base.conversation, push: "mentions" } })).toBeNull()
+		expect(pushFor({ ...base, conversation: { ...base.conversation, notify: "nothing", push: "all" } })).not.toBeNull()
 		expect(shouldAskPush({ ...on, permission: "default" })).toBe(true)
 		expect(shouldAskPush({ ...on, permission: "default", snoozed: true })).toBe(false)
 		expect(pushSentence({ ...on, permission: "denied" })).toMatch(/blocked/u)
