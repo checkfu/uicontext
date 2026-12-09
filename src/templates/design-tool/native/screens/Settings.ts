@@ -14,6 +14,7 @@ import { GroupedList, GroupedRow, GroupedSection } from "../../../../native/Grou
 import { Members } from "../../../../native/Members.ts"
 import { Meter } from "../../../../native/Meter.ts"
 import { NumberInput } from "../../../../native/NumberInput.ts"
+import { LargeTitle, PageProp } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { SettingsBody, SettingsSection } from "../../../../native/Settings.ts"
 import { StatusBadge } from "../../../../native/StatusBadge.ts"
@@ -38,6 +39,7 @@ const SettingsMessage = UiSchema.TaggedEnum({
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
+	grouped: { backgroundColor: t.color.grouped },
 	limit: { gap: t.space.md },
 	note: { ...t.type.meta, color: t.color.muted },
 	error: { ...t.type.meta, color: t.color.danger },
@@ -71,7 +73,7 @@ const valueOf = (w: DesignSettings, tab: SettingsTab): string => {
 export const SettingsScreen = Native.component({
 	name: "DesignSettings",
 	/** `tab` null: the list of parts; otherwise that part */
-	props: Schema.Struct({ tab: Schema.NullOr(Schema.String), now: Schema.String }),
+	props: Schema.Struct({ tab: Schema.NullOr(Schema.String), now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ outcome: Schema.NullOr(Outcome), limit: Schema.NullOr(Schema.Number) }),
 	message: SettingsMessage,
 	reads: { theme: themeSource },
@@ -93,6 +95,7 @@ export const SettingsScreen = Native.component({
 		const tab: SettingsTab | null = asked === null ? null : isSettingsTab(asked) ? asked : "members"
 		const title = tab === null ? "Settings" : settingsTabs.find((t) => t.value === tab)!.label
 		if (!AsyncResult.isSuccess(result)) {
+			if (tab === null) return h.view.style({ ...s.screen, ...s.grouped }).prop("testID", "settings").children(LargeTitle(h, h.props.page), QueryView(h, result, { label: "Loading settings", fill: true, retry: SettingsMessage.PressedRetry(), ready: () => null }))
 			return h.view.style(s.screen).prop("testID", "settings").children(SettingsBody(h, { title, titleInBar: true, children:
 				h.view.children(QueryView(h, result, { label: "Loading settings", retry: SettingsMessage.PressedRetry(), ready: () => null })),
 			}))
@@ -105,7 +108,7 @@ export const SettingsScreen = Native.component({
 		const admin = (request: string, change: AdminChange) => ask(request, { _tag: "Admin", change })
 		const connection = (id: string, connected: boolean) => ask(id, { _tag: "Connection", id, connected })
 		if (tab === null) {
-			return h.view.style(s.screen).prop("testID", "settings").children(GroupedList(h, { label: "Settings", children: [
+			return h.view.style({ ...s.screen, ...s.grouped }).prop("testID", "settings").children(GroupedList(h, { label: "Settings", page: h.props.page, children: [
 				GroupedSection(h, { key: "team", title: "Team", icons: true, rows: settingsTabs.slice(0, 2).map((t) => GroupedRow(h, { key: t.value, label: t.label, icon: icons[t.value], value: valueOf(w, t.value), onPress: SettingsMessage.PressedTab({ tab: t.value }), role: "link", testID: `settings-${t.value}` })) }),
 				GroupedSection(h, { key: "agents", title: "Agents", icons: true, rows: settingsTabs.slice(2).map((t) => GroupedRow(h, { key: t.value, label: t.label, icon: icons[t.value], value: valueOf(w, t.value), onPress: SettingsMessage.PressedTab({ tab: t.value }), role: "link", testID: `settings-${t.value}` })) }),
 			] }))

@@ -110,6 +110,14 @@ describe("design tool on a phone", () => {
 				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
 				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
 				yield* play.fire(role("link", { name: /^Settings/u }), "press", press)
+				// the large title, the bar and the groups share one gray ground
+				const ground = (name: string, id: string) => {
+					const title = role("heading", { name }).all(play.root.container).at(-1)!
+					return [styleOf(title)["backgroundColor"], styleOf(Locator.testId(id).all(play.root.container)[0]!)["backgroundColor"]]
+				}
+				yield* play.expect(Locator.testId("settings-apps")).toExist()
+				const [title, groups] = ground("Settings", "settings")
+				expect(title).toBe(groups)
 				yield* play.fire(Locator.testId("settings-apps"), "press", press)
 				yield* play.fire(Locator.testId("connect-chat"), "press", press)
 				yield* play.expect(Locator.testId("disconnect-chat")).toExist()
