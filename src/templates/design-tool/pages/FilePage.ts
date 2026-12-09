@@ -116,6 +116,8 @@ const FilePageModel = Schema.Struct({
 	wires: DesignFile.fields.wires,
 	dev: DesignFile.fields.dev,
 	clipboard: CanvasClipboard,
+	/** the system clipboard doesn't hold the last copy yet: its write is pending or was refused */
+	clipboardBehind: Schema.optional(Schema.Boolean),
 	prompt: Schema.String,
 	runs: Schema.Array(AgentRun),
 	/** the last critique, of one page, and what's been done with its findings */
@@ -295,6 +297,8 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 	PressedImport: {},
 	PressedCopyTokens: {},
 	CopiedTokens: { ok: Schema.Boolean },
+	/** the system clipboard took the copied layers, or something copied elsewhere replaced them */
+	CaughtUpClipboard: {},
 	PickedBinding: { field: BindField, token: Schema.NullOr(Schema.String) },
 	Ticked: {},
 	MovedPresence: {},
@@ -336,11 +340,12 @@ export class SaveTokens extends Command.Service<SaveTokens>()("design-tool/SaveT
 }
 
 /** Puts copied layers on the system clipboard, as HTML with their picture and as JSON. A refusal leaves the canvas's own copy. */
-const CopyLayers = Command.make("design-tool/CopyLayers", { args: { html: Schema.String, json: Schema.String } }, (args) => Effect.ignore(copyLayers(args)))
+const CopyLayers = Command.make("design-tool/CopyLayers", { args: { html: Schema.String, json: Schema.String } }, (args) => copyLayers(args))
 
 const systemCopy = (m: FilePageModel, clipboard: CanvasClipboard, ids: ReadonlyArray<string>) => {
 	const svg = sceneToSvg(resolveTokens(m.canvas.shapes, m.tokens.colors, m.tokenMode, m.tokens), { sketch: false, look: "design", background: null, padding: 0 }, ids)
-	return CopyLayers.make({ html: layersHtml(clipboard.shapes, svg?.svg ?? null), json: layersJson(clipboard.shapes) }).pipe(Command.asNoop)
+	return CopyLayers.make({ html: layersHtml(clipboard.shapes, svg?.svg ?? null), json: layersJson(clipboard.shapes) })
+		.pipe(Command.match({ onSuccess: () => FilePageMessage.CaughtUpClipboard(), onFailure: () => Component.noop }))
 }
 
 /** Puts the tokens on the clipboard as a design tokens JSON document. */
@@ -949,6 +954,9 @@ export const FilePageNoDeps = Html.component({
 	subscriptions: ($) => [
 		FilePageAgent($),
 		Subscription.make("FilePage.page", $.props.page, () => Stream.make(FilePageMessage.ChangedPage({ page: $.props.page }))),
+		// a copy elsewhere, here or in another window, replaces the layers the clipboard never took
+		$.model.clipboardBehind === true && Subscription.make("FilePage.clipboard", null, () =>
+			Stream.merge(Stream.fromEventListener(window, "blur"), Stream.fromEventListener(document, "copy")).pipe(Stream.take(1), Stream.map(() => FilePageMessage.CaughtUpClipboard()))),
 		$.props.node !== undefined && Subscription.make("FilePage.node", $.props.node, () => Stream.make(FilePageMessage.ChangedNode({ node: $.props.node! }))),
 		// the clock times the agent's runs; collaborators' cursors move on their own ticks, which stop
 		// for someone who asks for less motion
@@ -1042,12 +1050,12 @@ export const FilePageNoDeps = Html.component({
 						return save({ ...m, wires: [...m.wires.filter((w) => w.from !== e.from), interaction(`w-${m.nonce.slice(0, 6)}-${m.edit}`, e.from, e.to, m.wires.find((w) => w.from === e.from))], edit: m.edit + 1 })
 					case "RequestedCopy": {
 						const clipboard = copyShapes(m.canvas.shapes, e.ids)
-						return $.set({ ...m, clipboard }).run(systemCopy(m, clipboard, e.ids))
+						return $.set({ ...m, clipboard, clipboardBehind: true }).run(systemCopy(m, clipboard, e.ids))
 					}
 					case "RequestedCut": {
 						if (viewOnly) return $.set(m)
 						const clipboard = copyShapes(m.canvas.shapes, e.ids)
-						return save({ ...m, clipboard, canvas: changeCanvas(m.canvas, [remove(e.ids)], { selection: [] }), edit: m.edit + 1 }).run(systemCopy(m, clipboard, e.ids))
+						return save({ ...m, clipboard, clipboardBehind: true, canvas: changeCanvas(m.canvas, [remove(e.ids)], { selection: [] }), edit: m.edit + 1 }).run(systemCopy(m, clipboard, e.ids))
 					}
 					case "RequestedPaste": {
 						const clipboard = clipboardWith(m.clipboard, e.shapes)
@@ -1545,6 +1553,8 @@ export const FilePageNoDeps = Html.component({
 				return save({ ...next, pages, canvas: current === undefined ? m.canvas : { ...m.canvas, shapes: current.shapes }, edit: m.edit + 1 }).run(run)
 			}
 			case "SavedTokens":
+			case "CaughtUpClipboard":
+				return $.set({ ...m, clipboardBehind: false })
 			case "CopiedTokens":
 				return message._tag === "CopiedTokens" ? $.set({ ...m, tokenNote: message.ok ? "Copied the tokens as JSON." : "Couldn't copy." }) : $.set(m)
 			case "ToggledImport":
@@ -1904,6 +1914,7 @@ export const FilePageNoDeps = Html.component({
 									wires: m.wires,
 									reveal: m.reveal,
 									show: m.show ?? null,
+									clipboardBehind: m.clipboardBehind === true,
 									rulers: !phone,
 									// the toolbar floats at the top (at the bottom on a phone), the prompt at the bottom
 									insets: phone ? { bottom: 64 } : { top: 60, bottom: canEdit ? 64 : 0 },
