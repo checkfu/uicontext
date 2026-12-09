@@ -115,7 +115,7 @@ describe("design tool on a phone", () => {
 			{ routes: DesignRoute },
 		))
 
-	it("shows a saved version from the history and restores it as one edit", () =>
+	it("shows a saved version from the history, restores it as one edit and names a new one", () =>
 		run(
 			Effect.gen(function* () {
 				yield* (yield* Router.Router).navigate("/pages/flows")
@@ -131,6 +131,11 @@ describe("design tool on a phone", () => {
 				yield* play.fire(role("button", { name: "Restore" }), "press", press)
 				yield* play.expect(Locator.text("Showing a saved version")).toBeAbsent()
 				expect(undoOff()).toBe(false)
+				// the file as it is now, kept under a name
+				yield* play.fire(role("button", { name: "History" }), "press", press)
+				yield* play.fire(Locator.testId("version-name"), "input", { value: "Before handoff" })
+				yield* play.fire(role("button", { name: "Save" }), "press", press)
+				yield* play.expect(Locator.text("Before handoff")).toExist()
 			}),
 			{ routes: DesignRoute },
 		))

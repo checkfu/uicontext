@@ -1,6 +1,6 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
-import { type FileVersion, isShown, versionItems, versionTime } from "../../canvas/VersionHistory.core.ts"
+import { type FileVersion, isShown, versionItems, versionName, versionTime } from "../../canvas/VersionHistory.core.ts"
 import { formatNumber } from "../../domain/Format.ts"
 import { labels } from "../../locale/labels.ts"
 import { versionHistoryLabels } from "../../locale/en/versionHistory.ts"
@@ -50,7 +50,7 @@ export const VersionHistory = <M>(h: Native.H<M>, options: {
 	const when = (v: FileVersion) => versionTime(v.at, options.now, { locale: options.locale, timeZone: options.timeZone, from: h })
 	const row = (v: FileVersion, latest: boolean) => {
 		const on = isShown(options.versions, options.current, v)
-		const name = latest ? t(h, "versionHistory.currentVersion") : (v.name ?? t(h, "versionHistory.autosave"))
+		const name = versionName(h, v, latest)
 		return h.view.key(v.id).children(
 			Pressable(h, { onPress: options.onCurrentChange(v.id), props: pressFeedback(s.pressed) })
 				.style({ ...s.row, ...(on ? s.rowOn : {}) })

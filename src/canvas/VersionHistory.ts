@@ -4,7 +4,7 @@ import { Button } from "../Button.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, font, space, weight } from "../tokens.stylex.ts"
 import { touchArea } from "../touch.stylex.ts"
-import { FileVersion, isShown, versionItems, versionTime } from "./VersionHistory.core.ts"
+import { FileVersion, isShown, versionItems, versionName, versionTime } from "./VersionHistory.core.ts"
 import { formatNumber } from "../domain/Format.ts"
 import { labels, localeOf, localeSource, timeZoneOf } from "../Locale.ts"
 import { versionHistoryLabels } from "../locale/en/versionHistory.ts"
@@ -89,7 +89,7 @@ export const VersionHistory = <M>(h: Html.H<M>, options: {
 			h.button.attrs({ type: "button", "aria-pressed": on ? "true" : "false", ...sx(styles.row, on && styles.rowOn) }).on("click", options.onCurrentChange(v.id)).children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.rail) }).children(h.span.attrs(sx(styles.dot, v.name !== null && styles.dotNamed, on && styles.dotCurrent))),
 				h.span.children(
-					h.div.attrs(sx(styles.name, v.name === null && styles.auto)).children(latest ? t(h, "versionHistory.currentVersion") : (v.name ?? t(h, "versionHistory.autosave"))),
+					h.div.attrs(sx(styles.name, v.name === null && styles.auto)).children(versionName(h, v, latest)),
 					h.div.attrs(sx(styles.meta)).children(`${v.author} · ${versionTime(v.at, options.now, { locale: localeOf(h, undefined), timeZone: timeZoneOf(h, undefined), from: h })}`),
 					v.note !== undefined && h.div.attrs(sx(styles.note)).children(v.note),
 				),

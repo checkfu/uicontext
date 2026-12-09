@@ -58,5 +58,9 @@ export const versionItems = (versions: ReadonlyArray<FileVersion>): ReadonlyArra
 	return items
 }
 
+/** A version's line: its name when it has one, else the current version or an autosave. */
+export const versionName = (from: object, v: FileVersion, latest: boolean) =>
+	v.name ?? (latest ? t(from, "versionHistory.currentVersion") : t(from, "versionHistory.autosave"))
+
 /** Whether `v` is the version shown: the one picked, else the newest. */
 export const isShown = (versions: ReadonlyArray<FileVersion>, current: string | null, v: FileVersion) => (current ?? versions[0]?.id) === v.id
