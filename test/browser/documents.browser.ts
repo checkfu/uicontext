@@ -100,6 +100,10 @@ describe("block handles from the keyboard", () => {
 		await until(() => editor.querySelector('[data-block="three"]')?.hasAttribute("data-selected") === true, "the arrows choose it again")
 		await userEvent.keyboard("{Escape}{Escape}{Enter}!")
 		await until(() => held() === "paragraph:One | paragraph:Two | paragraph:Three!", "Enter writes at its end")
+		// Mod+A, with no text to take first, takes every block
+		const mod = /Mac|iPhone|iPad/u.test(navigator.platform) ? "Meta" : "Control"
+		await userEvent.keyboard(`{Escape}{Escape}{${mod}>}a{/${mod}}`)
+		await until(() => editor.querySelectorAll("[data-selected]").length === 3, "every block is chosen")
 	})
 
 	it("reaches the handle with Escape and Tab, and its menu duplicates the block", async () => {
