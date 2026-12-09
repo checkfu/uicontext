@@ -1,7 +1,7 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
-import { iconOf, isWithin, kindIcons, LayerTreeLogic, LayerTreeMessage, rowsOf } from "../../canvas/LayerTree.core.ts"
-import { indexScene } from "../../canvas/Scene.ts"
+import { iconOf, kindIcons, LayerTreeLogic, LayerTreeMessage, rowsOf } from "../../canvas/LayerTree.core.ts"
+import { ancestorsOf, indexScene } from "../../canvas/Scene.ts"
 import { labels } from "../../locale/labels.ts"
 import { layerTreeLabels } from "../../locale/en/layerTree.ts"
 import { a11yState } from "../AccessibilityState.ts"
@@ -82,7 +82,8 @@ export const LayerTree = /* @__PURE__ */ Native.component(LayerTreeLogic).make({
 		return h.view.children(search, h.view.prop("role", "list").prop("accessibilityLabel", props.label).children(...rows.map((row) => {
 			const shape = row.shape
 			const on = selected.has(shape.id)
-			const inside = !on && [...selected].some((id) => isWithin(index, shape.id, id))
+			// up the row's parents, not across the selection: 500 layers chosen stay one walk per row
+			const inside = !on && ancestorsOf(index, shape.id).some((a) => selected.has(a.id))
 			// a container shown only to place a match reads quieter than the match
 			const faded = shape.hidden === true || row.hiddenByParent || (searching && !row.match)
 			const renaming = model.renaming?.id === shape.id

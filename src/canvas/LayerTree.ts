@@ -1,5 +1,6 @@
 import { Component, Mount } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
+import { VirtualList } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -22,7 +23,8 @@ export { dropChanges, LayerTreeEvents, LayerTreeProps, stackChanges }
 // icon and name; hovering or focusing it shows hide and lock, which stay visible once on. Click
 // selects (Shift adds a range, Mod adds or removes one), double-click or F2 renames in place, and a
 // drag moves layers before, after or into another, with a line or a highlight showing where they
-// land. The canvas's selection opens its parents and scrolls into view.
+// land, and scrolls the tree near its edges. The canvas's selection opens its parents and scrolls
+// into view. Only the rows in view are drawn, so a file of thousands of layers opens as fast as ten.
 //
 // Keyboard: one Tab stop; Up and Down move and select, Right opens or moves in, Left closes or moves
 // out, F2 renames, Alt+Up and Alt+Down move a layer forward and back, Shift+H hides and Shift+L locks.
@@ -30,14 +32,41 @@ export { dropChanges, LayerTreeEvents, LayerTreeProps, stackChanges }
 // The app owns the scene and the selection: every change is a `RequestedChange` it applies like the
 // canvas's own.
 
-/** Follows a row drag: which row the pointer is over and where on it. A press that doesn't move is a click. */
+/** How close to the tree's top or bottom a drag scrolls it, and how fast at the very edge, per frame. */
+const EDGE = 32
+const EDGE_SPEED = 14
+
+/**
+ * Follows a row drag: which row the pointer is over and where on it. A press that doesn't move is a
+ * click. Held near the top or bottom, the drag scrolls the tree, faster nearer the edge.
+ */
 const TrackDrag = /* @__PURE__ */ Mount.makeStream("LayerTree.TrackDrag", {}, (node: HTMLElement) =>
 	Stream.callback<LayerTreeMessage>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
 				let press: { id: string; x: number; y: number; pointer: number } | null = null
 				let dragging = false
-				const rowAt = (e: PointerEvent) => document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-layer]") ?? null
+				let last: PointerEvent | null = null
+				let frame = 0
+				const rowAt = (e: { clientX: number; clientY: number }) => document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-layer]") ?? null
+				const edgeStep = (y: number) => {
+					const box = node.getBoundingClientRect()
+					// the search sits over the top of the rows
+					const from = box.top + (node.querySelector("input[type=search]")?.parentElement?.getBoundingClientRect().height ?? 0)
+					if (y < from + EDGE) return -Math.ceil(EDGE_SPEED * Math.min(1, (from + EDGE - y) / EDGE))
+					if (y > box.bottom - EDGE) return Math.ceil(EDGE_SPEED * Math.min(1, (y - box.bottom + EDGE) / EDGE))
+					return 0
+				}
+				const scroll = () => {
+					frame = 0
+					if (!dragging || last === null) return
+					const step = edgeStep(last.clientY)
+					if (step === 0) return
+					const before = node.scrollTop
+					node.scrollTop += step
+					if (node.scrollTop !== before) over(last)
+					frame = requestAnimationFrame(scroll)
+				}
 				const down = (e: PointerEvent) => {
 					if (e.button !== 0) return
 					const row = (e.target as Element).closest<HTMLElement>("[data-layer]")
@@ -52,6 +81,11 @@ const TrackDrag = /* @__PURE__ */ Mount.makeStream("LayerTree.TrackDrag", {}, (n
 						node.setPointerCapture(e.pointerId)
 						Queue.offerUnsafe(queue, LayerTreeMessage.StartedDrag({ id: press.id }))
 					}
+					last = e
+					over(e)
+					if (frame === 0 && edgeStep(e.clientY) !== 0) frame = requestAnimationFrame(scroll)
+				}
+				const over = (e: { clientX: number; clientY: number }) => {
 					const row = rowAt(e)
 					if (row === null || !node.contains(row)) {
 						Queue.offerUnsafe(queue, LayerTreeMessage.MovedDrag({ over: null, place: "before" }))
@@ -68,6 +102,9 @@ const TrackDrag = /* @__PURE__ */ Mount.makeStream("LayerTree.TrackDrag", {}, (n
 					if (dragging) Queue.offerUnsafe(queue, LayerTreeMessage.EndedDrag({ dropped: e.type === "pointerup" }))
 					press = null
 					dragging = false
+					last = null
+					cancelAnimationFrame(frame)
+					frame = 0
 				}
 				// the click after a drag would select the row it ended on
 				const click = (e: MouseEvent) => { if (dragging) e.stopPropagation() }
@@ -77,6 +114,7 @@ const TrackDrag = /* @__PURE__ */ Mount.makeStream("LayerTree.TrackDrag", {}, (n
 				node.addEventListener("pointercancel", up)
 				node.addEventListener("click", click, true)
 				return () => {
+					cancelAnimationFrame(frame)
 					node.removeEventListener("pointerdown", down)
 					node.removeEventListener("pointermove", move)
 					node.removeEventListener("pointerup", up)
@@ -89,25 +127,17 @@ const TrackDrag = /* @__PURE__ */ Mount.makeStream("LayerTree.TrackDrag", {}, (n
 	),
 )
 
-/** Scrolls the selected row into view when the selection changes from elsewhere. */
-const Reveal = /* @__PURE__ */ Mount.makeStream("LayerTree.Reveal", { args: { id: Schema.NullOr(Schema.String) } }, (node: HTMLElement, _args, changes) =>
-	changes.pipe(
-		Stream.tap(({ id }) => Effect.sync(() => {
-			if (id === null) return
-			requestAnimationFrame(() => node.querySelector(`[data-layer="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest" }))
-		})),
-		Stream.drain,
-	),
-)
-
 const RowRef = /* @__PURE__ */ Html.ref("LayerTree.row", "div")
 const NameRef = /* @__PURE__ */ Html.ref("LayerTree.name", "input")
 const silent = () => Component.noop
 
-/** Where focus goes after the logic: the name field while renaming, else the row it moved to. */
-const focusOf = (model: LayerTreeModel) =>
+/**
+ * Where focus goes after the logic: the name field while renaming, else the row it moved to. A row
+ * out of view isn't drawn until the tree scrolls to it, so focus tries again after a paint or two.
+ */
+const focusOf = (model: LayerTreeModel, retry = 0) =>
 	model.renaming !== null ? [HtmlCommand.focus(NameRef, silent), HtmlCommand.select(NameRef, silent)]
-	: model.focus === null ? [] : [HtmlCommand.focus(RowRef.at(model.focus), silent)]
+	: model.focus === null ? [] : [HtmlCommand.focus(RowRef.at(model.focus), ({ found }) => LayerTreeMessage.CompletedFocus({ found, retry }))]
 
 const styles = stylex.create({
 	root: { position: "relative", display: "flex", flexDirection: "column", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", paddingBlock: space.xs, outline: "none" },
@@ -245,6 +275,8 @@ export const LayerTree = /* @__PURE__ */ Html.component(LayerTreeLogic).make({
 		PressedKey: ($) => (focusOf($.model).length === 0 ? $.model : $.run(...focusOf($.model))),
 		FinishedRename: ($) => (focusOf($.model).length === 0 ? $.model : $.run(...focusOf($.model))),
 		CancelledRename: ($) => (focusOf($.model).length === 0 ? $.model : $.run(...focusOf($.model))),
+		CompletedFocus: ($, { found, retry }) => (found || retry >= 3 ? $.model : $.run(HtmlCommand.waitForPaint(() => LayerTreeMessage.PaintedFocus({ retry: retry + 1 })))),
+		PaintedFocus: ($, { retry }) => $.run(...focusOf($.model, retry)),
 	},
 	view: (h, model) => {
 		const p = h.props
@@ -264,9 +296,24 @@ export const LayerTree = /* @__PURE__ */ Html.component(LayerTreeLogic).make({
 				.on("keydown", ({ key }) => (key === "Escape" && model.query !== "" ? LayerTreeMessage.TypedQuery({ query: "" }) : undefined)),
 		)
 		if (rows.length === 0) return h.div.attrs(sx(styles.root)).children(search, h.p.attrs({ role: "status", ...sx(styles.empty) }).children(t(h, "layerTree.noMatch")))
-		return h.div.attrs(sx(styles.root)).children(search, h.div.attrs({ role: "tree", "aria-label": p.label, "aria-multiselectable": "true" })
-			.onMount(TrackDrag())
-			.children(h.div.onMount(Reveal({ id: revealId })).children(rows.map((row) => {
+		// the row the keyboard moved to scrolls into view; a pick on the canvas, which leaves it, scrolls to that
+		const keyed = model.focus !== null && (p.selection.length === 0 || selected.has(model.focus)) && rows.some((r) => r.shape.id === model.focus)
+		const target = keyed ? model.focus : revealId
+		const keys = rows.map((r) => r.shape.id)
+		// where each row sits among the siblings shown with it, as a tree reads it out
+		const siblings = new Map<string | null, number>()
+		const position = rows.map((r) => {
+			const n = (siblings.get(r.shape.parent) ?? 0) + 1
+			siblings.set(r.shape.parent, n)
+			return n
+		})
+		const sized = { keys, itemSize: 28, initialCount: 40, overscan: 8, dataset: model.query }
+		return VirtualList(h, {
+			key: "layers",
+			props: target === null ? sized : { ...sized, scrollTo: { target: { _tag: "Key", key: target }, align: "nearest" } },
+			view: (list) => list.viewport(h.div).attrs(sx(styles.root)).onMount(TrackDrag()).children(search, list.list(h.div).attrs({ role: "tree", "aria-label": p.label, "aria-multiselectable": "true" })
+			.children(list.items.map((at) => {
+				const row = rows[at]!
 				const s = row.shape
 				const isSel = selected.has(s.id)
 				// up the row's parents, not across the selection: 500 layers chosen stay one walk per row
@@ -277,9 +324,11 @@ export const LayerTree = /* @__PURE__ */ Html.component(LayerTreeLogic).make({
 				// a container shown only to place a match reads quieter than the match
 				const faded = s.hidden === true || row.hiddenByParent || (searching && !row.match)
 				const isComponent = s.kind === "component" || s.kind === "instance" || s.componentSet === true
-				return h.div.key(s.id).ref(RowRef.at(s.id)).attrs({
+				return list.item({ element: h.div.key(s.id).ref(RowRef.at(s.id)), index: at }).attrs({
 					role: "treeitem",
 					"aria-level": String(row.depth + 1),
+					"aria-posinset": String(position[at]),
+					"aria-setsize": String(siblings.get(s.parent) ?? 1),
 					"aria-selected": isSel ? "true" : "false",
 					"aria-expanded": row.hasChildren ? (row.open ? "true" : "false") : undefined,
 					tabindex: s.id === tabStop ? "0" : "-1",
@@ -313,6 +362,7 @@ export const LayerTree = /* @__PURE__ */ Html.component(LayerTreeLogic).make({
 								.on("click", LayerTreeMessage.ClickedHide({ id: s.id })).children(Glyph(h, s.hidden === true ? eyeOff : eye)),
 						],
 					)
-			}))))
+			}))),
+		})
 	},
 })
