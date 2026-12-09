@@ -33,6 +33,9 @@ describe("K-EDITOR's block model", () => {
 
 		const nested = [p("a", "", { type: "todo", indent: 1, checked: true })]
 		expect(pressEnter(nested, at("a", 0), ids()).blocks[0]).toMatchObject({ type: "todo", indent: 0 })
+		// an empty line inside a toggle steps out of it
+		const inToggle = [p("t", "Fold", { type: "toggle" }), p("a", "", { indent: 1 })]
+		expect(pressEnter(inToggle, at("a", 0), ids()).blocks[1]).toMatchObject({ id: "a", type: "paragraph", indent: 0 })
 
 		const code = [p("c", "let x", { type: "code" })]
 		expect(texts(pressEnter(code, at("c", 5), ids()).blocks)).toEqual(["code:let x\n"])

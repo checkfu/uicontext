@@ -348,13 +348,14 @@ describe("K-EDITOR in the browser", () => {
 		await until(() => held() === "paragraph:Start | code:npm i | paragraph:end", "a press below the code writes on a new line after it")
 	})
 
-	it("turns `> ` into a toggle and `\" ` into a quote as it's typed", async () => {
+	it("turns `> ` into a toggle and `\" ` into a quote as it's typed, and Enter on an empty line in the toggle leaves it", async () => {
 		const { editor, held } = await setup()
 		editor.focus()
 		caretAtEnd(editor)
 		await userEvent.keyboard('{Enter}> Folded{Enter}{Enter}" Said')
 		await until(() => held().endsWith("| quote:Said"), "both lines are typed")
-		expect(held()).toMatch(/^paragraph:Start \| toggle:Folded \| .*quote:Said$/u)
+		// Enter on the toggle's empty first line stepped out of it, so the quote took that line
+		expect(held()).toBe("paragraph:Start | toggle:Folded | quote:Said")
 	})
 
 	it("undoes and redoes what was typed, as the app sees it", async () => {
