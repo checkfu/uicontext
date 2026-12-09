@@ -1363,6 +1363,7 @@ export const WorkspacePageNoDeps = Html.component({
 						onAction: (name) => WorkspacePageMessage.PickedRunAction({ name }),
 						onRun: (t, name) => act({ _tag: "RunAction", tab: t, action: name }),
 						onStop: (t) => act({ _tag: "StopRun", tab: t }),
+						onPreview: WorkspacePageMessage.RequestedPane({ pane: "browser" }),
 					})
 				}
 				case "browser": return BrowserPreview(h, { workspace: w })

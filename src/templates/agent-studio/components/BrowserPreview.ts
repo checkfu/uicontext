@@ -15,7 +15,7 @@ const styles = stylex.create({
 
 export const BrowserPreview = <M>(h: Html.H<M>, o: { readonly workspace: Workspace }) => {
 	const preview = o.workspace.preview
-	if (preview === null) return EmptyState(h, { title: "No preview yet", hint: o.workspace.repo.endsWith("/web") ? "When the agent opens the dev server, its page shows here." : "This repository has no dev server page to show." })
+	if (preview === null) return EmptyState(h, { title: "No preview yet", hint: "Run a server action (one with a port) in the Terminal pane, or let the agent open the dev server, and its page shows here." })
 	return BrowserPanel(h, {
 		label: "Dev server preview",
 		tabs: [{ id: "dev", title: preview.title, url: preview.url, mark: { letter: "F", tone: "indigo" } }],

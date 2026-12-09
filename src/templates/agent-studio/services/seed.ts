@@ -298,7 +298,7 @@ export const toDay = (iso: string, timeZone: string) =>
 // Pages the dev server shows, for the browser pane
 // ---------------------------------------------------------------------------
 
-const page = (title: string, accent: string, dark: boolean, rows: ReadonlyArray<string>) => {
+const page = (title: string, accent: string, dark: boolean, rows: ReadonlyArray<string>, host = "localhost:5173") => {
 	const bg = dark ? "#0b0b0d" : "#fafafa"
 	const side = dark ? "#151518" : "#f4f4f5"
 	const card = dark ? "#18181b" : "#ffffff"
@@ -306,7 +306,7 @@ const page = (title: string, accent: string, dark: boolean, rows: ReadonlyArray<
 	const fg = dark ? "#fafafa" : "#18181b"
 	const muted = dark ? "#a1a1aa" : "#71717a"
 	const items = rows.map((row, i) => `<rect x="232" y="${150 + i * 58}" width="520" height="44" rx="8" fill="${card}" stroke="${line}"/><text x="252" y="${177 + i * 58}" font-size="14" fill="${fg}">${row}</text><rect x="660" y="${162 + i * 58}" width="72" height="20" rx="10" fill="${accent}" opacity=".2"/>`).join("")
-	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500" font-family="Inter, system-ui, sans-serif"><rect width="800" height="500" fill="${bg}"/><rect width="200" height="500" fill="${side}"/><rect x="24" y="28" width="24" height="24" rx="6" fill="${accent}"/><text x="58" y="45" font-size="14" font-weight="600" fill="${fg}">fieldwork</text>${["Inbox", "Invoices", "Reports", "Settings"].map((label, i) => `<text x="28" y="${102 + i * 34}" font-size="13" fill="${label === title ? fg : muted}">${label}</text>`).join("")}<text x="232" y="74" font-size="22" font-weight="600" fill="${fg}">${title}</text><text x="232" y="104" font-size="13" fill="${muted}">localhost:5173</text>${items}</svg>`
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500" font-family="Inter, system-ui, sans-serif"><rect width="800" height="500" fill="${bg}"/><rect width="200" height="500" fill="${side}"/><rect x="24" y="28" width="24" height="24" rx="6" fill="${accent}"/><text x="58" y="45" font-size="14" font-weight="600" fill="${fg}">fieldwork</text>${["Inbox", "Invoices", "Reports", "Settings"].map((label, i) => `<text x="28" y="${102 + i * 34}" font-size="13" fill="${label === title ? fg : muted}">${label}</text>`).join("")}<text x="232" y="74" font-size="22" font-weight="600" fill="${fg}">${title}</text><text x="232" y="104" font-size="13" fill="${muted}">${host}</text>${items}</svg>`
 	return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
 }
 
@@ -316,6 +316,15 @@ export const previewOf = (title: string, dark = false): Preview => ({
 	image: page(title, "#6366f1", dark, title === "Settings"
 		? ["Theme · System, Light, Dark", "Weekly digest · On", "Language · English", "Time zone · Automatic"]
 		: ["INV-026 · Northwind · $1,240.00", "INV-027 · Acme Co · $380.50", "INV-028 · Globex · $12,900.00", "INV-029 · Initech · $75.00"]),
+})
+
+/** The page a server action serves on its port, for the browser pane: the app, or the API's index. */
+export const servedPreview = (repo: string, port: number): Preview => ({
+	...(repo.endsWith("/web")
+		? previewOf("Invoices")
+		: { title: "API", image: page("API", "#0ea5e9", false, ["GET /health · 200 · ok", "GET /invoices · 200 · 42 rows", "POST /webhooks · 202", "GET /reminders · 200 · 7 due"], `localhost:${port}`) }),
+	url: `http://localhost:${port}/`,
+	port,
 })
 
 // ---------------------------------------------------------------------------
