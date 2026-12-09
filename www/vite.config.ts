@@ -9,6 +9,7 @@ import { exampleMeta } from "./examples.plugin.ts"
 import { nativePreview } from "./native.plugin.ts"
 import { templatePieces } from "./templates.plugin.ts"
 import { redirectsFile, robotsTxt, sitemapXml } from "./src/pages.ts"
+import { earlyInputScript } from "../src/EditorEarly.ts"
 
 /** Emits robots.txt, sitemap.xml and the host's rewrites (_redirects) next to the client build. */
 const crawlerFiles = (): Plugin => ({
@@ -76,6 +77,8 @@ export default defineConfig({
 			// Preserve light-dark() in tokens so they resolve in the element's color scheme.
 			lightningcssOptions: { targets: {} },
 		}),
+		// typing in a prerendered editor before the page's code runs is kept for the editor
+		{ name: "editor-early-input", transformIndexHtml: () => [{ tag: "script", children: earlyInputScript, injectTo: "head" }] } satisfies Plugin,
 		prerender({ entry: "/src/entry.server.ts" }),
 		crawlerFiles(),
 		textFiles(),

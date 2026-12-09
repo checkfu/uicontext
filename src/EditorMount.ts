@@ -104,6 +104,8 @@ import {
 	textStyle,
 	tocLevels,
 } from "./EditorBlocks.ts"
+import { EARLY_INPUT, type EarlyInput } from "./EditorEarly.ts"
+import { replayEarly } from "./EditorEarly.core.ts"
 import { parseTex } from "./Tex.ts"
 import { iconPaths } from "./icons/paths.ts"
 
@@ -3747,15 +3749,41 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		}
 	}
 
+	// What was pressed and typed in the page's first copy before this editor was live: the moment the
+	// editor shows (the render after "Live", before the next key is handled), the caret goes where it
+	// was and the held typing is written
+	const shows = new MutationObserver(() => takeEarly())
+	const takeEarly = () => {
+		if (root.offsetParent === null) return
+		shows.disconnect()
+		const early = (globalThis as Record<string, unknown>)[EARLY_INPUT] as EarlyInput | undefined
+		if (early === undefined || early.taken || early.editor !== root.dataset.editor) return
+		early.taken = true
+		const edit = replayEarly(doc, early)
+		if (edit === null) return
+		root.focus({ preventScroll: true })
+		if (early.edits.length > 0) {
+			record("typing")
+			doc = ensureLine(settleColumns(doc, edit.blocks))
+			draw()
+			emit()
+		}
+		write({ anchor: edit.caret, focus: edit.caret })
+		follow()
+		reveal()
+	}
+
 	draw()
 	watchLayer()
 	report({ _tag: "Live" })
+	shows.observe(root, { attributes: true, attributeFilter: ["class", "style"] })
 	return {
 		update,
 		destroy: () => {
 			for (const undoListener of cleanup) undoListener()
 			if (frame !== 0) cancelAnimationFrame(frame)
 			if (layoutFrame !== 0) cancelAnimationFrame(layoutFrame)
+			shows.disconnect()
 			endDrag()
 			args = { ...args, held: null }
 			highlight()

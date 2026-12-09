@@ -24163,6 +24163,16 @@
           "target": "~/src/ui/uicontext/components/EditorButton.ts"
         },
         {
+          "path": "src/EditorEarly.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EditorEarly.core.ts"
+        },
+        {
+          "path": "src/EditorEarly.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EditorEarly.ts"
+        },
+        {
           "path": "src/EditorMount.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/EditorMount.ts"
@@ -40921,6 +40931,16 @@
           "path": "src/EditorButton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/EditorButton.ts"
+        },
+        {
+          "path": "src/EditorEarly.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EditorEarly.core.ts"
+        },
+        {
+          "path": "src/EditorEarly.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EditorEarly.ts"
         },
         {
           "path": "src/EditorMount.ts",
@@ -69764,6 +69784,16 @@
           "target": "~/src/ui/uicontext/components/EditorBlocks.ts"
         },
         {
+          "path": "src/EditorEarly.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EditorEarly.core.ts"
+        },
+        {
+          "path": "src/EditorEarly.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EditorEarly.ts"
+        },
+        {
           "path": "src/EditorMount.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/EditorMount.ts"
@@ -70564,6 +70594,16 @@
           "path": "src/EditorBlocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/EditorBlocks.ts"
+        },
+        {
+          "path": "src/EditorEarly.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EditorEarly.core.ts"
+        },
+        {
+          "path": "src/EditorEarly.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EditorEarly.ts"
         },
         {
           "path": "src/EditorMount.ts",
@@ -72604,6 +72644,16 @@
           "path": "src/EditorBlocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/EditorBlocks.ts"
+        },
+        {
+          "path": "src/EditorEarly.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EditorEarly.core.ts"
+        },
+        {
+          "path": "src/EditorEarly.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EditorEarly.ts"
         },
         {
           "path": "src/EditorMount.ts",
