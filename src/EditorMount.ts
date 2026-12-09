@@ -2455,6 +2455,10 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		}
 		if ((key === "ArrowUp" || key === "ArrowDown") && !mod) {
 			selectBlocks(was, was[0]!, was.at(-1)!)
+		} else if (mod && key.toLowerCase() === "a" && !event.altKey && !event.shiftKey) {
+			// with no text to take first, Mod+A takes every block
+			const visible = visibleBlocks().map((v) => v.block.id)
+			selectBlocks(visible, visible[0] ?? null, visible.at(-1) ?? null)
 		} else if (key === "Enter" && !mod) {
 			const last = byId.get(was.at(-1)!)!
 			resting = []
