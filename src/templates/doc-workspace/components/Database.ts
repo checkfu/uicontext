@@ -239,11 +239,12 @@ export const Database = Html.component({
 		ImportedRows: ($, { result }) => $.evolve({ importing: "closed", rowNote: importNote(result) }),
 		FailedImport: ($, { why }) => $.evolve({ importing: "closed", rowNote: why === "unreadable" ? "Couldn’t read that file." : "Couldn’t import that file: the database is gone." }),
 		FailedRow: ($) => $.evolve({ rowRequest: (r) => (r === null ? null : { ...r, busy: false }), rowNote: "Couldn’t write that row. Try again." }),
-		PressedAddProperty: ($) => $.props.readOnly !== undefined ? $.model : $.evolve({ aiDraft: aiDraftFor(null, "summary") }),
+		PressedAddProperty: ($) => $.props.readOnly !== undefined ? $.model : $.evolve({ aiDraft: aiDraftFor(null, "summary", fieldsOf($.props.found)) }),
 		EditedAiDraft: ($, { name, preset, prompt, inputs }) => {
 			if ($.model.aiDraft === null) return $.model
-			const draft = editedAiDraft($.model.aiDraft, { name, preset, prompt })
-			return $.evolve({ aiDraft: inputs === undefined ? draft : withAiInputs(draft, inputs, fieldsOf($.props.found)) })
+			const fields = fieldsOf($.props.found)
+			const draft = editedAiDraft($.model.aiDraft, { name, preset, prompt }, fields)
+			return $.evolve({ aiDraft: inputs === undefined ? draft : withAiInputs(draft, inputs, fields) })
 		},
 		ClosedAiDraft: ($) => $.evolve({ aiDraft: null }),
 		SubmittedAiDraft: ($) => {

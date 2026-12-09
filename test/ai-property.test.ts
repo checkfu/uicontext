@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { aiActionOf, aiColumnActions, aiDraftFor, aiDraftMissing, aiInputChoices, aiReadsLabel, draftReads, withAiInputs, aiFillLabel, aiInputs, aiPropertyOf, editedAiDraft, newAiKey, readsInput, staleAfter, withoutAi } from "../src/domain/AiProperty.ts"
+import { aiActionOf, aiColumnActions, aiDraftFor, aiDraftMissing, aiInputChoices, aiReadsLabel, draftReads, freeAiName, withAiInputs, aiFillLabel, aiInputs, aiPropertyOf, editedAiDraft, newAiKey, readsInput, staleAfter, withoutAi } from "../src/domain/AiProperty.ts"
 import { Property } from "../src/domain/Record.ts"
 import { Schema } from "effect"
 
@@ -88,5 +88,15 @@ describe("editing an AI property's draft", () => {
 		expect(aiDraftFor(made, "summary").inputs).toEqual(["title", "owner"])
 		expect(withAiInputs(picked, ["title", "status", "owner"], fields).inputs).toBeNull()
 		expect(aiDraftMissing(withAiInputs(draft, [], fields))).toBe("Pick what it reads")
+	})
+
+	it("names a new property apart from the columns there, and keeps following its preset", () => {
+		const fields = [{ label: "Summary" }, { label: "summary 2" }, { label: "Keywords" }]
+		expect(freeAiName("summary", fields)).toBe("Summary 3")
+		expect(freeAiName("translate", fields)).toBe("Translation")
+		const draft = aiDraftFor(null, "summary", fields)
+		expect(draft.name).toBe("Summary 3")
+		expect(editedAiDraft(draft, { preset: "keywords" }, fields).name).toBe("Keywords 2")
+		expect(editedAiDraft(editedAiDraft(draft, { name: "Gist" }, fields), { preset: "keywords" }, fields).name).toBe("Gist")
 	})
 })
