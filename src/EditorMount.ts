@@ -2409,6 +2409,14 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		if (!isCollapsed(sel) && sel.anchor.block === sel.focus.block && /^https?:\/\/\S+$/u.test(url)) {
 			return apply({ blocks: setLink(doc, sel, url), caret: sel.focus }, "format")
 		}
+		// a web address pasted on its own lands as a link to it
+		const only = fragment.length === 1 ? fragment[0] : undefined
+		const words = only === undefined ? "" : plainText(only.content)
+		if (only !== undefined && /^https?:\/\/\S+$/u.test(url) && words.trim() === url) {
+			const at = words.indexOf(url)
+			const around = [{ text: words.slice(0, at) }, { text: url, href: url }, { text: words.slice(at + url.length) }]
+			fragment = [{ ...only, content: around.filter((part) => part.text !== "") }]
+		}
 		apply(replaceRange(doc, sel, fragment), "paste")
 	})
 
