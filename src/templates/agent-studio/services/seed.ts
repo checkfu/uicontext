@@ -7,6 +7,7 @@ import { samplePages } from "./pages.ts"
 import type { SampleTime } from "../../shared/sample.ts"
 import { me, type Preview, type Repo, type Turn, type Workspace, type WorkspaceFile } from "../domain/Workspace.ts"
 import type { StudioSettings } from "../domain/Settings.ts"
+import type { Routine } from "../domain/Routine.ts"
 
 // The sample repositories and workspaces the in-memory runner starts with, and the code its pretend
 // agent writes. Delete this file once your runner reports real workspaces.
@@ -647,4 +648,44 @@ export const squashMessageFor = (w: Pick<Workspace, "title" | "files" | "pullReq
 	const lines = changed.slice(0, 6).map((f) => `- ${f.before === null ? "Add" : "Change"} ${f.path}`)
 	const more = changed.length > 6 ? [`- And ${changed.length - 6} more files`] : []
 	return `${summary} (#${w.pullRequest?.number ?? 0})\n\n${[...lines, ...more].join("\n")}${added > 0 ? `\n\n${added === 1 ? "One new file" : `${added} new files`}.` : ""}`
+}
+
+/**
+ * Three routines: yours on the web app every weekday morning, yours on the API whenever its checks
+ * fail, and Mei's on the API, turned off after three runs in a row the budget refused.
+ */
+export const sampleRoutines = (list: ReadonlyArray<Repo>): Array<Routine> => {
+	const [web, api] = [list[0]?.id, list[1]?.id]
+	if (web === undefined || api === undefined) return []
+	return [
+		{
+			id: "routine-triage", owner: me.id, ownerName: me.name, repo: web, name: "Morning triage",
+			prompt: "Read the issues opened since yesterday. Label each one, close duplicates with a link to the original, and post a short summary of what needs a person.",
+			trigger: { _tag: "Schedule", cron: "0 9 * * 1-5" }, model: "quill-4", effort: "medium", reuse: true, on: true, refusals: 0,
+			runs: [
+				{ id: "run-t3", cause: "schedule", at: "2026-11-30T09:00:00.000Z", state: "finished", workspace: "invoices-paging", endedAt: "2026-11-30T09:06:12.000Z" },
+				{ id: "run-t2", cause: "manual", at: "2026-11-27T15:12:00.000Z", state: "finished", workspace: "invoices-paging", endedAt: "2026-11-27T15:17:40.000Z" },
+				{ id: "run-t1", cause: "schedule", at: "2026-11-27T09:00:00.000Z", state: "failed", workspace: "invoices-paging", reason: "The agent stopped: the issue tracker didn’t answer.", endedAt: "2026-11-27T09:02:03.000Z" },
+			],
+		},
+		{
+			id: "routine-checks", owner: me.id, ownerName: me.name, repo: api, name: "Fix failing checks",
+			prompt: "A check failed on the default branch. Read its log, find the change that broke it, and open a pull request with the smallest fix. Say what broke in the description.",
+			trigger: { _tag: "Event", on: "ci_failed", label: "" }, model: "quill-4", effort: "high", reuse: false, on: true, refusals: 0,
+			runs: [
+				{ id: "run-c2", cause: "event", at: "2026-11-29T18:41:00.000Z", state: "skipped", reason: "The last run was still working." },
+				{ id: "run-c1", cause: "event", at: "2026-11-29T18:20:00.000Z", state: "finished", workspace: "webhook-retries", reason: "test failed on main", endedAt: "2026-11-29T18:33:19.000Z" },
+			],
+		},
+		{
+			id: "routine-deps", owner: "mei", ownerName: "Mei Tan", repo: api, name: "Dependency updates",
+			prompt: "Update the dependencies with a new minor or patch release, run the tests, and open one pull request with the changelog of each.",
+			trigger: { _tag: "Schedule", cron: "0 6 * * 1" }, model: "ember-pro", effort: "low", reuse: false, on: false, offReason: "too_many_refusals", refusals: 3,
+			runs: [
+				{ id: "run-d3", cause: "schedule", at: "2026-11-30T06:00:00.000Z", state: "refused", reason: "This repository’s monthly budget is spent.", endedAt: "2026-11-30T06:00:00.000Z" },
+				{ id: "run-d2", cause: "manual", at: "2026-11-24T11:30:00.000Z", state: "refused", reason: "This repository’s monthly budget is spent.", endedAt: "2026-11-24T11:30:00.000Z" },
+				{ id: "run-d1", cause: "schedule", at: "2026-11-23T06:00:00.000Z", state: "refused", reason: "This repository’s monthly budget is spent.", endedAt: "2026-11-23T06:00:00.000Z" },
+			],
+		},
+	]
 }

@@ -27,7 +27,7 @@ import { WorkspacePage } from "./pages/workspaces/WorkspacePage.ts"
 import { ListRepos } from "./queries/ListRepos.ts"
 import { ListWorkspaces } from "./queries/ListWorkspaces.ts"
 import { ReloadStudio } from "./queries/Reload.ts"
-import { artifactsHref, homeHref, settingsHref, StudioRoute, usageHref, workspaceHref, workspaceRoute } from "./routes.ts"
+import { artifactsHref, homeHref, routinesHref, settingsHref, StudioRoute, usageHref, workspaceHref, workspaceRoute } from "./routes.ts"
 import { Workspaces, WorkspacesFixture, WorkspacesLive } from "./services/Workspaces.ts"
 import { pageKeys } from "../../PageKeys.ts"
 import { CommandMenu } from "../../CommandMenu.ts"
@@ -40,6 +40,7 @@ import { attentionCount, type Notice, noticesBetween, NotificationPermission, no
 const UsagePage = Component.lazy("UsagePage", () => import("./pages/usage/UsagePage.ts").then((module) => module.UsagePage))
 const SettingsPage = Component.lazy("SettingsPage", () => import("./pages/settings/SettingsPage.ts").then((module) => module.SettingsPage))
 const ArtifactsPage = Component.lazy("ArtifactsPage", () => import("./pages/artifacts/ArtifactsPage.ts").then((module) => module.ArtifactsPage))
+const RoutinesPage = Component.lazy("RoutinesPage", () => import("./pages/routines/RoutinesPage.ts").then((module) => module.RoutinesPage))
 const SharedPage = Component.lazy("SharedPage", () => import("./pages/shared/SharedPage.ts").then((module) => module.SharedPage))
 
 // The agent studio's root: every workspace in the sidebar, grouped by repository, with what each
@@ -412,6 +413,7 @@ export const AgentStudioNoDeps = Html.component({
 				case "Home": return step.run(push(StudioRoute.Home()))
 				case "Usage": return step.run(push(StudioRoute.Usage()))
 				case "Artifacts": return step.run(push(StudioRoute.Artifacts({ search: {} })))
+				case "Routines": return step.run(push(StudioRoute.Routines({ search: {} })))
 				case "Settings": return step.run(push(StudioRoute.Settings()))
 			}
 		},
@@ -458,6 +460,7 @@ export const AgentStudioNoDeps = Html.component({
 				ready: () => UsagePage(h, { key: "usage", props: { workspaces, repos } }),
 			}),
 			Artifacts: (r) => ArtifactsPage(h, { key: "artifacts", props: { workspaces, now: model.now, ...(r.search.workspace === undefined ? {} : { workspace: r.search.workspace }), ...(r.search.artifact === undefined ? {} : { artifact: r.search.artifact }) } }),
+			Routines: () => RoutinesPage(h, { key: "routines", props: { now: model.now } }),
 			Settings: () => SettingsPage(h, { key: "settings" }),
 			// a reader of a shared link sees the page alone, below
 			Shared: () => null,
@@ -495,6 +498,8 @@ export const AgentStudioNoDeps = Html.component({
 						.children(FrameIcon(h, "chart", 15), "Usage", h.span.attrs(sx(styles.footValue)).children(formatCost(spend))),
 					h.a.attrs({ href: artifactsHref(), "aria-current": route._tag === "Artifacts" ? "page" : undefined, ...sx(styles.footLink, route._tag === "Artifacts" && styles.footCurrent) })
 						.children(FrameIcon(h, "doc", 15), "Artifacts", pages > 0 && h.span.attrs(sx(styles.footValue)).children(String(pages))),
+					AsyncResult.isSuccess(h.queries.capabilities) && h.queries.capabilities.value.routines && h.a.attrs({ href: routinesHref(), "aria-current": route._tag === "Routines" ? "page" : undefined, ...sx(styles.footLink, route._tag === "Routines" && styles.footCurrent) })
+						.children(FrameIcon(h, "clock", 15), "Routines"),
 					model.notifications === "default" && h.button.attrs({ type: "button", title: "Get a notification when an agent needs you or finishes", ...sx(styles.footLink, styles.footButton) })
 						.on("click", AgentStudioMessage.ClickedNotifications()).children(FrameIcon(h, "bell", 15), "Turn on notifications"),
 					h.props.settingsHref !== undefined

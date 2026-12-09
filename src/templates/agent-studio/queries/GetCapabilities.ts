@@ -50,10 +50,12 @@ export const Capabilities = Schema.Struct({
 	access: Schema.Boolean,
 	/** each person pins, files and gives a status to workspaces in their own sidebar */
 	arrange: Schema.Boolean,
+	/** the runner keeps routines: Routines shows in the sidebar */
+	routines: Schema.Boolean,
 })
 export type Capabilities = typeof Capabilities.Type
 
-export const noCapabilities: Capabilities = { chats: false, closeChats: false, renameChats: false, unqueue: false, files: false, readFiles: false, editFiles: false, attachments: false, editPullRequest: false, reopen: false, changeBase: false, commitMessage: false, aiReview: false, rename: false, feedback: false, catchUp: false, branchSearch: false, commands: false, draftPullRequests: false, restore: false, fork: false, connectHref: null, settings: false, share: false, policy: false, access: false, arrange: false }
+export const noCapabilities: Capabilities = { chats: false, closeChats: false, renameChats: false, unqueue: false, files: false, readFiles: false, editFiles: false, attachments: false, editPullRequest: false, reopen: false, changeBase: false, commitMessage: false, aiReview: false, rename: false, feedback: false, catchUp: false, branchSearch: false, commands: false, draftPullRequests: false, restore: false, fork: false, connectHref: null, settings: false, share: false, policy: false, access: false, arrange: false, routines: false }
 
 export class GetCapabilities extends Query.Service<GetCapabilities>()("agent-studio/GetCapabilities", {
 	success: Capabilities,
@@ -87,5 +89,6 @@ export class GetCapabilities extends Query.Service<GetCapabilities>()("agent-stu
 		policy: ws.setPolicy !== undefined,
 		access: ws.issueGrant !== undefined,
 		arrange: ws.arrange !== undefined,
+		routines: ws.routines !== undefined,
 	})))
 }

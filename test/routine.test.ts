@@ -281,6 +281,18 @@ describe("RoutineCard", () => {
 				expect(html).toContain('href="/runs/x1"')
 			}),
 		))
+
+	it("says Pause and Resume in the product's words", () =>
+		Effect.runPromise(
+			Effect.gen(function* () {
+				const labels = { pause: "Turn off", resume: "Turn on" }
+				const on = (yield* HtmlServer.renderToHtml(RoutineCard, { ...base, labels })).html
+				const off = (yield* HtmlServer.renderToHtml(RoutineCard, { ...base, state: "paused", labels })).html
+				expect(on).toContain(">Turn off<")
+				expect(on).not.toContain(">Pause<")
+				expect(off).toContain(">Turn on<")
+			}),
+		))
 })
 
 // The contract, through the page tools.

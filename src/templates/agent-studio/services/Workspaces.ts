@@ -13,13 +13,14 @@ import {
 } from "../domain/Workspace.ts"
 import type { ChangePolicy } from "../../../domain/ChangePolicy.ts"
 import { runScript } from "./runs.ts"
-import { aiReviewOf, answerFor, squashMessageFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, pullRequestBody, replyTo, repos as sampleRepos, sampleArrangement, sampleSettings, segmentedText, servedPreview, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, textOf, titleFor, treeOf } from "./seed.ts"
+import { aiReviewOf, answerFor, sampleRoutines, squashMessageFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, pullRequestBody, replyTo, repos as sampleRepos, sampleArrangement, sampleSettings, segmentedText, servedPreview, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, textOf, titleFor, treeOf } from "./seed.ts"
 import { worstRepos, worstWorkspaces } from "./worst.ts"
 import { hugeWorkspaces, streamHuge } from "./huge.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import { type SharedWorkspace, sharedOf } from "../domain/Share.ts"
 import { type CatchUp, writeCatchUp } from "../domain/CatchUp.ts"
 import { type Artifact, type ArtifactAct, commentProblem, latestOf, looksSecret, publishProblem, revisedPage } from "../domain/Artifact.ts"
+import { afterRun, draftProblem, mayChange, mayStop, type Routine, type RoutineAct, type RoutineDraft, type RoutineRun, runningOf, type RunCause, triggerOf } from "../domain/Routine.ts"
 import { ACTIONS_ADMIN_ONLY, decide, holdProblem, type Permission, PERMISSIONS_ADMIN_ONLY, ruleProblem, editsActions, grantProblem, promptNameProblem, type RepoSettings, type SavedPrompt, type StudioSettings, withPrompts } from "../domain/Settings.ts"
 
 // Every read and write the agent studio makes goes through this service: your runner (worktrees on
@@ -217,6 +218,15 @@ export interface WorkspacesShape {
 	readonly arrange?: (change: ArrangementChange) => Effect.Effect<Arrangement, WorkspaceRefused>
 	/** the runner opens pull requests as drafts when `NewWorkspace.draft` says so; New workspace shows the toggle */
 	readonly draftPullRequests?: boolean | undefined
+	/** every routine on the repositories this person can read, and again after each change; Routines shows when given */
+	readonly routines?: Stream.Stream<ReadonlyArray<Routine>, Unreachable> | undefined
+	/** makes a routine (draft `id` ""), or changes one: only its owner, while they can change the repository */
+	readonly saveRoutine?: (draft: RoutineDraft) => Effect.Effect<Routine, WorkspaceRefused>
+	/**
+	 * Runs a routine now, turns it on or off, or deletes it. Its owner runs it and turns it on; its owner or the
+	 * repository's admin turns it off or deletes it. A run starts a workspace as the owner, or is refused in words.
+	 */
+	readonly actOnRoutine?: (input: { readonly id: string; readonly act: RoutineAct }) => Effect.Effect<void, WorkspaceRefused>
 }
 
 /** Which sample the in-memory runner starts from; tests provide `Layer.succeed(WorkspacesFixture, "worst")`. */
@@ -760,6 +770,47 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		const drafts = new Set<string>()
 		const settingsRef = yield* SubscriptionRef.make<StudioSettings>(sampleSettings(repos))
 		const arrangementRef = yield* SubscriptionRef.make<Arrangement>(fixture === "sample" ? sampleArrangement : emptyArrangement)
+		const routinesRef = yield* SubscriptionRef.make<ReadonlyArray<Routine>>(fixture === "sample" ? sampleRoutines(repos) : [])
+		const routineOf = (id: string) => Effect.flatMap(SubscriptionRef.get(routinesRef), (all) => {
+			const r = all.find((x) => x.id === id)
+			return r === undefined ? refuse("That routine was deleted.") : Effect.succeed(r)
+		})
+		const putRoutine = (id: string, f: (r: Routine) => Routine) => SubscriptionRef.update(routinesRef, (all) => all.map((x) => (x.id === id ? f(x) : x)))
+		const adminOn = (repo: string) => Effect.map(SubscriptionRef.get(settingsRef), (s) => s.repos.find((r) => r.repo === repo)?.admin === true)
+		/** A slot becomes a run: skipped while the last still works, refused in words, or a workspace the agent works in as the owner. */
+		const fire = (routine: Routine, cause: RunCause) => Effect.gen(function* () {
+			const at = yield* now
+			const id = nextId("run")
+			if (runningOf(routine) !== undefined) return yield* putRoutine(routine.id, (r) => afterRun(r, { id, cause, at, state: "skipped", reason: "The last run was still working." }))
+			const all = yield* SubscriptionRef.get(ref)
+			const lastId = routine.runs.find((x) => x.workspace !== undefined)?.workspace
+			const last = routine.reuse ? all.find((w) => w.id === lastId && !w.archived && !busyOnBranch(w) && w.gate === null && lockOf(w) === undefined) : undefined
+			const repo = repos.find((r) => r.id === routine.repo)
+			const started = last !== undefined
+				? service.send({ id: last.id, text: routine.prompt, mode: "code", model: routine.model, effort: routine.effort })
+				: repo === undefined ? refuse("Its repository isn’t connected any more.") : service.create({ repo: repo.id, base: repo.base, task: routine.prompt, model: routine.model, effort: routine.effort, mode: "code" })
+			const result = yield* Effect.result(started)
+			if (result._tag === "Failure") {
+				const reason = result.failure._tag === "WorkspaceRefused" ? result.failure.reason : "Its workspace was deleted."
+				return yield* putRoutine(routine.id, (r) => afterRun(r, { id, cause, at, state: "refused", reason, endedAt: at }))
+			}
+			const workspace = result.success.id
+			yield* SubscriptionRef.update(ref, (list) => list.map((w) => (w.id === workspace ? { ...w, ...(last === undefined ? { title: routine.name } : {}), routine: { id: routine.id, name: routine.name } } : w)))
+			const run: RoutineRun = { id, cause, at, state: "running", workspace }
+			yield* putRoutine(routine.id, (r) => afterRun(r, run))
+			// the run ends when its turn does: finished, or failed when the turn failed or was stopped
+			yield* Effect.forkIn(Effect.ignore(Effect.gen(function* () {
+				const done = yield* SubscriptionRef.changes(ref).pipe(
+					Stream.map((list) => list.find((w) => w.id === workspace)),
+					Stream.filter((w) => w === undefined || (!busyOnBranch(w) && w.gate === null) || w.turns.at(-1)?.state === "stopped"),
+					Stream.runHead,
+				)
+				const w = done._tag === "Some" ? done.value : undefined
+				const state = w === undefined || w.turns.at(-1)?.state === "failed" || w.turns.at(-1)?.state === "stopped" ? "failed" : "finished"
+				const endedAt = yield* now
+				yield* putRoutine(routine.id, (r) => afterRun(r, { ...run, state, endedAt, ...(w === undefined ? { reason: "Its workspace was deleted." } : {}) }))
+			})), scope)
+		})
 		const runKey = (id: string, tab: number) => `run:${id}:${tab}`
 		const setRun = (id: string, tab: number, f: (r: Run) => Run) =>
 			SubscriptionRef.update(ref, (all) => all.map((x) => (x.id === id ? { ...x, runs: (x.runs ?? []).map((r) => (r.tab === tab ? f(r) : r)) } : x)))
@@ -1455,6 +1506,37 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				return workspace
 			})),
 			budget: Effect.succeed(sampleBudget),
+			routines: Stream.unwrap(read(Effect.succeed(SubscriptionRef.changes(routinesRef)))),
+			saveRoutine: (draft) => roundTrip(Effect.gen(function* () {
+				const problem = draftProblem(draft, Date.parse(yield* now))
+				if (problem !== null) return yield* refuse(problem)
+				if (!repos.some((r) => r.id === draft.repo)) return yield* refuse("Choose a repository.")
+				const fields = { repo: draft.repo, name: draft.name.trim(), prompt: draft.prompt.trim(), trigger: triggerOf(draft), model: draft.model, effort: draft.effort, reuse: draft.reuse }
+				if (draft.id === "") {
+					const routine: Routine = { id: nextId("routine"), owner: me.id, ownerName: me.name, ...fields, on: true, refusals: 0, runs: [] }
+					yield* SubscriptionRef.update(routinesRef, (all) => [routine, ...all])
+					return routine
+				}
+				const was = yield* routineOf(draft.id)
+				if (!mayChange(was, me.id)) return yield* refuse(`Only ${was.ownerName} changes this routine: it runs as them.`)
+				if (draft.repo !== was.repo) return yield* refuse("A routine stays on its repository. Make a new one for another.")
+				yield* putRoutine(was.id, (r) => ({ ...r, ...fields }))
+				return yield* routineOf(was.id)
+			})),
+			actOnRoutine: ({ id, act }) => roundTrip(Effect.gen(function* () {
+				const r = yield* routineOf(id)
+				const admin = yield* adminOn(r.repo)
+				if (act === "off" || act === "delete") {
+					if (!mayStop(r, me.id, admin)) return yield* refuse(`Only ${r.ownerName} or an admin of this repository can do that.`)
+					if (act === "delete") return yield* SubscriptionRef.update(routinesRef, (all) => all.filter((x) => x.id !== id))
+					return yield* putRoutine(id, (x) => ({ ...x, on: false, offReason: x.owner === me.id ? "owner" : "admin" }))
+				}
+				if (!mayChange(r, me.id)) return yield* refuse(`Only ${r.ownerName} can ${act === "run" ? "run" : "turn on"} this routine: it runs as them.`)
+				if (act === "on") return yield* putRoutine(id, ({ offReason: _, ...x }) => ({ ...x, on: true, refusals: 0 }))
+				if (!r.on) return yield* refuse("Turn it on first.")
+				if (runningOf(r) !== undefined) return yield* refuse("It’s still running. Wait for this run to finish.")
+				yield* fire(r, "manual")
+			})),
 			reviewWithAi: (id) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)
 				yield* guard(w)
