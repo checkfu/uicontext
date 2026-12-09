@@ -107,8 +107,15 @@ import { iconPaths } from "./icons/paths.ts"
 
 export { EditorChangeToken, EditorSync, Trigger }
 
+/**
+ * Two block lists alike, compared cheaply: the Mount compares its args on every render, and a
+ * long page's blocks compared field by field through the schema cost more than a frame per key.
+ */
+const sameBlocks = (a: ReadonlyArray<Block>, b: ReadonlyArray<Block>) =>
+	a === b || (a.length === b.length && a.every((x, i) => x === b[i] || JSON.stringify(x) === JSON.stringify(b[i])))
+
 export const EditorArgs = /* @__PURE__ */ Schema.Struct({
-	blocks: Schema.Array(Block),
+	blocks: Schema.Array(Block).annotate({ toEquivalence: () => sameBlocks }),
 	sync: Schema.optional(EditorSync),
 	placeholder: Schema.String,
 	emptyPlaceholder: Schema.String,
