@@ -46,8 +46,8 @@ export const TokenList = <M>(h: Native.H<M>, options: { readonly tokens: FileTok
 				...themes.map((x) => chip(h, s, { key: `theme-${x.id}`, label: x.name, on: x.id === mode, onPress: options.onMode(x.id) })),
 			)),
 		section("colors", "Colors", tokens.colors.map((c) => h.view.key(c.name).style(s.row).prop("accessible", true).prop("accessibilityLabel", `${c.name}, ${shown.name} ${colorIn(c, mode)}`).children(
-			h.view.style({ ...s.swatch, backgroundColor: c.light }),
-			h.view.style({ ...s.swatch, backgroundColor: mode === "light" ? c.dark : colorIn(c, mode) }),
+			// the color in the theme shown, the one the value beside it names
+			h.view.style({ ...s.swatch, backgroundColor: colorIn(c, mode) }),
 			h.text.style(s.name).prop("numberOfLines", 1).children(c.name),
 			h.text.style(s.value).children(colorIn(c, mode).toUpperCase()),
 		))),
