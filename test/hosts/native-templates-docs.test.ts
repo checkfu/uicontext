@@ -1174,9 +1174,11 @@ describe("doc workspace on a phone", () => {
 				yield* play.fire(role("button", { name: "How do I roll back a deploy?" }), "press", press)
 				yield* play.expect(Locator.text("Rolling back takes about 3 minutes")).toExist()
 				yield* play.expect(Locator.text("previous` [1]")).toBeAbsent()
-				// its source quotes the command as code too
+				// its source quotes the command as code too, in the list and in the [1] that opens it
 				const source = role("link", { name: /^Source 1: /u })
-				expect(play.root.get(source).props?.["accessibilityLabel"]).not.toContain("`")
+				const sources = play.root.all(source)
+				expect(sources.length).toBeGreaterThan(0)
+				for (const one of sources) expect(one.props?.["accessibilityLabel"]).not.toContain("`")
 				expect(play.root.all(Locator.text("`").pipe(Locator.inside(source)))).toHaveLength(0)
 			}),
 			{ routes: DocWorkspaceRoute },
