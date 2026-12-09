@@ -5,13 +5,14 @@ import * as seed from "./seed.ts"
 
 // The huge sample, for checking the chat holds up at scale: #firehose with 50,000 messages and its
 // "New" line 1,500 back, a 2,000-reply thread, a message with 50 files (big pictures, video, a 2 GB
-// archive), 500 more channels in the sidebar, and three people typing and posting while the reader
+// archive), 500 more channels and 300 DMs in the sidebar, and three people typing and posting while the reader
 // looks. Generated the same way every time.
 
 const firehose = "firehose"
 const COUNT = 50_000
 const REPLIES = 2_000
 const CHANNELS = 500
+const DMS = 300
 const start = Date.parse("2026-06-01T08:00:00.000Z")
 const crowd = [seed.ben, seed.mira, seed.dana, seed.priya, seed.theo, seed.me] as const
 const actorOf = (p: Person) => ({ id: p.id, name: p.name, kind: p.kind })
@@ -78,11 +79,25 @@ export const hugeThread = (): ReadonlyArray<ChannelMessage> => Array.from({ leng
 	body: bodyOf(i + 7),
 }))
 
+const firstNames = ["Aiyana", "Bartholomew", "Chen", "Dmitri", "Émilie", "Fatima", "Søren", "Zoë", "Oluwaseun", "Nguyễn", "Ingrid", "Mateus", "ليلى", "נועה"]
+const lastNames = ["Okonkwo", "Featherstonehaugh-Worthington", "Ishikawa", "Haddad", "Kowalczyk", "Van der Berg", "حداد", "כהן", "Andersson", "Ramírez"]
+const statuses = [{ emoji: "🧑🏽‍💻", text: "Heads down until the release is out, then on call for the rest of the week" }, { emoji: "🏳️‍🌈", text: "Pride month" }, { emoji: "🌴", text: "Away" }]
+
+/** The people the reader has a DM with: long names, accents, Arabic and Hebrew, statuses with joined emoji. */
+const hugePeople: ReadonlyArray<Person> = Array.from({ length: DMS }, (_, i): Person => ({
+	id: `p-${i + 1}`,
+	name: `${firstNames[i % firstNames.length]!} ${lastNames[(i * 3) % lastNames.length]!}${i % 25 === 0 ? " Alexandrovna-Montgomery-Smythe" : ""}`,
+	kind: "person",
+	presence: (["active", "away", "dnd", "offline"] as const)[i % 4]!,
+	...(i % 5 === 0 ? { status: statuses[i % statuses.length]! } : {}),
+}))
+
 /** #firehose, then 500 more channels with a few messages each; some unread, a few mentioning the reader. */
 export const hugeConversations = (members: ReadonlyArray<string>): {
 	readonly conversations: ReadonlyArray<Conversation>
 	readonly messages: Readonly<Record<string, ReadonlyArray<ChannelMessage>>>
 	readonly lastRead: Readonly<Record<string, string | null>>
+	readonly people: ReadonlyArray<Person>
 } => {
 	const channels = Array.from({ length: CHANNELS }, (_, i): Conversation => ({
 		id: `ch-${i + 1}`,
@@ -98,10 +113,18 @@ export const hugeConversations = (members: ReadonlyArray<string>): {
 		body: j === 2 && i % 37 === 0 ? `@${seed.me.name} ${lines[i % lines.length]!}` : lines[(i + j) % lines.length]!,
 	}))]))
 	const lastRead = Object.fromEntries(channels.map((c, i) => [c.id, i % 4 === 0 ? `${c.id}-1` : `${c.id}-3`]))
+	const dms = hugePeople.map((p): Conversation => ({ id: `dm-${p.id}`, name: p.name, kind: "dm", members: [seed.me.id, p.id], memberCount: 2 }))
+	const said = Object.fromEntries(dms.map((c, i) => [c.id, Array.from({ length: 2 }, (_, j): ChannelMessage => ({
+		id: `${c.id}-${j + 1}`,
+		actor: j === 0 ? actorOf(seed.me) : actorOf(hugePeople[i]!),
+		at: new Date(start + (i * 2 + j) * 90_000).toISOString(),
+		body: lines[(i + j * 5) % lines.length]!,
+	}))]))
 	return {
-		conversations: [{ id: firehose, name: firehose, kind: "public", topic: "Everything, all the time.", members, memberCount: 2_400 }, ...channels],
-		messages,
-		lastRead: { ...lastRead, [firehose]: hugeIds.lastRead },
+		conversations: [{ id: firehose, name: firehose, kind: "public", topic: "Everything, all the time.", members, memberCount: 2_400 }, ...channels, ...dms],
+		messages: { ...messages, ...said },
+		people: hugePeople,
+		lastRead: { ...lastRead, ...Object.fromEntries(dms.map((c, i) => [c.id, i % 6 === 0 ? `${c.id}-1` : `${c.id}-2`])), [firehose]: hugeIds.lastRead },
 	}
 }
 
