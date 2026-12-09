@@ -33,6 +33,8 @@ export interface SetupState {
 	readonly recent: ReadonlyArray<string>
 	/** now, for a schedule's next runs */
 	readonly now?: string
+	/** the workspace's workflows, for a Call a workflow step's choice */
+	readonly workflows?: ReadonlyArray<{ readonly id: string; readonly title: string; readonly callable?: boolean | undefined }>
 }
 
 /**
@@ -82,6 +84,7 @@ export const setupOf = (step: Step, steps: ReadonlyArray<Step>, numbers: Readonl
 	const fields: ReadonlyArray<MapperField> = (event?.fields ?? []).filter((f) => fieldShown(f, step.fields) && !(agent && f.id === "approve" && asks.length === 0)).map((f) => {
 		const fromAccount = f.fromAccount === true
 		const options = agent && f.id === "tools" ? toolChoices(connections) : agent && f.id === "approve" ? asks
+			: step.app === "subflow" && f.id === "workflow" ? (state.workflows ?? []).filter((w) => w.callable === true && w.id !== workflowId).map((w) => ({ value: w.id, label: w.title }))
 			: fromAccount ? (account === undefined ? [] : (accountChoices[`${step.app}.${f.id}`] ?? [])) : (f.options ?? [])
 		return {
 			id: f.id, label: f.label, kind: f.kind, value: step.fields[f.id] ?? (f.kind === "boolean" ? "false" : f.kind === "conditions" ? emptyConditions : ""),

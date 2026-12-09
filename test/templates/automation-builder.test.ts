@@ -108,7 +108,7 @@ describe("workflow builder: sample Workflows service", () => {
 		run(Effect.gen(function* () {
 			const workflows = yield* Workflows
 			const all = yield* workflows.list
-			expect(all).toHaveLength(10)
+			expect(all).toHaveLength(11)
 			const byId = Object.fromEntries(all.map((w) => [w.id, w]))
 			expect(byId["lead-intake"]).toMatchObject({ status: "draft", runs: 2, problems: 1, folder: "sales", failing: 0 })
 			expect(byId["pipeline-digest"]).toMatchObject({ status: "on", live: 3, runs: 4, problems: 0 })

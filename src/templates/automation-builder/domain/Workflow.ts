@@ -134,6 +134,9 @@ export const Workflow = /* @__PURE__ */ Schema.Struct({
 export type Workflow = typeof Workflow.Type
 
 /** A workflow in the list: what it is, and how its runs went. */
+/** Whether a workflow starts when another calls it, so a Call a workflow step can choose it. */
+export const isCallable = (steps: ReadonlyArray<Step>) => steps[0]?.app === "subflow" && steps[0].event === "called"
+
 export const WorkflowSummary = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	title: Schema.String,
@@ -150,6 +153,8 @@ export const WorkflowSummary = /* @__PURE__ */ Schema.Struct({
 	runs: Schema.Number,
 	lastRun: Schema.NullOr(Schema.Struct({ status: Schema.String, startedAt: Schema.String })),
 	apps: Schema.Array(Schema.String),
+	/** it starts when another workflow calls it */
+	callable: Schema.optional(Schema.Boolean),
 	/** steps that need setup before it can be published */
 	problems: Schema.Number,
 	/** failed runs nobody has replayed yet */

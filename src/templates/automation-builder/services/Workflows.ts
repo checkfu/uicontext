@@ -22,7 +22,7 @@ import { connectedTools, pickTools } from "../agentTools.ts"
 import { shareRefusal, type SharingPolicy, sharingPolicies, visibleTo } from "../../../domain/ConnectionSharing.ts"
 import {
 	allPaths, type AssistantState, assistant, builder, changesBetween, changesNote, editSequence, editStep, emptyStep, flatten, type Folder, ApprovalGone, type ApprovalRequest, type HeldRun, type HistoryEntry, holds, needsLook, NeverPublished, NotReadyToPublish,
-	handlerOf, numbering, outputOf, triggerFields, problemOf, problemsOf, publishProblemsOf, resolve, resolveReadable, labeledValue, type RunFix, type RunRecord, type RunSettings, type Step, type StepTest, type TaskUsage, titleOf, type Version,
+	handlerOf, isCallable, numbering, outputOf, triggerFields, problemOf, problemsOf, publishProblemsOf, resolve, resolveReadable, labeledValue, type RunFix, type RunRecord, type RunSettings, type Step, type StepTest, type TaskUsage, titleOf, type Version,
 	type Workflow, WorkflowNotFound, type WorkflowSummary, type WorkflowTemplate, type TemplateInput, TemplateRefused, templateProblem,
 	pausedReason, type TriggerEntry, type Workspace, triggerAddressOf, type RecordSend, SEND_AT_ONCE, sendInput, sendSummary,
 	type Access, folderAccess, type FolderChange, mayShare, NotAllowed, personName, workflowAccess,
@@ -560,6 +560,7 @@ export class Workflows extends Context.Service<Workflows, {
 				problems: problemsOf(workflow.steps, accounts).length,
 				failing: history.filter(needsLook).length,
 				tasks: taskCount(history),
+				...(isCallable(workflow.steps) ? { callable: true } : {}),
 			}
 		}
 		const blankWorkflow = (n: number, title: string, folder: string, steps: ReadonlyArray<Step>): Workflow => ({

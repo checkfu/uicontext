@@ -13,6 +13,7 @@ import { GetWorkflow } from "../../queries/GetWorkflow.ts"
 import { ListFolders } from "../../queries/ListFolders.ts"
 import { mayEdit, viewOnlyReason } from "../../domain/Workflow.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
+import { ListWorkflows } from "../../queries/ListWorkflows.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { stepRoute, WorkflowRoute } from "../../routes.ts"
 import { markStale, pathSetupOf, pickStep, setupOf, stripNumber, withTest } from "../../stepSetup.ts"
@@ -65,6 +66,8 @@ export const StepScreen = Native.component({
 		workflow: { query: GetWorkflow, args: ({ props }) => ({ id: props.id }) },
 		connections: { query: ListConnections, args: () => ({}) },
 		folders: { query: ListFolders, args: () => ({}) },
+		// a Call a workflow step chooses among them
+		workflows: { query: ListWorkflows, args: () => ({}) },
 	},
 }).make({
 	init: () => ({ draft: null, testing: false, connecting: false }),
@@ -130,7 +133,7 @@ export const StepScreen = Native.component({
 		// someone who may only look sees the setup without controls
 		const lock = mayEdit(workflow.access) ? {} : { readOnly: { tone: "neutral" as const, text: viewOnlyReason(AsyncResult.getOrElse(h.queries.folders, () => []).find((f) => f.id === workflow.folder)) } }
 		const setup = step !== undefined
-			? setupOf(step, steps, numbers, connections, { testing: model.testing ? [step.id] : [], connecting: model.connecting ? step.id : null, recent: [], now: h.props.now }, workflow.id)
+			? setupOf(step, steps, numbers, connections, { testing: model.testing ? [step.id] : [], connecting: model.connecting ? step.id : null, recent: [], now: h.props.now, workflows: AsyncResult.isSuccess(h.queries.workflows) ? h.queries.workflows.value : [] }, workflow.id)
 			: path !== undefined && owner !== undefined ? pathSetupOf(path, owner, steps, numbers, workflow.id) : undefined
 		const props = setup === undefined ? undefined : { ...setup, ...lock }
 		if (props === undefined) return h.view.style(s.screen).children(h.text.style({ ...s.note, padding: 20 }).children("This step is gone. It may have been removed."))
