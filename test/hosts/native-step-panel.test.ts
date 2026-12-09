@@ -16,7 +16,7 @@ const props: StepPanelProps = {
 	account: { value: "sales", options: [{ value: "sales", label: "sales@example.com" }] },
 	fields: [
 		{ id: "email", label: "Email", kind: "text", value: "Hi {{form.email}}", required: true },
-		{ id: "notify", label: "Tell the owner", kind: "boolean", value: "false" },
+		{ id: "notify", label: "Tell the owner", kind: "boolean", value: "false", hint: "Emails them the new contact." },
 	],
 	data: [{ step: "form", label: "1. New form response", fields: [{ path: "email", label: "Email", sample: "dana@example.com" }, { path: "plan", label: "Plan" }] }],
 	test: { note: "Testing creates a real contact." },
@@ -59,6 +59,8 @@ describe("step panel on native", () => {
 				yield* play.fire(Locator.testId("step-insert-email"), "press", press)
 				yield* play.fire(Locator.testId("step-data-form-plan"), "press", press)
 				expect(play.root.emitted.at(-1)).toEqual(StepPanelEvents.RequestedField({ id: "contact", field: "email", value: "Hi {{form.email}}{{form.plan}}" }))
+				yield* play.expect(Locator.text("Tell the owner")).toHaveCount(1)
+				yield* play.expect(Locator.text("Emails them the new contact.")).toHaveCount(1)
 				yield* play.fire(Locator.testId("step-switch-notify"), "change", { checked: true })
 				expect(play.root.emitted.at(-1)).toEqual(StepPanelEvents.RequestedField({ id: "contact", field: "notify", value: "true" }))
 			}),

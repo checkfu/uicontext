@@ -58013,7 +58013,8 @@
       "description": "The code review for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.1",
-        "effect@4.2.1"
+        "effect@4.2.1",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -58042,9 +58043,19 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/diff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/diff.ts"
         },
         {
           "path": "src/locale/en/diffReview.ts",
@@ -58080,6 +58091,11 @@
           "path": "src/native/DiffReview.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/DiffReview.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
           "path": "src/native/TextField.ts",
@@ -91003,6 +91019,11 @@
           "path": "src/locale/en/dialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/dialog.ts"
+        },
+        {
+          "path": "src/locale/en/diff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/diff.ts"
         },
         {
           "path": "src/locale/en/diffReview.ts",

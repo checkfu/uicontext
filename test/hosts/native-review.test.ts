@@ -34,6 +34,17 @@ describe("code review on native", () => {
 			expect(play.root.emitted.at(-1)).toEqual(DiffReviewEvents.RequestedSend({ id: "ws-1", comments: ["c1"] }))
 		})))
 
+	it("folds a file marked viewed, and shows one that changed since", () =>
+		run(Effect.gen(function* () {
+			const play = yield* Play.make(DiffReview, { ...props, can: ["comment", "view"], viewed: { "src/retry.ts": "viewed", "test/retry.test.ts": "changed" } })
+			yield* play.expect(Locator.text("export const tries = 3")).toBeAbsent()
+			yield* play.expect(Locator.text("Changed since you viewed it")).toExist()
+			yield* play.fire(Locator.testId("viewed-src/retry.ts"), "press", press)
+			expect(play.root.emitted).toEqual([DiffReviewEvents.RequestedViewed({ id: "ws-1", path: "src/retry.ts", viewed: false })])
+			yield* play.fire(Locator.testId("viewed-test/retry.test.ts"), "press", press)
+			expect(play.root.emitted.at(-1)).toEqual(DiffReviewEvents.RequestedViewed({ id: "ws-1", path: "test/retry.test.ts", viewed: true }))
+		})))
+
 	it("opens a line's thread, deletes a draft, and shows a refused send", () =>
 		run(Effect.gen(function* () {
 			const play = yield* Play.make(DiffReview, { ...props, outcome: { _tag: "Refused", request: "send", reason: "The agent is busy." } })
