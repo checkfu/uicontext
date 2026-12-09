@@ -580,6 +580,8 @@ describe("agent studio on a phone", () => {
 				yield* play.expect(role("heading", { name: "Export the audit log as CSV" })).toExist()
 				yield* play.expect(Locator.text("Run a database migration")).toExist()
 				yield* play.expect(Locator.text("Agent wants to")).toExist()
+				// waiting on the card, not working: no clock counting up under it
+				yield* play.expect(Locator.text("Working ·", { exact: false })).toBeAbsent()
 				yield* play.fire(role("button", { name: "Run it" }), "press", press)
 				yield* play.expect(Locator.testId("gate")).toBeAbsent()
 				yield* play.fire(Locator.testId("composer-field"), "input", { value: "Add a test for an empty log" })
