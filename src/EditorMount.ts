@@ -7,6 +7,7 @@ import { color, corner, weight } from "./tokens.stylex.ts"
 import {
 	afterMentionSpace,
 	backspaceAtStart,
+	cardBefore,
 	Block,
 	BlockColor,
 	blockShortcut,
@@ -1903,6 +1904,14 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 				const block = byId.get(sel.anchor.block)
 				if (block !== undefined && backward && sel.anchor.offset === 0) {
 					cancel()
+					const card = block.type === "paragraph" && indentOf(block) === 0 ? cardBefore(doc, block.id) : undefined
+					if (card !== undefined && args.handles) {
+						// a database or an embed above is chosen first (a second Backspace takes it away);
+						// an empty line before it goes
+						if (contentLength(block.content) === 0) apply({ blocks: doc.filter((b) => b.id !== block.id), caret: { block: card.id, offset: 0 } }, "join", false)
+						document.getSelection()?.removeAllRanges()
+						return selectBlocks([card.id], card.id)
+					}
 					return apply(backspaceAtStart(doc, block.id), "join")
 				}
 				if (block !== undefined && !backward && sel.anchor.offset >= contentLength(block.content)) {
