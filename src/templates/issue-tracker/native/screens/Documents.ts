@@ -5,11 +5,11 @@ import { Effect, Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Block } from "../../../../Blocks.ts"
 import { accepted, Outcome, refused } from "../../../../domain/Outcome.ts"
-import { only } from "../../../../Emit.ts"
 import { pushTo } from "../../../../layout/stack.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Comments } from "../../../../native/Comments.ts"
-import { Editor } from "../../../../native/Editor.ts"
+import { RichEditor } from "../RichEditor.ts"
+import { issueKeysOf } from "../../rich-text.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
@@ -264,15 +264,12 @@ const DocumentScreenNoDeps = Native.component({
 				: TextField(h, { key: "title", label: "Title", value: title, onChange: (value) => DocumentMessage.EditedTitle({ title: value }), testID: "document-title" }),
 			h.text.style(s.meta).children(`Edited by ${personName(doc.updatedBy)} ${since(doc.updatedAt, h.props.now)}${model.unsaved ? " · Saving…" : ""}`),
 			model.error !== null && h.text.style(s.problem).prop("role", "alert").children(model.error),
-			Editor(h, {
+			RichEditor(h, {
 				key: `document:${doc.id}:${doc.trashed}`,
-				props: {
-					id: `document-${doc.id}`, label: title, blocks: model.blocks ?? doc.blocks, readOnly: doc.trashed,
-					blockTypes: ["paragraph", "heading2", "heading3", "bulleted", "numbered", "todo", "quote", "code", "divider"],
-					mentions: true, mentionOptions: members.map((m) => ({ id: m.id, kind: "person" as const, label: m.name })),
-					emptyPlaceholder: "Start writing…",
-				},
-				onEmit: only({ RequestedChange: ({ blocks }) => DocumentMessage.EditedContent({ blocks }) }),
+				id: `document-${doc.id}`, label: title, blocks: model.blocks ?? doc.blocks, readOnly: doc.trashed,
+				people: members, teamKeys: issueKeysOf([]),
+				emptyPlaceholder: "Start writing…",
+				onChange: (blocks) => DocumentMessage.EditedContent({ blocks }),
 			}),
 			!doc.trashed && AiMenu(h, { key: `ai:${doc.id}`, props: { entity: "document", ref: doc.id, label: doc.title } }),
 			h.text.style(s.heading).prop("role", "heading").children("Discussion"),

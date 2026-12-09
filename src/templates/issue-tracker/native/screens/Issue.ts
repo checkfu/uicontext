@@ -2,9 +2,9 @@ import * as Native from "@effect/ui-native/Native"
 import { RecordFile } from "../../../../RecordFiles.core.ts"
 import { RecordFiles } from "../../../../native/RecordFiles.ts"
 import { Command, Router, Subscription, UiSchema } from "effect/ui"
-import { Option, Schema, Stream } from "effect"
+import { Effect, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { toMarkdown } from "../../../../Blocks.ts"
+import { Block, toMarkdown } from "../../../../Blocks.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { Edit } from "../../../../domain/RecordQuery.ts"
 import { Value } from "../../../../domain/Record.ts"
@@ -17,6 +17,8 @@ import { agent } from "../../domain/Agent.ts"
 import { GetAgentWork, RefreshAgentWork } from "../../queries/GetAgentWork.ts"
 import { Detail } from "../../../../native/Detail.ts"
 import { Prose } from "../../../../native/Prose.ts"
+import { RichEditor } from "../RichEditor.ts"
+import { issueKeysOf } from "../../rich-text.ts"
 import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
@@ -28,7 +30,7 @@ import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
-import { ChangeAgentWork, ChangeComment, ChangeFiles, ChangeLinks, ChangePullRequest, SummarizeDiscussion, DecideSuggestion, EditIssue } from "../../writes.ts"
+import { ChangeAgentWork, ChangeComment, ChangeFiles, DescribeIssue, ChangeLinks, ChangePullRequest, SummarizeDiscussion, DecideSuggestion, EditIssue } from "../../writes.ts"
 import { RecordLinks } from "../../../../native/RecordLinks.ts"
 import { Open } from "@effect/ui-native/kit/Linking"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
@@ -73,6 +75,11 @@ const IssueMessage = UiSchema.TaggedEnum({
 	AnsweredFiles: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
 	PressedLink: { url: Schema.String },
 	PressedIssue: { id: Schema.String },
+	EditedDescription: { blocks: Schema.Array(Block) },
+	/** a second after the last keystroke: time to save */
+	PausedDescription: {},
+	SavedDescription: {},
+	FailedDescription: { reason: Schema.String },
 	PressedMerge: { pr: Schema.String },
 	PressedSummarize: {},
 	AnsweredSummary: { reason: Schema.NullOr(Schema.String) },
@@ -130,7 +137,9 @@ export const IssueScreen = Native.component({
 	model: Schema.Struct({ outcomes: Schema.Array(Outcome), reacting: Schema.Array(Reacting), agentOutcome: Schema.NullOr(Outcome), linksOutcome: Schema.NullOr(Outcome), filesOutcome: Schema.NullOr(Outcome),
 		/** the pull request merging, and the app's refusal */
 		merging: Schema.NullOr(Schema.String), mergeError: Schema.NullOr(Schema.String),
-		summarizing: Schema.Boolean, summaryError: Schema.NullOr(Schema.String), notices: Schema.Record(Schema.String, Schema.String) }),
+		summarizing: Schema.Boolean, summaryError: Schema.NullOr(Schema.String), notices: Schema.Record(Schema.String, Schema.String),
+		/** the description as typed, until it's saved and read back; `edits` keys the autosave's pause */
+		description: Schema.NullOr(Schema.Array(Block)), unsaved: Schema.Boolean, edits: Schema.Number, saveError: Schema.NullOr(Schema.String) }),
 	message: IssueMessage,
 	reads: { theme: themeSource },
 	queries: {
@@ -141,9 +150,11 @@ export const IssueScreen = Native.component({
 		suggestions: { query: ListSuggestions, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ outcomes: [], reacting: [], agentOutcome: null, linksOutcome: null, filesOutcome: null, merging: null, mergeError: null, summarizing: false, summaryError: null, notices: {} }),
+	init: () => ({ outcomes: [], reacting: [], agentOutcome: null, linksOutcome: null, filesOutcome: null, merging: null, mergeError: null, summarizing: false, summaryError: null, notices: {}, description: null, unsaved: false, edits: 0, saveError: null }),
 	// the agent reports as it works: read its session every couple of seconds until it ends
-	subscriptions: ({ queries }) => [
+	subscriptions: ({ model, queries }) => [
+		model.unsaved && Subscription.make("IssueScreen/autosave", model.edits, () =>
+			Stream.fromEffect(Effect.as(Effect.sleep("1 second"), IssueMessage.PausedDescription()))),
 		working(AsyncResult.getOrElse(queries.agent, () => null)) && Subscription.make("IssueScreen/agent", null, () =>
 			Stream.tick("2 seconds").pipe(Stream.drop(1), Stream.map(() => IssueMessage.TickedAgent()))),
 	],
@@ -229,6 +240,15 @@ export const IssueScreen = Native.component({
 		AnsweredSummary: ($, { reason }) => $.evolve({ summarizing: false, summaryError: reason }),
 		AnsweredMerge: ($, { reason }) => $.evolve({ merging: null, mergeError: reason }),
 		PressedLink: ($, { url }) => $.run(Open.make({ url }).pipe(Command.asNoop)),
+		EditedDescription: ($, { blocks }) => $.evolve({ description: blocks, unsaved: true, saveError: null, edits: (n) => n + 1 }),
+		PausedDescription: ($) => ($.model.unsaved && $.model.description !== null
+			? $.evolve({ unsaved: false }).run(DescribeIssue.make({ id: $.props.id, blocks: $.model.description }).pipe(Command.match({
+				onSuccess: () => IssueMessage.SavedDescription(),
+				onFailure: () => IssueMessage.FailedDescription({ reason: "This issue no longer exists, so the description wasn’t saved." }),
+			})))
+			: $.model),
+		SavedDescription: ($) => $.model,
+		FailedDescription: ($, { reason }) => $.evolve({ saveError: reason }),
 		PressedIssue: ($, { id }) => $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id } })).pipe(Command.asNoop)),
 		TickedAgent: ($) => $.run(RefreshAgentWork.make({ id: $.props.id })),
 		RequestedDeleteComment: ($, { request, comment }) => $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(answer(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "Delete", comment } }))),
@@ -283,7 +303,20 @@ export const IssueScreen = Native.component({
 						sla !== null && SlaBadge(h, { clock: sla, now: h.props.now, long: true, testID: `sla-${issue.id}` }),
 						ShipsIn(h, { key: `ships:${issue.id}`, props: { issue: issue.id, now: h.props.now } }),
 						h.text.style(s.heading).prop("role", "heading").children("Description"),
-						text === "" ? h.text.style(s.empty).children("No description.") : Prose(h, { key: `description:${issue.id}`, props: { text, size: "reading" } }),
+						RichEditor(h, {
+							key: `description:${issue.id}`,
+							id: `issue-${issue.id}-description`,
+							label: "Description",
+							blocks: model.description ?? description,
+							density: "compact",
+							people: members,
+							issues: issues.filter((i) => i.id !== issue.id),
+							teamKeys: issueKeysOf(issues),
+							emptyPlaceholder: "Add a description…",
+							onChange: (blocks) => IssueMessage.EditedDescription({ blocks }),
+							onOpenIssue: (id) => IssueMessage.PressedIssue({ id }),
+						}),
+						model.saveError !== null && h.text.style(s.error).prop("role", "alert").children(model.saveError),
 					),
 					activity: h.view.style(s.section).children(
 						AiMenu(h, { key: `ai:${issue.id}`, props: { entity: "issue", ref: issue.id, label: `${issue.id} ${issue.title}` } }),

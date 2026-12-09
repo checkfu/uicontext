@@ -40,7 +40,7 @@ export const Thumbs = <M>(h: Native.H<M>, options: ThumbsOptions<M>) => {
 	const disabled = options.disabled === true
 	const thumb = (kind: Thumb) => {
 		const on = options.rating === kind
-		return Pressable(h, { onPress: options.onRate(pressThumb(options.rating, kind)), disabled, props: { ...pressFeedback(s.pressed) } })
+		return Pressable(h, { onPress: options.onRate(pressThumb(options.rating, kind)), props: { ...pressFeedback(s.pressed), disabled } })
 			.key(kind)
 			.style({ ...s.thumb, ...(on ? s.on : {}), ...(disabled ? s.off : {}) })
 			.prop("role", "button")

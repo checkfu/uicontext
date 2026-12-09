@@ -8,7 +8,8 @@ import { Block } from "../../../../Blocks.ts"
 import { Button } from "../../../../Button.ts"
 import { Comments } from "../../../../Comments.ts"
 import { accepted, Outcome, refused } from "../../../../domain/Outcome.ts"
-import { Editor } from "../../../../Editor.ts"
+import { RichEditor } from "../../components/RichEditor.ts"
+import { issueKeysOf } from "../../rich-text.ts"
 import { unsentBlocks } from "../../../../EditorMount.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
@@ -175,23 +176,18 @@ export const DocumentPageNoDeps = Html.component({
 					!doc.trashed && Button(h, { size: "sm", emphasis: "ghost", tone: "danger" }).attr("type", "button").on("click", DocumentPageMessage.ClickedTrash({ trashed: true })).children("Move to trash"),
 				),
 				model.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.error),
-				Editor(h, {
+				RichEditor(h, {
 					key: `document:${doc.id}:${doc.trashed}`,
-					props: {
-						id: `document-${doc.id}`,
-						label: title,
-						blocks,
-						readOnly: doc.trashed,
-						blockTypes: ["paragraph", "heading2", "heading3", "bulleted", "numbered", "todo", "toggle", "quote", "callout", "code", "divider"],
-						mentions: true,
-						mentionOptions: members.map((m) => ({ id: m.id, kind: "person" as const, label: m.name })),
-						emptyPlaceholder: "Start writing…",
-						placeholder: "Type / for blocks",
-					},
-					onEmit: only({
-						RequestedChange: ({ blocks }) => DocumentPageMessage.EditedContent({ blocks }),
-						Blurred: () => DocumentPageMessage.PausedEditing(),
-					}),
+					id: `document-${doc.id}`,
+					label: title,
+					blocks,
+					readOnly: doc.trashed,
+					people: members,
+					teamKeys: issueKeysOf([]),
+					emptyPlaceholder: "Start writing…",
+					placeholder: "Type / for blocks",
+					onChange: (blocks) => DocumentPageMessage.EditedContent({ blocks }),
+					onBlur: () => DocumentPageMessage.PausedEditing(),
 				}),
 				!doc.trashed && AiMenu(h, { key: `ai:${doc.id}`, props: { entity: "document", ref: doc.id, label: doc.title } }),
 				h.section.attrs({ "aria-labelledby": "document-discussion", ...sx(styles.discussion) }).children(

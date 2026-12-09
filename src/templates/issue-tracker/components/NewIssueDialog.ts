@@ -9,7 +9,10 @@ import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../Button.ts"
 import { Dialog, DialogBody } from "../../../Dialog.ts"
 import { type Property, Value } from "../../../domain/Record.ts"
-import { FormField, Input, Textarea } from "../../../FormControls.ts"
+import { Block, fromMarkdown, toMarkdown } from "../../../Blocks.ts"
+import { FormField, Input } from "../../../FormControls.ts"
+import { RichEditor } from "./RichEditor.ts"
+import { issueKeysOf } from "../rich-text.ts"
 import { Kbd } from "../../../Kbd.ts"
 import { Menu, type MenuEntry } from "../../../Menu.ts"
 import { sx } from "../../../Sx.ts"
@@ -18,8 +21,8 @@ import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { formatCount } from "../../../domain/Format.ts"
 import { CreateWithAi } from "./CreateWithAi.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
-import { space } from "../../../tokens.stylex.ts"
-import { issueFieldsFor, IssuesTag } from "../domain/Issue.ts"
+import { color, corner, space, stroke } from "../../../tokens.stylex.ts"
+import { issueFieldsFor, IssuesTag, members } from "../domain/Issue.ts"
 import { emptyWorkspace } from "../domain/Workspace.ts"
 import { type IssueTemplate, templatesFor } from "../domain/Team.ts"
 import { applyTemplate } from "../issueTemplates.ts"
@@ -30,7 +33,13 @@ import { Issues, IssuesLive } from "../services/Issues.ts"
 import { only } from "../../../Emit.ts"
 import { localeSource } from "../../../Locale.ts"
 
-// The new-issue dialog: a title, a description in Markdown, and a chip per property (team, status,
+/** A template's Markdown as blocks, with the same ids each time it's drawn. */
+const startingBlocks = (markdown: string) => {
+	let n = 0
+	return fromMarkdown(markdown, () => `new-issue-b${n++}`)
+}
+
+// The new-issue dialog: a title, a rich description, and a chip per property (team, status,
 // priority, assignee, estimate, cycle, project, labels). Mod+Enter creates from anywhere in it;
 // "Create more" keeps it open for the next one. The success waits for the issue list to refetch, so
 // "Created" never shows before the list has the issue. It mounts fresh each time it opens, starting from
@@ -38,7 +47,7 @@ import { localeSource } from "../../../Locale.ts"
 
 export const NewIssueDialogMessage = UiSchema.TaggedEnum({
 	UpdatedTitle: { title: Schema.String },
-	UpdatedDescription: { text: Schema.String },
+	UpdatedDescription: { blocks: Schema.Array(Block) },
 	PickedChipValue: { key: Schema.String, value: Schema.String },
 	PickedTemplate: { id: Schema.String },
 	ToggledLabel: { value: Schema.String, checked: Schema.Boolean },
@@ -75,7 +84,10 @@ const silent = () => Component.noop
 
 const styles = stylex.create({
 	body: { display: "grid", gap: space.lg },
-	description: { resize: "vertical", minBlockSize: 96 },
+	description: {
+		minBlockSize: 96, paddingBlock: space.xs, paddingInline: space.sm, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control,
+		cursor: "text",
+	},
 	chips: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	more: { marginInlineEnd: "auto", display: "flex", alignItems: "center" },
 })
@@ -87,6 +99,10 @@ const chipFields = ["team", "status", "priority", "assignee", "estimate", "cycle
 const NewIssueDialogModel = Schema.Struct({
 	title: Schema.String,
 	description: Schema.String,
+	/** the description's blocks as typed; null shows `description` (a template's Markdown) afresh */
+	body: Schema.NullOr(Schema.Array(Block)),
+	/** a new start for the description's editor: a template applied, or the last issue posted */
+	fresh: Schema.Number,
 	values: Schema.Record(Schema.String, Value),
 	/** the template it started from */
 	template: Schema.NullOr(Schema.String),
@@ -110,16 +126,16 @@ export const NewIssueDialogNoDeps = Html.component({
 	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 	restore: false,
 }).make({
-	init: ($) => ({ title: "", description: "", values: $.props.initialValues, template: null, createMore: false, mode: "write" as const, status: { _tag: "Editing" as const } }),
+	init: ($) => ({ title: "", description: "", body: null, fresh: 0, values: $.props.initialValues, template: null, createMore: false, mode: "write" as const, status: { _tag: "Editing" as const } }),
 	update: {
 		UpdatedTitle: ($, { title }) => $.evolve({ title, status: (s) => (s._tag === "Refused" ? { _tag: "Editing" as const } : s) }),
-		UpdatedDescription: ($, { text }) => $.evolve({ description: text }),
+		UpdatedDescription: ($, { blocks }) => $.evolve({ body: blocks, description: toMarkdown(blocks) }),
 		PickedChipValue: ($, { key, value }) => $.evolve({ values: (v) => ({ ...v, [key]: value === NONE ? null : value }) }),
 		PickedTemplate: ($, { id }) => {
 			const { templates } = AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace)
 			const next = templates.find((t) => t.id === id)
 			const applied = applyTemplate($.model, templates.find((t) => t.id === $.model.template), next)
-			return $.evolve({ ...applied, template: next?.id ?? null })
+			return $.evolve({ ...applied, template: next?.id ?? null, ...(applied.description === $.model.description ? {} : { body: null, fresh: $.model.fresh + 1 }) })
 		},
 		ToggledLabel: ($, { value, checked }) => $.evolve({ values: (v) => {
 			const labels = Array.isArray(v["labels"]) ? v["labels"] : []
@@ -134,7 +150,7 @@ export const NewIssueDialogNoDeps = Html.component({
 		SucceededCreateDraftIssue: ($, { id }) => {
 			// the next one starts from the same template
 			const template = AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).templates.find((t) => t.id === $.model.template)
-			const posted = $.evolve({ status: { _tag: "Editing" }, title: template?.title ?? "", description: template?.description ?? "" })
+			const posted = $.evolve({ status: { _tag: "Editing" }, title: template?.title ?? "", description: template?.description ?? "", body: null, fresh: $.model.fresh + 1 })
 				.send(ToastProvider, showToast({ id: `created:${id}`, title: `Created ${id}`, variant: "success" }))
 				.emit(NewIssueDialogEvents.RequestedCreate({ id, more: $.model.createMore }))
 			return $.model.createMore ? posted.run(HtmlCommand.focus(Title, silent)) : posted
@@ -156,9 +172,19 @@ export const NewIssueDialogNoDeps = Html.component({
 						FormField(h, { id: "new-issue-title", label: "Title", ...(model.status._tag === "Refused" ? { error: model.status.reason } : {}) }, (attrs) =>
 							Input(h).ref(Title).attrs({ ...attrs, autofocus: "", autocomplete: "off", placeholder: "Issue title" })
 								.value(model.title).on("input", ({ value }) => NewIssueDialogMessage.UpdatedTitle({ title: value }))),
-						FormField(h, { id: "new-issue-description", label: "Description", description: "Optional. Markdown works." }, (attrs) =>
-							Textarea(h, { style: styles.description }).attrs({ ...attrs, rows: "4", placeholder: "Add a description…" })
-								.value(model.description).on("input", ({ value }) => NewIssueDialogMessage.UpdatedDescription({ text: value }))),
+						FormField(h, { id: "new-issue-description-label", label: "Description" }, () => h.div.attrs(sx(styles.description)).children(RichEditor(h, {
+							key: `description:${model.fresh}`,
+							id: "new-issue-description",
+							label: "Description",
+							blocks: model.body ?? startingBlocks(model.description),
+							density: "compact",
+							people: members,
+							issues,
+							teamKeys: issueKeysOf(issues),
+							emptyPlaceholder: "Add a description…",
+							placeholder: "Type / for blocks, @ to mention",
+							onChange: (blocks) => NewIssueDialogMessage.UpdatedDescription({ blocks }),
+						}))),
 						// likely duplicates, from the words typed so far
 						SimilarList(h, { items: similarIssues(issues, workspace.states, settledText(model.title), model.description) }),
 						h.div.attrs({ role: "group", "aria-label": "Fields", ...sx(styles.chips) }).children(
