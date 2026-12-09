@@ -9,6 +9,7 @@ import { BotConsoleNative } from "../../src/templates/bot-console/native/App.ts"
 import { BotsRoute } from "../../src/templates/bot-console/routes.ts"
 import { DocWorkspaceNative } from "../../src/templates/doc-workspace/native/App.ts"
 import { DocWorkspaceRoute } from "../../src/templates/doc-workspace/routes.ts"
+import { TestClock } from "effect/testing"
 import { SampleLatency, SampleOutage } from "../../src/templates/shared/sample.ts"
 import { WorkNative } from "../../src/templates/work/native/App.ts"
 import { WorkRoute } from "../../src/templates/work/routes.ts"
@@ -574,6 +575,31 @@ describe("agent studio on a phone", () => {
 				yield* play.expect(label(false)).toExist()
 				yield* play.expect(label(true)).toBeAbsent()
 			}),
+			{ routes: StudioRoute },
+		))
+
+	it("gives queued follow-ups back to the composer when you stop the agent", () =>
+		run(
+			Effect.gen(function* () {
+				// the sample agent's pace follows the latency, and the test clock holds it mid-turn
+				const tick = TestClock.adjust("400 millis")
+				const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+				yield* (yield* Router.Router).navigate("/w/invoices-paging")
+				yield* tick
+				yield* play.expect(Locator.testId("composer-field")).toExist()
+				yield* play.fire(Locator.testId("composer-field"), "input", { value: "Tidy the header" })
+				yield* play.fire(role("button", { name: "Send" }), "press", press)
+				yield* tick
+				yield* play.fire(Locator.testId("composer-field"), "input", { value: "And the nav" })
+				yield* play.fire(role("button", { name: "Queue" }), "press", press)
+				yield* tick
+				yield* play.expect(Locator.text("Queued: And the nav")).toExist()
+				yield* play.fire(role("button", { name: "Stop" }), "press", press)
+				yield* tick
+				yield* play.expect(Locator.text("Queued: And the nav")).toBeAbsent()
+				const field = Locator.make("the field, holding what waited", (r) => Locator.elements(r).filter((n) => n.props?.testID === "composer-field" && n.props?.value === "And the nav"))
+				yield* play.expect(field).toExist()
+			}).pipe(Effect.provideService(SampleLatency, 160), Effect.provide(TestClock.layer())),
 			{ routes: StudioRoute },
 		))
 

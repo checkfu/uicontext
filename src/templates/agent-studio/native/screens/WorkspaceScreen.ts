@@ -104,7 +104,15 @@ const styles = themed((t) => ({
 export const WorkspaceScreen = Native.component({
 	name: "WorkspaceScreen",
 	props: Schema.Struct({ id: Schema.String, pane: Schema.optional(Pane), now: Schema.String }),
-	model: Schema.Struct({ busy: Schema.NullOr(Schema.String), sharing: Schema.optional(Schema.Boolean) }),
+	model: Schema.Struct({
+		busy: Schema.NullOr(Schema.String), sharing: Schema.optional(Schema.Boolean),
+		/** the queued messages a Stop in flight takes back */
+		taking: Schema.optional(Schema.NullOr(Schema.String)),
+		/** how many Stops gave messages back: each handover is new to the composer */
+		stops: Schema.optional(Schema.Number),
+		/** what the last Stop took back, for the composer until it's sent */
+		returned: Schema.optional(Schema.NullOr(Schema.Struct({ id: Schema.String, text: Schema.String }))),
+	}),
 	message: WorkspaceScreenMessage,
 	reads: { theme: themeSource },
 	queries: { workspace: { query: GetWorkspace, args: ({ props }) => ({ id: props.id }) }, capabilities: { query: GetCapabilities, args: () => ({}) } },
@@ -119,7 +127,12 @@ export const WorkspaceScreen = Native.component({
 			const what = doneWords(action) ?? ""
 			// a checkpoint's request is named by it, so its row shows the wait
 			const busy = action._tag === "Restore" ? `restore:${action.checkpoint}` : action._tag === "Fork" ? `fork:${action.checkpoint}` : action._tag === "RerunCheck" ? `rerun:${action.check}` : action._tag === "AnswerPlan" ? (action.approve ? "approve" : "revise") : action._tag
-			return $.evolve({ busy }).run(ActOnWorkspace.make({ id: $.props.id, action }).pipe(Command.match({
+			const w = AsyncResult.isSuccess($.queries.workspace) ? $.queries.workspace.value : undefined
+			// Stop drops the queue: what was waiting goes back in the field rather than vanishing
+			const taking = action._tag === "Stop" && w !== undefined && w.queued.length > 0 ? w.queued.join("\n\n") : $.model.taking ?? null
+			// once sent, what a Stop gave back is gone from the field
+			const returned = action._tag === "Send" ? null : $.model.returned ?? null
+			return $.evolve({ busy, taking, returned }).run(ActOnWorkspace.make({ id: $.props.id, action }).pipe(Command.match({
 				onSuccess: (opened) => WorkspaceScreenMessage.Succeeded({ what, opened }),
 				onFailure: (e) => WorkspaceScreenMessage.Failed({ reason: e._tag === "WorkspaceRefused" ? e.reason : "This workspace no longer exists." }),
 			})))
@@ -127,11 +140,12 @@ export const WorkspaceScreen = Native.component({
 		Succeeded: ($, { what, opened }) => {
 			// a fork opens the workspace it started
 			if (opened !== null) return $.evolve({ busy: null }).run(Router.push(StudioRoute, workspaceRoute(opened)).pipe(Command.asNoop))
-			const done = $.evolve({ busy: null })
+			const taken = $.model.busy === "Stop" ? $.model.taking ?? null : null
+			const done = taken === null ? $.evolve({ busy: null }) : $.evolve({ busy: null, taking: null, stops: ($.model.stops ?? 0) + 1, returned: { id: `stop-${($.model.stops ?? 0) + 1}`, text: taken } })
 			return what === "" ? done : done.send(ToastProvider, showToast({ id: `done:${$.props.id}:${what}`, title: what, variant: "success" }))
 		},
 		Failed: ($, { reason }) =>
-			$.evolve({ busy: null }).send(ToastProvider, showToast({ id: `failed:${$.props.id}`, title: "That didn't work", description: reason, variant: "danger" })),
+			$.evolve({ busy: null, ...($.model.busy === "Stop" ? { taking: null } : {}) }).send(ToastProvider, showToast({ id: `failed:${$.props.id}`, title: "That didn't work", description: reason, variant: "danger" })),
 		PressedRetry: ($) => $.run(ReloadStudio.make()),
 		SawUnread: ($) => $.run(MarkSeen.make({ id: $.props.id })),
 		PressedBack: ($) => $.run(Router.replace(StudioRoute, StudioRoute.Home()).pipe(Command.asNoop)),
@@ -229,7 +243,10 @@ export const WorkspaceScreen = Native.component({
 				key: `composer-${w.id}`,
 				props: {
 					label: "Message the agent",
+					...(model.returned == null ? {} : { returned: model.returned }),
 					placeholder: locked !== undefined ? "Read only" : w.gate !== null || planWaiting(w) ? "Answer the agent above first" : chatRunning(w) ? "Queue a follow-up" : "Ask for a change",
+					// while the agent works, a message waits its turn: the button says Queue
+					busy: chatRunning(w),
 					running: chatRunning(w) && mayChange,
 					disabledReason: locked ?? null,
 					modes: [{ id: "code", label: "Code" }, { id: "plan", label: "Plan" }, { id: "ask", label: "Ask" }],
