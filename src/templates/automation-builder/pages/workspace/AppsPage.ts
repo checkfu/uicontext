@@ -69,15 +69,16 @@ export const AppsPageNoDeps = Html.component({
 		const admin = people !== null && isAdmin(people, builder.id)
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Workflows", href: homeHref() }, { label: "Allowed apps" }] }),
-			h.div.attrs(sx(styles.scroll)).children(QueryView(h, h.queries.workspace, {
-				label: "Loading allowed apps",
-				loading: () => SkeletonList(h, { label: "Loading allowed apps", shape: "rows", count: 6 }),
-				copy: { Unreachable: "Couldn’t load allowed apps." },
-				retry: AppsPageMessage.ClickedRetry(),
-				ready: (workspace) => SettingsBody(h, {
-					title: "Allowed apps",
-					lead: "Turn an app off and no step that uses it runs, in any workflow, until you turn it back on. Runs stop at that step and say why.",
-					children: [SettingsSection(h, { title: "Connections", card: false, children: SettingList(h, {
+			// the title and what the page is for show at once; the rest loads under them
+			h.div.attrs(sx(styles.scroll)).children(SettingsBody(h, {
+				title: "Allowed apps",
+				lead: "Turn an app off and no step that uses it runs, in any workflow, until you turn it back on. Runs stop at that step and say why.",
+				children: QueryView(h, h.queries.workspace, {
+					label: "Loading allowed apps",
+					loading: () => SkeletonList(h, { label: "Loading allowed apps", shape: "rows", count: 6 }),
+					copy: { Unreachable: "Couldn’t load allowed apps." },
+					retry: AppsPageMessage.ClickedRetry(),
+					ready: (workspace) => [SettingsSection(h, { title: "Connections", card: false, children: SettingList(h, {
 							key: "sharing",
 							props: { label: "Connections", agentId: "connection-sharing", items: [sharingItem(workspace.sharing, model.outcomes, admin)] },
 							onEmit: only({ RequestedChoice: ({ value }) => AppsPageMessage.RequestedSharing({ value }) }),

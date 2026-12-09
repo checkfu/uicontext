@@ -82,18 +82,19 @@ export const ClientsPageNoDeps = Html.component({
 	view: (h, model) =>
 		h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Workflows", href: homeHref() }, { label: "AI clients" }] }),
-			h.div.attrs(sx(styles.scroll)).children(QueryView(h, h.queries.clients, {
-				label: "Loading AI clients",
-				loading: () => SkeletonList(h, { label: "Loading AI clients", shape: "rows", count: 3 }),
-				copy: { Unreachable: "Couldn’t load AI clients." },
-				retry: ClientsPageMessage.ClickedRetry(),
-				ready: ({ grants, calls }) => {
-					const waiting = calls.filter((c) => c.state._tag === "Pending")
-					const outcomeOf = (request: string) => model.outcomes.find((o) => o.request === request) ?? null
-					return SettingsBody(h, {
-						title: "AI clients",
-						lead: "Let an AI client, such as an editor or a script, work in Relay for you. It acts as you, only as far as its grant, and only until the grant ends. Anything it can’t put back waits here for your yes.",
-						children: [
+			// the title and what the page is for show at once; the rest loads under them
+			h.div.attrs(sx(styles.scroll)).children(SettingsBody(h, {
+				title: "AI clients",
+				lead: "Let an AI client, such as an editor or a script, work in Relay for you. It acts as you, only as far as its grant, and only until the grant ends. Anything it can’t put back waits here for your yes.",
+				children: QueryView(h, h.queries.clients, {
+					label: "Loading AI clients",
+					loading: () => SkeletonList(h, { label: "Loading AI clients", shape: "rows", count: 3 }),
+					copy: { Unreachable: "Couldn’t load AI clients." },
+					retry: ClientsPageMessage.ClickedRetry(),
+					ready: ({ grants, calls }) => {
+						const waiting = calls.filter((c) => c.state._tag === "Pending")
+						const outcomeOf = (request: string) => model.outcomes.find((o) => o.request === request) ?? null
+						return [
 							waiting.length > 0 && SettingsSection(h, {
 								title: `Waiting for you (${waiting.length})`,
 								card: false,
@@ -128,9 +129,9 @@ export const ClientsPageNoDeps = Html.component({
 									RequestedDismiss: () => ClientsPageMessage.RequestedDismiss(),
 								}),
 							}),
-						],
-					})
-				},
+						]
+					},
+				}),
 			})),
 		),
 })

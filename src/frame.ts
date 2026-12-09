@@ -21,6 +21,8 @@ export interface FrameSection {
 	readonly items: ReadonlyArray<FrameLink>
 	/** true: the group sits at the foot of the sidebar, above the account */
 	readonly end?: boolean | undefined
+	/** rows the sidebar holds while `items` is still empty because it loads, so the groups below don't move */
+	readonly loading?: number | undefined
 }
 
 /**
