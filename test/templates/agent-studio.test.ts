@@ -267,6 +267,19 @@ describe("agent studio: sample Workspaces service", () => {
 			expect(both.turns[1]?.prompt).toBe("Also the footer")
 			expect(reasonOf(yield* Effect.flip(ws.stop(created.id)))).toBe("The agent isn’t working right now.")
 		}), 5))
+
+	it("takes back a queued message before the agent reads it", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const created = yield* ws.create({ repo: "fieldwork/web", base: "main", task: "Tidy the header", model: "quill-4", effort: "low", mode: "code" })
+			yield* ws.send({ id: created.id, text: "Also the footer", mode: "code", model: "quill-4", effort: "low" })
+			yield* ws.send({ id: created.id, text: "And the nav", mode: "code", model: "quill-4", effort: "low" })
+			const left = yield* ws.unqueue!({ id: created.id, text: "And the nav" })
+			expect(left.queued).not.toContain("And the nav")
+			expect(reasonOf(yield* Effect.flip(ws.unqueue!({ id: created.id, text: "And the nav" })))).toBe("The agent already has that message.")
+			const done = (yield* until(created.id, (w) => w.turns.length === 2 && idle(w)))!
+			expect(done.turns.map((t) => t.prompt)).toEqual(["Tidy the header", "Also the footer"])
+		}), 5))
 })
 
 describe("agent studio: words and rows", () => {

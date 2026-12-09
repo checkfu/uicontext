@@ -12,6 +12,7 @@ import { Workspaces, type WorkspacesShape } from "../services/Workspaces.ts"
 export const PhoneAction = Schema.Union([
 	Schema.TaggedStruct("Send", { text: Schema.String, mode: Mode, model: Model, effort: Effort }),
 	Schema.TaggedStruct("Stop", {}),
+	Schema.TaggedStruct("Unqueue", { text: Schema.String }),
 	Schema.TaggedStruct("AnswerGate", { approve: Schema.Boolean }),
 	Schema.TaggedStruct("AnswerPlan", { approve: Schema.Boolean, note: Schema.optional(Schema.String) }),
 	Schema.TaggedStruct("CreatePullRequest", {}),
@@ -51,6 +52,7 @@ const act = (ws: WorkspacesShape, id: string, action: Exclude<PhoneAction, { rea
 	switch (action._tag) {
 	case "Send": return Effect.asVoid(ws.send({ id, text: action.text, mode: action.mode, model: action.model, effort: action.effort }))
 	case "Stop": return Effect.asVoid(ws.stop(id))
+	case "Unqueue": return ws.unqueue === undefined ? missing : Effect.asVoid(ws.unqueue({ id, text: action.text }))
 	case "AnswerGate": return Effect.asVoid(ws.answerGate({ id, approve: action.approve }))
 	case "AnswerPlan": return ws.answerPlan === undefined ? missing : Effect.asVoid(ws.answerPlan({ id, approve: action.approve, note: action.note }))
 	case "CreatePullRequest": return Effect.asVoid(ws.createPullRequest(id))

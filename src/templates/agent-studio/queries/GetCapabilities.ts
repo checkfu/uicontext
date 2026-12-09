@@ -6,6 +6,8 @@ import { Workspaces } from "../services/Workspaces.ts"
 export const Capabilities = Schema.Struct({
 	chats: Schema.Boolean,
 	closeChats: Schema.Boolean,
+	/** a queued message can be taken back before the agent reads it */
+	unqueue: Schema.Boolean,
 	files: Schema.Boolean,
 	readFiles: Schema.Boolean,
 	attachments: Schema.Boolean,
@@ -35,7 +37,7 @@ export const Capabilities = Schema.Struct({
 })
 export type Capabilities = typeof Capabilities.Type
 
-export const noCapabilities: Capabilities = { chats: false, closeChats: false, files: false, readFiles: false, attachments: false, editPullRequest: false, aiReview: false, rename: false, branchSearch: false, commands: false, draftPullRequests: false, restore: false, fork: false, connectHref: null, settings: false, share: false, policy: false, access: false }
+export const noCapabilities: Capabilities = { chats: false, closeChats: false, unqueue: false, files: false, readFiles: false, attachments: false, editPullRequest: false, aiReview: false, rename: false, branchSearch: false, commands: false, draftPullRequests: false, restore: false, fork: false, connectHref: null, settings: false, share: false, policy: false, access: false }
 
 export class GetCapabilities extends Query.Service<GetCapabilities>()("agent-studio/GetCapabilities", {
 	success: Capabilities,
@@ -44,6 +46,7 @@ export class GetCapabilities extends Query.Service<GetCapabilities>()("agent-stu
 	static readonly layer = this.toLayer(Workspaces.useSync((ws) => () => Effect.succeed({
 		chats: ws.openChat !== undefined,
 		closeChats: ws.closeChat !== undefined,
+		unqueue: ws.unqueue !== undefined,
 		files: ws.listFiles !== undefined,
 		readFiles: ws.readFile !== undefined,
 		attachments: ws.upload !== undefined,
