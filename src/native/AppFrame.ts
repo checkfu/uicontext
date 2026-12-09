@@ -341,6 +341,8 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 	const title = options.title
 	const page = options.page
 	const grouped = large && page?.ground === "grouped"
+	// on a gray ground the bar is that gray too, so it runs on from the status bar's strip without a seam
+	const onGround = grouped || options.ground === "grouped"
 	// the small title in the bar's middle: a pushed screen's, or a first screen's once its large
 	// title has scrolled under the bar; the large one is then the heading
 	const inlineTitle = (text: string, followed?: Page) =>
@@ -358,13 +360,13 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 		title === undefined && lead === null && options.actions === undefined
 			? undefined
 			: !ios
-				? h.view.style({ ...s.bar, ...(views ? s.barOpen : {}) }).children(
+				? h.view.style({ ...s.bar, ...(views ? s.barOpen : {}), ...(onGround ? s.barGrouped : {}) }).children(
 						lead,
 						title !== undefined && h.text.style(s.title).prop("role", "heading").prop("numberOfLines", 1).children(title),
 						options.actions !== undefined && h.view.style(s.actions).children(options.actions),
 					)
 				: h.view.children(
-						h.view.style({ ...s.bar, ...s.barIos, ...(large || views ? s.barOpen : {}), ...(grouped ? s.barGrouped : {}) }).children(
+						h.view.style({ ...s.bar, ...s.barIos, ...(large || views ? s.barOpen : {}), ...(onGround ? s.barGrouped : {}) }).children(
 							inline,
 							lead,
 							options.actions !== undefined && h.view.style(s.actions).children(options.actions),
@@ -431,7 +433,7 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 		status: options.status,
 		overlay: options.overlay,
 		bottomBar: options.bottomBar,
-		...(grouped || options.ground === "grouped" ? { ground: "grouped" as const } : {}),
+		...(onGround ? { ground: "grouped" as const } : {}),
 		tabs: options.tabBar === undefined || options.tabBar.length === 0 ? undefined : tabBar(options.tabBar),
 		navigation:
 			nav === undefined
