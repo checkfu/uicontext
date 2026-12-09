@@ -5,7 +5,8 @@ import { instanceShapes } from "../components/instances.ts"
 import { ColorToken } from "../domain/Design.ts"
 
 // The design agent: asked for a screen, it draws frames onto the canvas a few layers at a time, so
-// people watch the design come together and can stop it. Each step is a fact the editor applies:
+// people watch the design come together and can stop, steer or resume it. A resume sends the same
+// prompt and prefix with `done`, the shapes already drawn, and the agent picks up past them. Each step is a fact the editor applies:
 // a thought for the transcript, or shapes to add. To use your model, implement `DesignAgent` with a
 // stream that turns its tool calls (create a frame, add layers) into these steps.
 //
@@ -23,6 +24,10 @@ export const AgentRequest = Schema.Struct({
 	colors: Schema.Array(ColorToken),
 	/** the file's main components, for instances */
 	components: Schema.Array(Shape),
+	/** on a resume: the shapes of this run already on the page, which it leaves as they are */
+	done: Schema.optional(Schema.Array(Schema.String)),
+	/** on a resume or a steer: what the person added */
+	note: Schema.optional(Schema.String),
 })
 export type AgentRequest = typeof AgentRequest.Type
 
@@ -44,13 +49,22 @@ export class DesignAgent extends Context.Service<DesignAgent, {
 		generate: (request) => Stream.unwrap(Effect.map(Effect.service(SampleLatency), (latency) => {
 			const pace = latency / 160
 			const plan = planScreens(request)
+			const done = new Set(request.done ?? [])
+			const resuming = done.size > 0
 			const wait = (ms: number) => <A>(step: A) => (pace <= 0 ? Effect.succeed(step) : Effect.as(Effect.sleep(Duration.millis(ms * pace)), step))
+			const note = request.note?.trim() ?? ""
+			// on a resume, what's drawn is skipped: only the shapes still to come are steps
+			const drew = (frame: string, shapes: ReadonlyArray<Shape>): ReadonlyArray<AgentStep> => {
+				const left = shapes.filter((x) => !done.has(x.id))
+				return left.length === 0 ? [] : [{ _tag: "Drew", frame, shapes: left }]
+			}
 			const steps: ReadonlyArray<readonly [number, AgentStep]> = [
-				[500, { _tag: "Thought", text: "Reading the page and the style guide" }],
-				[700, { _tag: "Thought", text: `Planning ${plan.kind} in ${plan.frames.length} themes` }],
+				...(note === "" ? [] : [[400, { _tag: "Thought", text: `Taking your note: “${note}”` }] as const]),
+				[500, { _tag: "Thought", text: resuming ? "Picking up where it stopped" : "Reading the page and the style guide" }],
+				...(resuming ? [] : [[700, { _tag: "Thought", text: `Planning ${plan.kind} in ${plan.frames.length} themes` }] as const]),
 				[300, { _tag: "Planned", title: plan.title, frames: plan.frames.map((f) => ({ id: f.frame.id, name: f.frame.name })) }],
-				...plan.frames.map((f): readonly [number, AgentStep] => [220, { _tag: "Drew", frame: f.frame.id, shapes: [f.frame] }]),
-				...plan.frames.flatMap((f) => batches(f.layers).map((shapes): readonly [number, AgentStep] => [130, { _tag: "Drew", frame: f.frame.id, shapes }])),
+				...plan.frames.flatMap((f) => drew(f.frame.id, [f.frame]).map((step) => [220, step] as const)),
+				...plan.frames.flatMap((f) => batches(f.layers).flatMap((shapes) => drew(f.frame.id, shapes).map((step) => [130, step] as const))),
 				[200, { _tag: "Finished", summary: `Drew ${plan.frames.length} ${plan.kind} variants: ${plan.frames.map((f) => f.theme).join(", ")}.` }],
 			]
 			return Stream.fromIterable(steps).pipe(Stream.mapEffect(([ms, step]) => wait(ms)(step)))

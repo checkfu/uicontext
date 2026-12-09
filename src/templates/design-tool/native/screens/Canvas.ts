@@ -33,6 +33,7 @@ import { InstanceSection, TokenBindings, TokenList } from "./Tokens.ts"
 import { GetFile } from "../../queries/GetFile.ts"
 import { ReloadFile } from "../../queries/ReloadFile.ts"
 import { AgentRequest, AgentStep, DesignAgent } from "../../services/DesignAgent.ts"
+import { batchShapes, finishedBy, markOf, planOf, planProgress } from "../../domain/Batch.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { SaveFollowers, SavePage, SaveThread, SaveTokens, SaveVersion, SaveWires } from "../commands.ts"
 import { RadioGroup } from "../../../../native/RadioGroup.ts"
@@ -62,6 +63,12 @@ const AgentRun = Schema.Struct({
 	reviewed: Schema.Array(Schema.String),
 	/** what it's doing, in a line */
 	note: Schema.String,
+	/** what was asked, and where its first frame goes: a resume asks again in the same place */
+	prompt: Schema.optional(Schema.String),
+	at: Schema.optional(Schema.Struct({ x: Schema.Number, y: Schema.Number })),
+	/** the frame it's drawing, and the frames it finished */
+	building: Schema.optional(Schema.NullOr(Schema.String)),
+	drawn: Schema.optional(Schema.Array(Schema.String)),
 })
 type AgentRun = typeof AgentRun.Type
 
@@ -93,6 +100,9 @@ const CanvasMessage = UiSchema.TaggedEnum({
 	Stepped: { run: Schema.String, step: AgentStep },
 	Finished: { run: Schema.String },
 	PressedStop: {},
+	TypedSteer: { note: Schema.String },
+	/** Resume a stopped run, or steer the one going: it stops and picks up again with the note */
+	PressedResume: {},
 	/** Keep or Discard on one frame, on the canvas */
 	Reviewed: { id: Schema.String, keep: Schema.Boolean, base: Schema.Array(Shape) },
 	PressedKeepAll: {},
@@ -143,6 +153,8 @@ const CanvasModel = Schema.Struct({
 	viewing: Schema.optional(Schema.NullOr(Schema.String)),
 	/** runs of autosaves opened in the history */
 	runs: Schema.optional(Schema.Array(Schema.String)),
+	/** a note to steer the agent, or to resume it with */
+	steer: Schema.optional(Schema.String),
 })
 type CanvasModel = typeof CanvasModel.Type
 
@@ -161,6 +173,11 @@ const styles = themed((t) => ({
 	agentTitle: { ...t.type.meta, color: t.color.agent, fontWeight: t.weight.semibold },
 	agentNote: { ...t.type.meta, color: t.color.muted },
 	ask: { gap: t.space.md, paddingBottom: t.space.lg },
+	plan: { gap: t.space.xs, padding: t.space.md, borderRadius: t.corner.control, backgroundColor: t.color.raised },
+	planRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
+	planMark: { ...t.type.meta, width: 16, textAlign: "center", color: t.color.agent },
+	planName: { ...t.type.meta, flex: 1, color: t.color.muted },
+	planOn: { color: t.color.fg, fontWeight: t.weight.semibold },
 	review: { gap: t.space.sm },
 } as const))
 
@@ -169,6 +186,8 @@ export class AskAgent extends Command.Service<AskAgent>()("design-tool/native/As
 	args: { run: Schema.String, request: AgentRequest },
 	success: CanvasMessage,
 	stream: true,
+	// a steer cuts the run going and starts the new one once it has stopped
+	mode: "switch",
 }) {
 	static readonly layer = this.toLayer(DesignAgent.useSync((agent) => ({ run, request }) =>
 		agent.generate(request).pipe(
@@ -351,13 +370,28 @@ export const CanvasScreen = Native.component({
 			const bounds = selectionBounds(index, (index.children.get(null) ?? []).map((x) => x.id))
 			const id = `${page.id}-ask-${$.model.asks}`
 			const all = file.pages.flatMap((p) => (p.id === page.id ? shapes : p.shapes))
-			const run: AgentRun = { id, status: "working", title: "", frames: [], reviewed: [], note: "Thinking" }
+			const at = { x: bounds === null ? 0 : Math.round(bounds.x + bounds.w + 160), y: bounds === null ? 0 : Math.round(bounds.y) }
+			const run: AgentRun = { id, status: "working", title: "", frames: [], reviewed: [], note: "Thinking", prompt, at, building: null, drawn: [] }
 			return $.evolve({ prompt: "", run, sheet: "none", asks: (n) => n + 1 }).run(AskAgent.make({
 				run: id,
+				request: { prompt, prefix: id, colors: file.colors, ...at, components: all.filter((x) => x.kind === "component" || all.some((c) => c.kind === "component" && x.parent === c.id)) },
+			}))
+		},
+		TypedSteer: ($, { note }) => $.evolve({ steer: note }),
+		PressedResume: ($) => {
+			const r = $.model.run
+			const note = ($.model.steer ?? "").trim()
+			const file = AsyncResult.getOrElse($.queries.file, () => undefined)
+			const page = file?.pages.find((p) => p.id === $.props.page) ?? file?.pages[0]
+			if (r === null || r.prompt === undefined || file === undefined || page === undefined || r.status === "done" || (r.status === "working" && note === "")) return $.model
+			const shapes = stateOf($.model, page.shapes).shapes
+			const all = file.pages.flatMap((p) => (p.id === page.id ? shapes : p.shapes))
+			return $.evolve({ steer: "", sheet: "none", run: { ...r, status: "working", note: note === "" ? "Picking up where it stopped" : `Taking your note` } }).run(AskAgent.make({
+				run: r.id,
 				request: {
-					prompt, prefix: id, colors: file.colors,
-					x: bounds === null ? 0 : Math.round(bounds.x + bounds.w + 160), y: bounds === null ? 0 : Math.round(bounds.y),
+					prompt: r.prompt, prefix: r.id, colors: file.colors, x: r.at?.x ?? 0, y: r.at?.y ?? 0,
 					components: all.filter((x) => x.kind === "component" || all.some((c) => c.kind === "component" && x.parent === c.id)),
+					done: batchShapes(shapes, r.id), ...(note === "" ? {} : { note }),
 				},
 			}))
 		},
@@ -379,15 +413,17 @@ export const CanvasScreen = Native.component({
 					const canvas = answerCanvas(stateOf($.model, page.shapes), CanvasViewportEvents.RequestedChange({ changes: [create(step.shapes)], group: `agent:${r.id}` }), `m-${$.model.asks}`)
 					const top = step.shapes.some((x) => x.id === step.frame)
 					const name = r.frames.find((f) => f.id === step.frame)?.name ?? ""
+					const finished = finishedBy(r.building ?? null, step.frame, top)
+					const progress = { building: top ? (r.building ?? null) : step.frame, drawn: finished === null ? (r.drawn ?? []) : [...(r.drawn ?? []), finished] }
 					// a phone is narrow: bring the first frame into view as it's placed
 					const reveal = top && step.frame === r.frames[0]?.id ? `${step.frame}:${r.id}` : $.model.reveal
-					return $.evolve({ canvas, reveal, run: { ...r, note: top ? r.note : `Drawing ${name}` } }).run(save($.props, canvas.shapes))
+					return $.evolve({ canvas, reveal, run: { ...r, ...progress, note: top ? r.note : `Drawing ${name}` } }).run(save($.props, canvas.shapes))
 				}
 			}
 		},
 		Finished: ($, { run }) => {
 			const r = $.model.run
-			return r === null || r.id !== run || r.status !== "working" ? $.model : $.evolve({ run: { ...r, status: "done" } })
+			return r === null || r.id !== run || r.status !== "working" ? $.model : $.evolve({ run: { ...r, status: "done", drawn: r.frames.map((f) => f.id) } })
 		},
 		PressedStop: ($) => {
 			const r = $.model.run
@@ -481,7 +517,7 @@ export const CanvasScreen = Native.component({
 			groups: tools,
 			onToolChange: (tool) => CanvasMessage.Answered({ event: CanvasViewportEvents.RequestedTool({ tool }), base: page.shapes }),
 			end: h.view.style({ flexDirection: "row", gap: t.space.xxs }).children(
-				Button(h, { label: "Ask the agent", iconOnly: true, emphasis: "ghost", icon: Icon(h, "spark", 18), disabled: model.run?.status === "working", onPress: CanvasMessage.Opened({ sheet: "agent" }) }),
+				Button(h, { label: "Ask the agent", iconOnly: true, emphasis: "ghost", icon: Icon(h, "spark", 18), onPress: CanvasMessage.Opened({ sheet: "agent" }) }),
 				Button(h, { label: "Layers", emphasis: "ghost", size: "sm", onPress: CanvasMessage.Opened({ sheet: "layers" }) }),
 				Button(h, { label: "Tokens", emphasis: "ghost", size: "sm", onPress: CanvasMessage.Opened({ sheet: "tokens" }) }),
 				Button(h, { label: `Comments${threads.length > 0 ? ` ${threads.length}` : ""}`, emphasis: "ghost", size: "sm", onPress: CanvasMessage.Opened({ sheet: "comments" }) }),
@@ -619,9 +655,13 @@ export const CanvasScreen = Native.component({
 					),
 				),
 				...(run.status === "working"
-					? [Button(h, { label: "Stop", size: "sm", emphasis: "ghost", onPress: CanvasMessage.PressedStop() })]
+					? [
+						Button(h, { label: "Steer", size: "sm", emphasis: "ghost", onPress: CanvasMessage.Opened({ sheet: "agent" }) }),
+						Button(h, { label: "Stop", size: "sm", emphasis: "ghost", onPress: CanvasMessage.PressedStop() }),
+					]
 					: [
-						left > 0 && Button(h, { label: "Discard", size: "sm", emphasis: "ghost", onPress: CanvasMessage.PressedDiscardAll({ base: page.shapes }) }),
+						run.status === "stopped" && run.prompt !== undefined && Button(h, { label: "Resume", size: "sm", emphasis: "ghost", onPress: CanvasMessage.PressedResume() }),
+						left > 0 && Button(h, { label: "Revert", size: "sm", emphasis: "ghost", onPress: CanvasMessage.PressedDiscardAll({ base: page.shapes }) }),
 						Button(h, { label: left > 0 ? "Keep" : "Close", size: "sm", onPress: CanvasMessage.PressedKeepAll() }),
 					]),
 			)
@@ -658,11 +698,20 @@ export const CanvasScreen = Native.component({
 				description: `For ${page.name}`,
 				onOpenChange: (open) => (open ? undefined : CanvasMessage.ClosedSheet()),
 				children: h.scroll.keyboardShouldPersistTaps("handled").children(h.view.style(s.ask).children(
-					TextField(h, {
+					run !== null && run.frames.length > 0 && PlanList(h, s, run),
+					...(run !== null && run.prompt !== undefined && (run.status === "working" || run.status === "stopped") ? [
+						TextField(h, {
+							key: "steer", label: run.status === "working" ? "Steer the agent" : "Note for the agent", value: model.steer ?? "",
+							placeholder: run.status === "working" ? "Warmer colors, skip dark…" : "Add a note, or resume as it was",
+							returnKey: "send", onChange: (note) => CanvasMessage.TypedSteer({ note }), onSubmit: CanvasMessage.PressedResume(), testID: "agent-steer",
+						}),
+						Button(h, { label: run.status === "working" ? "Steer" : "Resume", disabled: run.status === "working" && (model.steer ?? "").trim() === "", onPress: CanvasMessage.PressedResume() }),
+					] : []),
+					run?.status !== "working" && TextField(h, {
 						key: "prompt", label: "What to design", value: model.prompt, placeholder: "A settings screen, a paywall, a profile…",
 						returnKey: "send", onChange: (prompt) => CanvasMessage.TypedPrompt({ prompt }), onSubmit: CanvasMessage.Asked(), testID: "agent-prompt",
 					}),
-					Button(h, { label: "Design it", icon: Icon(h, "send", 16), disabled: model.prompt.trim() === "", onPress: CanvasMessage.Asked() }),
+					run?.status !== "working" && Button(h, { label: "Design it", icon: Icon(h, "send", 16), disabled: model.prompt.trim() === "", onPress: CanvasMessage.Asked() }),
 					Button(h, { label: model.review?.page === page.id ? "Critique again" : "Critique this page", emphasis: "ghost", onPress: CanvasMessage.PressedCritique() }),
 					model.review !== null && model.review.page === page.id && ReviewList(h, model.review),
 				)),
@@ -751,6 +800,18 @@ export const CanvasScreen = Native.component({
 })
 
 /** A critique's findings, each a card with its fix, then colors to make tokens of. */
+/** The run's plan, a frame a step: ✓ drawn, ● drawing, ○ to come. */
+const PlanList = (h: Native.H<CanvasMessage>, s: ReturnType<typeof styles>, run: AgentRun) => {
+	const plan = planOf(run.frames, run.drawn ?? [], run.building ?? null, run.status === "working")
+	return h.view.style(s.plan).prop("accessibilityLabel", `Plan, ${planProgress(plan)}`).children(
+		h.text.style(s.heading).children(`Plan · ${planProgress(plan)}`),
+		...plan.map((step) => h.view.key(step.id).style(s.planRow).prop("testID", `plan-${step.id}`).prop("accessible", true).prop("accessibilityLabel", `${step.name}, ${step.status === "doing" ? "drawing" : step.status === "done" ? "done" : "to do"}`).children(
+			h.text.style(s.planMark).children(markOf(step.status)),
+			h.text.style({ ...s.planName, ...(step.status === "todo" ? {} : s.planOn) }).prop("numberOfLines", 1).children(step.name),
+		)),
+	)
+}
+
 const ReviewList = (h: Native.H<CanvasMessage>, review: Review) => {
 	const open = pendingOf(review)
 	const shown = shownOf(review)
