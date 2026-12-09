@@ -458,7 +458,7 @@ const overlay = (h: H, theme: Theme, props: CanvasViewportProps, model: CanvasVi
 			: Path(h, { key: "creating", d: `M${b.x},${b.y}h${b.w}v${b.h}h${-b.w}Z`, stroke: accent, strokeWidth: 1.5, dash: [4, 3] }))
 	}
 	if (g._tag === "Drawing" || g._tag === "Lasering") {
-		const color = g._tag === "Lasering" ? theme.color.danger : (props.sketch === true && theme.scheme === "dark" ? boardPaint(theme.color.panel, theme.color.fg) : rgba)(props.drawStyle?.stroke ?? defaultInk)
+		const color = g._tag === "Lasering" ? theme.color.danger : (props.sketch !== undefined && theme.scheme === "dark" ? boardPaint(theme.color.panel, theme.color.fg) : rgba)(props.drawStyle?.stroke ?? defaultInk)
 		paths.push(Path(h, { key: "ink", d: polyline(g.points.map(([x, y]) => toScreen(camera, { x, y }))), stroke: color, strokeWidth: Math.max(2, (props.drawStyle?.strokeWidth ?? 2) * camera.zoom) }))
 	}
 	if (g._tag === "Penning") {
@@ -776,7 +776,8 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 		const preview = previewOf(props, index, model.gesture, model.dropped)
 		const live = preview.size === 0 ? index : indexScene(props.shapes.map((shape) => preview.get(shape.id) ?? shape))
 		const sketch = props.sketch === true
-		const dark = sketch && theme.scheme === "dark"
+		// a board, drawn by hand or clean, follows the scheme; a design file keeps its colors
+		const dark = props.sketch !== undefined && theme.scheme === "dark"
 		const css = dark ? boardPaint(theme.color.panel, theme.color.fg) : rgba
 
 		const top = (index.children.get(null) ?? [])
