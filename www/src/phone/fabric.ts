@@ -1143,6 +1143,14 @@ export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
 	}
 
 	root.addEventListener("pointerdown", onDown)
+	// a phone's field keeps its focus when a button beside it is pressed: the touch layer blurs it
+	// where native would, inside a scroll view, so the browser's own blur on mousedown is held back
+	root.addEventListener("mousedown", (event) => {
+		const field = document.activeElement
+		const target = event.target as Element | null
+		if (field === null || !root.contains(field) || !(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return
+		if (target !== null && target.closest("input, textarea") === null) event.preventDefault()
+	})
 	root.addEventListener("pointermove", onMove)
 	root.addEventListener("pointerup", onUp)
 	root.addEventListener("pointercancel", onUp)

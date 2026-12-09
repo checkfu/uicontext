@@ -56,6 +56,8 @@ export const ChannelHeaderProps = /* @__PURE__ */ Schema.Struct({
 	callLabel: Schema.optional(Schema.String),
 	/** false where no call can start, as in an archived channel: no call button */
 	callable: Schema.optional(Schema.Boolean),
+	/** Call and Video call at the top of the menu, for a person's DM (`RequestedCall` with `video`) */
+	callMenu: Schema.optional(Schema.Boolean),
 	/** a Summarize item in the menu (`RequestedSummary`) */
 	summarize: Schema.optional(Schema.Boolean),
 	/** an item in the menu that asks the assistant about this conversation (`RequestedAsk`), by its label: "Ask Scout" */
@@ -82,8 +84,8 @@ export const ChannelHeaderMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 
 export const ChannelHeaderEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedTab: { tab: ChannelTab },
-	/** start a call here, or join the one going on */
-	RequestedCall: {},
+	/** start a call here, or join the one going on; `video` from the menu's Video call */
+	RequestedCall: { video: Schema.optional(Schema.Boolean) },
 	RequestedMembers: {},
 	RequestedNotify: { level: NotifyLevel },
 	RequestedMute: { muted: Schema.Boolean },
@@ -261,10 +263,11 @@ export const ChannelHeader = /* @__PURE__ */ Html.component({
 			const tab = tabs[index]!
 			return tab === $.props.tab ? $.model : $.emit(ChannelHeaderEvents.RequestedTab({ tab })).run(HtmlCommand.focus(Tab.at(tab), () => Component.noop))
 		},
-		ClickedCall: ($) => $.emit(ChannelHeaderEvents.RequestedCall()),
+		ClickedCall: ($) => $.emit(ChannelHeaderEvents.RequestedCall({})),
 		ClickedMembers: ($) => $.emit(ChannelHeaderEvents.RequestedMembers()),
 		PickedNotifyMenu: ($, { value }) =>
 			value === "copy-link" ? $.emit(ChannelHeaderEvents.RequestedCopyLink())
+			: (value === "call" || value === "video") && $.props.callMenu === true ? $.emit(ChannelHeaderEvents.RequestedCall({ video: value === "video" }))
 			: value === "summarize" && $.props.summarize === true ? $.emit(ChannelHeaderEvents.RequestedSummary())
 			: value === "ask" && $.props.ask !== undefined ? $.emit(ChannelHeaderEvents.RequestedAsk())
 			: $.model,
@@ -288,7 +291,8 @@ export const ChannelHeader = /* @__PURE__ */ Html.component({
 				props.back !== undefined && h.a.attrs({ href: props.back, "aria-label": t(h, "channelHeader.back"), ...sx(styles.back) })
 					.children(Icon(h, "M15 5 8 12l7 7", 20)),
 				h.div.attrs(sx(styles.title)).children(
-					ConversationIcon(h, { id: props.id ?? props.name, name: props.name, kind: props.kind, presence: props.presence }),
+					// a group DM shows two of its people's faces, as its sidebar row does
+					ConversationIcon(h, { id: props.id ?? props.name, name: props.name, kind: props.kind, presence: props.presence, ...(props.members === undefined ? {} : { people: props.members.faces }) }),
 					h.h2.attrs(sx(styles.name)).children(props.name),
 					props.status !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.status) }).children(props.status),
 				),
@@ -319,6 +323,9 @@ export const ChannelHeader = /* @__PURE__ */ Html.component({
 							emphasis: "ghost",
 							align: "end",
 							entries: [
+								...(props.callMenu === true && props.callable !== false
+									? [{ _tag: "Item" as const, value: "call", label: t(h, "channelHeader.call") }, { _tag: "Item" as const, value: "video", label: t(h, "channelHeader.videoCall") }, { _tag: "Separator" as const }]
+									: []),
 								{ _tag: "Radio", group: "notify", label: t(h, "channelHeader.notifyMeAbout"), value: props.notify, options: [
 									{ value: "all", label: t(h, "channelHeader.everyNewMessage") },
 									{ value: "mentions", label: t(h, "channelHeader.mentionsOnly") },
