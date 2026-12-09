@@ -6,7 +6,8 @@ import { type Block, type Embed, fromMarkdown, insertDatabase, plainText, synced
 import type { CommentThread, EditorComment } from "../../../domain/Comment.ts"
 import { ancestorsOf, movePage, type TreePage } from "../../../domain/PageTree.ts"
 import { read, roundTrip, sampleFixture, sampleHuge, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
-import { draftWriting } from "../domain/Writer.ts"
+import { draftRowReply, draftWriting } from "../domain/Writer.ts"
+import { parseGeneratedRow, rowFromTemplate } from "../../../domain/RowTemplate.ts"
 import { applyBlockChange, type ChangeConflict, conflictOf } from "../../../domain/BlockChanges.ts"
 import { answerQuestion, type AskScope, type AskTurn, type Corpus, type SearchFilters, type SearchHit, searchWorkspace } from "../domain/Brain.ts"
 import {
@@ -139,7 +140,10 @@ export class Docs extends Context.Service<Docs, {
 	readonly database: (id: string) => Effect.Effect<DatabaseDetail, PageNotFound | Unreachable>
 	/** renames a database, shows another of its views, or saves its views */
 	readonly editCollection: (id: string, change: { readonly title?: string | undefined; readonly view?: string | undefined; readonly views?: ReadonlyArray<SavedView> | undefined; readonly automations?: ReadonlyArray<Automation> | undefined }) => Effect.Effect<void>
-	readonly addRecord: (collection: string, set?: ReadonlyArray<FieldSet>) => Effect.Effect<Item>
+	/** a new record: blank, with fields a button sets, or from one of the database's row templates */
+	readonly addRecord: (collection: string, set?: ReadonlyArray<FieldSet>, template?: string) => Effect.Effect<Item>
+	/** the model writes one new row from `request`, following a row template when there's one; what didn't fit is said */
+	readonly generateRow: (collection: string, request: string, template: string | null) => Effect.Effect<{ readonly item: Item; readonly skipped: ReadonlyArray<string> }, PageNotFound>
 	readonly editRecord: (collection: string, item: string, key: string, value: Value) => Effect.Effect<void>
 	/**
 	 * adds a property, or changes one: an AI property's fill, paused or not; one without `ai` is typed
@@ -549,13 +553,15 @@ export class Docs extends Context.Service<Docs, {
 				const own = { ...found, ...(title === undefined ? {} : { title }), ...(view === undefined ? {} : { view }), ...(views === undefined ? {} : { views }) }
 				return { ...s, collections: { ...s.collections, [collection]: own, ...(automations === undefined ? {} : { [target]: { ...(target === collection ? own : source), automations } }) } }
 			})),
-			addRecord: (to, set = []) => roundTrip(Effect.gen(function* () {
+			addRecord: (to, set = [], template) => roundTrip(Effect.gen(function* () {
 				const s0 = yield* Ref.get(state)
 				const collection = home(s0, to)
 				const schema = schemaOf(s0.collections[collection] ?? {})
 				const today = (yield* now).slice(0, 10)
 				const fields = fieldsOf(s0.collections[collection] ?? { title: "", items: [] })
-				const made: Item = { id: yield* id("record"), title: schema.create, values: { ...schema.blank, owner: me.id, ...setValues(fields, set, { today, me: me.id }) } }
+				const from = s0.collections[collection]?.templates?.find((t) => t.id === template)
+				const started = from === undefined ? { title: schema.create, values: {} } : rowFromTemplate(from, schema.create)
+				const made: Item = { id: yield* id("record"), title: started.title, values: { ...schema.blank, owner: me.id, ...started.values, ...setValues(fields, set, { today, me: me.id }) } }
 				const item = aiRefreshed(runAutomations(s0.collections[collection]?.automations ?? [], fields, null, made, { today, me: me.id }).item, fields, null)
 				yield* Ref.update(state, (s) => {
 					const found = s.collections[collection]
@@ -593,6 +599,27 @@ export class Docs extends Context.Service<Docs, {
 				if (fill && property.ai !== undefined) yield* fillAi(to, property.key)
 			}),
 			fillAi: (to, key) => fillAi(to, key),
+			generateRow: (to, request, template) => Effect.gen(function* () {
+				// a model takes a moment to read and write
+				if ((yield* Effect.service(SampleLatency)) > 0) yield* Effect.sleep("1200 millis")
+				const s0 = yield* Ref.get(state)
+				const collection = home(s0, to)
+				const found = s0.collections[collection]
+				if (found === undefined) return yield* new PageNotFound({ id: to })
+				const fields = fieldsOf(found)
+				const from = found.templates?.find((t) => t.id === template) ?? null
+				// a connected model is asked `rowPrompt(...)`; the sample answers from the request alone
+				const row = parseGeneratedRow(draftRowReply(request, fields, from), fields)
+				const schema = schemaOf(found)
+				const made: Item = { id: yield* id("record"), title: row.title === "" ? schema.create : row.title, values: { ...schema.blank, ...row.values } }
+				const today = (yield* now).slice(0, 10)
+				const item = aiRefreshed(runAutomations(found.automations ?? [], fields, null, made, { today, me: me.id }).item, fields, null)
+				yield* Ref.update(state, (s) => {
+					const c = s.collections[collection]
+					return c === undefined ? s : { ...s, collections: { ...s.collections, [collection]: { ...c, items: [...c.items, item] } } }
+				})
+				return { item, skipped: row.skipped }
+			}),
 			publicForm: (collection, view) => read(Effect.gen(function* () {
 				const found = resolved(yield* Ref.get(state), collection)
 				const saved = found === undefined ? undefined : formViewOf(found, view)

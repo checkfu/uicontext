@@ -215,6 +215,10 @@ export const collectionsSeed = (time: SampleTime): Readonly<Record<string, Colle
 	tasks: {
 		title: "Launch tasks", schema: "tasks", items: aiWritten(tasksSeed(time), [...fieldsOf({ title: "Launch tasks", schema: "tasks", items: [] }), taskSummary], taskSummary.key), view: "all",
 		added: [taskSummary],
+		templates: [
+			{ id: "bug", label: "Bug fix", title: "Fix: {{ what breaks }}", values: { status: "todo" } },
+			{ id: "review", label: "Design review", title: "Review {{ what to review }}", values: { status: "todo", owner: "iris" } },
+		],
 		automations: [
 			{ id: "auto-start", on: true, when: { kind: "set", key: "status", to: "doing" }, then: [{ key: "start", to: { kind: "today" } }] },
 			{ id: "auto-owner", on: false, when: { kind: "added" }, then: [{ key: "start", to: { kind: "today" } }] },

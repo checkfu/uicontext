@@ -30,7 +30,11 @@ import { fieldsOf, firstMonth, formConfigOf, schemaOf, shownView, timelineRange,
 import { GetDatabase } from "../../queries/GetDatabase.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
-import { AddRecord, EditCollection, EditRecord, FillAi, SetProperty, SubmitForm } from "../../writes.ts"
+import { AddRecord, EditCollection, EditRecord, FillAi, GenerateRow, SetProperty, SubmitForm } from "../../writes.ts"
+import { Menu } from "../../../../native/Menu.ts"
+import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
+import { Sheet } from "../../../../native/Sheet.ts"
+import { TextField } from "../../../../native/TextField.ts"
 
 // A database on a screen of its own, from a page's Open: its views as chips, Display and filters to
 // change the one shown (saved on the database for everyone), and the records as that view lays them
@@ -57,7 +61,18 @@ const DatabaseMessage = UiSchema.TaggedEnum({
 	PressedAi: {},
 	ToggledAiFresh: { key: Schema.String, on: Schema.Boolean },
 	PressedRunAi: { key: Schema.String },
+	PickedNew: { option: Schema.String },
+	EditedRowRequest: { text: Schema.optional(Schema.String), template: Schema.optional(Schema.NullOr(Schema.String)) },
+	ClosedRowRequest: {},
+	PressedGenerate: {},
+	GeneratedRow: { title: Schema.String, skipped: Schema.Array(Schema.String) },
+	FailedRow: {},
 })
+
+/** The New menu: a blank row, a row template by id, or a row the AI writes. */
+const BLANK = "blank"
+const TEMPLATE = "template:"
+const GENERATE = "generate"
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
@@ -68,6 +83,8 @@ const styles = themed((t) => ({
 	linked: { ...t.type.body, color: t.color.muted },
 	automations: { gap: t.space.sm, paddingVertical: t.space.xs },
 	aiRow: { flexDirection: "row", alignItems: "center", gap: t.space.md },
+	newRow: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingHorizontal: t.space.lg, paddingBottom: t.space.sm },
+	note: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted, flex: 1, minWidth: 0 },
 	aiText: { flex: 1, minWidth: 0 },
 	records: { flex: 1, minHeight: 0 },
 	summary: { flexDirection: "row", flexWrap: "wrap", columnGap: t.space.lg, rowGap: t.space.xs, paddingHorizontal: t.space.lg, paddingBottom: t.space.sm },
@@ -92,12 +109,16 @@ export const DatabaseScreen = Native.component({
 		automating: Schema.Boolean,
 		/** its AI properties are listed, to run or pause */
 		aiOpen: Schema.Boolean,
+		/** a row for the AI to write: the request, the row template it follows, and whether it's writing */
+		rowRequest: Schema.NullOr(Schema.Struct({ text: Schema.String, template: Schema.NullOr(Schema.String), busy: Schema.Boolean })),
+		/** what the last AI-written row came to */
+		rowNote: Schema.NullOr(Schema.String),
 	}),
 	message: DatabaseMessage,
 	reads: { theme: themeSource },
 	queries: { database: { query: GetDatabase, args: ({ props }) => ({ id: props.id }) } },
 }).make({
-	init: () => ({ outcomes: [], month: null, formOutcome: null, building: false, range: null, scale: "day" as const, automating: false, aiOpen: false }),
+	init: () => ({ outcomes: [], month: null, formOutcome: null, building: false, range: null, scale: "day" as const, automating: false, aiOpen: false, rowRequest: null, rowNote: null }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadDocs.make()),
 		PickedView: ($, { view }) => $.run(EditCollection.make({ collection: $.props.id, view })),
@@ -126,6 +147,23 @@ export const DatabaseScreen = Native.component({
 			return property?.ai === undefined ? $.model : $.run(SetProperty.make({ collection: $.props.id, property: { ...property, ai: { ...property.ai, paused: !on } }, fill: on }))
 		},
 		PressedRunAi: ($, { key }) => $.run(FillAi.make({ collection: $.props.id, key })),
+		PickedNew: ($, { option }) => {
+			if (option === GENERATE) return $.evolve({ rowRequest: { text: "", template: null, busy: false }, rowNote: null })
+			if (option === BLANK) return $.run(AddRecord.make({ collection: $.props.id }))
+			return option.startsWith(TEMPLATE) ? $.run(AddRecord.make({ collection: $.props.id, template: option.slice(TEMPLATE.length) })) : $.model
+		},
+		EditedRowRequest: ($, change) => $.model.rowRequest === null || $.model.rowRequest.busy ? $.model : $.evolve({ rowRequest: { ...$.model.rowRequest, ...change } }),
+		ClosedRowRequest: ($) => $.model.rowRequest?.busy === true ? $.model : $.evolve({ rowRequest: null }),
+		PressedGenerate: ($) => {
+			const asked = $.model.rowRequest
+			if (asked === null || asked.busy || asked.text.trim() === "") return $.model
+			return $.evolve({ rowRequest: { ...asked, busy: true } }).run(GenerateRow.make({ collection: $.props.id, request: asked.text.trim(), template: asked.template }).pipe(Command.match({
+				onSuccess: ({ title, skipped }) => DatabaseMessage.GeneratedRow({ title, skipped }),
+				onFailure: () => DatabaseMessage.FailedRow(),
+			})))
+		},
+		GeneratedRow: ($, { title, skipped }) => $.evolve({ rowRequest: null, rowNote: `Added “${title}”.${skipped.length === 0 ? "" : ` Left out: ${skipped.join("; ")}.`}` }),
+		FailedRow: ($) => $.evolve({ rowRequest: (r) => (r === null ? null : { ...r, busy: false }), rowNote: "Couldn’t write that row. Try again." }),
 		PickedRange: ($, { from, to }) => $.evolve({ range: { from, to } }),
 		PickedScale: ($, { scale }) => $.evolve({ scale }),
 		PressedPage: ($, { page }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page)).pipe(Command.asNoop)),
@@ -163,6 +201,7 @@ export const DatabaseScreen = Native.component({
 					const records = collection.items
 					const automations = collection.automations ?? []
 					const ai = fields.filter(isAiProperty)
+					const templates = collection.templates ?? []
 					const label = collection.title
 					const shown = filterItems(records, view.filter, fields).length
 					const noun = { one: schema.title.toLowerCase(), other: `${schema.title.toLowerCase()}s` }
@@ -274,10 +313,55 @@ export const DatabaseScreen = Native.component({
 								RequestedSelectView: ({ view }) => DatabaseMessage.PickedView({ view }),
 							}),
 						}),
+						// new rows: blank, from a template, or written by the AI
+						h.view.style(s.newRow).children(
+							Menu(h, {
+								key: "new",
+								props: {
+									label: schema.create,
+									title: schema.create,
+									entries: [
+										{ _tag: "Item" as const, value: BLANK, label: `Blank ${schema.title.toLowerCase()}` },
+										...templates.map((t) => ({ _tag: "Item" as const, value: `${TEMPLATE}${t.id}`, label: t.label })),
+										{ _tag: "Item" as const, value: GENERATE, label: "Generate with AI…", description: "Describe it; the AI fills it in." },
+									],
+									size: "sm",
+								},
+								onEmit: only({ RequestedPick: ({ value }) => DatabaseMessage.PickedNew({ option: value }) }),
+							}),
+							model.rowNote !== null && h.text.style(s.note).prop("role", "status").prop("accessibilityLiveRegion", "polite").prop("numberOfLines", 2).children(model.rowNote),
+						),
 						summary.length > 0 && h.view.style(s.summary).prop("accessibilityLabel", "Calculations").children(
 							...summary.map(({ key, words }) => h.text.key(key).style(s.calc).children(words)),
 						),
 						h.view.style(s.records).children(laidOut()),
+						Sheet(h, {
+							key: "row-request",
+							open: model.rowRequest !== null,
+							title: `New ${noun.one} with AI`,
+							onOpenChange: (open) => (open ? undefined : DatabaseMessage.ClosedRowRequest()),
+							children: model.rowRequest === null ? [] : [
+								TextField(h, {
+									key: "row-request",
+									label: "What should it be?",
+									value: model.rowRequest.text,
+									placeholder: "Fix the slow search, for Theo",
+									multiline: true,
+									autoFocus: true,
+									disabled: model.rowRequest.busy,
+									onChange: (text) => DatabaseMessage.EditedRowRequest({ text }),
+									testID: "row-request",
+								}),
+								templates.length > 0 && SegmentedControl(h, {
+									key: "row-template",
+									label: "Template",
+									value: model.rowRequest.template ?? "",
+									options: [{ value: "", label: "None" }, ...templates.map((t) => ({ value: t.id, label: t.label }))],
+									onChange: (value) => DatabaseMessage.EditedRowRequest({ template: value === "" ? null : value }),
+								}),
+							],
+							footer: [Button(h, { label: "Generate", tone: "primary", busy: model.rowRequest?.busy === true, busyLabel: "Writing…", disabled: (model.rowRequest?.text.trim() ?? "") === "", onPress: DatabaseMessage.PressedGenerate(), testID: "row-generate" })],
+						}),
 					)
 				},
 			}),

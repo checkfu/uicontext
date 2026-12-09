@@ -2228,6 +2228,7 @@ export const ar: Translation = {
 	"inlineDatabase.linkedTo": "مرتبطة بـ {source}",
 	"inlineDatabase.loadingTitle": "جارٍ تحميل {title}",
 	"inlineDatabase.new": "جديد",
+	"inlineDatabase.moreWaysToAdd": "طرق أخرى للإضافة",
 	"inlineDatabase.openAsAPage": "فتح كصفحة",
 	"inlineDatabase.openTitleAsA": "فتح {title} كصفحة",
 	"inlineDatabase.rename": "إعادة تسمية",

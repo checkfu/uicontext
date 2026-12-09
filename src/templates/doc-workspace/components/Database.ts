@@ -8,7 +8,7 @@ import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
 import { AiDraft, aiActionOf, aiColumnActions, aiDraftFor, aiDraftMissing, AiPreset, aiPresetIds, aiPresets, aiPropertyOf, isAiPreset, withoutAi } from "../../../domain/AiProperty.ts"
 import { Board } from "../../../Board.ts"
 import { Dialog, DialogBody } from "../../../Dialog.ts"
-import { FormField, Input } from "../../../FormControls.ts"
+import { FormField, Input, Select, Textarea } from "../../../FormControls.ts"
 import { RadioGroup } from "../../../RadioGroup.ts"
 import { Button, ButtonLink } from "../../../Button.ts"
 import { Calendar } from "../../../Calendar.ts"
@@ -30,7 +30,7 @@ import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
 import { FormConfig } from "../../../domain/Record.ts"
 import { Collection, type DatabaseSchema, fieldsOf, firstMonth, formConfigOf, schemaOf, shownView, tabsOf, timelineRange, viewsOf, withView } from "../domain/Doc.ts"
 import { databaseRoute, DocWorkspaceRoute, formHref } from "../routes.ts"
-import { AddRecord, EditCollection, EditRecord, FillAi, SetProperty, SubmitForm } from "../writes.ts"
+import { AddRecord, EditCollection, EditRecord, FillAi, GenerateRow, SetProperty, SubmitForm } from "../writes.ts"
 import { MOST_IN_PAGE, ROW, stageHeight, viewHeight } from "./DatabaseLazy.ts"
 
 // A database, in a page or on a screen of its own: the inline database's frame with its views as
@@ -58,6 +58,12 @@ const DatabaseMessage = UiSchema.TaggedEnum({
 	EditedAiDraft: { name: Schema.optional(Schema.String), preset: Schema.optional(AiPreset), prompt: Schema.optional(Schema.String) },
 	ClosedAiDraft: {},
 	SubmittedAiDraft: {},
+	PickedCreateOption: { option: Schema.String },
+	EditedRowRequest: { text: Schema.optional(Schema.String), template: Schema.optional(Schema.NullOr(Schema.String)) },
+	ClosedRowRequest: {},
+	SubmittedRowRequest: {},
+	GeneratedRow: { title: Schema.String, skipped: Schema.Array(Schema.String) },
+	FailedRow: {},
 })
 
 const DatabaseProps = Schema.Struct({
@@ -83,11 +89,16 @@ const styles = stylex.create({
 	formBar: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: space.sm },
 	aiForm: { display: "grid", gap: space.lg },
 	aiNote: { margin: 0, fontSize: font.sm, color: color.muted },
+	fit: { justifySelf: "start", inlineSize: "auto", maxInlineSize: "100%" },
 	formCard: {
 		width: "100%", maxWidth: 620, boxSizing: "border-box", marginInline: "auto", padding: space.xl,
 		borderRadius: corner.card, backgroundColor: color.panel, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
 	},
 })
+
+/** The New menu's options: a row template by id, and a row the AI writes. */
+const TEMPLATE = "template:"
+const GENERATE = "generate"
 
 /** The view as the record views take it: the tab's query, with the schema's column order and widths. */
 const recordView = (view: View, schema: DatabaseSchema): View => ({
@@ -113,11 +124,15 @@ export const Database = Html.component({
 		scale: TimelineScale,
 		/** an AI property being set up, in its dialog */
 		aiDraft: Schema.NullOr(AiDraft),
+		/** a row for the AI to write: the request, the row template it follows, and whether it's writing */
+		rowRequest: Schema.NullOr(Schema.Struct({ text: Schema.String, template: Schema.NullOr(Schema.String), busy: Schema.Boolean })),
+		/** what the last AI-written row came to: "Added “…”. Left out: …" */
+		rowNote: Schema.NullOr(Schema.String),
 	}),
 	message: DatabaseMessage,
 	reads: { locale: localeSource },
 }).make({
-	init: () => ({ month: null, view: null, formOutcome: null, building: false, range: null, scale: "day" as const, aiDraft: null }),
+	init: () => ({ month: null, view: null, formOutcome: null, building: false, range: null, scale: "day" as const, aiDraft: null, rowRequest: null, rowNote: null }),
 	// a read-only database changes nothing but the tab it shows
 	update: {
 		PickedView: ($, { view }) => ($.props.readOnly !== undefined ? $.evolve({ view }) : $.run(EditCollection.make({ collection: $.props.collection, view }))),
@@ -162,6 +177,25 @@ export const Database = Html.component({
 				case "Off": return $.run(SetProperty.make({ collection, property: withoutAi(property), fill: false }))
 			}
 		},
+		// the New menu: a row template, or a row the AI writes from a request
+		PickedCreateOption: ($, { option }) => {
+			if ($.props.readOnly !== undefined) return $.model
+			if (option === GENERATE) return $.evolve({ rowRequest: { text: "", template: null, busy: false }, rowNote: null })
+			const template = option.startsWith(TEMPLATE) ? option.slice(TEMPLATE.length) : undefined
+			return template === undefined ? $.model : $.run(AddRecord.make({ collection: $.props.collection, template }))
+		},
+		EditedRowRequest: ($, change) => $.model.rowRequest === null || $.model.rowRequest.busy ? $.model : $.evolve({ rowRequest: { ...$.model.rowRequest, ...change } }),
+		ClosedRowRequest: ($) => $.model.rowRequest?.busy === true ? $.model : $.evolve({ rowRequest: null }),
+		SubmittedRowRequest: ($) => {
+			const asked = $.model.rowRequest
+			if (asked === null || asked.busy || asked.text.trim() === "") return $.model
+			return $.evolve({ rowRequest: { ...asked, busy: true } }).run(GenerateRow.make({ collection: $.props.collection, request: asked.text.trim(), template: asked.template }).pipe(Command.match({
+				onSuccess: ({ title, skipped }) => DatabaseMessage.GeneratedRow({ title, skipped }),
+				onFailure: () => DatabaseMessage.FailedRow(),
+			})))
+		},
+		GeneratedRow: ($, { title, skipped }) => $.evolve({ rowRequest: null, rowNote: `Added “${title}”.${skipped.length === 0 ? "" : ` Left out: ${skipped.join("; ")}.`}` }),
+		FailedRow: ($) => $.evolve({ rowRequest: (r) => (r === null ? null : { ...r, busy: false }), rowNote: "Couldn’t write that row. Try again." }),
 		PressedAddProperty: ($) => $.props.readOnly !== undefined ? $.model : $.evolve({ aiDraft: aiDraftFor(null, "summary") }),
 		EditedAiDraft: ($, change) => {
 			const draft = $.model.aiDraft
@@ -287,6 +321,36 @@ export const Database = Html.component({
 			}
 		}
 
+		const templates = h.props.found.templates ?? []
+		const createOptions = [
+			...templates.map((t) => ({ id: `${TEMPLATE}${t.id}`, label: t.label })),
+			{ id: GENERATE, label: "Generate with AI…", description: "Describe the row; the AI fills it in." },
+		]
+		// a request for the AI's row, and the template it follows
+		const rowDialog = () => {
+			const asked = model.rowRequest
+			return Dialog(h, {
+				key: `${block}:row`,
+				open: asked !== null,
+				onOpenChange: (open) => (open ? undefined : DatabaseMessage.ClosedRowRequest()),
+				title: `New ${schema.title.toLowerCase()} with AI`,
+				onSubmit: DatabaseMessage.SubmittedRowRequest(),
+				children: asked === null ? [] : DialogBody(h, h.div.attrs(sx(styles.aiForm)).children(
+					FormField(h, { id: h.id("row-request"), label: "What should it be?" }, (attrs) =>
+						Textarea(h).attrs({ ...attrs, rows: 3, placeholder: "Fix the slow search on the roster, for Theo, in progress", readonly: asked.busy ? "" : undefined }).value(asked.text)
+							.on("input", ({ value }) => DatabaseMessage.EditedRowRequest({ text: value }))),
+					templates.length > 0 && FormField(h, { id: h.id("row-template"), label: "Template" }, (attrs) =>
+						Select(h, { style: styles.fit }).attrs({ ...attrs, disabled: asked.busy ? "" : undefined }).value(asked.template ?? "").on("change", ({ value }) => DatabaseMessage.EditedRowRequest({ template: value === "" ? null : value }))
+							.children(h.option.key("").attrs({ value: "" }).children("None"), ...templates.map((t) => h.option.key(t.id).attrs({ value: t.id }).children(t.label)))),
+				)),
+				footer: [
+					Button(h, { emphasis: "ghost" }).disabled(asked?.busy === true).on("click", DatabaseMessage.ClosedRowRequest()).children("Cancel"),
+					Button(h, { tone: "primary", type: "submit" }).disabled(asked === null || asked.busy || asked.text.trim() === "").attrs({ "aria-busy": asked?.busy === true ? "true" : undefined })
+						.children(asked?.busy === true ? "Writing…" : "Generate"),
+				],
+			})
+		}
+
 		// an AI property's name, what it writes, and the words it needs
 		const aiDialog = () => {
 			const draft = model.aiDraft
@@ -297,7 +361,8 @@ export const Database = Html.component({
 				open: draft !== null,
 				onOpenChange: (open) => (open ? undefined : DatabaseMessage.ClosedAiDraft()),
 				title: draft?.key == null ? "New AI property" : "AI property",
-				children: draft === null ? [] : DialogBody(h, h.form.attrs({ id: h.id("ai-form"), novalidate: "", ...sx(styles.aiForm) }).on("submit", DatabaseMessage.SubmittedAiDraft(), { preventDefault: true }).children(
+				onSubmit: DatabaseMessage.SubmittedAiDraft(),
+				children: draft === null ? [] : DialogBody(h, h.div.attrs(sx(styles.aiForm)).children(
 					FormField(h, { id: h.id("ai-name"), label: "Name" }, (attrs) =>
 						Input(h).attrs({ ...attrs, autocomplete: "off" }).value(draft.name).on("input", ({ value }) => DatabaseMessage.EditedAiDraft({ name: value }))),
 					RadioGroup(h, {
@@ -313,8 +378,7 @@ export const Database = Html.component({
 				)),
 				footer: [
 					Button(h, { emphasis: "ghost" }).on("click", DatabaseMessage.ClosedAiDraft()).children("Cancel"),
-					// the form's own submit button, so Enter in a field saves too
-					Button(h, { tone: "primary", type: "submit" }).disabled(missing !== null).attrs({ form: h.id("ai-form"), title: missing ?? undefined }).children(draft?.key == null ? "Add" : "Save"),
+					Button(h, { tone: "primary", type: "submit" }).disabled(missing !== null).attrs({ title: missing ?? undefined }).children(draft?.key == null ? "Add" : "Save"),
 				],
 			})
 		}
@@ -322,7 +386,7 @@ export const Database = Html.component({
 		return InlineDatabase(h, {
 			key: block,
 			props: {
-				block, title: found.title, views: tabsOf(viewsOf(found)), view: saved.id, create: schema.create,
+				block, title: found.title, views: tabsOf(viewsOf(found)), view: saved.id, create: schema.create, ...(readOnly === undefined ? { createOptions } : {}),
 				...(found.source === undefined ? {} : { linked: found.source.title }),
 				...(h.props.loading === true ? { loading: true } : {}), ...(full === true || readOnly !== undefined ? { openable: false } : {}), ...(readOnly === undefined ? {} : { can: [] }),
 			},
@@ -330,6 +394,7 @@ export const Database = Html.component({
 				RequestedView: ({ view }) => DatabaseMessage.PickedView({ view }),
 				RequestedTitle: ({ title }) => DatabaseMessage.Renamed({ title }),
 				RequestedCreate: () => DatabaseMessage.AddedRecord(),
+				RequestedCreateFrom: ({ option }) => DatabaseMessage.PickedCreateOption({ option }),
 				RequestedOpen: () => DatabaseMessage.Opened(),
 			}),
 			slots: {
@@ -348,8 +413,10 @@ export const Database = Html.component({
 						},
 						onEmit: only({ RequestedView: ({ view }) => DatabaseMessage.ChangedView({ view }) }),
 					}),
+					model.rowNote !== null && h.p.attrs({ role: "status", ...sx(styles.aiNote) }).children(model.rowNote),
 					records_(),
 					aiDialog(),
+					rowDialog(),
 				),
 			},
 		})
