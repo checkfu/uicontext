@@ -17,26 +17,28 @@ import { clock, sampleNow } from "../shared/clock.ts"
 import { frame, FrameIcon } from "../../AppFrame.ts"
 import { followLinks, inMemory } from "../shared/links.ts"
 import { Sidebar, type SidebarPage } from "./components/Sidebar.ts"
-import { BotPage } from "./pages/bots/BotPage.ts"
-import { ConnectionsPage } from "./pages/connections/ConnectionsPage.ts"
-import { UsagePage } from "./pages/usage/UsagePage.ts"
-import { JoinPage } from "./pages/members/JoinPage.ts"
-import { MembersPage } from "./pages/members/MembersPage.ts"
-import { ActivityPage } from "./pages/activity/ActivityPage.ts"
-import { AutoReviewPage } from "./pages/review/AutoReviewPage.ts"
-import { PolicyPage } from "./pages/policy/PolicyPage.ts"
 import { DirectoryPage } from "./pages/directory/DirectoryPage.ts"
-import { GroupPage } from "./pages/groups/GroupPage.ts"
-import { NewGroupPage } from "./pages/groups/NewGroupPage.ts"
-import { NewBotPage } from "./pages/new/NewBotPage.ts"
-import { PagesPage } from "./pages/kept/PagesPage.ts"
-import { SearchPage } from "./pages/search/SearchPage.ts"
-import { SchedulePage } from "./pages/schedule/SchedulePage.ts"
 import { TodayPage } from "./pages/today/TodayPage.ts"
 import { WatchBots, WatchGroups, WatchReports, WatchRoutines, WatchWaiting } from "./queries/WatchBots.ts"
 import { botOf, BotsRoute, directoryHref, panelOf, todayHref } from "./routes.ts"
 import { BotsLive } from "./services/Bots.ts"
 import { localeSource } from "../../Locale.ts"
+
+// Today is the first screen; every other page loads on its first visit, so opening the app fetches only what Today draws.
+const BotPage = Component.lazy("BotPage", () => import("./pages/bots/BotPage.ts").then((module) => module.BotPage))
+const ConnectionsPage = Component.lazy("ConnectionsPage", () => import("./pages/connections/ConnectionsPage.ts").then((module) => module.ConnectionsPage))
+const UsagePage = Component.lazy("UsagePage", () => import("./pages/usage/UsagePage.ts").then((module) => module.UsagePage))
+const JoinPage = Component.lazy("JoinPage", () => import("./pages/members/JoinPage.ts").then((module) => module.JoinPage))
+const MembersPage = Component.lazy("MembersPage", () => import("./pages/members/MembersPage.ts").then((module) => module.MembersPage))
+const ActivityPage = Component.lazy("ActivityPage", () => import("./pages/activity/ActivityPage.ts").then((module) => module.ActivityPage))
+const AutoReviewPage = Component.lazy("AutoReviewPage", () => import("./pages/review/AutoReviewPage.ts").then((module) => module.AutoReviewPage))
+const PolicyPage = Component.lazy("PolicyPage", () => import("./pages/policy/PolicyPage.ts").then((module) => module.PolicyPage))
+const GroupPage = Component.lazy("GroupPage", () => import("./pages/groups/GroupPage.ts").then((module) => module.GroupPage))
+const NewGroupPage = Component.lazy("NewGroupPage", () => import("./pages/groups/NewGroupPage.ts").then((module) => module.NewGroupPage))
+const NewBotPage = Component.lazy("NewBotPage", () => import("./pages/new/NewBotPage.ts").then((module) => module.NewBotPage))
+const PagesPage = Component.lazy("PagesPage", () => import("./pages/kept/PagesPage.ts").then((module) => module.PagesPage))
+const SearchPage = Component.lazy("SearchPage", () => import("./pages/search/SearchPage.ts").then((module) => module.SearchPage))
+const SchedulePage = Component.lazy("SchedulePage", () => import("./pages/schedule/SchedulePage.ts").then((module) => module.SchedulePage))
 
 // Bots' root: the sidebar of bots and groups beside the page. It holds the route, the clock and the
 // sidebar's search, reads the live lists every page shares, and owns the `Bots` service's lifetime.
