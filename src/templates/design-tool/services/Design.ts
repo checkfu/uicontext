@@ -1,8 +1,9 @@
 import { Context, Effect, Layer, Ref } from "effect"
 import { settle } from "../../../canvas/Scene.ts"
 import type { FileVersion } from "../../../domain/FileVersion.ts"
-import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
+import { read, roundTrip, sampleHuge, type Unreachable } from "../../shared/sample.ts"
 import { copyName, type DesignFile, type DesignLibrary, type DesignPage, type DevStatus, FileNotFound, type FileSharing, type FileTokens, type Interaction, type LibraryChange, type PinnedThread, roleOf } from "../domain/Design.ts"
+import { hugeFile } from "./huge.ts"
 import { seedFile, seedFiles, seedFolders, seedPlaces } from "./seed.ts"
 import { applySettingsChange, type DesignSettings, SettingsRefused, type SettingsChange } from "../domain/Settings.ts"
 import { seedSettings } from "./seedSettings.ts"
@@ -25,10 +26,10 @@ export class Design extends Context.Service<Design, {
 	readonly settings: () => Effect.Effect<DesignSettings, Unreachable>
 	readonly changeSettings: (change: SettingsChange, at: string) => Effect.Effect<void, SettingsRefused>
 }>()("design-tool/Design") {
-	/** The sample team's files in memory, with a short delay on every call. */
+	/** The sample team's files in memory, with a short delay on every call; `?fixture=huge` in development adds a 1,000-layer file. */
 	static readonly sample = Layer.effect(Design, Effect.gen(function* () {
-		const files = yield* Ref.make<Readonly<Record<string, DesignFile>>>(Object.fromEntries(seedFiles.map((f) => [f.id, { ...f, pages: f.pages.map((p) => ({ ...p, shapes: settle(p.shapes) })) }])))
-		const places = yield* Ref.make<Readonly<Record<string, { readonly folder: string | null; readonly trashed: boolean }>>>(seedPlaces)
+		const files = yield* Ref.make<Readonly<Record<string, DesignFile>>>(Object.fromEntries((sampleHuge() ? [hugeFile, ...seedFiles] : seedFiles).map((f) => [f.id, { ...f, pages: f.pages.map((p) => ({ ...p, shapes: settle(p.shapes) })) }])))
+		const places = yield* Ref.make<Readonly<Record<string, { readonly folder: string | null; readonly trashed: boolean }>>>(sampleHuge() ? { ...seedPlaces, huge: { folder: null, trashed: false } } : seedPlaces)
 		const folders = yield* Ref.make(seedFolders)
 		const settings = yield* Ref.make(seedSettings)
 		const made = yield* Ref.make(0)

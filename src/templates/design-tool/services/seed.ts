@@ -295,7 +295,7 @@ export const seedFolders: ReadonlyArray<{ readonly id: string; readonly name: st
 const owner = (c: Collaborator) => ({ id: c.id, name: c.name, kind: "person" as const, role: "owner", lockedReason: "Owner" })
 
 /** A file with the habit app's tokens and team, its own pages, and one autosave `ago` minutes back. */
-const teamFile = (id: string, name: string, project: string, filePages: ReadonlyArray<DesignPage>, ago: number, by: Collaborator, myRole: "owner" | "edit" | "view"): DesignFile => ({
+export const teamFile = (id: string, name: string, project: string, filePages: ReadonlyArray<DesignPage>, ago: number, by: Collaborator, myRole: "owner" | "edit" | "view"): DesignFile => ({
 	...seedFile,
 	id,
 	name,

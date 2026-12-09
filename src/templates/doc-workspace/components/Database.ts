@@ -27,7 +27,7 @@ import { FormConfig } from "../../../domain/Record.ts"
 import { Collection, type DatabaseSchema, fieldsOf, firstMonth, formConfigOf, schemaOf, shownView, tabsOf, timelineRange, viewsOf, withView } from "../domain/Doc.ts"
 import { databaseRoute, DocWorkspaceRoute, formHref } from "../routes.ts"
 import { AddRecord, EditCollection, EditRecord, SubmitForm } from "../writes.ts"
-import { ROW, stageHeight } from "./DatabaseLazy.ts"
+import { MOST_IN_PAGE, ROW, stageHeight, viewHeight } from "./DatabaseLazy.ts"
 
 // A database, in a page or on a screen of its own: the inline database's frame with its views as
 // tabs, a toolbar that filters, sorts and picks the fields and layout of the view shown, and the
@@ -157,12 +157,15 @@ export const Database = Html.component({
 
 		const records_ = () => {
 			switch (view.layout) {
-				case "board":
-					return Board(h, {
+				case "board": {
+					const board = Board(h, {
 						key,
 						props: { label, agentId, columnWidth: "narrow", records, fields, view, card: schema.card.map((k) => ({ key: k })), ...create, locale },
 						onEmit: only(edit),
 					})
+					// a long board in a page scrolls its columns inside a fixed height, which draws only the cards that show
+					return full !== true && viewHeight(found, h.props.now) >= MOST_IN_PAGE ? h.div.attrs(sx(styles.stage, styles.height(`${MOST_IN_PAGE}px`))).children(board) : board
+				}
 				case "list":
 					return h.div.attrs(sx(styles.stage, styles.height(tall(shown)))).children(RecordList(h, {
 						key,
