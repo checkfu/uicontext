@@ -12,6 +12,8 @@ import { Composer } from "../../../../native/Composer.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { EDGE_FADE, EdgeFade } from "../../../../native/EdgeFade.ts"
 import { Icon } from "../../../../native/Icon.ts"
+import { Menu } from "../../../../native/Menu.ts"
+import { turnModelMenu, turnModelOf } from "../../settings.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { appMentions, type Bot, type Entry, mentionedIn, newestFrom, questionProps, skillCommands, timeZone } from "../../domain/Bot.ts"
@@ -38,6 +40,8 @@ const BotScreenMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 	Sent: { text: Schema.String, mentions: Schema.Array(Schema.String) },
 	SucceededSend: {},
+	/** the model for the next message alone; "" is the bot's own */
+	PickedTurnModel: { model: Schema.String },
 	PressedStop: {},
 	FailedSend: { reason: Schema.String },
 	PressedChoice: { entry: Schema.String, choice: Schema.String },
@@ -64,6 +68,8 @@ const BotScreenModel = Schema.Struct({
 	control: Schema.NullOr(Outcome),
 	/** pages of older messages drawn above the newest, for the bot they were drawn for */
 	older: Schema.optional(Schema.Struct({ bot: Schema.String, pages: Schema.Number })),
+	/** the model picked for the message being written; "" (or none) is the bot's own */
+	turnModel: Schema.optional(Schema.String),
 })
 
 const olderPages = (model: typeof BotScreenModel.Type, bot: string) => (model.older?.bot === bot ? model.older.pages : 0)
@@ -109,14 +115,16 @@ export const BotScreen = Native.component({
 	update: {
 		SawUnread: ($) => $.run(MarkBotRead.make({ bot: $.props.bot })),
 		PressedRetry: ($) => $.run(ReloadBots.make()),
+		// the picked model is for this message alone
 		Sent: ($, { text, mentions }) =>
-			$.evolve({ error: null }).run(
-				MessageBot.make({ bot: $.props.bot, text, mentions }).pipe(Command.match({
+			$.evolve({ error: null, turnModel: "" }).run(
+				MessageBot.make({ bot: $.props.bot, text, mentions, ...(($.model.turnModel ?? "") === "" ? {} : { model: $.model.turnModel }) }).pipe(Command.match({
 					onSuccess: () => BotScreenMessage.SucceededSend(),
 					onFailure: (e) => BotScreenMessage.FailedSend({ reason: e._tag === "BotRefused" ? e.reason : "This bot no longer exists." }),
 				})),
 			),
 		SucceededSend: ($) => $.model,
+		PickedTurnModel: ($, { model }) => $.evolve({ turnModel: model }),
 		PressedStop: ($) => $.run(StopReply.make({ bot: $.props.bot })),
 		FailedSend: ($, { reason }) => $.evolve({ error: reason }),
 		PressedChoice: ($, { entry, choice }) =>
@@ -261,6 +269,14 @@ export const BotScreen = Native.component({
 							// "/" runs one of its skills; "@" brings in another bot or names one of its apps, as on the web
 							commands: skillCommands(AsyncResult.getOrElse(h.queries.skills, () => [])),
 							mentionables: [...bots.filter((b) => b.id !== h.props.bot).map((b) => ({ id: b.id, name: b.name, kind: "agent" as const })), ...(bot === undefined ? [] : appMentions(bot))],
+						},
+						slots: {
+							tools: bot === undefined ? h.view.key("no-model") : Menu(h, {
+								key: "turn-model",
+								// the sheet's title names the list, so its group needs no label of its own
+								props: (({ label, entries }) => ({ label, entries: entries.map(({ label: _, ...radio }) => radio), title: "Model for this message", emphasis: "ghost" as const, size: "sm" as const }))(turnModelMenu(bot, model.turnModel ?? "")),
+								onEmit: only({ RequestedPickRadio: ({ value }) => BotScreenMessage.PickedTurnModel({ model: turnModelOf(bot, value) }) }),
+							}),
 						},
 						onEmit: only({
 							RequestedSend: ({ text }) => BotScreenMessage.Sent({ text, mentions: mentionedIn(text, bots) }),

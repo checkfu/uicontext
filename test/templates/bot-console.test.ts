@@ -10,7 +10,7 @@ import { membersOf, taughtByOthers } from "../../src/templates/bot-console/team.
 import { accountLine, addOf, loginsOf } from "../../src/templates/bot-console/secrets.ts"
 import { channelRowsOf, channelsSummary } from "../../src/templates/bot-console/channels.ts"
 import { resultsOf, snippetOf } from "../../src/templates/bot-console/search.ts"
-import { alertsState, checkInHint, fallbackChoices, modelChoices, modelNote } from "../../src/templates/bot-console/settings.ts"
+import { alertsState, checkInHint, fallbackChoices, modelChoices, modelNote, turnModelMenu, turnModelOf } from "../../src/templates/bot-console/settings.ts"
 import { notesFrom } from "../../src/templates/bot-console/memoryImport.ts"
 import { MembersPage } from "../../src/templates/bot-console/pages/members/MembersPage.ts"
 import { JoinPage } from "../../src/templates/bot-console/pages/members/JoinPage.ts"
@@ -244,6 +244,25 @@ describe("bots: sample service", () => {
 			const session = yield* settled(bots, "otto")
 			const reply = [...(session?.entries ?? [])].reverse().find((e) => e._tag === "Reply")
 			expect(reply?._tag === "Reply" ? reply.model : undefined).toBe("Ember Pro")
+		})))
+
+	it("runs one message on a model picked in the composer; the next goes back to the bot's own", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const otto = (yield* first(bots.bots))!.find((b) => b.id === "otto")!
+			const menu = turnModelMenu(otto, "")
+			expect(menu.label).toBe("Quill 4")
+			expect(menu.entries[0]!.options.find((o) => o.value === "quill-4")?.label).toBe("Quill 4 (Otto's own)")
+			expect(turnModelMenu(otto, "ember-lite").label).toBe("Ember Lite, this message")
+			expect(turnModelOf(otto, "quill-4")).toBe("")
+			expect(reasonOf(yield* Effect.flip(bots.send("otto", "Hi", [], undefined, [], "nope")))).toBe("That model isn’t offered here.")
+			const lastReply = (entries: ReadonlyArray<{ readonly _tag: string }>) => [...entries].reverse().find((e) => e._tag === "Reply")
+			yield* bots.send("otto", "How many bags of Guji are left?", [], undefined, [], "ember-lite")
+			const once = lastReply((yield* settled(bots, "otto"))!.entries)
+			expect(once).toMatchObject({ model: "Ember Lite" })
+			yield* bots.send("otto", "And the Kochere?", [])
+			const back = lastReply((yield* settled(bots, "otto"))!.entries)
+			expect(back).toMatchObject({ model: "Quill 4" })
 		})))
 
 	it("adds a bot to team chat, picks its channels, and takes it out again", () =>

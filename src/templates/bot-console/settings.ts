@@ -45,3 +45,23 @@ export const modelNote = (bot: Bot) => {
 	const fallback = bot.fallback === undefined ? null : modelNameOf(botModels, bot.fallback)
 	return `A change reaches ${bot.name}'s next turn.${fallback === null ? "" : ` When ${modelNameOf(botModels, modelOf(bot))} is busy, it tries ${fallback}.`}`
 }
+
+/**
+ * The composer's model menu: the message being written runs on the bot's own model unless the person
+ * picks another for it alone. `picked` is "" for the bot's own. The button names the model the message
+ * will use, and says so when it isn't the bot's.
+ */
+export const turnModelMenu = (bot: Bot, picked: string) => {
+	const own = modelOf(bot)
+	const value = picked === "" ? own : picked
+	return {
+		label: picked === "" || picked === own ? modelNameOf(botModels, own) : `${modelNameOf(botModels, picked)}, this message`,
+		entries: [{
+			_tag: "Radio" as const, group: "turn-model", label: "Model for this message", value,
+			options: botModels.map((m) => ({ value: m.id, label: m.id === own ? `${m.name} (${bot.name}'s own)` : m.name, ...(modelHint(m) === "" ? {} : { description: modelHint(m) }) })),
+		}],
+	}
+}
+
+/** What the composer sends for a model picked from `turnModelMenu`: "" when it's the bot's own. */
+export const turnModelOf = (bot: Bot, value: string) => (value === modelOf(bot) ? "" : value)
