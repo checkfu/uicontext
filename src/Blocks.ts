@@ -822,8 +822,15 @@ export const setType = (
 ): ReadonlyArray<Block> => {
 	const index = indexOf(blocks, id)
 	const block = blocks[index]
+	if (block === undefined) return blocks
+	const next = retyped(block, type, extra)
+	return next === block ? blocks : replaceAt(blocks, index, 1, next)
+}
+
+/** One block as `type`, or the block itself where it can't turn into that. */
+const retyped = (block: Block, type: BlockType, extra: Partial<Pick<Block, "language" | "checked" | "embed" | "toggle">> = {}): Block => {
 	// a picture stays a picture and a button a button: turning either into text would lose it
-	if (block === undefined || block.type === "image" || type === "image" || block.type === "button" || type === "button" || block.type === "table" || type === "table") return blocks
+	if (block.type === "image" || type === "image" || block.type === "button" || type === "button" || block.type === "table" || type === "table") return block
 	const content =
 		type === "divider" || type === "embed" || type === "database" || type === "toc"
 			? []
@@ -832,7 +839,7 @@ export const setType = (
 				: block.content
 	// a heading that folds still folds as another size; `extra.toggle` says so outright
 	const foldsAfter = isHeadingType(type) && (extra.toggle ?? (block.toggle === true && isHeadingType(block.type)))
-	const next = makeBlock(block.id, type, content, {
+	return makeBlock(block.id, type, content, {
 		indent: block.indent,
 		checked: type === "todo" ? (extra.checked ?? false) : undefined,
 		toggle: foldsAfter,
@@ -842,7 +849,6 @@ export const setType = (
 		color: block.color,
 		column: block.column,
 	})
-	return replaceAt(blocks, index, 1, next)
 }
 
 /**
@@ -941,17 +947,20 @@ export const lineAfter = (blocks: ReadonlyArray<Block>, at: string, makeId: Make
 export const updateBlock = (
 	blocks: ReadonlyArray<Block>,
 	id: string,
-	change: { readonly [K in "checked" | "collapsed" | "toggle" | "language" | "color"]?: Block[K] | undefined },
-): ReadonlyArray<Block> =>
-	blocks.map((b) => {
-		if (b.id !== id) return b
-		const next: Draft<Block> = { ...b }
-		for (const [key, value] of Object.entries(change) as ReadonlyArray<[keyof typeof change, unknown]>) {
-			if (value === undefined) delete next[key]
-			else Object.assign(next, { [key]: value })
-		}
-		return next
-	})
+	change: BlockChange,
+): ReadonlyArray<Block> => blocks.map((b) => (b.id === id ? changed(b, change) : b))
+
+type BlockChange = { readonly [K in "checked" | "collapsed" | "toggle" | "language" | "color"]?: Block[K] | undefined }
+
+/** A block with `change` written over it; an undefined value takes the field away. */
+const changed = (block: Block, change: BlockChange): Block => {
+	const next: Draft<Block> = { ...block }
+	for (const [key, value] of Object.entries(change) as ReadonlyArray<[keyof BlockChange, unknown]>) {
+		if (value === undefined) delete next[key]
+		else Object.assign(next, { [key]: value })
+	}
+	return next
+}
 
 /** Whether every character in a range has a mark (so the toolbar shows it pressed). */
 export const rangeHasMark = (blocks: ReadonlyArray<Block>, range: Range, mark: Mark) => {
@@ -2389,11 +2398,18 @@ export const deleteBlocks = (
 }
 
 /** Turns the chosen blocks into a type: text blocks only; a divider, card or database stays. */
-export const setTypes = (blocks: ReadonlyArray<Block>, ids: ReadonlyArray<string>, type: BlockType) =>
-	ids.reduce((acc, id) => {
-		const block = acc.find((b) => b.id === id)
-		return block !== undefined && isTextBlock(block) ? setType(acc, id, type) : acc
-	}, blocks)
+export const setTypes = (blocks: ReadonlyArray<Block>, ids: ReadonlyArray<string>, type: BlockType): ReadonlyArray<Block> => {
+	// one pass over the page, however many blocks are chosen
+	const chosen = new Set(ids)
+	let moved = false
+	const out = blocks.map((b) => {
+		if (!chosen.has(b.id) || !isTextBlock(b)) return b
+		const next = retyped(b, type)
+		moved ||= next !== b
+		return next
+	})
+	return moved ? out : blocks
+}
 
 /** A synced block in a page: its id and where its run of blocks starts and ends (exclusive). */
 export interface SyncedRun {
@@ -2446,8 +2462,10 @@ export const syncBlocks = (blocks: ReadonlyArray<Block>, ids: ReadonlyArray<stri
 }
 
 /** Colors the chosen blocks, or takes their color off with undefined. */
-export const colorBlocks = (blocks: ReadonlyArray<Block>, ids: ReadonlyArray<string>, color: BlockColor | undefined) =>
-	ids.reduce((acc, id) => updateBlock(acc, id, { color }), blocks)
+export const colorBlocks = (blocks: ReadonlyArray<Block>, ids: ReadonlyArray<string>, color: BlockColor | undefined): ReadonlyArray<Block> => {
+	const chosen = new Set(ids)
+	return blocks.map((b) => (chosen.has(b.id) ? changed(b, { color }) : b))
+}
 
 /**
  * Puts a database block for a collection at `at`: in place of an empty line, or just after it. The
