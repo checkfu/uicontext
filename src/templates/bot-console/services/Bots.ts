@@ -2,7 +2,8 @@ import type { ImportedNote } from "../memoryImport.ts"
 import { Context, Duration, Effect, Fiber, Layer, Redacted, Stream, SubscriptionRef } from "effect"
 import type { ApprovalField } from "../../../domain/Approval.ts"
 import type { Schedule } from "../../../domain/Schedule.ts"
-import { SAMPLE_MODEL } from "../domain/Bot.ts"
+import { botModels, modelOf, modelProblem } from "../domain/Bot.ts"
+import { modelNameOf } from "../../../domain/ModelOffer.ts"
 import {
 	type Bot, type BotDraft, checkIns, type SettingChange, type NewWebhook, type SentFile, type ChannelChange, workspace, type WorkHit, type AppAccount, type BotSecret, type BotTeam, connections, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type KeptPage, type MemoryEntry, parseSchedule, type Report, type Routine, type SeatRole,
 	me, possessive, routineName, type Screen, type Session, type Skill, slugOf, standingOf, waitsOnPerson,
@@ -290,7 +291,7 @@ export class Bots extends Context.Service<Bots, {
 		const startReply = (bot: string) => Effect.gen(function* () {
 			const id = nextId("reply-")
 			const at = yield* now
-			yield* append(bot, { _tag: "Reply", id, from: bot, text: "", at, startedAt: at, status: "working", model: SAMPLE_MODEL })
+			yield* append(bot, { _tag: "Reply", id, from: bot, text: "", at, startedAt: at, status: "working", model: modelNameOf(botModels, modelOf((yield* Effect.orElseSucceed(find(bot), () => ({}))))) })
 			return id
 		})
 		const finish = (bot: string) => patchSession(bot, (s) => ({ ...s, running: false, screen: { ...s.screen, state: "idle" } }))
@@ -685,12 +686,19 @@ export class Bots extends Context.Service<Bots, {
 				].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 50)
 			})),
 			changeSettings: (bot, change) => roundTrip(Effect.gen(function* () {
-				yield* Effect.mapError(find(bot), () => new BotRefused({ reason: "This bot is gone." }))
+				const found = yield* Effect.mapError(find(bot), () => new BotRefused({ reason: "This bot is gone." }))
+				const problem = change._tag === "Model" || change._tag === "Fallback" ? modelProblem(found, change) : null
+				if (problem !== null) return yield* new BotRefused({ reason: problem })
 				const at = Date.parse(yield* now)
 				yield* patchBot(bot, (b) => {
 					switch (change._tag) {
 						case "Pin": return { ...b, pinned: change.on }
 						case "Alerts": return { ...b, alerts: change.on }
+						case "Model": return { ...b, model: change.model }
+						case "Fallback": {
+							const { fallback: _, ...rest } = b
+							return change.model === "" ? rest : { ...b, fallback: change.model }
+						}
 						case "CheckIn": {
 							const every = checkIns.find((c) => c.value === change.rhythm)?.every ?? null
 							return { ...b, checkIn: change.rhythm, nextCheckIn: every === null ? undefined : new Date(at + every).toISOString() }

@@ -6,16 +6,17 @@ import { accepted, Outcome, pending, pendingOf, refused } from "../../../../doma
 import { QueryView } from "../../../../native/QueryView.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { GroupedList, GroupedRow, GroupedSection } from "../../../../native/GroupedList.ts"
+import { RadioGroup } from "../../../../native/RadioGroup.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
-import { type Bot, checkIns, SettingChange } from "../../domain/Bot.ts"
+import { type Bot, checkIns, modelOf, SettingChange } from "../../domain/Bot.ts"
 import { ReloadBots } from "../../queries/ReloadBots.ts"
 import { WatchBots } from "../../queries/WatchBots.ts"
-import { alertsHint, alertsState, checkInHint } from "../../settings.ts"
+import { alertsHint, alertsState, checkInHint, fallbackChoices, modelChoices, modelNote } from "../../settings.ts"
 import { ChangeSettings } from "../../writes.ts"
 
-// A bot's own settings on a phone: pin it to the top of the list, its alerts, and how often it
-// checks in. Whether the phone lets the app alert at all is the app's push module's to say; this
+// A bot's own settings on a phone: pin it to the top of the list, its alerts, how often it checks in,
+// and the model it runs on with the one it falls back on. Whether the phone lets the app alert at all is the app's push module's to say; this
 // screen keeps the bot's side of it.
 
 const SettingsMessage = UiSchema.TaggedEnum({
@@ -32,6 +33,8 @@ const styles = themed((t) => ({
 	label: { ...t.type.meta, color: t.color.muted, paddingHorizontal: t.space.xl },
 	hint: { ...t.type.meta, color: t.color.muted, paddingHorizontal: t.space.xl },
 	refusal: { ...t.type.meta, color: t.color.danger, paddingHorizontal: t.space.xl },
+	// a card like the grouped rows above it
+	choices: { paddingHorizontal: t.space.xl, paddingVertical: t.space.xs, borderRadius: t.corner.card, borderCurve: "continuous", backgroundColor: t.scheme === "dark" ? t.color.raised : t.color.panel },
 } as const))
 
 export const SettingsScreen = Native.component({
@@ -84,6 +87,16 @@ export const SettingsScreen = Native.component({
 						onChange: (value) => set({ _tag: "CheckIn", rhythm: checkIns.find((c) => c.value === value)?.value ?? "off" }),
 					}),
 					h.text.style(s.hint).prop("accessibilityLiveRegion", "polite").children(checkInHint(bot)),
+				),
+				// the model it thinks with, and the one a step tries when that one is busy
+				h.view.key("model").style(s.setting).children(
+					h.text.style(s.label).prop("role", "heading").children("Model"),
+					h.view.style(s.choices).children(RadioGroup(h, { key: "model", ariaLabel: "Model", value: modelOf(bot), disabled: busy === "Model", options: modelChoices(), onChange: (value) => set({ _tag: "Model", model: value }), testID: "setting-model" })),
+					h.text.style(s.hint).prop("accessibilityLiveRegion", "polite").children(modelNote(bot)),
+				),
+				h.view.key("fallback").style(s.setting).children(
+					h.text.style(s.label).prop("role", "heading").children("When it's busy, try"),
+					h.view.style(s.choices).children(RadioGroup(h, { key: "fallback", ariaLabel: "When it's busy, try", value: bot.fallback ?? "", disabled: busy === "Fallback", options: fallbackChoices(bot), onChange: (value) => set({ _tag: "Fallback", model: value }), testID: "setting-fallback" })),
 				),
 				model.outcome?._tag === "Refused" && h.text.key("refusal").style(s.refusal).prop("role", "alert").children(model.outcome.reason),
 			],

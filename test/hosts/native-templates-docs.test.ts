@@ -251,6 +251,20 @@ describe("bot console on a phone", () => {
 			{ routes: BotsRoute },
 		))
 
+	it("picks a bot's model and the one it falls back on, from its settings", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				yield* (yield* Router.Router).navigate("/bots/otto/settings")
+				// the model's choices come first, then the fallback's
+				const nth = (name: string, at: number) => Locator.make(`${name} #${at}`, (r) => Locator.elements(r).filter((n) => n.props?.role === "radio" && String(n.props?.accessibilityLabel ?? "").startsWith(name)).slice(at, at + 1))
+				yield* play.fire(nth("Ember Pro", 0), "press", press)
+				yield* play.fire(nth("Ember Lite", 1), "press", press)
+				yield* play.expect(Locator.text("When Ember Pro is busy, it tries Ember Lite.", { exact: false })).toExist()
+			}),
+			{ routes: BotsRoute },
+		))
+
 	it("keeps what a bot proposes to remember, and forgets an entry after asking", () =>
 		run(
 			Effect.gen(function* () {

@@ -5,17 +5,18 @@ import { Effect, Layer, Schema } from "effect"
 import { accepted, Outcome, pending, pendingOf, refused } from "../../../domain/Outcome.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
 import { NotificationPermission, notificationPermission, RequestNotifications } from "../../../Notifications.ts"
+import { RadioGroup } from "../../../RadioGroup.ts"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { Switch } from "../../../Switch.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, space, weight } from "../../../tokens.stylex.ts"
-import { Bot, checkIns, type SettingChange } from "../domain/Bot.ts"
+import { Bot, checkIns, modelOf, type SettingChange } from "../domain/Bot.ts"
 import { BotsLive } from "../services/Bots.ts"
-import { alertsHint, alertsState, checkInHint } from "../settings.ts"
+import { alertsHint, alertsState, checkInHint, fallbackChoices, modelChoices, modelNote } from "../settings.ts"
 import { ChangeSettings } from "../writes.ts"
 
 // A bot's own settings, in its profile: keep it at the top of the sidebar, let its messages reach
-// this device as alerts, and how often it checks in. Turning alerts on asks the browser first; a
+// this device as alerts, how often it checks in, and the model it runs on with its fallback. Turning alerts on asks the browser first; a
 // browser that blocks them, or has none, says so instead of pretending.
 
 const styles = stylex.create({
@@ -100,6 +101,19 @@ export const BotSettingsNoDeps = Html.component({
 					onChange: (value) => set({ _tag: "CheckIn", rhythm: checkIns.find((c) => c.value === value)?.value ?? "off" }),
 				}),
 				h.p.attrs({ role: "status", ...sx(styles.hint) }).children(checkInHint(bot, localeOf(h, undefined) ?? "en-US")),
+			),
+			h.div.attrs(sx(styles.setting)).children(
+				RadioGroup(h, {
+					id: `model-${where}`, key: "model", label: "Model", value: modelOf(bot), disabled: busy === "Model",
+					options: modelChoices(), onChange: (model) => set({ _tag: "Model", model }),
+				}),
+				h.p.attrs({ role: "status", ...sx(styles.hint) }).children(modelNote(bot)),
+			),
+			h.div.attrs(sx(styles.setting)).children(
+				RadioGroup(h, {
+					id: `fallback-${where}`, key: "fallback", label: "When it's busy, try", value: bot.fallback ?? "", disabled: busy === "Fallback",
+					options: fallbackChoices(bot), onChange: (model) => set({ _tag: "Fallback", model }),
+				}),
 			),
 			refusal !== null && h.p.attrs({ role: "alert", ...sx(styles.refusal) }).children(refusal),
 		)

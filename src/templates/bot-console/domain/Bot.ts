@@ -8,6 +8,7 @@ import { Persona, personaFor, PersonaState } from "../../../domain/Persona.ts"
 import { RoutineResult } from "../../../domain/Routine.ts"
 import { nextRun, Schedule, scheduleSentence } from "../../../domain/Schedule.ts"
 import { Skill } from "../../../domain/Skill.ts"
+import type { ModelOffer } from "../../../domain/ModelOffer.ts"
 
 // The nouns of Bots. A bot is a teammate with a persona (a face and a name), a role, the tools and
 // connections it may use and the places it works. It runs routines on a schedule; each run ends in a
@@ -46,6 +47,10 @@ export const Bot = /* @__PURE__ */ Schema.Struct({
 	alerts: Schema.optional(Schema.Boolean),
 	/** how often it writes to you with what's done and what needs you */
 	checkIn: Schema.optional(Schema.Literals(["off", "4h", "daily", "weekly"])),
+	/** the model it runs on, by id; the default when left out */
+	model: Schema.optional(Schema.String),
+	/** the model a step is asked again on when `model` is overloaded; none when left out */
+	fallback: Schema.optional(Schema.String),
 	/** ISO 8601: its next check-in, while it has a rhythm */
 	nextCheckIn: Schema.optional(Schema.String),
 	/** in team chat, the channels where it answers every message; elsewhere it answers when mentioned */
@@ -72,6 +77,10 @@ export const SettingChange = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Pin", { on: Schema.Boolean }),
 	Schema.TaggedStruct("Alerts", { on: Schema.Boolean }),
 	Schema.TaggedStruct("CheckIn", { rhythm: Schema.Literals(["off", "4h", "daily", "weekly"]) }),
+	/** the model it thinks with; a turn keeps the one it started on */
+	Schema.TaggedStruct("Model", { model: Schema.String }),
+	/** the model a step is asked again on when the first is overloaded; "" for none */
+	Schema.TaggedStruct("Fallback", { model: Schema.String }),
 ])
 export type SettingChange = typeof SettingChange.Type
 
@@ -622,8 +631,28 @@ export const BotSecret = /* @__PURE__ */ Schema.Struct({
 })
 export type BotSecret = typeof BotSecret.Type
 
+/** The models a bot can run on, first the default. These are the sample's; a deployment hands its own. */
+export const botModels: ReadonlyArray<ModelOffer> = [
+	{ id: "quill-4", name: "Quill 4", cost: "medium", speed: "balanced" },
+	{ id: "quill-4-deep", name: "Quill 4 Deep", cost: "high", speed: "slow" },
+	{ id: "ember-pro", name: "Ember Pro", cost: "medium", speed: "fast" },
+	{ id: "ember-lite", name: "Ember Lite", cost: "low", speed: "fast" },
+]
+
 /** The model a sample bot runs on. */
 export const SAMPLE_MODEL = "Quill 4"
+
+/** The model a bot runs on, by id: its own, or the default. */
+export const modelOf = (bot: { readonly model?: string | undefined }) => bot.model ?? botModels[0]!.id
+
+/** Why a model change can't go, or null: one the list doesn't offer, or a fallback that is the model itself. */
+export const modelProblem = (bot: { readonly model?: string | undefined; readonly fallback?: string | undefined }, change: { readonly _tag: "Model" | "Fallback"; readonly model: string }): string | null => {
+	if (change._tag === "Fallback" && change.model === "") return null
+	if (!botModels.some((m) => m.id === change.model)) return "That model isn’t offered here."
+	if (change._tag === "Fallback" && change.model === modelOf(bot)) return "Pick a different model to fall back on."
+	if (change._tag === "Model" && change.model === bot.fallback) return "That's its fallback. Pick another fallback first."
+	return null
+}
 
 /** The message a reply answered: the person's last before it. */
 export const askedBefore = (entries: ReadonlyArray<Entry>, reply: string): string | undefined => {
