@@ -16,7 +16,8 @@ import { Activity } from "../../../../Activity.ts"
 import { Block, toMarkdown } from "../../../../Blocks.ts"
 import { Comments } from "../../../../Comments.ts"
 import { Detail } from "../../../../Detail.ts"
-import { Editor } from "../../../../Editor.ts"
+import { RichEditor } from "../../components/RichEditor.ts"
+import { issueKeysOf } from "../../rich-text.ts"
 import { unsentBlocks } from "../../../../EditorMount.ts"
 import { Edit } from "../../../../Property.ts"
 import { QueryView } from "../../../../QueryView.ts"
@@ -109,6 +110,8 @@ export const IssuePageMessage = UiSchema.TaggedEnum({
 		Schema.TaggedStruct("Detach", { link: Schema.String }),
 	]) },
 	AnsweredLinks: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
+	/** an issue's key in the description was opened */
+	OpenedIssueFromText: { id: Schema.String },
 	RequestedFiles: { request: Schema.String, change: Schema.Union([
 		Schema.TaggedStruct("Add", { files: Schema.Array(RecordFile) }),
 		Schema.TaggedStruct("Remove", { file: Schema.String }),
@@ -417,6 +420,7 @@ export const IssuePageNoDeps = Html.component({
 				),
 			),
 		AnsweredFiles: ($, { request, reason }) => $.evolve({ filesOutcome: reason === null ? accepted(request) : refused(request, reason) }),
+		OpenedIssueFromText: ($, { id }) => $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id } })).pipe(Command.asNoop)),
 		AnsweredLinks: ($, { request, reason }) => $.evolve({ linksOutcome: reason === null ? accepted(request) : refused(request, reason) }),
 		AnsweredAgentWork: ($, { request, reason }) => $.evolve({ agentOutcome: reason === null ? accepted(request) : refused(request, reason) }),
 		RequestedSuggestion: ($, { id, accept, value }) =>
@@ -504,24 +508,20 @@ export const IssuePageNoDeps = Html.component({
 						ViewingNow(h, { viewers: model.viewers }),
 						sla !== null && h.div.attrs(sx(styles.sla)).children(SlaBadge(h, { clock: sla, now: h.props.now, long: true })),
 						ShipsIn(h, { key: `ships:${issue.id}`, props: { issue: issue.id, now: h.props.now } }),
-						Editor(h, {
+						RichEditor(h, {
 							key: `description:${issue.id}`,
-							props: {
-								id: `issue-${issue.id}-description`,
-								label: "Description",
-								blocks: model.description ?? description,
-								density: "compact",
-								// pictures need an upload store; add "image" once your backend has one
-								blockTypes: ["paragraph", "heading2", "heading3", "bulleted", "numbered", "todo", "toggle", "quote", "callout", "code", "divider"],
-								mentions: true,
-								mentionOptions: members.map((m) => ({ id: m.id, kind: "person" as const, label: m.name })),
-								emptyPlaceholder: "Add a description…",
-								placeholder: "Type / for blocks",
-							},
-							onEmit: only({
-								RequestedChange: ({ blocks }) => IssuePageMessage.EditedDescription({ blocks }),
-								Blurred: () => IssuePageMessage.BlurredDescription(),
-							}),
+							id: `issue-${issue.id}-description`,
+							label: "Description",
+							blocks: model.description ?? description,
+							density: "compact",
+							people: members,
+							issues: issues.filter((i) => i.id !== issue.id),
+							teamKeys: issueKeysOf(issues),
+							emptyPlaceholder: "Add a description…",
+							placeholder: "Type / for blocks",
+							onChange: (blocks) => IssuePageMessage.EditedDescription({ blocks }),
+							onBlur: () => IssuePageMessage.BlurredDescription(),
+							onOpenIssue: (id) => IssuePageMessage.OpenedIssueFromText({ id }),
 						}),
 						model.saveError !== null && h.p.attrs({ role: "alert", ...sx(styles.saveError) }).children(model.saveError),
 					),

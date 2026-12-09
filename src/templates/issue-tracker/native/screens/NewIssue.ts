@@ -9,13 +9,15 @@ import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { themeSource } from "../../../../native/Theme.ts"
+import { themeOf, themeSource } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
-import { me } from "../../domain/Issue.ts"
+import { me, members } from "../../domain/Issue.ts"
 import { emptyWorkspace, teams, activeTeams } from "../../domain/Workspace.ts"
 import { templatesFor } from "../../domain/Team.ts"
 import { applyTemplate } from "../../issueTemplates.ts"
-import { plain } from "../../../shared/plain.ts"
+import { Block, fromMarkdown, toMarkdown } from "../../../../Blocks.ts"
+import { RichEditor } from "../RichEditor.ts"
+import { issueKeysOf } from "../../rich-text.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
@@ -31,7 +33,7 @@ import { CreateWithAi } from "../CreateWithAi.ts"
 
 const NewIssueMessage = UiSchema.TaggedEnum({
 	ChangedTitle: { value: Schema.String },
-	ChangedDescription: { value: Schema.String },
+	ChangedDescription: { blocks: Schema.Array(Block) },
 	PickedTemplate: { id: Schema.NullOr(Schema.String) },
 	PickedTeam: { team: Schema.String },
 	ToggledMine: { on: Schema.Boolean },
@@ -58,7 +60,11 @@ const NewIssueProps = Schema.Struct({
 
 const NewIssueModel = Schema.Struct({
 	title: Schema.String,
+	/** the description in Markdown, and its blocks as typed; null shows the Markdown afresh */
 	description: Schema.String,
+	body: Schema.NullOr(Schema.Array(Block)),
+	/** a new start for the description's editor, when a template fills it */
+	fresh: Schema.Number,
 	team: Schema.String,
 	/** the template it started from, and the priority and labels that brought */
 	template: Schema.NullOr(Schema.String),
@@ -69,6 +75,12 @@ const NewIssueModel = Schema.Struct({
 	/** writing it by hand, or handing the AI what you have */
 	mode: Schema.Literals(["write", "ai"]),
 })
+
+/** A template's Markdown as blocks, with the same ids each time it's drawn. */
+const startingBlocks = (markdown: string) => {
+	let n = 0
+	return fromMarkdown(markdown, () => `new-issue-b${n++}`)
+}
 
 export const NewIssue = Native.component({
 	name: "NewIssue",
@@ -82,6 +94,8 @@ export const NewIssue = Native.component({
 	init: ($) => ({
 		title: "",
 		description: "",
+		body: null,
+		fresh: 0,
 		team: typeof $.props.values["team"] === "string" ? $.props.values["team"] : (teams[0]?.id ?? "web"),
 		template: null,
 		values: $.props.values,
@@ -92,13 +106,13 @@ export const NewIssue = Native.component({
 	}),
 	update: {
 		ChangedTitle: ($, { value }) => $.evolve({ title: value, error: null }),
-		ChangedDescription: ($, { value }) => $.evolve({ description: value }),
+		ChangedDescription: ($, { blocks }) => $.evolve({ body: blocks, description: toMarkdown(blocks) }),
 		PickedTeam: ($, { team }) => $.evolve({ team }),
 		PickedTemplate: ($, { id }) => {
-			// a phone's description is plain text: a template's Markdown comes in as its words, not its marks
-			const templates = AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).templates.map((t) => ({ ...t, description: plain(t.description) }))
+			const templates = AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).templates
 			const next = templates.find((t) => t.id === id)
-			return $.evolve({ ...applyTemplate($.model, templates.find((t) => t.id === $.model.template), next), template: next?.id ?? null })
+			const applied = applyTemplate($.model, templates.find((t) => t.id === $.model.template), next)
+			return $.evolve({ ...applied, template: next?.id ?? null, ...(applied.description === $.model.description ? {} : { body: null, fresh: $.model.fresh + 1 }) })
 		},
 		ToggledMine: ($, { on }) => $.evolve({ mine: on }),
 		PressedCreate: ($) => {
@@ -169,7 +183,19 @@ export const NewIssue = Native.component({
 							onOpen: (id) => NewIssueMessage.PressedSimilar({ id }),
 							testID: "new-issue-similar",
 						}),
-						TextField(h, { key: "description", label: "Description", value: model.description, optional: true, multiline: true, onChange: (value) => NewIssueMessage.ChangedDescription({ value }), testID: "new-issue-description" }),
+						h.text.style({ ...themeOf(h).type.meta, color: themeOf(h).color.muted }).prop("importantForAccessibility", "no").children("Description"),
+						RichEditor(h, {
+							key: `description:${model.fresh}`,
+							id: "new-issue-description",
+							label: "Description",
+							blocks: model.body ?? startingBlocks(model.description),
+							density: "compact",
+							people: members,
+							issues: AsyncResult.getOrElse(h.queries.issues, () => []),
+							teamKeys: issueKeysOf(AsyncResult.getOrElse(h.queries.issues, () => [])),
+							emptyPlaceholder: "Add a description…",
+							onChange: (blocks) => NewIssueMessage.ChangedDescription({ blocks }),
+						}),
 						Switch(h, { checked: model.mine, label: "Assign to me", onToggle: (on) => NewIssueMessage.ToggledMine({ on }) }),
 					]),
 			],

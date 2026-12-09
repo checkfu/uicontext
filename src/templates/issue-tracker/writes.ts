@@ -179,6 +179,16 @@ export class ChangeFiles extends Command.Service<ChangeFiles>()("issue-tracker/C
 		change._tag === "Add" ? issues.addFiles(issue, change.files) : issues.removeFile(issue, change.file)))
 }
 
+/** Saves an issue's description. */
+export class DescribeIssue extends Command.Service<DescribeIssue>()("issue-tracker/DescribeIssue", {
+	args: { id: Schema.String, blocks: Schema.Array(Block) },
+	error: IssueNotFound,
+	mode: "switch",
+	invalidates: () => [IssuesTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id, blocks }) => issues.describe(id, blocks)))
+}
+
 /** Renames a cycle, moves its dates or capacity, or starts or ends it today. */
 export class ChangeCycle extends Command.Service<ChangeCycle>()("issue-tracker/ChangeCycle", {
 	args: { id: Schema.String, change: CycleChange },
