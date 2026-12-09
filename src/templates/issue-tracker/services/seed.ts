@@ -351,6 +351,14 @@ export const seedProjects = (time: SampleTime): ReadonlyArray<Project> => [
 				body: "Scoped keys shipped to three partners. Webhook signatures are done; retries with backoff are in progress." },
 		],
 	},
+	{
+		id: "onboarding", name: "Self-serve signup", color: "#22c55e", status: "planned",
+		summary: "A new team signs up, invites people and files a first issue without talking to us.",
+		lead: "ada", members: ["ada", "kwame", "leo"], teams: ["web"], blockedBy: ["checkout"],
+		start: time.day("2027-01-11"), target: time.day("2027-03-26"),
+		milestones: [{ id: "onboarding-beta", name: "Invite flow", target: time.day("2027-02-19") }],
+		updates: [],
+	},
 ]
 
 export const seedInitiatives = (time: SampleTime): ReadonlyArray<Initiative> => [
@@ -380,7 +388,7 @@ export const seedInitiatives = (time: SampleTime): ReadonlyArray<Initiative> => 
 		summary: "Partners build on a stable API, with keys and webhooks they can trust.",
 	},
 	{
-		id: "self-serve", name: "Self-serve onboarding", status: "planned", owner: "ada", target: time.day("2027-06-30"), projects: [], parent: "growth",
+		id: "self-serve", name: "Self-serve onboarding", status: "planned", owner: "ada", target: time.day("2027-06-30"), projects: ["onboarding"], parent: "growth",
 		summary: "A new team sets itself up in ten minutes, without a call.",
 	},
 ]

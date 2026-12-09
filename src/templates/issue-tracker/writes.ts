@@ -376,3 +376,24 @@ export class ChangeTemplates extends Command.Service<ChangeTemplates>()("issue-t
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ change }) => issues.changeTemplates(change)))
 }
+
+/** A project's bar moved on the roadmap: its new dates, answering the drag's request. Queued, so two moves of one bar land in order. */
+export class ScheduleProject extends Command.Service<ScheduleProject>()("issue-tracker/ScheduleProject", {
+	args: { request: Schema.String, id: Schema.String, start: Schema.String, target: Schema.String },
+	success: Schema.Struct({ request: Schema.String }),
+	error: Schema.Struct({ request: Schema.String, reason: Schema.String }),
+	mode: "queue",
+	invalidates: () => [WorkspaceTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ request, id, start, target }) =>
+		issues.scheduleProject(id, start, target).pipe(Effect.as({ request }), Effect.mapError((e) => ({ request, reason: e.reason })))))
+}
+
+/** The projects that have to finish before a project starts. */
+export class SetBlockers extends Command.Service<SetBlockers>()("issue-tracker/SetBlockers", {
+	args: { id: Schema.String, blockedBy: Schema.Array(Schema.String) },
+	error: IssueRefused,
+	invalidates: () => [WorkspaceTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id, blockedBy }) => issues.setBlockers(id, blockedBy)))
+}

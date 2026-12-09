@@ -150,6 +150,8 @@ export const Project = /* @__PURE__ */ Schema.Struct({
 	updates: Schema.Array(ProjectUpdate),
 	/** in the trash: out of every list until it's restored */
 	trashed: Schema.optional(Schema.Boolean),
+	/** the projects that have to finish before this one starts */
+	blockedBy: Schema.optional(Schema.Array(Schema.String)),
 })
 export type Project = typeof Project.Type
 

@@ -29,12 +29,15 @@ import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { issueFieldsFor, IssuesTag, issueShortcuts, quietFields } from "../../domain/Issue.ts"
 import { Health, initiativeOf, latestUpdate, personName, projectProgress, projectStatusLabel, WorkspaceTag, emptyWorkspace, teamIn } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
+import { blockerChoices } from "../../roadmap.ts"
+import { SetBlockers } from "../../writes.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
+import { Menu } from "../../../../Menu.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { ColorDot } from "../../../../ColorDot.ts"
 
@@ -60,6 +63,9 @@ export const ProjectPageMessage = UiSchema.TaggedEnum({
 	ClosedEdit: {},
 	SavedProject: {},
 	TrashedProject: { name: Schema.String },
+	/** a project checked or unchecked under Blocked by */
+	ToggledBlocker: { project: Schema.String, on: Schema.Boolean },
+	FailedBlockers: { reason: Schema.String },
 })
 type ProjectPageMessage = typeof ProjectPageMessage.Type
 
@@ -117,6 +123,7 @@ const styles = stylex.create({
 	issues: { display: "flex", flexDirection: "column", height: 520, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, overflow: "hidden" },
 	section: { display: "grid", gap: space.md },
 	headRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
+	blockers: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xs },
 	sectionTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
 	loading: { padding: space.xl },
 })
@@ -164,6 +171,12 @@ export const ProjectPageNoDeps = Html.component({
 		TrashedProject: ($, { name }) => $.evolve({ editing: false })
 			.send(ToastProvider, showToast({ id: `trashed-project:${$.props.id}`, title: `Moved ${name} to the trash`, variant: "success" }))
 			.run(Router.replace(IssueTrackerRoute, IssueTrackerRoute.Projects()).pipe(Command.asNoop)),
+		ToggledBlocker: ($, { project, on }) => {
+			const current = AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).projects.find((p) => p.id === $.props.id)?.blockedBy ?? []
+			const blockedBy = on ? [...current.filter((b) => b !== project), project] : current.filter((b) => b !== project)
+			return $.run(SetBlockers.make({ id: $.props.id, blockedBy }).pipe(Command.match({ onSuccess: () => Component.noop, onFailure: ({ reason }) => ProjectPageMessage.FailedBlockers({ reason }) })))
+		},
+		FailedBlockers: ($, { reason }) => $.send(ToastProvider, showToast({ id: `blockers:${$.props.id}`, title: reason, variant: "danger" })),
 		PickedHealth: ($, { health }) => $.evolve({ health }),
 		UpdatedUpdateBody: ($, { body }) => $.evolve({ body, error: null }),
 		SubmittedUpdate: ($) => {
@@ -207,6 +220,8 @@ export const ProjectPageNoDeps = Html.component({
 					actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Projects()) }).children("All projects")] })
 			}
 			const progress = projectProgress(project.id, all, workspace.states)
+			const blockers = (project.blockedBy ?? []).flatMap((b) => workspace.projects.filter((p) => p.id === b))
+			const choices = blockerChoices(workspace.projects, project.id)
 			const initiative = initiativeOf(project.id, workspace.initiatives)
 			const latest = latestUpdate(project)
 			const earlier = project.updates.slice(0, -1).reverse()
@@ -234,6 +249,21 @@ export const ProjectPageNoDeps = Html.component({
 						...project.members.map((m, i) => h.span.key(m).attrs({ role: "listitem", ...sx(i > 0 && styles.face) }).children(Avatar(h, { id: m, name: personName(m), size: "xs" }))),
 					)),
 					...prop("Dates", h.span.attrs(sx(styles.chip)).children(`${shortDate(project.start, now, localeOf(h, undefined) ?? "en-US")} → ${shortDate(project.target, now, localeOf(h, undefined) ?? "en-US")}`)),
+					...prop("Blocked by", h.span.attrs(sx(styles.blockers)).children(
+						...blockers.map((b) => h.a.key(b.id).attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Project({ params: { id: b.id } })), ...sx(styles.chip, styles.chipLink) }).children(
+							ColorDot(h, { color: b.color, shape: "square" }), b.name,
+						)),
+						(blockers.length > 0 || choices.length > 0) && Menu(h, {
+							key: "blockers",
+							props: {
+								label: blockers.length === 0 ? "Add" : "Change", size: "sm",
+								...(choices.length + blockers.length > 7 ? { search: { placeholder: "Find a project…", empty: "No project matches" } } : {}),
+								entries: [...blockers, ...choices].map((p) => ({ _tag: "Checkbox" as const, value: p.id, label: p.name, checked: blockers.includes(p) })),
+							},
+							onEmit: only({ RequestedToggle: ({ value, checked }) => ProjectPageMessage.ToggledBlocker({ project: value, on: checked }) }),
+						}),
+						blockers.length === 0 && choices.length === 0 && h.span.children("Nothing"),
+					)),
 					...(initiative === undefined ? [] : prop("Initiative", h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Initiative({ params: { id: initiative.id } })), ...sx(styles.chip, styles.chipLink) }).children(initiative.name))),
 					...prop("Teams", project.teams.map((t) => {
 						const team = teamIn(workspace, t)
@@ -323,5 +353,5 @@ export const ProjectPageNoDeps = Html.component({
 })
 
 export const ProjectPage = ProjectPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, PostUpdate.layer, EditProjectIssue.layer).pipe(Layer.provide(IssuesLive)),
+	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, PostUpdate.layer, EditProjectIssue.layer, SetBlockers.layer).pipe(Layer.provide(IssuesLive)),
 ))

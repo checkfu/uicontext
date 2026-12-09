@@ -36,7 +36,7 @@ const run = <A, E>(effect: Effect.Effect<A, E, Issues>) =>
 const W = { states: S, teams: emptyWorkspace.teams }
 
 describe("issue tracker: sample workspace", () => {
-	it("holds three teams' issues, a triage queue, two cycles and three projects", () =>
+	it("holds three teams' issues, a triage queue, two cycles and four projects", () =>
 		run(Effect.gen(function* () {
 			const issues = yield* Issues
 			const all = yield* issues.list
@@ -45,7 +45,7 @@ describe("issue tracker: sample workspace", () => {
 			expect(all.filter((i) => i.values["status"] === "triage").length).toBe(9)
 			const { cycles, projects } = yield* issues.workspace
 			expect(cycles.map((c) => c.number)).toEqual([24, 25])
-			expect(projects.map((p) => p.id)).toEqual(["checkout", "offline", "api"])
+			expect(projects.map((p) => p.id)).toEqual(["checkout", "offline", "api", "onboarding"])
 			expect((yield* issues.views).map((v) => v.id)).toContain("timeline")
 		})))
 
@@ -170,7 +170,7 @@ describe("issue tracker: cycles and projects", () => {
 			expect(healthCounts(rollUp)).toBe("1 on track, 1 at risk")
 			expect(initiativeHealth(partners!, projects).health).toBe("onTrack")
 			expect(initiativeHealth(selfServe!, projects).health).toBeUndefined()
-			expect(healthCounts(initiativeHealth(selfServe!, projects))).toBe("No projects yet")
+			expect(healthCounts(initiativeHealth(selfServe!, projects))).toBe("1 without an update")
 			expect(initiativeOf("offline", initiatives)?.id).toBe("anywhere")
 			const all = yield* issues.list
 			const both = initiativeProgress(anywhere!, all, S)
@@ -184,7 +184,7 @@ describe("issue tracker: cycles and projects", () => {
 			const { projects, initiatives } = yield* issues.workspace
 			const growth = initiatives.find((i) => i.id === "growth")!
 			expect(childInitiatives("growth", initiatives).map((i) => i.id)).toEqual(["anywhere", "self-serve"])
-			expect(initiativeProjectIds(growth, initiatives)).toEqual(["checkout", "offline"])
+			expect(initiativeProjectIds(growth, initiatives)).toEqual(["checkout", "offline", "onboarding"])
 			expect(initiativeHealth(growth, projects, initiatives).health).toBe("atRisk")
 			expect(initiativeTree(initiatives).map((x) => `${x.depth}:${x.initiative.id}`)).toEqual(["0:growth", "1:anywhere", "1:self-serve", "0:partners"])
 			// a parent can't go under one of its own

@@ -1,6 +1,6 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
-import { Command, Router, UiSchema } from "effect/ui"
+import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import type { Item } from "../../../../domain/Record.ts"
@@ -15,6 +15,8 @@ import { NumberInput } from "../../../../native/NumberInput.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
+import { Menu } from "../../../../native/Menu.ts"
+import { only } from "../../../../Emit.ts"
 import { Progress } from "../../../../native/Progress.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
@@ -31,7 +33,8 @@ import { IssueTrackerRoute } from "../../routes.ts"
 import { DocumentList } from "./Documents.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { AiMenu } from "../AiMenu.ts"
-import { ChangeCycle, ChangeInitiative } from "../../writes.ts"
+import { ChangeCycle, ChangeInitiative, SetBlockers } from "../../writes.ts"
+import { blockerChoices } from "../../roadmap.ts"
 import { ProjectSheet } from "./ProjectSheet.ts"
 import { IssueRow } from "./rows.ts"
 import { formatCount } from "../../../../domain/Format.ts"
@@ -56,6 +59,9 @@ const ProjectsMessage = UiSchema.TaggedEnum({
 	ClosedProjectSheet: {},
 	SavedProject: { id: Schema.String, name: Schema.String, created: Schema.Boolean },
 	TrashedProject: { id: Schema.String, name: Schema.String },
+	/** a project checked or unchecked under Blocked by */
+	ToggledBlocker: { project: Schema.String, on: Schema.Boolean },
+	FailedBlockers: { reason: Schema.String },
 })
 
 const push = pushTo(IssueTrackerRoute)
@@ -81,6 +87,7 @@ const styles = themed((t) => ({
 	actions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm, paddingTop: t.space.xs },
 	problem: { ...t.type.body, color: t.color.danger },
 	form: { gap: t.space.lg },
+	blockers: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: t.space.md, rowGap: t.space.xs },
 } as const))
 
 type S = ReturnType<typeof styles>
@@ -401,6 +408,12 @@ export const ProjectScreen = Native.component({
 		TrashedProject: ($, { id, name }) => $.evolve({ editing: false })
 			.send(ToastProvider, showToast({ id: `trashed-project:${id}`, title: `Moved ${name} to the trash`, variant: "success" }))
 			.run(Router.Back.make().pipe(Command.asNoop)),
+		ToggledBlocker: ($, { project, on }) => {
+			const current = AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).projects.find((p) => p.id === $.props.id)?.blockedBy ?? []
+			const blockedBy = on ? [...current.filter((b) => b !== project), project] : current.filter((b) => b !== project)
+			return $.run(SetBlockers.make({ id: $.props.id, blockedBy }).pipe(Command.match({ onSuccess: () => Component.noop, onFailure: ({ reason }) => ProjectsMessage.FailedBlockers({ reason }) })))
+		},
+		FailedBlockers: ($, { reason }) => $.send(ToastProvider, showToast({ id: `blockers:${$.props.id}`, title: reason, variant: "danger" })),
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
@@ -415,6 +428,8 @@ export const ProjectScreen = Native.component({
 		const update = latestUpdate(project)
 		const initiative = initiativeOf(project.id, workspace.initiatives)
 		const mine = all.filter((i) => i.values["project"] === project.id)
+		const blockers = (project.blockedBy ?? []).flatMap((b) => workspace.projects.filter((p) => p.id === b))
+		const choices = blockerChoices(workspace.projects, project.id)
 		return h.view.style(s.screen).children(
 			h.scroll.style(s.list).contentContainerStyle(s.issues).children(
 				h.view.style(s.head).children(
@@ -425,6 +440,17 @@ export const ProjectScreen = Native.component({
 					initiative !== undefined && Pressable(h, { onPress: ProjectsMessage.PressedInitiative({ id: initiative.id }), props: { ...pressFeedback(s.pressed) } })
 						.style(s.link).prop("role", "link").prop("accessibilityLabel", `Part of ${initiative.name}`).prop("testID", `initiative-link-${initiative.id}`)
 						.children(h.text.style(s.linkText).children(`Part of ${initiative.name}`)),
+					(blockers.length > 0 || choices.length > 0) && h.view.style(s.blockers).children(
+						h.text.style(s.meta).children(blockers.length === 0 ? "Blocked by nothing" : "Blocked by"),
+						...blockers.map((b) => Pressable(h, { onPress: ProjectsMessage.PressedProject({ id: b.id }), props: { ...pressFeedback(s.pressed) } })
+							.key(b.id).style(s.link).prop("role", "link").prop("testID", `blocker-${b.id}`)
+							.children(h.text.style(s.linkText).children(b.name))),
+						Menu(h, {
+							key: "blockers",
+							props: { label: blockers.length === 0 ? "Add" : "Change", size: "sm", entries: [...blockers, ...choices].map((p) => ({ _tag: "Checkbox" as const, value: p.id, label: p.name, checked: blockers.includes(p) })) },
+							onEmit: only({ RequestedToggle: ({ value, checked }) => ProjectsMessage.ToggledBlocker({ project: value, on: checked }) }),
+						}),
+					),
 					Progress(h, { label: "Done", value: progress.share * 100, valueText: doneOf(progress.done, progress.issues), tone: "success" }),
 					update !== undefined && h.view.style(s.card).children(
 						h.view.style(s.top).children(
