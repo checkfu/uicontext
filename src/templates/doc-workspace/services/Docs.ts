@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, Ref } from "effect"
 import type { ZipEntry } from "../../../domain/Zip.ts"
-import { exportFiles } from "../domain/Export.ts"
+import { exportFiles, markdownOfPage } from "../domain/Export.ts"
 import type { Item, Property, SavedView, Value } from "../../../domain/Record.ts"
 import { csvRecords, csvTable, mergeCsvRecords, parseCsv } from "../../../domain/Csv.ts"
 import { isAiProperty } from "../../../domain/AiProperty.ts"
@@ -132,6 +132,8 @@ export class Docs extends Context.Service<Docs, {
 	readonly duplicatePage: (id: string) => Effect.Effect<Page, PageNotFound>
 	/** a page and the pages under it as files: Markdown, with each database as CSV */
 	readonly exportPage: (id: string) => Effect.Effect<ReadonlyArray<ZipEntry>, PageNotFound>
+	/** a page as one Markdown text, its databases as tables: what a phone shares */
+	readonly pageMarkdown: (id: string) => Effect.Effect<{ readonly title: string; readonly markdown: string }, PageNotFound>
 	/** moves a page and its subpages to the trash; answers the page to show instead */
 	readonly trashPage: (id: string) => Effect.Effect<string | null, PageNotFound>
 	readonly restorePage: (id: string) => Effect.Effect<string, PageNotFound>
@@ -505,6 +507,11 @@ export class Docs extends Context.Service<Docs, {
 				const s = yield* Ref.get(state)
 				yield* find(s, page)
 				return exportFiles(s.pages, s.collections, page)
+			})),
+			pageMarkdown: (page) => roundTrip(Effect.gen(function* () {
+				const s = yield* Ref.get(state)
+				const found = yield* find(s, page)
+				return { title: found.title || "Untitled", markdown: markdownOfPage(s.pages, s.collections, page) ?? "" }
 			})),
 			duplicatePage: (page) => roundTrip(Effect.gen(function* () {
 				const source = yield* find(yield* Ref.get(state), page)

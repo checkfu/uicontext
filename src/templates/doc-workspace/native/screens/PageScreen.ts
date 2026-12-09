@@ -38,7 +38,8 @@ import { databaseRoute, DocWorkspaceRoute, pageRoute } from "../../routes.ts"
 import { Blocks } from "../blocks.ts"
 
 import { ButtonStep } from "../../../../domain/BlockButton.ts"
-import { AddRecord, ChangeSharing, CreatePage, DeleteComment, EditCollection, EditComment, EditPage, FavoritePage, MoveBlocks, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion, SetPageStyle } from "../../writes.ts"
+import { AddRecord, ChangeSharing, CreatePage, DeleteComment, EditCollection, EditComment, EditPage, FavoritePage, MoveBlocks, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion, SetPageStyle, PageMarkdown } from "../../writes.ts"
+import { Share as ShareSheet } from "@effect/ui-native/kit/Share"
 import { Switch } from "../../../../native/Switch.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 
@@ -72,6 +73,8 @@ const PageMessage = UiSchema.TaggedEnum({
 	ClosedDraft: {},
 	PressedComments: {},
 	PressedMore: {},
+	PressedExport: {},
+	GotMarkdown: { title: Schema.String, markdown: Schema.String },
 	PressedShare: {},
 	RequestedShareRole: { id: Schema.String, role: Schema.String },
 	RequestedShareRemove: { id: Schema.String },
@@ -268,6 +271,12 @@ export const PageScreen = Native.component({
 		},
 		PressedComments: ($) => $.evolve({ sheet: "comments" }),
 		PressedMore: ($) => $.evolve({ sheet: "more" }),
+		// the page as Markdown, its databases as tables, to the phone's share sheet
+		PressedExport: ($) => $.evolve({ sheet: null }).run(PageMarkdown.make({ page: $.props.id }).pipe(Command.match({
+			onSuccess: ({ title, markdown }) => PageMessage.GotMarkdown({ title, markdown }),
+			onFailure: () => PageMessage.FoundConflict({ conflict: "missing" }),
+		}))),
+		GotMarkdown: ($, { title, markdown }) => $.run(ShareSheet.make({ message: markdown, title, subject: title }).pipe(Command.asNoop)),
 		PressedShare: ($) => $.evolve({ sheet: "share" }),
 		RequestedShareRole: ($, { id, role }) => $.run(ChangeSharing.make({ page: $.props.id, role: { id, role } })),
 		RequestedShareRemove: ($, { id }) => $.run(ChangeSharing.make({ page: $.props.id, remove: id })),
@@ -577,6 +586,7 @@ export const PageScreen = Native.component({
 						: Button(h, { label: "Remove verification", onPress: PageMessage.PressedVerify({ remove: true }) }),
 					Button(h, { label: web.published !== null ? "On the web" : "Publish to web", icon: Icon(h, "globe", 14), onPress: PageMessage.PressedPublish(), testID: "page-publish" }),
 					Button(h, { label: "New page inside", icon: Icon(h, "plus", 14), onPress: PageMessage.PressedNewSubpage() }),
+					Button(h, { label: "Export as Markdown", icon: Icon(h, "upload", 14), onPress: PageMessage.PressedExport(), testID: "page-export" }),
 					AsyncResult.isSuccess(h.queries.notify) && h.view.key("notify").style(s.notify).children(
 						h.text.style(s.notifyLabel).children("Notify me"),
 						SegmentedControl(h, {

@@ -1,7 +1,7 @@
 import { TestDevice } from "@effect/ui-native/testing"
 import { Router, RouterStack } from "effect/ui"
 import { Locator, Play, TestHost } from "effect/ui/testing"
-import { Effect, Layer, type Scope } from "effect"
+import { Effect, Layer, Schedule, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import { AgentStudioNative } from "../../src/templates/agent-studio/native/App.ts"
 import { StudioRoute } from "../../src/templates/agent-studio/routes.ts"
@@ -1055,6 +1055,25 @@ describe("doc workspace on a phone", () => {
 				yield* play.fire(Locator.testId("share-widen"), "press", press)
 				// wider access offers its role
 				yield* play.expect(Locator.testId("share-roles-general")).toExist()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
+	it("shares a page as Markdown, its database as a table", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/pages/p-spec")
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* play.fire(role("button", { name: "More" }), "press", press)
+				yield* play.fire(Locator.testId("page-export"), "press", press)
+				const device = yield* TestDevice.TestDevice
+				// the page's text is read, then the sheet opens
+				const shared = yield* Effect.suspend(() => {
+					const found = device.log().find((e) => e._tag === "Share")
+					return found === undefined ? Effect.fail("not yet") : Effect.succeed(found)
+				}).pipe(Effect.retry({ times: 50, schedule: Schedule.spaced("20 millis") }), Effect.orElseSucceed(() => undefined))
+				expect(shared?._tag === "Share" && shared.subject).toBe("Shared calendars spec")
+				expect(shared?._tag === "Share" ? shared.message : "").toMatch(/^# 📝 Shared calendars spec\n[\s\S]*### Launch tasks\n\n\| Task \| Status \| Owner/u)
 			}),
 			{ routes: DocWorkspaceRoute },
 		))
