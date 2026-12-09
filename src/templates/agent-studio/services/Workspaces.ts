@@ -123,6 +123,12 @@ export interface WorkspacesShape {
 
 	// Optional: each one the runner leaves out hides its control, so a backend adds them one at a time.
 
+	/**
+	 * Continues an archived workspace as a new one on its branch, and answers that new workspace; the
+	 * archived one stays as it ended, readable, and links to it. Left out, an archived workspace shows no Reopen.
+	 */
+	readonly reopen?: (id: string) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
+
 	/** opens another chat in the workspace's worktree, appended to `chats`; "ask" for one that only reads */
 	readonly openChat?: (input: { readonly id: string; readonly mode?: Mode | undefined }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** closes a chat other than the first, stopping its agent */
@@ -980,6 +986,27 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			archive: ({ id, archived }) => roundTrip(Effect.gen(function* () {
 				yield* guard(yield* find(id))
 				return yield* change(id, (x) => ({ ...x, archived, unread: false }))
+			})),
+			reopen: (id) => roundTrip(Effect.gen(function* () {
+				const w = yield* find(id)
+				yield* guard(w)
+				if (!w.archived) return yield* refuse("Only an archived workspace can be reopened.")
+				if (w.reopenedAs !== undefined) return yield* refuse("It was reopened already. Open that workspace to keep going.")
+				const all = yield* SubscriptionRef.get(ref)
+				if (all.some((x) => x.repo === w.repo && x.branch === w.branch && !x.archived)) return yield* refuse(`A workspace already works on ${w.branch}.`)
+				const at = yield* now
+				const next = `ws-${counter.workspace++}`
+				// the branch carries on with its files and its open pull request; the conversation starts fresh
+				const pr = w.pullRequest !== null && (w.pullRequest.state === "open" || w.pullRequest.state === "draft") ? w.pullRequest : null
+				const reopened: Workspace = {
+					id: next, repo: w.repo, title: w.title, branch: w.branch, base: w.base, createdAt: at, updatedAt: at, model: w.model, effort: w.effort,
+					...(w.harness === undefined ? {} : { harness: w.harness }), setup: w.setup.map((x) => ({ ...x, state: "done" as const })),
+					turns: [], gate: null, files: w.files, comments: [], terminal: [], preview: null, pullRequest: pr, behind: w.behind, conflicts: w.conflicts, queued: [],
+					unread: false, archived: false, reopenedFrom: w.id, checkpoints: [{ id: `${next}-cp0`, turn: 0, files: changedFiles(w).length, at }], checkpoint: `${next}-cp0`,
+				}
+				keep(next, `${next}-cp0`, w.files)
+				yield* SubscriptionRef.update(ref, (list) => [reopened, ...list.map((x) => (x.id === id ? { ...x, reopenedAs: next } : x))])
+				return reopened
 			})),
 			setPolicy: ({ id, policy }) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)

@@ -275,6 +275,10 @@ export const Workspace = /* @__PURE__ */ Schema.Struct({
 	/** the read-only link's token while the workspace is shared; absent or null when it isn't */
 	share: Schema.optional(Schema.NullOr(Schema.String)),
 	archived: Schema.Boolean,
+	/** the archived workspace this one continues */
+	reopenedFrom: Schema.optional(Schema.String),
+	/** the workspace that continues this archived one */
+	reopenedAs: Schema.optional(Schema.String),
 })
 export type Workspace = typeof Workspace.Type
 

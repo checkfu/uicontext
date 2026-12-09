@@ -72,6 +72,7 @@ const WorkspaceScreenMessage = UiSchema.TaggedEnum({
 	Failed: { reason: Schema.String },
 	PressedRetry: {},
 	PressedBack: {},
+	PressedOpen: { id: Schema.String },
 	SawUnread: {},
 })
 
@@ -88,6 +89,7 @@ const doneWords = (action: PhoneAction): string | null => {
 		case "Merge": return "Merged"
 		case "EditCommitMessage": return "Commit message saved"
 		case "Archive": return action.archived ? "Archived" : "Restored"
+		case "Reopen": return "Reopened"
 		case "Restore": return "Files restored"
 		case "SendReview": return "Review sent to the agent"
 		case "FixChecks": return "Asked the agent to fix the checks"
@@ -102,6 +104,7 @@ const doneWords = (action: PhoneAction): string | null => {
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	organize: { gap: t.space.sm, alignItems: "flex-start" },
+	notice: { gap: t.space.sm, alignItems: "flex-start", padding: t.space.md, borderRadius: t.corner.card, backgroundColor: t.color.raised },
 	head: { paddingHorizontal: t.space.xl, paddingTop: t.space.md, paddingBottom: t.space.md, gap: t.space.md, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	// on Android the tabs' own rule closes the header
 	headTabs: { paddingBottom: 0, borderBottomWidth: 0 },
@@ -196,6 +199,7 @@ export const WorkspaceScreen = Native.component({
 		},
 		PressedRetry: ($) => $.run(ReloadStudio.make()),
 		SawUnread: ($) => $.run(MarkSeen.make({ id: $.props.id })),
+		PressedOpen: ($, { id }) => $.run(Router.push(StudioRoute, workspaceRoute(id)).pipe(Command.asNoop)),
 		PressedBack: ($) => $.run(Router.replace(StudioRoute, StudioRoute.Home()).pipe(Command.asNoop)),
 	},
 	view: (h, model) => {
@@ -470,7 +474,8 @@ export const WorkspaceScreen = Native.component({
 		const actions: Array<MenuEntry> = [
 			...(can?.arrange === true ? [{ _tag: "Item" as const, value: "organize", label: model.organizing === true ? "Done organizing" : "Organize", description: "Pin it, file it, give it a status" }] : []),
 			...(canShare ? [{ _tag: "Item" as const, value: "share", label: w.share != null ? "Shared link" : "Share", description: "A read-only link, and who can change it" }] : []),
-			...(mayChange ? [{ _tag: "Item" as const, value: "archive", label: w.archived ? "Restore" : "Archive" }] : []),
+			...(mayChange && !(w.archived && can?.reopen === true) ? [{ _tag: "Item" as const, value: "archive", label: w.archived ? "Restore" : "Archive" }] : []),
+			...(mayChange && w.archived && can?.reopen === true && w.reopenedAs === undefined ? [{ _tag: "Item" as const, value: "reopen", label: "Reopen", description: "Continue on its branch in a new workspace" }] : []),
 		]
 
 		// the composer rises above the keyboard, so what's typed stays in sight
@@ -487,8 +492,18 @@ export const WorkspaceScreen = Native.component({
 						actions.length > 0 && Menu(h, {
 							key: `actions:${w.id}`,
 							props: { label: "Workspace actions", title: w.title, iconOnly: true, icon: "more", emphasis: "ghost", size: "sm", entries: actions },
-							onEmit: only({ RequestedPick: ({ value }) => value === "organize" ? WorkspaceScreenMessage.ToggledOrganize() : value === "share" ? WorkspaceScreenMessage.ToggledShare() : value === "archive" ? act({ _tag: "Archive", archived: !w.archived }) : undefined }),
+							onEmit: only({ RequestedPick: ({ value }) => value === "organize" ? WorkspaceScreenMessage.ToggledOrganize() : value === "share" ? WorkspaceScreenMessage.ToggledShare() : value === "archive" ? act({ _tag: "Archive", archived: !w.archived }) : value === "reopen" ? act({ _tag: "Reopen" }) : undefined }),
 						}),
+					),
+					// an archived workspace reads as it ended; a reopened one links to where the work went on, and back
+					w.archived && h.view.key("archived").style(s.notice).children(
+						h.text.style(s.small).children("Archived and read-only. Its conversation and changes stay as they ended."),
+						w.reopenedAs !== undefined && Button(h, { label: "Open the reopened workspace", size: "sm", emphasis: "outline", onPress: WorkspaceScreenMessage.PressedOpen({ id: w.reopenedAs }) }),
+						mayChange && can?.reopen === true && w.reopenedAs === undefined && Button(h, { label: "Reopen", size: "sm", tone: "accent", busy: model.busy === "Reopen", onPress: act({ _tag: "Reopen" }), testID: "reopen" }),
+					),
+					!w.archived && w.reopenedFrom !== undefined && h.view.key("continues").style(s.notice).children(
+						h.text.style(s.small).children("Continues an archived workspace on the same branch."),
+						Button(h, { label: "Open the archived one", size: "sm", emphasis: "ghost", onPress: WorkspaceScreenMessage.PressedOpen({ id: w.reopenedFrom }) }),
 					),
 					// this person's own list: pin it, file it in a section, give it a status
 					can?.arrange === true && model.organizing === true && h.view.key("organize").style(s.organize).children(

@@ -469,6 +469,21 @@ describe("agent studio: words and rows", () => {
 			expect(mine.pullRequest!.commitMessage).toEqual({ state: "edited", text: "Check the queue's health\n\nSo the deploy waits for it." })
 		})))
 
+	it("reopens an archived workspace as a new one on its branch, with its files and open pull request; the archived one links to it", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			expect(reasonOf(yield* Effect.flip(ws.reopen!("webhook-retries")))).toBe("Only an archived workspace can be reopened.")
+			const before = yield* ws.archive({ id: "webhook-retries", archived: true })
+			const next = yield* ws.reopen!("webhook-retries")
+			expect(next).toMatchObject({ branch: before.branch, repo: before.repo, archived: false, reopenedFrom: "webhook-retries", turns: [] })
+			expect(next.id).not.toBe("webhook-retries")
+			expect(next.files).toEqual(before.files)
+			expect(next.pullRequest?.number).toBe(509)
+			const old = (yield* until("webhook-retries", (w) => w.reopenedAs !== undefined))!
+			expect(old).toMatchObject({ archived: true, reopenedAs: next.id })
+			expect(reasonOf(yield* Effect.flip(ws.reopen!("webhook-retries")))).toBe("It was reopened already. Open that workspace to keep going.")
+		})))
+
 	it("runs an AI review whose comments land as drafts the person can delete or send to the agent", () =>
 		run(Effect.gen(function* () {
 			const ws = yield* Workspaces

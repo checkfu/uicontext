@@ -95,6 +95,7 @@ export const WorkspaceAction = Schema.Union([
 	Schema.TaggedStruct("Merge", {}),
 	Schema.TaggedStruct("UpdateBranch", {}),
 	Schema.TaggedStruct("Archive", { archived: Schema.Boolean }),
+	Schema.TaggedStruct("Reopen", {}),
 	Schema.TaggedStruct("Restore", { checkpoint: Schema.String }),
 	Schema.TaggedStruct("Fork", { checkpoint: Schema.String }),
 	Schema.TaggedStruct("SetPolicy", { policy: ChangePolicy }),
@@ -239,6 +240,7 @@ export class ApplyWorkspaceAction extends Command.Service<ApplyWorkspaceAction>(
 				case "Merge": return ws.merge(id)
 				case "UpdateBranch": return ws.updateBranch(id)
 				case "Archive": return ws.archive({ id, archived: action.archived })
+				case "Reopen": return ws.reopen === undefined ? missing : ws.reopen(id)
 				case "Restore": return ws.restoreCheckpoint === undefined ? missing : ws.restoreCheckpoint({ id, checkpoint: action.checkpoint })
 				case "Fork": return ws.forkWorkspace === undefined ? missing : ws.forkWorkspace({ id, checkpoint: action.checkpoint })
 				case "SetPolicy": return ws.setPolicy === undefined ? missing : ws.setPolicy({ id, policy: action.policy })
@@ -249,7 +251,7 @@ export class ApplyWorkspaceAction extends Command.Service<ApplyWorkspaceAction>(
 			onSuccess: (result) => {
 				// the chat it opened is the newest one
 				const opened = action._tag === "OpenChat" ? (result as Workspace).chats?.at(-1)?.id : undefined
-				if (action._tag === "Fork") return WorkspacePageMessage.Forked({ request, workspace: (result as Workspace).id })
+				if (action._tag === "Fork" || action._tag === "Reopen") return WorkspacePageMessage.Forked({ request, workspace: (result as Workspace).id })
 				return opened === undefined ? WorkspacePageMessage.SucceededApplyAction({ request }) : WorkspacePageMessage.OpenedChat({ chat: opened })
 			},
 			onFailure: (error) => WorkspacePageMessage.FailedApplyAction({ request, reason: error._tag === "WorkspaceNotFound" ? "This workspace no longer exists." : (error.reason ?? "That didn’t work.") }),
@@ -852,17 +854,19 @@ export const WorkspacePageNoDeps = Html.component({
 
 		const mergeBlocked = pr === null || pr.state !== "open" ? "No open pull request" : w.conflicts.length > 0 ? `Resolve the conflicts with ${w.base} first`
 			: summary.state === "failed" ? "A check failed" : summary.state === "pending" ? "Checks are still running" : null
+		// an archived workspace reads as it ended: nothing in the strip acts on it
+		const live = mayChange && !w.archived
 		const stripActions = [
-			mayChange && can.aiReview && changed.length > 0 && pr?.state !== "merged" && h.button.key("ai-review").attrs({ type: "button", "aria-disabled": w.aiReview?.state === "running" || pendingOn("ReviewWithAi") ? "true" : undefined, title: "An AI reads the change and leaves comments for you to keep or delete", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
+			live && can.aiReview && changed.length > 0 && pr?.state !== "merged" && h.button.key("ai-review").attrs({ type: "button", "aria-disabled": w.aiReview?.state === "running" || pendingOn("ReviewWithAi") ? "true" : undefined, title: "An AI reads the change and leaves comments for you to keep or delete", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
 				.on("click", WorkspacePageMessage.ClickedAiReview()).children(w.aiReview?.state === "running" ? "Reviewing…" : "AI review"),
-			mayChange && pr === null && changed.length > 0 && !branchBusy && w.gate === null && h.button.key("create").attrs({ type: "button", "aria-disabled": pendingOn("CreatePullRequest") ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", tone: "primary" })) })
+			live && pr === null && changed.length > 0 && !branchBusy && w.gate === null && h.button.key("create").attrs({ type: "button", "aria-disabled": pendingOn("CreatePullRequest") ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", tone: "primary" })) })
 				.on("click", act({ _tag: "CreatePullRequest" })).children(pendingOn("CreatePullRequest") ? "Creating…" : "Create PR"),
 			pr !== null && pane !== "checks" && h.a.key("view").attrs({ href: workspaceHref(w.id, "checks"), title: `Pull request #${pr.number}`, ...sx(...buttonStyle({ size: "sm", emphasis: "outline", style: styles.prLink })) }).children(`#${pr.number}`),
-			mayChange && pr !== null && pr.state === "open" && summary.state === "failed" && !branchBusy && h.button.key("fix").attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
+			live && pr !== null && pr.state === "open" && summary.state === "failed" && !branchBusy && h.button.key("fix").attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
 				.on("click", act({ _tag: "FixChecks" })).children("Fix checks"),
-			mayChange && pr !== null && pr.state === "open" && h.button.key("merge").attrs({ type: "button", "aria-disabled": mergeBlocked !== null || pendingOn("Merge") ? "true" : undefined, title: mergeBlocked ?? `Merge into ${w.base}`, ...sx(...buttonStyle({ size: "sm", ...(mergeBlocked === null ? { tone: "primary" as const } : { emphasis: "outline" as const }), style: mergeBlocked === null ? undefined : styles.blocked })) })
+			live && pr !== null && pr.state === "open" && h.button.key("merge").attrs({ type: "button", "aria-disabled": mergeBlocked !== null || pendingOn("Merge") ? "true" : undefined, title: mergeBlocked ?? `Merge into ${w.base}`, ...sx(...buttonStyle({ size: "sm", ...(mergeBlocked === null ? { tone: "primary" as const } : { emphasis: "outline" as const }), style: mergeBlocked === null ? undefined : styles.blocked })) })
 				.on("click", act({ _tag: "Merge" })).children(pendingOn("Merge") ? "Merging…" : pr.autoMerge && summary.state === "pending" ? "Merging when green" : "Merge"),
-			mayChange && pr?.state === "merged" && !w.archived && h.button.key("archive").attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
+			live && pr?.state === "merged" && !w.archived && h.button.key("archive").attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
 				.on("click", act({ _tag: "Archive", archived: true })).children("Archive"),
 		]
 
@@ -1003,7 +1007,7 @@ export const WorkspacePageNoDeps = Html.component({
 						label: "Message the agent",
 						...(returned === undefined ? {} : { returned }),
 						agentId: `agent-studio-composer:${w.id}`,
-						placeholder: w.archived ? "Restore the workspace to keep working" : locked !== undefined ? "Read only" : onMain && (w.gate !== null || planWaiting(w)) ? "Answer the agent above first" : chatBusy ? "Queue another message…" : mode === "ask" ? "Ask about the code…" : "Tell the agent what to do next…",
+						placeholder: w.archived ? (can.reopen ? "Reopen the workspace to keep working" : "Restore the workspace to keep working") : locked !== undefined ? "Read only" : onMain && (w.gate !== null || planWaiting(w)) ? "Answer the agent above first" : chatBusy ? "Queue another message…" : mode === "ask" ? "Ask about the code…" : "Tell the agent what to do next…",
 						busy: chatBusy,
 						running: chatBusy,
 						disabledReason: w.archived ? "This workspace is archived." : locked ?? null,
@@ -1247,7 +1251,11 @@ export const WorkspacePageNoDeps = Html.component({
 					// a phone's composer has Stop at hand
 					chatBusy && mayChange && !phone && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) }).on("click", WorkspacePageMessage.RequestedStopComposer())
 						.children(pendingOn(onMain ? "Stop" : `stop:${chat.id}`) ? "Stopping…" : "Stop"),
-					w.archived && mayChange && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) }).on("click", act({ _tag: "Archive", archived: false })).children("Restore"),
+					// a runner that reopens continues the work as a new workspace; otherwise the archived one comes back
+					w.archived && mayChange && (can.reopen
+						? w.reopenedAs === undefined && h.button.attrs({ type: "button", title: "Continue on its branch in a new workspace", "aria-disabled": pendingOn("Reopen") ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
+							.on("click", act({ _tag: "Reopen" })).children(pendingOn("Reopen") ? "Reopening…" : "Reopen")
+						: h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) }).on("click", act({ _tag: "Archive", archived: false })).children("Restore")),
 					showsShare && !phone && h.button.attrs({ type: "button", "aria-expanded": model.shareOpen ? "true" : "false", "aria-controls": "workspace-share", title: w.share != null ? "Shared by link" : "Share", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 						.on("click", WorkspacePageMessage.ToggledShare({ open: !model.shareOpen })).children(FrameIcon(h, "globe", 14), h.span.attrs(sx(styles.hideSmall)).children(w.share != null ? "Shared" : "Share")),
 					model.wide && pane === null && h.button.attrs({ type: "button", title: "Show changes", "aria-label": "Show the changes pane", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
@@ -1286,6 +1294,14 @@ export const WorkspacePageNoDeps = Html.component({
 				props: { label: "Who can change this workspace", items: [policyRow], agentId: `agent-studio-policy:${w.id}` },
 				onEmit: only({ RequestedChoice: ({ value }) => (isChangePolicy(value) ? act({ _tag: "SetPolicy", policy: value }) : undefined) }),
 			})),
+			w.archived && h.div.key("archived").attrs({ role: "status", "aria-label": "Archived workspace", ...sx(styles.error, styles.notice) }).children(
+				h.span.children("This workspace is archived and read-only. Its conversation, pull request and changes stay as they ended."),
+				w.reopenedAs !== undefined && h.a.attrs({ href: workspaceHref(w.reopenedAs), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).children("Open the reopened workspace"),
+			),
+			!w.archived && w.reopenedFrom !== undefined && h.div.key("continues").attrs({ role: "status", "aria-label": "Reopened workspace", ...sx(styles.error, styles.notice) }).children(
+				h.span.children("This workspace continues an archived one on the same branch."),
+				h.a.attrs({ href: workspaceHref(w.reopenedFrom), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).children("Open the archived workspace"),
+			),
 			model.error !== null && h.div.attrs({ role: "alert", ...sx(styles.error) }).children(
 				h.span.children(model.error),
 				h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", WorkspacePageMessage.DismissedError()).children("Dismiss"),
