@@ -549,6 +549,10 @@ const englishWords: EditorArgs["words"] = {
 	editButton: "Edit button",
 	addRow: "Add a row",
 	addColumn: "Add a column",
+	uploading: "Uploading",
+	cancel: "Cancel",
+	retry: "Retry",
+	remove: "Remove",
 }
 
 /**
