@@ -72,3 +72,47 @@ export const formatDue = (due: string) => {
 	const date = new Date(`${due}T00:00:00.000Z`)
 	return Number.isNaN(date.getTime()) ? due : formatTime(date, {}, { month: "short", day: "numeric", timeZone: "UTC" })
 }
+
+// --- AI on a canvas ---------------------------------------------------------------------------------
+// The reader asks the AI to write on a canvas: what to write, and whether to read the conversation too.
+// The draft is the reader's alone; nothing reaches the canvas until they edit it, pick where it goes
+// and confirm, and then their own save makes the change.
+
+/** Writing until it's all in (or stopped); a draft until it's confirmed or thrown away. */
+export const CanvasDraftStatus = /* @__PURE__ */ Schema.Literals(["writing", "draft", "applied", "discarded", "failed"])
+export type CanvasDraftStatus = typeof CanvasDraftStatus.Type
+
+export const CanvasDraft = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	conversation: Schema.String,
+	/** what the reader asked for */
+	prompt: Schema.String,
+	/** the AI read the conversation's messages too */
+	fromConversation: Schema.Boolean,
+	status: CanvasDraftStatus,
+	/** written so far while writing, then the draft as the AI wrote it */
+	text: Schema.String,
+	/** ISO time it was asked for */
+	at: Schema.String,
+	/** for "failed": why */
+	reason: Schema.optional(Schema.String),
+	/** for "applied": where it went */
+	note: Schema.optional(Schema.String),
+})
+export type CanvasDraft = typeof CanvasDraft.Type
+
+/** Where a confirmed draft goes: over the whole canvas, or after what's there. */
+export const CanvasDestination = /* @__PURE__ */ Schema.Literals(["append", "replace"])
+export type CanvasDestination = typeof CanvasDestination.Type
+export const canvasDestinationLabel: Readonly<Record<CanvasDestination, string>> = { append: "Add to the canvas", replace: "Replace the canvas" }
+
+/** The most a prompt may hold. */
+export const CANVAS_PROMPT_MAX = 1000
+
+/** A short title for a draft: its prompt's first line, cut at a word. */
+export const canvasDraftTitle = (prompt: string) => {
+	const line = prompt.trim().split("\n")[0] ?? ""
+	if (line.length <= 60) return line === "" ? "AI draft" : line
+	const cut = line.slice(0, 60)
+	return `${cut.slice(0, cut.lastIndexOf(" ") > 30 ? cut.lastIndexOf(" ") : 60)}…`
+}
