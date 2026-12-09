@@ -47,6 +47,8 @@ export interface SheetOptions<M, R = never> {
 	readonly footer?: Native.NoTextInput<M>
 	/** `grouped` for a sheet of inset groups (GroupedList.ts' GroupedSection): the panel takes their gray ground */
 	readonly ground?: "grouped" | undefined
+	/** over the sheet and its scrim, inside the safe area, taking no presses of its own: the app's toasts while it's open */
+	readonly overlay?: Native.NoTextInput<M, R> | undefined
 }
 
 const widths = { sm: "70%", md: "85%", lg: "100%" } as const
@@ -58,6 +60,7 @@ const wideWidths = { sm: 320, md: 400, lg: 560 } as const
 // theme's corner and its grabber
 const styles = themed((t) => ({
 	frame: { flex: 1 },
+	overlay: { position: "absolute", inset: 0 },
 	scrim: { position: "absolute", inset: 0, backgroundColor: alpha("#000000", 0.4) },
 	bottom: { flex: 1, justifyContent: "flex-end" },
 	center: { flex: 1, justifyContent: "center", alignItems: "center", padding: t.space.xxl },
@@ -167,6 +170,8 @@ const panelFor = <M, R>(h: Native.H<M>, options: SheetOptions<M, R>, layout: Lay
 							.prop("pointerEvents", "box-none")
 							.children(...(android && sheet ? [h.view.style({ ...s.skirt, ...(options.ground === "grouped" ? s.grouped : {}), bottom: avoiding.inset }).prop("importantForAccessibility", "no"), SafeArea(h).style(s.bottom).prop("pointerEvents", "box-none").children(panel)] : [panel])),
 				}),
+				// a modal covers the app, so what must show over it, such as a toast, comes in with it
+				options.overlay !== undefined && SafeArea(h).style(s.overlay).prop("pointerEvents", "box-none").children(options.overlay),
 			),
 	)
 	return modal
