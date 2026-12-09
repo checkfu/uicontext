@@ -290,7 +290,9 @@ describe("design tool on a phone", () => {
 				yield* play.expect(role("heading", { name: "On tap, open" })).toExist()
 				expect(checked("Nothing")).toBe(true)
 				yield* play.fire(role("radio", { name: "Home — light" }), "press", press)
-				yield* play.expect(role("button", { name: "Hide links" })).toExist()
+				// the links show, and the Links button says so
+				const links = Locator.get(play.root.container, role("button", { name: "Links" }))!
+				expect((links.props!["accessibilityState"] as { selected?: boolean }).selected).toBe(true)
 				yield* Effect.promise(() => new Promise((resolve) => setTimeout(resolve, 50)))
 				expect(checked("Home — light")).toBe(true)
 				yield* play.fire(role("radio", { name: "Nothing" }), "press", press)
@@ -521,7 +523,13 @@ describe("design tool on a phone", () => {
 				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
 				yield* play.fire(role("link", { name: /^Flows/u }), "press", press)
 				yield* play.fire(role("button", { name: /^Tom Okafor: Copy approved ✓/u }), "press", press)
-				yield* play.fire(role("button", { name: /^Comments \d/u }), "press", press)
+				// Comments, History and Links stand beside the canvas, not at the end of the tools' scroll
+				const toolbar = Locator.get(play.root.container, role("toolbar"))!
+				for (const name of [/^Comments, \d+ open$/u, /^History$/u, /^Links$/u]) {
+					yield* play.expect(role("button", { name })).toExist()
+					expect(role("button", { name }).all(toolbar)).toHaveLength(0)
+				}
+				yield* play.fire(role("button", { name: /^Comments, \d+ open$/u }), "press", press)
 				yield* play.expect(Locator.text("Copy approved ✓")).toExist()
 				yield* play.fire(Locator.testId("comment-box-t-copy"), "input", { value: "@Pri" })
 				yield* play.fire(role("button", { name: "Priya Iyer" }), "press", press)
