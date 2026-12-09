@@ -1333,6 +1333,33 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("a long press on a page's link in the drawer or in a page offers Open, Copy link, Move to and Move to trash", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				// in a page: a mention moves into Private from its menu, and says so
+				yield* play.fire(role("link", { name: /Paid time off$/u }), "longPress", press)
+				for (const name of ["Open", "Copy link", "Move to", "Move to trash"]) yield* play.expect(role("menuitem", { name })).toExist()
+				yield* play.fire(role("menuitem", { name: "Move to" }), "press", press)
+				yield* play.fire(role("menuitem", { name: "Private" }), "press", press)
+				yield* play.expect(Locator.text("Moved to Private")).toExist()
+				yield* play.expect(role("menuitem", { name: "Private" })).toBeAbsent()
+
+				// in the drawer: a page goes to the trash from one (a place, such as Notifications, takes none)
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
+				// the drawer's link goes; the page's mention of it stays, as words
+				const links = () => play.root.all(role("link", { name: "💡 Product" })).length
+				const before = links()
+				const drawer = Locator.make("the drawer", (root) => Locator.elements(root).filter((n) => n.props?.["accessibilityLabel"] === "Oakline navigation"))
+				const product = role("link", { name: "💡 Product" }).pipe(Locator.inside(drawer))
+				yield* play.fire(product, "longPress", press)
+				yield* play.fire(role("menuitem", { name: "Move to trash" }), "press", press)
+				yield* play.expect(role("menuitem", { name: "Move to trash" })).toBeAbsent()
+				expect(links()).toBe(before - 1)
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("shares a page with a teamspace drawn by its icon, lined up with the people", () =>
 		run(
 			Effect.gen(function* () {

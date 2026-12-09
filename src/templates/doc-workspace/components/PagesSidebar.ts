@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../agent/Agent.ts"
-import { ancestorsOf, movePage, PageSection, PageTree } from "../../../PageTree.ts"
+import { ancestorsOf, PageSection, PageTree } from "../../../PageTree.ts"
 import { QueryView } from "../../../QueryView.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
@@ -17,7 +17,9 @@ import { DocWorkspaceRoute } from "../routes.ts"
 import { Docs, DocsLive } from "../services/Docs.ts"
 import { only } from "../../../Emit.ts"
 import { localeSource } from "../../../Locale.ts"
-import { CreatePage, FavoritePage, TrashPage } from "../writes.ts"
+import { CreatePage, FavoritePage, MovePage, TrashPage } from "../writes.ts"
+
+export { MovePage }
 import { TitleDrafts, TitleDraftsMessage, withTitleDrafts } from "./TitleDrafts.ts"
 
 // The sidebar's page tree: favorites, the teamspaces (each a top-level page) and private pages. Every row is a link to its
@@ -46,14 +48,6 @@ export class RenamePage extends Command.Service<RenamePage>()("doc-workspace/Ren
 	optimistic: ({ page, title }) => [GetWorkspace.patchAll((w) => ({ ...w, pages: w.pages.map((p) => (p.id === page ? { ...p, title } : p)) }))],
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page, title }) => Effect.ignore(docs.editPage(page, { title }))))
-}
-
-export class MovePage extends Command.Service<MovePage>()("doc-workspace/MovePage", {
-	args: PageMove.fields,
-	mode: "queue",
-	optimistic: (move) => [GetWorkspace.patchAll((w) => ({ ...w, pages: movePage(w.pages, move) }))],
-}) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => (move) => docs.movePage(move)))
 }
 
 export class DuplicatePage extends Command.Service<DuplicatePage>()("doc-workspace/DuplicatePage", {

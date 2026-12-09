@@ -17,7 +17,11 @@ import { SendFile } from "../services/Files.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { pushTo, topOf, switchTab, SwitchTab } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
-import { company, homePage, inboxBadge, me, outsidePages } from "../domain/Doc.ts"
+import { company, homePage, inboxBadge, me, outsidePages, pageLink } from "../domain/Doc.ts"
+import { pageMenu, pagePick } from "../domain/PageMenu.ts"
+import { contextMenuClosed, ContextMenuState } from "../../../Menu.core.ts"
+import { CopyText } from "../../../Clipboard.ts"
+import { deviceClipboard } from "../../../native/Clipboard.ts"
 import { GetChat, GetChats } from "../queries/GetChat.ts"
 import { GetDatabase } from "../queries/GetDatabase.ts"
 import { GetInbox } from "../queries/GetInbox.ts"
@@ -32,7 +36,7 @@ import { SearchPages } from "../queries/SearchPages.ts"
 import { askHref, DocWorkspaceRoute, homeHref, importHref, inboxHref, notificationsHref, settingsHref, pageHref, pageRoute, teamspaceHref, teamspacesHref, todayHref, trashHref } from "../routes.ts"
 import { DocsLive } from "../services/Docs.ts"
 
-import { AddRecord, DeletePageForever, ApplyRowTemplate, AnswerRequest, ReadNotices, AskQuestion, AskToJoin, EditTeamspace, ChangeSharing, ClearChat, CreatePage, DeleteChat, LabelChat, OpenChat, ImportPicked, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, FillAi, GenerateRow, ImportRows, SetRowDefault, SetProperty, MoveBlocks, FavoritePage, OpenDailyNote, PostComment, PublishPage, RequestAccess, ResolveThread, RestorePage, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion, SetPageStyle, PageMarkdown } from "../writes.ts"
+import { AddRecord, MovePage, DeletePageForever, ApplyRowTemplate, AnswerRequest, ReadNotices, AskQuestion, AskToJoin, EditTeamspace, ChangeSharing, ClearChat, CreatePage, DeleteChat, LabelChat, OpenChat, ImportPicked, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, FillAi, GenerateRow, ImportRows, SetRowDefault, SetProperty, MoveBlocks, FavoritePage, OpenDailyNote, PostComment, PublishPage, RequestAccess, ResolveThread, RestorePage, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion, SetPageStyle, PageMarkdown } from "../writes.ts"
 import { AskScreen } from "./screens/AskScreen.ts"
 import { ImportScreen } from "./screens/ImportScreen.ts"
 import { DatabaseScreen } from "./screens/DatabaseScreen.ts"
@@ -68,7 +72,14 @@ const DocMessage = UiSchema.TaggedEnum({
 	AskedSearch: { question: Schema.String },
 	PressedNewPage: {},
 	CreatedPage: { id: Schema.String },
+	ChangedLinkMenu: { menu: ContextMenuState },
+	PickedPageAction: { page: Schema.String, value: Schema.String },
+	CopiedLink: { copied: Schema.Boolean },
+	TrashedPage: { next: Schema.NullOr(Schema.String) },
 })
+
+/** The page a drawer link opens, for a favorite or a page; none for a place. */
+const pageOfLink = (id: string): string | undefined => (id.startsWith("fav:") ? id.slice(4) : id.startsWith("page:") ? id.slice(5) : undefined)
 
 /** The routes that open in the detail pane on a split screen. */
 const isRecord = (route: DocWorkspaceRoute) => route._tag === "Page"
@@ -84,6 +95,8 @@ const DocModel = Schema.Struct({
 	opened: Schema.Number,
 	/** the page New page just made, which opens ready to write in */
 	created: Schema.NullOr(Schema.String),
+	/** a drawer page's actions, open from a long press */
+	linkMenu: ContextMenuState,
 })
 
 const push = pushTo(DocWorkspaceRoute)
@@ -195,7 +208,7 @@ const DocShell = Native.component({
 		inbox: { query: GetInbox, args: () => ({}) },
 	},
 }).make({
-	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, searching: null, ask: { question: null, n: 0 }, opened: 0, created: null }),
+	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, searching: null, ask: { question: null, n: 0 }, opened: 0, created: null, linkMenu: contextMenuClosed }),
 	update: {
 		// a link from the drawer closes it as the screen changes
 		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(DocWorkspaceRoute, stack, navigation), drawer: false }),
@@ -212,6 +225,21 @@ const DocShell = Native.component({
 		// a new page starts private, at the top; More on a page makes one inside it
 		PressedNewPage: ($) => $.evolve({ drawer: false }).run(CreatePage.make({ parent: null, section: "private" }).pipe(Command.map((id) => DocMessage.CreatedPage({ id })))),
 		CreatedPage: ($, { id }) => $.evolve({ created: id }).run(push(pageRoute(id))),
+		ChangedLinkMenu: ($, { menu }) => $.evolve({ linkMenu: menu }),
+		// a drawer page's action: the menu closes, and Open closes the drawer too
+		PickedPageAction: ($, { page, value }) => {
+			const pick = pagePick(page, value)
+			const closed = $.evolve({ linkMenu: contextMenuClosed })
+			if (pick === undefined) return closed
+			switch (pick._tag) {
+				case "Open": return $.evolve({ linkMenu: contextMenuClosed, drawer: false }).run(push(pageRoute(page)))
+				case "Copy": return closed.run(CopyText.make({ text: pageLink(page) }).pipe(Command.map((copied) => DocMessage.CopiedLink({ copied }))))
+				case "Move": return closed.run(MovePage.make(pick.move).pipe(Command.asNoop))
+				case "Trash": return closed.run(TrashPage.make({ page }).pipe(Command.map((next) => DocMessage.TrashedPage({ next }))))
+			}
+		},
+		CopiedLink: ($) => $.model,
+		TrashedPage: ($) => $.model,
 	},
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(DocWorkspaceRoute, model.stack, (navigation) => DocMessage.Navigated({ navigation })),
@@ -296,6 +324,13 @@ const DocShell = Native.component({
 					account: { name: me.name, meta: "Head of Product" },
 					navigate: (href) => DocMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => DocMessage.ChangedDrawer({ open }) },
+					// a page in the drawer: a long press offers Open, Copy link, Move to and Move to trash
+					linkMenu: {
+						state: model.linkMenu,
+						onStateChange: (menu) => DocMessage.ChangedLinkMenu({ menu }),
+						entries: (link) => (pageOfLink(link.id) === undefined ? [] : pageMenu(pages, pageOfLink(link.id)!)),
+						onSelect: (event, link) => (event._tag === "RequestedPick" && pageOfLink(link) !== undefined ? DocMessage.PickedPageAction({ page: pageOfLink(link)!, value: event.value }) : undefined),
+					},
 					...(panes.list.length > 1 ? { back: { onPress: DocMessage.PressedBack() } } : {}),
 					actions: h.view.style({ flexDirection: "row" }).children(
 						Button(h, { label: "Search", iconOnly: true, emphasis: "ghost", icon: Icon(h, "search", 20), onPress: DocMessage.PressedSearch(), testID: "search" }),
@@ -344,7 +379,7 @@ const services = Layer.mergeAll(
 	SwitchTab.layer,
 	splitPush(isRecord),
 	GetWorkspace.layer, GetPage.layer, GetDatabase.layer, GetInbox.layer, GetChat.layer, ListTrash.layer, SearchPages.layer,
-	ViewPage.layer, EditPage.layer, MoveBlocks.layer, CreatePage.layer, TrashPage.layer, RestorePage.layer, DeletePageForever.layer, FavoritePage.layer, VerifyPage.layer,
+	ViewPage.layer, EditPage.layer, MoveBlocks.layer, MovePage.layer, CreatePage.layer, TrashPage.layer, RestorePage.layer, DeletePageForever.layer, FavoritePage.layer, VerifyPage.layer,
 	PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, AskQuestion.layer, ClearChat.layer, OpenChat.layer, DeleteChat.layer, LabelChat.layer, GetChats.layer, OpenDailyNote.layer,
 	EditCollection.layer, AddRecord.layer, ApplyRowTemplate.layer, EditRecord.layer, SetProperty.layer, FillAi.layer, GenerateRow.layer, ImportRows.layer, SetRowDefault.layer, ChangeSharing.layer,
 	GetMyRequest.layer, GetPublicPage.layer, PublishPage.layer, RequestAccess.layer, AnswerRequest.layer, ReadNotices.layer, EditTeamspace.layer, AskToJoin.layer,
@@ -352,6 +387,8 @@ const services = Layer.mergeAll(
 	// the sample's files; an app gives its own pickers with `filePickerLayer`, and its own storage for `SendFile`
 	sampleFilePicker(sampleImports),
 	SendFile.layer,
+	// Copy link writes to the phone's clipboard
+	deviceClipboard,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

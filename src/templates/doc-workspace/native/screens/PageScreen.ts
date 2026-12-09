@@ -12,6 +12,10 @@ import { writesBelow, writingActionsFor, writingKeepOptions } from "../../../../
 import { InlineAi } from "../../../../native/InlineAi.ts"
 import { SuggestedEdits } from "../../../../native/SuggestedEdits.ts"
 import { ScreenActions } from "../../../../native/BarActions.ts"
+import { ContextMenu } from "../../../../native/ContextMenu.ts"
+import { contextMenuClosed, ContextMenuState } from "../../../../Menu.core.ts"
+import { CopyText } from "../../../../Clipboard.ts"
+import { pageMenu, pagePick } from "../../domain/PageMenu.ts"
 import { answeredWriter, askWriter, keptWriting, openWriter, revealWords, stopWriter, Writer, WRITER, writerText } from "../../domain/Writer.ts"
 import type { MentionOption } from "../../../../Editor.core.ts"
 import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
@@ -46,7 +50,7 @@ import { databaseRoute, DocWorkspaceRoute, pageHref, pageRoute } from "../../rou
 import { Blocks } from "../blocks.ts"
 
 import { ButtonStep } from "../../../../domain/BlockButton.ts"
-import { AddRecord, ApplyRowTemplate, buttonRowOf, ChangeSharing, CreatePage, pressButton, DeleteComment, EditCollection, EditComment, EditPage, FavoritePage, MoveBlocks, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion, SetPageStyle, PageMarkdown } from "../../writes.ts"
+import { AddRecord, ApplyRowTemplate, buttonRowOf, ChangeSharing, CreatePage, pressButton, DeleteComment, EditCollection, EditComment, EditPage, FavoritePage, MoveBlocks, MovePage, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion, SetPageStyle, PageMarkdown } from "../../writes.ts"
 import { Share as ShareSheet } from "@effect/ui-native/kit/Share"
 import { Switch } from "../../../../native/Switch.ts"
 import { GroupedRow, GroupedSection } from "../../../../native/GroupedList.ts"
@@ -61,6 +65,12 @@ import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 const PageMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 	PressedOpen: { page: Schema.String },
+	HeldLink: { page: Schema.String },
+	ChangedLinkMenu: { menu: ContextMenuState },
+	PickedLinkAction: { page: Schema.String, value: Schema.String },
+	CopiedLink: { copied: Schema.Boolean },
+	MovedPage: { page: Schema.String, to: Schema.String },
+	TrashedLinked: { page: Schema.String },
 	PickedDatabaseView: { collection: Schema.String, view: Schema.String },
 	RenamedDatabase: { collection: Schema.String, title: Schema.String },
 	PressedOpenDatabase: { collection: Schema.String },
@@ -174,6 +184,8 @@ const PageModel = Schema.Struct({
 	writer: Schema.NullOr(Writer),
 	/** files on their way to storage, each shown on its card */
 	uploads: Schema.Array(PageUpload),
+	/** a linked page's actions, open from a long press on its link */
+	linkMenu: ContextMenuState,
 })
 
 const DAY = 86_400_000
@@ -219,6 +231,7 @@ const styles = themed((t) => ({
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
 	link: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control, paddingHorizontal: t.space.sm, borderRadius: t.corner.control },
 	linkPressed: { backgroundColor: t.color.hover },
+	linkHeld: { backgroundColor: t.color.selected },
 	linkText: { flex: 1, minWidth: 0, gap: 2 },
 	linkTitle: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	excerpt: { ...t.type.meta, color: t.color.muted },
@@ -249,10 +262,31 @@ export const PageScreen = Native.component({
 		notify: { query: GetNotify, args: () => ({}) },
 	},
 }).make({
-	init: ($) => $.set({ editing: $.props.editing === true, open: [], draft: null, sheet: null, linking: null, publishAsk: null, outcomes: [], seq: 0, writer: null, uploads: [] }).run(ViewPage.make({ id: $.props.id })),
+	init: ($) => $.set({ editing: $.props.editing === true, open: [], draft: null, sheet: null, linking: null, publishAsk: null, outcomes: [], seq: 0, writer: null, uploads: [], linkMenu: contextMenuClosed }).run(ViewPage.make({ id: $.props.id })),
 	update: {
 		PressedRetry: ($) => $.run(ReloadDocs.make()),
 		PressedOpen: ($, { page }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page)).pipe(Command.asNoop)),
+		// a long press on a page's link offers its actions
+		HeldLink: ($, { page }) => $.evolve({ linkMenu: { open: true, target: page, submenu: null } }),
+		ChangedLinkMenu: ($, { menu }) => $.evolve({ linkMenu: menu }),
+		PickedLinkAction: ($, { page, value }) => {
+			const pick = pagePick(page, value)
+			const closed = $.evolve({ linkMenu: contextMenuClosed })
+			if (pick === undefined) return closed
+			switch (pick._tag) {
+				case "Open": return closed.run(Router.push(DocWorkspaceRoute, pageRoute(page)).pipe(Command.asNoop))
+				case "Copy": return closed.run(CopyText.make({ text: pageLink(page) }).pipe(Command.map((copied) => PageMessage.CopiedLink({ copied }))))
+				case "Move": return closed.run(MovePage.make(pick.move).pipe(Command.as(PageMessage.MovedPage({ page, to: pick.move.parent ?? pick.move.section }))))
+				case "Trash": return closed.run(TrashPage.make({ page }).pipe(Command.as(PageMessage.TrashedLinked({ page }))))
+			}
+		},
+		CopiedLink: ($, { copied }) => $.send(ToastProvider, showToast(copied ? { id: "link-copied", title: "Link copied", variant: "success" } : { id: "link-copied", title: "Couldn’t copy the link" })),
+		MovedPage: ($, { page, to }) => {
+			const tree = AsyncResult.getOrElse($.queries.workspace, () => null)?.pages ?? []
+			const where = to === "workspace" ? "Teamspace" : to === "private" ? "Private" : tree.find((p) => p.id === to)?.title || "Untitled"
+			return $.send(ToastProvider, showToast({ id: `moved:${page}`, title: `Moved to ${where}`, variant: "success" }))
+		},
+		TrashedLinked: ($, { page }) => $.send(ToastProvider, showToast({ id: `trashed:${page}`, title: "Moved to trash", variant: "success" })),
 		PickedDatabaseView: ($, { collection, view }) => $.run(EditCollection.make({ collection, view })),
 		RenamedDatabase: ($, { collection, title }) => $.run(EditCollection.make({ collection, title })),
 		PressedRowTemplate: ($, { template }) => $.run(ApplyRowTemplate.make({ row: $.props.id, template })),
@@ -466,9 +500,10 @@ export const PageScreen = Native.component({
 		const state = verificationState(page.verification, now)
 
 		const pageRow = (key: string, target: string, icon: string | undefined, title: string, excerpt?: string) =>
-			Pressable(h, { onPress: PageMessage.PressedOpen({ page: target }), props: { ...pressFeedback(s.linkPressed) } })
+			Pressable(h, { onPress: PageMessage.PressedOpen({ page: target }), onLongPress: PageMessage.HeldLink({ page: target }), props: { ...pressFeedback(s.linkPressed) } })
 				.key(key)
-				.style(s.link)
+				// marked while its actions are open
+				.style({ ...s.link, ...(model.linkMenu.open && model.linkMenu.target === target ? s.linkHeld : {}) })
 				.prop("role", "link")
 				.prop("accessibilityLabel", excerpt === undefined ? title : `${title}. ${excerpt}`)
 				.children(
@@ -604,6 +639,7 @@ export const PageScreen = Native.component({
 						onTick: (block, checked) => PageMessage.TickedTodo({ block, checked }),
 						onToggle: (block) => PageMessage.PressedToggle({ block }),
 						onOpen: (target) => PageMessage.PressedOpen({ page: target }),
+						onHold: (target) => PageMessage.HeldLink({ page: target }),
 						onFile: (href) => PageMessage.OpenedFile({ href }),
 						onDatabase: (collection, request) => {
 							switch (request._tag) {
@@ -651,6 +687,16 @@ export const PageScreen = Native.component({
 						},
 					}),
 				],
+			}),
+			// a linked page's actions, from a long press on its link
+			ContextMenu(h, {
+				key: "link-menu",
+				state: model.linkMenu,
+				onStateChange: (menu) => PageMessage.ChangedLinkMenu({ menu }),
+				title: tree.find((p) => p.id === model.linkMenu.target)?.title || "Untitled",
+				entries: model.linkMenu.target === null ? [] : pageMenu(tree, model.linkMenu.target),
+				onSelect: (event, target) => (event._tag === "RequestedPick" && target !== null ? PageMessage.PickedLinkAction({ page: target, value: event.value }) : undefined),
+				view: () => h.view,
 			}),
 			Sheet(h, {
 				key: "link",

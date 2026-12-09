@@ -4,7 +4,7 @@ import { type ButtonStep, rowEdits } from "../../domain/BlockButton.ts"
 import { Effect, Schema } from "effect"
 import { Block } from "../../Blocks.ts"
 import { applyBlockChange } from "../../domain/BlockChanges.ts"
-import { aiWriting, ChatTag, fieldsOf, type Page, ImportedRows, InboxTag, type Collection, PageNotFound, type DatabaseDetail, me, NewComment, type PageDetail, PageStyle, shareEntryFor, PagePatch, PagesTag, type Teamspace, TeamspaceAccess, TeamspaceRole, TrashTag, TreeTag, withProperty } from "./domain/Doc.ts"
+import { PageMove, aiWriting, ChatTag, fieldsOf, type Page, ImportedRows, InboxTag, type Collection, PageNotFound, type DatabaseDetail, me, NewComment, type PageDetail, PageStyle, shareEntryFor, PagePatch, PagesTag, type Teamspace, TeamspaceAccess, TeamspaceRole, TrashTag, TreeTag, withProperty } from "./domain/Doc.ts"
 import { SettingsTag } from "./domain/Settings.ts"
 import { GetDatabase } from "./queries/GetDatabase.ts"
 import { Property, SavedView, Value } from "../../domain/Record.ts"
@@ -12,7 +12,7 @@ import { GetChat, GetChats } from "./queries/GetChat.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { Docs } from "./services/Docs.ts"
 import type { CommentThread } from "../../domain/Comment.ts"
-import { PageSection, type TreePage } from "../../domain/PageTree.ts"
+import { movePage, PageSection, type TreePage } from "../../domain/PageTree.ts"
 import { formatTime } from "../../domain/Time.ts"
 import { sampleClock } from "../shared/clock.ts"
 import { AskScope, AskSources } from "./domain/Brain.ts"
@@ -633,4 +633,13 @@ export class SetPageStyle extends Command.Service<SetPageStyle>()("doc-workspace
 	optimistic: ({ page, style }) => [GetPage.patch({ id: page }, (detail) => ({ ...detail, page: { ...detail.page, style } }))],
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page, style }) => docs.setPageStyle(page, style)))
+}
+
+/** Moves a page in the tree: into another page, or to the top of a section. The tree shows it at once. */
+export class MovePage extends Command.Service<MovePage>()("doc-workspace/MovePage", {
+	args: PageMove.fields,
+	mode: "queue",
+	optimistic: (move) => [GetWorkspace.patchAll((w) => ({ ...w, pages: movePage(w.pages, move) }))],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => (move) => docs.movePage(move)))
 }
