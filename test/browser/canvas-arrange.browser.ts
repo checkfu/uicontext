@@ -65,4 +65,15 @@ describe("arranging on the canvas", () => {
 		await userEvent.keyboard("{Meta>}z{/Meta}")
 		await until(() => Math.abs(rect(root, "welcome-art").left - sun.left) < 1, "one undo puts both back")
 	})
+
+	it("takes the keys on a press without showing the keyboard's focus ring", async () => {
+		const mounted = mount(ScreensCanvas, {}, { width: 1100, height: 700 })
+		dispose = mounted.dispose
+		const root = mounted.root
+		await userEvent.click(await find(root, '[data-shape="welcome-art"]'))
+		await until(() => status(root) === "Sun selected", "the sun is selected")
+		const canvas = root.querySelector("[data-canvas]")!
+		expect(canvas.contains(document.activeElement)).toBe(true)
+		expect(document.activeElement!.matches(":focus-visible")).toBe(false)
+	})
 })

@@ -43,4 +43,14 @@ describe("design tool layers panel", () => {
 		await userEvent.keyboard("{Meta>}z{/Meta}")
 		await until(() => rows(root) === before, "undo takes it away")
 	})
+
+	it("opens the layers on a phone, where the file is view only", async () => {
+		const mounted = mount(DesignTool, { route: DesignRoute.Page({ params: { page: "flows" } }) }, { width: 390, height: 780, layer: Layer.succeed(SampleLatency, 0) })
+		dispose = mounted.dispose
+		await find(mounted.root, '[data-shape="welcome-sun"]')
+		await userEvent.click(page.getByRole("button", { name: "Layers", exact: true }))
+		await userEvent.click(page.getByRole("button", { name: "Open Onboarding / 1 Welcome" }))
+		await userEvent.click(page.getByRole("treeitem", { name: /Sun/u }).first())
+		await until(() => mounted.root.querySelector("[data-canvas] [role=status]")?.textContent === "Sun selected", "the sun is selected")
+	})
 })
