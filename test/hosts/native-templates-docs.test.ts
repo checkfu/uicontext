@@ -1235,6 +1235,31 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("reads a mention by opening it, then marks the rest read, and the inbox's number follows", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				const tab = Locator.make("the inbox tab", (root) => Locator.elements(root).filter((n) => /^Inbox\b/u.test(String(n.props?.["accessibilityLabel"] ?? "")) && n.props?.["role"] !== "heading"))
+				const count = () => Number(/\d+/u.exec(String(play.root.all(tab)[0]?.props?.["accessibilityLabel"] ?? ""))?.[0] ?? 0)
+				yield* play.expect(tab).toExist()
+				yield* (yield* Router.Router).navigate("/inbox")
+				const unread = role("link", { name: /^Unread: .+ mentioned you in/u })
+				yield* play.expect(unread).toExist()
+				const first = count()
+				const before = play.root.all(unread).length
+				const firstUnread = Locator.make("the first unread mention", (root) => Locator.elements(root).filter((n) => n.props?.["role"] === "link" && /^Unread: .+ mentioned you in/u.test(String(n.props?.["accessibilityLabel"] ?? ""))).slice(0, 1))
+				yield* play.fire(firstUnread, "press", press)
+				yield* (yield* Router.Router).back
+				yield* play.expect(role("button", { name: "Mark all as read" })).toExist()
+				expect(play.root.all(unread).length).toBe(before - 1)
+				expect(count()).toBe(first - 1)
+				yield* play.fire(role("button", { name: "Mark all as read" }), "press", press)
+				yield* play.expect(role("button", { name: "Mark all as read" })).toBeAbsent()
+				expect(play.root.all(unread)).toHaveLength(0)
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("shares a page with a teamspace drawn by its icon, lined up with the people", () =>
 		run(
 			Effect.gen(function* () {

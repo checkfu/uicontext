@@ -10,20 +10,22 @@ import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
-import { type InboxItem, nameOf, roleVerb } from "../../domain/Doc.ts"
+import { type InboxItem, isNotice, nameOf, roleVerb, unreadNotices } from "../../domain/Doc.ts"
 import { GetInbox } from "../../queries/GetInbox.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
-import { AnswerRequest } from "../../writes.ts"
+import { AnswerRequest, ReadNotices } from "../../writes.ts"
 import { listStyles, PageRow } from "../rows.ts"
 
 // What waits on you: people asking for access to a page, to let in or decline; your pages whose
-// verification runs out; then mentions of you. A row opens the page, at the mention.
+// verification runs out; then mentions of you. A row opens the page, at the mention, and reads it;
+// unread notices are bold with a dot, and Mark all as read reads them all.
 
 const InboxMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
-	PressedItem: { page: Schema.String, block: Schema.NullOr(Schema.String) },
+	PressedItem: { page: Schema.String, block: Schema.NullOr(Schema.String), read: Schema.optional(Schema.String) },
+	PressedMarkAllRead: { ids: Schema.Array(Schema.String) },
 	PressedAnswer: { request: Schema.String, role: Schema.NullOr(Schema.String) },
 })
 
@@ -35,6 +37,7 @@ const styles = themed((t) => ({
 	note: { ...t.type.body, color: t.color.muted },
 	when: { ...t.type.meta, color: t.color.muted },
 	answers: { flexDirection: "row", gap: t.space.sm, paddingStart: 28 + t.space.md },
+	tools: { flexDirection: "row", justifyContent: "flex-end", paddingHorizontal: t.space.lg },
 } as const))
 
 export const InboxScreen = Native.component({
@@ -51,7 +54,11 @@ export const InboxScreen = Native.component({
 	init: () => ({}),
 	update: {
 		PressedRetry: ($) => $.run(ReloadDocs.make()),
-		PressedItem: ($, { page, block }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page, block)).pipe(Command.asNoop)),
+		PressedItem: ($, { page, block, read }) => {
+			const open = Router.push(DocWorkspaceRoute, pageRoute(page, block)).pipe(Command.asNoop)
+			return read === undefined ? $.run(open) : $.run(ReadNotices.make({ ids: [read], read: true }), open)
+		},
+		PressedMarkAllRead: ($, { ids }) => $.run(ReadNotices.make({ ids, read: true })),
 		PressedAnswer: ($, { request, role }) => $.run(AnswerRequest.make({ request, role })),
 	},
 	view: (h) => {
@@ -70,12 +77,14 @@ export const InboxScreen = Native.component({
 			const mention = item.kind === "mention"
 			const reminder = item.kind === "reminder"
 			const told = item.kind === "automation"
+			const unread = isNotice(item) && item.read !== true
 			return PageRow(h, {
+				unread,
 				key: item.id,
 				icon: reminder ? "⏰" : told ? "⚡" : (page?.icon ?? "📄"),
 				title: mention ? `${nameOf(item.actor ?? "")} mentioned you in ${title}` : reminder ? `Reminder in ${title}` : told ? `Automation on ${title}` : title,
 				detail: mention || reminder || told ? item.excerpt : `Verification ${item.kind === "expired" ? "ran" : "runs"} out ${since(item.at, now)}. Check it, then verify it again.`,
-				onPress: InboxMessage.PressedItem({ page: item.page, block: item.block ?? null }),
+				onPress: InboxMessage.PressedItem({ page: item.page, block: item.block ?? null, ...(unread ? { read: item.id } : {}) }),
 				testID: `inbox-${item.id}`,
 			})
 		}
@@ -105,8 +114,10 @@ export const InboxScreen = Native.component({
 		const mentions = items.filter((i) => i.kind === "mention")
 		const due = items.filter((i) => i.kind === "reminder")
 		const told = items.filter((i) => i.kind === "automation")
+		const unread = unreadNotices(items)
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).pipe(pageScroll(h, page)).children(
 			LargeTitle(h, page),
+			unread.length > 0 && h.view.key("tools").style(a.tools).children(Button(h, { label: "Mark all as read", size: "sm", emphasis: "ghost", onPress: InboxMessage.PressedMarkAllRead({ ids: unread }), testID: "inbox-read-all" })),
 			asks.length > 0 && h.text.key("access").style(s.group).prop("role", "heading").children("Access requests"),
 			...asks.map((i, n) => ask(i, n === asks.length - 1)),
 			due.length > 0 && h.text.key("reminders").style(s.group).prop("role", "heading").children("Reminders"),

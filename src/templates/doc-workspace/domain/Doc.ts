@@ -411,16 +411,24 @@ export const InboxItem = /* @__PURE__ */ Schema.Struct({
 	access: Schema.optional(Schema.Struct({ request: Schema.String, role: Schema.String })),
 	/** what it's about, when that's a database's row and not a page in the tree */
 	title: Schema.optional(Schema.String),
+	/** a notice (a mention, a reminder, what an automation said) you've opened; requests and pages to verify wait until they're done */
+	read: Schema.optional(Schema.Boolean),
 })
 export type InboxItem = typeof InboxItem.Type
 
-/** The inbox's number, the same on every screen: what waits on you, and how many of those name you. */
+/** Whether an item is a notice, read once it's opened, rather than something waiting until it's done. */
+export const isNotice = (item: Pick<InboxItem, "kind">) => item.kind === "mention" || item.kind === "reminder" || item.kind === "automation"
+/** The notices not yet read, by id: what "Mark all as read" marks. */
+export const unreadNotices = (items: ReadonlyArray<InboxItem>) => items.filter((i) => isNotice(i) && i.read !== true).map((i) => i.id)
+
+/** The inbox's number, the same on every screen: what waits on you and isn't read, and how many of those name you. */
 export const inboxBadge = (items: ReadonlyArray<InboxItem>): { readonly count: number; readonly mentions: number; readonly label: string } => {
-	const mentions = items.filter((item) => item.kind === "mention").length
+	const waiting = items.filter((item) => item.read !== true)
+	const mentions = waiting.filter((item) => item.kind === "mention").length
 	return {
-		count: items.length,
+		count: waiting.length,
 		mentions,
-		label: mentions === 0 ? `${items.length} waiting` : `${items.length} waiting, ${formatCount(mentions, "mention")}`,
+		label: mentions === 0 ? `${waiting.length} waiting` : `${waiting.length} waiting, ${formatCount(mentions, "mention")}`,
 	}
 }
 
@@ -448,6 +456,8 @@ export class PageNotFound extends Schema.TaggedError<PageNotFound>()("PageNotFou
 export const TreeTag = Query.Tag("doc-workspace/tree")
 /** Every open page, its databases and its comments. */
 export const PagesTag = Query.Tag("doc-workspace/pages")
+/** What's read in the inbox. */
+export const InboxTag = Query.Tag("doc-workspace/inbox")
 /** The trash. */
 export const TrashTag = Query.Tag("doc-workspace/trash")
 /** The Ask conversation. */

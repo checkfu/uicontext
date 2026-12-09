@@ -23,6 +23,7 @@ import {
 	aiWritten,
 	editedRecords,
 	type InboxItem,
+	isNotice,
 	type Notice,
 	noticesOf,
 	me,
@@ -235,6 +236,8 @@ export class Docs extends Context.Service<Docs, {
 	readonly setPageStyle: (id: string, style: PageStyle) => Effect.Effect<void, PageNotFound>
 	/** pages of yours whose verification runs out, and mentions of you */
 	readonly inbox: Effect.Effect<ReadonlyArray<InboxItem>, Unreachable>
+	/** marks notices in the inbox read, or unread again */
+	readonly readNotices: (ids: ReadonlyArray<string>, read: boolean) => Effect.Effect<void, Unreachable>
 	// history and reach
 	/** a page's saved versions, newest first */
 	readonly versions: (id: string) => Effect.Effect<ReadonlyArray<PageVersion>, PageNotFound | Unreachable>
@@ -315,6 +318,8 @@ export class Docs extends Context.Service<Docs, {
 			readonly requests: ReadonlyArray<AccessRequest>
 			/** what notify automations told people, newest last */
 			readonly notices: ReadonlyArray<Notice>
+			/** the inbox's notices the person has read, by id */
+			readonly read: ReadonlyArray<string>
 			/** the person's own requests, by page */
 			readonly mine: Readonly<Record<string, MyRequest>>
 			readonly asked: ReadonlyArray<string>
@@ -352,6 +357,7 @@ export class Docs extends Context.Service<Docs, {
 			locked: lockedSeed(time),
 			requests: requestsSeed(time),
 			notices: [],
+			read: [],
 			mine: {},
 			asked: [],
 			notify: { workspace: "mentions", pages: [{ page: "p-oncall", level: "all" }, { page: "p-allhands", level: "off" }], value: notifyDefault, cadence: {}, digestHour: 8 },
@@ -1014,9 +1020,10 @@ export class Docs extends Context.Service<Docs, {
 						? [{ id: `mention:${p.id}:${b.id}`, kind: "mention" as const, page: p.id, block: b.id, at: editedOf(s, p.id), excerpt: plainText(b.content), actor: p.author ?? me.id }]
 						: []))
 				// a reminder in a page comes in once its time has come
-				const due = s.pages.flatMap((p): ReadonlyArray<InboxItem> => p.blocks.flatMap((b) => b.content.flatMap((i) =>
+				// keyed by where it sits, not its time, so reading it holds however the time is written
+				const due = s.pages.flatMap((p): ReadonlyArray<InboxItem> => p.blocks.flatMap((b) => b.content.flatMap((i, n) =>
 					i.mention?.kind === "reminder" && Date.parse(i.mention.id) <= at
-						? [{ id: `reminder:${p.id}:${b.id}:${i.mention.id}`, kind: "reminder" as const, page: p.id, block: b.id, at: i.mention.id, excerpt: plainText(b.content.filter((x) => x.mention?.kind !== "reminder")).trim().replace(/,$/u, "") }]
+						? [{ id: `reminder:${p.id}:${b.id}:${n}`, kind: "reminder" as const, page: p.id, block: b.id, at: i.mention.id, excerpt: plainText(b.content.filter((x) => x.mention?.kind !== "reminder")).trim().replace(/,$/u, "") }]
 						: [])))
 				// what automations told the person: the row's page opens from it
 				const told = s.notices.flatMap((n): ReadonlyArray<InboxItem> => (n.person === me.id ? [{ id: n.id, kind: "automation", page: n.page, at: n.at, title: n.title, ...(n.message === "" ? {} : { excerpt: n.message }) }] : []))
@@ -1026,7 +1033,9 @@ export class Docs extends Context.Service<Docs, {
 				// requests first: someone waits on them; then reminders, then mentions
 				const rank = (item: InboxItem) => (item.kind === "access" ? 0 : item.kind === "reminder" ? 1 : item.kind === "mention" ? 3 : 2)
 				return [...asks, ...due, ...told, ...reminders, ...mentions].sort((a, b) => rank(a) - rank(b) || b.at.localeCompare(a.at))
+					.map((item) => (isNotice(item) && s.read.includes(item.id) ? { ...item, read: true } : item))
 			})),
+			readNotices: (ids, read) => roundTrip(Ref.update(state, (s) => ({ ...s, read: read ? [...new Set([...s.read, ...ids])] : s.read.filter((id) => !ids.includes(id)) }))),
 			versions: (page) => read(Effect.gen(function* () {
 				const s = yield* Ref.get(state)
 				return versionsOf(s, yield* find(s, page))

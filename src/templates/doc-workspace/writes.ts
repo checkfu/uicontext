@@ -4,7 +4,7 @@ import { type ButtonStep, rowEdits } from "../../domain/BlockButton.ts"
 import { Effect, Schema } from "effect"
 import { Block } from "../../Blocks.ts"
 import { applyBlockChange } from "../../domain/BlockChanges.ts"
-import { aiWriting, ChatTag, fieldsOf, type Page, ImportedRows, type Collection, PageNotFound, type DatabaseDetail, me, NewComment, type PageDetail, PageStyle, shareEntryFor, PagePatch, PagesTag, type Teamspace, TeamspaceAccess, TeamspaceRole, TrashTag, TreeTag, withProperty } from "./domain/Doc.ts"
+import { aiWriting, ChatTag, fieldsOf, type Page, ImportedRows, InboxTag, type Collection, PageNotFound, type DatabaseDetail, me, NewComment, type PageDetail, PageStyle, shareEntryFor, PagePatch, PagesTag, type Teamspace, TeamspaceAccess, TeamspaceRole, TrashTag, TreeTag, withProperty } from "./domain/Doc.ts"
 import { SettingsTag } from "./domain/Settings.ts"
 import { GetDatabase } from "./queries/GetDatabase.ts"
 import { Property, SavedView, Value } from "../../domain/Record.ts"
@@ -494,6 +494,15 @@ export class RequestAccess extends Command.Service<RequestAccess>()("doc-workspa
 	optimistic: ({ page, role }) => [GetMyRequest.patch({ page }, () => ({ status: "asked" as const, role }))],
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page, role, note }) => docs.requestAccess(page, role, note)))
+}
+
+/** Marks the inbox's notices read, or unread again: opening one reads it. */
+export class ReadNotices extends Command.Service<ReadNotices>()("doc-workspace/ReadNotices", {
+	args: { ids: Schema.Array(Schema.String), read: Schema.Boolean },
+	invalidates: () => [InboxTag],
+	optimistic: ({ ids, read }) => [GetInbox.patch({}, (items) => items.map((i) => (ids.includes(i.id) ? { ...i, read } : i)))],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ ids, read }) => docs.readNotices(ids, read)))
 }
 
 /** Lets someone in at `role`, or declines their request (`role` null). */

@@ -16,6 +16,8 @@ export interface PageRowOptions<M> {
 	/** after the text: a Restore button */
 	readonly end?: Native.NoTextInput<M>
 	readonly testID?: string | undefined
+	/** not read yet: its title in bold and a dot at the end */
+	readonly unread?: boolean | undefined
 }
 
 const styles = themed((t) => ({
@@ -27,6 +29,8 @@ const styles = themed((t) => ({
 	title: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg, flex: 1 },
 	when: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	detail: { ...t.type.body, color: t.color.muted },
+	unread: { fontWeight: t.weight.semibold },
+	dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: t.color.accent },
 } as const))
 
 export const PageRow = <M>(h: Native.H<M>, options: PageRowOptions<M>) => {
@@ -36,17 +40,18 @@ export const PageRow = <M>(h: Native.H<M>, options: PageRowOptions<M>) => {
 		.key(options.key)
 		.style(s.row)
 		.prop("role", "link")
-		.prop("accessibilityLabel", [options.title, options.detail, options.when].filter((x) => x !== undefined && x !== "").join(". "))
+		.prop("accessibilityLabel", [options.unread === true ? `Unread: ${options.title}` : options.title, options.detail, options.when].filter((x) => x !== undefined && x !== "").join(". "))
 		.prop("testID", options.testID ?? options.key)
 		.children(
 			h.text.style(s.icon).prop("importantForAccessibility", "no").children(options.icon),
 			h.view.style(s.text).children(
 				h.view.style(s.top).children(
-					h.text.style(s.title).prop("numberOfLines", 1).children(options.title || "Untitled"),
+					h.text.style({ ...s.title, ...(options.unread === true ? s.unread : {}) }).prop("numberOfLines", 1).children(options.title || "Untitled"),
 					options.when !== undefined && h.text.style(s.when).children(options.when),
 				),
 				options.detail !== undefined && options.detail !== "" && h.text.style(s.detail).prop("numberOfLines", 2).children(options.detail),
 			),
+			options.unread === true && h.view.style(s.dot).prop("importantForAccessibility", "no"),
 			options.end,
 			// from the title's edge: the icon hangs in the margin
 			RowSeparator(h, { inset: t.space.xl + 28 + t.space.md }),
