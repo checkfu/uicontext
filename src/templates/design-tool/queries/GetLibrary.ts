@@ -1,6 +1,6 @@
 import { Command, Component, Query } from "effect/ui"
 import { Effect, Schema } from "effect"
-import { DesignLibrary, FileNotFound, FilesTag, LibraryChange } from "../domain/Design.ts"
+import { DesignLibrary, FileNotFound, FilesTag, LibraryChange, LibraryOutcome } from "../domain/Design.ts"
 import { Design } from "../services/Design.ts"
 import { Unreachable } from "../../shared/sample.ts"
 
@@ -18,7 +18,8 @@ export class GetLibrary extends Query.Service<GetLibrary>()("design-tool/GetLibr
 /** Makes, renames, copies, moves, trashes, restores or deletes a file, or makes, renames or deletes a folder. */
 export class ChangeLibrary extends Command.Service<ChangeLibrary>()("design-tool/ChangeLibrary", {
 	args: { change: LibraryChange, at: Schema.String },
-	success: Schema.Void,
+	/** a copy says how many layers lost a link on the way */
+	success: LibraryOutcome,
 	error: Schema.Union([FileNotFound, Unreachable]),
 	invalidates: () => [FilesTag],
 }) {

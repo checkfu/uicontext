@@ -597,3 +597,49 @@ export const layerFacts = (shape: Shape, parent: Shape | null): ReadonlyArray<La
 	]
 	return sections.filter((s) => s.facts.length > 0)
 }
+
+/** What a change to the files answers: how many layers a copy couldn't bring along whole. */
+export const LibraryOutcome = /* @__PURE__ */ Schema.Struct({ skipped: Schema.Number })
+export type LibraryOutcome = typeof LibraryOutcome.Type
+
+/**
+ * A file's pages as its copy holds them, and how many layers lost a link on the way: an instance
+ * whose main component lives in another file comes in as a plain frame, and a color or a field tied
+ * to a token the file doesn't have keeps its value without the token.
+ */
+export const copyPages = (file: Pick<DesignFile, "pages" | "colors" | "numbers" | "text">): { readonly pages: ReadonlyArray<DesignPage>; readonly skipped: number } => {
+	const mains = new Set(file.pages.flatMap((p) => p.shapes.filter((s) => s.kind === "component").map((s) => s.id)))
+	const colors = new Set(file.colors.map((t) => t.name))
+	const fields = new Set([...file.numbers.map((t) => t.name), ...file.text.map((t) => t.name)])
+	let skipped = 0
+	const paints = (list: ReadonlyArray<Paint> | undefined) =>
+		list?.map((p) => { if (p.token === undefined || colors.has(p.token)) return p; const { token: _, ...rest } = p; return rest })
+	const pages = file.pages.map((page) => ({
+		...page,
+		shapes: page.shapes.map((s) => {
+			let out: Shape = s
+			if (s.kind === "instance" && s.component !== undefined && !mains.has(s.component)) {
+				const { component: _, ...rest } = out
+				out = { ...rest, kind: "frame" }
+			}
+			const fills = paints(out.fills), strokes = paints(out.strokes)
+			if (fills !== undefined) out = { ...out, fills }
+			if (strokes !== undefined) out = { ...out, strokes }
+			if (out.bindings !== undefined) {
+				const kept = Object.fromEntries(Object.entries(out.bindings).filter(([, name]) => fields.has(name)))
+				if (Object.keys(kept).length !== Object.keys(out.bindings).length) {
+					const { bindings: _, ...rest } = out
+					out = Object.keys(kept).length === 0 ? rest : { ...rest, bindings: kept }
+				}
+			}
+			const lost = out.kind !== s.kind || out.bindings !== s.bindings || (s.fills ?? []).some((p, i) => p !== out.fills?.[i]) || (s.strokes ?? []).some((p, i) => p !== out.strokes?.[i])
+			if (lost) skipped++
+			return lost ? out : s
+		}),
+	}))
+	return { pages, skipped }
+}
+
+/** What a copy says when some layers lost a link on the way; null when everything came along. */
+export const copiedNote = (skipped: number) =>
+	skipped === 0 ? null : `Copied. ${formatNumber(skipped, "en-US")} ${skipped === 1 ? "layer" : "layers"} lost a link to another file: instances of its components, or its tokens. They keep their looks.`

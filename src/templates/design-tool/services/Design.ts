@@ -2,7 +2,7 @@ import { Context, Effect, Layer, Ref } from "effect"
 import { settle } from "../../../canvas/Scene.ts"
 import type { FileVersion } from "../../../domain/FileVersion.ts"
 import { read, roundTrip, sampleHuge, type Unreachable } from "../../shared/sample.ts"
-import { copyName, type DesignFile, type DesignLibrary, type DesignPage, type DevStatus, FileNotFound, type FileSharing, type FileTokens, type Interaction, joinedOf, type LibraryChange, type PinnedThread, roleOf } from "../domain/Design.ts"
+import { copyName, copyPages, type DesignFile, type LibraryOutcome, type DesignLibrary, type DesignPage, type DevStatus, FileNotFound, type FileSharing, type FileTokens, type Interaction, joinedOf, type LibraryChange, type PinnedThread, roleOf } from "../domain/Design.ts"
 import { hugeFile } from "./huge.ts"
 import { seedFile, seedFiles, seedFolders, seedPlaces } from "./seed.ts"
 import { applySettingsChange, type DesignSettings, SettingsRefused, type SettingsChange } from "../domain/Settings.ts"
@@ -18,7 +18,8 @@ import type { TriggerRequest } from "../../../domain/EventTrigger.ts"
 
 export class Design extends Context.Service<Design, {
 	readonly library: () => Effect.Effect<DesignLibrary, Unreachable>
-	readonly changeLibrary: (change: LibraryChange, at: string) => Effect.Effect<void, FileNotFound | Unreachable>
+	/** makes a change to the files; a copy says how many layers lost a link on the way */
+	readonly changeLibrary: (change: LibraryChange, at: string) => Effect.Effect<LibraryOutcome, FileNotFound | Unreachable>
 	readonly file: (id: string) => Effect.Effect<DesignFile, FileNotFound | Unreachable>
 	readonly savePages: (id: string, pages: ReadonlyArray<DesignPage>, wires: ReadonlyArray<Interaction>, dev: Readonly<Record<string, DevStatus>>, at: string) => Effect.Effect<FileVersion, FileNotFound>
 	readonly saveVersion: (id: string, name: string, pages: ReadonlyArray<DesignPage>, at: string) => Effect.Effect<FileVersion, FileNotFound>
@@ -45,7 +46,7 @@ export class Design extends Context.Service<Design, {
 		const update = (id: string, f: (file: DesignFile) => DesignFile) => Effect.flatMap(get(id), (file) => Ref.update(files, (all) => ({ ...all, [id]: f(file) })))
 		const place = (id: string, f: (at: { readonly folder: string | null; readonly trashed: boolean }) => { readonly folder: string | null; readonly trashed: boolean }) =>
 			Effect.andThen(get(id), Ref.update(places, (all) => ({ ...all, [id]: f(all[id] ?? { folder: null, trashed: false }) })))
-		const change = (c: LibraryChange, at: string): Effect.Effect<void, FileNotFound> => {
+		const change = (c: LibraryChange, at: string): Effect.Effect<void | LibraryOutcome, FileNotFound> => {
 			switch (c._tag) {
 				case "CreateFile": {
 					const me = seedFile.me
@@ -63,14 +64,16 @@ export class Design extends Context.Service<Design, {
 						const from = yield* get(c.id)
 						const all = yield* Ref.get(files)
 						const me = from.me
+						const { pages, skipped } = copyPages(from)
 						const copy: DesignFile = {
-							...from, id: c.copy, name: copyName(from.name, Object.values(all).map((f) => f.name)), threads: [], snapshots: {},
+							...from, id: c.copy, pages, name: copyName(from.name, Object.values(all).map((f) => f.name)), threads: [], snapshots: {},
 							versions: [{ id: `${c.copy}-v1`, name: null, author: me.name, at }],
 							sharing: { general: "restricted", entries: [{ id: me.id, name: me.name, kind: "person", role: "owner", lockedReason: "Owner", you: true }] },
 						}
 						const at0 = (yield* Ref.get(places))[c.id]
 						yield* Ref.update(files, (x) => ({ ...x, [c.copy]: copy }))
 						yield* Ref.update(places, (x) => ({ ...x, [c.copy]: { folder: at0?.folder ?? null, trashed: false } }))
+						return { skipped }
 					})
 				case "JoinFile":
 					return update(c.id, (f) => joinedOf(f.sharing) ? f : { ...f, sharing: { ...f.sharing, entries: [...f.sharing.entries, { id: f.me.id, name: f.me.name, kind: "person", role: "edit", you: true }] } })
@@ -113,7 +116,7 @@ export class Design extends Context.Service<Design, {
 					})),
 				}
 			})),
-			changeLibrary: (c, at) => roundTrip(change(c, at)),
+			changeLibrary: (c, at) => roundTrip(Effect.map(change(c, at), (done) => done ?? { skipped: 0 })),
 			file: (id) => read(get(id)),
 			savePages: (id, pages, wires, dev, at) => roundTrip(Effect.gen(function* () {
 				const file = yield* get(id)

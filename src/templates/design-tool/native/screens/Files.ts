@@ -7,7 +7,7 @@ import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../n
 import { QueryView } from "../../../../native/QueryView.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { makeRequestNonce } from "../../../../RequestNonce.ts"
-import { LibraryChange } from "../../domain/Design.ts"
+import { copiedNote, LibraryChange } from "../../domain/Design.ts"
 import { ChangeLibrary, GetLibrary, ReloadLibrary } from "../../queries/GetLibrary.ts"
 import { DesignRoute } from "../../routes.ts"
 
@@ -22,7 +22,8 @@ const FilesMessage = UiSchema.TaggedEnum({
 	AskedFolder: { name: Schema.String },
 	Changed: { change: LibraryChange },
 	Made: { file: Schema.String },
-	Copied: {},
+	/** a copy landed; `skipped` layers lost a link on the way */
+	Copied: { skipped: Schema.Number },
 	/** joined a team file on opening it */
 	Joined: { file: Schema.String },
 	Failed: { note: Schema.String },
@@ -37,6 +38,7 @@ const styles = themed((t) => ({
 	body: { paddingTop: t.space.sm, paddingBottom: t.space.xxl },
 	titled: { paddingTop: 0 },
 	note: { ...t.type.meta, color: t.color.danger, paddingHorizontal: t.space.md, paddingBottom: t.space.sm },
+	copied: { ...t.type.meta, color: t.color.muted, paddingHorizontal: t.space.md, paddingBottom: t.space.sm },
 }) as const)
 
 const change = (c: LibraryChange, at: string, done: FilesMessage) =>
@@ -45,12 +47,12 @@ const change = (c: LibraryChange, at: string, done: FilesMessage) =>
 export const FilesScreen = Native.component({
 	name: "DesignFilesScreen",
 	props: Schema.Struct({ folder: Schema.NullOr(Schema.String), now: Schema.String, page: Schema.optional(PageProp) }),
-	model: Schema.Struct({ copying: Schema.NullOr(Schema.String), opening: Schema.NullOr(Schema.String), creating: Schema.Boolean, note: Schema.NullOr(Schema.String), nonce: Schema.String, made: Schema.Number }),
+	model: Schema.Struct({ copying: Schema.NullOr(Schema.String), opening: Schema.NullOr(Schema.String), creating: Schema.Boolean, note: Schema.NullOr(Schema.String), copied: Schema.NullOr(Schema.String), nonce: Schema.String, made: Schema.Number }),
 	message: FilesMessage,
 	reads: { theme: themeSource },
 	queries: { library: { query: GetLibrary, args: () => ({}) } },
 }).make({
-	init: () => ({ copying: null, opening: null, creating: false, note: null, nonce: makeRequestNonce().slice(0, 6), made: 0 }),
+	init: () => ({ copying: null, opening: null, creating: false, note: null, copied: null, nonce: makeRequestNonce().slice(0, 6), made: 0 }),
 	update: {
 		Browsed: ($, { place }) => $.run(Router.replace(DesignRoute, DesignRoute.Files({ search: place === null ? {} : { folder: place } })).pipe(Command.asNoop)),
 		Opened: ($, { id }) => {
@@ -65,12 +67,14 @@ export const FilesScreen = Native.component({
 			return $.evolve({ note: null, creating: true, made: $.model.made + 1 }).run(change({ _tag: "CreateFile", id, name: "Untitled", page: "page-1", folder }, $.props.now, FilesMessage.Made({ file: id })))
 		},
 		AskedDuplicate: ($, { id }) =>
-			$.evolve({ copying: id, note: null, made: $.model.made + 1 }).run(change({ _tag: "DuplicateFile", id, copy: `file-${$.model.nonce}-${$.model.made}` }, $.props.now, FilesMessage.Copied())),
+			$.evolve({ copying: id, note: null, copied: null, made: $.model.made + 1 }).run(
+				ChangeLibrary.make({ change: { _tag: "DuplicateFile", id, copy: `file-${$.model.nonce}-${$.model.made}` }, at: $.props.now }).pipe(Command.match({ onSuccess: ({ skipped }) => FilesMessage.Copied({ skipped }), onFailure: () => FilesMessage.Failed({ note: "That didn’t save. Try again." }) })),
+			),
 		AskedFolder: ($, { name }) =>
 			$.evolve({ note: null, made: $.model.made + 1 }).run(change({ _tag: "CreateFolder", id: `folder-${$.model.nonce}-${$.model.made}`, name }, $.props.now, FilesMessage.Settled())),
-		Changed: ($, { change: c }) => $.evolve({ note: null }).run(change(c, $.props.now, FilesMessage.Settled())),
+		Changed: ($, { change: c }) => $.evolve({ note: null, copied: null }).run(change(c, $.props.now, FilesMessage.Settled())),
 		Made: ($, { file }) => $.evolve({ creating: false }).run(Router.push(DesignRoute, DesignRoute.File({ params: { file } })).pipe(Command.asNoop)),
-		Copied: ($) => $.evolve({ copying: null }),
+		Copied: ($, { skipped }) => $.evolve({ copying: null, copied: copiedNote(skipped) }),
 		Failed: ($, { note }) => $.evolve({ copying: null, opening: null, creating: false, note }),
 		Settled: ($) => $.model,
 		Retried: ($) => $.run(ReloadLibrary.make()),
@@ -80,6 +84,7 @@ export const FilesScreen = Native.component({
 		return h.scroll.style(s.scroll).contentContainerStyle({ ...s.body, ...(drawsLargeTitle(h, h.props.page) ? s.titled : {}) }).keyboardShouldPersistTaps("handled").prop("keyboardDismissMode", "on-drag").prop("testID", "design-files").pipe(pageScroll(h, h.props.page)).children(
 			LargeTitle(h, h.props.page),
 			model.note !== null && h.text.style(s.note).prop("role", "alert").children(model.note),
+			model.copied !== null && h.text.style(s.copied).prop("accessibilityLiveRegion", "polite").prop("testID", "copied-note").children(model.copied),
 			QueryView(h, h.queries.library, {
 				label: "Loading files",
 				copy: { Unreachable: "Couldn’t load the files." },

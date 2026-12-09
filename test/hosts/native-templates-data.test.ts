@@ -94,6 +94,10 @@ describe("design tool on a phone", () => {
 				yield* play.expect(Locator.testId("file-untitled")).toBeAbsent()
 				yield* play.fire(Locator.testId("place-all"), "press", press)
 				yield* play.expect(Locator.testId("file-untitled")).toExist()
+				yield* play.fire(role("button", { name: "Actions for Onboarding explorations" }), "press", press)
+				yield* play.fire(role("menuitem", { name: "Duplicate" }), "press", press)
+				// its buttons are another file's components: the copy says they came in as frames
+				yield* play.expect(Locator.testId("copied-note")).toExist()
 				yield* play.fire(role("button", { name: "Actions for Marketing site — spring launch landing page, hero and pricing explorations" }), "press", press)
 				yield* play.expect(role("menuitem", { name: "Rename" })).toBeAbsent()
 				yield* play.expect(role("menuitem", { name: "Duplicate" })).toExist()
