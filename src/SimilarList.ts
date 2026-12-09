@@ -31,7 +31,7 @@ export interface SimilarListOptions<M> {
 	/** "Similar issues" by default */
 	readonly heading?: string
 	/** the heading's level, 3 by default */
-	readonly level?: 2 | 3 | 4
+	readonly headingLevel?: 2 | 3 | 4
 	readonly onMark?: (id: string) => M
 }
 
@@ -53,7 +53,7 @@ const styles = stylex.create({
 export const SimilarList = <M>(h: Html.H<M>, options: SimilarListOptions<M>) => {
 	if (options.items.length === 0) return h.div.attrs({ hidden: "" })
 	const heading = options.heading ?? t(h, "similarList.heading")
-	const tag = options.level === 2 ? h.h2 : options.level === 4 ? h.h4 : h.h3
+	const tag = options.headingLevel === 2 ? h.h2 : options.headingLevel === 4 ? h.h4 : h.h3
 	return h.section.attrs({ "aria-label": heading, "data-similar": "", ...sx(styles.section) }).children(
 		tag.attrs(sx(styles.heading)).children(heading),
 		h.ul.attrs(sx(styles.list)).children(...options.items.map((item) => {

@@ -517,7 +517,7 @@ export const IssuePageNoDeps = Html.component({
 						}),
 						duplicate === null && SimilarList(h, {
 							items: similarIssues(issues, states, issue.title, toMarkdown(description), issue),
-							level: 2,
+							headingLevel: 2,
 							onMark: (target) => IssuePageMessage.RequestedCommand({ id: commandId({ _tag: "relate", key: "duplicateOf", target }) }),
 						}),
 						h.section.attrs({ "aria-labelledby": `issue-${issue.id}-subs`, ...sx(styles.section) }).children(
