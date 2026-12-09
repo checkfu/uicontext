@@ -73,3 +73,92 @@ export const unreadBadge = (sections: ReadonlyArray<SidebarSection>): number =>
  */
 export const followsThread = (thread: { readonly starter: string; readonly repliers: ReadonlyArray<string> }, me: string, choice: boolean | undefined): boolean =>
 	choice ?? (thread.starter === me || thread.repliers.includes(me))
+
+// Push to this device: the system's permission, what the reader wants pushed here, and the push
+// itself. A message pushes when it would notify (its conversation's level, a mention, a keyword) and
+// nothing holds it back: quiet hours, a pause, a muted conversation, or the device set to less.
+
+/** The system's answer for this device. `unsupported`: it can't show notifications at all. */
+export const PushPermission = /* @__PURE__ */ Schema.Literals(["default", "granted", "denied", "unsupported"])
+export type PushPermission = typeof PushPermission.Type
+
+/** What this device is told about: every message, or only DMs, mentions and keywords. */
+export const PushWhat = /* @__PURE__ */ Schema.Literals(["all", "direct"])
+export type PushWhat = typeof PushWhat.Type
+export const pushWhatLabel: Record<PushWhat, string> = { all: "All new messages", direct: "Direct messages, mentions and keywords" }
+
+export const DevicePush = /* @__PURE__ */ Schema.Struct({
+	/** what the device is called in the list of the reader's devices: "This browser", "iPhone" */
+	name: Schema.String,
+	permission: PushPermission,
+	/** the reader wants pushes here; only means something once permission is granted */
+	on: Schema.Boolean,
+	what: PushWhat,
+	/** shows who wrote and what; off, a push says only where */
+	preview: Schema.Boolean,
+	/** the reader said Not now to the prompt: it doesn't ask again on its own */
+	snoozed: Schema.Boolean,
+})
+export type DevicePush = typeof DevicePush.Type
+
+export const Push = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	/** where it opens; null for the test push */
+	conversation: Schema.NullOr(Schema.String),
+	/** the thread it's in, when a reply */
+	parent: Schema.NullOr(Schema.String),
+	message: Schema.NullOr(Schema.String),
+	title: Schema.String,
+	body: Schema.String,
+	at: Schema.String,
+})
+export type Push = typeof Push.Type
+
+/** The sentence under the switch: what this device does now, and what to do when it can't. */
+export const pushSentence = (device: DevicePush): string => {
+	switch (device.permission) {
+		case "unsupported": return "This device can’t show notifications. New messages still show in the app."
+		case "denied": return "Notifications are blocked for this device. Allow them in the system’s settings, then come back."
+		case "default": return "Turn on to hear about new messages when the app isn’t open."
+		case "granted": return device.on ? `On: ${pushWhatLabel[device.what].toLowerCase()}.` : "Off for this device."
+	}
+}
+
+/** Whether to show the prompt to turn pushes on: never asked, and not put off. */
+export const shouldAskPush = (device: DevicePush): boolean => device.permission === "default" && !device.snoozed
+
+interface PushInput {
+	readonly device: DevicePush
+	readonly prefs: NotificationPrefs
+	readonly me: { readonly name: string; readonly timeZone?: string | undefined }
+	readonly pausedUntil: string | null
+	readonly conversation: { readonly id: string; readonly name: string; readonly kind: string; readonly notify: string; readonly muted: boolean }
+	readonly message: { readonly id: string; readonly author: string; readonly body: string }
+	readonly parent: string | null
+	/** following the thread a reply is in */
+	readonly following: boolean
+	readonly now: string
+}
+
+const direct = (kind: string) => kind === "dm" || kind === "group"
+
+/** The push a new message makes on this device, or null when it shouldn't push. */
+export const pushFor = (x: PushInput): Push | null => {
+	if (x.device.permission !== "granted" || !x.device.on) return null
+	if (x.conversation.muted || x.conversation.notify === "nothing") return null
+	if (isQuiet(x.prefs.quiet, x.now, x.me.timeZone) || (x.pausedUntil !== null && x.pausedUntil > x.now)) return null
+	const named = x.message.body.includes(`@${x.me.name}`) || keywordIn(x.message.body, x.prefs.keywords) !== null
+	const pointed = direct(x.conversation.kind) || named || (x.parent !== null && x.following)
+	if (!pointed && (x.conversation.notify === "mentions" || x.device.what === "direct")) return null
+	const where = direct(x.conversation.kind) ? x.conversation.name : `#${x.conversation.name}`
+	const title = direct(x.conversation.kind) ? x.message.author : `${x.message.author} in ${where}`
+	return {
+		id: `push-${x.message.id}`,
+		conversation: x.conversation.id,
+		parent: x.parent,
+		message: x.message.id,
+		title: x.device.preview ? (x.parent === null ? title : `${title}, in a thread`) : where,
+		body: x.device.preview ? x.message.body : "New message",
+		at: x.now,
+	}
+}

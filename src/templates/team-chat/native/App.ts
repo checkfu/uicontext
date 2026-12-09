@@ -37,9 +37,11 @@ import { changesData } from "../domain/Chat.ts"
 import { ActOnCard } from "../queries/ActOnMessage.ts"
 import { TranslateConversation } from "../queries/Translate.ts"
 import { chatEvents, Refetch } from "../queries/ChatEvents.ts"
+import { DevicePush } from "./DevicePush.ts"
+import { phonePushLayers } from "../push.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { SearchChat } from "../queries/SearchChat.ts"
-import { activityHref, askHref, dmsHref, homeHref, TeamChatRoute, youHref } from "../routes.ts"
+import { activityHref, askHref, conversationHref, dmsHref, homeHref, messageHref, TeamChatRoute, youHref } from "../routes.ts"
 import { ChatLive } from "../services/Chat.ts"
 import { ActivityScreen, MarkActivityRead } from "./screens/ActivityScreen.ts"
 import { ChangeMembership, ChannelsScreen, CreateChannel } from "./screens/ChannelsScreen.ts"
@@ -341,7 +343,9 @@ const TeamChatShell = Native.component({
 				},
 			}),
 		)
-		return AppFrame(h, {
+		const showing = topOf(model.stack)
+		const open = showing._tag === "Conversation" || showing._tag === "Thread" || showing._tag === "Files" ? showing.params.id : null
+		return h.view.style({ flex: 1 }).children(AppFrame(h, {
 			app: { name: workspace?.name ?? "Team chat", mark: (workspace?.name ?? "T").slice(0, 1), href: homeHref() },
 			sections: [{ items: tabs }],
 			tabBar: composing || ringing !== null ? undefined : tabs,
@@ -357,7 +361,13 @@ const TeamChatShell = Native.component({
 			main: ringing !== null ? ringView(ringing) : model.call === "stage" && workspace?.call != null ? huddle("stage") : panes.main,
 			status: ringing === null && model.call === "bar" && workspace?.call != null ? huddle("bar") : undefined,
 			...(panes.detail === undefined ? {} : { detail: panes.detail, detailTitle: panes.record === undefined ? undefined : titleOf(panes.record) }),
-		})
+		}),
+		// pushes that arrive while the app is open, over the top of it; a press opens where it came from
+		DevicePush(h, {
+			key: "push-banner",
+			props: { place: "banner", system: "sample", open },
+			onEmit: { RequestedOpen: ({ conversation, parent, message }) => TeamChatNativeMessage.Opened({ href: message === null ? conversationHref(conversation) : messageHref(conversation, message, parent ?? undefined) }) },
+		}))
 	},
 })
 
@@ -390,6 +400,7 @@ export const TeamChatNative = TeamChatNativeNoDeps.pipe(
 			GetUnreads.layer, MarkConversationRead.layer, MarkAllRead.layer, GetThreads.layer, ReadThread.layer, ReadAllThreads.layer, GetSaved.layer, CompleteSaved.layer, Unsave.layer,
 			GetScheduled.layer, SendScheduledNow.layer, CancelScheduled.layer, GetWorkflows.layer, GetWorkflowRuns.layer, GetWorkflowForms.layer, RunWorkflow.layer, AnswerWorkflowForm.layer, CancelWorkflowRun.layer, SetWorkflowStage.layer, SearchChat.layer, MarkActivityRead.layer,
 			ScheduleMessage.layer, GetTools.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, GetSettings.layer, ChangeSettings.layer, GetRecap.layer, CallPerson.layer, AnswerRing.layer, EndRing.layer, UseDevice.layer, GetAsk.layer, AskAbout.layer, AnswerAsk.layer,
+			phonePushLayers,
 		).pipe(Layer.provideMerge(ChatLive)),
 	),
 )

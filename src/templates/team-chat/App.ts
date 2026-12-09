@@ -34,6 +34,7 @@ import { UnreadsPage } from "./pages/unreads/UnreadsPage.ts"
 import { ThreadsPage } from "./pages/threads/ThreadsPage.ts"
 import { WorkflowsPage } from "./pages/workflows/WorkflowsPage.ts"
 import { chatEvents, Refetch } from "./queries/ChatEvents.ts"
+import { DevicePush } from "./components/DevicePush.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { GetMe } from "./queries/GetMe.ts"
 import { NotificationSettings } from "./components/NotificationSettings.ts"
@@ -106,6 +107,8 @@ export const TeamChatMessage = UiSchema.TaggedEnum({
 	FailedInvite: { reason: Schema.String },
 	/** an agent opens a conversation by its id ("design-crit") */
 	RequestedOpenConversation: { id: Schema.String },
+	/** the reader pressed a push: its conversation, at the message, in its thread when a reply */
+	OpenedPush: { conversation: Schema.String, parent: Schema.NullOr(Schema.String), message: Schema.NullOr(Schema.String) },
 	RequestedRecapConversation: { conversation: Schema.String, parent: Schema.NullOr(Schema.String) },
 	RequestedAsk: { conversation: Schema.String, parent: Schema.NullOr(Schema.String) },
 	DraftedConversation: { conversation: Schema.String, text: Schema.String },
@@ -353,6 +356,9 @@ export const TeamChatNoDeps = Html.component({
 		FollowedLink: ($, { href }) => Option.match(TeamChatRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.run(push(route)) }),
 		RequestedOpenSidebar: ($, { href }) => Option.match(TeamChatRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.run(push(route)) }),
 		RequestedOpenConversation: ($, { id }) => $.run(push(TeamChatRoute.Conversation({ params: { id: id.replace(/^#/u, "") } }))),
+		OpenedPush: ($, { conversation, parent, message }) => $.run(push(parent === null
+			? TeamChatRoute.Conversation({ params: { id: conversation }, search: message === null ? {} : { m: message } })
+			: TeamChatRoute.Thread({ params: { id: conversation, thread: parent }, search: message === null ? {} : { m: message } }))),
 		RequestedCommandSwitcher: ($, { id }) => Option.match(TeamChatRoute.parse(id), { onNone: () => $.model, onSome: (route) => $.run(push(route)) }),
 		SearchedSwitcher: ($, { query }) => $.evolve({ jump: query }),
 		RequestedToggleSectionSidebar: ($, { section, collapsed }) =>
@@ -727,6 +733,11 @@ export const TeamChatNoDeps = Html.component({
 					RequestedSearch: ({ query }) => TeamChatMessage.SearchedSwitcher({ query }),
 					RequestedClose: () => TeamChatMessage.SearchedSwitcher({ query: "" }),
 				}),
+			}),
+			DevicePush(h, {
+				key: "push-banner",
+				props: { place: "banner", system: "browser", open: conversationOf(route) ?? null },
+				onEmit: { RequestedOpen: (open) => TeamChatMessage.OpenedPush(open) },
 			}),
 			ring !== null && h.div.attrs(sx(styles.ring)).children(CallRing(h, {
 				key: `ring:${ring.id}`,
