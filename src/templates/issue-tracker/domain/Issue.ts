@@ -11,7 +11,8 @@ import { Citation } from "../../../domain/Citation.ts"
 import { type SlaClock, slaDue, slaLeft, slaSpan, slaStage, slaTone } from "../../../domain/Sla.ts"
 import { stateOf, stateOptions, type WorkflowState } from "../../../domain/Workflow.ts"
 import type { SlaRules } from "./Team.ts"
-import { cycleName, defaultStates, isCanceled, people, teams, type Workspace } from "./Workspace.ts"
+import { cycleName, defaultLabels, defaultStates, isCanceled, people, teams, type Workspace } from "./Workspace.ts"
+import { labelChoices } from "../../../domain/Labels.ts"
 
 // The issue tracker's unit of work. An issue is a Record (`Item`): a title, its key (WEB-42) as both
 // id and prefix, and its field values. The fields, their choices and the keyboard shortcuts are
@@ -177,16 +178,8 @@ export const priorityOptions: ReadonlyArray<PropertyOption> = [
 	{ value: "low", label: "Low", glyph: { _tag: "Bars", level: 1, label: "Low" } },
 ]
 
-export const labelOptions: ReadonlyArray<PropertyOption> = [
-	{ value: "bug", label: "Bug", tone: "red" },
-	{ value: "feature", label: "Feature", tone: "indigo" },
-	{ value: "improvement", label: "Improvement", tone: "blue" },
-	{ value: "design", label: "Design", tone: "purple" },
-	{ value: "performance", label: "Performance", tone: "orange" },
-	{ value: "security", label: "Security", tone: "yellow" },
-	{ value: "customer", label: "Customer", tone: "green" },
-	{ value: "docs", label: "Docs", tone: "gray" },
-]
+/** The starting labels as choices; a workspace's own come from `labelChoices(workspace.labels)`. */
+export const labelOptions: ReadonlyArray<PropertyOption> = labelChoices(defaultLabels)
 
 /** Points, on the usual doubling scale. */
 export const estimateOptions: ReadonlyArray<PropertyOption> = [1, 2, 3, 5, 8].map((n) => ({
@@ -237,7 +230,7 @@ const buildFields = (workspace: Workspace, issues: ReadonlyArray<Item>): Readonl
 		{ key: "priority", label: "Priority", kind: "select", options: priorityOptions, empty: "No priority", emptyAs: "dash" },
 		{ key: "assignee", label: "Assignee", kind: "person", empty: "Unassigned", emptyAs: "ring", options: personOptions },
 		{ key: "estimate", label: "Estimate", kind: "select", options: estimateOptions, empty: "No estimate" },
-		{ key: "labels", label: "Labels", kind: "multiSelect", options: labelOptions, empty: "No labels" },
+		{ key: "labels", label: "Labels", kind: "multiSelect", options: labelChoices(workspace.labels), empty: "No labels" },
 		{ key: "cycle", label: "Cycle", kind: "select", empty: "No cycle", options: workspace.cycles.map((c) => ({
 			value: c.id, label: cycleName(c), glyph: { _tag: "Ring", color: "#6366f1", progress: 0.5, label: cycleName(c) },
 		})) },

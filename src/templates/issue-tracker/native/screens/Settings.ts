@@ -27,13 +27,14 @@ import { inviteRoles, notifyChannels, notifyGroups, roles, SettingsChange } from
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { GetSettings } from "../../queries/Settings.ts"
 import { IssuesLive } from "../../services/Issues.ts"
-import { ChangeSettings, ChangeSla, ChangeTemplates, ChangeWorkflow } from "../../writes.ts"
+import { ChangeLabels, ChangeSettings, ChangeSla, ChangeTemplates, ChangeWorkflow } from "../../writes.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { IssueTemplates, SlaRules } from "./TeamRules.ts"
 import { WorkflowStates } from "./Workflow.ts"
+import { LabelSettings } from "./Labels.ts"
 
-// Settings on a phone: members and invitations, the team's workflow, SLAs and templates, notifications, appearance and API keys, one tab at a time as in
+// Settings on a phone: members and invitations, the team's workflow, labels, SLAs and templates, notifications, appearance and API keys, one tab at a time as in
 // the browser. A new key shows once in its sheet, with the system's share sheet to send it where it's
 // needed; revoking one asks first. Importing from a spreadsheet is on the web.
 
@@ -154,7 +155,7 @@ export const SettingsScreenNoDeps = Native.component({
 		// the team's rules read the workspace, not the settings
 		if (tab === "workflow") {
 			return h.view.style(s.screen).prop("testID", "settings").children(SettingsBody(h, { title: "Settings", titleInBar: true, page: h.props.page, children: [
-				header, WorkflowStates(h, { key: "workflow" }), SlaRules(h, { key: "sla" }), IssueTemplates(h, { key: "templates" }),
+				header, WorkflowStates(h, { key: "workflow" }), LabelSettings(h, { key: "labels" }), SlaRules(h, { key: "sla" }), IssueTemplates(h, { key: "templates" }),
 			] }))
 		}
 		if (!AsyncResult.isSuccess(result)) {
@@ -293,4 +294,4 @@ export const SettingsScreenNoDeps = Native.component({
 	},
 })
 
-export const SettingsScreen = SettingsScreenNoDeps.pipe(Component.provide(Layer.mergeAll(GetSettings.layer, ChangeSettings.layer, GetWorkspace.layer, ListIssues.layer, ChangeWorkflow.layer, ChangeSla.layer, ChangeTemplates.layer).pipe(Layer.provide(IssuesLive))))
+export const SettingsScreen = SettingsScreenNoDeps.pipe(Component.provide(Layer.mergeAll(GetSettings.layer, ChangeSettings.layer, GetWorkspace.layer, ListIssues.layer, ChangeWorkflow.layer, ChangeLabels.layer, ChangeSla.layer, ChangeTemplates.layer).pipe(Layer.provide(IssuesLive))))

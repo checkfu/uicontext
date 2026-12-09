@@ -41,7 +41,8 @@ import {
 } from "../domain/Issue.ts"
 import type { SlaLength } from "../../../domain/Sla.ts"
 import { changeTemplates, defaultSlaRules, defaultTemplates, slaRulesOf, type TemplateChange } from "../domain/Team.ts"
-import { activeTeams, changeCycle, changeInitiative, people, type Cycle, type InitiativeChange, type CycleChange, cycleName, defaultStates, inTriage, isClosed, liveProjects, liveTeams, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, startingTeams, statusCategory, teamOf, type Workspace } from "../domain/Workspace.ts"
+import { activeTeams, changeCycle, changeInitiative, people, type Cycle, type InitiativeChange, type CycleChange, cycleName, defaultStates, inTriage, isClosed, liveProjects, liveTeams, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, startingTeams, statusCategory, teamOf, defaultLabels, type Workspace } from "../domain/Workspace.ts"
+import { changeLabels, keepLabels, labelChoices, type LabelChange } from "../../../domain/Labels.ts"
 import { changeWorkflow, categoryOf, firstOf, isStartedCategory, stateOf, stateOptions, type StateCategory, type WorkflowChange, type WorkflowState } from "../../../domain/Workflow.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import { type Customers, requestProblem } from "../domain/Customers.ts"
@@ -165,6 +166,8 @@ export class Issues extends Context.Service<Issues, {
 	readonly changeSettings: (change: SettingsChange) => Effect.Effect<string | null, IssueRefused>
 	/** adds, renames, recolors, reorders or removes a workflow state, by `changeWorkflow`'s rules; a removed state's issues move to `into` */
 	readonly changeWorkflow: (change: WorkflowChange) => Effect.Effect<void, IssueRefused>
+	/** adds, renames, recolors, moves or removes a label or a label group, by `changeLabels`'s rules; a removed label leaves every issue */
+	readonly changeLabels: (change: LabelChange) => Effect.Effect<void, IssueRefused>
 	/** sets how long a priority gives, or (null) clears its SLA; issues already on a clock keep theirs */
 	readonly changeSla: (team: string, priority: string, length: SlaLength | null) => Effect.Effect<void, IssueRefused>
 	/** saves or removes an issue template */
@@ -191,7 +194,7 @@ export class Issues extends Context.Service<Issues, {
 		const changePull = (issue: string, pr: string, f: (p: IssuePullRequest) => IssuePullRequest) =>
 			Ref.update(pulls, (all) => ({ ...all, [issue]: (all[issue] ?? []).map((p) => (p.id === pr ? f(p) : p)) }))
 		const views = yield* Ref.make(seedViews)
-		const workspace = yield* Ref.make<Workspace>({ teams: startingTeams, states: defaultStates, slaRules: defaultSlaRules, templates: defaultTemplates, cycles: seedCycles(time), projects: seedProjects(time), initiatives: seedInitiatives(time) })
+		const workspace = yield* Ref.make<Workspace>({ teams: startingTeams, states: defaultStates, slaRules: defaultSlaRules, templates: defaultTemplates, cycles: seedCycles(time), projects: seedProjects(time), initiatives: seedInitiatives(time), labels: defaultLabels })
 		const states = Effect.map(Ref.get(workspace), (w) => w.states)
 		/** the first state of a category: where accepted, finished or declined issues go */
 		const stateFor = (category: StateCategory) => Effect.map(states, (all) => firstOf(all, category)?.id ?? null)
@@ -355,13 +358,17 @@ export class Issues extends Context.Service<Issues, {
 				// a new priority keeps the SLA's start and takes its own length
 				const slaStart = typeof issue.values["slaStart"] === "string" ? issue.values["slaStart"] : at
 				const extra = key === "status" ? statusSideEffects(issue, value, at, flow) : key === "cycle" ? { added: value === null ? null : at } : key === "priority" ? slaValues(issue.id, value, slaStart, slaRulesOf((yield* Ref.get(workspace)).slaRules, issue.values["team"])) : {}
+				// in a single-select label group the new label takes its sibling's place
+				const kept: Value = key === "labels" && Array.isArray(value)
+					? keepLabels((yield* Ref.get(workspace)).labels, Array.isArray(issue.values["labels"]) ? issue.values["labels"] : [], value)
+					: value
 				const changed: Item = key === "title"
 					? { ...issue, title: String(value ?? "").trim() }
-					: { ...issue, values: { ...issue.values, [key]: value, ...extra } }
+					: { ...issue, values: { ...issue.values, [key]: kept, ...extra } }
 				yield* Ref.update(issues, (all) => all.map((i) => (i.id === issue.id ? changed : i)))
 				if ((relationKeys as ReadonlyArray<string>).includes(key)) yield* relate(issue.id, key as RelationKey, issue.values[key] ?? null, value)
 				const before = key === "title" ? issue.title : (issue.values[key] ?? null)
-				yield* record(issue.id, changeEntry(key, before, value, yield* Ref.get(workspace)))
+				yield* record(issue.id, changeEntry(key, before, kept, yield* Ref.get(workspace)))
 				return changed
 			})),
 			triage: (id, decision) => roundTrip(Effect.gen(function* () {
@@ -612,8 +619,9 @@ export class Issues extends Context.Service<Issues, {
 						}
 						case "labels": {
 							const labels = Array.isArray(issue.values["labels"]) ? issue.values["labels"] : []
-							yield* setValues(issue.id, { labels: [...labels.filter((l) => l !== value), value] })
-							yield* record(issue.id, { action: "added the label", to: shown("labels", value) })
+							const w = yield* Ref.get(workspace)
+							yield* setValues(issue.id, { labels: keepLabels(w.labels, labels, [...labels.filter((l) => l !== value), value]) })
+							yield* record(issue.id, { action: "added the label", to: shown("labels", value, w) })
 							break
 						}
 						default:
@@ -814,6 +822,21 @@ export class Issues extends Context.Service<Issues, {
 				if (change._tag === "Save" && change.estimate !== null && !estimateOptions.some((o) => o.value === change.estimate)) return yield* new IssueRefused({ reason: "Pick an estimate from the list." })
 				yield* Ref.set(workspace, { ...w, templates: result.templates })
 			})),
+			changeLabels: (change) => roundTrip(Effect.gen(function* () {
+				const w = yield* Ref.get(workspace)
+				const result = changeLabels(w.labels, change, yield* freshId(change._tag === "AddGroup" ? "group" : "label"))
+				if ("problem" in result) return yield* new IssueRefused({ reason: result.problem })
+				yield* Ref.set(workspace, { ...w, labels: result.set, templates: w.templates.map((t) => ({ ...t, labels: keepLabels(result.set, t.labels, t.labels) })) })
+				// a removed label leaves every issue; a label moved into a single-select group leaves issues that hold one of it already
+				if (change._tag !== "Remove" && change._tag !== "Move") return
+				const all = yield* Ref.get(issues)
+				for (const issue of all) {
+					const held = Array.isArray(issue.values["labels"]) ? issue.values["labels"] : []
+					const moved = change._tag === "Move" ? [...held.filter((l) => l !== change.label), ...held.filter((l) => l === change.label)] : held
+					const next = keepLabels(result.set, held, moved)
+					if (next.length !== held.length) yield* setValues(issue.id, { labels: next })
+				}
+			})),
 			changeWorkflow: (change) => roundTrip(Effect.gen(function* () {
 				const w = yield* Ref.get(workspace)
 				const result = changeWorkflow(w.states, change, yield* freshId("state"))
@@ -856,7 +879,7 @@ const shown = (key: string, value: Value, workspace?: Workspace): ActivityValue 
 	if (key === "cycle") return { label: cycleName(workspace?.cycles.find((c) => c.id === value) ?? { number: 0 }) }
 	if (key === "project") return { label: workspace?.projects.find((p) => p.id === value)?.name ?? String(value) }
 	if (key === "estimate") return { label: value === "1" ? "1 point" : `${String(value)} points` }
-	const options = key === "status" ? stateOptions(workspace?.states ?? defaultStates) : (choices[key] ?? [])
+	const options = key === "status" ? stateOptions(workspace?.states ?? defaultStates) : key === "labels" ? labelChoices(workspace?.labels ?? defaultLabels) : (choices[key] ?? [])
 	const labels = (Array.isArray(value) ? value : [String(value)]).map((v) => options.find((o) => o.value === v))
 	const option = labels[0]
 	if (!Array.isArray(value) && option !== undefined) return option.glyph === undefined ? { label: option.label } : { label: option.label, glyph: option.glyph }
