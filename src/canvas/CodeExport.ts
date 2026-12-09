@@ -190,6 +190,9 @@ const stylexDeclarations = (css: ReadonlyArray<readonly [string, string]>, vars:
 /** A value as StyleX writes it: pixels as numbers, the rest as strings. */
 const stylexValue = (v: string) => (/^-?\d+(\.\d+)?(px)?$/u.test(v) ? String(Number.parseFloat(v)) : JSON.stringify(v))
 
+// the package the written file imports, kept out of this file's own import lines: a phone bundles this file
+const stylexPackage = "@stylexjs/stylex"
+
 const effectView = (tree: Node, name: string, title: string, tokens: ReadonlyArray<readonly [string, string]>) => {
 	const vars = new Map(tokens)
 	const keys: Array<string> = []
@@ -214,7 +217,7 @@ const effectView = (tree: Node, name: string, title: string, tokens: ReadonlyArr
 	}
 	const body = view(tree, 1).replace(/,$/u, "")
 	return `import type { Html } from "effect/ui/html"
-import * as stylex from "@stylexjs/stylex"
+import * as stylex from ${JSON.stringify(stylexPackage)}
 import { sx } from "./ui/uicontext/components/Sx.ts"
 
 // ${title.replaceAll("\n", " ")}. Each layer keeps its name as a style; token colors read the file's
