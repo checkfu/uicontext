@@ -12,6 +12,8 @@ import { accountChoices, apps, appOf, type Connection, eventOf, fieldShown, kind
 import { workspaceMap, type WorkspaceMapData } from "../workspaceMap.ts"
 import { MemoryRefused, type WorkflowMemory } from "../domain/Memory.ts"
 import { type KnowledgeFile, KnowledgeRefused, keepProblem } from "../domain/Knowledge.ts"
+import { type Mailbox, mailboxAddress, MailboxRefused, MAX_EMAILS, MAX_MAILBOXES, seedMailboxes } from "../domain/Mailboxes.ts"
+import { type ParserTemplate, templatesProblem } from "../../../domain/EmailParser.ts"
 import { type ClientCall, ClientRefused, type ClientsView } from "../domain/Clients.ts"
 import { type ClientGrant, type GrantRequest, grantStands } from "../../../domain/ClientGrant.ts"
 import { type AdminChange, memberChangeWords, MembersRefused, membersSeed, type WorkspaceAdmin } from "../domain/Members.ts"
@@ -192,6 +194,16 @@ export class Workflows extends Context.Service<Workflows, {
 	readonly addKnowledge: (file: { readonly name: string; readonly size: number }) => Effect.Effect<void, KnowledgeRefused>
 	/** removes a file; an AI step that picked only it fails until another is picked */
 	readonly removeKnowledge: (id: string) => Effect.Effect<void, KnowledgeRefused>
+	/** email parser mailboxes, each with its templates and the emails it kept */
+	readonly mailboxes: Effect.Effect<ReadonlyArray<Mailbox>, Unreachable>
+	/** a new mailbox with an address of its own; its id */
+	readonly createMailbox: (name: string) => Effect.Effect<string, MailboxRefused>
+	/** deletes a mailbox; workflows that start from it fail until another is picked */
+	readonly deleteMailbox: (id: string) => Effect.Effect<void, MailboxRefused>
+	/** replaces a mailbox's templates, checked as a whole */
+	readonly saveTemplates: (id: string, templates: ReadonlyArray<ParserTemplate>) => Effect.Effect<void, MailboxRefused>
+	/** keeps a pasted sample email in a mailbox */
+	readonly pasteEmail: (id: string, email: { readonly from: string; readonly subject: string; readonly body: string }) => Effect.Effect<void, MailboxRefused>
 	/** grants for outside AI clients, and the calls that wait for the builder's yes */
 	readonly clients: Effect.Effect<ClientsView, Unreachable>
 	/** what AI clients did for the builder, call by call, newest first */
@@ -252,6 +264,7 @@ export class Workflows extends Context.Service<Workflows, {
 		const people = yield* Ref.make(membersSeed)
 		const notes = yield* Ref.make(seedNotes)
 		const library = yield* Ref.make<ReadonlyArray<KnowledgeFile>>(seedKnowledge)
+		const boxes = yield* Ref.make<ReadonlyArray<Mailbox>>(seedMailboxes)
 		const grants = yield* Ref.make<ReadonlyArray<ClientGrant>>(seedGrants)
 		const calls = yield* Ref.make<ReadonlyArray<ClientCall>>(seedClientCalls)
 		const activity = yield* Ref.make<ReadonlyArray<AuditEntry>>(seedClientActivity)
@@ -964,6 +977,42 @@ export class Workflows extends Context.Service<Workflows, {
 				const added = new Date(yield* sampleClock).toISOString()
 				yield* Ref.set(library, [...shelf, { id: `kf-new-${n}`, name: file.name, size: file.size, added, reads: 0 }])
 				yield* record({ action: "Added a knowledge file", kind: "knowledge", target: { label: file.name }, result: { status: "info" } })
+			})),
+			mailboxes: read(Ref.get(boxes)),
+			createMailbox: (name) => roundTrip(Effect.gen(function* () {
+				const all = yield* Ref.get(boxes)
+				const title = name.trim()
+				if (title === "") return yield* Effect.fail(new MailboxRefused({ reason: "Name the mailbox." }))
+				if (all.length >= MAX_MAILBOXES) return yield* Effect.fail(new MailboxRefused({ reason: `You have ${MAX_MAILBOXES} mailboxes, the most there’s room for.` }))
+				if (all.some((b) => b.name.toLowerCase() === title.toLowerCase())) return yield* Effect.fail(new MailboxRefused({ reason: `You already have ${title}.` }))
+				const n = yield* Ref.getAndUpdate(next, (x) => x + 1)
+				const id = `mb-new-${n}`
+				yield* Ref.set(boxes, [...all, { id, name: title, address: mailboxAddress(title, n + 10), templates: [], emails: [] }])
+				yield* record({ action: "Made a mailbox", kind: "parser", target: { label: title }, result: { status: "info" } })
+				return id
+			})),
+			deleteMailbox: (id) => roundTrip(Effect.gen(function* () {
+				const box = (yield* Ref.get(boxes)).find((b) => b.id === id)
+				if (box === undefined) return yield* Effect.fail(new MailboxRefused({ reason: "That mailbox is already gone." }))
+				yield* Ref.update(boxes, (all) => all.filter((b) => b.id !== id))
+				yield* record({ action: "Deleted a mailbox", kind: "parser", target: { label: box.name }, result: { status: "info" } })
+			})),
+			saveTemplates: (id, templates) => roundTrip(Effect.gen(function* () {
+				const box = (yield* Ref.get(boxes)).find((b) => b.id === id)
+				if (box === undefined) return yield* Effect.fail(new MailboxRefused({ reason: "That mailbox is gone." }))
+				const problem = templatesProblem(templates)
+				if (problem !== undefined) return yield* Effect.fail(new MailboxRefused({ reason: problem }))
+				yield* Ref.update(boxes, (all) => all.map((b) => (b.id === id ? { ...b, templates } : b)))
+				yield* record({ action: "Saved parser templates", kind: "parser", target: { label: box.name }, result: { status: "info" } })
+			})),
+			pasteEmail: (id, email) => roundTrip(Effect.gen(function* () {
+				const box = (yield* Ref.get(boxes)).find((b) => b.id === id)
+				if (box === undefined) return yield* Effect.fail(new MailboxRefused({ reason: "That mailbox is gone." }))
+				if (email.subject.trim() === "" && email.body.trim() === "") return yield* Effect.fail(new MailboxRefused({ reason: "Paste the email’s subject or body." }))
+				const n = yield* Ref.getAndUpdate(next, (x) => x + 1)
+				const received = new Date(yield* sampleClock).toISOString()
+				const kept = { id: `e-new-${n}`, from: email.from.trim(), subject: email.subject.trim(), body: email.body.replaceAll("\r\n", "\n"), received, pasted: true }
+				yield* Ref.update(boxes, (all) => all.map((b) => (b.id === id ? { ...b, emails: [kept, ...b.emails].slice(0, MAX_EMAILS) } : b)))
 			})),
 			removeKnowledge: (id) => roundTrip(Effect.gen(function* () {
 				const shelf = yield* Ref.get(library)
