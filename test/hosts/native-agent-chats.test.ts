@@ -48,4 +48,25 @@ describe("a workspace's chats on native", () => {
 			yield* play.fire(role("button", { name: "Close find" }), "press", press)
 			yield* play.expect(Locator.testId("chat-find")).toBeAbsent()
 		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
+
+	it("quotes what was said into the next message from a long press, and takes the quote off", () =>
+		Effect.gen(function* () {
+			yield* (yield* Router.Router).navigate("/w/webhook-retries")
+			const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+			yield* play.fire(Locator.testId("said-t2:prompt"), "longPress", press)
+			yield* play.fire(role("menuitem", { name: /^Quote/u }), "press", press)
+			yield* play.expect(role("button", { name: "Remove quote 1" })).toExist()
+			yield* play.fire(role("button", { name: "Remove quote 1" }), "press", press)
+			yield* play.expect(role("button", { name: "Remove quote 1" })).toBeAbsent()
+		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
+
+	it("catches the person up on a chat in a sheet", () =>
+		Effect.gen(function* () {
+			yield* (yield* Router.Router).navigate("/w/webhook-retries")
+			const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+			yield* play.fire(role("button", { name: "Workspace actions" }), "press", press)
+			yield* play.fire(role("menuitem", { name: /^Catch me up/u }), "press", press)
+			yield* play.expect(Locator.testId("catch-up-summary")).toExist()
+			yield* play.expect(Locator.text("Covers 2 turns. Written by an agent; it can be wrong.")).toExist()
+		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
 })

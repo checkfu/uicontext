@@ -26,6 +26,8 @@ export const Capabilities = Schema.Struct({
 	rename: Schema.Boolean,
 	/** the person gives a finished turn a thumb up or down */
 	feedback: Schema.Boolean,
+	/** "Catch me up" on a chat */
+	catchUp: Schema.Boolean,
 	/** New workspace searches the repository's branches as you type */
 	branchSearch: Schema.Boolean,
 	/** the composer offers the repository's slash commands */
@@ -51,7 +53,7 @@ export const Capabilities = Schema.Struct({
 })
 export type Capabilities = typeof Capabilities.Type
 
-export const noCapabilities: Capabilities = { chats: false, closeChats: false, renameChats: false, unqueue: false, files: false, readFiles: false, editFiles: false, attachments: false, editPullRequest: false, reopen: false, changeBase: false, commitMessage: false, aiReview: false, rename: false, feedback: false, branchSearch: false, commands: false, draftPullRequests: false, restore: false, fork: false, connectHref: null, settings: false, share: false, policy: false, access: false, arrange: false }
+export const noCapabilities: Capabilities = { chats: false, closeChats: false, renameChats: false, unqueue: false, files: false, readFiles: false, editFiles: false, attachments: false, editPullRequest: false, reopen: false, changeBase: false, commitMessage: false, aiReview: false, rename: false, feedback: false, catchUp: false, branchSearch: false, commands: false, draftPullRequests: false, restore: false, fork: false, connectHref: null, settings: false, share: false, policy: false, access: false, arrange: false }
 
 export class GetCapabilities extends Query.Service<GetCapabilities>()("agent-studio/GetCapabilities", {
 	success: Capabilities,
@@ -73,6 +75,7 @@ export class GetCapabilities extends Query.Service<GetCapabilities>()("agent-stu
 		aiReview: ws.reviewWithAi !== undefined,
 		rename: ws.renameWorkspace !== undefined,
 		feedback: ws.rate !== undefined,
+		catchUp: ws.catchUp !== undefined,
 		branchSearch: ws.searchBranches !== undefined,
 		commands: ws.commands !== undefined,
 		draftPullRequests: ws.draftPullRequests === true,

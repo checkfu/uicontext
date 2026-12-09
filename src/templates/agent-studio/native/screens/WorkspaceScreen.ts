@@ -2,6 +2,8 @@ import { KeyboardAvoidingView } from "@effect/ui-native/kit/KeyboardAvoidingView
 import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Router, Subscription, UiSchema, type View } from "effect/ui"
+import { CopyText } from "../../../../Clipboard.ts"
+import { deviceClipboard } from "../../../../native/Clipboard.ts"
 import { Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { checksSummary } from "../../../../domain/Checks.ts"
@@ -25,7 +27,10 @@ import { ToolCallGroup } from "../../../../native/ToolCallGroup.ts"
 import { ChangeSummary } from "../../../../native/ChangeSummary.ts"
 import { TurnFooter } from "../../../../native/TurnFooter.ts"
 import { Terminal } from "../../../../native/Terminal.ts"
-import { Composer } from "../../../../native/Composer.ts"
+import { addQuote, Composer, MAX_QUOTES } from "../../../../native/Composer.ts"
+import { ContextMenu, contextMenuClosed, ContextMenuState, type ContextMenuArea } from "../../../../native/ContextMenu.ts"
+import { Sheet } from "../../../../native/Sheet.ts"
+import { CatchUp, catchUpScope, mayCatchUp, newSince } from "../../domain/CatchUp.ts"
 import { JumpToLatest } from "../../../../native/ConversationViewport.ts"
 import { Prose } from "../../../../native/Prose.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
@@ -45,13 +50,14 @@ import { PublicLink } from "../../../../native/PublicLink.ts"
 import { SettingList } from "../../../../native/SettingList.ts"
 import { changePolicySetting, isChangePolicy, ownerOrAnyone } from "../../../../domain/ChangePolicy.ts"
 import { webUrl } from "../../../shared/native/WebOnly.ts"
-import { ActOnWorkspace, MarkSeen, OpenPhoneChat, PhoneAction } from "../commands.ts"
+import { ActOnWorkspace, CatchUpPhone, MarkSeen, OpenPhoneChat, PhoneAction } from "../commands.ts"
 import { FindBar, findMatches, newestMatch, stepMatch } from "../../../../native/ChatFind.ts"
 import { findPartsOf, sentIn } from "../../domain/Workspace.ts"
 import { emptyArrangement } from "../../../../domain/Arrangement.ts"
 import { Arrange, GetArrangement } from "../../queries/GetArrangement.ts"
 import { organizeChange, organizeSettings } from "../../components/Organize.ts"
 import { statusTone, statusWords } from "../words.ts"
+import { formatCount } from "../../../../domain/Format.ts"
 
 // One workspace on a phone, pushed over the list: its chat with the agent, then the files it
 // changed, its pull request's checks and its terminal, one at a time under tabs. The chat answers
@@ -76,6 +82,16 @@ const WorkspaceScreenMessage = UiSchema.TaggedEnum({
 	/** the open chat's name while the person edits it; null puts it away */
 	EditedChatName: { title: Schema.NullOr(Schema.String) },
 	OpenedFind: {},
+	/** a long press on what someone said opens its actions: Quote */
+	ChangedQuoteMenu: { menu: ContextMenuState },
+	PickedQuote: { part: Schema.NullOr(Schema.String) },
+	PickedCopy: { part: Schema.NullOr(Schema.String) },
+	RemovedQuote: { index: Schema.Int },
+	/** "Catch me up": the whole chat, or what finished while the person was away */
+	PressedCatchUp: { whole: Schema.Boolean },
+	ReceivedCatchUp: { chat: Schema.String, catchUp: CatchUp },
+	FailedCatchUp: { chat: Schema.String, reason: Schema.String },
+	ClosedCatchUp: {},
 	EditedFind: { query: Schema.String },
 	SteppedFind: { by: Schema.Literals([1, -1]) },
 	ClosedFind: {},
@@ -138,6 +154,10 @@ const styles = themed((t) => ({
 	meta: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
 	branch: { ...t.type.code, fontSize: t.font.sm, color: t.color.muted, flex: 1, minWidth: 0 },
 	body: { flex: 1 },
+	catchUpBody: { gap: t.space.md },
+	catchUpStale: { gap: t.space.md, opacity: 0.55 },
+	catchUpFailed: { gap: t.space.md, alignItems: "flex-start" },
+	catchUpReason: { ...t.type.body, color: t.color.danger },
 	content: { padding: t.space.xl, gap: t.space.lg, paddingBottom: t.space.xxl },
 	// a row's space is its padding, which the list measures: a turn starts a little further down
 	chat: { paddingHorizontal: t.space.xl, paddingTop: t.space.xl, paddingBottom: t.space.xxl },
@@ -208,6 +228,20 @@ export const WorkspaceScreen = Native.component({
 		chatName: Schema.optional(Schema.NullOr(Schema.String)),
 		/** find in the open chat: the words, the match shown (reading order), and a count of steps that scroll to it */
 		find: Schema.optional(Schema.NullOr(Schema.Struct({ query: Schema.String, index: Schema.Number, token: Schema.Number }))),
+		/** the long-press menu on a message */
+		quoteMenu: Schema.optional(ContextMenuState),
+		/** what the person quoted for the message they're writing, by chat */
+		quotes: Schema.optional(Schema.Record(Schema.String, Schema.Array(Schema.String))),
+		/** finished turns the person hadn't seen as the workspace opened */
+		away: Schema.optional(Schema.Number),
+		/** "Catch me up" on a chat, in a sheet: being written, ready or failed */
+		catchUp: Schema.optional(Schema.NullOr(Schema.Struct({
+			chat: Schema.String,
+			state: Schema.Literals(["asking", "ready", "failed"]),
+			whole: Schema.Boolean,
+			summary: Schema.NullOr(CatchUp),
+			reason: Schema.String,
+		}))),
 	}),
 	message: WorkspaceScreenMessage,
 	reads: { theme: themeSource },
@@ -247,6 +281,41 @@ export const WorkspaceScreen = Native.component({
 			return $.evolve({ find: { ...find, index: stepMatch(find.index, by, total), token: find.token + 1 } })
 		},
 		ClosedFind: ($) => $.evolve({ find: null }),
+		ChangedQuoteMenu: ($, { menu }) => $.evolve({ quoteMenu: menu }),
+		PickedQuote: ($, { part }) => {
+			const w = AsyncResult.isSuccess($.queries.workspace) ? $.queries.workspace.value : undefined
+			const words = part === null || w === undefined ? undefined : findPartsOf(chatOf(w, $.model.chat)).find((p) => p.id === part)?.text
+			const chat = $.model.chat ?? MAIN_CHAT
+			const added = addQuote($.model.quotes?.[chat] ?? [], words ?? "")
+			const closed = $.evolve({ quoteMenu: contextMenuClosed, ...(added.refused ? {} : { quotes: { ...$.model.quotes, [chat]: added.quotes } }) })
+			return added.refused ? closed.send(ToastProvider, showToast({ id: `quotes:${$.props.id}`, title: `A message quotes up to ${MAX_QUOTES} passages`, variant: "danger" })) : closed
+		},
+		PickedCopy: ($, { part }) => {
+			const w = AsyncResult.isSuccess($.queries.workspace) ? $.queries.workspace.value : undefined
+			const words = part === null || w === undefined ? undefined : findPartsOf(chatOf(w, $.model.chat)).find((p) => p.id === part)?.text
+			const closed = $.evolve({ quoteMenu: contextMenuClosed })
+			return words === undefined ? closed : closed.run(CopyText.make({ text: words }).pipe(Command.map(() => Component.noop)))
+		},
+		RemovedQuote: ($, { index }) => {
+			const chat = $.model.chat ?? MAIN_CHAT
+			return $.evolve({ quotes: { ...$.model.quotes, [chat]: ($.model.quotes?.[chat] ?? []).filter((_, i) => i !== index) } })
+		},
+		PressedCatchUp: ($, { whole }) => {
+			const w = AsyncResult.isSuccess($.queries.workspace) ? $.queries.workspace.value : undefined
+			if (w === undefined || $.model.catchUp?.state === "asking") return $.model
+			const chat = chatOf(w, $.model.chat).id
+			const finished = chatOf(w, chat).turns.filter((t) => t.state !== "running").length
+			const away = chat === MAIN_CHAT ? ($.model.away ?? 0) : 0
+			const all = whole || away === 0
+			return $.evolve({ catchUp: { chat, state: "asking" as const, whole: all, summary: $.model.catchUp?.chat === chat ? $.model.catchUp.summary : null, reason: "" } })
+				.run(CatchUpPhone.make({ id: $.props.id, chat, since: all ? 0 : Math.max(0, finished - away) }).pipe(Command.match({
+					onSuccess: (catchUp) => WorkspaceScreenMessage.ReceivedCatchUp({ chat, catchUp }),
+					onFailure: (e) => WorkspaceScreenMessage.FailedCatchUp({ chat, reason: e._tag === "WorkspaceRefused" ? e.reason : "This workspace no longer exists." }),
+				})))
+		},
+		ReceivedCatchUp: ($, { chat, catchUp }) => ($.model.catchUp?.chat === chat ? $.evolve({ catchUp: { ...$.model.catchUp, state: "ready" as const, summary: catchUp, reason: "" } }) : $.model),
+		FailedCatchUp: ($, { chat, reason }) => ($.model.catchUp?.chat === chat ? $.evolve({ catchUp: { ...$.model.catchUp, state: "failed" as const, reason } }) : $.model),
+		ClosedCatchUp: ($) => $.evolve({ catchUp: null }),
 		PickedRunTab: ($, { tab }) => $.evolve({ runTab: tab }),
 		PickedRunAction: ($, { name }) => $.evolve({ runPick: name }),
 		ToggledOrganize: ($) => $.evolve({ organizing: $.model.organizing !== true }),
@@ -270,7 +339,9 @@ export const WorkspaceScreen = Native.component({
 			// once sent, what a Stop gave back is gone from the field
 			const returned = action._tag === "Send" ? null : $.model.returned ?? null
 			const sending = action._tag === "Send" ? action.text : $.model.sending ?? null
-			return $.evolve({ busy, taking, returned, sending }).run(ActOnWorkspace.make({ id: $.props.id, action }).pipe(Command.match({
+			// the quotes went out with the message
+			const quotes = action._tag === "Send" ? Object.fromEntries(Object.entries($.model.quotes ?? {}).filter(([chat]) => chat !== (action.chat ?? MAIN_CHAT))) : $.model.quotes ?? {}
+			return $.evolve({ busy, taking, returned, sending, quotes }).run(ActOnWorkspace.make({ id: $.props.id, action }).pipe(Command.match({
 				onSuccess: (opened) => WorkspaceScreenMessage.Succeeded({ what, opened }),
 				onFailure: (e) => WorkspaceScreenMessage.Failed({ reason: e._tag === "WorkspaceRefused" ? e.reason : "This workspace no longer exists." }),
 			})))
@@ -289,7 +360,8 @@ export const WorkspaceScreen = Native.component({
 			return $.evolve({ busy: null, sending: null, ...($.model.busy === "Stop" ? { taking: null } : {}), ...(back === null ? {} : { stops, returned: { id: `back-${stops}`, text: back } }) }).send(ToastProvider, showToast({ id: `failed:${$.props.id}`, title: "That didn't work", description: reason, variant: "danger" }))
 		},
 		PressedRetry: ($) => $.run(ReloadStudio.make()),
-		SawUnread: ($) => $.run(MarkSeen.make({ id: $.props.id })),
+		// a workspace that opens unread has a turn the person hasn't seen: "Catch me up" starts there
+		SawUnread: ($) => $.evolve({ away: $.model.away ?? 1 }).run(MarkSeen.make({ id: $.props.id })),
 		PressedOpen: ($, { id }) => $.run(Router.push(StudioRoute, workspaceRoute(id)).pipe(Command.asNoop)),
 		PressedBack: ($) => $.run(Router.replace(StudioRoute, StudioRoute.Home()).pipe(Command.asNoop)),
 		ScrolledChat: ($, { atEnd }) => ($.model.behind === !atEnd ? $.model : $.evolve({ behind: !atEnd })),
@@ -336,14 +408,16 @@ export const WorkspaceScreen = Native.component({
 			const open = model.groups?.[group]
 			return open === undefined ? {} : { open }
 		}
+		// what people and the agent said opens Quote and Copy on a long press; the menu's area is set as the chat draws
+		const quotable: { area: ContextMenuArea } = { area: (element) => element }
 		const turnRows = (turn: Turn) => [
-			row(`${turn.id}:prompt`, () => [h.view.style(s.prompt).children(
+			row(`${turn.id}:prompt`, () => [quotable.area(h.view.style(s.prompt).prop("testID", `said-${turn.id}:prompt`), `${turn.id}:prompt`).children(
 				turn.relay !== undefined && h.text.style({ ...s.relay, ...(turn.relay.source === "ci" ? s.relayCi : {}) }).children(relayWords(turn.relay)),
-				h.text.style(s.promptText).prop("selectable", true).children(turn.prompt),
+				h.text.style(s.promptText).children(turn.prompt),
 			)], true),
 			...turn.items.map((item, i) => row(`${turn.id}:${item.id}`, () => item._tag === "Text"
 				? [
-					Prose(h, { key: `${turn.id}:${item.id}`, props: { text: item.body, size: "reading", ...(turn.state === "running" && !waiting && i === turn.items.length - 1 ? { streaming: true } : {}) } }),
+					quotable.area(h.view.prop("testID", `said-${turn.id}:${item.id}`), `${turn.id}:${item.id}`).children(Prose(h, { key: `${turn.id}:${item.id}`, props: { text: item.body, size: "reading", ...(turn.state === "running" && !waiting && i === turn.items.length - 1 ? { streaming: true } : {}) } })),
 					pullRequestLinksIn(item.body).length > 0 && PullRequestChips(h, { key: `${turn.id}:${item.id}:prs`, props: { text: item.body } }),
 				]
 				// item ids repeat across turns: the key names the turn too
@@ -432,7 +506,18 @@ export const WorkspaceScreen = Native.component({
 				stepped: (by) => WorkspaceScreenMessage.SteppedFind({ by }),
 				closed: () => WorkspaceScreenMessage.ClosedFind(),
 			})),
-			h.view.key(`chat-${w.id}`).style(s.body).children(
+			ContextMenu(h, {
+				key: "quote-menu",
+				state: model.quoteMenu ?? contextMenuClosed,
+				onStateChange: (menu) => WorkspaceScreenMessage.ChangedQuoteMenu({ menu }),
+				entries: [
+					...(mayChange && !w.archived ? [{ _tag: "Item" as const, value: "quote", label: "Quote", description: "Put it in your next message" }] : []),
+					{ _tag: "Item" as const, value: "copy", label: "Copy text" },
+				],
+				onSelect: (event, part) => event._tag !== "RequestedPick" ? undefined : event.value === "quote" ? WorkspaceScreenMessage.PickedQuote({ part }) : WorkspaceScreenMessage.PickedCopy({ part }),
+				view: (area) => {
+					quotable.area = area
+					return h.view.key(`chat-${w.id}`).style(s.body).children(
 				VirtualList(h, {
 					key: `chat-${w.id}`,
 					props: {
@@ -450,7 +535,9 @@ export const WorkspaceScreen = Native.component({
 					),
 				}),
 				model.behind === true && JumpToLatest(h, WorkspaceScreenMessage.PressedJump()),
-			),
+			)
+				},
+			}),
 			h.view.key("composer").style(s.composer).children(
 				// what the latest turn left running: one line that opens, each task's output under its row
 				(conv.turns.at(-1)?.tasks ?? []).length > 0 && BackgroundTasks(h, {
@@ -468,6 +555,7 @@ export const WorkspaceScreen = Native.component({
 					label: "Message the agent",
 					...(model.returned == null ? {} : { returned: model.returned }),
 					history: sentIn(conv),
+					quotes: model.quotes?.[conv.id] ?? [],
 					placeholder: locked !== undefined ? "Read only" : waiting ? "Answer the agent above first" : chatRunning(conv) ? "Queue a follow-up" : onMain ? "Ask for a change" : "Ask a side question",
 					// while the agent works, a message waits its turn: the button says Queue
 					busy: chatRunning(conv),
@@ -479,6 +567,7 @@ export const WorkspaceScreen = Native.component({
 				onEmit: only({
 					RequestedSend: ({ text, mode }) => act({ _tag: "Send", text, mode: conv.mode ?? (mode === "ask" || mode === "plan" ? mode : "code"), model: w.model, effort: w.effort, ...inChat }),
 					RequestedStop: () => act({ _tag: "Stop", ...inChat }),
+					RequestedRemoveQuote: ({ index }) => WorkspaceScreenMessage.RemovedQuote({ index }),
 				}),
 			})),
 		]
@@ -664,8 +753,34 @@ export const WorkspaceScreen = Native.component({
 			runTab === 0 && w.terminal.length > 0 && h.text.style(s.hint).children("What the agent ran, with its output."),
 		)
 
+		const away = onMain ? (model.away ?? 0) : 0
+		const finishedCount = conv.turns.filter((t) => t.state !== "running").length
+		const card = model.catchUp != null && model.catchUp.chat === conv.id ? model.catchUp : null
+		const newer = card?.summary == null ? 0 : newSince(conv.turns, card.summary.through)
+		// "Catch me up" reads in a sheet over the chat: what the agent wrote, how much it covers, and Update once more has finished
+		const catchUpSheet = Sheet(h, {
+			key: "catch-up",
+			open: card !== null,
+			title: card?.whole === false ? "Caught up on what’s new" : "Caught up",
+			onOpenChange: (open) => (open ? undefined : WorkspaceScreenMessage.ClosedCatchUp()),
+			children: card === null ? [] : [
+				card.state === "asking" && card.summary === null && h.text.style(s.hint).prop("accessibilityLiveRegion", "polite").children("Reading the chat…"),
+				card.state === "failed" && h.view.style(s.catchUpFailed).children(
+					h.text.style(s.catchUpReason).prop("role", "alert").children(card.reason === "" ? "The summary wasn’t written." : card.reason),
+					Button(h, { label: "Try again", size: "sm", emphasis: "outline", onPress: WorkspaceScreenMessage.PressedCatchUp({ whole: card.whole }) }),
+				),
+				card.summary !== null && card.state !== "failed" && h.view.style(card.state === "asking" ? s.catchUpStale : s.catchUpBody).prop("testID", "catch-up-summary").children(
+					Prose(h, { key: "catch-up-summary", props: { text: card.summary.summary } }),
+					h.text.style(s.hint).children(`${catchUpScope(card.summary)}${newer > 0 ? ` ${formatCount(newer, "newer turn")} since.` : ""} Written by an agent; it can be wrong.`),
+					newer > 0 && card.state === "ready" && Button(h, { label: "Update", size: "sm", emphasis: "outline", onPress: WorkspaceScreenMessage.PressedCatchUp({ whole: card.whole }) }),
+				),
+			],
+		})
+
 		const actions: Array<MenuEntry> = [
 			...(pane === "chat" && conv.turns.length > 0 ? [{ _tag: "Item" as const, value: "find", label: "Find in chat" }] : []),
+			...(pane === "chat" && can?.catchUp === true && mayCatchUp(conv.turns, away) ? [{ _tag: "Item" as const, value: "catch-up", label: away > 0 ? "Catch me up on what’s new" : "Catch me up", description: "A short summary of this chat, by an agent" }] : []),
+			...(pane === "chat" && can?.catchUp === true && away > 0 && finishedCount > away ? [{ _tag: "Item" as const, value: "catch-up-all", label: "Catch me up on the whole chat" }] : []),
 			...(can?.arrange === true ? [{ _tag: "Item" as const, value: "organize", label: model.organizing === true ? "Done organizing" : "Organize", description: "Pin it, file it, give it a status" }] : []),
 			...(canShare ? [{ _tag: "Item" as const, value: "share", label: w.share != null ? "Shared link" : "Share", description: "A read-only link, and who can change it" }] : []),
 			...(mayChange && !(w.archived && can?.reopen === true) ? [{ _tag: "Item" as const, value: "archive", label: w.archived ? "Restore" : "Archive" }] : []),
@@ -702,7 +817,7 @@ export const WorkspaceScreen = Native.component({
 						actions.length > 0 && Menu(h, {
 							key: `actions:${w.id}`,
 							props: { label: "Workspace actions", title: w.title, iconOnly: true, icon: "more", emphasis: "ghost", size: "sm", entries: actions },
-							onEmit: only({ RequestedPick: ({ value }) => value === "find" ? WorkspaceScreenMessage.OpenedFind() : value === "organize" ? WorkspaceScreenMessage.ToggledOrganize() : value === "share" ? WorkspaceScreenMessage.ToggledShare() : value === "archive" ? act({ _tag: "Archive", archived: !w.archived }) : value === "reopen" ? act({ _tag: "Reopen" }) : undefined }),
+							onEmit: only({ RequestedPick: ({ value }) => value === "find" ? WorkspaceScreenMessage.OpenedFind() : value === "catch-up" || value === "catch-up-all" ? WorkspaceScreenMessage.PressedCatchUp({ whole: value === "catch-up-all" }) : value === "organize" ? WorkspaceScreenMessage.ToggledOrganize() : value === "share" ? WorkspaceScreenMessage.ToggledShare() : value === "archive" ? act({ _tag: "Archive", archived: !w.archived }) : value === "reopen" ? act({ _tag: "Reopen" }) : undefined }),
 						}),
 					),
 					naming !== null && !onMain && h.view.key("chat-name").style(s.organize).children(
@@ -761,7 +876,8 @@ export const WorkspaceScreen = Native.component({
 						: SegmentedControl(h, { value: pane, label: "Workspace", fullWidth: true, options: panes, onChange: pickedPane }),
 				),
 				...(pane === "chat" ? chat : [pane === "changes" ? changes : pane === "checks" ? checks : terminal]),
+				catchUpSheet,
 			),
 		})
 	},
-})
+}).pipe(Component.provide(deviceClipboard))

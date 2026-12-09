@@ -2,6 +2,7 @@ import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { ChangePolicy } from "../../../domain/ChangePolicy.ts"
 import { DiffSide } from "../../../domain/Diff.ts"
+import { CatchUp } from "../domain/CatchUp.ts"
 import { Effort, MAIN_CHAT, Mode, Model, WorkspaceNotFound, WorkspaceRefused } from "../domain/Workspace.ts"
 import { Workspaces, type WorkspacesShape } from "../services/Workspaces.ts"
 
@@ -101,6 +102,15 @@ export class OpenPhoneChat extends Command.Service<OpenPhoneChat>()("agent-studi
 			const opened = w.chats?.at(-1)?.id
 			return opened === undefined ? missing : Effect.succeed(opened)
 		})))
+}
+
+/** "Catch me up": an agent's short account of a chat's finished turns after the first `since`. */
+export class CatchUpPhone extends Command.Service<CatchUpPhone>()("agent-studio/native/CatchUpPhone", {
+	args: { id: Schema.String, chat: Schema.String, since: Schema.Number },
+	success: CatchUp,
+	error: Schema.Union([WorkspaceRefused, WorkspaceNotFound]),
+}) {
+	static readonly layer = this.toLayer(Workspaces.useSync((ws) => (input) => (ws.catchUp === undefined ? missing : ws.catchUp(input))))
 }
 
 /** Marks a workspace seen as it opens. */

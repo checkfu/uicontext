@@ -11,7 +11,7 @@ import { Resizable } from "../../../../Resizable.ts"
 import { Checks, checksSummary } from "../../../../Checks.ts"
 import { Checkpoints } from "../../../../Checkpoints.ts"
 import { BackgroundTasks } from "../../../../BackgroundTasks.ts"
-import { Composer } from "../../../../Composer.ts"
+import { addQuote, Composer, MAX_QUOTES, QuoteButton, QuoteSelection, type QuoteSelectionEvent } from "../../../../Composer.ts"
 import { ConversationViewport } from "../../../../ConversationViewport.ts"
 import { DiffSide } from "../../../../Diff.ts"
 import { DiffReview } from "../../../../DiffReview.ts"
@@ -25,11 +25,13 @@ import { sx, liveRegion } from "../../../../Sx.ts"
 import { tint } from "../../../../tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight, family } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
+import { formatCount } from "../../../../domain/Format.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
 import { Conversation, itemDomId, turnsFrom } from "../../components/Conversation.ts"
 import { FindBar, FindHighlights, findMatches, FindShortcut, newestMatch, stepMatch } from "../../../../ChatFind.ts"
 import { TurnPlan } from "../../components/TurnPlan.ts"
+import { CatchUp, catchUpScope, mayCatchUp, newSince } from "../../domain/CatchUp.ts"
 import { effortOptions, modelOptions, ModeSwitch, PillSelect } from "../../components/Pickers.ts"
 import { BrowserPreview } from "../../components/BrowserPreview.ts"
 import { Prose } from "../../../../Prose.ts"
@@ -163,6 +165,17 @@ export const WorkspacePageMessage = UiSchema.TaggedEnum({
 	ClickedRenameChat: { chat: Schema.String },
 	/** Mod+F, or Find in the menu: find words in the open chat */
 	OpenedFind: {},
+	/** words selected in the chat: a Quote button follows them */
+	SelectedQuote: { markdown: Schema.String, x: Schema.Number, y: Schema.Number },
+	ClearedQuoteSelection: {},
+	/** the selection (or the words Mod+L found) joins the message as a quote */
+	QuotedSelection: { markdown: Schema.optional(Schema.String) },
+	RemovedQuote: { index: Schema.Int },
+	/** "Catch me up": a summary of the chat, or of what finished while the person was away */
+	ClickedCatchUp: { whole: Schema.Boolean },
+	ReceivedCatchUp: { chat: Schema.String, catchUp: CatchUp },
+	FailedCatchUp: { chat: Schema.String, reason: Schema.String },
+	DismissedCatchUp: {},
 	EditedFind: { query: Schema.String },
 	SteppedFind: { by: Schema.Literals([1, -1]) },
 	ClosedFind: {},
@@ -300,6 +313,20 @@ export class UploadFiles extends Command.Service<UploadFiles>()("agent-studio/Up
 		})), { concurrency: 4 }).pipe(Effect.map((results) => WorkspacePageMessage.SettledUploads({ results })))))
 }
 
+/** Asks an agent to catch the person up on a chat, and waits for what it writes. */
+export class RunCatchUp extends Command.Service<RunCatchUp>()("agent-studio/RunCatchUp", {
+	args: { id: Schema.String, chat: Schema.String, since: Schema.Number },
+	success: WorkspacePageMessage,
+}) {
+	static readonly layer = this.toLayer(Workspaces.useSync((ws) => ({ id, chat, since }) =>
+		ws.catchUp === undefined
+			? Effect.succeed(WorkspacePageMessage.FailedCatchUp({ chat, reason: "This runner can’t catch you up." }))
+			: ws.catchUp({ id, chat, since }).pipe(
+				Effect.map((catchUp) => WorkspacePageMessage.ReceivedCatchUp({ chat, catchUp })),
+				Effect.catch((e) => Effect.succeed(WorkspacePageMessage.FailedCatchUp({ chat, reason: "reason" in e ? e.reason : "That workspace is gone." }))),
+			)))
+}
+
 /** Marks the workspace read; silent, since the list shows it. */
 export class MarkRead extends Command.Service<MarkRead>()("agent-studio/MarkRead", { args: { id: Schema.String } }) {
 	static readonly layer = this.toLayer(Workspaces.useSync((ws) => ({ id }) => ws.markRead(id)))
@@ -343,6 +370,20 @@ const WorkspacePageModel = Schema.Struct({
 	nameDraft: Schema.NullOr(Schema.String),
 	/** find in the open chat: the words, the match shown (reading order), and a count of steps that scroll to it */
 	find: Schema.optional(Schema.NullOr(Schema.Struct({ query: Schema.String, index: Schema.Number, token: Schema.Number }))),
+	/** words selected in the open chat, with where the Quote button goes */
+	selection: Schema.optional(Schema.NullOr(Schema.Struct({ markdown: Schema.String, x: Schema.Number, y: Schema.Number }))),
+	/** what the person quoted for the message they're writing, by chat */
+	quotes: Schema.optional(Schema.Record(Schema.String, Schema.Array(Schema.String))),
+	/** finished turns the person hadn't seen when the workspace opened: "Catch me up" starts after the rest */
+	away: Schema.optional(Schema.Number),
+	/** "Catch me up" on a chat: being written, ready or failed */
+	catchUp: Schema.optional(Schema.NullOr(Schema.Struct({
+		chat: Schema.String,
+		state: Schema.Literals(["asking", "ready", "failed"]),
+		whole: Schema.Boolean,
+		summary: Schema.NullOr(CatchUp),
+		reason: Schema.String,
+	}))),
 	/** a chat's name, while the person edits it */
 	chatName: Schema.optional(Schema.NullOr(Schema.Struct({ chat: Schema.String, title: Schema.String }))),
 	/** the plan the person opened or folded, by turn; otherwise it's open while the turn runs */
@@ -476,6 +517,17 @@ const styles = stylex.create({
 	// fills its panel, so an empty chat keeps the composer at the bottom
 	session: { display: "flex", flexDirection: "column", flexGrow: 1, blockSize: "100%", minHeight: 0, minWidth: 0 },
 	viewport: { display: "grid", gridTemplateRows: "minmax(0, 1fr)", flexGrow: 1, minHeight: 0, minWidth: 0 },
+	catchUp: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, flexShrink: 0, paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, paddingBlock: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
+	catchUpCard: { display: "grid", gap: space.sm, backgroundColor: color.panel },
+	catchUpHead: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
+	catchUpTitle: { display: "inline-flex", alignItems: "center", gap: space.xs, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
+	catchUpFill: { flexGrow: 1 },
+	catchUpText: { margin: 0, fontSize: font.sm, color: color.muted },
+	catchUpRetry: { justifySelf: "start" },
+	// a long summary scrolls inside the card, so the conversation keeps the screen
+	catchUpBody: { fontSize: font.sm, color: color.fg, maxBlockSize: { default: "16rem", "@container (max-width: 639px)": "40dvh" }, overflowY: "auto", overscrollBehavior: "contain", transitionProperty: "opacity", transitionDuration: motion.fast },
+	catchUpStale: { opacity: 0.55 },
+	catchUpMeta: { margin: 0, fontSize: font.xs, color: color.faint },
 	scroll: { paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, paddingBlock: space.xl },
 	dock: { display: "flex", flexDirection: "column", gap: space.sm, flexShrink: 0, maxInlineSize: 760 + 32, inlineSize: "100%", marginInline: "auto", paddingInline: { default: space.xl, "@container (max-width: 639px)": space.md }, paddingBlockEnd: { default: space.lg, "@container (max-width: 639px)": space.md } },
 	queued: { display: "flex", flexWrap: "wrap", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
@@ -645,7 +697,8 @@ export const WorkspacePageNoDeps = Html.component({
 	update: {
 		MeasuredWidth: ($, { wide }) => $.evolve({ wide }),
 		MeasuredPhone: ($, { phone }) => $.evolve({ phone }),
-		SawUnread: ($) => $.run(MarkRead.make({ id: $.props.id })),
+		// what finished while the person was away is what "Catch me up" starts with, whatever the page marks read
+		SawUnread: ($) => $.evolve({ away: $.model.away ?? 1 }).run(MarkRead.make({ id: $.props.id })),
 		ClickedAction: ($, { action }) => {
 			const request = requestOf(action)
 			if ($.model.outcomes[request]?._tag === "Pending") return $.model
@@ -692,10 +745,12 @@ export const WorkspacePageNoDeps = Html.component({
 			const held = { chat: $.model.chat, text, files, mentions: paths }
 			// what a Stop gave back has gone out: a field opened later starts empty
 			const unsent = Object.fromEntries(Object.entries($.model.unsent).filter(([chat]) => chat !== $.model.chat))
+			// the quotes went out with the message
+			const quotes = Object.fromEntries(Object.entries($.model.quotes ?? {}).filter(([chat]) => chat !== $.model.chat))
 			// files still uploading: the message waits for them
-			if (files.some((key) => $.model.uploads[key]?._tag === "Uploading")) return $.evolve({ held, error: null, unsent })
+			if (files.some((key) => $.model.uploads[key]?._tag === "Uploading")) return $.evolve({ held, error: null, unsent, quotes })
 			const action = heldSend(workspaceOf($.queries.workspace), $.model, held)
-			return action === null ? $.evolve({ unsent }) : $.evolve({ outcomes: (o) => ({ ...o, Send: pending("Send") }), error: null, unsent, sending: files.length === 0 ? { chat: $.model.chat, text } : null }).run(ApplyWorkspaceAction.make({ id: $.props.id, action }))
+			return action === null ? $.evolve({ unsent, quotes }) : $.evolve({ outcomes: (o) => ({ ...o, Send: pending("Send") }), error: null, unsent, quotes, sending: files.length === 0 ? { chat: $.model.chat, text } : null }).run(ApplyWorkspaceAction.make({ id: $.props.id, action }))
 		},
 		AttachedComposer: ($, { added }) => $.evolve({ uploads: (u) => ({ ...u, ...Object.fromEntries(added.map(({ id, file }) => [id, { _tag: "Uploading" as const, name: file.name }])) }) })
 			.run(UploadFiles.make({ id: $.props.id, files: added.map(({ id, file }) => ({ key: id, file })) })),
@@ -817,6 +872,34 @@ export const WorkspacePageNoDeps = Html.component({
 			return $.evolve({ find: { ...find, index: stepMatch(find.index, by, total), token: find.token + 1 } })
 		},
 		ClosedFind: ($) => $.evolve({ find: null }),
+		SelectedQuote: ($, { markdown, x, y }) => $.evolve({ selection: { markdown, x, y } }),
+		ClearedQuoteSelection: ($) => ($.model.selection == null ? $.model : $.evolve({ selection: null })),
+		QuotedSelection: ($, { markdown }) => {
+			const words = markdown ?? $.model.selection?.markdown ?? ""
+			const chat = $.model.chat
+			const added = addQuote($.model.quotes?.[chat] ?? [], words)
+			if (added.refused) return $.evolve({ selection: null, error: `A message quotes up to ${MAX_QUOTES} passages.` })
+			return $.evolve({ selection: null, quotes: { ...$.model.quotes, [chat]: added.quotes } })
+		},
+		RemovedQuote: ($, { index }) => {
+			const chat = $.model.chat
+			return $.evolve({ quotes: { ...$.model.quotes, [chat]: ($.model.quotes?.[chat] ?? []).filter((_, i) => i !== index) } })
+		},
+		ClickedCatchUp: ($, { whole }) => {
+			const w = workspaceOf($.queries.workspace)
+			if (w === undefined || $.model.catchUp?.state === "asking") return $.model
+			const chat = $.model.chat
+			const finished = chatOf(w, chat).turns.filter((t) => t.state !== "running").length
+			const away = chat === MAIN_CHAT ? ($.model.away ?? 0) : 0
+			const since = whole || away === 0 ? 0 : Math.max(0, finished - away)
+			return $.evolve({ catchUp: { chat, state: "asking" as const, whole: whole || away === 0, summary: $.model.catchUp?.chat === chat ? $.model.catchUp.summary : null, reason: "" } })
+				.run(RunCatchUp.make({ id: $.props.id, chat, since }))
+		},
+		ReceivedCatchUp: ($, { chat, catchUp }) =>
+			$.model.catchUp?.chat === chat ? $.evolve({ catchUp: { ...$.model.catchUp, state: "ready" as const, summary: catchUp, reason: "" } }) : $.model,
+		FailedCatchUp: ($, { chat, reason }) =>
+			$.model.catchUp?.chat === chat ? $.evolve({ catchUp: { ...$.model.catchUp, state: "failed" as const, reason } }) : $.model,
+		DismissedCatchUp: ($) => $.evolve({ catchUp: null }),
 		ToggledPlan: ($, { turn, open }) => $.evolve({ planOpen: { turn, open } }),
 		PickedMode: ($, { mode }) => $.evolve({ mode }),
 		PickedModel: ($, { model }) => (Schema.is(Model)(model) ? $.evolve({ model }) : $.model),
@@ -1030,6 +1113,45 @@ export const WorkspacePageNoDeps = Html.component({
 		const shown = matches[shownIndex]
 		const shownTurn = shown === undefined ? -1 : chat.turns.findIndex((t) => shown.part.startsWith(`${t.id}:`))
 		const drawnFrom = turnsFrom(chat.turns.length, olderPages(model, olderKey(w.id, chat.id)))
+		// "Catch me up": an agent's short account of the chat, for coming back to a long one
+		const away = onMain ? (model.away ?? 0) : 0
+		const card = model.catchUp != null && model.catchUp.chat === chat.id ? model.catchUp : null
+		const newer = card?.summary == null ? 0 : newSince(chat.turns, card.summary.through)
+		const catchUpStrip = can.catchUp && mayCatchUp(chat.turns, away) && (card === null
+			? h.div.key("catch-up").attrs(sx(styles.catchUp)).children(
+				h.button.attrs({ type: "button", "data-catch-up": "ask", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
+					.on("click", WorkspacePageMessage.ClickedCatchUp({ whole: false }))
+					.children(FrameIcon(h, "spark", 13), away === 0 ? "Catch me up" : "Catch me up on what’s new"),
+				away > 0 && chat.turns.length > away && h.button.attrs({ type: "button", "data-catch-up": "whole", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+					.on("click", WorkspacePageMessage.ClickedCatchUp({ whole: true }))
+					.children("The whole chat"),
+			)
+			: h.section.key("catch-up-card").attrs({ "aria-label": "Catch me up", "data-catch-up": card.state, ...sx(styles.catchUp, styles.catchUpCard) }).children(
+				h.div.attrs(sx(styles.catchUpHead)).children(
+					h.span.attrs(sx(styles.catchUpTitle)).children(FrameIcon(h, "spark", 13), card.summary === null ? "Catch me up" : card.whole ? "Caught up" : "Caught up on what’s new"),
+					h.span.attrs(sx(styles.catchUpFill)),
+					card.state === "ready" && newer > 0 && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+						.on("click", WorkspacePageMessage.ClickedCatchUp({ whole: card.whole }))
+						.children("Update"),
+					h.button.attrs({ type: "button", "aria-label": "Dismiss summary", title: "Dismiss", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
+						.on("click", WorkspacePageMessage.DismissedCatchUp())
+						.children(FrameIcon(h, "close", 12)),
+				),
+				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.catchUpText) }).children(card.state === "asking" ? "Reading the chat…" : null),
+				card.state === "failed" && h.p.attrs({ role: "alert", ...sx(styles.catchUpText) }).children(card.reason === "" ? "The summary wasn’t written." : card.reason),
+				card.state === "failed" && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" }), styles.catchUpRetry) })
+					.on("click", WorkspacePageMessage.ClickedCatchUp({ whole: card.whole }))
+					.children("Try again"),
+				card.summary !== null && card.state !== "failed" && h.div.attrs({ "data-catch-up-summary": "", ...sx(styles.catchUpBody, card.state === "asking" && styles.catchUpStale) }).children(Prose(h, card.summary.summary)),
+				card.summary !== null && card.state !== "failed" && h.p.attrs(sx(styles.catchUpMeta)).children(
+					`${catchUpScope(card.summary)}${newer > 0 ? ` ${formatCount(newer, "newer turn")} since.` : ""} Written by an agent; it can be wrong.`,
+				),
+			))
+		const quoteMessage = (event: QuoteSelectionEvent) =>
+			event._tag === "Selected" ? WorkspacePageMessage.SelectedQuote({ markdown: event.markdown, x: event.x, y: event.y })
+			: event._tag === "Cleared" ? WorkspacePageMessage.ClearedQuoteSelection()
+			: WorkspacePageMessage.QuotedSelection({ markdown: event.markdown })
+		const mayQuote = mayChange && !w.archived
 		const session = h.div.attrs(sx(styles.session)).onMount(FindShortcut({}).pipe(Mount.map(() => WorkspacePageMessage.OpenedFind()))).children(
 			chatTabs,
 			find !== null && FindBar(h, {
@@ -1038,7 +1160,9 @@ export const WorkspacePageNoDeps = Html.component({
 				stepped: (by) => WorkspacePageMessage.SteppedFind({ by }),
 				closed: () => WorkspacePageMessage.ClosedFind(),
 			}),
-			h.div.attrs({ ...(chatTabs === false ? {} : { role: "tabpanel", id: `chat-panel-${w.id}`, "aria-labelledby": `chat-tab-${w.id}-${chat.id}` }), ...sx(styles.viewport) }).children(ConversationViewport(h, {
+			catchUpStrip,
+			mayQuote && model.selection != null && QuoteButton(h, { x: model.selection.x, y: model.selection.y, quoted: () => WorkspacePageMessage.QuotedSelection({}) }),
+			h.div.attrs({ ...(chatTabs === false ? {} : { role: "tabpanel", id: `chat-panel-${w.id}`, "aria-labelledby": `chat-tab-${w.id}-${chat.id}` }), ...sx(styles.viewport) }).onMount(QuoteSelection({}).pipe(Mount.map(quoteMessage))).children(ConversationViewport(h, {
 				key: `${w.id}:${chat.id}`,
 				props: {
 					label: onMain ? "Conversation with the agent" : `${chat.title} with the agent`,
@@ -1115,6 +1239,7 @@ export const WorkspacePageNoDeps = Html.component({
 						...(returned === undefined ? {} : { returned }),
 						agentId: `agent-studio-composer:${w.id}`,
 						history: sentIn(chat),
+						quotes: model.quotes?.[chat.id] ?? [],
 						placeholder: w.archived ? (can.reopen ? "Reopen the workspace to keep working" : "Restore the workspace to keep working") : locked !== undefined ? "Read only" : onMain && (w.gate !== null || planWaiting(w)) ? "Answer the agent above first" : chatBusy ? "Queue another message…" : mode === "ask" ? "Ask about the code…" : "Tell the agent what to do next…",
 						busy: chatBusy,
 						running: chatBusy,
@@ -1130,6 +1255,7 @@ export const WorkspacePageNoDeps = Html.component({
 							case "RequestedSend": return WorkspacePageMessage.SentComposer({ text: event.text, files: (event.files ?? []).map((f) => f.id), paths: [...(event.paths ?? [])] })
 							case "RequestedAttach": return (event.added ?? []).length === 0 ? undefined : WorkspacePageMessage.AttachedComposer({ added: [...(event.added ?? [])] })
 							case "RequestedStop": return WorkspacePageMessage.RequestedStopComposer()
+							case "RequestedRemoveQuote": return WorkspacePageMessage.RemovedQuote({ index: event.index })
 							default: return undefined
 						}
 					},
@@ -1445,6 +1571,6 @@ export const WorkspacePageNoDeps = Html.component({
 
 /** The page with its query and Commands, over the root's `Workspaces`. */
 export const WorkspacePage = WorkspacePageNoDeps.pipe(Component.provide(Layer.mergeAll(
-	Layer.mergeAll(GetWorkspace.layer, GetRepoActions.layer, GetCapabilities.layer, GetArrangement.layer, Arrange.layer, ListCommands.layer, ListFiles.layer, ReadFile.layer, ApplyWorkspaceAction.layer, UploadFiles.layer, MarkRead.layer).pipe(Layer.provide(WorkspacesLive)),
+	Layer.mergeAll(GetWorkspace.layer, GetRepoActions.layer, GetCapabilities.layer, GetArrangement.layer, Arrange.layer, ListCommands.layer, ListFiles.layer, ReadFile.layer, ApplyWorkspaceAction.layer, UploadFiles.layer, MarkRead.layer, RunCatchUp.layer).pipe(Layer.provide(WorkspacesLive)),
 	ListModels.layer,
 )))
