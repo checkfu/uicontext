@@ -22,6 +22,7 @@ import { commandOf, navigationCommands } from "../../commands.ts"
 import { HealthBadge, shortDate, UpdateComposer } from "../../components/ProjectParts.ts"
 import { DocumentList } from "../../components/DocumentList.ts"
 import { ProjectEditor } from "../../components/ProjectEditor.ts"
+import { AiMenu } from "../../components/AiMenu.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { issueFieldsFor, IssuesTag, issueShortcuts, quietFields } from "../../domain/Issue.ts"
@@ -266,6 +267,7 @@ export const ProjectPageNoDeps = Html.component({
 						onSubmit: ProjectPageMessage.SubmittedUpdate(),
 					}),
 				),
+				AiMenu(h, { key: `ai:${project.id}`, props: { entity: "project", ref: project.id, label: project.name } }),
 				DocumentList(h, { key: `docs:${project.id}`, props: { home: { _tag: "Project", project: project.id }, now } }),
 				h.section.attrs({ "aria-labelledby": "project-milestones", ...sx(styles.section) }).children(
 					h.h2.attrs({ id: "project-milestones", ...sx(styles.sectionTitle) }).children("Milestones"),

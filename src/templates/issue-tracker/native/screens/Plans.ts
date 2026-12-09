@@ -30,6 +30,7 @@ import { ListIssues } from "../../queries/ListIssues.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
 import { DocumentList } from "./Documents.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
+import { AiMenu } from "../AiMenu.ts"
 import { ChangeCycle, ChangeInitiative } from "../../writes.ts"
 import { ProjectSheet } from "./ProjectSheet.ts"
 import { IssueRow } from "./rows.ts"
@@ -263,6 +264,7 @@ export const CycleScreen = Native.component({
 						state === "upcoming" && Button(h, { label: "Start now", emphasis: "outline", size: "sm", busy: model.changing, onPress: CycleMessage.PressedStartNow(), testID: "start-cycle" }),
 						state === "current" && cycle.end > today && Button(h, { label: "End today", emphasis: "outline", size: "sm", busy: model.changing, onPress: CycleMessage.PressedEndToday(), testID: "end-cycle" }),
 					),
+					AiMenu(h, { key: `ai:${cycle.id}`, props: { entity: "cycle", ref: cycle.id, label: cycleName(cycle) } }),
 				),
 				...issuesByStatus(h, s, mine, all, workspace, (issue) => CycleMessage.PressedIssue({ id: issue })),
 			),
@@ -432,7 +434,10 @@ export const ProjectScreen = Native.component({
 						h.text.style(s.summary).prop("numberOfLines", 6).children(update.body),
 					),
 				),
-				h.view.style(s.content).children(DocumentList(h, { key: `docs:${project.id}`, props: { home: { _tag: "Project", project: project.id }, now } })),
+				h.view.style(s.content).children(
+					AiMenu(h, { key: `ai:${project.id}`, props: { entity: "project", ref: project.id, label: project.name } }),
+					DocumentList(h, { key: `docs:${project.id}`, props: { home: { _tag: "Project", project: project.id }, now } }),
+				),
 				...issuesByStatus(h, s, mine, all, workspace, (issue) => ProjectsMessage.PressedIssue({ id: issue })),
 			),
 			model.editing && ProjectSheet(h, {
