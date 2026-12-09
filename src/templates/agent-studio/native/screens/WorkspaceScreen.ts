@@ -112,6 +112,8 @@ export const WorkspaceScreen = Native.component({
 		stops: Schema.optional(Schema.Number),
 		/** what the last Stop took back, for the composer until it's sent */
 		returned: Schema.optional(Schema.NullOr(Schema.Struct({ id: Schema.String, text: Schema.String }))),
+		/** the message a Send in flight carries, so a refused one goes back in the field */
+		sending: Schema.optional(Schema.NullOr(Schema.String)),
 	}),
 	message: WorkspaceScreenMessage,
 	reads: { theme: themeSource },
@@ -132,7 +134,8 @@ export const WorkspaceScreen = Native.component({
 			const taking = action._tag === "Stop" && w !== undefined && w.queued.length > 0 ? w.queued.join("\n\n") : $.model.taking ?? null
 			// once sent, what a Stop gave back is gone from the field
 			const returned = action._tag === "Send" ? null : $.model.returned ?? null
-			return $.evolve({ busy, taking, returned }).run(ActOnWorkspace.make({ id: $.props.id, action }).pipe(Command.match({
+			const sending = action._tag === "Send" ? action.text : $.model.sending ?? null
+			return $.evolve({ busy, taking, returned, sending }).run(ActOnWorkspace.make({ id: $.props.id, action }).pipe(Command.match({
 				onSuccess: (opened) => WorkspaceScreenMessage.Succeeded({ what, opened }),
 				onFailure: (e) => WorkspaceScreenMessage.Failed({ reason: e._tag === "WorkspaceRefused" ? e.reason : "This workspace no longer exists." }),
 			})))
@@ -141,11 +144,15 @@ export const WorkspaceScreen = Native.component({
 			// a fork opens the workspace it started
 			if (opened !== null) return $.evolve({ busy: null }).run(Router.push(StudioRoute, workspaceRoute(opened)).pipe(Command.asNoop))
 			const taken = $.model.busy === "Stop" ? $.model.taking ?? null : null
-			const done = taken === null ? $.evolve({ busy: null }) : $.evolve({ busy: null, taking: null, stops: ($.model.stops ?? 0) + 1, returned: { id: `stop-${($.model.stops ?? 0) + 1}`, text: taken } })
+			const done = taken === null ? $.evolve({ busy: null, sending: null }) : $.evolve({ busy: null, taking: null, stops: ($.model.stops ?? 0) + 1, returned: { id: `stop-${($.model.stops ?? 0) + 1}`, text: taken } })
 			return what === "" ? done : done.send(ToastProvider, showToast({ id: `done:${$.props.id}:${what}`, title: what, variant: "success" }))
 		},
-		Failed: ($, { reason }) =>
-			$.evolve({ busy: null, ...($.model.busy === "Stop" ? { taking: null } : {}) }).send(ToastProvider, showToast({ id: `failed:${$.props.id}`, title: "That didn't work", description: reason, variant: "danger" })),
+		Failed: ($, { reason }) => {
+			// a refused message isn't lost: it goes back in the field to send once the agent is answered
+			const back = $.model.busy === "Send" ? $.model.sending ?? null : null
+			const stops = ($.model.stops ?? 0) + 1
+			return $.evolve({ busy: null, sending: null, ...($.model.busy === "Stop" ? { taking: null } : {}), ...(back === null ? {} : { stops, returned: { id: `back-${stops}`, text: back } }) }).send(ToastProvider, showToast({ id: `failed:${$.props.id}`, title: "That didn't work", description: reason, variant: "danger" }))
+		},
 		PressedRetry: ($) => $.run(ReloadStudio.make()),
 		SawUnread: ($) => $.run(MarkSeen.make({ id: $.props.id })),
 		PressedBack: ($) => $.run(Router.replace(StudioRoute, StudioRoute.Home()).pipe(Command.asNoop)),

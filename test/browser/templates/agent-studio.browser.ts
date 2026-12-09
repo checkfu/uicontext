@@ -103,6 +103,17 @@ describe("agent studio template", () => {
 		await until(() => back.value === "And the nav\n\nand the footer", "what waited is back in the field, with what was typed")
 	})
 
+	it("puts a message sent before answering the agent back in the field", async () => {
+		const mounted = mount(AgentStudio, { route: workspaceRoute("audit-export") }, { width: 1440, height: 900, layer: Layer.mergeAll(Layer.succeed(SampleLatency, 50), Layer.succeed(SampleOutage, false)) })
+		dispose = mounted.dispose
+		const root = mounted.root
+		const field = await find<HTMLTextAreaElement>(root, 'textarea[aria-label="Message the agent"]')
+		await userEvent.click(field)
+		await userEvent.keyboard("Add a test for an empty log{Enter}")
+		await until(() => text(root).includes("Answer the agent’s question first."), "the send is refused")
+		await until(() => root.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message the agent"]')?.value === "Add a test for an empty log", "the message is back in the field")
+	})
+
 	it("stands the draft pull request switch off from Create", async () => {
 		const root = start()
 		const createButton = () => [...root.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Create"))

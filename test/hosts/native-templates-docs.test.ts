@@ -580,6 +580,11 @@ describe("agent studio on a phone", () => {
 				yield* play.expect(role("heading", { name: "Export the audit log as CSV" })).toExist()
 				yield* play.expect(Locator.text("Run a database migration")).toExist()
 				yield* play.expect(Locator.text("Agent wants to")).toExist()
+				// a message sent before answering is refused, and goes back in the field rather than vanishing
+				yield* play.fire(Locator.testId("composer-field"), "input", { value: "Add a test for an empty log" })
+				yield* play.fire(role("button", { name: "Queue" }), "press", press)
+				yield* play.expect(Locator.text("Answer the agent’s question first.")).toExist()
+				yield* play.expect(Locator.make("the field, holding the refused message", (r) => Locator.elements(r).filter((n) => n.props?.testID === "composer-field" && n.props?.value === "Add a test for an empty log"))).toExist()
 				// waiting on the card, not working: no clock counting up under it
 				yield* play.expect(Locator.text("Working ·", { exact: false })).toBeAbsent()
 				yield* play.fire(role("button", { name: "Run it" }), "press", press)
