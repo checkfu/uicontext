@@ -112,6 +112,7 @@ import { inlineAiLabels } from "./en/inlineAi.ts"
 import { inlineDatabaseLabels } from "./en/inlineDatabase.ts"
 import { recordChartLabels } from "./en/recordChart.ts"
 import { replayInputLabels } from "./en/replayInput.ts"
+import { sampleEmailLabels } from "./en/sampleEmail.ts"
 import { heldRunsLabels } from "./en/heldRuns.ts"
 import { workspaceMapLabels } from "./en/workspaceMap.ts"
 import { runPolicyLabels } from "./en/runPolicy.ts"
@@ -382,6 +383,7 @@ export const en = {
 	...heldRunsLabels,
 	...workspaceMapLabels,
 	...replayInputLabels,
+	...sampleEmailLabels,
 	...triggerAddressLabels,
 	...inlineEditLabels,
 	...inspectPanelLabels,

@@ -1325,6 +1325,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/runs.ts"
         },
         {
+          "path": "src/locale/en/sampleEmail.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sampleEmail.ts"
+        },
+        {
           "path": "src/locale/en/sankey.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sankey.ts"
@@ -2683,6 +2688,11 @@
           "path": "src/locale/en/runs.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/runs.ts"
+        },
+        {
+          "path": "src/locale/en/sampleEmail.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sampleEmail.ts"
         },
         {
           "path": "src/locale/en/sankey.ts",
@@ -4050,6 +4060,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/runs.ts"
         },
         {
+          "path": "src/locale/en/sampleEmail.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sampleEmail.ts"
+        },
+        {
           "path": "src/locale/en/sankey.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sankey.ts"
@@ -5413,6 +5428,11 @@
           "path": "src/locale/en/runs.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/runs.ts"
+        },
+        {
+          "path": "src/locale/en/sampleEmail.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sampleEmail.ts"
         },
         {
           "path": "src/locale/en/sankey.ts",
@@ -6783,6 +6803,11 @@
           "path": "src/locale/en/runs.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/runs.ts"
+        },
+        {
+          "path": "src/locale/en/sampleEmail.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sampleEmail.ts"
         },
         {
           "path": "src/locale/en/sankey.ts",
@@ -35450,6 +35475,7 @@
         "checkfu/uicontext/inline-notice",
         "checkfu/uicontext/input",
         "checkfu/uicontext/popover",
+        "checkfu/uicontext/sample-email",
         "checkfu/uicontext/status",
         "checkfu/uicontext/step-picker"
       ],
@@ -35523,6 +35549,11 @@
           "path": "src/domain/Conditions.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Conditions.ts"
+        },
+        {
+          "path": "src/domain/EmailParser.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/EmailParser.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -35909,6 +35940,107 @@
           "path": "src/locale/en/replayInput.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/replayInput.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "sample-email",
+      "type": "registry:item",
+      "title": "Sample Email",
+      "description": "An email to mark values in: select one and name it, so every email like it gives up that field.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/input"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/SampleEmail.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SampleEmail.core.ts"
+        },
+        {
+          "path": "src/SampleEmail.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SampleEmail.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/EmailParser.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/EmailParser.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/sampleEmail.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sampleEmail.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -43001,6 +43133,16 @@
           "target": "~/src/ui/uicontext/components/Runs.ts"
         },
         {
+          "path": "src/SampleEmail.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SampleEmail.core.ts"
+        },
+        {
+          "path": "src/SampleEmail.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SampleEmail.ts"
+        },
+        {
           "path": "src/ScheduledTasks.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ScheduledTasks.core.ts"
@@ -45464,6 +45606,11 @@
           "path": "src/locale/en/runs.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/runs.ts"
+        },
+        {
+          "path": "src/locale/en/sampleEmail.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sampleEmail.ts"
         },
         {
           "path": "src/locale/en/sankey.ts",
@@ -55727,6 +55874,190 @@
       ]
     },
     {
+      "name": "sample-email-core",
+      "type": "registry:item",
+      "title": "Sample Email core",
+      "description": "The sample email's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/SampleEmail.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SampleEmail.core.ts"
+        },
+        {
+          "path": "src/domain/EmailParser.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/EmailParser.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "sample-email-native",
+      "type": "registry:item",
+      "title": "Sample Email for Effect UI Native",
+      "description": "The sample email for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/SampleEmail.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SampleEmail.core.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/EmailParser.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/EmailParser.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/layout/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/sampleEmail.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sampleEmail.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chip.ts"
+        },
+        {
+          "path": "src/native/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/SampleEmail.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SampleEmail.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
       "name": "workspace-map-core",
       "type": "registry:item",
       "title": "Workspace Map core",
@@ -56200,6 +56531,11 @@
           "target": "~/src/ui/uicontext/components/Picker.core.ts"
         },
         {
+          "path": "src/SampleEmail.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SampleEmail.core.ts"
+        },
+        {
           "path": "src/StepPanel.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/StepPanel.core.ts"
@@ -56223,6 +56559,11 @@
           "path": "src/domain/Conditions.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Conditions.ts"
+        },
+        {
+          "path": "src/domain/EmailParser.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/EmailParser.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -56293,6 +56634,11 @@
           "path": "src/locale/en/picker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/picker.ts"
+        },
+        {
+          "path": "src/locale/en/sampleEmail.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sampleEmail.ts"
         },
         {
           "path": "src/locale/en/sheet.ts",
@@ -56373,6 +56719,11 @@
           "path": "src/native/Picker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Picker.ts"
+        },
+        {
+          "path": "src/native/SampleEmail.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SampleEmail.ts"
         },
         {
           "path": "src/native/SegmentedControl.ts",
@@ -86336,6 +86687,11 @@
           "target": "~/src/ui/uicontext/components/RunPolicy.core.ts"
         },
         {
+          "path": "src/SampleEmail.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SampleEmail.core.ts"
+        },
+        {
           "path": "src/SettingList.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/SettingList.core.ts"
@@ -86771,6 +87127,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/runPolicy.ts"
         },
         {
+          "path": "src/locale/en/sampleEmail.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sampleEmail.ts"
+        },
+        {
           "path": "src/locale/en/settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/settings.ts"
@@ -87039,6 +87400,11 @@
           "path": "src/native/RunPolicy.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/RunPolicy.ts"
+        },
+        {
+          "path": "src/native/SampleEmail.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SampleEmail.ts"
         },
         {
           "path": "src/native/SegmentedControl.ts",

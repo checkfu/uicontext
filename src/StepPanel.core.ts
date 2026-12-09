@@ -57,6 +57,8 @@ export const MapperField = /* @__PURE__ */ Schema.Struct({
 	operators: Schema.optional(Schema.Array(MapperOperator)),
 	/** the app's reading of the value: "Not a valid email" */
 	error: Schema.optional(Schema.String),
+	/** a sample email shown beside a long field: marking a value in it adds the line `Name = value` */
+	email: Schema.optional(Schema.Struct({ from: Schema.String, subject: Schema.String, body: Schema.String })),
 })
 export type MapperField = typeof MapperField.Type
 

@@ -34,5 +34,11 @@ export const emailValues = (step: EmailStep, email: Readonly<Record<string, stri
 /** The samples the step takes, with "Only from". */
 export const emailTaken = (step: EmailStep, email: Readonly<Record<string, string>>) => !isEmailIn(step) || fromMatches(step.fields["fromContains"] ?? "", email)
 
+/** The email "Pull out" learns from, shown beside it to mark values in. */
+export const emailSampleOf = (step: EmailStep, field: string) => {
+	const first = isEmailIn(step) && field === "pull" ? samplesOf(step)[0]?.values : undefined
+	return first === undefined ? undefined : { from: first["from"] ?? "", subject: first["subject"] ?? "", body: first["body"] ?? "" }
+}
+
 export const emailFieldError = (step: EmailStep, field: string) => (field === "pull" ? emailPulls(step).problem : undefined)
 export const emailProblem = (step: EmailStep) => (emailPulls(step).problem === undefined ? undefined : "Fix the fields to pull out")

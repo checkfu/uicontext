@@ -21,6 +21,8 @@ import { Sheet } from "./Sheet.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Switch } from "./Switch.ts"
 import { CheckboxGroup } from "./CheckboxGroup.ts"
+import { SampleEmail } from "./SampleEmail.ts"
+import { pullLines, withPull } from "../domain/EmailParser.ts"
 import { TextField } from "./TextField.ts"
 import { themed, themeOf, themeSource } from "./Theme.ts"
 
@@ -408,6 +410,11 @@ export const StepPanel = /* @__PURE__ */ Native.component({
 				f.hint !== undefined && f.kind !== "boolean" && f.kind !== "choices" && h.text.style(s.hint).children(f.hint),
 				missingData && h.text.style({ ...s.hint, color: theme.color.danger }).children(t(h, "stepPanel.thisDataIsNo")),
 				f.error !== undefined && h.text.style({ ...s.hint, color: theme.color.danger }).children(f.error),
+				f.email !== undefined && SampleEmail(h, {
+					key: `sample-${f.id}`,
+					props: { ...f.email, marked: pullLines(f.value), disabled: !editable },
+					onEmit: only({ RequestedMark: ({ label, value }) => StepPanelMessage.PickedChoice({ field: f.id, value: withPull(f.value, label, value) }) }),
+				}),
 			)
 		}
 		const configure = h.view.style(s.panel).children(

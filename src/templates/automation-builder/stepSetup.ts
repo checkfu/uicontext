@@ -8,7 +8,7 @@ import {
 	earlierSteps, editSequence, editStep, emptyConditions, ERROR_OUTPUT, errorSample, findPath, findStep, flatten, handlerOf, outputOf, outputsOf, type Path, placeOf, type Step, type StepTest, titleOf,
 } from "./domain/Workflow.ts"
 import { aiFieldError, modelLabel } from "./domain/AiSteps.ts"
-import { emailFieldError, emailTaken } from "./domain/EmailIn.ts"
+import { emailFieldError, emailSampleOf, emailTaken } from "./domain/EmailIn.ts"
 import { askChoices, toolChoices } from "./agentTools.ts"
 import { turnsProblem } from "../../domain/AgentTools.ts"
 import type { CaseResult } from "../../domain/AiStepQuality.ts"
@@ -100,6 +100,7 @@ export const setupOf = (step: Step, steps: ReadonlyArray<Step>, numbers: Readonl
 			...(f.id === "time" ? clockReading(step, state.now) : {}),
 			...(aiFieldError(step, f.id) === undefined ? {} : { error: aiFieldError(step, f.id)! }),
 			...(emailFieldError(step, f.id) === undefined ? {} : { error: emailFieldError(step, f.id)! }),
+			...(emailSampleOf(step, f.id) === undefined ? {} : { email: emailSampleOf(step, f.id)! }),
 			...(agent && f.id === "maxTurns" && turnsProblem(step.fields["maxTurns"]) !== undefined ? { error: turnsProblem(step.fields["maxTurns"])! } : {}),
 		}
 	})
