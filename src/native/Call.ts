@@ -1,8 +1,8 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import { SafeArea } from "@effect/ui-native/kit/SafeArea"
 import * as Native from "@effect/ui-native/Native"
-import { UiSchema } from "effect/ui"
-import { Schema } from "effect"
+import { Command, UiSchema } from "effect/ui"
+import { Effect, Schema } from "effect"
 import { BAR_FACES, CallEvents, CallProps, callLength, nounOf, speakers, speakingLine } from "../Call.core.ts"
 import { localeSource } from "../locale/key.ts"
 import { countLabel, labels } from "../locale/labels.ts"
@@ -11,18 +11,29 @@ import { Avatar } from "./Avatar.ts"
 import { PathIcon } from "./Icon.ts"
 import { mix, themed, themeOf, themeSource, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
+import { askCamera, CameraPreview, hasCamera } from "./Camera.ts"
 
 const { t } = labels(callLabels)
 
 // A call on a phone, from the browser's props (src/Call.core.ts). As a `bar` it docks above the tab
 // bar: who's in it, who's talking, how long it's run, and the controls. As a `stage` it fills the
-// screen with a tile per person. Every button is a request; the app owns the call.
+// screen with a tile per person. Every button is a request; the app owns the call. With `live` and
+// `me`, an app built with the camera module (src/native/Camera.ts) shows the reader's own camera in
+// their face and tile while `video` is on, asking the system first; a refusal comes back as
+// `MediaStopped`. A phone shares no screen here, so `sharing` stays a label.
 //
 //   Call(h, { props: { layout: "bar", title: "#design-crit", participants, muted, video, sharing, startedAt, now },
 //     onEmit: { RequestedMute: ..., RequestedLeave: ..., RequestedLayout: ... } })
 
+/** The reader's camera plays live: asked for, and the app has the camera view. */
+const liveCamera = (props: { readonly live?: boolean | undefined; readonly me?: string | undefined }) => props.live === true && props.me !== undefined && hasCamera()
+
 const CallMessage = UiSchema.TaggedEnum({
 	PressedMute: {},
+	/** the system answered whether the app may use the camera */
+	AnsweredCamera: { allowed: Schema.Boolean },
+	/** the camera view couldn't start */
+	FailedCamera: {},
 	PressedVideo: {},
 	PressedShare: {},
 	PressedLeave: {},
@@ -31,6 +42,9 @@ const CallMessage = UiSchema.TaggedEnum({
 	PressedChat: {},
 	PressedDismissProblem: {},
 })
+
+const AskCamera = /* @__PURE__ */ Command.make("Call.AskCamera", { args: {} }, () =>
+	askCamera.pipe(Effect.map((answer) => CallMessage.AnsweredCamera({ allowed: answer === "granted" || answer === "missing" }))))
 
 const icons = {
 	mic: "M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm6-3a6 6 0 0 1-12 0m6 6v3",
@@ -75,6 +89,11 @@ const styles = themed((t) => ({
 	tile: { width: "47%", aspectRatio: 1, alignItems: "center", justifyContent: "center", gap: t.space.sm, borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: 3, borderColor: "transparent", backgroundColor: t.color.hover },
 	screen: { width: "100%", aspectRatio: 16 / 10 },
 	tileName: { ...t.type.meta, color: t.color.fg, fontWeight: t.weight.medium, paddingHorizontal: t.space.sm },
+	// the reader's camera fills their tile and face, cropped; the name sits over it
+	camera: { position: "absolute", top: 0, start: 0, end: 0, bottom: 0 },
+	cameraTile: { overflow: "hidden", justifyContent: "flex-end", paddingBottom: t.space.sm },
+	cameraFace: { width: 32, height: 32, borderRadius: t.corner.pill, overflow: "hidden" },
+	cameraName: { position: "relative", zIndex: 1, color: "#ffffff", backgroundColor: "rgba(0,0,0,0.45)", borderRadius: t.corner.control, overflow: "hidden", paddingVertical: 2 },
 	stageControls: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: t.space.md },
 } as const))
 
@@ -91,7 +110,10 @@ export const Call = Native.component({
 	init: () => null,
 	update: {
 		PressedMute: ($) => $.emit(CallEvents.RequestedMute({ muted: !$.props.muted })),
-		PressedVideo: ($) => $.emit(CallEvents.RequestedVideo({ on: !$.props.video })),
+		// a live call asks the system for the camera as it turns on
+		PressedVideo: ($) => (!$.props.video && liveCamera($.props) ? $.emit(CallEvents.RequestedVideo({ on: true })).run(AskCamera.make({})) : $.emit(CallEvents.RequestedVideo({ on: !$.props.video }))),
+		AnsweredCamera: ($, { allowed }) => (allowed ? $.model : $.emit(CallEvents.MediaStopped({ device: "camera", reason: t($, "call.cameraOffInSettings") }))),
+		FailedCamera: ($) => $.emit(CallEvents.MediaStopped({ device: "camera", reason: t($, "call.cameraFailed") })),
 		PressedShare: ($) => $.emit(CallEvents.RequestedShare({ on: !$.props.sharing })),
 		PressedLeave: ($) => $.emit(CallEvents.RequestedLeave()),
 		PressedLayout: ($) => $.emit(CallEvents.RequestedLayout({ layout: $.props.layout === "bar" ? "stage" : "bar" })),
@@ -106,6 +128,9 @@ export const Call = Native.component({
 		const people = props.participants
 		const invited = props.invited ?? []
 		const talking = new Set(speakers(people).map((p) => p.id))
+		// the reader's own camera, live, in their face or tile
+		const seen = (id: string) => props.video && id === props.me && liveCamera(props)
+		const camera = CameraPreview(h, { style: s.camera, onFailed: () => CallMessage.FailedCamera(), testID: "call-camera" })
 		const said = speakingLine(people, t(h, "call.speaking"))
 		const meta = [`${countLabel(h, people.length, "person")} · ${callLength(props.startedAt, props.now)}`, said].filter((x) => x !== "").join(" · ")
 		const noun = nounOf({ noun: props.noun })
@@ -151,7 +176,7 @@ export const Call = Native.component({
 				),
 				h.view.style(s.faces).prop("accessibilityLabel", t(h, "call.inTheNounof", { nounOf: noun })).children(
 					...people.slice(0, BAR_FACES).map((p) => h.view.key(p.id).style(talking.has(p.id) ? { ...s.face, ...s.speaking } : s.face).prop("accessible", true).prop("accessibilityLabel", personLabel(p))
-						.children(Avatar(h, { id: p.id, name: p.name, agent: p.agent === true, size: "sm" }))),
+						.children(seen(p.id) ? h.view.style(s.cameraFace).children(camera) : Avatar(h, { id: p.id, name: p.name, agent: p.agent === true, size: "sm" }))),
 					...invited.slice(0, Math.max(0, BAR_FACES - people.length)).map((p) => h.view.key(`invited:${p.id}`).style({ ...s.face, ...s.ringing }).prop("accessible", true).prop("accessibilityLabel", noted(p.name, [t(h, "call.ringing")]))
 						.children(Avatar(h, { id: p.id, name: p.name, size: "sm" }))),
 					people.length > BAR_FACES && h.text.key("more").style(s.more).children(`+${people.length - BAR_FACES}`),
@@ -173,9 +198,9 @@ export const Call = Native.component({
 			),
 			h.scroll.style(s.tilesScroll).contentContainerStyle(s.tiles).children(
 				sharer !== undefined && h.view.key("screen").style({ ...s.tile, ...s.screen }).children(h.text.style(s.meta).children(t(h, "call.nameIsSharingTheir", { name: sharer.name }))),
-				...people.map((p) => h.view.key(p.id).style(talking.has(p.id) ? { ...s.tile, borderColor: theme.color.success } : s.tile).prop("accessible", true).prop("accessibilityLabel", personLabel(p)).children(
-					Avatar(h, { id: p.id, name: p.name, agent: p.agent === true, size: "xl" }),
-					h.text.style(s.tileName).prop("numberOfLines", 1).children(p.name),
+				...people.map((p) => h.view.key(p.id).style({ ...s.tile, ...(seen(p.id) ? s.cameraTile : {}), ...(talking.has(p.id) ? { borderColor: theme.color.success } : {}) }).prop("accessible", true).prop("accessibilityLabel", personLabel(p)).children(
+					seen(p.id) ? camera : Avatar(h, { id: p.id, name: p.name, agent: p.agent === true, size: "xl" }),
+					h.text.style(seen(p.id) ? { ...s.tileName, ...s.cameraName } : s.tileName).prop("numberOfLines", 1).children(p.name),
 				)),
 				...invited.map((p) => h.view.key(`invited:${p.id}`).style(s.tile).prop("accessible", true).prop("accessibilityLabel", noted(p.name, [t(h, "call.ringing")])).children(
 					h.view.style(s.ringing).children(Avatar(h, { id: p.id, name: p.name, size: "xl" })),

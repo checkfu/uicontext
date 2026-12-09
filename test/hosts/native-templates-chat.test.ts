@@ -349,6 +349,24 @@ describe("team chat on a phone", () => {
 			}),
 		))
 
+	it("keeps the mic off and the camera on as the call opens full screen", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+				yield* play.fire(Locator.testId("join-huddle"), "press", tap)
+				yield* play.fire(role("button", { name: "Mute" }), "press", tap)
+				yield* play.expect(role("button", { name: "Unmute" })).toExist()
+				// the sample turns the camera down once, saying what to do, then lets it on
+				yield* play.fire(role("button", { name: "Turn on camera" }), "press", tap)
+				yield* play.fire(role("button", { name: "Turn on camera" }), "press", tap)
+				yield* play.expect(role("button", { name: "Turn off camera" })).toExist()
+				yield* play.fire(Locator.testId("call-layout"), "press", tap)
+				yield* play.expect(Locator.testId("call-stage")).toExist()
+				yield* play.expect(role("button", { name: "Unmute" })).toExist()
+				yield* play.expect(role("button", { name: "Turn off camera" })).toExist()
+			}),
+		))
+
 	it("opens notification settings from You and turns on quiet hours", () =>
 		run(
 			Effect.gen(function* () {

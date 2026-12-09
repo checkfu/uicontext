@@ -3,6 +3,7 @@ export const callLabels = {
 	"call.cameraBlocked": "The browser blocked the camera. Allow it for this site, then try again.",
 	"call.cameraBusy": "Another app is using the camera. Close it, then try again.",
 	"call.cameraFailed": "The camera didn’t start. Try again.",
+	"call.cameraOffInSettings": "Camera access is off for this app. Turn it on in Settings, then try again.",
 	"call.noCamera": "No camera found.",
 	"call.noLiveMedia": "This page can’t use a camera or share a screen.",
 	"call.screenFailed": "Screen sharing didn’t start. Try again.",

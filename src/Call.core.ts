@@ -43,7 +43,8 @@ export const CallProps = /* @__PURE__ */ Schema.Struct({
 	me: Schema.optional(Schema.String),
 	/**
 	 * play the reader's real camera and screen: the browser asks for them when `video` or `sharing`
-	 * turns on, and stops them when it turns off. A phone has no camera here and shows faces.
+	 * turns on, and stops them when it turns off. A phone shows its camera with the camera module
+	 * (src/native/Camera.ts), and shares no screen.
 	 */
 	live: Schema.optional(Schema.Boolean),
 	agentId: Schema.optional(Schema.String),

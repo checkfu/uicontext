@@ -18,7 +18,7 @@ interface Shadow {
 	readonly handle: NativeNode
 }
 
-type Kind = "view" | "scroll" | "text" | "span" | "raw" | "input" | "switch" | "spinner" | "modal" | "image" | "svg" | "path" | "video"
+type Kind = "view" | "scroll" | "text" | "span" | "raw" | "input" | "switch" | "spinner" | "modal" | "image" | "svg" | "path" | "video" | "camera"
 
 /** The platform the surface draws, and the screen's edges a safe area keeps clear of, in points. */
 export interface Platform {
@@ -80,6 +80,8 @@ const kindOf = (viewName: string): Kind => {
 			return "path"
 		case "RCTVideo":
 			return "video"
+		case "ViewManagerAdapter_ExpoCamera":
+			return "camera"
 		default:
 			return "view"
 	}
@@ -88,7 +90,7 @@ const kindOf = (viewName: string): Kind => {
 // the views this surface draws besides the core ones, for the kit's checks of what the app registered
 // a pull-to-refresh is a spinner at the top of its scroll view while it refreshes; a mouse pulls by
 // dragging the list down from its top
-const known = new Set(["EffectUIStickyHeader", "RNSVGSvgView", "RNSVGSvgViewAndroid", "RNSVGPath", "PullToRefreshView", "AndroidSwipeRefreshLayout", "RCTVideo"])
+const known = new Set(["EffectUIStickyHeader", "RNSVGSvgView", "RNSVGSvgViewAndroid", "RNSVGPath", "PullToRefreshView", "AndroidSwipeRefreshLayout", "RCTVideo", "ViewManagerAdapter_ExpoCamera"])
 
 // ---- accessibility: the native props a screen reader reads, as ARIA ---------------------------------
 
@@ -312,6 +314,24 @@ export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
 	let send: (handle: NativeNode, type: string, payload: unknown) => void = () => {}
 	const emit = (e: Entry, type: string, payload: object) => send(e.handle, type, { target: e.tag, ...payload })
 
+	// the camera view plays the browser's camera; a refusal is the view's mount error, as on a phone
+	const startCamera = (e: Entry, video: HTMLVideoElement) => {
+		video.muted = true
+		video.playsInline = true
+		video.autoplay = true
+		const media = navigator.mediaDevices?.getUserMedia
+		if (media === undefined) return void queueMicrotask(() => emit(e, "topMountError", { message: "No camera" }))
+		void navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false }).then(
+			(stream) => (video.isConnected || entries.get(e.tag) === e ? (video.srcObject = stream) : stream.getTracks().forEach((track) => track.stop())),
+			(error: unknown) => emit(e, "topMountError", { message: error instanceof Error ? error.message : String(error) }),
+		)
+	}
+	const stopCamera = (video: HTMLVideoElement) => {
+		const stream = video.srcObject as MediaStream | null
+		stream?.getTracks().forEach((track) => track.stop())
+		video.srcObject = null
+	}
+
 	// ---- drawing ---------------------------------------------------------------------------------
 
 	const make = (s: Shadow): Entry => {
@@ -323,7 +343,7 @@ export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
 				? document.createElementNS(svgNs, kind)
 				: kind === "input"
 				? document.createElement(s.props["multiline"] === true ? "textarea" : "input")
-				: kind === "video"
+				: kind === "video" || kind === "camera"
 				? document.createElement("video")
 				: document.createElement(kind === "span" ? "span" : "div")
 		const e: Entry = { tag: s.tag, kind, node, handle: s.handle, viewName: s.viewName, shadow: undefined }
@@ -333,6 +353,7 @@ export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
 			;(node as HTMLElement).setAttribute("data-switch", os)
 		}
 		if (kind === "scroll") (node as HTMLElement).setAttribute("data-scroll", "")
+		if (kind === "camera") startCamera(e, node as HTMLVideoElement)
 		if (kind === "modal") (node as HTMLElement).setAttribute("data-modal", "")
 		entries.set(s.tag, e)
 		byNode.set(node, e)
@@ -407,6 +428,11 @@ export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
 				el.style.cssText = `${css(p, true, true)};object-fit:${p["resizeMode"] === "cover" ? "cover" : "contain"};background:#000${hidden}`
 				if (p["paused"] === false && video.paused) void video.play().catch(() => {})
 				if (p["paused"] === true && !video.paused) video.pause()
+				break
+			}
+			case "camera": {
+				// expo-camera's view: the browser's camera, mirrored when the phone's front camera would be
+				el.style.cssText = `${css(p, true, true)};object-fit:cover;background:#000${p["mirror"] === true ? ";transform:scaleX(-1)" : ""}${hidden}`
 				break
 			}
 			case "svg": {
@@ -555,6 +581,7 @@ export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
 
 	const forget = (node: Node) => {
 		const e = byNode.get(node)
+		if (e?.kind === "camera") stopCamera(node as HTMLVideoElement)
 		if (e !== undefined && entries.get(e.tag) === e) {
 			entries.delete(e.tag)
 			laidOut.delete(e)

@@ -52523,6 +52523,7 @@
       "dependencies": [
         "@effect/ui-native@4.2.1",
         "effect@4.2.1",
+        "expo-camera",
         "react-native-svg"
       ],
       "files": [
@@ -52695,6 +52696,11 @@
           "path": "src/native/Call.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Call.ts"
+        },
+        {
+          "path": "src/native/Camera.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Camera.ts"
         },
         {
           "path": "src/native/Icon.ts",
@@ -98125,6 +98131,7 @@
         "@formatjs/intl-relativetimeformat@13.0.6",
         "@react-native-clipboard/clipboard",
         "effect@4.2.1",
+        "expo-camera",
         "react-native-svg",
         "react-native-video"
       ],
@@ -98798,6 +98805,11 @@
           "path": "src/native/CallRing.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/CallRing.ts"
+        },
+        {
+          "path": "src/native/Camera.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Camera.ts"
         },
         {
           "path": "src/native/Channel.ts",

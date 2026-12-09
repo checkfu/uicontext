@@ -454,6 +454,7 @@ export const fr: Translation = {
 	"call.cameraBlocked": "Le navigateur a bloqué la caméra. Autorisez-la pour ce site, puis réessayez.",
 	"call.cameraBusy": "Une autre app utilise la caméra. Fermez-la, puis réessayez.",
 	"call.cameraFailed": "La caméra n’a pas démarré. Réessayez.",
+	"call.cameraOffInSettings": "L’accès à la caméra est désactivé pour cette app. Activez-le dans Réglages, puis réessayez.",
 	"call.noCamera": "Aucune caméra trouvée.",
 	"call.noLiveMedia": "Cette page ne peut pas utiliser de caméra ni partager l’écran.",
 	"call.screenFailed": "Le partage d’écran n’a pas démarré. Réessayez.",
