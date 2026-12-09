@@ -28,7 +28,7 @@ import { Row, RunBadge, runMeta, runWords, styles } from "../parts.ts"
 import { daysCsv, runSeries, USAGE_DAYS, usageDays } from "../../usageReport.ts"
 
 // Runs on a phone, newest first: one workflow's, or every workflow's (the history), where All,
-// Failed and Usage switch in place and a search finds runs by their data. A row opens the run and its
+// Failed and Usage switch in place. On both, a search finds runs by their data. A row opens the run and its
 // steps; Usage shows the last 30 days and shares them as CSV.
 
 const RunListMessage = UiSchema.TaggedEnum({
@@ -60,8 +60,8 @@ export const RunList = Native.component({
 		/** the history as a first screen (LargeTitle.ts) */
 		page: Schema.optional(PageProp),
 	}),
-	/** pages drawn past the first, for the list they were drawn for */
-	model: Schema.Struct({ more: Schema.NullOr(Schema.Struct({ list: Schema.String, pages: Schema.Number })) }),
+	/** pages drawn past the first, for the list they were drawn for; a workflow's search, which its route doesn't keep */
+	model: Schema.Struct({ more: Schema.NullOr(Schema.Struct({ list: Schema.String, pages: Schema.Number })), find: Schema.String }),
 	message: RunListMessage,
 	reads: { theme: themeSource, layout: layoutSource },
 	queries: {
@@ -70,12 +70,13 @@ export const RunList = Native.component({
 		workflows: { query: ListWorkflows, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ more: null }),
+	init: () => ({ more: null, find: "" }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
 		// the filter swaps in place, so Back leaves the history rather than walking its filters
 		PickedFilter: ($, { show }) => $.run(Router.replace(WorkflowRoute, WorkflowRoute.History({ search: show === "all" ? {} : show === "failed" ? { status: "failed" } : { tab: "usage" } })).pipe(Command.asNoop)),
 		TypedSearch: ($, { q }) => {
+			if ($.props.workflow !== null) return $.evolve({ find: q })
 			const search = { ...($.props.failed ? { status: "failed" as const } : {}), ...(q.trim() === "" ? {} : { q }) }
 			return $.run(Router.replace(WorkflowRoute, WorkflowRoute.History({ search })).pipe(Command.asNoop))
 		},
@@ -87,7 +88,8 @@ export const RunList = Native.component({
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
-		const { workflow, failed, usage, q, now, page } = h.props
+		const { workflow, failed, usage, now, page } = h.props
+		const q = workflow === null ? h.props.q : model.find
 		const loading = workflow === null ? AsyncResult.isInitial(h.queries.history) : AsyncResult.isInitial(h.queries.runs)
 		// a failure says so, where an empty history would otherwise show
 		const listed: AsyncResult.AsyncResult<unknown, unknown> = workflow === null ? h.queries.history : h.queries.runs
@@ -98,8 +100,9 @@ export const RunList = Native.component({
 			: AsyncResult.getOrElse(h.queries.runs, () => [] as ReadonlyArray<RunSummary>).map((run) => ({ workflow, run }))
 		const words = queryWords(q)
 		const shown = entries.filter((e) => (!failed || needsLook(e.run)) && (words.length === 0 || matchesAll(words, e.run.title, e.run.reason ?? "", e.run.trigger ?? "", e.data ?? "")))
+		const search = TextField(h, { label: "Search runs", value: q, placeholder: "Runs and their data", returnKey: "search", autoCapitalize: "none", onChange: (value) => RunListMessage.TypedSearch({ q: value }), testID: "run-search" })
 		const filter = workflow !== null
-			? null
+			? h.view.style({ padding: 16 }).children(search)
 			// under a large title, which brings its own gap
 			: h.view.style({ padding: 16, gap: 12, ...(drawsLargeTitle(h, page) ? { paddingTop: 0 } : {}) }).children(SegmentedControl(h, {
 				label: "Show",
@@ -107,7 +110,7 @@ export const RunList = Native.component({
 				options: [{ value: "all", label: "All runs" }, { value: "failed", label: "Failed", count: entries.filter((e) => needsLook(e.run)).length }, { value: "usage", label: "Usage" }],
 				onChange: (value) => RunListMessage.PickedFilter({ show: value === "failed" ? "failed" : value === "usage" ? "usage" : "all" }),
 				fullWidth: true,
-			}), !usage && TextField(h, { label: "Search runs", value: q, placeholder: "Runs and their data", returnKey: "search", autoCapitalize: "none", onChange: (value) => RunListMessage.TypedSearch({ q: value }), testID: "run-search" }))
+			}), !usage && search)
 		if (workflow === null && usage) {
 			const theme = themeOf(h)
 			const locale = localeRead(h)?.locale ?? "en-US"
@@ -129,7 +132,7 @@ export const RunList = Native.component({
 			))
 		}
 		// thousands of runs draw a page at a time
-		const list = listOf(h.props)
+		const list = listOf({ workflow, failed, q })
 		const drawn = ((model.more?.list === list ? model.more.pages : 0) + 1) * RUN_PAGE
 		const body = loading
 			? h.view.style(s.loading).children([0, 1, 2, 3].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 52 }))))

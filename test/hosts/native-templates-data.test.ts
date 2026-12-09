@@ -1264,6 +1264,19 @@ describe("run history on a phone", () => {
 			}),
 			{ routes: WorkflowRoute },
 		))
+
+	it("finds one workflow's runs too, where thousands can pile up", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+				yield* (yield* Router.Router).navigate("/workflows/event-signups/runs")
+				yield* play.fire(Locator.testId("run-search"), "input", { value: "zzz nothing" })
+				yield* play.expect(Locator.text("No runs match")).toExist()
+				yield* play.fire(Locator.testId("run-search"), "input", { value: "" })
+				yield* play.expect(Locator.text("No runs match")).toBeAbsent()
+			}),
+			{ routes: WorkflowRoute },
+		))
 })
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")
