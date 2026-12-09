@@ -107,7 +107,7 @@ const styles = stylex.create({
 	alertHead: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm },
 	alertTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, color: color.danger },
 	alertList: { margin: 0, paddingInlineStart: space.lg, display: "grid", gap: space.xxs, fontSize: font.sm },
-	link: { color: color.fg, textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: { default: color.lineStrong, ":hover": { default: null, [hover]: color.fg } },
+	link: { color: color.fg, textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: { default: color.lineStrong, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		transitionProperty: "text-decoration-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
 	group: { display: "grid", gap: space.sm },
