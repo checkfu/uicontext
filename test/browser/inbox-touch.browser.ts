@@ -10,8 +10,9 @@ import { find, mount } from "./harness.ts"
 // Inbox on a touch screen: a row's Read, Snooze and Done are plain buttons in the row, not the
 // floating toolbar a pointer's hover shows.
 
-const Host = Html.component({ name: "InboxTouchHost", model: Schema.Struct({}) }).make({
+const Host = Html.component({ name: "InboxTouchHost", model: Schema.Struct({}), message: Schema.Never }).make({
 	init: () => ({}),
+	update: ($) => $.model,
 	view: (h) =>
 		h.div.attrs(sx(scheme.light)).children(Inbox(h, {
 			props: {

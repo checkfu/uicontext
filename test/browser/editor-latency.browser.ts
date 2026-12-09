@@ -26,7 +26,7 @@ describe("a keystroke on a long page", () => {
 	const schemaWalk = cost(() => Schema.toEquivalence(Schema.Array(Block))(a, b))
 
 	it("compares the editor's blocks cheaply", () => {
-		const args = (blocks: ReadonlyArray<Block>): EditorArgs => ({ blocks, placeholder: "", emptyPlaceholder: "", menuOpen: false, trigger: null, slash: true, mentions: true, select: null, held: null, menuId: "m", toolbarId: "t", asideId: "a", layerId: "l", handles: true, gutterId: "g", dropId: "d", comments: [], bubblesId: "c", databasesId: "x", words: { contents: "", contentsEmpty: "", database: "", button: "", editButton: "", addRow: "", addColumn: "", cellActions: "" } })
+		const args = (blocks: ReadonlyArray<Block>): EditorArgs => ({ blocks, placeholder: "", emptyPlaceholder: "", menuOpen: false, trigger: null, slash: true, mentions: true, select: null, held: null, menuId: "m", toolbarId: "t", asideId: "a", layerId: "l", handles: true, gutterId: "g", dropId: "d", comments: [], bubblesId: "c", databasesId: "x", words: { contents: "", contentsEmpty: "", database: "", button: "", editButton: "", addRow: "", addColumn: "" } })
 		const same = Schema.toEquivalence(EditorArgs)
 		const left = args(a)
 		const right = args(b)
