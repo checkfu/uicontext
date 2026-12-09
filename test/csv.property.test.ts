@@ -18,7 +18,7 @@ describe("CSV", () => {
 
 	it.prop(
 		"detects the separator that splits every row",
-		[Schema.Literals([",", ";", "\t", "|"]), Schema.Array(Schema.Array(Plain, { minLength: 2 } as never)), Schema.Int],
+		[Schema.Literals([",", ";", "\t", "|"]), Schema.Array(Schema.Array(Plain)), Schema.Int],
 		([delimiter, table, width]) => {
 			const columns = 2 + (Math.abs(width) % 4)
 			const rows = [Array.from({ length: columns }, (_, index) => `h${index}`), ...table.map((row) => Array.from({ length: columns }, (_, index) => row[index] ?? "v"))]
