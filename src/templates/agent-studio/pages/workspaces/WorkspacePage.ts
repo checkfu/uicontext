@@ -730,7 +730,7 @@ export const WorkspacePageNoDeps = Html.component({
 			if (w === undefined) return $.model
 			const key = olderKey(w.id, $.model.chat)
 			const pages = olderPages($.model, key)
-			return turnsFrom(chatOf(w, $.model.chat).turns.length, pages) === 0 ? $.model : $.evolve({ older: { chat: key, pages: pages + 1 } })
+			return turnsFrom(chatOf(w, $.model.chat).turns, pages) === 0 ? $.model : $.evolve({ older: { chat: key, pages: pages + 1 } })
 		},
 		Forked: ($, { request, workspace }) => $.evolve({ outcomes: (o) => ({ ...o, [request]: accepted(request) }) }).run(push(workspaceRoute(workspace))),
 		RequestedRestoreCheckpoint: ($, { checkpoint }) => $.evolve({ outcomes: (o) => ({ ...o, [`restore:${checkpoint}`]: pending(`restore:${checkpoint}`) }), error: null })
@@ -1119,7 +1119,7 @@ export const WorkspacePageNoDeps = Html.component({
 		const shownIndex = Math.min(find?.index ?? 0, Math.max(0, matches.length - 1))
 		const shown = matches[shownIndex]
 		const shownTurn = shown === undefined ? -1 : chat.turns.findIndex((t) => shown.part.startsWith(`${t.id}:`))
-		const drawnFrom = turnsFrom(chat.turns.length, olderPages(model, olderKey(w.id, chat.id)))
+		const drawnFrom = turnsFrom(chat.turns, olderPages(model, olderKey(w.id, chat.id)))
 		// "Catch me up": an agent's short account of the chat, for coming back to a long one
 		const away = onMain ? (model.away ?? 0) : 0
 		const card = model.catchUp != null && model.catchUp.chat === chat.id ? model.catchUp : null
