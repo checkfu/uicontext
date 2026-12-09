@@ -33,12 +33,18 @@ export const parsePastedRecords = (input: string, max = 500): PastedRecords => {
 		if (!list.every((r) => typeof r === "object" && r !== null && !Array.isArray(r))) return { ok: false, reason: "Each record must be an object, like {\"name\": \"Ada\"}." }
 		records = list.map((r) => Object.fromEntries(Object.entries(r as object).map(([k, v]) => [k, text(v)])))
 	} else {
+		// without quotes a record is a line: count them before parsing tens of thousands of rows
+		if (!trimmed.includes("\"")) {
+			const lines = trimmed.split(/\r?\n|\r/u).filter((line) => /[^\s,;|]/u.test(line)).length
+			if (lines - 1 > max) return tooMany(lines - 1, max)
+		}
 		const { headers, rows } = parseCsv(trimmed)
 		if (rows.length === 0) return { ok: false, reason: "CSV needs a header row of field names, then a row per record." }
 		if (new Set(headers).size !== headers.length) return { ok: false, reason: "Each column needs its own name in the header row." }
 		records = rows.map((cells) => Object.fromEntries(headers.map((h, i) => [h, cells[i] ?? ""])))
 	}
-	return records.length > max
-		? { ok: false, reason: `That’s ${records.length.toLocaleString("en-US")} records. Send at most ${max.toLocaleString("en-US")} at a time.` }
-		: { ok: true, records }
+	return records.length > max ? tooMany(records.length, max) : { ok: true, records }
 }
+
+const tooMany = (count: number, max: number): PastedRecords =>
+	({ ok: false, reason: `That’s ${count.toLocaleString("en-US")} records. Send at most ${max.toLocaleString("en-US")} at a time.` })

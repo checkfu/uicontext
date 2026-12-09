@@ -25,6 +25,16 @@ describe("send records", () => {
 		expect(parsePastedRecords(`n\n${"x\n".repeat(3)}`, 2)).toMatchObject({ ok: false, reason: expect.stringContaining("at most 2") })
 	})
 
+	it("refuses fifty thousand pasted rows without reading each one, and reads a quoted CSV in full", () => {
+		const rows = ["name,email", ...Array.from({ length: 50_000 }, (_, i) => `Guest ${i},guest${i}@example.com`)].join("\n")
+		const t = performance.now()
+		for (let i = 0; i < 5; i++) expect(parsePastedRecords(rows + "x".repeat(i), 500)).toEqual({ ok: false, reason: "That’s 50,000 records. Send at most 500 at a time." })
+		// reading every row into a record takes several times this
+		expect(performance.now() - t).toBeLessThan(150)
+		const quoted = ["name,note", "Ada,\"two\nlines\"", "Grace,one"].join("\n")
+		expect(parsePastedRecords(quoted, 1)).toEqual({ ok: false, reason: "That’s 2 records. Send at most 1 at a time." })
+	})
+
 	it("matches the records' fields to the trigger's by path or label, and says how many wait", () => {
 		const preview = sendPreview(`Full name,email,team\n${Array.from({ length: SEND_AT_ONCE + 3 }, (_, i) => `P${i},p${i}@example.com,Ops`).join("\n")}`, hire.steps[0])
 		expect(preview).toMatchObject({ _tag: "Ready", matched: [{ path: "name" }, { path: "email" }], extra: ["team"] })
