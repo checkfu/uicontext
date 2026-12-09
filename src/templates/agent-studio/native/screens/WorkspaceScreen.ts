@@ -21,6 +21,7 @@ import { ConversationViewport } from "../../../../native/ConversationViewport.ts
 import { Prose } from "../../../../native/Prose.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
+import { TabRow } from "../../../../native/Tabs.ts"
 import { StatusBadge } from "../../../../native/StatusBadge.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
@@ -82,6 +83,8 @@ const doneWords = (action: PhoneAction): string | null => {
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	head: { paddingHorizontal: t.space.xl, paddingTop: t.space.md, paddingBottom: t.space.md, gap: t.space.md, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	// on Android the tabs' own rule closes the header
+	headTabs: { paddingBottom: 0, borderBottomWidth: 0 },
 	meta: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
 	branch: { ...t.type.code, fontSize: t.font.sm, color: t.color.muted, flex: 1, minWidth: 0 },
 	body: { flex: 1 },
@@ -173,6 +176,9 @@ export const WorkspaceScreen = Native.component({
 		const canShare = can !== null && (mayChange ? can.share || can.policy : can.share && w.share != null)
 		const pane = phonePane(h.props.pane)
 		const act = (action: PhoneAction) => WorkspaceScreenMessage.Acted({ action })
+		// a count doesn't fit four panes on a phone; the Changes pane lists the files
+		const panes = [{ value: "chat" as const, label: "Chat" }, { value: "changes" as const, label: "Changes" }, { value: "checks" as const, label: "Checks" }, { value: "terminal" as const, label: "Terminal" }]
+		const pickedPane = (value: string) => WorkspaceScreenMessage.PickedPane({ pane: value === "changes" || value === "checks" || value === "terminal" ? value : "chat" })
 		const status = statusOf(w)
 		const changed = fileStats(w)
 		const pr = w.pullRequest
@@ -351,7 +357,7 @@ export const WorkspaceScreen = Native.component({
 		return KeyboardAvoidingView(h, {
 			props: { behavior: "padding" },
 			view: (avoiding) => avoiding.root(h.view.style(s.screen).prop("testID", `workspace-${w.id}`)).children(
-				h.view.style(s.head).children(
+				h.view.style({ ...s.head, ...(themeOf(h).os === "android" ? s.headTabs : {}) }).children(
 					h.view.style(s.meta).children(
 						// as on its row in the list, a workspace whose agent rests shows no badge; the badge keeps
 						// to the top of a column, so here a view centers it on the row
@@ -384,19 +390,10 @@ export const WorkspaceScreen = Native.component({
 						},
 						onEmit: only({ RequestedChoice: ({ value }) => (isChangePolicy(value) ? act({ _tag: "SetPolicy", policy: value }) : undefined) }),
 					}),
-					SegmentedControl(h, {
-						value: pane,
-						label: "Workspace",
-						fullWidth: true,
-						options: [
-							{ value: "chat", label: "Chat" },
-							// a count doesn't fit four segments on a phone; the tab lists the files
-							{ value: "changes", label: "Changes" },
-							{ value: "checks", label: "Checks" },
-							{ value: "terminal", label: "Terminal" },
-						],
-						onChange: (value) => WorkspaceScreenMessage.PickedPane({ pane: value === "changes" || value === "checks" || value === "terminal" ? value : "chat" }),
-					}),
+					// the panes are views of one workspace: tabs on Android, as its apps draw them; a segmented control on iOS
+					themeOf(h).os === "android"
+						? TabRow(h, { label: "Workspace", value: pane, items: panes, onChange: pickedPane })
+						: SegmentedControl(h, { value: pane, label: "Workspace", fullWidth: true, options: panes, onChange: pickedPane }),
 				),
 				...(pane === "chat" ? chat : [pane === "changes" ? changes : pane === "checks" ? checks : terminal]),
 			),
