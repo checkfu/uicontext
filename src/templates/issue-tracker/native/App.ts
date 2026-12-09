@@ -40,12 +40,14 @@ import { CycleScreen, CyclesScreen, InitiativeScreen, InitiativesScreen, Project
 import { DocumentScreen, DocumentsScreen } from "./screens/Documents.ts"
 import { InsightsScreen } from "./screens/Insights.ts"
 import { DraftsScreen } from "./screens/Drafts.ts"
+import { ThemesScreen } from "./screens/Themes.ts"
 import { CustomerScreen, CustomersScreen } from "./screens/Customers.ts"
 import { SearchScreen } from "./screens/Search.ts"
 import { SignInScreen } from "./screens/SignIn.ts"
 import { SettingsScreen } from "./screens/Settings.ts"
 import { TriageScreen } from "./screens/Triage.ts"
 import { AssistLive } from "../services/Assist.ts"
+import { ThemesLive } from "../services/Themes.ts"
 
 // The issue tracker on a phone: a stack of screens over the same routes, queries and service as the
 // browser's. A list is the bottom screen and an issue pushes over it; the tab bar holds the Inbox,
@@ -106,7 +108,7 @@ const currentLink = (route: IssueTrackerRoute): string | undefined => {
 		case "Documents": case "Document": return "documents"
 		case "Insights": return "insights"
 		case "Drafts": return "drafts"
-		case "Customers": case "Customer": return "customers"
+		case "Customers": case "Customer": case "Themes": return "customers"
 		case "Search": return "search"
 		case "Settings": case "SettingsTab": return "settings"
 		default: return undefined
@@ -127,6 +129,7 @@ const titleOf = (route: IssueTrackerRoute, workspace: Workspace): string => {
 		case "Insights": return "Insights"
 		case "Drafts": return "AI drafts"
 		case "Customers": case "Customer": return "Customers"
+		case "Themes": return "Themes"
 		case "Search": return "Search"
 		case "Settings": case "SettingsTab": return "Settings"
 		case "NotFound": case "SignIn": case "Join": return ""
@@ -138,7 +141,7 @@ const titleOf = (route: IssueTrackerRoute, workspace: Workspace): string => {
 const scrollsTitle = (route: IssueTrackerRoute) => {
 	switch (route._tag) {
 		case "Issues": case "View": case "Team": case "TeamView": case "MyIssues": case "MyView":
-		case "Triage": case "Cycles": case "Projects": case "Initiatives": case "Documents": case "Customers": case "Insights": case "Drafts": case "Settings": case "SettingsTab":
+		case "Triage": case "Cycles": case "Projects": case "Initiatives": case "Documents": case "Customers": case "Insights": case "Drafts": case "Themes": case "Settings": case "SettingsTab":
 			return true
 		default: return false
 	}
@@ -173,6 +176,7 @@ const screen = (s: Native.H<never>, route: IssueTrackerRoute, now: string, page?
 		Customer: ({ params }) => CustomerScreen(s, { key: `customer:${params.id}`, props: { id: params.id, now } }),
 		Insights: ({ search }) => InsightsScreen(s, { key: "insights", props: { team: search.team ?? null, now, ...withPage(page) } }),
 		Drafts: () => DraftsScreen(s, { key: "drafts", props: { now, ...withPage(page) } }),
+		Themes: () => ThemesScreen(s, { key: "themes", props: { ...withPage(page) } }),
 		Search: ({ search }) => SearchScreen(s, { key: "search", props: { query: search.q ?? "" } }),
 		Settings: () => SettingsScreen(s, { key: "settings", props: { tab: "members", ...withPage(page) } }),
 		SettingsTab: ({ params }) => SettingsScreen(s, { key: "settings", props: { tab: params.tab, ...withPage(page) } }),
@@ -348,4 +352,4 @@ const services = Layer.mergeAll(
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
-export const IssueTrackerNative = TrackerNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(Layer.merge(AssistLive, IssuesLive)))))
+export const IssueTrackerNative = TrackerNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(Layer.mergeAll(AssistLive, ThemesLive, IssuesLive)))))

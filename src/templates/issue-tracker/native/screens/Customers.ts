@@ -145,7 +145,7 @@ export const CustomerRequests = CustomerRequestsNoDeps.pipe(Component.provide(La
 
 // --- the customers ------------------------------------------------------------------------------------
 
-const CustomersMessage = UiSchema.TaggedEnum({ PressedCustomer: { id: Schema.String }, PressedIssue: { id: Schema.String }, PressedRetry: {} })
+const CustomersMessage = UiSchema.TaggedEnum({ PressedCustomer: { id: Schema.String }, PressedIssue: { id: Schema.String }, PressedRetry: {}, PressedThemes: {} })
 
 const CustomersScreenNoDeps = Native.component({
 	name: "TrackerCustomers",
@@ -160,6 +160,7 @@ const CustomersScreenNoDeps = Native.component({
 		PressedCustomer: ($, { id }) => $.run(push(IssueTrackerRoute.Customer({ params: { id } }))),
 		PressedIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id } }))),
 		PressedRetry: ($) => $.run(ReloadIssues.make()),
+		PressedThemes: ($) => $.run(push(IssueTrackerRoute.Themes())),
 	},
 	view: (h) => {
 		const s = styles(themeOf(h))
@@ -177,7 +178,7 @@ const CustomersScreenNoDeps = Native.component({
 			retry: CustomersMessage.PressedRetry(),
 			isEmpty: () => customers.length === 0,
 			empty: () => EmptyState(h, { title: "No customers yet", hint: "Customers come from your backend; requests tie them to issues." }),
-			ready: () => h.scroll.style(s.scroll).pipe(pageScroll(h, page)).children(LargeTitle(h, page), h.view.style(s.content).children(h.view.style(s.list).children(...customers.map((c, i) => {
+			ready: () => h.scroll.style(s.scroll).pipe(pageScroll(h, page)).children(LargeTitle(h, page), h.view.style(s.content).children(Button(h, { label: "Themes: what they ask for", emphasis: "outline", onPress: CustomersMessage.PressedThemes(), testID: "customer-themes" }), h.view.style(s.list).children(...customers.map((c, i) => {
 				const summary = customerSummary(c.id, data, issues, states)
 				return Pressable(h, { onPress: CustomersMessage.PressedCustomer({ id: c.id }), props: { ...pressFeedback(s.pressed) } })
 					.key(c.id).style(s.row).prop("role", "link").prop("testID", `customer-row-${c.id}`)

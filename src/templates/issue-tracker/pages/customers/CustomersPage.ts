@@ -16,7 +16,7 @@ import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListCustomers } from "../../queries/Customers.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
-import { customerHref, SIDEBAR } from "../../routes.ts"
+import { customerHref, IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
 
 // `/customers`: everyone the team builds for, biggest first: their plan, what they pay, who looks
@@ -33,6 +33,7 @@ const styles = stylex.create({
 	num: { textAlign: "end", fontVariantNumeric: "tabular-nums" },
 	wide: { display: { default: "table-cell", [narrow]: "none" } },
 	name: { color: color.fg, fontWeight: weight.medium, textDecoration: "none", textDecorationLine: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textUnderlineOffset: 3 },
+	themes: { fontSize: font.sm, fontWeight: weight.medium, color: color.fg, textUnderlineOffset: 3 },
 	domain: { display: "block", color: color.muted, fontSize: font.xs },
 })
 
@@ -53,7 +54,7 @@ export const CustomersPageNoDeps = Html.component({
 		const { states } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const customers = [...data.customers].sort((a, b) => b.revenue - a.revenue)
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Customers" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Customers" }], actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Themes()), ...sx(styles.themes) }).children("Themes")] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				QueryView(h, AsyncResult.all({ customers: h.queries.customers, issues: h.queries.issues }), {
 					label: "Loading customers",

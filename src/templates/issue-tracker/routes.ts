@@ -29,6 +29,8 @@ export const IssueTrackerRoute = Route.union({
 	Drafts: Route.make("/ai-drafts"),
 	/** the customers, with what they pay and how many requests they made */
 	Customers: Route.make("/customers"),
+	/** what customers keep asking for, grouped into themes */
+	Themes: Route.make("/customers/themes"),
 	/** one customer: who looks after them and everything they asked for */
 	Customer: Route.make("/customers/:id", { params: { id: Schema.String } }),
 	Documents: Route.make("/documents", { search: { team: Schema.optional(Schema.String) } }),
