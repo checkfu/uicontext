@@ -241,7 +241,7 @@ describe("storefront at each size", () => {
 })
 
 describe("whiteboard at each size", () => {
-	const firstBoard = Locator.make("first board", (root) => Locator.elements(root).filter((node) => String(node.props?.testID ?? "").startsWith("board-row-")).slice(0, 1))
+	const firstBoard = Locator.make("first board", (root) => Locator.elements(root).filter((node) => /^file-(?!search$|new$)/u.test(String(node.props?.testID ?? ""))).slice(0, 1))
 	const sidePanel = Locator.make("side panel", (root) => Locator.elements(root).filter((node) => styleOf(node)["width"] === 400 && styleOf(node)["height"] === "100%"))
 
 	it("on a tablet: the boards in a sidebar, and comments from the side, leaving the board in view", () =>

@@ -12,6 +12,8 @@ import { frame } from "../../AppFrame.ts"
 import { followLinks, inMemory } from "../shared/links.ts"
 import { BoardsTag } from "./domain/Board.ts"
 import { BoardPage } from "./pages/BoardPage.ts"
+import { BoardsPage } from "./pages/BoardsPage.ts"
+import { ChangeBoardLibrary, GetBoardLibrary } from "./queries/BoardLibrary.ts"
 import { GetBoard } from "./queries/GetBoard.ts"
 import { ListBoards } from "./queries/ListBoards.ts"
 import { ReloadBoards } from "./queries/ReloadBoards.ts"
@@ -31,6 +33,7 @@ const WhiteboardMessage = UiSchema.TaggedEnum({
 	RequestedOpenSection: { section: Schema.String },
 	RequestedBoard: { id: Schema.String },
 	RequestedNewBoard: {},
+	RequestedAllBoards: {},
 	SucceededCreateBoard: { id: Schema.String },
 	FailedCreateBoard: {},
 	ClickedRetry: {},
@@ -42,7 +45,7 @@ type WhiteboardModel = typeof WhiteboardModel.Type
 const FollowLinks = followLinks("Whiteboard/FollowLinks", BoardRoute, (href) => WhiteboardMessage.FollowedLink({ href }))
 const push = (route: BoardRoute) => Router.push(BoardRoute, route).pipe(Command.asNoop)
 const boardOf = (route: BoardRoute) => (route._tag === "Board" ? route.params.id : firstBoard)
-const sectionOf = (route: BoardRoute) => (route._tag === "NotFound" ? undefined : route.search.section)
+const sectionOf = (route: BoardRoute) => (route._tag === "Home" || route._tag === "Board" ? route.search.section : undefined)
 
 /** Starts a blank board and opens it. */
 export class CreateBoard extends Command.Service<CreateBoard>()("whiteboard/CreateBoard", {
@@ -93,6 +96,7 @@ export const WhiteboardNoDeps = Html.component({
 			const n = $.model.created + 1
 			return $.set({ ...$.model, created: n }).run(CreateBoard.make({ id: `board-${n}`, name: n === 1 ? "Untitled board" : `Untitled board ${n}` }))
 		},
+		RequestedAllBoards: ($) => $.run(push(BoardRoute.Boards({ search: {} }))),
 		SucceededCreateBoard: ($, { id }) => $.run(push(BoardRoute.Board({ params: { id }, search: {} }))),
 		FailedCreateBoard: ($) => $.model,
 		ClickedRetry: ($) => $.run(ReloadBoards.make()),
@@ -102,7 +106,9 @@ export const WhiteboardNoDeps = Html.component({
 		const boards = AsyncResult.isSuccess(h.queries.boards) ? h.queries.boards.value : []
 		const section = sectionOf(route)
 		const home = BoardRoute.print(BoardRoute.Home({ search: {} }))
-		const body = route._tag === "NotFound"
+		const body = route._tag === "Boards"
+			? BoardsPage(h, { key: "boards", props: { folder: route.search.folder ?? null, now } })
+			: route._tag === "NotFound"
 			? h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, { headingLevel: 2, title: "Page not found", hint: "This link doesn't match a board.", actions: [h.a.attrs({ href: home }).children("Open the team's board")] }))
 			: AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "BoardNotFound")
 				? h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, { headingLevel: 2, title: "This board didn't open", hint: "It may have been deleted, or the link is wrong.", actions: [h.a.attrs({ href: home }).children("Open the team's board")] }))
@@ -115,14 +121,14 @@ export const WhiteboardNoDeps = Html.component({
 					ready: (board) => BoardPage(h, {
 						key: board.id,
 						props: { initialBoard: board, boards, now, ...(section !== undefined && { section }) },
-						onEmit: (event) => (event._tag === "RequestedBoard" ? WhiteboardMessage.RequestedBoard({ id: event.id }) : WhiteboardMessage.RequestedNewBoard()),
+						onEmit: (event) => (event._tag === "RequestedBoard" ? WhiteboardMessage.RequestedBoard({ id: event.id }) : event._tag === "RequestedAllBoards" ? WhiteboardMessage.RequestedAllBoards() : WhiteboardMessage.RequestedNewBoard()),
 					}),
 				})
 		return h.div.attrs(sx(frame.root, frame.column)).onMount(FollowLinks()).children(body)
 	},
 })
 
-export const WhiteboardApp = WhiteboardNoDeps.pipe(Component.provide(Layer.mergeAll(GetBoard.layer, ListBoards.layer, CreateBoard.layer).pipe(Layer.provideMerge(BoardsLive))))
+export const WhiteboardApp = WhiteboardNoDeps.pipe(Component.provide(Layer.mergeAll(GetBoard.layer, ListBoards.layer, CreateBoard.layer, GetBoardLibrary.layer, ChangeBoardLibrary.layer).pipe(Layer.provideMerge(BoardsLive))))
 
 export const Whiteboard = WhiteboardApp.pipe(Component.provide((props: { readonly route?: BoardRoute | undefined }) =>
 	inMemory({ routes: BoardRoute, url: BoardRoute.print(props.route ?? BoardRoute.Home({ search: {} })) })))

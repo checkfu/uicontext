@@ -1,73 +1,102 @@
-import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
-import { AsyncResult } from "effect/reactivity"
-import { EmptyState } from "../../../../native/EmptyState.ts"
-import { Icon } from "../../../../native/Icon.ts"
+import { LibraryChange } from "../../../../canvas/FileLibrary.core.ts"
+import { FileLibrary } from "../../../../native/canvas/FileLibrary.ts"
 import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
-import { RowSeparator } from "../../../../native/Separator.ts"
-import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
-import { ListBoards } from "../../queries/ListBoards.ts"
-import { ReloadBoards } from "../../queries/ReloadBoards.ts"
+import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { makeRequestNonce } from "../../../../RequestNonce.ts"
+import { ChangeBoardLibrary, GetBoardLibrary, ReloadBoardLibrary } from "../../queries/BoardLibrary.ts"
 import { BoardRoute } from "../../routes.ts"
 
-// The team's boards on a phone: a row each, with its team and how many shapes it holds. A row opens
-// the board over the list.
+// The team's boards on a phone: the browser's library, each board drawn from its shapes, in folders,
+// with a trash. A board opens over the list, so Back comes home; a folder or the trash takes the
+// list's place.
 
-const BoardListMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PressedBoard: { id: Schema.String } })
+const BoardListMessage = UiSchema.TaggedEnum({
+	Browsed: { place: Schema.NullOr(Schema.String) },
+	Opened: { id: Schema.String },
+	AskedNewBoard: { folder: Schema.NullOr(Schema.String) },
+	AskedDuplicate: { id: Schema.String },
+	AskedFolder: { name: Schema.String },
+	Changed: { change: LibraryChange },
+	Made: { board: Schema.String },
+	Copied: {},
+	Failed: { note: Schema.String },
+	Settled: {},
+	Retried: {},
+})
+type BoardListMessage = typeof BoardListMessage.Type
 
 const styles = themed((t) => ({
-	screen: { flex: 1, backgroundColor: t.color.app },
-	content: { paddingVertical: t.space.md },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row + 16, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel },
-	rowPressed: { backgroundColor: t.color.hover },
-	tile: { width: 40, height: 40, borderRadius: t.corner.control, alignItems: "center", justifyContent: "center", backgroundColor: t.color.raised },
-	text: { flex: 1, minWidth: 0, gap: 2 },
-	name: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg, fontWeight: t.weight.medium },
-	meta: { ...t.type.meta, color: t.color.muted },
-} as const))
+	// the bar's color, so the bar, the large title and the boards read as one surface
+	scroll: { flex: 1, backgroundColor: t.color.panel },
+	body: { paddingTop: t.space.sm, paddingBottom: t.space.xxl },
+	titled: { paddingTop: 0 },
+	note: { ...t.type.meta, color: t.color.danger, paddingHorizontal: t.space.md, paddingBottom: t.space.sm },
+}) as const)
+
+const change = (c: LibraryChange, at: string, done: BoardListMessage) =>
+	ChangeBoardLibrary.make({ change: c, at }).pipe(Command.match({ onSuccess: () => done, onFailure: () => BoardListMessage.Failed({ note: "That didn’t save. Try again." }) }))
+const open = (id: string) => Router.push(BoardRoute, BoardRoute.Board({ params: { id }, search: {} })).pipe(Command.asNoop)
 
 export const BoardList = Native.component({
 	name: "BoardList",
-	props: Schema.Struct({ page: Schema.optional(PageProp) }),
-	model: Schema.Struct({}),
+	props: Schema.Struct({ folder: Schema.NullOr(Schema.String), now: Schema.String, page: Schema.optional(PageProp) }),
+	model: Schema.Struct({ copying: Schema.NullOr(Schema.String), creating: Schema.Boolean, note: Schema.NullOr(Schema.String), nonce: Schema.String, made: Schema.Number }),
 	message: BoardListMessage,
 	reads: { theme: themeSource },
-	queries: { boards: { query: ListBoards, args: () => ({}) } },
+	queries: { library: { query: GetBoardLibrary, args: () => ({}) } },
 }).make({
-	init: () => ({}),
+	init: () => ({ copying: null, creating: false, note: null, nonce: makeRequestNonce().slice(0, 6), made: 0 }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadBoards.make()),
-		PressedBoard: ($, { id }) => $.run(Router.push(BoardRoute, BoardRoute.Board({ params: { id }, search: {} })).pipe(Command.asNoop)),
+		Browsed: ($, { place }) => $.run(Router.replace(BoardRoute, BoardRoute.Boards({ search: place === null ? {} : { folder: place } })).pipe(Command.asNoop)),
+		Opened: ($, { id }) => $.run(open(id)),
+		AskedNewBoard: ($, { folder }) => {
+			const id = `board-${$.model.nonce}-${$.model.made}`
+			return $.evolve({ note: null, creating: true, made: $.model.made + 1 }).run(change({ _tag: "CreateFile", id, name: "Untitled board", page: id, folder }, $.props.now, BoardListMessage.Made({ board: id })))
+		},
+		AskedDuplicate: ($, { id }) =>
+			$.evolve({ copying: id, note: null, made: $.model.made + 1 }).run(change({ _tag: "DuplicateFile", id, copy: `board-${$.model.nonce}-${$.model.made}` }, $.props.now, BoardListMessage.Copied())),
+		AskedFolder: ($, { name }) =>
+			$.evolve({ note: null, made: $.model.made + 1 }).run(change({ _tag: "CreateFolder", id: `folder-${$.model.nonce}-${$.model.made}`, name }, $.props.now, BoardListMessage.Settled())),
+		Changed: ($, { change: c }) => $.evolve({ note: null }).run(change(c, $.props.now, BoardListMessage.Settled())),
+		Made: ($, { board }) => $.evolve({ creating: false }).run(open(board)),
+		Copied: ($) => $.evolve({ copying: null }),
+		Failed: ($, { note }) => $.evolve({ copying: null, creating: false, note }),
+		Settled: ($) => $.model,
+		Retried: ($) => $.run(ReloadBoardLibrary.make()),
 	},
-	view: (h) => {
-		const theme = themeOf(h)
-		const s = styles(theme)
-		const result = h.queries.boards
-		const page = h.props.page
-		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, result, { label: "Loading boards", fill: true, retry: BoardListMessage.PressedRetry(), ready: () => null }))
-		if (result.value.length === 0) return h.view.style(s.screen).children(LargeTitle(h, page), EmptyState(h, { title: "No boards yet", hint: "Start one in the browser; it shows up here." }))
-		// the large title sits right under the bar
-		return h.scroll.style(s.screen).contentContainerStyle({ ...s.content, ...(drawsLargeTitle(h, page) ? { paddingTop: 0 } : {}) }).pipe(pageScroll(h, page)).children(
-			LargeTitle(h, page),
-			...result.value.map((board, i) =>
-				Pressable(h, { onPress: BoardListMessage.PressedBoard({ id: board.id }), props: { ...pressFeedback(s.rowPressed) } })
-					.key(board.id)
-					.style(s.row)
-					.prop("role", "button")
-					.prop("accessibilityLabel", `${board.name}, ${board.team}`)
-					.prop("testID", `board-row-${board.id}`)
-					.children(
-						h.view.style(s.tile).children(Icon(h, "board", { size: 20, color: theme.color.muted })),
-						h.view.style(s.text).children(
-							h.text.style(s.name).prop("numberOfLines", 1).children(board.name),
-							h.text.style(s.meta).prop("numberOfLines", 1).children(`${board.team} · ${board.shapes} ${board.shapes === 1 ? "shape" : "shapes"}`),
-						),
-						Icon(h, "forward", { size: 16, color: theme.color.faint }),
-						i < result.value.length - 1 && RowSeparator(h, { inset: theme.space.xl + 40 + theme.space.md }),
-					)),
+	view: (h, model) => {
+		const s = styles(themeOf(h))
+		return h.scroll.style(s.scroll).contentContainerStyle({ ...s.body, ...(drawsLargeTitle(h, h.props.page) ? s.titled : {}) }).keyboardShouldPersistTaps("handled").prop("keyboardDismissMode", "on-drag").prop("testID", "board-list").pipe(pageScroll(h, h.props.page)).children(
+			LargeTitle(h, h.props.page),
+			model.note !== null && h.text.style(s.note).prop("role", "alert").children(model.note),
+			QueryView(h, h.queries.library, {
+				label: "Loading boards",
+				copy: { Unreachable: "Couldn’t load the boards." },
+				retry: BoardListMessage.Retried(),
+				ready: (lib) =>
+					FileLibrary(h, {
+						key: "library",
+						props: { label: "Boards", newLabel: "New board", searchLabel: "Search boards", allLabel: "All boards", files: lib.files, folders: lib.folders, place: h.props.folder, now: h.props.now, creating: model.creating, copying: model.copying },
+						onEmit: {
+							RequestedPlace: ({ place }) => BoardListMessage.Browsed({ place }),
+							RequestedOpen: ({ id }) => BoardListMessage.Opened({ id }),
+							RequestedNewFile: ({ folder }) => BoardListMessage.AskedNewBoard({ folder }),
+							RequestedRename: ({ id, name }) => BoardListMessage.Changed({ change: { _tag: "RenameFile", id, name } }),
+							RequestedDuplicate: ({ id }) => BoardListMessage.AskedDuplicate({ id }),
+							RequestedMove: ({ id, folder }) => BoardListMessage.Changed({ change: { _tag: "MoveFile", id, folder } }),
+							RequestedTrash: ({ id }) => BoardListMessage.Changed({ change: { _tag: "TrashFile", id } }),
+							RequestedRestore: ({ id }) => BoardListMessage.Changed({ change: { _tag: "RestoreFile", id } }),
+							RequestedDelete: ({ id }) => BoardListMessage.Changed({ change: { _tag: "DeleteFile", id } }),
+							RequestedNewFolder: ({ name }) => BoardListMessage.AskedFolder({ name }),
+							RequestedRenameFolder: ({ id, name }) => BoardListMessage.Changed({ change: { _tag: "RenameFolder", id, name } }),
+							RequestedDeleteFolder: ({ id }) => BoardListMessage.Changed({ change: { _tag: "DeleteFolder", id } }),
+						},
+					}),
+			}),
 		)
 	},
 })

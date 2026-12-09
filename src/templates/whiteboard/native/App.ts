@@ -10,6 +10,7 @@ import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { pushTo, topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
+import { ChangeBoardLibrary, GetBoardLibrary } from "../queries/BoardLibrary.ts"
 import { GetBoard } from "../queries/GetBoard.ts"
 import { ListBoards } from "../queries/ListBoards.ts"
 import { BoardRoute, boardHref } from "../routes.ts"
@@ -43,9 +44,10 @@ const push = pushTo(BoardRoute)
 /** Each route's screen. */
 const screen = (s: Native.H<never>, route: BoardRoute, now: string, page?: Page) =>
 	BoardRoute.match(route, {
-		Home: () => BoardList(s, { key: "list", props: withPage(page) }),
+		Home: () => BoardList(s, { key: "list", props: { folder: null, now, ...withPage(page) } }),
+		Boards: ({ search }) => BoardList(s, { key: "list", props: { folder: search.folder ?? null, now, ...withPage(page) } }),
 		Board: ({ params }) => BoardScreen(s, { key: `board:${params.id}`, props: { id: params.id, now } }),
-		NotFound: () => BoardList(s, { key: "list", props: withPage(page) }),
+		NotFound: () => BoardList(s, { key: "list", props: { folder: null, now, ...withPage(page) } }),
 	})
 
 /** What every screen needs, so the stack asks for all of it. */
@@ -117,7 +119,7 @@ const WhiteboardNoDeps = Native.component({
 	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => WhiteboardShell(h, { props: { stack: h.props.stack } }) }) }),
 })
 
-const services = Layer.mergeAll(ListBoards.layer, GetBoard.layer, SaveShapes.layer, SaveThreads.layer)
+const services = Layer.mergeAll(ListBoards.layer, GetBoard.layer, SaveShapes.layer, SaveThreads.layer, GetBoardLibrary.layer, ChangeBoardLibrary.layer)
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
 export const WhiteboardNative = WhiteboardNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(BoardsLive))))

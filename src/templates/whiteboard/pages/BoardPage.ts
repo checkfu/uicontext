@@ -181,6 +181,8 @@ export const BoardPageEvents = UiSchema.TaggedEnum({
 	RequestedBoard: { id: Schema.String },
 	/** start a blank board */
 	RequestedNewBoard: {},
+	/** All boards, from the board menu */
+	RequestedAllBoards: {},
 })
 
 // --- commands -------------------------------------------------------------------------------------
@@ -775,7 +777,7 @@ export const BoardPageNoDeps = Html.component({
 			case "ToggledMainMenu":
 				return message.value === "sketch" ? settings({ ...m, sketch: message.checked }) : $.set(m)
 			case "PickedBoardMenu":
-				return message.value === "new" ? $.set(m).emit(BoardPageEvents.RequestedNewBoard()) : message.value === board.id ? $.set(m) : $.set(m).emit(BoardPageEvents.RequestedBoard({ id: message.value }))
+				return message.value === "new" ? $.set(m).emit(BoardPageEvents.RequestedNewBoard()) : message.value === "all" ? $.set(m).emit(BoardPageEvents.RequestedAllBoards()) : message.value === board.id ? $.set(m) : $.set(m).emit(BoardPageEvents.RequestedBoard({ id: message.value }))
 			case "ClickedCloseDialog":
 				return $.set({ ...m, dialog: "none" })
 			case "ClickedName":
@@ -962,6 +964,7 @@ export const BoardPageNoDeps = Html.component({
 					{ _tag: "Radio", group: "board", label: "Boards", value: board.id, options: p.boards.map((b: BoardSummary) => ({ value: b.id, label: b.id === board.id ? m.name : b.name })) },
 					{ _tag: "Separator" },
 					{ _tag: "Item", value: "new", label: "New blank board" },
+					{ _tag: "Item", value: "all", label: "All boards" },
 				],
 			},
 			onEmit: (event) => event._tag === "RequestedPickRadio" ? BoardPageMessage.PickedBoardMenu({ value: event.value }) : event._tag === "RequestedPick" ? BoardPageMessage.PickedBoardMenu({ value: event.value }) : undefined,

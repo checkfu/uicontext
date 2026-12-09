@@ -705,12 +705,34 @@ describe("whiteboard on a phone", () => {
 	const retro = seedBoards[0]!
 	const sticky = retro.shapes.find((s) => s.kind === "sticky" && s.text !== undefined)!
 
+	it("lists the team's boards in folders with a trash, makes one and copies one", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(WhiteboardNative, RouterStack.props(BoardRoute))
+				yield* play.expect(role("button", { name: /^Sprint 14 retro, Edited/u })).toExist()
+				// someone else's board the link lets you only view says so, and has no rename
+				yield* play.expect(role("button", { name: /^Checkout flow, Edited .* · Can view$/u })).toExist()
+				yield* play.fire(role("button", { name: "Actions for Checkout flow" }), "press", press)
+				yield* play.expect(role("menuitem", { name: "Rename" })).toBeAbsent()
+				yield* play.fire(role("menuitem", { name: "Duplicate" }), "press", press)
+				yield* play.expect(Locator.text("Checkout flow copy")).toExist()
+				// the trash keeps what was thrown away
+				yield* play.expect(Locator.testId("file-offsite")).toBeAbsent()
+				yield* play.fire(Locator.testId("place-@trash"), "press", press)
+				yield* play.expect(Locator.testId("file-offsite")).toExist()
+				yield* play.fire(Locator.testId("place-all"), "press", press)
+				yield* play.fire(role("button", { name: "New board" }), "press", press)
+				yield* play.expect(role("heading", { name: "Untitled board" })).toExist()
+			}),
+			{ routes: BoardRoute },
+		))
+
 	it("opens a board, selects a note, inspects it and comments on it", () =>
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(WhiteboardNative, RouterStack.props(BoardRoute))
 				yield* canvasAtTop
-				yield* play.fire(Locator.testId(`board-row-${retro.id}`), "press", press)
+				yield* play.fire(Locator.testId(`file-${retro.id}`), "press", press)
 				yield* play.expect(role("heading", { name: retro.name })).toExist()
 				// the board fits the canvas once it knows its size
 				const canvas = Locator.testId("canvas")
@@ -740,7 +762,7 @@ describe("whiteboard on a phone", () => {
 			Effect.gen(function* () {
 				const play = yield* Play.make(WhiteboardNative, RouterStack.props(BoardRoute))
 				yield* canvasAtTop
-				yield* play.fire(Locator.testId(`board-row-${retro.id}`), "press", press)
+				yield* play.fire(Locator.testId(`file-${retro.id}`), "press", press)
 				const canvas = Locator.testId("canvas")
 				yield* play.fire(canvas, "layout", { layout: { x: 0, y: 0, width: 390, height: 640 } })
 				const before = Locator.testId("canvas-world").all(play.root.container)[0]!.props?.["transform"]
