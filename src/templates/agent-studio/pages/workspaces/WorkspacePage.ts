@@ -50,7 +50,7 @@ import { RunPane } from "../../components/RunPane.ts"
 import { SquashMessage } from "../../components/SquashMessage.ts"
 import { TargetBranch } from "../../components/TargetBranch.ts"
 import { GetRepoActions } from "../../queries/GetRepoActions.ts"
-import { viewedStates } from "../../../../domain/Diff.ts"
+import { textFingerprint, viewedStates } from "../../../../domain/Diff.ts"
 import { Arrange, GetArrangement } from "../../queries/GetArrangement.ts"
 import { organizeChange, organizeEntries } from "../../components/Organize.ts"
 import { Workspaces, WorkspacesLive } from "../../services/Workspaces.ts"
@@ -87,6 +87,8 @@ export const WorkspaceAction = Schema.Union([
 	Schema.TaggedStruct("RunAction", { tab: Schema.Number, action: Schema.String }),
 	Schema.TaggedStruct("StopRun", { tab: Schema.Number }),
 	Schema.TaggedStruct("SendReview", {}),
+	/** `base` is the fingerprint of the text the person saw, so a save never lands over a change they didn't */
+	Schema.TaggedStruct("SaveFile", { path: Schema.String, text: Schema.String, base: Schema.String }),
 	Schema.TaggedStruct("CreatePullRequest", {}),
 	Schema.TaggedStruct("RerunCheck", { check: Schema.String }),
 	Schema.TaggedStruct("FixChecks", {}),
@@ -107,7 +109,7 @@ const stopRequest = (chat: string): string => (chat === MAIN_CHAT ? "Stop" : `st
 /** The request an action's outcome is filed under: one per kind, and one per check for a re-run. */
 const requestOf = (action: WorkspaceAction) => (action._tag === "RerunCheck" ? `rerun:${action.check}` : action._tag === "RunAction" || action._tag === "StopRun" ? `run:${action.tab}` : action._tag === "SetAutoFix" ? "auto-fix" : action._tag === "SetAutoMerge" ? "auto-merge"
 	: action._tag === "StopChat" ? `stop:${action.chat}` : action._tag === "CloseChat" ? `close:${action.chat}` : action._tag === "Unqueue" ? `unqueue:${action.text}`
-	: action._tag === "Restore" ? `restore:${action.checkpoint}` : action._tag === "Fork" ? `fork:${action.checkpoint}` : action._tag === "SetPolicy" ? "policy" : action._tag)
+	: action._tag === "Restore" ? `restore:${action.checkpoint}` : action._tag === "Fork" ? `fork:${action.checkpoint}` : action._tag === "SetPolicy" ? "policy" : action._tag === "SaveFile" ? `save:${action.path}` : action._tag)
 
 /** A field that opens for editing takes focus with its text selected, so typing replaces it. */
 const FocusField = Mount.make("AgentStudio.FocusField", { args: {} }, (node: HTMLInputElement) =>
@@ -236,6 +238,7 @@ export class ApplyWorkspaceAction extends Command.Service<ApplyWorkspaceAction>(
 				case "StopRun": return ws.stopRun === undefined ? missing : ws.stopRun({ id, tab: action.tab })
 				case "MarkViewed": return ws.markViewed === undefined ? missing : ws.markViewed({ id, path: action.path, viewed: action.viewed })
 				case "SendReview": return ws.sendReview(id)
+				case "SaveFile": return ws.saveFile === undefined ? missing : ws.saveFile({ id, path: action.path, text: action.text, base: action.base })
 				case "CreatePullRequest": return ws.createPullRequest(id)
 				case "RerunCheck": return ws.rerunCheck({ id, check: action.check })
 				case "FixChecks": return ws.fixChecks(id)
@@ -1187,6 +1190,24 @@ export const WorkspacePageNoDeps = Html.component({
 					const dirsOf = (path: string) => path.split("/").slice(0, -1).map((_, i, parts) => parts.slice(0, i + 1).join("/"))
 					const text = read === null ? null : AsyncResult.isSuccess(h.queries.fileText) ? Option.some(h.queries.fileText.value)
 						: AsyncResult.isFailure(h.queries.fileText) ? Option.none() : null
+					// a file saves as one commit on the branch, while the agent isn't working in it
+					const whyReadOnly = !can.editFiles ? "Ask the agent to change it, or comment on the change."
+						: w.archived || pr?.state === "merged" ? "This workspace is closed, so its files can’t be changed."
+							: !mayChange ? (locked ?? "Only its owner can change it.")
+								: busy ? "The agent is working. Stop it or wait to edit a file." : undefined
+					const editor = (path: string, value: string) => {
+						const saving = outcome(`save:${path}`)
+						return FileEditor(h, {
+							key: `${w.id}:${path}`,
+							props: {
+								id: `${w.id}:${path}`, path, value, language: languageOf(path), agentId: `agent-studio-editor:${w.id}`,
+								...(model.fileLine === null || model.file !== path ? {} : { line: model.fileLine }),
+								...(whyReadOnly === undefined ? { can: ["save" as const], saveLabel: "Commit" } : { readOnly: whyReadOnly, can: [] }),
+								outcome: saving === null ? null : { ...saving, request: "save" },
+							},
+							onEmit: { RequestedSave: ({ value: next }) => act({ _tag: "SaveFile", path, text: next, base: textFingerprint(value) }) },
+						})
+					}
 					const reason = AsyncResult.isFailure(h.queries.fileText) ? Option.getOrElse(Option.map(AsyncResult.error(h.queries.fileText), String), () => "It couldn’t be opened.") : "It couldn’t be opened."
 					return known.length === 0
 						? EmptyState(h, { title: "No files yet", hint: "Files the agent reads or writes show here." })
@@ -1201,20 +1222,12 @@ export const WorkspacePageNoDeps = Html.component({
 								listed?.truncated && h.p.attrs(sx(styles.truncated)).children("This repository is too big to list whole. Mention a file with @ to open it."),
 							),
 							open !== undefined
-								? h.div.attrs(sx(styles.editor)).children(FileEditor(h, {
-									key: `${w.id}:${open.path}`,
-									props: { id: `${w.id}:${open.path}`, path: open.path, value: open.after, language: languageOf(open.path), ...(model.fileLine === null || model.file !== open.path ? {} : { line: model.fileLine }),
-										readOnly: "Ask the agent to change it, or comment on the change.", can: [], agentId: `agent-studio-editor:${w.id}` },
-								}))
+								? h.div.attrs(sx(styles.editor)).children(editor(open.path, open.after))
 								: read !== null && h.div.attrs(sx(styles.editor)).children(text === null
 									? SkeletonList(h, { label: `Opening ${read}`, shape: "rows", count: 8 })
 									: Option.isNone(text)
 										? EmptyState(h, { title: `${read.split("/").at(-1)} can’t be opened`, hint: reason })
-										: FileEditor(h, {
-											key: `${w.id}:${read}`,
-											props: { id: `${w.id}:${read}`, path: read, value: text.value, language: languageOf(read),
-												readOnly: "Ask the agent to change it.", can: [], agentId: `agent-studio-editor:${w.id}` },
-										})),
+										: editor(read, text.value)),
 						)
 				}
 			}

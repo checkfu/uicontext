@@ -144,6 +144,11 @@ export interface WorkspacesShape {
 	/** a file's text in the worktree */
 	readonly readFile?: (input: { readonly id: string; readonly path: string }) => Effect.Effect<string, WorkspaceRefused | WorkspaceNotFound>
 	/** keeps a file the person attached, for a message to name in `attachments` */
+	/**
+	 * saves the person's edit of a file as one commit on the branch; `base` is the fingerprint of the text they started
+	 * from (domain/Diff `textFingerprint`), and the save is refused when the file moved on meanwhile or the agent is working
+	 */
+	readonly saveFile?: (input: { readonly id: string; readonly path: string; readonly text: string; readonly base: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	readonly upload?: (input: { readonly id: string; readonly file: File }) => Effect.Effect<Attachment, WorkspaceRefused | WorkspaceNotFound>
 	/** changes the open pull request's title and description */
 	readonly editPullRequest?: (input: { readonly id: string; readonly title: string; readonly body: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
@@ -1137,6 +1142,26 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			readFile: ({ id, path }) => roundTrip(Effect.gen(function* () {
 				const text = textOf(yield* find(id), path)
 				return text === null ? yield* refuse(`${path} isn’t in this worktree.`) : text
+			})),
+			saveFile: ({ id, path, text, base }) => roundTrip(Effect.gen(function* () {
+				const w = yield* find(id)
+				yield* guard(w)
+				if (w.archived || w.pullRequest?.state === "merged") return yield* refuse("This workspace is closed, so its files can’t be changed.")
+				yield* idle(w)
+				const now = textOf(w, path)
+				if (now === null) return yield* refuse(`${path} isn’t in this worktree.`)
+				if (textFingerprint(now) !== base) return yield* refuse(`${path} changed since you opened it. Copy your edit, then open it again.`)
+				if (now === text) return yield* refuse("Nothing changed.")
+				const saved = yield* change(id, (x) => {
+					const known = x.files.find((f) => f.path === path)
+					return { ...x, files: known === undefined ? [...x.files, { path, before: now, after: text }] : x.files.map((f) => (f.path === path ? { ...f, after: text } : f)) }
+				})
+				// a push to an open pull request runs its checks again
+				if (saved.pullRequest?.state === "open" || saved.pullRequest?.state === "draft") {
+					yield* change(id, (x) => (x.pullRequest === null ? x : { ...x, pullRequest: { ...x.pullRequest, checks: pushed(x) } }))
+					yield* Effect.forkIn(Effect.ignore(runChecks(id)), scope)
+				}
+				return yield* find(id)
 			})),
 			upload: ({ id, file }) => roundTrip(Effect.gen(function* () {
 				yield* guard(yield* find(id))

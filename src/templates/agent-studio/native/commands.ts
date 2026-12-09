@@ -32,6 +32,7 @@ export const PhoneAction = Schema.Union([
 	Schema.TaggedStruct("RunAction", { tab: Schema.Number, action: Schema.String }),
 	Schema.TaggedStruct("StopRun", { tab: Schema.Number }),
 	Schema.TaggedStruct("SendReview", {}),
+	Schema.TaggedStruct("SaveFile", { path: Schema.String, text: Schema.String, base: Schema.String }),
 	Schema.TaggedStruct("Restore", { checkpoint: Schema.String }),
 	Schema.TaggedStruct("Fork", { checkpoint: Schema.String }),
 	Schema.TaggedStruct("Share", { on: Schema.Boolean }),
@@ -78,6 +79,7 @@ const act = (ws: WorkspacesShape, id: string, action: Exclude<PhoneAction, { rea
 	case "StopRun": return ws.stopRun === undefined ? missing : Effect.asVoid(ws.stopRun({ id, tab: action.tab }))
 	case "MarkViewed": return ws.markViewed === undefined ? missing : Effect.asVoid(ws.markViewed({ id, path: action.path, viewed: action.viewed }))
 	case "SendReview": return Effect.asVoid(ws.sendReview(id))
+	case "SaveFile": return ws.saveFile === undefined ? missing : Effect.asVoid(ws.saveFile({ id, path: action.path, text: action.text, base: action.base }))
 	case "Restore": return ws.restoreCheckpoint === undefined ? missing : Effect.asVoid(ws.restoreCheckpoint({ id, checkpoint: action.checkpoint }))
 	case "Share": return ws.shareWorkspace === undefined ? missing : Effect.asVoid(ws.shareWorkspace({ id, on: action.on }))
 	case "SetPolicy": return ws.setPolicy === undefined ? missing : Effect.asVoid(ws.setPolicy({ id, policy: action.policy }))
