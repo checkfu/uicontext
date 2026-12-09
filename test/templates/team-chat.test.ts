@@ -200,6 +200,8 @@ describe("team chat: the sample workspace", () => {
 	it("reaches back to a linked message older than the page it loads", () =>
 		run(Effect.gen(function* () {
 			const chat = yield* Chat
+			// read to the end, so the page doesn't reach back to a "New" line
+			yield* chat.markRead({ conversation: "general", message: null })
 			const newest = yield* chat.conversation("general", 2)
 			expect(newest.messages.some((m) => m.id === "general-1")).toBe(false)
 			const linked = yield* chat.conversation("general", 2, "general-1")
@@ -373,8 +375,10 @@ describe("team chat: the worst case", () => {
 			const chat = yield* Chat
 			const workspace = yield* chat.workspace
 			expect(workspace.conversations.find((c) => c.id === "general")?.memberCount).toBe(1284)
+			// the page reaches back to the "New" line, 100 back, and ten before it
 			const page = yield* chat.conversation("load-test", 60)
-			expect(page.messages).toHaveLength(60)
+			expect(page.messages).toHaveLength(111)
+			expect(page.messages[0]?.id).toBe("load-890")
 			expect(page.more).toBe(true)
 			expect((yield* chat.conversation("load-test", 1000)).more).toBe(false)
 		}), "worst"))

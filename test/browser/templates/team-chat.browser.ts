@@ -14,7 +14,7 @@ import { find, mount, until } from "../harness.ts"
 let dispose = async () => {}
 afterEach(() => dispose())
 
-const start = (options: { readonly route?: TeamChatRoute; readonly width?: number; readonly fixture?: "sample" | "worst"; readonly outage?: boolean } = {}) => {
+const start = (options: { readonly route?: TeamChatRoute; readonly width?: number; readonly fixture?: "sample" | "worst" | "huge"; readonly outage?: boolean } = {}) => {
 	const mounted = mount(TeamChat, options.route === undefined ? {} : { route: options.route }, {
 		width: options.width ?? 1280,
 		height: 800,
@@ -244,11 +244,24 @@ describe("team chat template", () => {
 	it("holds the worst case at a phone's width", async () => {
 		const root = start({ route: conversation("load-test"), width: 320, fixture: "worst" })
 		await until(() => text(root).includes("Loading earlier messages"), "the newest page of 1,000 loads")
-		expect(root.querySelectorAll("li[data-anchor]").length).toBeLessThanOrEqual(61)
+		// the newest messages back to the New line, 100 back, and no further
+		expect(root.querySelectorAll("li[data-anchor]").length).toBeLessThanOrEqual(111)
 		expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth)
 		await page.screenshot({ path: "team-chat-worst-320.png" })
 		await userEvent.click(await find(root, 'a[aria-label="Back"]'))
 		await until(() => text(root).includes("Maximiliana Alexandra Featherstonehaugh-Worthington"), "the list shows the long name")
 		expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth)
+	})
+
+	it("opens 50,000 messages at a New line 1,500 back, and keeps it there once they're marked read", async () => {
+		const root = start({ route: conversation("firehose"), fixture: "huge" })
+		const line = () => root.querySelector('[role="separator"][aria-label$="new messages"]')
+		await until(() => line() !== null, "the New line shows")
+		// a page from the line and the newest page, nothing between
+		expect(root.querySelectorAll("li[data-anchor]").length).toBeLessThanOrEqual(200)
+		// opening marks the channel read, and the server then sends only the newest page: the line's page stays
+		await new Promise((resolve) => setTimeout(resolve, 1500))
+		expect(line()).not.toBeNull()
+		expect(root.querySelectorAll("li[data-anchor]").length).toBeLessThanOrEqual(220)
 	})
 })

@@ -591,10 +591,12 @@ export const ConversationPageNoDeps = Html.component({
 			const last = detail.messages.at(-1)
 			const unread = last !== undefined && last.id !== detail.lastRead && last.actor.id !== $.props.me.id
 			const read = unread ? [MarkRead.make({ conversation: detail.conversation.id, message: last.id })] : []
-			// the "New" line is where the reader was when they opened the conversation; it stays while they read
-			return $.model.unreadFrom === undefined
-				? $.evolve({ unreadFrom: unreadLineOf(detail, $.props.me.id) }).run(...read)
-				: read.length > 0 ? $.run(...read) : $.model
+			// the "New" line is where the reader was when they opened the conversation; it stays while they read,
+			// and the messages since it stay loaded once marking them read lets the server send fewer
+			if ($.model.unreadFrom !== undefined) return read.length > 0 ? $.run(...read) : $.model
+			const line = unreadLineOf(detail, $.props.me.id)
+			const at = line === null ? -1 : detail.messages.findLastIndex((m) => m.id === line)
+			return $.evolve({ unreadFrom: line, limit: (n) => (at === -1 ? n : Math.max(n, detail.messages.length - at + PAGE)) }).run(...read)
 		},
 		PressedEscape: ($) => $.evolve({ unreadFrom: null }),
 		ClickedRetry: ($) => $.run(ReloadChat.make()),

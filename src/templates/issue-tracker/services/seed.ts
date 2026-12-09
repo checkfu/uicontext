@@ -585,3 +585,51 @@ export const seedSettings: WorkspaceSettings = {
 	personal: defaultPersonal,
 	teams: teams.map((t) => ({ id: t.id, name: t.name, key: t.key, members: teamPeople[t.id] ?? [] })),
 }
+
+// --- the huge sample -------------------------------------------------------------------------------
+// The scale check, for `?fixture=huge`: 10,000 issues (2,000 on Web's board, 4,000 each on Platform
+// and Mobile), and WEB-2010 with 500 comments and 50 links. Generated the same way every time.
+
+/** `count` rows made from a team's titles, numbered so no two read the same. */
+const many = (rows: ReadonlyArray<Row>, count: number): ReadonlyArray<Row> =>
+	Array.from({ length: count }, (_, i) => {
+		const [title, project, labels] = rows[i % rows.length]!
+		return [i < rows.length ? title : `${title} (${Math.floor(i / rows.length) + 1})`, project, labels] as const
+	})
+
+export const hugeIssues = (time: SampleTime): ReadonlyArray<Item> =>
+	[...build("web", "WEB", many(web, 2_000), time), ...build("plat", "PLT", many(plat, 4_000), time), ...build("mob", "MOB", many(mob, 4_000), time)]
+
+export const hugeCounters: Readonly<Record<string, number>> = { WEB: 2_011, PLT: 4_011, MOB: 4_011 }
+
+/** The issue with the long discussion. */
+export const hugeDiscussed = "WEB-2010"
+
+export const hugeThreads = (time: SampleTime): Readonly<Record<string, ReadonlyArray<CommentThread>>> => {
+	const who = ["leo", "kwame", "priya", "noor", "sam", "elliot"] as const
+	const said = [
+		"Reproduced on staging. Logs attached below.",
+		"I think this is the retry handler again.",
+		"👍",
+		"Can we split this into two issues? The second half is a separate bug.",
+		"```\nTypeError: Cannot read properties of undefined (reading 'id')\n    at submit (form.ts:212)\n```",
+		"Moving this to next cycle.",
+		"Pneumonoultramicroscopicsilicovolcanoconiosis-level-long-identifier-in-a-stack-trace-that-never-breaks",
+	]
+	const threads = Array.from({ length: 125 }, (_, t): CommentThread => ({
+		id: `t-huge-${t + 1}`,
+		comments: Array.from({ length: 4 }, (_, c) => {
+			const n = t * 4 + c
+			return { id: `c-huge-${n + 1}`, actor: person(who[n % who.length]!), at: time.instant(new Date(Date.parse("2026-10-01T09:00:00.000Z") + n * 3_600_000).toISOString()), body: said[n % said.length]!, ...(who[n % who.length] === "kwame" ? { mine: true } : {}) }
+		}),
+	}))
+	return { [hugeDiscussed]: threads }
+}
+
+export const hugeLinks: Readonly<Record<string, ReadonlyArray<RecordLink>>> = {
+	[hugeDiscussed]: Array.from({ length: 50 }, (_, i): RecordLink => ({
+		id: `link-huge-${i + 1}`,
+		url: `https://code.example/northwind/web/pull/${1_000 + i}`,
+		...(i % 3 === 0 ? {} : { title: i % 7 === 0 ? "A pull request with a very long title that keeps going well past the width of the panel it sits in" : `Fix part ${i + 1}` }),
+	})),
+}

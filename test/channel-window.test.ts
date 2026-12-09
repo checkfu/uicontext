@@ -13,11 +13,11 @@ const messages = (n: number): ReadonlyArray<ChannelMessage> =>
 		body: `message ${i}.`,
 	}))
 
-const render = (lastRead?: string) => {
+const render = (lastRead?: string, focus?: string, count = 3000) => {
 	const Page = Html.component({ name: "ChannelWindowPage", model: Schema.Struct({}), message: Schema.Never }).make({
 		init: () => ({}),
 		update: ($) => $.model,
-		view: (h) => Channel(h, { props: { label: "#general", messages: messages(3000), me: "ada", ...(lastRead === undefined ? {} : { lastRead }) }, onEmit: {} as never }),
+		view: (h) => Channel(h, { props: { label: "#general", messages: messages(count), me: "ada", ...(lastRead === undefined ? {} : { lastRead }), ...(focus === undefined ? {} : { focus }) }, onEmit: {} as never }),
 	})
 	return Effect.runPromise(HtmlServer.renderToHtml(Page, {})).then(({ html }) => html)
 }
@@ -36,5 +36,25 @@ describe("channel window", () => {
 		expect(html).toContain("message 2501.")
 		expect(html).toContain("message 2491.")
 		expect(html).not.toContain("message 2490.")
+	})
+
+	// 50,000 messages, a link to the 101st: it draws a page from just before it and the newest page, not 49,900 rows
+	it("opens far back at a linked message with a page of it and the newest page, nothing between", async () => {
+		const html = await render(undefined, "m100", 50_000)
+		expect(html).toContain("message 90.")
+		expect(html).toContain("message 189.")
+		expect(html).not.toContain("message 190.")
+		expect(html).not.toContain("message 49899.")
+		expect(html).toContain("message 49999.")
+		expect(html.match(/data-anchor/g)?.length).toBe(200)
+	})
+
+	it("opens far back at a New line the same way", async () => {
+		const html = await render("m1000")
+		expect(html).toContain("message 1001.")
+		expect(html).not.toContain("message 990.")
+		expect(html).not.toContain("message 1091.")
+		expect(html).toContain("message 2999.")
+		expect(html.match(/data-anchor/g)?.length).toBeLessThanOrEqual(200)
 	})
 })
