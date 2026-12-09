@@ -303,6 +303,28 @@ export const editorOf = (property: Property): "menu" | "input" | "toggle" | "non
 export const picksMany = (property: Property) =>
 	property.kind === "multiSelect" || (property.kind === "relation" && property.relation?.multiple !== false)
 
+/**
+ * One pick applied to several records, as the edits it takes: a choice sets every record; a choice in a
+ * field that holds several goes on every record, or comes off every record when they all hold it.
+ * Records the pick wouldn't change are left out.
+ */
+export const pickForAll = (items: ReadonlyArray<Item>, property: Property, value: string | null): ReadonlyArray<{ readonly item: string; readonly value: Value }> => {
+	const listOf = (item: Item) => {
+		const current = item.values[property.key]
+		return Array.isArray(current) ? current : []
+	}
+	if (picksMany(property)) {
+		if (value === null) return items.flatMap((item) => (listOf(item).length === 0 ? [] : [{ item: item.id, value: [] }]))
+		const adding = !items.every((item) => listOf(item).includes(value))
+		return items.flatMap((item) => {
+			const list = listOf(item)
+			if (adding === list.includes(value)) return []
+			return [{ item: item.id, value: adding ? [...list, value] : list.filter((v) => v !== value) }]
+		})
+	}
+	return items.flatMap((item) => (sameValue(item.values[property.key], value) ? [] : [{ item: item.id, value }]))
+}
+
 /** The input type for a field edited as text. */
 export const inputType = (property: Property) => {
 	switch (property.kind) {
