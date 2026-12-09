@@ -134,4 +134,15 @@ describe("bots template", () => {
 		const other = start(parsed.value)
 		await until(() => text(other).includes("Page not found"), "the not-found page shows")
 	})
+
+	it("names the bot once in its profile sheet on a phone", async () => {
+		const root = start(bot("otto"), 390)
+		await userEvent.click(await find(root, 'button[aria-label="Otto\'s profile"]'))
+		const sheet = await find(document.body, '[role="dialog"]')
+		await until(() => sheet.textContent?.includes("What it does") === true, "the profile opens")
+		const shown = [...sheet.querySelectorAll("h1, h2, h3")].filter((e) => e.textContent?.trim() === "Otto" && e.getBoundingClientRect().height > 1)
+		expect(shown).toHaveLength(1)
+		// still named by its heading, which a screen reader reads
+		expect(document.getElementById(sheet.getAttribute("aria-labelledby") ?? "")?.textContent).toBe("Otto")
+	})
 })

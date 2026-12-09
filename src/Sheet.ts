@@ -4,7 +4,7 @@ import { Drawer } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Stream } from "effect"
 import { buttonStyle } from "./Button.ts"
-import { type Style, sx } from "./Sx.ts"
+import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, elevation, font, icon, motion, space, stroke, typography } from "./tokens.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 import { only } from "./Emit.ts"
@@ -350,6 +350,8 @@ export interface SheetOptions<M, C extends View.Input<M, unknown>, F extends Vie
 	readonly size?: "sm" | "md" | "lg"
 	/** the sheet's heading and accessible name */
 	readonly title: string
+	/** the body opens with the same name, as a profile's big name does: the heading is read, not shown */
+	readonly titleHidden?: boolean
 	/** a sentence under the heading, read with it as the sheet's description */
 	readonly description?: string
 	/**
@@ -420,7 +422,7 @@ export const Sheet = <M, C extends View.Input<M, unknown>, F extends View.Input<
 										.children(
 									h.header.attrs(sx(styles.header)).children(
 										h.div.attrs(sx(styles.headings)).children(
-											drawer.title(h.h2).attrs(sx(styles.title)).children(options.title),
+											drawer.title(h.h2).attrs(sx(styles.title, options.titleHidden === true && visuallyHidden)).children(options.title),
 											options.description !== undefined &&
 												drawer.description(h.p).attrs(sx(styles.description)).children(options.description),
 										),
