@@ -28,6 +28,8 @@ const styles = themed((t) => ({
 	waiting: { flexDirection: "row", alignItems: "center", gap: t.space.sm, minHeight: 44, paddingHorizontal: t.space.md, borderRadius: t.corner.card, backgroundColor: t.color.panel },
 	waitingText: { ...t.type.body, flex: 1, color: t.color.fg },
 	waitingMeta: { ...t.type.meta, color: t.color.muted },
+	// without a heading the menu sits at the end of another row: the draft waits as a pill beside it
+	pill: { flexDirection: "row", alignItems: "center", gap: t.space.xs, minHeight: 32, paddingHorizontal: t.space.md, borderRadius: t.corner.pill, backgroundColor: t.color.panel, borderWidth: 1, borderColor: t.color.line },
 	pressed: { backgroundColor: t.color.hover },
 } as const))
 
@@ -43,6 +45,12 @@ const AiMenuNoDeps = Native.component(AiMenuLogic).make({
 		return h.view.style(s.root).prop("testID", `ai-menu-${entity}`).children(
 			h.props.resume === undefined && h.view.style(titled ? s.head : { ...s.head, ...s.end }).children(
 				titled && h.text.style(s.heading).prop("role", "heading").children("AI"),
+				!titled && draft !== null && model.hidden && Pressable(h, { onPress: AiMenuMessage.ToggledSheet({ open: true }), props: { ...pressFeedback(s.pressed), hitSlop: 6 } })
+					.style(s.pill).prop("role", "button").prop("accessibilityLabel", `Open the draft: ${titleOfDraft(draft)}`).prop("testID", "ai-draft-open")
+					.children(
+						PathIcon(h, iconPaths.spark, { size: 14, color: theme.color.agent }),
+						h.text.style(s.waitingMeta).children(draft.status === "writing" ? "Writing…" : "Draft"),
+					),
 				Menu(h, {
 					key: "actions",
 					props: { label: "AI actions", title: "Ask the AI", size: "sm", disabled: busy, entries: menuEntries(entity) },
@@ -52,7 +60,7 @@ const AiMenuNoDeps = Native.component(AiMenuLogic).make({
 			draft === null && h.props.resume === undefined && titled && h.text.style(s.hint).children("It reads what’s here, writes a draft, and changes nothing until you confirm."),
 			draft === null && model.problem !== null && h.text.style(s.problem).prop("role", "alert").children(model.problem),
 			// the draft waits here while its sheet is put away
-			draft !== null && model.hidden && Pressable(h, { onPress: AiMenuMessage.ToggledSheet({ open: true }), props: { ...pressFeedback(s.pressed) } })
+			titled && draft !== null && model.hidden && Pressable(h, { onPress: AiMenuMessage.ToggledSheet({ open: true }), props: { ...pressFeedback(s.pressed) } })
 				.style(s.waiting).prop("role", "button").prop("accessibilityLabel", `Open the draft: ${titleOfDraft(draft)}`).prop("testID", "ai-draft-open")
 				.children(
 					PathIcon(h, iconPaths.spark, { size: 16, color: theme.color.agent }),
