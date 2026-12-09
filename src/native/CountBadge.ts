@@ -60,6 +60,8 @@ const styles = themed((t) => ({
 	cornerDot: { top: 0 },
 	over: { position: "absolute", top: 0, start: -12, borderWidth: 2, borderColor: t.color.panel, boxSizing: "content-box" },
 	overDot: { start: -8 },
+	// Android's badges wear no ring; the 2 the ring took stays, so the badge sits where it did
+	overAndroid: { borderWidth: 0, margin: 2 },
 	anchor: { alignSelf: "flex-start" },
 } as const))
 
@@ -88,7 +90,7 @@ const draw = <M>(h: Native.H<M>, options: CountBadgeOptions, over: boolean) => {
 	const locale = options.locale ?? localeRead(h)?.locale
 	const words = countWords(locale === undefined ? options : { ...options, locale })
 	const badge = h.view
-		.style({ ...s.badge, ...s[tone], ...(options.dot === true ? s.dot : {}), ...(over ? s.over : {}), ...(over && options.dot === true ? s.overDot : {}) })
+		.style({ ...s.badge, ...s[tone], ...(options.dot === true ? s.dot : {}), ...(over ? s.over : {}), ...(over && options.dot === true ? s.overDot : {}), ...(over && theme.os === "android" ? s.overAndroid : {}) })
 		.prop("accessible", words !== "")
 		.prop("accessibilityLabel", words)
 		.prop("testID", options.testID)
