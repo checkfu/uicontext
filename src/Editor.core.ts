@@ -406,6 +406,19 @@ export const linkPages = (options: ReadonlyArray<MentionOption> | undefined, dra
 		.map((x) => x.o)
 }
 
+/**
+ * A field's Markdown with `start`..`end` linked to `href`: the picked words, or `label` (a page's
+ * name, the address) when none are picked. Brackets in the words are escaped. The caret lands after.
+ */
+export const linkInField = (text: string, start: number, end: number, href: string, label: string): { readonly text: string; readonly start: number; readonly end: number } => {
+	const from = Math.max(0, Math.min(start, end, text.length))
+	const to = Math.min(text.length, Math.max(start, end))
+	const words = (to > from ? text.slice(from, to) : label).replaceAll(/[[\]]/gu, (c) => `\\${c}`)
+	const link = `[${words}](${href.replaceAll(")", "%29").replaceAll(" ", "%20")})`
+	const at = from + link.length
+	return { text: `${text.slice(0, from)}${link}${text.slice(to)}`, start: at, end: at }
+}
+
 const labelMatch = (query: string, label: string) => {
 	const q = query.trim()
 	if (q === "") return undefined

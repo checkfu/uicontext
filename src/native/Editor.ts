@@ -48,6 +48,7 @@ import {
 	tableRows,
 	type Inline,
 	cardBefore,
+	safeHref,
 } from "../Blocks.ts"
 import { applyFormat, type ComposerFormat } from "../Composer.core.ts"
 import {
@@ -72,6 +73,8 @@ import {
 	Trigger,
 	triggerRange,
 	typeInField,
+	linkInField,
+	linkPages,
 	blockColorLabels,
 	blockItems,
 	pressButton,
@@ -114,9 +117,10 @@ const SheetState = /* @__PURE__ */ Schema.Struct({
 	/**
 	 * `slash`: "/" typed in a field; `insert`: a block under this one; `turn`: this one, as another
 	 * kind; `actions`: what can be done to this block, after a long press that didn't carry it;
-	 * `moveTo`: the pages it can go to; `color`: the colors it can take; `button`: a button's label and steps
+	 * `moveTo`: the pages it can go to; `color`: the colors it can take; `button`: a button's label and steps;
+	 * `link`: an address or a page for the picked words, `query` as typed
 	 */
-	mode: Schema.Literals(["slash", "insert", "turn", "actions", "moveTo", "color", "button"]),
+	mode: Schema.Literals(["slash", "insert", "turn", "actions", "moveTo", "color", "button", "link"]),
 	block: Schema.String,
 	query: Schema.String,
 	/**
@@ -169,6 +173,10 @@ const EditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PressedBackspace: { block: Schema.String },
 	TickedTodo: { block: Schema.String, checked: Schema.Boolean },
 	PressedFormat: { format: Format },
+	/** Link in the toolbar: the picked words (or the caret) get an address or a page */
+	PressedLink: {},
+	/** the address typed in the link sheet, or a page found there; `label` when no words were picked */
+	PickedLink: { href: Schema.String, label: Schema.String },
 	PressedAdd: {},
 	PressedTurnInto: {},
 	PressedIndent: { delta: Schema.Literals([1, -1]) },
@@ -517,6 +525,17 @@ export const Editor = Native.component({
 				const out = applyFormat(draft.text, draft.selection.start, draft.selection.end, format as ComposerFormat)
 				const typed = typeInField(blocks, draft.block, out.text, out.end, refs, ids.make)
 				return $.evolve({ local: { from: revision(props.blocks), blocks: typed.blocks }, draft: { block: draft.block, text: out.text, selection: { start: out.start, end: out.end } }, minted: ids.minted })
+					.emit(EditorEvents.RequestedChange({ id: props.id, blocks: typed.blocks }))
+			},
+			PressedLink: () => (model.draft === null ? $.model : $.evolve({ sheet: { mode: "link", block: model.draft.block, query: "" }, trigger: null })),
+			PickedLink: ({ href, label }) => {
+				const draft = model.draft
+				const safe = safeHref(href)
+				if (draft === null || safe === undefined) return $.model
+				const out = linkInField(draft.text, draft.selection.start, draft.selection.end, safe, label)
+				const typed = typeInField(blocks, draft.block, out.text, out.end, refs, ids.make)
+				return $.evolve({ local: { from: revision(props.blocks), blocks: typed.blocks }, draft: { block: draft.block, text: out.text, selection: { start: out.start, end: out.end } }, sheet: null, target: draft.block, minted: ids.minted })
+					.run(FocusTarget.make({}))
 					.emit(EditorEvents.RequestedChange({ id: props.id, blocks: typed.blocks }))
 			},
 			PressedAdd: () => $.evolve({ sheet: { mode: "insert", block: focusedId ?? blocks.at(-1)?.id ?? "", query: "" } }),
@@ -1088,6 +1107,9 @@ export const Editor = Native.component({
 							Button(h, { label: t(h, "editor.turnInto"), iconOnly: true, size: "sm", emphasis: "ghost", onPress: EditorMessage.PressedTurnInto(), icon: h.text.style(s.glyph).prop("importantForAccessibility", "no").children("Aa"), testID: "editor-turn" }).key("turn"),
 							...(focused.type === "code" ? [] : FORMATS.map(([format, text, label]) =>
 								Button(h, { label: t(h, label), iconOnly: true, size: "sm", emphasis: "ghost", onPress: EditorMessage.PressedFormat({ format }), icon: glyph(format, text), testID: `editor-${format}` }).key(format))),
+							...(focused.type === "code" ? [] : [
+								Button(h, { label: t(h, "editor.link"), iconOnly: true, size: "sm", emphasis: "ghost", onPress: EditorMessage.PressedLink(), icon: Icon(h, "link", { size: 16, color: theme.color.fg }), testID: "editor-link" }).key("link"),
+							]),
 							...(!isListLike(focused.type) ? [] : [
 								Button(h, { label: t(h, "editor.outdent"), iconOnly: true, size: "sm", emphasis: "ghost", disabled: indentOf(focused) === 0, onPress: EditorMessage.PressedIndent({ delta: -1 }), icon: h.text.style(s.glyph).prop("importantForAccessibility", "no").children("⇤") }).key("outdent"),
 								Button(h, { label: t(h, "editor.indent"), iconOnly: true, size: "sm", emphasis: "ghost", onPress: EditorMessage.PressedIndent({ delta: 1 }), icon: h.text.style(s.glyph).prop("importantForAccessibility", "no").children("⇥") }).key("indent"),
@@ -1095,6 +1117,45 @@ export const Editor = Native.component({
 						),
 				Button(h, { label: t(h, "editor.done"), size: "sm", emphasis: "ghost", onPress: EditorMessage.PressedDone(), testID: "editor-done" }).key("done"),
 			)
+
+		// an address typed, or a page found by its name: the picked words link to it
+		const linkSheet = (query: string) => {
+			const address = safeHref(query.trim())
+			const pages = linkPages(props.mentionOptions, query)
+			return h.view.children(
+				h.input
+					.style(s.search)
+					.value(query)
+					.placeholder(t(h, "editor.linkOrPage"))
+					.prop("placeholderTextColor", theme.color.faint)
+					.prop("selectionColor", theme.color.accent)
+					.prop("autoCapitalize", "none")
+					.prop("autoCorrect", false)
+					.prop("autoFocus", true)
+					.prop("keyboardType", "url")
+					.prop("returnKeyType", "done")
+					.prop("accessibilityLabel", t(h, "editor.linkAddress"))
+					.prop("testID", "editor-link-address")
+					.on("input", ({ value }) => EditorMessage.TypedQuery({ query: value }))
+					.on("submit", () => (address !== undefined ? EditorMessage.PickedLink({ href: address, label: query.trim() }) : pages[0] === undefined ? undefined : EditorMessage.PickedLink({ href: pages[0].href ?? "", label: pages[0].label }))),
+				address !== undefined && Pressable(h, { onPress: EditorMessage.PickedLink({ href: address, label: query.trim() }), props: { ...pressFeedback(s.pressed) } })
+					.key("address")
+					.style(s.item)
+					.prop("role", "button")
+					.prop("accessibilityLabel", `${t(h, "editor.link")} ${query.trim()}`)
+					.prop("testID", "editor-link-apply")
+					.children(tile("↗"), h.text.style(s.itemLabel).prop("numberOfLines", 1).prop("ellipsizeMode", "middle").children(query.trim())),
+				pages.length > 0 && h.text.key("pages").style(s.group).prop("role", "heading").children(t(h, "editor.linkAPage")),
+				...pages.map((page) =>
+					Pressable(h, { onPress: EditorMessage.PickedLink({ href: page.href ?? "", label: page.label }), props: { ...pressFeedback(s.pressed) } })
+						.key(page.id)
+						.style(s.item)
+						.prop("role", "button")
+						.prop("accessibilityLabel", page.label)
+						.prop("testID", `link-page-${page.id}`)
+						.children(tile(page.icon ?? "📄"), h.text.style(s.itemLabel).prop("numberOfLines", 1).children(page.label))),
+			)
+		}
 
 		const sheet = model.sheet
 		const acting = sheet?.mode === "actions" || sheet?.mode === "moveTo" || sheet?.mode === "color" || sheet?.mode === "button"
@@ -1121,7 +1182,7 @@ export const Editor = Native.component({
 		// the actions' search: the actions, and the kinds and colors under Turn into and Color
 		const query = sheet?.mode === "actions" ? sheet.query.trim() : ""
 		const found = (label: string) => query === "" || searchMatches(label, query)
-		const foundTypes = query === "" || sheetBlock === undefined || !isTextBlock(sheetBlock) ? [] : localBlockItems(h).filter((i) => i.columns === undefined && turnable.some((x) => x.type === i.type) && searchMatches(`${t(h, "editor.turnInto")} ${i.label}`, query))
+		const foundTypes = query === "" || sheetBlock === undefined || !isTextBlock(sheetBlock) ? [] : localBlockItems(h).filter((i) => i.columns === undefined && i.toggle === undefined && turnable.some((x) => x.type === i.type) && searchMatches(`${t(h, "editor.turnInto")} ${i.label}`, query))
 		const foundColors = query === "" ? [] : BlockColor.literals.filter((tone) => searchMatches(`${t(h, "editor.color")} ${blockColorLabels[tone]}`, query))
 		const tile = (text: string) => h.view.style(s.tile).prop("importantForAccessibility", "no").children(h.text.style(s.tileText).children(text))
 		const menuRow = (item: MenuItem) => {
@@ -1281,9 +1342,9 @@ export const Editor = Native.component({
 					Sheet(h, {
 						key: "menu",
 						open: sheet !== null,
-						title: sheet?.mode === "turn" ? t(h, "editor.turnInto") : sheet?.mode === "moveTo" ? t(h, "editor.moveTo") : sheet?.mode === "color" ? t(h, "editor.color") : sheet?.mode === "button" ? t(h, "editor.editButton") : acting ? t(h, "editor.blockActions") : t(h, "editor.insert"),
+						title: sheet?.mode === "link" ? t(h, "editor.link") : sheet?.mode === "turn" ? t(h, "editor.turnInto") : sheet?.mode === "moveTo" ? t(h, "editor.moveTo") : sheet?.mode === "color" ? t(h, "editor.color") : sheet?.mode === "button" ? t(h, "editor.editButton") : acting ? t(h, "editor.blockActions") : t(h, "editor.insert"),
 						onOpenChange: (open) => (open ? undefined : EditorMessage.ClosedSheet()),
-						children: sheet?.mode === "button" ? buttonSheet(sheet) : sheet?.mode === "color" ? h.view.children(
+						children: sheet?.mode === "link" ? linkSheet(sheet.query) : sheet?.mode === "button" ? buttonSheet(sheet) : sheet?.mode === "color" ? h.view.children(
 							...(["default", ...BlockColor.literals] as const).map((tone) => {
 								const on = (sheetBlock?.color ?? "default") === tone
 								const label = tone === "default" ? t(h, "editor.default") : blockColorLabels[tone]

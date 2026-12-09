@@ -282,6 +282,30 @@ describe("moving blocks on native", () => {
 			}),
 		))
 
+	it("links the picked words to an address or a page found by name, as the web's link form does", () =>
+		run(
+			Effect.gen(function* () {
+				const roadmap = { kind: "page", id: "road", label: "Roadmap", href: "/pages/road", icon: "🗺️" }
+				const play = yield* Play.make(Editor, { ...props, mentionOptions: [ada, roadmap] })
+				const field = Locator.testId("block-c")
+				yield* play.fire(Locator.testId("text-c"), "press", press)
+				yield* play.fire(field, "focus", {})
+				yield* play.fire(field, "selectionChange", { selection: { start: 0, end: 5 } })
+				yield* play.fire(Locator.testId("editor-link"), "press", press)
+				yield* play.fire(Locator.testId("editor-link-address"), "input", { value: "road" })
+				yield* play.fire(Locator.testId("link-page-road"), "press", press)
+				expect(value(play, "c")).toBe("[Notes](/pages/road)")
+				expect(latest(play).find((b) => b.id === "c")?.content).toEqual([{ text: "Notes", href: "/pages/road" }])
+				// nothing picked: the address is the words
+				yield* play.fire(field, "input", { value: "[Notes](/pages/road) see " })
+				yield* play.fire(field, "selectionChange", { selection: { start: 25, end: 25 } })
+				yield* play.fire(Locator.testId("editor-link"), "press", press)
+				yield* play.fire(Locator.testId("editor-link-address"), "input", { value: "example.com" })
+				yield* play.fire(Locator.testId("editor-link-apply"), "press", press)
+				expect(value(play, "c")).toBe("[Notes](/pages/road) see [example.com](https://example.com)")
+			}),
+		))
+
 	it("moves a block to another page from its actions", () =>
 		run(
 			Effect.gen(function* () {

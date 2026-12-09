@@ -34,7 +34,7 @@ import { ownLevel, watchChoices, WatchLevel } from "../../domain/Notify.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { GetPage } from "../../queries/GetPage.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
-import { databaseRoute, DocWorkspaceRoute, pageRoute } from "../../routes.ts"
+import { databaseRoute, DocWorkspaceRoute, pageHref, pageRoute } from "../../routes.ts"
 import { Blocks } from "../blocks.ts"
 
 import { ButtonStep } from "../../../../domain/BlockButton.ts"
@@ -146,7 +146,7 @@ const RevealWords = Command.make("doc-workspace/native/RevealWords", { args: { r
 /** Who "@" can name in a page: the people, and the workspace's pages. */
 const mentionOptionsOf = (pages: ReadonlyArray<{ readonly id: string; readonly title: string; readonly icon?: string | undefined }>): ReadonlyArray<MentionOption> => [
 	...people.filter((p) => p.id !== me.id).map((p) => ({ kind: "person", id: p.id, label: p.name })),
-	...pages.map((p) => ({ kind: "page", id: p.id, label: p.title || "Untitled", ...(p.icon === undefined ? {} : { icon: p.icon }) })),
+	...pages.map((p) => ({ kind: "page", id: p.id, label: p.title || "Untitled", href: pageHref(p.id), ...(p.icon === undefined ? {} : { icon: p.icon }) })),
 ]
 
 const styles = themed((t) => ({
