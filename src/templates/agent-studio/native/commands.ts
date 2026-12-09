@@ -2,6 +2,7 @@ import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { ChangePolicy } from "../../../domain/ChangePolicy.ts"
 import { DiffSide } from "../../../domain/Diff.ts"
+import { ArtifactAct } from "../domain/Artifact.ts"
 import { CatchUp } from "../domain/CatchUp.ts"
 import { Effort, MAIN_CHAT, Mode, Model, WorkspaceNotFound, WorkspaceRefused } from "../domain/Workspace.ts"
 import { Workspaces, type WorkspacesShape } from "../services/Workspaces.ts"
@@ -40,6 +41,7 @@ export const PhoneAction = Schema.Union([
 	Schema.TaggedStruct("Share", { on: Schema.Boolean }),
 	Schema.TaggedStruct("SetPolicy", { policy: ChangePolicy }),
 	Schema.TaggedStruct("Rate", { turn: Schema.String, rating: Schema.Literals(["up", "down", "none"]) }),
+	Schema.TaggedStruct("Artifact", { name: Schema.String, act: ArtifactAct }),
 ])
 export type PhoneAction = typeof PhoneAction.Type
 
@@ -88,6 +90,7 @@ const act = (ws: WorkspacesShape, id: string, action: Exclude<PhoneAction, { rea
 	case "Restore": return ws.restoreCheckpoint === undefined ? missing : Effect.asVoid(ws.restoreCheckpoint({ id, checkpoint: action.checkpoint }))
 	case "Share": return ws.shareWorkspace === undefined ? missing : Effect.asVoid(ws.shareWorkspace({ id, on: action.on }))
 	case "SetPolicy": return ws.setPolicy === undefined ? missing : Effect.asVoid(ws.setPolicy({ id, policy: action.policy }))
+	case "Artifact": return ws.artifact === undefined ? missing : Effect.asVoid(ws.artifact({ id, name: action.name, act: action.act }))
 	}
 }
 

@@ -1,6 +1,6 @@
 import { Schema } from "effect"
 import { formatCount } from "../../../domain/Format.ts"
-import type { Turn, TurnItem } from "./Workspace.ts"
+import { relayWords, type Turn, type TurnItem } from "./Workspace.ts"
 
 // "Catch me up": coming back to a long chat, the person asks an agent for a short account of what
 // happened in it. It covers the finished turns after the first `since` (all of them, or what's new),
@@ -46,8 +46,7 @@ const answerOf = (items: ReadonlyArray<TurnItem>) => {
 
 const asked = (turn: Turn) => {
 	if (turn.relay !== undefined) {
-		const from = turn.relay.source === "ci" ? `Checks on #${turn.relay.pullRequest}` : `${turn.relay.author ?? "A comment"} on #${turn.relay.pullRequest}`
-		return `${from}: ${firstLine(turn.prompt, 80)}`
+		return `${relayWords(turn.relay)}: ${firstLine(turn.prompt, 80)}`
 	}
 	if (turn.comments !== undefined) return `Your review, ${formatCount(turn.comments, "comment")}`
 	return firstLine(turn.prompt, 90) || "A message with files"

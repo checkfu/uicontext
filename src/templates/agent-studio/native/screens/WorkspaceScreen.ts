@@ -109,6 +109,8 @@ const WorkspaceScreenMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 	PressedBack: {},
 	PressedOpen: { id: Schema.String },
+	/** a page the agent made, by `<workspace>/<name>` */
+	PressedPage: { artifact: Schema.String },
 	SawUnread: {},
 	/** the chat's list reached or left its end */
 	ScrolledChat: { atEnd: Schema.Boolean },
@@ -374,6 +376,7 @@ export const WorkspaceScreen = Native.component({
 		// a workspace that opens unread has a turn the person hasn't seen: "Catch me up" starts there
 		SawUnread: ($) => $.evolve({ away: $.model.away ?? 1 }).run(MarkSeen.make({ id: $.props.id })),
 		PressedOpen: ($, { id }) => $.run(Router.push(StudioRoute, workspaceRoute(id)).pipe(Command.asNoop)),
+		PressedPage: ($, { artifact }) => $.run(Router.push(StudioRoute, StudioRoute.Artifacts({ search: { artifact } })).pipe(Command.asNoop)),
 		PressedBack: ($) => $.run(Router.replace(StudioRoute, StudioRoute.Home()).pipe(Command.asNoop)),
 		ScrolledChat: ($, { atEnd }) => ($.model.behind === !atEnd ? $.model : $.evolve({ behind: !atEnd })),
 		PressedJump: ($) => $.evolve({ behind: false, jumps: ($.model.jumps ?? 0) + 1 }),
@@ -446,6 +449,11 @@ export const WorkspaceScreen = Native.component({
 				})])),
 			// what each subagent did, folded to one line; its calls are its own, not the turn's
 			...(turn.tasks ?? []).filter((task) => task.kind === "subagent").map((task) => row(`${turn.id}:subagent:${task.id}`, () => [SubagentFold(h, { key: `${turn.id}:subagent:${task.id}`, props: { id: `${w.id}:${turn.id}`, task, now: h.props.now } })])),
+			// the pages the agent made or revised in this turn
+			...(turn.artifacts ?? []).map((page) => row(`${turn.id}:page:${page.name}`, () => [Button(h, {
+				label: `${page.title} · v${page.version}`, size: "sm", emphasis: "outline", icon: Icon(h, "doc", 16),
+				onPress: WorkspaceScreenMessage.PressedPage({ artifact: `${w.id}/${page.name}` }), testID: `page-${page.name}`,
+			})])),
 			...(turn.plan === undefined ? [] : [row(`${turn.id}:plan`, () => [turn.plan !== undefined && PlanReview(h, {
 				key: `${w.id}:${turn.id}:plan`,
 				props: {

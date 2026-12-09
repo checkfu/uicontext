@@ -3,6 +3,7 @@ import type { CheckRun } from "../../../domain/Checks.ts"
 import { changeCount, type ReviewComment } from "../../../domain/Diff.ts"
 import type { TerminalEntry } from "../../../domain/Terminal.ts"
 import type { ToolCall } from "../../../domain/ToolCall.ts"
+import { samplePages } from "./pages.ts"
 import type { SampleTime } from "../../shared/sample.ts"
 import { me, type Preview, type Repo, type Turn, type Workspace, type WorkspaceFile } from "../domain/Workspace.ts"
 import type { StudioSettings } from "../domain/Settings.ts"
@@ -362,7 +363,18 @@ const turn = (t: SampleTime, id: string, prompt: string, at: string, minutes: nu
 
 const file = (path: string, before: string | null, after: string): WorkspaceFile => ({ path, before, after })
 
-export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
+/** The sample workspaces, each with the pages its agent made; the turn that made a page's latest version lists it. */
+export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => {
+	const pages = samplePages(t)
+	return seedCode(t).map((w) => {
+		const made = pages[w.id]
+		if (made === undefined) return w
+		const turns = w.turns.map((turn, i) => (i === w.turns.length - 1 ? { ...turn, artifacts: made.map((a) => ({ name: a.name, title: a.versions.at(-1)!.title, version: a.versions.at(-1)!.version })) } : turn))
+		return { ...w, artifacts: made, turns }
+	})
+}
+
+const seedCode = (t: SampleTime): ReadonlyArray<Workspace> => [
 	{
 		id: "dark-mode", repo: "fieldwork/web", title: "Dark mode for settings", branch: "rohan/settings-dark-mode", base: "main",
 		createdAt: t.instant("2026-11-30T13:38:00.000Z"), updatedAt: t.instant("2026-11-30T13:44:30.000Z"), model: "quill-4", effort: "medium",

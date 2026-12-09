@@ -82329,7 +82329,9 @@
         "checkfu/uicontext/app-bootstrap",
         "checkfu/uicontext/app-frame",
         "checkfu/uicontext/approval",
+        "checkfu/uicontext/artifact",
         "checkfu/uicontext/background-tasks",
+        "checkfu/uicontext/badge",
         "checkfu/uicontext/bar-list",
         "checkfu/uicontext/branch-strip",
         "checkfu/uicontext/button",
@@ -82612,6 +82614,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/components/TurnPlan.ts"
         },
         {
+          "path": "src/templates/agent-studio/domain/Artifact.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Artifact.ts"
+        },
+        {
           "path": "src/templates/agent-studio/domain/CatchUp.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/CatchUp.ts"
@@ -82655,6 +82662,11 @@
           "path": "src/templates/agent-studio/pages/HomePage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/pages/HomePage.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/pages/artifacts/ArtifactsPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/pages/artifacts/ArtifactsPage.ts"
         },
         {
           "path": "src/templates/agent-studio/pages/settings/SettingsPage.ts",
@@ -82765,6 +82777,11 @@
           "path": "src/templates/agent-studio/services/huge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/services/huge.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/services/pages.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/services/pages.ts"
         },
         {
           "path": "src/templates/agent-studio/services/runs.ts",
@@ -96706,6 +96723,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/components/StudioCommands.ts"
         },
         {
+          "path": "src/templates/agent-studio/domain/Artifact.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Artifact.ts"
+        },
+        {
           "path": "src/templates/agent-studio/domain/CatchUp.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/CatchUp.ts"
@@ -96759,6 +96781,11 @@
           "path": "src/templates/agent-studio/native/main.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/native/main.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/native/screens/Artifacts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/native/screens/Artifacts.ts"
         },
         {
           "path": "src/templates/agent-studio/native/screens/MergeDetails.ts",
@@ -96874,6 +96901,11 @@
           "path": "src/templates/agent-studio/services/huge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/services/huge.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/services/pages.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/services/pages.ts"
         },
         {
           "path": "src/templates/agent-studio/services/runs.ts",
