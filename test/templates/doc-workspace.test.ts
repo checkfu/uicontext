@@ -12,6 +12,10 @@ import { digestOn, hourLabel, ownLevel } from "../../src/templates/doc-workspace
 import { databaseHref, DocWorkspaceRoute, formHref, notificationsHref, settingsHref, pageHref } from "../../src/templates/doc-workspace/routes.ts"
 import { Docs, DocsFixture } from "../../src/templates/doc-workspace/services/Docs.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import { Story } from "effect/ui/testing"
+import { CanvasViewportEvents } from "../../src/canvas/Viewport.core.ts"
+import { create } from "../../src/canvas/Scene.ts"
+import { WhiteboardLogic, WhiteboardMessage } from "../../src/templates/doc-workspace/components/Whiteboard.core.ts"
 
 // The company brain's sample service: what a backend must do for the template to work, checked
 // against the in-memory implementation; the search and answers it gives; and the routes.
@@ -574,6 +578,31 @@ describe("company brain: routes", () => {
 			expect([ana.owner, ana.can, ana.appliesTo?.options[0]?.lockedReason]).toEqual(["Ana Ruiz’s, shared with the workspace", [], "Set by Ana Ruiz"])
 			expect(applyAppChange(apps, { _tag: "Disconnect", id: "tickets" }, { me: "theo", email: "theo@oakline.example", admin: false })).toContain("Only who connected it")
 		})))
+
+	it("turns an empty page into a whiteboard and keeps what's drawn on it", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			expect((yield* docs.page("p-journey")).page.board?.filter((s) => s.kind === "sticky").length).toBe(10)
+			const page = yield* docs.createPage({ parent: null, section: "private" })
+			yield* docs.editPage(page.id, { board: [] })
+			expect((yield* docs.page(page.id)).page.board).toEqual([])
+			const note = { id: "n1", kind: "sticky" as const, name: "Sticky note", x: 0, y: 0, w: 176, h: 140, text: "Ship it" }
+			yield* docs.editPage(page.id, { board: [note] })
+			expect((yield* docs.page(page.id)).page.board).toEqual([note])
+		})))
+
+	it("saves a board when its shapes change, not when the view moves", () => {
+		const s = Story.start(WhiteboardLogic, { page: "p-new", title: "Plan", shapes: [] })
+		s.send(WhiteboardMessage.RequestedCanvas({ event: CanvasViewportEvents.LeftPointer() }))
+		expect(s.current.model.canvas).toBeNull()
+		s.send(WhiteboardMessage.PickedTool({ tool: "sticky" }))
+		expect(s.current.model.canvas?.tool).toBe("sticky")
+		const note = { id: "n1", kind: "sticky" as const, name: "Sticky note", x: 0, y: 0, w: 176, h: 140, text: "Ship it" }
+		s.send(WhiteboardMessage.RequestedCanvas({ event: CanvasViewportEvents.RequestedChange({ changes: [create([note])] }) }))
+		expect(s.current.model.canvas?.shapes).toEqual([note])
+		s.send(WhiteboardMessage.ClickedUndo())
+		expect(s.current.model.canvas?.shapes).toEqual([])
+	})
 
 	it("makes a token for an outside AI tool, shown once, and revokes it", () =>
 		run(Effect.gen(function* () {

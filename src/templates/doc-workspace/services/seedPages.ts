@@ -1,3 +1,5 @@
+import type { Shape } from "../../../canvas/Scene.ts"
+
 // The sample company's pages, written as Markdown so they read like what a team writes. `seed.ts`
 // turns each into a page: `@[page:p-id]` and `@[person:id]` become mentions, and a line that is only
 // `@[database]` becomes the page's database. Times are as of `sampleNow` (2026-11-30T13:45:00Z) and
@@ -24,6 +26,8 @@ export interface SeedPage {
 	readonly questions?: ReadonlyArray<string>
 	/** the database a `@[database]` line shows */
 	readonly database?: { readonly id: string; readonly schema: "tasks" | "roadmap" | "accounts"; readonly title: string }
+	/** a whiteboard's shapes, in place of a body */
+	readonly board?: ReadonlyArray<Shape>
 }
 
 export const seedPages: ReadonlyArray<SeedPage> = [

@@ -5,6 +5,7 @@ import { ReviewedChange } from "../../../SuggestedEdits.core.ts"
 import { defaultView, FormConfig, Item, Property, SavedView, Value, type View } from "../../../domain/Record.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { Block, Range } from "../../../Blocks.ts"
+import { Shape } from "../../../canvas/Scene.ts"
 import { CommentThread, EditorComment } from "../../../domain/Comment.ts"
 import type { DatabaseLayout, DatabaseView } from "../../../domain/Database.ts"
 import { ancestorsOf, type Crumb, PageSection, trailOf, TreePage } from "../../../domain/PageTree.ts"
@@ -97,6 +98,8 @@ export const Page = /* @__PURE__ */ Schema.Struct({
 	published: Schema.optional(Publication),
 	/** how it reads; absent is the plain style */
 	style: Schema.optional(PageStyle),
+	/** a whiteboard: its canvas takes the place of the text */
+	board: Schema.optional(Schema.Array(Shape)),
 })
 export type Page = typeof Page.Type
 
@@ -350,6 +353,7 @@ export const PagePatch = /* @__PURE__ */ Schema.Struct({
 	icon: Schema.optional(Schema.NullOr(Schema.String)),
 	cover: Schema.optional(Schema.NullOr(Schema.String)),
 	blocks: Schema.optional(Schema.Array(Block)),
+	board: Schema.optional(Schema.Array(Shape)),
 })
 export type PagePatch = typeof PagePatch.Type
 

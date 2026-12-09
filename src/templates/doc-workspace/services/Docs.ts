@@ -391,6 +391,7 @@ export class Docs extends Context.Service<Docs, {
 				...rest,
 				...(patch.title === undefined ? {} : { title: patch.title }),
 				...(patch.blocks === undefined ? {} : { blocks: patch.blocks }),
+				...(patch.board === undefined ? {} : { board: patch.board }),
 				...(icon == null ? {} : { icon }),
 				...(cover == null ? {} : { cover }),
 			}
