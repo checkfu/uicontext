@@ -1274,6 +1274,13 @@ describe("run history on a phone", () => {
 				yield* play.expect(Locator.text("No runs match")).toExist()
 				yield* play.fire(Locator.testId("run-search"), "input", { value: "" })
 				yield* play.expect(Locator.text("No runs match")).toBeAbsent()
+				// the outcome chips: Failed keeps only failed runs
+				const rows = Locator.make("run rows", (root) => Locator.elements(root).filter((n) => String(n.props?.testID ?? "").startsWith("run-row-")))
+				const before = Locator.all(play.root.container, rows).length
+				yield* play.fire(role("button", { name: /^Failed \d/u }), "press", press)
+				const after = Locator.all(play.root.container, rows).length
+				expect(after).toBeGreaterThan(0)
+				expect(after).toBeLessThan(before)
 			}),
 			{ routes: WorkflowRoute },
 		))
