@@ -92,7 +92,9 @@ export const TextField = <M>(h: Native.H<M>, options: TextFieldOptions<M>) => {
 	const s = styles(theme)
 	const invalid = options.error !== undefined && options.error !== ""
 	const hint = [options.description, invalid ? options.error : undefined].filter((line) => line !== undefined && line !== "").join(". ")
+	// iOS keeps typed text in the color it was typed in: a new field per scheme repaints it
 	let input = h.input
+		.key(`field-${theme.scheme}`)
 		.style({
 			...s.input,
 			...(options.size === "sm" ? s.small : {}),

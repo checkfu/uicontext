@@ -223,6 +223,7 @@ export const Search = Native.component(SearchLogic).make({
 			h.view.style(s.field).children(
 				Icon(h, "search", { size: 16, color: theme.color.muted }),
 				h.input
+					.key(`field-${theme.scheme}`)
 					.style(s.input)
 					.value(model.draft)
 					.placeholder(props.placeholder ?? t(h, "search.search"))

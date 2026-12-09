@@ -281,7 +281,9 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 							)
 						}),
 					),
+				// iOS keeps typed text in the color it was typed in: a new field per scheme repaints it
 				h.input
+					.key(`field-${theme.scheme}`)
 					.style(s.input)
 					.value(model.draft)
 					.placeholder(placeholder)
