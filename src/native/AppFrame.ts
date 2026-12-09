@@ -22,6 +22,10 @@ const { t } = labels({ ...appFrameLabels, ...pageHeaderLabels })
 // of screens, which NativeRouter fills from the routes.ts the browser uses. A bar on top names the
 // screen and leads with the way back on a pushed screen, or the drawer's button on a first one.
 //
+// The browser's regions map to a phone's: the rail's places are the tab bar, the sidebar is the drawer
+// (or the list beside the page on a tablet), the tabs over the page are `tabs` under the bar (a
+// SegmentedControl or a TabRow), the side panel is a sheet, and the status bar is a strip over the tab bar.
+//
 // On a tablet or a phone on its side (under a LayoutProvider, which it reads itself) the links stay beside the page and the tab bar goes, as in the browser. Where the
 // window `splits` (Layout.ts), the app can pass the record its list opened as `detail`, beside it.
 //
@@ -65,7 +69,7 @@ const { t } = labels({ ...appFrameLabels, ...pageHeaderLabels })
 export type { FrameLink, FrameSection }
 
 /** Each type after `M` is what a slot needs, such as the Router for the Stack's screens in `main`. */
-export interface AppFrameOptions<M, Main = never, Panel = never, Top = never, Status = never, Actions = never, Side = never> {
+export interface AppFrameOptions<M, Main = never, Panel = never, Top = never, Status = never, Actions = never, Side = never, Views = never> {
 	readonly app: { readonly name: string; readonly mark: string; readonly href: string }
 	/** the app's links, in the drawer */
 	readonly sections: ReadonlyArray<FrameSection>
@@ -89,6 +93,8 @@ export interface AppFrameOptions<M, Main = never, Panel = never, Top = never, St
 	readonly panel?: { readonly open: boolean; readonly label: string; readonly content: Native.NoTextInput<M, Panel>; readonly closed: M } | undefined
 	/** the main places, as a tab bar along the bottom: up to five links, each with an icon */
 	readonly tabBar?: ReadonlyArray<FrameLink> | undefined
+	/** the tab bar's current place, when the drawer lists records rather than the places: `current` by default */
+	readonly currentTab?: string | undefined
 	/** a strip over the tab bar: a call you're in, a sync state */
 	readonly status?: Native.NoTextInput<M, Status>
 	/** over the page's foot, clear of the tab bar: pass the Toaster's toasts here (`children: (toasts) => AppFrame(h, { overlay: toasts })`) */
@@ -107,6 +113,8 @@ export interface AppFrameOptions<M, Main = never, Panel = never, Top = never, St
 	readonly page?: Page | undefined
 	/** buttons at the end of the bar */
 	readonly actions?: Native.NoTextInput<M, Actions>
+	/** the page's views, under the bar: a SegmentedControl or a TabRow, where the browser has a TabStrip */
+	readonly tabs?: Native.NoTextInput<M, Views>
 	/** whether the drawer is open, and what asks to change it; the caller keeps it */
 	readonly drawer?: { readonly open: boolean; readonly onOpenChange: (open: boolean) => M } | undefined
 	/**
@@ -159,6 +167,15 @@ const styles = themed((t) => ({
 	// under it; a pushed screen's sits small in the bar's middle, clear of its buttons
 	barIos: { minHeight: BAR, paddingHorizontal: t.space.xs },
 	barOpen: { borderBottomWidth: 0 },
+	// the page's views, under the bar and its title, on the bar's color
+	views: {
+		// in line with the large title and the page's rows
+		paddingHorizontal: t.space.xl,
+		paddingBottom: t.space.sm,
+		borderBottomWidth: t.stroke.hairline,
+		borderColor: t.color.line,
+		backgroundColor: t.color.panel,
+	},
 	// over inset groups the bar takes their gray ground
 	barGrouped: { backgroundColor: t.color.grouped },
 	barLine: { position: "absolute", start: 0, end: 0, bottom: 0, height: t.stroke.hairline, backgroundColor: t.color.line },
@@ -216,14 +233,14 @@ const styles = themed((t) => ({
 
 const initials = (name: string) => name.split(/\s+/u).map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase()
 
-export const AppFrame = <M, Main = never, Panel = never, Top = never, Status = never, Actions = never, Side = never>(
+export const AppFrame = <M, Main = never, Panel = never, Top = never, Status = never, Actions = never, Side = never, Views = never>(
 	h: Native.H<M>,
-	options: AppFrameOptions<M, Main, Panel, Top, Status, Actions, Side>,
+	options: AppFrameOptions<M, Main, Panel, Top, Status, Actions, Side, Views>,
 ) => WithLayout(h, { key: "frame", view: (layout) => frameAt(h, options, layout) })
 
-const frameAt = <M, Main, Panel, Top, Status, Actions, Side>(
+const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 	h: Native.H<M>,
-	options: AppFrameOptions<M, Main, Panel, Top, Status, Actions, Side>,
+	options: AppFrameOptions<M, Main, Panel, Top, Status, Actions, Side, Views>,
 	layout: LayoutValue,
 ) => {
 	const theme = themeOf(h)
@@ -319,17 +336,18 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side>(
 			: large && page !== undefined
 				? fadeInPast(inlineTitle(title, page).prop("importantForAccessibility", "no-hide-descendants"), page)
 				: inlineTitle(title)
-	const header =
+	const views = options.tabs !== undefined
+	const bar =
 		title === undefined && lead === null && options.actions === undefined
 			? undefined
 			: !ios
-				? h.view.style(s.bar).children(
+				? h.view.style({ ...s.bar, ...(views ? s.barOpen : {}) }).children(
 						lead,
 						title !== undefined && h.text.style(s.title).prop("role", "heading").prop("numberOfLines", 1).children(title),
 						options.actions !== undefined && h.view.style(s.actions).children(options.actions),
 					)
 				: h.view.children(
-						h.view.style({ ...s.bar, ...s.barIos, ...(large ? s.barOpen : {}), ...(grouped ? s.barGrouped : {}) }).children(
+						h.view.style({ ...s.bar, ...s.barIos, ...(large || views ? s.barOpen : {}), ...(grouped ? s.barGrouped : {}) }).children(
 							inline,
 							lead,
 							options.actions !== undefined && h.view.style(s.actions).children(options.actions),
@@ -337,6 +355,8 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side>(
 						),
 						large && page === undefined && h.text.style(s.large).prop("role", "heading").prop("numberOfLines", 1).prop("maxFontSizeMultiplier", BAR_TEXT_MAX).children(title),
 					)
+	const viewsRow = views ? h.view.key("views").style(s.views).children(options.tabs) : null
+	const header = bar === undefined ? viewsRow ?? undefined : viewsRow === null ? bar : h.view.children(bar, viewsRow)
 
 	const tabBar = (tabs: ReadonlyArray<FrameLink>) => {
 		const items = tabs.map((tab) => ({
@@ -347,9 +367,10 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side>(
 			...(tab.count === undefined ? {} : { count: tab.count }),
 		}))
 		const navigate = options.navigate
+		const place = options.currentTab ?? current
 		return navigate === undefined
-			? TabBar(h, { current, items })
-			: TabBar(h, { current, items, onPress: (id) => navigate(tabs.find((tab) => tab.id === id)!.href) })
+			? TabBar(h, { current: place, items })
+			: TabBar(h, { current: place, items, onPress: (id) => navigate(tabs.find((tab) => tab.id === id)!.href) })
 	}
 
 	const footer =

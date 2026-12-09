@@ -12,6 +12,7 @@ import type { NavSection } from "../../src/Nav.core.ts"
 import { describe, expect, it } from "vitest"
 import { PageHeader, type PageHeaderOptions } from "../../src/native/PageHeader.ts"
 import { ScrollArea, type ScrollAreaOptions } from "../../src/native/ScrollArea.ts"
+import { SegmentedControl } from "../../src/native/SegmentedControl.ts"
 import { TabBar } from "../../src/native/TabBar.ts"
 import { Tabs, type TabsOptions } from "../../src/native/Tabs.ts"
 import { themeFor, themeSource } from "../../src/native/Theme.ts"
@@ -32,8 +33,8 @@ parity<Accepts<PageHeaderOptions<never>, Omit<Parameters<typeof WebPageHeader<ne
 // StyleX is the browser's; text on a phone sits in a text element, so children are views
 parity<Accepts<ScrollAreaOptions<never>, Omit<WebScrollAreaOptions<never, never>, "style">>>(true)
 
-// left out: the rail, the brand slot, stored widths, keyboard shortcuts, the agent and document tabs
-// are a desktop's; `sidebarId` places the browser's drawer button, which the phone's bar always has;
+// left out: the rail (the phone's tab bar), the brand slot, stored widths, keyboard shortcuts and the
+// agent are a desktop's; the document tabs are the phone's `tabs`, a native control under the bar; `sidebarId` places the browser's drawer button, which the phone's bar always has;
 // the panel opens as a sheet, so it has no ⌘. toggle and always its own header
 parity<Accepts<AppFrameOptions<never>, Omit<WebAppFrameOptions<never, never, never, never, never, never, never, never, never>,
 	"agentId" | "rail" | "sidebarHeader" | "storageKey" | "shortcuts" | "sidebarId" | "panel" | "tabs">>>(true)
@@ -305,6 +306,50 @@ describe("native app frame", () => {
 				yield* play.expect(role("menuitem", { name: "Sign out" })).toExist()
 				yield* play.fire(role("menuitem", { name: "Sign out" }), "press", tap)
 				yield* play.expect(Locator.text("you screen")).toExist()
+			}),
+		))
+})
+
+// ---- The browser's regions, on a phone: places in the tab bar, records in the drawer, views under the bar
+const ViewsMessage = UiSchema.TaggedEnum({ PickedView: { view: Schema.String }, ChangedDrawer: { open: Schema.Boolean } })
+
+const Views = Native.component({
+	name: "Views",
+	model: Schema.Struct({ view: Schema.String, drawer: Schema.Boolean }),
+	message: ViewsMessage,
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({ view: "overview", drawer: false }),
+	update: {
+		PickedView: ($, { view }) => $.evolve({ view: () => view }),
+		ChangedDrawer: ($, { open }) => $.evolve({ drawer: () => open }),
+	},
+	view: (h, model) =>
+		AppFrame(h, {
+			app: { name: "Northwind", mark: "N", href: "/" },
+			sections: [{ label: "Customers", items: [{ id: "harbor", label: "Harbor Freight", href: "/customers/harbor" }] }],
+			tabBar: [{ id: "home", label: "Home", href: "/", icon: "grid" }, { id: "search", label: "Search", href: "/search", icon: "search" }],
+			current: "harbor",
+			currentTab: "home",
+			title: "Harbor Freight",
+			drawer: { open: model.drawer, onOpenChange: (open) => ViewsMessage.ChangedDrawer({ open }) },
+			tabs: SegmentedControl(h, { label: "View", value: model.view, onChange: (view) => ViewsMessage.PickedView({ view }),
+				options: [{ value: "overview", label: "Overview" }, { value: "invoices", label: "Invoices" }] }),
+			main: h.text.children(`${model.view} view`),
+		}),
+})
+
+describe("native app frame regions", () => {
+	it("draws the page's views under the bar, and the tab bar keeps its own place", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Views, {})
+				yield* play.expect(role("radiogroup", { name: "View" })).toExist()
+				expect(stateOf(play.root.get(role("button", { name: "Home" })))).toEqual({ selected: true })
+				yield* play.fire(role("radio", { name: "Invoices" }), "press", tap)
+				yield* play.expect(Locator.text("invoices view")).toExist()
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", tap)
+				expect(stateOf(play.root.get(role("link", { name: "Harbor Freight" })))).toEqual({ selected: true })
 			}),
 		))
 })
