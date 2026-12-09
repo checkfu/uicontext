@@ -15,7 +15,7 @@ describe("workflow members", () => {
 	it("takes a company domain to join from, and refuses a public mail domain or a non-domain", () => {
 		expect(joinDomainProblem("@Northwind.example ")).toBeUndefined()
 		expect(joinDomainProblem("")).toBeUndefined()
-		expect(joinDomainProblem("gmail.com")).toContain("Anyone can get")
+		expect(joinDomainProblem("freemail.example", ["freemail.example"])).toContain("Anyone can get")
 		expect(joinDomainProblem("northwind")).toContain("isn't a domain")
 		const set = applyAdminChange(membersSeed, { _tag: "JoinDomain", domain: "@Brightline.Example" }, { me: "tariq", fresh: "x" })
 		expect(set._tag === "Changed" && set.admin.joinDomain).toBe("brightline.example")

@@ -24,7 +24,7 @@ import {
 	type Access, folderAccess, type FolderChange, mayShare, NotAllowed, personName, workflowAccess,
 } from "../domain/Workflow.ts"
 import {
-	type SeedFailure, seedConnections, seedConversations, seedFolders, seedHeld, seedKnowledge, seedGrants, seedClientCalls, seedNotes, seedProposals, seedRuns, seedSettings, seedTemplates, seedVersions, seedWorkflows,
+	type SeedFailure, seedConnections, seedConversations, seedFolders, seedHeld, seedKnowledge, seedGrants, seedClientCalls, seedClientActivity, seedNotes, seedProposals, seedRuns, seedSettings, seedTemplates, seedVersions, seedWorkflows,
 } from "./seed.ts"
 
 // Every read and write the workflow builder makes goes through this service: workflows and their
@@ -150,6 +150,8 @@ export class Workflows extends Context.Service<Workflows, {
 	readonly removeKnowledge: (id: string) => Effect.Effect<void, KnowledgeRefused>
 	/** grants for outside AI clients, and the calls that wait for the builder's yes */
 	readonly clients: Effect.Effect<ClientsView, Unreachable>
+	/** what AI clients did for the builder, call by call, newest first */
+	readonly clientActivity: Effect.Effect<ReadonlyArray<AuditEntry>, Unreachable>
 	/** makes a grant; its token is in this answer and nowhere after */
 	readonly makeGrant: (request: GrantRequest) => Effect.Effect<{ readonly grant: string; readonly token: string }, ClientRefused>
 	/** revokes a grant: its token stops working, and its waiting calls are declined */
@@ -207,6 +209,7 @@ export class Workflows extends Context.Service<Workflows, {
 		const library = yield* Ref.make<ReadonlyArray<KnowledgeFile>>(seedKnowledge)
 		const grants = yield* Ref.make<ReadonlyArray<ClientGrant>>(seedGrants)
 		const calls = yield* Ref.make<ReadonlyArray<ClientCall>>(seedClientCalls)
+		const activity = yield* Ref.make<ReadonlyArray<AuditEntry>>(seedClientActivity)
 		const logged = yield* Ref.make(0)
 		const record = (entry: Omit<AuditEntry, "id" | "at" | "actor" | "result"> & { readonly at?: string; readonly actor?: Actor; readonly result?: AuditEntry["result"] }) => Effect.gen(function* () {
 			const n = yield* Ref.getAndUpdate(logged, (x) => x + 1)
@@ -982,6 +985,7 @@ export class Workflows extends Context.Service<Workflows, {
 				} }))
 				return { fix: { ...fix, status }, run: replayed }
 			})),
+			clientActivity: read(Ref.get(activity)),
 			clients: read(Effect.map(Effect.all([Ref.get(grants), Ref.get(calls)]), ([g, c]) => ({ grants: g, calls: c }))),
 			makeGrant: (request) => roundTrip(Effect.gen(function* () {
 				const now = yield* sampleClock
@@ -1014,6 +1018,12 @@ export class Workflows extends Context.Service<Workflows, {
 					})))
 				}
 				yield* Ref.update(calls, (all) => all.map((c) => (c.id === id ? { ...c, state: { _tag: "Answered", choice: choice === "approved" ? "approve" : "decline", actor: builder, at } } : c)))
+				// the call's line in the activity says how it ended, and who said so
+				yield* Ref.update(activity, (all) => [{
+					id: `client-call-${call.id}-${choice}`, at, actor: { id: call.grant, name: call.client, kind: "agent" }, onBehalfOf: builder, via: "MCP",
+					action: call.title, kind: call.tool === "publish_workflow" ? "publish" : "edit", target: { label: call.fields.find((f) => f.label === "Workflow")?.value ?? call.title },
+					result: choice === "approved" ? { status: "succeeded", label: "Approved by you" } : { status: "refused", label: "Declined by you" },
+				}, ...all])
 				yield* record({ action: choice === "approved" ? "Approved an AI client’s call" : "Declined an AI client’s call", kind: "clients", via: "MCP", target: { label: call.title }, place: call.client, result: { status: choice === "approved" ? "succeeded" : "refused" } })
 			})),
 		})

@@ -19,6 +19,7 @@ import { MembersPage } from "./pages/workspace/MembersPage.ts"
 import { MemoryPage } from "./pages/workspace/MemoryPage.ts"
 import { KnowledgePage } from "./pages/workspace/KnowledgePage.ts"
 import { ClientsPage } from "./pages/workspace/ClientsPage.ts"
+import { ClientActivityPage } from "./pages/workspace/ClientActivityPage.ts"
 import { TriggersPage } from "./pages/workspace/TriggersPage.ts"
 import { SendPage } from "./pages/workspace/SendPage.ts"
 import { GetWorkspace } from "./queries/Workspace.ts"
@@ -126,7 +127,7 @@ export const AutomationBuilderNoDeps = Html.component({
 				: route._tag === "Runs" || route._tag === "Run" ? "runs"
 					: route._tag === "History" ? (route.search.status === "failed" ? "failed" : "history")
 						: route._tag === "Approvals" ? "approvals" : route._tag === "Templates" ? "templates" : route._tag === "Connections" ? "connections"
-							: route._tag === "Triggers" ? "triggers" : route._tag === "Send" ? "send" : route._tag === "Audit" ? "audit" : route._tag === "Map" ? "map" : route._tag === "Members" ? "members" : route._tag === "Memory" ? "memory" : route._tag === "Knowledge" ? "knowledge" : route._tag === "Clients" ? "clients" : undefined
+							: route._tag === "Triggers" ? "triggers" : route._tag === "Send" ? "send" : route._tag === "Audit" ? "audit" : route._tag === "Map" ? "map" : route._tag === "Members" ? "members" : route._tag === "Memory" ? "memory" : route._tag === "Knowledge" ? "knowledge" : route._tag === "Clients" || route._tag === "ClientActivity" ? "clients" : undefined
 		const paused = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value.paused : null
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(AppFrame(h, {
 			app: { name: "Relay", mark: "R", href: homeHref() },
@@ -194,6 +195,7 @@ export const AutomationBuilderNoDeps = Html.component({
 				Memory: () => MemoryPage(h, { key: "memory", props: {} }),
 				Knowledge: () => KnowledgePage(h, { key: "knowledge", props: { now } }),
 				Clients: () => ClientsPage(h, { key: "clients", props: { now } }),
+				ClientActivity: () => ClientActivityPage(h, { key: "client-activity", props: {} }),
 				NotFound: () => h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, {
 					headingLevel: 2, title: "Page not found", hint: "This link doesn’t match a workflow or a run.",
 					actions: [h.a.attrs({ href: homeHref() }).children("All workflows")],

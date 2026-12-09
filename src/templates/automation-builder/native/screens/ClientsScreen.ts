@@ -14,9 +14,14 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { clientCallProps, decisionOf } from "../../approvalCard.ts"
 import { CLIENT_URL } from "../../domain/Clients.ts"
-import { AnswerCall, ListClients, MakeGrant, RevokeGrant } from "../../queries/Clients.ts"
+import { AnswerCall, ListClientActivity, ListClients, MakeGrant, RevokeGrant } from "../../queries/Clients.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
-import { styles as shared } from "../parts.ts"
+import { Row, styles as shared } from "../parts.ts"
+import { AuditLog } from "../../../../native/AuditLog.ts"
+import { Chip } from "../../../../native/Chip.ts"
+import { pageScroll } from "../../../../native/LargeTitle.ts"
+import { Router } from "effect/ui"
+import { WorkflowRoute } from "../../routes.ts"
 
 // AI clients on a phone: the browser's page (../../pages/workspace/ClientsPage.ts). Calls waiting for
 // a yes come first, since that's why you open it on a phone; then the grants.
@@ -28,6 +33,7 @@ const ClientsMessage = UiSchema.TaggedEnum({
 	RequestedRevoke: { id: Schema.String },
 	RequestedDismiss: {},
 	RequestedAnswer: { id: Schema.String, choice: Schema.String },
+	PressedActivity: {},
 	Settled: { request: Schema.String, refusal: Schema.NullOr(Schema.String) },
 })
 
@@ -36,7 +42,7 @@ const settled = (request: string) => Command.match({
 	onFailure: ({ reason }: { readonly reason: string }) => ClientsMessage.Settled({ request, refusal: reason }),
 })
 
-const styles = themed((t) => ({ calls: { gap: t.space.md } } as const))
+const styles = themed((t) => ({ calls: { gap: t.space.md }, chips: { flexDirection: "row", flexWrap: "wrap", gap: t.space.xs, paddingHorizontal: t.space.lg } } as const))
 
 export const ClientsScreen = Native.component({
 	name: "ClientsScreen",
@@ -66,6 +72,8 @@ export const ClientsScreen = Native.component({
 				return $.evolve({ made: null })
 			case "RequestedAnswer":
 				return busy(message.id) ? $.model : $.evolve({ outcomes: start(message.id) }).run(AnswerCall.make({ id: message.id, choice: decisionOf(message.choice) }).pipe(settled(message.id)))
+			case "PressedActivity":
+				return $.run(Router.push(WorkflowRoute, WorkflowRoute.ClientActivity()).pipe(Command.asNoop))
 			case "Settled":
 				return $.evolve({ outcomes: [...$.model.outcomes.filter((o) => o.request !== message.request), ...(message.refusal === null ? [] : [refused(message.request, message.refusal)])] })
 		}
@@ -92,6 +100,7 @@ export const ClientsScreen = Native.component({
 						onEmit: only({ RequestedPick: ({ choice }) => ClientsMessage.RequestedAnswer({ id: call.id, choice }) }),
 					})))),
 				}),
+				Row(h, { title: "AI activity", meta: "Every call a client made for you", onPress: ClientsMessage.PressedActivity(), testID: "client-activity" }),
 				ClientGrants(h, {
 					key: "grants",
 					props: {
@@ -111,5 +120,47 @@ export const ClientsScreen = Native.component({
 				}),
 			],
 		}))
+	},
+})
+
+const outcomes = [
+	{ value: "", label: "All" },
+	{ value: "waiting", label: "Waiting for you" },
+	{ value: "refused", label: "Refused" },
+	{ value: "failed", label: "Failed" },
+] as const
+
+const ActivityMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PickedOutcome: { outcome: Schema.String } })
+
+/** What AI clients did for you, call by call, with the outcome to narrow it to. */
+export const ClientActivityList = Native.component({
+	name: "ClientActivityList",
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
+	model: Schema.Struct({ outcome: Schema.String }),
+	message: ActivityMessage,
+	reads: { theme: themeSource },
+	queries: { activity: { query: ListClientActivity, args: () => ({}) } },
+}).make({
+	init: () => ({ outcome: "" }),
+	update: {
+		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
+		PickedOutcome: ($, { outcome }) => $.evolve({ outcome }),
+	},
+	view: (h, model) => {
+		const theme = themeOf(h)
+		const s = { ...shared(theme), ...styles(theme) }
+		const result = h.queries.activity
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(LargeTitle(h, h.props.page), QueryView(h, result, { label: "Loading AI activity", fill: true, retry: ActivityMessage.PressedRetry(), ready: () => null }))
+		const shown = model.outcome === "" ? result.value : result.value.filter((e) => e.result.status === model.outcome)
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("testID", "client-activity-list").pipe(pageScroll(h, h.props.page)).children(
+			LargeTitle(h, h.props.page),
+			h.view.style(s.padded).children(h.text.style(s.note).children("Every call an AI client made for you, and how it ended.")),
+			h.view.style(s.chips).prop("role", "radiogroup").prop("accessibilityLabel", "Outcome").children(outcomes.map((o) =>
+				Chip(h, { label: o.label, selected: model.outcome === o.value, onPress: ActivityMessage.PickedOutcome({ outcome: o.value }) }).key(o.value || "all"))),
+			AuditLog(h, {
+				label: "AI activity", entries: shown.slice(0, 100), total: shown.length, testID: "client-activity-entries",
+				emptyTitle: "Nothing matches", emptyHint: "Try another outcome.", ...(timeZone === undefined ? {} : { timeZone }),
+			}),
+		)
 	},
 })

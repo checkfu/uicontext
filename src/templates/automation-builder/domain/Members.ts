@@ -43,6 +43,8 @@ export const membersSeed: WorkspaceAdmin = {
 	appearance: defaultAppearance,
 	personal: defaultPersonal,
 	joinDomain: "northwind.example",
+	// a backend keeps the real list of free mail providers
+	publicMail: ["freemail.example", "inbox.example"],
 }
 
 /** What a change to people says in the audit log, or nothing for one that isn't about people. */

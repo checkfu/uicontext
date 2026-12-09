@@ -48,6 +48,8 @@ export const WorkflowRoute = Route.union({
 	Knowledge: Route.make("/knowledge"),
 	/** outside AI clients: their grants, and the calls that wait for a yes */
 	Clients: Route.make("/ai-clients"),
+	/** what AI clients did, call by call */
+	ClientActivity: Route.make("/ai-activity"),
 	/** how forms, workflows, sheets and apps connect */
 	Map: Route.make("/map"),
 	/** who changed what in the workspace */
@@ -65,6 +67,8 @@ export const folderHref = (folder?: string) => WorkflowRoute.print(WorkflowRoute
 export type HistoryRoute = Extract<WorkflowRoute, { readonly _tag: "History" }>
 export const historyHref = (search: HistoryRoute["search"] = {}) => WorkflowRoute.print(WorkflowRoute.History({ search }))
 export const homeHref = () => folderHref()
+export const clientsHref = () => WorkflowRoute.print(WorkflowRoute.Clients())
+export const clientActivityHref = () => WorkflowRoute.print(WorkflowRoute.ClientActivity())
 export const sendHref = (workflow?: string) => WorkflowRoute.print(WorkflowRoute.Send({ search: workflow === undefined ? {} : { workflow } }))
 
 /** The sidebar's id: on a phone it is a drawer, opened from the button that leads each page's header */

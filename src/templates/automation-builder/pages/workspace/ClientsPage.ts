@@ -12,13 +12,13 @@ import { QueryView } from "../../../../QueryView.ts"
 import { SettingsBody, SettingsSection } from "../../../../Settings.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { space } from "../../../../tokens.stylex.ts"
+import { color, font, space } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { clientCallProps, decisionOf } from "../../approvalCard.ts"
 import { CLIENT_URL } from "../../domain/Clients.ts"
 import { AnswerCall, ListClients, MakeGrant, RevokeGrant } from "../../queries/Clients.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
-import { homeHref, SIDEBAR } from "../../routes.ts"
+import { clientActivityHref, homeHref, SIDEBAR } from "../../routes.ts"
 import { WorkflowsLive } from "../../services/Workflows.ts"
 
 // `/ai-clients`: outside AI clients that act for you. Calls they made that can't be put back wait at
@@ -104,6 +104,13 @@ export const ClientsPageNoDeps = Html.component({
 										onEmit: only({ RequestedPick: ({ choice }) => ClientsPageMessage.RequestedAnswer({ id: call.id, choice }) }),
 									})))),
 							}),
+							SettingsSection(h, {
+								title: "Activity",
+								description: "Every call a client made for you, and how it ended.",
+								card: false,
+								aside: h.a.attrs({ href: clientActivityHref(), ...sx(styles.link) }).children("Open AI activity"),
+								children: null,
+							}),
 							ClientGrants(h, {
 								key: "grants",
 								props: {
@@ -130,6 +137,7 @@ export const ClientsPageNoDeps = Html.component({
 
 const styles = stylex.create({
 	scroll: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", containerType: "inline-size" },
+	link: { color: color.muted, fontSize: font.sm, textUnderlineOffset: 3, whiteSpace: "nowrap", ":hover": { color: color.fg } },
 	calls: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: space.md },
 })
 

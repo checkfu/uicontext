@@ -7,6 +7,7 @@ import { AutomationBuilderNative } from "../src/templates/automation-builder/nat
 import { WorkflowRoute } from "../src/templates/automation-builder/routes.ts"
 import { Workflows } from "../src/templates/automation-builder/services/Workflows.ts"
 import { SampleLatency } from "../src/templates/shared/sample.ts"
+import { role } from "./hosts/native.ts"
 
 // AI clients: grants made and revoked, and calls that wait for the builder's yes, in the service and on a phone.
 
@@ -44,6 +45,8 @@ describe("AI clients", () => {
 			yield* workflows.revokeGrant("grant-3")
 			const { calls } = yield* workflows.clients
 			expect(calls.find((c) => c.id === "call-1")?.state).toMatchObject({ _tag: "Answered", choice: "decline" })
+			const [latest] = yield* workflows.clientActivity
+			expect(latest).toMatchObject({ action: "Turn off Escalate urgent tickets", result: { status: "succeeded", label: "Approved by you" } })
 		})))
 
 	it("answers a waiting call and makes a grant on a phone", () =>
@@ -56,5 +59,16 @@ describe("AI clients", () => {
 			yield* play.fire(Locator.testId("client-grant-make"), "press", press)
 			yield* play.expect(Locator.testId("client-token")).toExist()
 			yield* play.expect(Locator.text("Token for Night bot")).toExist()
+		})))
+
+	it("logs each call with how it ended, and narrows the log to what waits on a phone", () =>
+		phone(Effect.gen(function* () {
+			const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+			yield* (yield* Router.Router).navigate("/ai-clients")
+			yield* play.fire(Locator.testId("client-activity"), "press", press)
+			yield* play.expect(Locator.text("Outside the grant’s reach")).toExist()
+			yield* play.fire(role("button", { name: "Waiting for you" }), "press", press)
+			yield* play.expect(Locator.text("Outside the grant’s reach")).toBeAbsent()
+			yield* play.expect(Locator.text("Asked to publish a draft")).toExist()
 		})))
 })

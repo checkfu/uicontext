@@ -1,5 +1,6 @@
 import type { ClientCall } from "../domain/Clients.ts"
 import type { ClientGrant } from "../../../domain/ClientGrant.ts"
+import type { AuditEntry } from "../../../domain/Audit.ts"
 import { defaultPolicy } from "../../../domain/RunPolicy.ts"
 import type { ProposedChange } from "../../../domain/Proposal.ts"
 import type { ConversationMessage } from "../../../Conversation.core.ts"
@@ -189,6 +190,28 @@ export const seedClientCalls: ReadonlyArray<ClientCall> = [
 		at: "2026-11-30T12:58:00Z", state: { _tag: "Pending" },
 	},
 ]
+
+/** What AI clients did for Tariq, call by call, newest first: tool, what it touched, how it ended, how long it took. */
+export const seedClientActivity: ReadonlyArray<AuditEntry> = ([
+	["2026-11-30T13:20:00Z", "grant-3", "Asked to turn off a workflow", "edit", "Escalate urgent tickets", "waiting", 38, "Waits for your yes"],
+	["2026-11-30T13:18:40Z", "grant-3", "Read runs", "read", "Escalate urgent tickets", "succeeded", 112, undefined],
+	["2026-11-30T12:58:00Z", "grant-3", "Asked to publish a draft", "publish", "Daily support summary", "waiting", 41, "Waits for your yes"],
+	["2026-11-30T12:57:12Z", "grant-3", "Saved a draft", "edit", "Daily support summary", "succeeded", 230, undefined],
+	["2026-11-30T12:55:03Z", "grant-3", "Read a workflow", "read", "Daily support summary", "succeeded", 64, undefined],
+	["2026-11-30T12:40:21Z", "grant-3", "Ran a workflow", "run", "Invoice won deals", "refused", 9, "Outside the grant’s reach"],
+	["2026-11-30T11:02:00Z", "grant-2", "Saved a draft", "edit", "New lead intake", "succeeded", 188, undefined],
+	["2026-11-30T11:01:31Z", "grant-2", "Searched apps and fields", "read", "Pipeline CRM", "succeeded", 95, undefined],
+	["2026-11-30T10:47:09Z", "grant-2", "Ran a workflow", "run", "Weekly pipeline digest", "failed", 4_210, "The chat account needs signing in again"],
+	["2026-11-30T10:46:55Z", "grant-2", "Listed workflows", "read", "Workspace", "succeeded", 51, undefined],
+	["2026-11-29T16:12:44Z", "grant-2", "Published a draft", "publish", "Weekly pipeline digest", "refused", 12, "Publishing needs the Everything level"],
+	["2026-10-31T07:58:00Z", "grant-1", "Read runs", "read", "Invoice won deals", "succeeded", 140, undefined],
+] as const).map(([at, grant, action, kind, target, status, ms, reason], i) => {
+	const client = seedGrants.find((g) => g.id === grant)!.client
+	return {
+		id: `client-call-${i}`, at, actor: { id: grant, name: client, kind: "agent" }, onBehalfOf: builder, via: "MCP", action, kind,
+		target: { label: target }, result: { status, ...(reason === undefined ? {} : { reason }) }, detail: ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`,
+	}
+})
 
 /** What agent steps remember, per workflow: notes they saved with "Remember across runs" on. */
 export const seedNotes: ReadonlyArray<{ readonly id: string; readonly workflow: string; readonly step: string; readonly test?: boolean; readonly note: string; readonly at: string }> = [
