@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
+import { compareValues } from "../src/domain/RecordQuery.ts"
 import {
 	decodeView,
 	defaultView,
@@ -161,6 +162,57 @@ describe("field kinds", () => {
 		expect(sorted.map((r) => r.values["priority"]).filter((v, i, all) => v !== all[i - 1])).toEqual(["urgent", "high", "medium", "low", "none"])
 		// once each to sort, once each to check the order above
 		expect(reads).toBe(20_000)
+	})
+
+	it("sorts by choices and numbers with no comparisons in script", () => {
+		// 10,000 issues by priority called a comparator 140,000 times: 130-300 ms on an Android phone
+		const priority = f("priority", "select", { options: ["urgent", "high", "medium", "low"].map((value) => ({ value, label: value })) })
+		const estimate = f("estimate", "number")
+		const rows = Array.from({ length: 10_000 }, (_, i): Item => ({ id: `i${i}`, title: `Issue ${i}`, values: { priority: priority.options![(i * 7) % 4]!.value, estimate: (i * 13) % 8 } }))
+		const sort = vi.spyOn(Array.prototype, "sort")
+		try {
+			const sorted = sortItems(rows, [priority, estimate], [{ key: "priority", direction: "asc" }, { key: "estimate", direction: "desc" }], "en")
+			expect(sort).not.toHaveBeenCalled()
+			expect(sorted.slice(0, 3).map((r) => [r.values["priority"], r.values["estimate"]])).toEqual([["urgent", 4], ["urgent", 4], ["urgent", 4]])
+		} finally {
+			sort.mockRestore()
+		}
+	})
+
+	it("orders choices, numbers, dates and checkboxes as comparing them does: empty last, ties in the order given", () => {
+		const priority = f("priority", "select", { options: ["urgent", "high", "low"].map((value) => ({ value, label: value })) })
+		const tags = f("tags", "multiSelect", { options: ["a", "b", "c"].map((value) => ({ value, label: value })) })
+		const fields = [priority, tags, f("points", "number"), f("due", "date"), f("done", "checkbox"), rating]
+		const pick = <A>(i: number, all: ReadonlyArray<A>) => all[(i * 2_654_435_761) % 4_294_967_296 % all.length]!
+		const rows = Array.from({ length: 400 }, (_, i): Item => ({
+			id: `r${i}`,
+			title: `Row ${i}`,
+			values: {
+				priority: pick(i, ["urgent", "high", "low", "gone", null]),
+				tags: pick(i + 1, [["c"], ["a", "b"], [], null]),
+				points: pick(i + 2, [3, -1.5, 0, 12, null, 3]),
+				due: pick(i + 3, ["2026-01-02", "2025-12-31", "2026-01-02T08:00:00.000Z", null]),
+				done: pick(i + 4, [true, false, null]),
+				rating: pick(i + 5, [5, 1, null]),
+			},
+		}))
+		const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" })
+		// what sorting by comparison gives, the way it always has
+		const compared = (sorts: ReadonlyArray<{ key: string; direction: "asc" | "desc" }>) =>
+			rows.map((r, i) => ({ r, i })).sort((x, y) => {
+				for (const s of sorts) {
+					const p = fields.find((q) => q.key === s.key)!
+					const d = compareValues(p, x.r.values[s.key], y.r.values[s.key], collator)
+					if (d !== 0) return x.r.values[s.key] == null || y.r.values[s.key] == null || (Array.isArray(x.r.values[s.key]) && (x.r.values[s.key] as Array<string>).length === 0) || (Array.isArray(y.r.values[s.key]) && (y.r.values[s.key] as Array<string>).length === 0) ? d : (s.direction === "asc" ? d : -d)
+				}
+				return x.i - y.i
+			}).map((x) => x.r.id)
+		for (const sorts of [
+			[{ key: "priority", direction: "asc" as const }],
+			[{ key: "priority", direction: "desc" as const }, { key: "points", direction: "asc" as const }],
+			[{ key: "tags", direction: "asc" as const }, { key: "due", direction: "desc" as const }],
+			[{ key: "done", direction: "desc" as const }, { key: "rating", direction: "asc" as const }, { key: "points", direction: "desc" as const }],
+		]) expect(sortItems(rows, fields, sorts, "en").map((r) => r.id)).toEqual(compared(sorts))
 	})
 })
 
