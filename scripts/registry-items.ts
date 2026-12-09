@@ -61,6 +61,8 @@ const nativeModules: Readonly<Record<string, ReadonlyArray<string>>> = {
 	"src/native/Clipboard.ts": ["@react-native-clipboard/clipboard"],
 	// printed through Expo's module host as ExpoPrint
 	"src/native/canvas/Pdf.ts": ["expo-print"],
+	// plays in place through react-native-video's RCTVideo view
+	"src/native/Video.ts": ["react-native-video"],
 }
 
 /** Files every item installs: `only()`, which handles some of any piece's events, and the locale every piece reads. */

@@ -18,7 +18,7 @@ interface Shadow {
 	readonly handle: NativeNode
 }
 
-type Kind = "view" | "scroll" | "text" | "span" | "raw" | "input" | "switch" | "spinner" | "modal" | "image" | "svg" | "path"
+type Kind = "view" | "scroll" | "text" | "span" | "raw" | "input" | "switch" | "spinner" | "modal" | "image" | "svg" | "path" | "video"
 
 /** The platform the surface draws, and the screen's edges a safe area keeps clear of, in points. */
 export interface Platform {
@@ -78,6 +78,8 @@ const kindOf = (viewName: string): Kind => {
 			return "svg"
 		case "RNSVGPath":
 			return "path"
+		case "RCTVideo":
+			return "video"
 		default:
 			return "view"
 	}
@@ -86,7 +88,7 @@ const kindOf = (viewName: string): Kind => {
 // the views this surface draws besides the core ones, for the kit's checks of what the app registered
 // a pull-to-refresh is a spinner at the top of its scroll view while it refreshes; a mouse pulls by
 // dragging the list down from its top
-const known = new Set(["EffectUIStickyHeader", "RNSVGSvgView", "RNSVGSvgViewAndroid", "RNSVGPath", "PullToRefreshView", "AndroidSwipeRefreshLayout"])
+const known = new Set(["EffectUIStickyHeader", "RNSVGSvgView", "RNSVGSvgViewAndroid", "RNSVGPath", "PullToRefreshView", "AndroidSwipeRefreshLayout", "RCTVideo"])
 
 // ---- accessibility: the native props a screen reader reads, as ARIA ---------------------------------
 
@@ -321,6 +323,8 @@ export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
 				? document.createElementNS(svgNs, kind)
 				: kind === "input"
 				? document.createElement(s.props["multiline"] === true ? "textarea" : "input")
+				: kind === "video"
+				? document.createElement("video")
 				: document.createElement(kind === "span" ? "span" : "div")
 		const e: Entry = { tag: s.tag, kind, node, handle: s.handle, viewName: s.viewName, shadow: undefined }
 		if (kind === "input") listenInput(e, node as HTMLInputElement)
@@ -389,6 +393,20 @@ export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
 				const fit = p["resizeMode"] === "contain" ? "contain" : p["resizeMode"] === "stretch" ? "100% 100%" : p["resizeMode"] === "center" ? "auto" : "cover"
 				const picture = typeof source?.uri === "string" && source.uri !== "" ? `url(${JSON.stringify(source.uri)}) center/${fit} no-repeat,` : ""
 				el.style.cssText = `${css(p, true, true)};background:${picture}${pictureTint}${hidden}`
+				break
+			}
+			case "video": {
+				// react-native-video's view: the browser's player, with its controls
+				const video = el as HTMLVideoElement
+				const uri = (p["src"] as { readonly uri?: string } | undefined)?.uri ?? ""
+				if (video.getAttribute("src") !== uri) video.setAttribute("src", uri)
+				video.controls = p["controls"] === true
+				video.playsInline = true
+				video.muted = p["muted"] === true
+				video.loop = p["repeat"] === true
+				el.style.cssText = `${css(p, true, true)};object-fit:${p["resizeMode"] === "cover" ? "cover" : "contain"};background:#000${hidden}`
+				if (p["paused"] === false && video.paused) void video.play().catch(() => {})
+				if (p["paused"] === true && !video.paused) video.pause()
 				break
 			}
 			case "svg": {
