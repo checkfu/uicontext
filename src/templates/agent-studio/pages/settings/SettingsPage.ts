@@ -8,6 +8,7 @@ import { Button } from "../../../../Button.ts"
 import { ConnectorCard } from "../../../../Connect.ts"
 import { EnvEditor } from "../../../../EnvEditor.ts"
 import { FormField, Input, Select, Textarea } from "../../../../FormControls.ts"
+import { RadioGroup } from "../../../../RadioGroup.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { only } from "../../../../Emit.ts"
@@ -18,6 +19,7 @@ import { localeSource } from "../../../../Locale.ts"
 import { ShownOnce } from "../../../../Secret.ts"
 import { NotificationPermission, notificationPermission, notificationsSentence, notificationsWanted, ShowNotice, TurnNotifications } from "../../../../Notifications.ts"
 import { formatTime } from "../../../../domain/Time.ts"
+import { actionOf, actionProblem, actionsProblem, draftOfAction } from "../../domain/Run.ts"
 import { type AccessGrant, dollarsOf, EnvVar, grantProblem, promptNameProblem, RepoSettings, SavedPrompt, type StudioSettings } from "../../domain/Settings.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListRepos } from "../../queries/ListRepos.ts"
@@ -34,12 +36,17 @@ import { PublicLink } from "../../../../PublicLink.ts"
 // what's unsaved; an app connects or disconnects on its own.
 
 /** The fields of a repository's form, as typed: the spend limits are text until saved. */
-const RepoDraft = Schema.Struct({ repo: Schema.String, setup: Schema.String, run: Schema.String, env: Schema.Array(EnvVar), envValid: Schema.Boolean, budget: Schema.String, turnCap: Schema.String })
+const ActionDraftSchema = Schema.Struct({ name: Schema.String, command: Schema.String, port: Schema.String })
+const RepoDraft = Schema.Struct({
+	repo: Schema.String, setup: Schema.String, run: Schema.String, env: Schema.Array(EnvVar), envValid: Schema.Boolean, budget: Schema.String, turnCap: Schema.String,
+	actions: Schema.Array(ActionDraftSchema), defaultAction: Schema.String,
+})
 type RepoDraft = typeof RepoDraft.Type
 
 const draftOf = (r: RepoSettings): RepoDraft => ({
 	repo: r.repo, setup: r.setup.join("\n"), run: r.run, env: r.env, envValid: true,
 	budget: r.budget === null ? "" : String(r.budget), turnCap: r.turnCap === null ? "" : String(r.turnCap),
+	actions: (r.actions ?? []).map(draftOfAction), defaultAction: r.defaultAction ?? "",
 })
 
 export const SettingsPageMessage = UiSchema.TaggedEnum({
@@ -49,6 +56,10 @@ export const SettingsPageMessage = UiSchema.TaggedEnum({
 	EditedEnv: { env: Schema.Array(EnvVar), valid: Schema.Boolean },
 	EditedBudget: { text: Schema.String },
 	EditedTurnCap: { text: Schema.String },
+	EditedAction: { index: Schema.Number, field: Schema.Literals(["name", "command", "port"]), text: Schema.String },
+	ClickedAddAction: {},
+	ClickedRemoveAction: { index: Schema.Number },
+	PickedDefaultAction: { name: Schema.String },
 	ClickedSaveRepo: {},
 	ClickedDiscardRepo: {},
 	EditedPrompt: { index: Schema.Number, field: Schema.Literals(["name", "description", "body"]), text: Schema.String },
@@ -162,6 +173,12 @@ const styles = stylex.create({
 	grant: { display: "flex", alignItems: "center", gap: space.md, paddingBlock: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	grantName: { margin: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg, overflowWrap: "anywhere" },
 	grantOff: { color: color.muted },
+	actions: { display: "flex", flexDirection: "column", gap: space.md, margin: 0, padding: 0, borderWidth: 0, minWidth: 0 },
+	legend: { padding: 0, marginBlockEnd: space.xs, fontSize: font.sm, fontWeight: weight.medium },
+	actionHead: { display: "flex", alignItems: "flex-start", gap: space.md },
+	port: { inlineSize: 112, flexShrink: 0 },
+	actionRemove: { alignSelf: "flex-end" },
+	command: { fontFamily: "ui-monospace, monospace", minBlockSize: 0, fieldSizing: "content", maxBlockSize: 160 },
 })
 
 const SettingsAgent = Agent.contract({
@@ -179,6 +196,10 @@ const SettingsAgent = Agent.contract({
 		EditedRun: { description: "Set the command that starts the app in a worktree" },
 		EditedBudget: { description: "Set the repository's monthly spend in dollars; blank for none" },
 		EditedTurnCap: { description: "Set what one turn may spend in dollars; blank for no cap" },
+		ClickedAddAction: { description: "Add an action: a named command the workspace's terminal tabs run" },
+		EditedAction: { description: "Edit an action's name (dev, test), command (lines run in order) or port (for a server; blank for none)" },
+		ClickedRemoveAction: { description: "Remove an action" },
+		PickedDefaultAction: { description: "Make an action the one Run runs when none is picked" },
 		ClickedSaveRepo: { description: "Save the repository's settings", consequential: true, reversible: true },
 		ClickedAddPrompt: { description: "Add a saved prompt" },
 		EditedPrompt: { description: "Edit a saved prompt's name, description or body; $ARGUMENTS stands for what follows the slash command" },
@@ -204,7 +225,14 @@ const parsedRepo = (draft: RepoDraft): RepoSettings | string => {
 	if (budget === undefined) return "The monthly limit is dollars above zero, or blank for none."
 	if (turnCap === undefined) return "The per-turn cap is dollars above zero, or blank for none."
 	if (!draft.envValid) return "Fix the marked variables first."
-	return { repo: draft.repo, setup: draft.setup.split("\n").map((l) => l.trim()).filter((l) => l !== ""), run: draft.run.trim(), env: draft.env, budget, turnCap }
+	const actionsWrong = actionsProblem(draft.actions)
+	if (actionsWrong !== null) return actionsWrong
+	const actions = draft.actions.map(actionOf)
+	const fallback = actions.some((a) => a.name === draft.defaultAction.trim()) ? draft.defaultAction.trim() : actions[0]?.name
+	return {
+		repo: draft.repo, setup: draft.setup.split("\n").map((l) => l.trim()).filter((l) => l !== ""), run: draft.run.trim(), env: draft.env, budget, turnCap,
+		actions, ...(fallback === undefined ? {} : { defaultAction: fallback }),
+	}
 }
 
 const alertsNow = () => ({ permission: notificationPermission(), on: notificationsWanted() })
@@ -258,6 +286,18 @@ export const SettingsPageNoDeps = Html.component({
 			EditedEnv: ({ env, valid }) => edit((d) => ({ ...d, env, envValid: valid })),
 			EditedBudget: ({ text }) => edit((d) => ({ ...d, budget: text })),
 			EditedTurnCap: ({ text }) => edit((d) => ({ ...d, turnCap: text })),
+			// renaming the default keeps it the default
+			EditedAction: ({ index, field, text }) => edit((d) => ({
+				...d,
+				actions: d.actions.map((a, i) => (i === index ? { ...a, [field]: text } : a)),
+				defaultAction: field === "name" && d.actions[index]?.name === d.defaultAction ? text : d.defaultAction,
+			})),
+			ClickedAddAction: () => edit((d) => ({ ...d, actions: [...d.actions, { name: "", command: "", port: "" }], defaultAction: d.actions.length === 0 ? "" : d.defaultAction })),
+			ClickedRemoveAction: ({ index }) => edit((d) => {
+				const actions = d.actions.filter((_, i) => i !== index)
+				return { ...d, actions, defaultAction: d.actions[index]?.name === d.defaultAction ? actions[0]?.name ?? "" : d.defaultAction }
+			}),
+			PickedDefaultAction: ({ name }) => edit((d) => ({ ...d, defaultAction: name })),
 			ClickedDiscardRepo: () => $.evolve({ draft: null, notice: null }),
 			ClickedSaveRepo: () => {
 				if ($.model.draft === null || $.model.saving !== null) return $.model
@@ -317,6 +357,33 @@ export const SettingsPageNoDeps = Html.component({
 		const sharing = AsyncResult.isSuccess(h.queries.capabilities) && h.queries.capabilities.value.share
 		const access = AsyncResult.isSuccess(h.queries.capabilities) && h.queries.capabilities.value.access
 		const shared: ReadonlyArray<Workspace> = AsyncResult.getOrElse(h.queries.workspaces, () => []).filter((w) => w.share != null)
+		/** The repository's actions: each a name, a command and, for a server, its port; one is the default Run runs. */
+		const actionsField = (draft: RepoDraft) => h.fieldset.attrs(sx(styles.actions)).children(
+			h.legend.attrs(sx(styles.legend)).children("Actions"),
+			h.p.attrs(sx(styles.note)).children("Commands the terminal tabs run from the repository's root: dev, test, lint. Several lines run in order. Give a server its port."),
+			draft.actions.map((a, i) => {
+				const problem = actionProblem(a, draft.actions.slice(0, i).map((x) => x.name.trim()))
+				const named = a.name.trim() === "" ? "this action" : a.name.trim()
+				return h.div.key(`action-${i}`).attrs({ role: "group", "aria-label": a.name === "" ? "New action" : a.name, ...sx(styles.prompt) }).children(
+					h.div.attrs(sx(styles.actionHead)).children(
+						h.div.attrs(sx(styles.grow)).children(FormField(h, { id: `action-${i}-name`, label: "Name", ...(a.name !== "" && problem !== null && !problem.startsWith("Write") && !problem.startsWith("A port") ? { error: problem } : {}) }, (attrs) =>
+							Input(h, { style: styles.mono }).attrs({ ...attrs, spellcheck: "false", autocomplete: "off", maxlength: "40", placeholder: "dev" }).value(a.name).on("input", ({ value }) => SettingsPageMessage.EditedAction({ index: i, field: "name", text: value })))),
+						h.div.attrs(sx(styles.port)).children(FormField(h, { id: `action-${i}-port`, label: "Port", optional: true, ...(problem?.startsWith("A port") === true ? { error: "1 to 65535" } : {}) }, (attrs) =>
+							Input(h, { style: styles.mono }).attrs({ ...attrs, inputmode: "numeric", placeholder: "None" }).value(a.port).on("input", ({ value }) => SettingsPageMessage.EditedAction({ index: i, field: "port", text: value })))),
+						h.div.attrs(sx(styles.actionRemove)).children(Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Remove ${named}` }).on("click", SettingsPageMessage.ClickedRemoveAction({ index: i })).children("Remove")),
+					),
+					FormField(h, { id: `action-${i}-command`, label: "Command" }, (attrs) =>
+						Textarea(h, { style: styles.command }).attrs({ ...attrs, rows: "1", spellcheck: "false", placeholder: "bun run dev" }).value(a.command).on("input", ({ value }) => SettingsPageMessage.EditedAction({ index: i, field: "command", text: value }))),
+				)
+			}),
+			h.div.children(Button(h, { size: "sm", emphasis: "outline" }).on("click", SettingsPageMessage.ClickedAddAction()).children("Add action")),
+			draft.actions.filter((a) => a.name.trim() !== "").length > 1 && RadioGroup(h, {
+				id: `default-${draft.repo}`, label: "Run runs", orientation: "horizontal",
+				value: draft.actions.some((a) => a.name === draft.defaultAction) ? draft.defaultAction : draft.actions[0]?.name ?? null,
+				options: draft.actions.filter((a) => a.name.trim() !== "").map((a) => ({ value: a.name, label: a.name.trim() })),
+				onChange: (name) => SettingsPageMessage.PickedDefaultAction({ name }),
+			}),
+		)
 		const ready = (settings: StudioSettings) => {
 			const { repo, draft, prompts } = savedOf(model, settings)
 			const problems = promptProblems(prompts)
@@ -339,6 +406,7 @@ export const SettingsPageNoDeps = Html.component({
 								Textarea(h, { style: styles.mono }).attrs({ ...attrs, rows: "4", spellcheck: "false" }).value(draft.setup).on("input", ({ value }) => SettingsPageMessage.EditedSetup({ text: value }))),
 							FormField(h, { id: "settings-run", label: "Run", description: "Starts the app in the worktree, for the preview." }, (attrs) =>
 								Input(h, { style: styles.mono }).attrs({ ...attrs, spellcheck: "false", placeholder: "bun run dev" }).value(draft.run).on("input", ({ value }) => SettingsPageMessage.EditedRun({ text: value }))),
+							actionsField(draft),
 							EnvEditor(h, {
 								key: `env-${draft.repo}`,
 								props: { label: "Environment", id: "settings-env", value: draft.env },
