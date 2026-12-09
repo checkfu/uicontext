@@ -125,6 +125,7 @@ const DesignShell = Native.component({
 			drawer: { open: model.drawer, onOpenChange: (open) => DesignMessage.ChangedDrawer({ open }) },
 			// the canvas's tools and the files list run to the bottom edge; settings sit on their gray ground
 			bottomBar: !inSettings,
+			...(inSettings ? { ground: "grouped" as const } : {}),
 			// the canvas takes the room a large title would; the files list has one
 			largeTitle: open === null && settingsTab === null,
 			page: filesPage,

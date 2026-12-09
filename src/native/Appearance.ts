@@ -32,7 +32,7 @@ const { t: tr } = labels(appearanceLabels)
 
 const styles = themed((t) => ({
 	root: { gap: t.space.xl },
-	section: { gap: t.space.md },
+	section: { gap: t.space.lg },
 	head: { gap: t.space.xxs },
 	title: { ...t.type.control, fontSize: t.font.base, fontWeight: t.weight.semibold, color: t.color.fg },
 	note: { ...t.type.meta, color: t.color.muted },

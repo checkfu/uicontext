@@ -1,3 +1,4 @@
+import { Pressable } from "@effect/ui-native/kit/Pressable"
 import { Share } from "@effect/ui-native/kit/Share"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Component, UiSchema } from "effect/ui"
@@ -30,7 +31,7 @@ import { DescriptionList } from "../../../../native/DescriptionList.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Icon, PathIcon } from "../../../../native/Icon.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { pressFeedback, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { bindChanges, colorIn, type DesignFile, fillTokenChanges, type FileTokens, layerFacts, layerKind, linkWires, PinnedThread, resolveTokens, settleBindings, TokenMode, topFrameOf } from "../../domain/Design.ts"
 import { detach, followMains, reinstance, resetOverride } from "../../components/instances.ts"
@@ -199,6 +200,8 @@ const styles = themed((t) => ({
 	agentBar: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm, backgroundColor: t.color.panel, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 	agentTitle: { ...t.type.meta, color: t.color.agent, fontWeight: t.weight.semibold },
 	agentNote: { ...t.type.meta, color: t.color.muted },
+	agentSummary: { flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center", borderRadius: t.corner.control },
+	pressedSummary: { opacity: 0.6 },
 	ask: { gap: t.space.md, paddingBottom: t.space.lg },
 	plan: { gap: t.space.xs, padding: t.space.md, borderRadius: t.corner.control, backgroundColor: t.color.raised },
 	planRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
@@ -758,7 +761,8 @@ export const CanvasScreen = Native.component({
 		const agentBar = run === null
 			? null
 			: h.view.style(s.agentBar).children(
-				h.view.style(s.selectionText).children(
+				// the run's name and status open its sheet: the plan, steps and a note for the agent
+				Pressable(h, { onPress: CanvasMessage.Opened({ sheet: "agent" }), props: { ...pressFeedback(s.pressedSummary) } }).style(s.agentSummary).prop("role", "button").prop("accessibilityHint", "Shows the plan").prop("testID", "agent-summary").children(
 					h.text.style(s.agentTitle).prop("numberOfLines", 1).children(run.title === "" ? "Design agent" : run.title),
 					h.text.style(s.agentNote).prop("numberOfLines", 1).prop("role", "status").children(
 						run.status === "working" ? run.note : `${run.status === "stopped" ? "Stopped · " : ""}${left === 1 ? "1 frame" : `${left} frames`} to review`,
