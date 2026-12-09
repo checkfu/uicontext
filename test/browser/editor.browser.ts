@@ -56,6 +56,41 @@ const Host = Html.component({
 		),
 })
 
+// the same host, with people to mention
+const MentionHost = Html.component({
+	name: "MentionHost",
+	model: Schema.Struct({ blocks: Schema.Array(Block) }),
+	message: HostMessage,
+}).make({
+	init: () => ({ blocks: [paragraph("b1", "Ask")] }),
+	update: {
+		Edited: ($, { blocks }) => $.evolve({ blocks }),
+		RestoredEarlier: ($) => $,
+		Uploaded: ($) => $,
+	},
+	view: (h, model) =>
+		h.div.children(
+			Editor(h, {
+				key: "doc",
+				props: { id: "doc", label: "Page", blocks: model.blocks, mentions: true, mentionOptions: [{ kind: "person", id: "p1", label: "Freya" }] },
+				onEmit: {
+					RequestedChange: ({ blocks }) => HostMessage.Edited({ blocks }),
+					RequestedPickCommand: () => undefined,
+					RequestedQueryMention: () => undefined,
+					RequestedAction: () => undefined,
+					RequestedOpenLink: () => undefined,
+					RequestedOpenMention: () => undefined,
+					RequestedOpenComment: () => undefined,
+					Blurred: () => undefined,
+					RequestedUpload: () => undefined,
+					RequestedPressButton: () => undefined,
+					RequestedMoveBlocks: () => undefined,
+				},
+			}),
+			h.output.children(model.blocks.map((b) => JSON.stringify(b.content.map((i) => i.text))).join(" | ")),
+		),
+})
+
 let dispose = async () => {}
 afterEach(() => dispose())
 
@@ -353,6 +388,28 @@ describe("K-EDITOR in the browser", () => {
 		paste(editor, { "text/html": html, "text/plain": transfer.getData("text/plain") })
 		await until(() => held().includes("itemStart"), "the copy pastes back")
 		expect(held()).toBe("paragraph:Start | heading2:Head | bulleted:bold itemStart | heading2:Head | bulleted:bold item")
+	})
+
+	it("puts one space after a picked mention, however the person types on", async () => {
+		const mounted = mount(MentionHost, {})
+		dispose = mounted.dispose
+		const editor = await find(mounted.root, '[role="textbox"][contenteditable="true"]')
+		const held = () => mounted.root.querySelector("output")!.textContent ?? ""
+		editor.focus()
+		caretAtEnd(editor)
+		await userEvent.keyboard(" @Fre")
+		await until(() => document.querySelector('[role="option"]') !== null, "the mention menu opens")
+		await userEvent.keyboard("{Enter} and")
+		await until(() => held().includes('and'), "typing goes on after the mention: " + held())
+		expect(held()).toBe('["Ask ","Freya"," and"]')
+		// and when the space comes after the mention has landed
+		await userEvent.keyboard(" @Fre")
+		await until(() => document.querySelector('[role="option"]') !== null, "the mention menu opens again")
+		await userEvent.keyboard("{Enter}")
+		await until(() => held() === '["Ask ","Freya"," and ","Freya"," "]', "the second mention lands")
+		await userEvent.keyboard(" too")
+		await until(() => held().endsWith('too"]'), "typing goes on")
+		expect(held()).toBe('["Ask ","Freya"," and ","Freya"," too"]')
 	})
 
 	it("keeps the caret in view when Enter carries it past the bottom of the window", async () => {

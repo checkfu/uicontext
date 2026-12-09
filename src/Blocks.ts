@@ -496,11 +496,19 @@ export const insertMention = (blocks: ReadonlyArray<Block>, range: Range, mentio
 	const index = indexOf(cleared.blocks, cleared.caret.block)
 	const block = cleared.blocks[index]
 	if (block === undefined || !isTextBlock(block)) return cleared
-	const content = insertAt(block.content, cleared.caret.offset, [{ text: mention.label, mention }, { text: " " }])
+	// a space after it, unless one is there already: the caret goes past either
+	const spaced = /^\s/u.test(offsetText(block.content).slice(cleared.caret.offset))
+	const content = insertAt(block.content, cleared.caret.offset, spaced ? [{ text: mention.label, mention }] : [{ text: mention.label, mention }, { text: " " }])
 	return {
 		blocks: replaceAt(cleared.blocks, index, 1, withContent(block, content)),
 		caret: { block: block.id, offset: cleared.caret.offset + 2 },
 	}
+}
+
+/** The caret sits just past the space that follows a mention: a space typed there would be a second one. */
+export const afterMentionSpace = (blocks: ReadonlyArray<Block>, caret: Point) => {
+	const block = blocks.find((b) => b.id === caret.block)
+	return block !== undefined && caret.offset >= 2 && offsetText(block.content).slice(caret.offset - 2, caret.offset) === `${MENTION_CHAR} `
 }
 
 const continued = (type: BlockType): BlockType =>

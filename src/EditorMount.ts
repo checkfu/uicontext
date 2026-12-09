@@ -5,6 +5,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { tint } from "./tints.stylex.ts"
 import { color, corner, weight } from "./tokens.stylex.ts"
 import {
+	afterMentionSpace,
 	backspaceAtStart,
 	Block,
 	BlockColor,
@@ -839,7 +840,9 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		picking = null
 		clearTimeout(timer)
 		const at = read()
-		if (typed !== "" && at !== null) apply(insertText(doc, at, typed), "typing")
+		// after a picked mention's own space, a space typed out of habit isn't doubled
+		const text = at !== null && isCollapsed(at) && typed.startsWith(" ") && afterMentionSpace(doc, at.anchor) ? typed.slice(1) : typed
+		if (text !== "" && at !== null) apply(insertText(doc, at, text), "typing")
 	}
 	let focused = false
 	let tabOut = false
@@ -1927,6 +1930,11 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 				write({ anchor: edit.caret, focus: edit.caret })
 				emit()
 				follow()
+				return
+			}
+			// picking a mention put a space after it, so the space typed out of habit isn't doubled
+			if (data === " " && collapsed && afterMentionSpace(doc, sel.anchor)) {
+				cancel()
 				return
 			}
 			record("typing")
