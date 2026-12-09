@@ -19,6 +19,7 @@ const styles = stylex.create({
 	section: { display: "grid", gap: space.sm, paddingTop: space.lg, minWidth: 0 },
 	head: { display: "flex", alignItems: "center", gap: space.md, minHeight: 28 },
 	heading: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
+	bare: { paddingTop: 0 },
 	menu: { marginInlineStart: "auto" },
 	hint: { margin: 0, fontSize: font.sm, color: color.muted },
 	problem: { margin: 0, fontSize: font.sm, color: color.danger },
@@ -29,9 +30,10 @@ const AiMenuNoDeps = Html.component(AiMenuLogic).make({
 		const { entity } = h.props
 		const busy = model.draft?.status === "writing" || model.settling
 		const id = `ai-${entity}-${h.props.ref.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")}`
-		return h.section.attrs({ "aria-labelledby": id, ...sx(styles.section) }).children(
+		const titled = h.props.heading !== false
+		return h.section.attrs({ ...(titled ? { "aria-labelledby": id } : { "aria-label": "AI" }), ...sx(styles.section, !titled && styles.bare) }).children(
 			h.props.resume === undefined && h.div.attrs(sx(styles.head)).children(
-				h.h2.attrs({ id, ...sx(styles.heading) }).children("AI"),
+				titled && h.h2.attrs({ id, ...sx(styles.heading) }).children("AI"),
 				h.div.attrs(sx(styles.menu)).children(Menu(h, {
 					key: "actions",
 					props: { label: "AI actions", size: "sm", align: "end", disabled: busy, entries: menuEntries(entity) },

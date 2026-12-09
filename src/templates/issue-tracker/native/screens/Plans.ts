@@ -603,6 +603,7 @@ export const InitiativeScreen = Native.component({
 					),
 				),
 				h.view.style(s.content).children(
+					AiMenu(h, { key: `ai:${initiative.id}`, props: { entity: "initiative", ref: initiative.id, label: initiative.name } }),
 					children.length > 0 && h.text.style(s.section).prop("role", "heading").children(`Sub-initiatives · ${children.length}`),
 					...children.map((child) => initiativeCard(h, s, child, workspace, all, now, InitiativeMessage.PressedInitiative({ id: child.id }), true)),
 					h.text.style(s.section).prop("role", "heading").children(`Updates · ${updates.length}`),

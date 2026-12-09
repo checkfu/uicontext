@@ -44,7 +44,15 @@ export const AssistDraft = /* @__PURE__ */ Schema.Struct({
 export type AssistDraft = typeof AssistDraft.Type
 
 /** A request for a draft: the page it's from, the action, and for a translation its language. */
-export const AssistAsk = /* @__PURE__ */ Schema.Struct({ entity: AssistEntity, ref: Schema.String, label: Schema.String, action: AssistAction, language: Schema.String })
+export const AssistAsk = /* @__PURE__ */ Schema.Struct({
+	entity: AssistEntity,
+	ref: Schema.String,
+	label: Schema.String,
+	action: AssistAction,
+	language: Schema.String,
+	/** a view's issues, as it held them when the person asked */
+	issues: Schema.optional(Schema.Array(Schema.String)),
+})
 export type AssistAsk = typeof AssistAsk.Type
 
 /** The person's confirm: where, the text as they left it, and an update's health. */

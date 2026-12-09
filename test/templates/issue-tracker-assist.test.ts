@@ -52,6 +52,22 @@ describe("issue tracker: AI menu", () => {
 			expect(yield* assist.drafts).toHaveLength(0)
 		})))
 
+	it("reads a view's issues as it held them, and replaces a document's content on confirm", () =>
+		run(Effect.gen(function* () {
+			const assist = yield* Assist
+			const issues = yield* Issues
+			const view = yield* assist.ask({ entity: "view", ref: "urgent", label: "Urgent bugs", action: "summary", language: "", issues: ["WEB-43"] })
+			yield* TestClock.adjust("30 seconds")
+			const summary = yield* assist.draft(view.id)
+			expect(summary.label).toBe("Urgent bugs")
+			expect(summary.text).toContain("1 of 1 issues open")
+			const doc = (yield* issues.documents)[0]!
+			const asked = yield* assist.ask({ entity: "document", ref: doc.id, label: "", action: "translate", language: "es" })
+			yield* TestClock.adjust("30 seconds")
+			expect(yield* assist.settle({ id: asked.id, destination: "content", text: "Hola", health: null })).toBe(`Replaced the content of ${doc.title}.`)
+			expect((yield* issues.document(doc.id)).blocks.length).toBe(1)
+		})))
+
 	it("keeps what was written when stopped, and throws a draft away without a change", () =>
 		run(Effect.gen(function* () {
 			const assist = yield* Assist
