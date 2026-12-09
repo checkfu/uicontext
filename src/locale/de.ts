@@ -1362,6 +1362,7 @@ export const de: Translation = {
 	"editor.openHref": "{href} öffnen",
 	"editor.outdent": "Ausrücken",
 	"editor.pasteOrTypeA": "Link einfügen oder eingeben…",
+	"editor.linkOrPage": "Link einfügen oder Seite suchen…",
 	"editor.remove": "Entfernen",
 	"editor.save": "Speichern",
 	"editor.searchBlocks": "Blöcke suchen",

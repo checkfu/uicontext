@@ -29,6 +29,7 @@ import {
 	type Point,
 	pressEnter,
 	Range,
+	safeHref,
 	setType,
 	withChildren,
 } from "./Blocks.ts"
@@ -386,6 +387,23 @@ export const fuzzyScore = (query: string, label: string, keywords: ReadonlyArray
 		return 40 - Math.min(20, spread) - Math.min(10, indexes[0]!)
 	}
 	return keywords.some((k) => fuzzyIndexes(q, k) !== null) ? 10 : 0
+}
+
+/**
+ * The pages a link can go to for what's typed in the link form: the `mentionOptions` pages with an
+ * address whose title matches, best first. None while it reads as an address: a scheme, a path, a domain.
+ */
+export const linkPages = (options: ReadonlyArray<MentionOption> | undefined, draft: string, limit = 6): ReadonlyArray<MentionOption> => {
+	const q = draft.trim()
+	if (q === "" || safeHref(q) !== undefined || /^[a-z][a-z0-9+.-]*:/iu.test(q)) return []
+	return (options ?? [])
+		.filter((o) => o.kind === "page" && o.href !== undefined)
+		.map((o) => ({ o, score: fuzzyScore(q, o.label, []) }))
+		// a name that holds what's typed, or whose words start with it; scattered letters are too loose here
+		.filter((x) => x.score >= 60)
+		.sort((a, b) => b.score - a.score)
+		.slice(0, limit)
+		.map((x) => x.o)
 }
 
 const labelMatch = (query: string, label: string) => {

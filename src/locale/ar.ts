@@ -1655,6 +1655,7 @@ export const ar: Translation = {
 	"editor.openHref": "فتح {href}",
 	"editor.outdent": "إنقاص المسافة البادئة",
 	"editor.pasteOrTypeA": "الصق رابطًا أو اكتبه…",
+	"editor.linkOrPage": "الصق رابطًا أو ابحث عن صفحة…",
 	"editor.remove": "إزالة",
 	"editor.save": "حفظ",
 	"editor.searchBlocks": "البحث في الكتل",
