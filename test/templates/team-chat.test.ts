@@ -76,7 +76,7 @@ describe("team chat: the sample workspace", () => {
 			expect(settings.members.find((m) => m.id === "sam")?.suspended).toBe(true)
 			expect(settings.teams.map((t) => t.name)).toContain("Support")
 			const refused = yield* Effect.flip(chat.changeSettings({ _tag: "Role", person: "dana", role: "member" }))
-			expect(refused.reason).toBe("The workspace needs an owner. Make someone else owner first.")
+			expect(refused.reason).toBe("Only an owner can change an owner, or make someone owner.")
 		})))
 
 	it("says who else has a canvas open: its last writer editing, with a teammate", () =>
@@ -372,6 +372,31 @@ describe("team chat: the sample workspace", () => {
 			expect(messages.at(-2)?.reactions).toMatchObject([{ emoji: "👀", count: 1, names: ["Ben Okafor"] }])
 			expect((yield* chat.workspace).people.find((p) => p.id === "ben")?.presence).toBe("active")
 			expect(events.filter(changesData)).toHaveLength(3)
+		}).pipe(Effect.provide(Chat.sample), Effect.provide(Layer.mergeAll(Layer.succeed(SampleLatency, 0), TestClock.layer())), Effect.runPromise))
+
+	it("previews up to three links a moment after posting, until the author removes them", () =>
+		Effect.gen(function* () {
+			const chat = yield* Chat
+			const body = "Specs: https://design.northwind.dev/files/pricing-v4 and https://docs.northwind.dev/launch/q3, again https://docs.northwind.dev/launch/q3. Also https://a.example/x https://b.example/y"
+			const last = Effect.map(chat.conversation("general", 60), (d) => d.messages.find((m) => m.id === "lp1"))
+			yield* chat.post({ conversation: "general", id: "lp1", body, at })
+			yield* Effect.yieldNow
+			expect((yield* last)?.links).toBeUndefined()
+			yield* TestClock.adjust("1 second")
+			const shown = yield* last
+			expect(shown?.links?.map((l) => l.title)).toEqual(["Pricing v4: mobile", "Q3 launch plan", "x"])
+			expect(shown?.actions?.map((a) => a.id)).toEqual(["remove-preview"])
+			yield* chat.act({ message: "lp1", action: "remove-preview", at })
+			expect((yield* last)?.links).toBeUndefined()
+			yield* chat.edit({ id: "lp1", body: `${body} https://c.example/z` })
+			expect((yield* last)?.links).toBeUndefined()
+			// someone else's previews stay
+			const theirs = (yield* chat.conversation("general", 60)).messages.find((m) => m.actor.id !== "maya" && (m.links ?? []).length > 0)
+			if (theirs !== undefined) {
+				expect(theirs.actions?.some((a) => a.id === "remove-preview") ?? false).toBe(false)
+				yield* chat.act({ message: theirs.id, action: "remove-preview", at })
+				expect((yield* chat.conversation("general", 60)).messages.find((m) => m.id === theirs.id)?.links).toEqual(theirs.links)
+			}
 		}).pipe(Effect.provide(Chat.sample), Effect.provide(Layer.mergeAll(Layer.succeed(SampleLatency, 0), TestClock.layer())), Effect.runPromise))
 
 	it("answers a question at the top of search, with the messages it read", () =>

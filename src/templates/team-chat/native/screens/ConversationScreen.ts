@@ -29,6 +29,7 @@ import { ChangeChannel } from "../../queries/ChangeChannel.ts"
 import { fromLocalInput, sendLaterChoices, timeProblem, toLocalInput, whenPhrase } from "../../domain/Schedule.ts"
 import { GetScheduled } from "../../queries/GetScheduled.ts"
 import { GetDraft, KeepDraft } from "../../queries/SaveDraft.ts"
+import { ActOnCard } from "../../queries/ActOnMessage.ts"
 import { chatEvents } from "../../queries/ChatEvents.ts"
 import { GetConversation } from "../../queries/GetConversation.ts"
 import { GetMe } from "../../queries/GetMe.ts"
@@ -66,6 +67,7 @@ export const ConversationScreenMessage = UiSchema.TaggedEnum({
 	Saved: { id: Schema.String, on: Schema.Boolean },
 	Pinned: { id: Schema.String, on: Schema.Boolean },
 	PressedForward: { id: Schema.String },
+	PressedMessageAction: { id: Schema.String, action: Schema.String },
 	PickedForwardTo: { to: Schema.String },
 	ChangedForwardNote: { note: Schema.String },
 	PressedSendForward: {},
@@ -366,6 +368,7 @@ export const ConversationScreen = Native.component({
 		Posted: ($, { id }) => $.evolve({ posts: (all) => all.filter((p) => p.message.id !== id) }),
 		FailedPost: ($, { id, reason }) => $.evolve({ posts: (all) => all.map((p) => (p.message.id === id ? { ...p, failed: reason } : p)) }),
 		Answered: ($) => $.model,
+		PressedMessageAction: ($, { id, action }) => $.run(ActOnCard.make({ message: id, action, at: $.props.now })),
 		PressedForward: ($, { id }) => $.evolve({ forwarding: { message: id, to: "", note: "", busy: false, error: null } }),
 		PickedForwardTo: ($, { to }) => $.evolve({ forwarding: (f) => (f === null ? null : { ...f, to, error: null }) }),
 		ChangedForwardNote: ($, { note }) => $.evolve({ forwarding: (f) => (f === null ? null : { ...f, note }) }),
@@ -528,6 +531,7 @@ export const ConversationScreen = Native.component({
 					RequestedMarkUnread: ({ message }) => ConversationScreenMessage.MarkedUnread({ id: message }),
 					RequestedPin: ({ message, on }) => ConversationScreenMessage.Pinned({ id: message, on }),
 					RequestedForward: ({ message }) => ConversationScreenMessage.PressedForward({ id: message }),
+					RequestedAction: ({ message, action }) => ConversationScreenMessage.PressedMessageAction({ id: message, action }),
 				}),
 			})
 		}

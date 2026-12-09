@@ -7,7 +7,7 @@ import { parseSearchQuery, type SearchResult } from "../../../Search.core.ts"
 import { read, roundTrip, sampleFixture, type Unreachable } from "../../shared/sample.ts"
 import type { Block } from "../../../Blocks.ts"
 import {
-	type Activity, type CallState, canManageChannel, type ChannelChange, type ChatEvent, channelNameOf, existingDm, channelNameProblem, ChatRefused, type Citation, type Conversation, type ConversationDetail, ConversationNotFound, firstLink, type Me, mentions,
+	type Activity, type CallState, canManageChannel, type ChannelChange, type ChatEvent, channelNameOf, existingDm, channelNameProblem, ChatRefused, type Citation, type Conversation, type ConversationDetail, ConversationNotFound, firstLink, previewLinks, removePreviewAction, type Me, mentions,
 	type Person, type Post, type Recap, type SavedItem, type ScheduledMessage, type SearchAnswer, type SearchResults, type ThreadDetail, type Tools as ChannelTools,
 	type ThreadSummary, type UnreadGroup, workflows, type Workspace,
 } from "../domain/Chat.ts"
@@ -210,6 +210,8 @@ interface State {
 	readonly canvases: Readonly<Record<string, CanvasDoc>>
 	readonly lists: Readonly<Record<string, ChannelListDoc>>
 	readonly admin: WorkspaceAdmin
+	/** link previews still on their way, or taken away by the author, by message */
+	readonly unfurls?: Readonly<Record<string, "waiting" | "removed">>
 }
 
 type SeedMessage = (typeof seed.messages)[string][number]
@@ -396,8 +398,8 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 	/** A message as the reader sees it: their reactions, its thread, whether it mentions them, saved, links. */
 	const view = (m: ChannelMessage): ChannelMessage => {
 		const replies = state.threads[m.id] ?? []
-		const link = m.deleted === true ? undefined : firstLink(m.body)
-		const preview = link === undefined ? undefined : seed.unfurlOf(link)
+		// a preview shows once it has arrived, for each address still in the text, until the author takes them away
+		const previews = m.deleted === true || state.unfurls?.[m.id] !== undefined ? [] : previewLinks(m.body).flatMap((url) => seed.unfurlOf(url) ?? [])
 		return {
 			...m,
 			...(m.reactions === undefined ? {} : { reactions: m.reactions.map((r) => ({ ...r, mine: r.names?.includes(me.name) === true })) }),
@@ -410,7 +412,8 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			}),
 			...(m.actor.id !== me.id && mentions(m.body, me) ? { mentioned: true } : {}),
 			...(state.saved.includes(m.id) ? { saved: true } : {}),
-			...(preview === undefined ? {} : { links: [preview] }),
+			...(previews.length === 0 ? {} : { links: previews }),
+			...(previews.length > 0 && m.actor.id === me.id ? { actions: [...(m.actions ?? []), { id: removePreviewAction, label: "Remove link preview" }] } : {}),
 		}
 	}
 
@@ -523,6 +526,18 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 	}))
 	const append = (conversation: string, message: ChannelMessage) => update((s) => ({ ...s, messages: { ...s.messages, [conversation]: [...(s.messages[conversation] ?? []), message] } }))
 	const actorOf = (p: Person): Actor => ({ id: p.id, name: p.name, kind: p.kind })
+	/** a message's previews are read from the pages it links to: the sample takes a moment */
+	const unfurled = (s: State, message: string, to: "waiting" | "removed" | null): State => {
+		const { [message]: _, ...rest } = s.unfurls ?? {}
+		return { ...s, unfurls: to === null ? rest : { ...rest, [message]: to } }
+	}
+	const unfurl = (conversation: string, message: string) => Effect.gen(function* () {
+		yield* update((s) => unfurled(s, message, "waiting"))
+		yield* Effect.sleep(Duration.millis(900))
+		if (state.unfurls?.[message] !== "waiting") return
+		yield* update((s) => unfurled(s, message, null))
+		yield* tell({ _tag: "Unfurled", conversation, message })
+	})
 	/** the other person in a DM types for a moment, then writes back */
 	const answer = (conversation: string, to: string, asked: string, id: string, at: string) => Effect.gen(function* () {
 		const text = seed.replyFor(conversation, to)
@@ -879,6 +894,8 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 					posted: s.posted + 1,
 				}
 			})
+			// posting never waits for a link's preview: it arrives a moment later, for everyone reading
+			if (previewLinks(post.body).length > 0) yield* Effect.forkDetach(unfurl(post.conversation, post.id))
 			// in a DM the other person writes back, typing first: the sample's stand-in for real people
 			if (post.parent === undefined) yield* Effect.forkDetach(answer(post.conversation, post.body, post.id, `${post.id}-re`, post.at))
 		})),
@@ -1114,6 +1131,12 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		act: ({ message, action, at }) => roundTrip(Effect.gen(function* () {
 			const found = findMessage(message)
 			if (found === undefined) return
+			if (action === removePreviewAction) {
+				// only the author takes a preview away, and it stays away: an edit doesn't bring it back
+				if (found.message.actor.id !== me.id) return
+				yield* update((s) => unfurled(s, message, "removed"))
+				return
+			}
 			if (action === "retry-deploy") {
 				yield* append(found.key, { id: `${message}-retry-${state.posted}`, actor: actorOf(seed.ci), at, body: "",
 					card: { title: "Deploy #483 to staging passed", tone: "success", fields: [{ label: "Step", value: "migrate, then release" }, { label: "Took", value: "3m 02s" }] } })

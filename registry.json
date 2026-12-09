@@ -78422,6 +78422,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/pages/unreads/UnreadsPage.ts"
         },
         {
+          "path": "src/templates/team-chat/queries/ActOnMessage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/ActOnMessage.ts"
+        },
+        {
           "path": "src/templates/team-chat/queries/Calls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Calls.ts"
@@ -92263,6 +92268,11 @@
           "path": "src/templates/team-chat/native/screens/YouScreen.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/native/screens/YouScreen.ts"
+        },
+        {
+          "path": "src/templates/team-chat/queries/ActOnMessage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/ActOnMessage.ts"
         },
         {
           "path": "src/templates/team-chat/queries/Calls.ts",

@@ -25,6 +25,7 @@ import { FollowThread } from "../queries/FollowThread.ts"
 import { GetTools } from "../queries/GetTools.ts"
 import { GetUnreads } from "../queries/GetUnreads.ts"
 import { changesData } from "../domain/Chat.ts"
+import { ActOnCard } from "../queries/ActOnMessage.ts"
 import { chatEvents, Refetch } from "../queries/ChatEvents.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { SearchChat } from "../queries/SearchChat.ts"
@@ -272,7 +273,7 @@ export const TeamChatNative = TeamChatNativeNoDeps.pipe(
 			splitPush(isRecord),
 			SwitchTab.layer,
 			Refetch.layer, GetWorkspace.layer, GetConversation.layer, GetDraft.layer, KeepDraft.layer, GetThread.layer, FollowThread.layer, GetMe.layer, SetNotificationPrefs.layer, GetActivity.layer,
-			PostMessage.layer, AskAgent.layer, ReactToMessage.layer, ChangeMessage.layer, ForwardMessage.layer, ChangeMembership.layer, CreateChannel.layer, JoinConversation.layer, ChangeChannelMembers.layer, RunSlash.layer, ChangeChannel.layer, OpenDm.layer,
+			PostMessage.layer, AskAgent.layer, ReactToMessage.layer, ChangeMessage.layer, ForwardMessage.layer, ChangeMembership.layer, CreateChannel.layer, JoinConversation.layer, ChangeChannelMembers.layer, RunSlash.layer, ChangeChannel.layer, ActOnCard.layer, OpenDm.layer,
 			GetUnreads.layer, MarkConversationRead.layer, MarkAllRead.layer, GetThreads.layer, ReadThread.layer, ReadAllThreads.layer, GetSaved.layer, CompleteSaved.layer, Unsave.layer,
 			GetScheduled.layer, SendScheduledNow.layer, CancelScheduled.layer, SearchChat.layer, MarkActivityRead.layer,
 			ScheduleMessage.layer, GetTools.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, GetSettings.layer, ChangeSettings.layer,
