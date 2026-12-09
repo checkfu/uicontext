@@ -19,6 +19,8 @@ type Matrix = readonly [number, number, number, number, number, number]
 const rec = (v: Value | undefined): Rec | undefined =>
 	v !== null && typeof v === "object" && !ArrayBuffer.isView(v) && !Array.isArray(v) ? (v as Rec) : undefined
 const list = (v: Value | undefined): ReadonlyArray<Value> => (Array.isArray(v) ? (v as ReadonlyArray<Value>) : [])
+/** The records in a list, skipping anything else. */
+const recs = (v: Value | undefined): ReadonlyArray<Rec> => list(v).map(rec).filter((r): r is Rec => r !== undefined)
 const num = (v: Value | undefined, fallback = 0) => (typeof v === "number" && Number.isFinite(v) ? v : fallback)
 const str = (v: Value | undefined, fallback = "") => (typeof v === "string" ? v : fallback)
 const r2 = (n: number) => Math.round(n * 100) / 100
@@ -55,7 +57,7 @@ export const readArchive = (bytes: Uint8Array): { readonly nodes: ReadonlyArray<
 	try {
 		const message = rec(readMessage(readSchema(unpack(chunks[0]!)), "Message", unpack(chunks[1]!)))
 		return {
-			nodes: list(message?.["nodeChanges"]).flatMap((n) => rec(n) ?? []),
+			nodes: recs(message?.["nodeChanges"]),
 			blobs: list(message?.["blobs"]).map((b) => rec(b)?.["bytes"]).filter((b): b is Uint8Array => b instanceof Uint8Array),
 		}
 	} catch (error) {
@@ -97,7 +99,7 @@ const paintsOf = (v: Value | undefined, id: string, w: number, h: number, counts
 			return [{ ...base, color: hexOf(c), ...(a * opacity < 1 && { opacity: r2(a * opacity) }) }]
 		}
 		if (type.startsWith("GRADIENT_")) {
-			const stops = list(p["stops"]).flatMap((s) => rec(s) ?? []).map((s) => ({ color: hex8(rec(s["color"])), at: r2(num(s["position"])) }))
+			const stops = recs(p["stops"]).map((s) => ({ color: hex8(rec(s["color"])), at: r2(num(s["position"])) }))
 			if (stops.length === 0) return []
 			// a radial, angular or diamond gradient comes in as a linear one of the same colors
 			const angle = type === "GRADIENT_LINEAR" ? gradientAngle(p, w, h) : 180
