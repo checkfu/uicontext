@@ -4,8 +4,9 @@ import { Effect } from "effect"
 import { describe, expect, it } from "vitest"
 import { StandaloneStarter } from "../www/src/Starters.ts"
 
+// a budget of 0 renders before the template's code arrives; the default 500 ms let a fast machine load it
 const render = (props: { readonly slug: "issue-tracker" | "team-chat"; readonly at?: string }) =>
-	Effect.runPromise(HtmlServer.renderToHtml(StandaloneStarter, props)).then(({ html }) => html)
+	Effect.runPromise(HtmlServer.renderToHtml(StandaloneStarter, props, { budget: 0 })).then(({ html }) => html)
 
 describe("a template's preview before its code arrives", () => {
 	it("draws the app's frame and grey rows, not a line of text", async () => {
