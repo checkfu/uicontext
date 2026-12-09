@@ -17,7 +17,7 @@ import { sessionLimit, type UsagePeriod, usagePeriods, type UsageReport, type Us
 import { bestFit, groupLine, reportFor, wrapLine } from "./voices.ts"
 import type { AdminChange, WorkspaceAdmin } from "../../../domain/WorkspaceAdmin.ts"
 import { changeMembers, type Invitation, invitationOf, joinWith, managesPeople } from "../members.ts"
-import { createRefusal, defaultPolicy, loginRefusal, type PolicyChange, policyAfter, type PolicyView, policyWords, shareRefusal } from "../policy.ts"
+import { createRefusal, defaultPolicy, teamChatRefusal, loginRefusal, type PolicyChange, policyAfter, type PolicyView, policyWords, shareRefusal } from "../policy.ts"
 import { type AutoReview, cardWhy, decide, primaryOf, SAVE_RULE, sampleVerdict, type RuleBook, type RuleEffect, ruleProblem, withAllowFromCard } from "../review.ts"
 import { budgetRefusal, type Budgets, limitProblem, resetsOn, TURN_HOLD, usedThisMonth, withLimit } from "../budgets.ts"
 import { read as sampleRead, roundTrip, SampleLatency, SampleOutage, sampleFixture, sampleHuge, Unreachable } from "../../shared/sample.ts"
@@ -1154,6 +1154,9 @@ export class Bots extends Context.Service<Bots, {
 				const named = change._tag === "Join" || change._tag === "AnswerAll" ? workspace.channels.find((c) => c.name === change.channel) : undefined
 				if ((change._tag === "Join" || change._tag === "AnswerAll") && named === undefined) return yield* new BotRefused({ reason: `#${change.channel} is gone from ${workspace.name}.` })
 				if (change._tag !== "Connect" && !inChat) return yield* new BotRefused({ reason: `Add ${found.name} to ${workspace.name} first.` })
+				// leaving is always allowed; bringing a bot in, or into more, waits for the policy
+				const off = teamChatRefusal((yield* read).policy ?? defaultPolicy)
+				if (off !== null && change._tag !== "Disconnect" && !(change._tag === "Join" && !change.on) && !(change._tag === "AnswerAll" && !change.on)) return yield* new BotRefused({ reason: off })
 				if (change._tag === "Join" && change.on && named?.private === true) return yield* new BotRefused({ reason: `#${change.channel} is private. Invite ${found.name} from inside it.` })
 				const channels = (b: Bot) => b.where.filter((w) => w.startsWith("#"))
 				yield* patchBot(bot, (b): Bot => {
