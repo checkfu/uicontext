@@ -1596,6 +1596,7 @@ export const ar: Translation = {
 	"editor.groupBasicBlocks": "كتل أساسية",
 	"editor.groupRecent": "الأخيرة",
 	"editor.groupMedia": "الوسائط",
+	"editor.mixed": "مختلط",
 	"editor.groupAdvanced": "متقدمة",
 	"editor.indent": "زيادة المسافة البادئة",
 	"editor.insert": "إدراج",

@@ -1303,6 +1303,7 @@ export const fr: Translation = {
 	"editor.groupBasicBlocks": "Blocs de base",
 	"editor.groupRecent": "Récents",
 	"editor.groupMedia": "Médias",
+	"editor.mixed": "Mixte",
 	"editor.groupAdvanced": "Avancé",
 	"editor.indent": "Augmenter le retrait",
 	"editor.insert": "Insérer",

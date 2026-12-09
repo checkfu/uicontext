@@ -1356,10 +1356,12 @@ export const Editor = /* @__PURE__ */ Html.component({
 				.on("mousedown", () => EditorMessage.HeldSelection(), keep)
 				.on("click", EditorMessage.ClickedMark({ mark }))
 				.children(h.span.attrs({ "aria-hidden": "true", ...sx(style) }).children(glyph))
+		// one type for every text block the selection touches, or null when they differ
 		const currentType = (() => {
 			if (range === null) return "paragraph"
-			const block = p.blocks.find((b) => b.id === range.focus.block)
-			return block?.type ?? "paragraph"
+			const types = new Set(blocksIn(p.blocks, range).filter(isTextBlock).map((b) => b.type))
+			if (types.size > 1) return null
+			return [...types][0] ?? p.blocks.find((b) => b.id === range.focus.block)?.type ?? "paragraph"
 		})()
 		let lastGroup = ""
 		return h.div
@@ -1643,6 +1645,8 @@ export const Editor = /* @__PURE__ */ Html.component({
 										.attrs({ "aria-label": t(h, "editor.turnInto"), title: t(h, "editor.turnInto"), ...sx(styles.turn) })
 										.on("change", ({ value }) => EditorMessage.PickedTurnInto({ type: value as BlockType }))
 										.children(
+											currentType === null &&
+												h.option.key("mixed").attrs({ value: "", disabled: true, hidden: true }).selected(true).children(t(h, "editor.mixed")),
 											...turnable.flatMap((i) =>
 												(p.blockTypes ?? blockItems.map((x) => x.type)).includes(i.type)
 													? [h.option.key(i.type).attrs({ value: i.type }).selected(i.type === currentType).children(t(h, blockWords[itemKey(i)]![0]))]

@@ -70,6 +70,7 @@ export const editorLabels = {
 	"editor.groupBasicBlocks": "Basic blocks",
 	"editor.groupRecent": "Recent",
 	"editor.groupMedia": "Media",
+	"editor.mixed": "Mixed",
 	"editor.groupAdvanced": "Advanced",
 	"editor.indent": "Indent",
 	"editor.insert": "Insert",
