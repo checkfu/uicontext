@@ -7,7 +7,7 @@ import { Terminal } from "./Shell.ts"
 import { EmptyState } from "./States.ts"
 import { liveRegion, sx } from "./Sx.ts"
 import { Spinner, ToolCallGroup } from "./ToolCallGroup.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, family, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels } from "./Locale.ts"
 import { backgroundTasksLabels } from "./locale/en/backgroundTasks.ts"
 import {
@@ -88,7 +88,7 @@ const styles = stylex.create({
 		color: color.muted, backgroundColor: color.raised,
 	},
 	name: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	mono: { fontFamily: font.mono, fontSize: font.xs },
+	mono: { fontFamily: family.mono, fontSize: font.xs },
 	time: { flexShrink: 0, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	dot: { flexShrink: 0, inlineSize: 8, blockSize: 8, borderRadius: corner.pill, backgroundColor: color.faint },
 	running: { color: color.info, display: "grid" },
@@ -169,7 +169,7 @@ export const BackgroundTasks = /* @__PURE__ */ Html.component(BackgroundTasksLog
 				calls.length > 0 && ToolCallGroup(h, { key: `calls:${shown.id}`, props: { id: `${props.id}:${shown.id}`, calls } }),
 				Terminal(h, {
 					label: t(h, "backgroundTasks.output", { title: shown.title }),
-					entries: [{ id: shown.id, ...(shown.kind === "command" ? { command: shown.title } : {}), output: shown.output === "" ? [] : [{ text: shown.output }], exitCode: exitCodeOf(shown) }],
+					entries: [{ id: shown.id, ...(shown.kind === "command" ? { command: shown.title } : {}), output: shown.output === "" ? [] : [{ text: shown.output }], ...exitCodeOf(shown) }],
 					streaming: shown.state === "running",
 					empty: { title: t(h, "backgroundTasks.nothingYet") },
 					copy: true,

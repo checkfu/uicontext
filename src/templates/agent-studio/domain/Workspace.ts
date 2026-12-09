@@ -386,3 +386,10 @@ export const turnFiles = (turn: Turn) => {
 
 /** Every background task a chat's turns started, newest turn first. */
 export const tasksOf = (turns: ReadonlyArray<Turn>): ReadonlyArray<BackgroundTask> => [...turns].reverse().flatMap((t) => t.tasks ?? [])
+
+/** The statuses a person may give their own workspace, in the order their menu lists them. */
+export const CHOSEN_STATUSES = ["backlog", "in-progress", "in-review", "done", "canceled"] as const
+export type ChosenStatus = (typeof CHOSEN_STATUSES)[number]
+export const chosenWords: Readonly<Record<ChosenStatus, string>> = { backlog: "Backlog", "in-progress": "In progress", "in-review": "In review", done: "Done", canceled: "Canceled" }
+/** The words for a status the person chose, or null for one that isn't (left over from an older list). */
+export const chosenWord = (status: string | undefined): string | null => CHOSEN_STATUSES.find((s) => s === status) === undefined ? null : chosenWords[status as ChosenStatus]

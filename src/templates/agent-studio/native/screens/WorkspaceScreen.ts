@@ -1,6 +1,6 @@
 import { KeyboardAvoidingView } from "@effect/ui-native/kit/KeyboardAvoidingView"
 import * as Native from "@effect/ui-native/Native"
-import { Command, Router, Subscription, UiSchema } from "effect/ui"
+import { Command, Component, Router, Subscription, UiSchema } from "effect/ui"
 import { Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { checksSummary } from "../../../../domain/Checks.ts"
@@ -37,6 +37,9 @@ import { SettingList } from "../../../../native/SettingList.ts"
 import { changePolicySetting, isChangePolicy, ownerOrAnyone } from "../../../../domain/ChangePolicy.ts"
 import { webUrl } from "../../../shared/native/WebOnly.ts"
 import { ActOnWorkspace, MarkSeen, PhoneAction } from "../commands.ts"
+import { emptyArrangement } from "../../../../domain/Arrangement.ts"
+import { Arrange, GetArrangement } from "../../queries/GetArrangement.ts"
+import { organizeChange, organizeSettings } from "../../components/Organize.ts"
 import { statusTone, statusWords } from "../words.ts"
 
 // One workspace on a phone, pushed over the list: its chat with the agent, then the files it
@@ -51,6 +54,9 @@ const WorkspaceScreenMessage = UiSchema.TaggedEnum({
 	PickedPane: { pane: PhonePane },
 	Acted: { action: PhoneAction },
 	ToggledShare: {},
+	ToggledOrganize: {},
+	/** Pin, a section or a status for this person's own list; the group says which choice */
+	PickedOrganize: { value: Schema.String, group: Schema.optional(Schema.String) },
 	Succeeded: { what: Schema.String, opened: Schema.NullOr(Schema.String) },
 	Failed: { reason: Schema.String },
 	PressedRetry: {},
@@ -83,6 +89,7 @@ const doneWords = (action: PhoneAction): string | null => {
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
+	organize: { gap: t.space.sm, alignItems: "flex-start" },
 	head: { paddingHorizontal: t.space.xl, paddingTop: t.space.md, paddingBottom: t.space.md, gap: t.space.md, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	// on Android the tabs' own rule closes the header
 	headTabs: { paddingBottom: 0, borderBottomWidth: 0 },
@@ -109,7 +116,7 @@ export const WorkspaceScreen = Native.component({
 	name: "WorkspaceScreen",
 	props: Schema.Struct({ id: Schema.String, pane: Schema.optional(Pane), now: Schema.String }),
 	model: Schema.Struct({
-		busy: Schema.NullOr(Schema.String), sharing: Schema.optional(Schema.Boolean),
+		busy: Schema.NullOr(Schema.String), sharing: Schema.optional(Schema.Boolean), organizing: Schema.optional(Schema.Boolean),
 		/** the queued messages a Stop in flight takes back */
 		taking: Schema.optional(Schema.NullOr(Schema.String)),
 		/** how many Stops gave messages back: each handover is new to the composer */
@@ -121,12 +128,20 @@ export const WorkspaceScreen = Native.component({
 	}),
 	message: WorkspaceScreenMessage,
 	reads: { theme: themeSource },
-	queries: { workspace: { query: GetWorkspace, args: ({ props }) => ({ id: props.id }) }, capabilities: { query: GetCapabilities, args: () => ({}) } },
+	queries: { workspace: { query: GetWorkspace, args: ({ props }) => ({ id: props.id }) }, capabilities: { query: GetCapabilities, args: () => ({}) }, arrangement: { query: GetArrangement, args: () => ({}) } },
 }).make({
 	init: ($) => $.set({ busy: null }).run(MarkSeen.make({ id: $.props.id })),
 	subscriptions: ($) => [watchUnread($.props.id, AsyncResult.isSuccess($.queries.workspace) && $.queries.workspace.value.unread)],
 	update: {
 		ToggledShare: ($) => $.evolve({ sharing: $.model.sharing !== true }),
+		ToggledOrganize: ($) => $.evolve({ organizing: $.model.organizing !== true }),
+		PickedOrganize: ($, pick) => {
+			const change = organizeChange($.props.id, pick)
+			return change === null ? $.model : $.run(Arrange.make({ change }).pipe(Command.match({
+				onSuccess: () => Component.noop,
+				onFailure: (e) => WorkspaceScreenMessage.Failed({ reason: e.reason }),
+			})))
+		},
 		PickedPane: ($, { pane }) => $.run(Router.replace(StudioRoute, workspaceRoute($.props.id, pane === "chat" ? undefined : pane)).pipe(Command.asNoop)),
 		Acted: ($, { action }) => {
 			if ($.model.busy !== null && action._tag !== "Send" && action._tag !== "Stop" && action._tag !== "Unqueue" && action._tag !== "AddComment" && action._tag !== "DeleteComment") return $.model
@@ -171,6 +186,7 @@ export const WorkspaceScreen = Native.component({
 		}
 		const w: Workspace = result.value
 		const can = AsyncResult.isSuccess(h.queries.capabilities) ? h.queries.capabilities.value : null
+		const arrangement = AsyncResult.getOrElse(h.queries.arrangement, () => emptyArrangement)
 		// a teammate's workspace you can't change: read it, comment, open its link; the rest is theirs
 		const locked = w.locked
 		const mayChange = locked === undefined
@@ -375,8 +391,18 @@ export const WorkspaceScreen = Native.component({
 						// to the top of a column, so here a view centers it on the row
 						status !== "idle" && h.view.children(StatusBadge(h, { tone: statusTone(status), label: statusWords[status] })),
 						h.text.style(s.branch).prop("numberOfLines", 1).children([w.owner, w.branch, harnesses.length > 1 ? harnessOf(w)?.name : undefined].filter((x) => x !== undefined && x !== "").join(" · ")),
+						can?.arrange === true && Button(h, { label: "Organize", size: "sm", emphasis: "ghost", onPress: WorkspaceScreenMessage.ToggledOrganize(), testID: "organize" }),
 						canShare && Button(h, { label: w.share != null ? "Shared" : "Share", size: "sm", emphasis: "ghost", onPress: WorkspaceScreenMessage.ToggledShare(), testID: "share" }),
 						mayChange && Button(h, { label: w.archived ? "Restore" : "Archive", size: "sm", emphasis: "ghost", onPress: act({ _tag: "Archive", archived: !w.archived }) }),
+					),
+					// this person's own list: pin it, file it in a section, give it a status
+					can?.arrange === true && model.organizing === true && h.view.key("organize").style(s.organize).children(
+						Button(h, { label: arrangement.pinned.includes(w.id) ? "Unpin" : "Pin to the top", size: "sm", emphasis: "outline", onPress: WorkspaceScreenMessage.PickedOrganize({ value: arrangement.pinned.includes(w.id) ? "org:unpin" : "org:pin" }), testID: "pin" }),
+						SettingList(h, {
+							key: `organize:${w.id}`,
+							props: { label: "Your list", items: organizeSettings(arrangement, w.id) },
+							onEmit: only({ RequestedChoice: ({ id, value }) => WorkspaceScreenMessage.PickedOrganize({ group: id, value }) }),
+						}),
 					),
 					canShare && model.sharing === true && can?.share === true && PublicLink(h, {
 						key: `share:${w.id}`,
