@@ -50106,6 +50106,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
+          "path": "src/locale/en/videoPlayer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/videoPlayer.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -98320,6 +98325,11 @@
           "path": "src/locale/en/upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
+        },
+        {
+          "path": "src/locale/en/videoPlayer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/videoPlayer.ts"
         },
         {
           "path": "src/locale/en/viewingNow.ts",
