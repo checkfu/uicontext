@@ -36840,6 +36840,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Path.ts"
         },
         {
+          "path": "src/canvas/Pdf.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Pdf.ts"
+        },
+        {
           "path": "src/canvas/Sketch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
@@ -43728,6 +43733,11 @@
           "path": "src/canvas/Path.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Path.ts"
+        },
+        {
+          "path": "src/canvas/Pdf.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Pdf.ts"
         },
         {
           "path": "src/canvas/Properties.ts",

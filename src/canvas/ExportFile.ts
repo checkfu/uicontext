@@ -1,8 +1,9 @@
 import { Effect } from "effect"
 import { svgDataUrl } from "./Export.ts"
+import { jpegPdf } from "./Pdf.ts"
 
 // Saves an export (`sceneToSvg` in Export.ts) as a file in the browser: the SVG as it is, or painted
-// onto a PNG, JPEG or WebP at a scale; or copies it to the clipboard as a PNG. It also puts copied
+// onto a PNG, JPEG or WebP at a scale, or a one-page PDF; or copies it to the clipboard as a PNG. It also puts copied
 // layers on the system clipboard. The canvas's export dialogs and copy run these as Commands.
 
 const saveBlob = (blob: Blob, file: string) => {
@@ -16,8 +17,8 @@ const saveBlob = (blob: Blob, file: string) => {
 	setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export type ExportFormat = "png" | "jpeg" | "webp" | "svg"
-export const exportFormats: ReadonlyArray<ExportFormat> = ["png", "jpeg", "webp", "svg"]
+export type ExportFormat = "png" | "jpeg" | "webp" | "svg" | "pdf"
+export const exportFormats: ReadonlyArray<ExportFormat> = ["png", "jpeg", "webp", "svg", "pdf"]
 /** The file extension a format saves with. */
 export const extensionOf = (format: ExportFormat) => (format === "jpeg" ? "jpg" : format)
 
@@ -25,7 +26,7 @@ export const extensionOf = (format: ExportFormat) => (format === "jpeg" ? "jpg" 
  * Paints `svg` (`w` by `h`) onto an image `scale` times its size, in a raster format. A JPEG has no
  * transparency, so it goes onto `background` (white unless given). Fails with why.
  */
-export const rasterize = (options: { readonly svg: string; readonly w: number; readonly h: number; readonly scale: number; readonly format: Exclude<ExportFormat, "svg">; readonly background?: string | undefined }): Effect.Effect<Blob, string> =>
+export const rasterize = (options: { readonly svg: string; readonly w: number; readonly h: number; readonly scale: number; readonly format: Exclude<ExportFormat, "svg" | "pdf">; readonly background?: string | undefined }): Effect.Effect<Blob, string> =>
 	Effect.callback<Blob, string>((resume) => {
 		const { svg, w, h, scale, format } = options
 		const image = new Image()
@@ -47,11 +48,19 @@ export const rasterize = (options: { readonly svg: string; readonly w: number; r
 		image.src = svgDataUrl(svg)
 	})
 
-/** Downloads `svg` (`w` by `h`) as `file`: the SVG as it is, or a PNG, JPEG or WebP `scale` times its size (a JPEG on `background`). Fails with why. */
+/** A one-page PDF of `svg` (`w` by `h`): a JPEG `scale` times its size on a page the layer's size. */
+export const pdfExport = (options: { readonly svg: string; readonly w: number; readonly h: number; readonly scale: number; readonly background?: string | undefined }): Effect.Effect<Blob, string> =>
+	rasterize({ ...options, format: "jpeg" }).pipe(
+		Effect.flatMap((jpeg) => Effect.tryPromise({ try: () => jpeg.arrayBuffer(), catch: () => "unreadable" })),
+		Effect.map((bytes) => new Blob([jpegPdf(new Uint8Array(bytes), Math.round(options.w * options.scale), Math.round(options.h * options.scale), options.w, options.h) as Uint8Array<ArrayBuffer>], { type: "application/pdf" })),
+	)
+
+/** Downloads `svg` (`w` by `h`) as `file`: the SVG as it is, a PNG, JPEG or WebP `scale` times its size (a JPEG on `background`), or a PDF. Fails with why. */
 export const downloadExport = (options: { readonly svg: string; readonly w: number; readonly h: number; readonly scale: number; readonly format: ExportFormat; readonly file: string; readonly background?: string | undefined }): Effect.Effect<void, string> => {
 	const { svg, format, file } = options
 	return format === "svg"
 		? Effect.sync(() => saveBlob(new Blob([svg], { type: "image/svg+xml" }), file))
+		: format === "pdf" ? pdfExport(options).pipe(Effect.map((blob) => saveBlob(blob, file)))
 		: rasterize({ ...options, format }).pipe(Effect.map((blob) => saveBlob(blob, file)))
 }
 

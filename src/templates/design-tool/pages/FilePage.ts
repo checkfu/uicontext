@@ -444,7 +444,7 @@ export class SaveSharing extends Command.Service<SaveSharing>()("design-tool/Sav
 
 /** A layer's or page's name as a file: "Home — dark" at 2x is "home-dark@2x.png". */
 const exportName = (name: string, format: ExportFormat, scale: number) =>
-	`${name.trim().toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "") || "export"}${scale === 1 || format === "svg" ? "" : `@${scale}x`}.${extensionOf(format)}`
+	`${name.trim().toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "") || "export"}${scale === 1 || format === "svg" || format === "pdf" ? "" : `@${scale}x`}.${extensionOf(format)}`
 
 /** Saves an export as a file. */
 const ExportFile = Command.make("design-tool/ExportFile", {
@@ -455,8 +455,8 @@ const ExportFile = Command.make("design-tool/ExportFile", {
 	onFailure: () => FilePageMessage.FinishedExport({ note: `Couldn't export ${args.file}.` }),
 })))
 
-const formatNames: Record<ExportFormat, string> = { png: "PNG", jpeg: "JPG", webp: "WebP", svg: "SVG" }
-const codeNames: Record<CodeTarget, string> = { html: "HTML", react: "React" }
+const formatNames: Record<ExportFormat, string> = { png: "PNG", jpeg: "JPG", webp: "WebP", svg: "SVG", pdf: "PDF" }
+const codeNames: Record<CodeTarget, string> = { html: "HTML", react: "React", webcomponent: "Web component" }
 
 /** Saves code as a file. */
 const ExportCode = Command.make("design-tool/ExportCode", {
@@ -1275,7 +1275,7 @@ export const FilePageNoDeps = Html.component({
 				const code = exportCode(m.canvas.shapes, ids.length === 1 ? ids[0] : undefined, m.codeTarget, tokens)
 				if (code === null) return $.set({ ...m, exported: "Nothing to export on this page." })
 				if (message.copy) return $.set({ ...m, exported: null }).run(CopyCode.make({ text: code.text, what: `${code.name} as ${codeNames[m.codeTarget]}` }))
-				return $.set({ ...m, exported: null }).run(ExportCode.make({ text: code.text, file: code.file, type: m.codeTarget === "html" ? "text/html" : "text/plain" }))
+				return $.set({ ...m, exported: null }).run(ExportCode.make({ text: code.text, file: code.file, type: m.codeTarget === "html" ? "text/html" : m.codeTarget === "webcomponent" ? "text/javascript" : "text/plain" }))
 			}
 			case "ClickedExport":
 			case "ClickedCopyImage": {
@@ -1939,9 +1939,9 @@ export const FilePageNoDeps = Html.component({
 				Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ClickedCopyImage()).children("Copy as PNG"),
 			),
 			// as code a developer starts from: the page with its CSS, or a component
-			SegmentedControl(h, { key: "code-target", label: "Code", size: "sm", fullWidth: true, value: m.codeTarget, options: codeTargets.map((c) => ({ value: c, label: codeNames[c] })), onChange: (target) => FilePageMessage.PickedCodeTarget({ target: codeTargets.find((c) => c === target) ?? "html" }) }),
+			SegmentedControl(h, { key: "code-target", label: "Code", size: "sm", fullWidth: true, value: m.codeTarget, options: codeTargets.map((c) => ({ value: c, label: c === "webcomponent" ? "Element" : codeNames[c] })), onChange: (target) => FilePageMessage.PickedCodeTarget({ target: codeTargets.find((c) => c === target) ?? "html" }) }),
 			h.div.attrs(sx(styles.actionsRow)).children(
-				Button(h, { size: "sm" }).on("click", FilePageMessage.ClickedExportCode({ copy: false })).children(`Export ${codeNames[m.codeTarget]}`),
+				Button(h, { size: "sm" }).on("click", FilePageMessage.ClickedExportCode({ copy: false })).children(`Export ${m.codeTarget === "webcomponent" ? "web component" : codeNames[m.codeTarget]}`),
 				Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ClickedExportCode({ copy: true })).children("Copy code"),
 			),
 			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.hint) }).children(m.exported),

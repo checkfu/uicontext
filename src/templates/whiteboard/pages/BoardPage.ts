@@ -77,7 +77,7 @@ const BoardPageModel = Schema.Struct({
 	exportBackground: Schema.Boolean,
 	exportDark: Schema.Boolean,
 	exportScale: Schema.Number,
-	exportFormat: Schema.Literals(["png", "jpeg", "webp", "svg"]),
+	exportFormat: Schema.Literals(["png", "jpeg", "webp", "svg", "pdf"]),
 	exportSelected: Schema.Boolean,
 	/** the canvas's right-click menu */
 	canvasMenu: ContextMenuState,
@@ -140,7 +140,7 @@ const BoardPageMessage = UiSchema.TaggedEnum({
 	ToggledExportDark: { on: Schema.Boolean },
 	ToggledExportSelected: { on: Schema.Boolean },
 	PickedExportScale: { scale: Schema.Number },
-	PickedExportFormat: { format: Schema.Literals(["png", "jpeg", "webp", "svg"]) },
+	PickedExportFormat: { format: Schema.Literals(["png", "jpeg", "webp", "svg", "pdf"]) },
 	ClickedDownload: {},
 	ClickedCopyImage: {},
 	CopiedImage: { ok: Schema.Boolean },
@@ -224,7 +224,7 @@ const CopyImage = Command.make("whiteboard/CopyImage", {
 
 /** Writes the export to a file: the SVG as it is, or painted onto a PNG, JPG or WebP at the chosen scale. */
 const DownloadExport = Command.make("whiteboard/DownloadExport", {
-	args: { svg: Schema.String, w: Schema.Number, h: Schema.Number, scale: Schema.Number, format: Schema.Literals(["png", "jpeg", "webp", "svg"]), file: Schema.String, background: Schema.optional(Schema.String) },
+	args: { svg: Schema.String, w: Schema.Number, h: Schema.Number, scale: Schema.Number, format: Schema.Literals(["png", "jpeg", "webp", "svg", "pdf"]), file: Schema.String, background: Schema.optional(Schema.String) },
 	mode: "switch",
 }, (args) =>
 	downloadExport(args).pipe(Effect.match({ onSuccess: () => BoardPageMessage.SucceededDownload({ file: args.file }), onFailure: () => BoardPageMessage.FailedDownload({ file: args.file }) })))

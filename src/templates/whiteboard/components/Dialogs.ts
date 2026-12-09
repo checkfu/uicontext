@@ -119,7 +119,7 @@ export const ShareDialog = <M>(h: Html.H<M>, options: {
 
 export type { ExportFormat }
 
-const formatNames: Record<ExportFormat, string> = { png: "PNG", jpeg: "JPG", webp: "WebP", svg: "SVG" }
+const formatNames: Record<ExportFormat, string> = { png: "PNG", jpeg: "JPG", webp: "WebP", svg: "SVG", pdf: "PDF" }
 
 export const ExportDialog = <M>(h: Html.H<M>, options: {
 	readonly open: boolean

@@ -2,13 +2,20 @@ import { parseHex, toCss, toHex6 } from "./Color.ts"
 import { sceneToSvg } from "./Export.ts"
 import { indexScene, isHidden, type Paint, type SceneIndex, type Shape } from "./Scene.ts"
 
-// A frame or a page as code a developer starts from: a standalone HTML page with its CSS, or a React
-// component with inline styles. Each layer keeps its name as a class, sits where it sits (auto layout
+// A frame or a page as code a developer starts from: a standalone HTML page with its CSS, a React
+// component with inline styles, or a web component (a custom element with its styles in a shadow root). Each layer keeps its name as a class, sits where it sits (auto layout
 // as flex, the rest placed in its frame), and reads color tokens as CSS custom properties, declared
 // at the top. Vectors, lines and drawings come in as inline SVG. Pure, so a phone shares the same code.
 
-export type CodeTarget = "html" | "react"
-export const codeTargets: ReadonlyArray<CodeTarget> = ["html", "react"]
+export type CodeTarget = "html" | "react" | "webcomponent"
+export const codeTargets: ReadonlyArray<CodeTarget> = ["html", "react", "webcomponent"]
+
+/** A custom element's tag: the name in kebab case, with a dash, as the platform requires. */
+export const elementTag = (name: string) => {
+	const k = name.trim().toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, "")
+	const tag = /^[a-z]/u.test(k) ? k : `x-${k}`
+	return tag.includes("-") ? tag : `${tag}-element`
+}
 
 const px = (n: number) => `${Math.round(n * 100) / 100}px`
 const hex = (p: Paint) => toHex6(parseHex(p.color) ?? { r: 0, g: 0, b: 0, a: 1 })
@@ -125,7 +132,7 @@ export const exportCode = (
 	const tree = treeOf(index, found.root, found.shapes)
 	const vars = usedTokens(found.shapes, tokens)
 	const name = pascal(found.root.name)
-	if (target === "html") {
+	if (target === "html" || target === "webcomponent") {
 		const rules: Array<string> = []
 		const rule = (n: Node) => { rules.push(`.${n.className} {\n${n.css.map(([k, v]) => `  ${k}: ${v};`).join("\n")}\n}`); n.children.forEach(rule) }
 		rule(tree)
@@ -136,6 +143,14 @@ export const exportCode = (
 			if (n.shape.kind === "image") return `${pad}<img class="${n.className}" src="${escape(n.shape.src ?? "")}" alt="${escape(n.shape.name)}">`
 			if (n.children.length === 0) return `${pad}<div class="${n.className}"></div>`
 			return `${pad}<div class="${n.className}">\n${n.children.map((c) => markup(c, depth + 1)).join("\n")}\n${pad}</div>`
+		}
+		if (target === "webcomponent") {
+			const tag = elementTag(found.root.name)
+			const host = `:host {\n  display: block;\n${vars.map(([k, v]) => `  ${k}: ${v};`).join("\n")}${vars.length === 0 ? "" : "\n"}}\n* { box-sizing: border-box; }`
+			const css = `${host}\n\n${rules.join("\n\n")}`.replaceAll("\\", "\\\\").replaceAll("`", "\\`").replaceAll("${", "\\${")
+			const html = markup(tree, 2).replaceAll("\\", "\\\\").replaceAll("`", "\\`").replaceAll("${", "\\${")
+			const text = `// <${tag}></${tag}>: ${found.root.name.replaceAll("\n", " ")}, with its styles in a shadow root.\nclass ${name} extends HTMLElement {\n  connectedCallback() {\n    if (this.shadowRoot) return\n    this.attachShadow({ mode: "open" }).innerHTML = \`\n<style>\n${css}\n</style>\n${html}\n\`\n  }\n}\n\nif (!customElements.get("${tag}")) customElements.define("${tag}", ${name})\n`
+			return { name: found.root.name, file: `${tag}.js`, text }
 		}
 		const root = vars.length === 0 ? "" : `:root {\n${vars.map(([k, v]) => `  ${k}: ${v};`).join("\n")}\n}\n\n`
 		const text = `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${escape(found.root.name)}</title>\n<style>\n${root}* { box-sizing: border-box; }\nbody { margin: 0; }\n\n${rules.join("\n\n")}\n</style>\n</head>\n<body>\n${markup(tree, 0)}\n</body>\n</html>\n`
