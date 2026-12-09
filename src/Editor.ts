@@ -23,6 +23,8 @@ import {
 	setTableHeader,
 	removeTableRow,
 	removeTableColumn,
+	addTableRow,
+	addTableColumn,
 	tableRows,
 	deleteBlocks,
 	duplicateBlocks,
@@ -146,11 +148,12 @@ const EditorModel = /* @__PURE__ */ Schema.Struct({
 	linkRange: Schema.NullOr(Range),
 	/** the address in the link form isn't one the editor can link */
 	linkError: Schema.Boolean,
-	select: Schema.NullOr(Schema.Struct({ range: Range, nonce: Schema.Number, slash: Schema.optional(Schema.Boolean) })),
+	/** `cell`: the table cell the caret goes to */
+	select: Schema.NullOr(Schema.Struct({ range: Range, nonce: Schema.Number, slash: Schema.optional(Schema.Boolean), cell: Schema.optional(Schema.Struct({ row: Schema.Number, column: Schema.Number })) })),
 	nonce: Schema.Number,
 	/** the block the gutter is beside */
 	hovered: Schema.NullOr(Schema.String),
-	/** the table cell written in last: the block menu deletes its row or column */
+	/** the table cell written in last: its menu acts on its row and column */
 	cell: Schema.NullOr(Schema.Struct({ block: Schema.String, row: Schema.Number, column: Schema.Number })),
 	/** the page has room left of the gutter: the block menu opens there, else below the handle */
 	menuBeside: Schema.Boolean,
@@ -216,6 +219,8 @@ export const EditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedAddBlock: { above: Schema.optional(Schema.Boolean) },
 	PickedBlockAction: { value: Schema.String },
 	PickedBlockOption: { group: Schema.String, value: Schema.String },
+	/** an item in a table cell's menu, for the cell written in last */
+	PickedCellAction: { value: Schema.String, checked: Schema.optional(Schema.Boolean) },
 	// agents
 	AgentInserted: { after: Schema.NullOr(Schema.String), markdown: Schema.String },
 	AgentReplaced: { block: Schema.String, markdown: Schema.String },
@@ -348,6 +353,19 @@ const styles = stylex.create({
 	wrap: { position: "relative" },
 	root: { position: "relative", minHeight: "1.5em", cursor: "text" },
 	layer: { position: "absolute", inset: 0, pointerEvents: "none" },
+	// shown while its cell has focus or its menu is open; its end at the left it's given
+	cellMenu: {
+		position: "absolute",
+		top: 0,
+		insetInlineStart: 0,
+		zIndex: 2,
+		transform: "translateX(-100%)",
+		opacity: { default: 0, ":is([data-visible])": 1, ":focus-within": 1, ":has([data-popup-open])": 1 },
+		pointerEvents: { default: "none", ":is([data-visible])": "auto", ":focus-within": "auto", ":has([data-popup-open])": "auto" },
+		transitionProperty: "opacity",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.easeOut,
+	},
 	popover: {
 		boxSizing: "border-box",
 		// never wider than a phone screen, less its margins
@@ -697,6 +715,22 @@ const CopyBlockLink = /* @__PURE__ */ Command.make("Editor.CopyBlockLink", { arg
 
 const colorLabels = blockColorLabels
 
+/** A table cell's menu: a row or column beside it, its row or column taken out, the header row. */
+export const cellMenuEntries = (block: Block, from: object = {}): ReadonlyArray<MenuEntry> => {
+	const rows = tableRows(block)
+	return [
+		{ _tag: "Item", value: "insert-row-above", label: t(from, "editor.insertRowAbove") },
+		{ _tag: "Item", value: "insert-row-below", label: t(from, "editor.insertRowBelow") },
+		{ _tag: "Item", value: "insert-column-left", label: t(from, "editor.insertColumnLeft") },
+		{ _tag: "Item", value: "insert-column-right", label: t(from, "editor.insertColumnRight") },
+		{ _tag: "Separator" },
+		{ _tag: "Item", value: "delete-row", label: t(from, "editor.deleteRow"), disabled: rows.length <= 1 },
+		{ _tag: "Item", value: "delete-column", label: t(from, "editor.deleteColumn"), disabled: (rows[0]?.length ?? 0) <= 1 },
+		{ _tag: "Separator" },
+		{ _tag: "Checkbox", value: "header-row", label: t(from, "editor.headerRow"), checked: block.table?.header === true },
+	]
+}
+
 /** The blocks the block menu acts on: the chosen blocks when the handle's block is one of them. */
 const menuTargets = (model: EditorModel) =>
 	model.hovered === null ? model.chosen : model.chosen.includes(model.hovered) ? model.chosen : [model.hovered]
@@ -706,7 +740,6 @@ export const blockMenuEntries = (
 	props: EditorProps,
 	targets: ReadonlyArray<string>,
 	from: object = {},
-	cell: { readonly block: string; readonly row: number; readonly column: number } | null = null,
 ): ReadonlyArray<MenuEntry> => {
 	const blocks = targets.flatMap((id) => props.blocks.filter((b) => b.id === id))
 	const types = new Set(blocks.map((b) => b.type))
@@ -745,15 +778,9 @@ export const blockMenuEntries = (
 				},
 			],
 		},
-		// a table's first row can name its columns; the cell written in last gives its row and column
+		// a table's first row can name its columns
 		...(blocks.length === 1 && blocks[0]!.type === "table"
 			? [
-					...(cell?.block === blocks[0]!.id
-						? [
-								{ _tag: "Item" as const, value: `delete-row:${cell.row}`, label: t(from, "editor.deleteRow"), disabled: tableRows(blocks[0]!).length <= 1 },
-								{ _tag: "Item" as const, value: `delete-column:${cell.column}`, label: t(from, "editor.deleteColumn"), disabled: (tableRows(blocks[0]!)[0]?.length ?? 0) <= 1 },
-							]
-						: []),
 					blocks[0]!.table?.header === true
 						? { _tag: "Item" as const, value: "header-row:off", label: t(from, "editor.removeHeaderRow") }
 						: { _tag: "Item" as const, value: "header-row:on", label: t(from, "editor.addHeaderRow") },
@@ -1160,12 +1187,6 @@ export const Editor = /* @__PURE__ */ Html.component({
 					$.evolve({ select: putBack(caretAt(caret, blocks)), nonce: (n) => n + 1, chosen: [] }).emit(
 						changed(blocks),
 					)
-				if (message.value.startsWith("delete-row:") || message.value.startsWith("delete-column:")) {
-					const [what, at] = message.value.split(":")
-					const index = Number(at)
-					const next = what === "delete-row" ? removeTableRow(p.blocks, first, index) : removeTableColumn(p.blocks, first, index)
-					return next === p.blocks ? $.model : settle(next, first).evolve({ cell: null })
-				}
 				if (message.value.startsWith("move-to:")) {
 					const to = message.value.slice("move-to:".length)
 					const going = new Set(withChildren(p.blocks, targets))
@@ -1201,6 +1222,37 @@ export const Editor = /* @__PURE__ */ Html.component({
 					default:
 						return $.model
 				}
+			}
+			case "PickedCellAction": {
+				const cell = $.model.cell
+				const block = cell === null ? undefined : p.blocks.find((b) => b.id === cell.block)
+				if (cell === null || block?.type !== "table" || !editable(p)) return $.model
+				const { row, column } = cell
+				const rows = tableRows(block)
+				const width = rows[0]?.length ?? 1
+				const [blocks, to] = ((): readonly [ReadonlyArray<Block>, { readonly row: number; readonly column: number }] => {
+					switch (message.value) {
+						case "insert-row-above":
+							return [addTableRow(p.blocks, block.id, row), { row, column }]
+						case "insert-row-below":
+							return [addTableRow(p.blocks, block.id, row + 1), { row: row + 1, column }]
+						case "insert-column-left":
+							return [addTableColumn(p.blocks, block.id, column), { row, column }]
+						case "insert-column-right":
+							return [addTableColumn(p.blocks, block.id, column + 1), { row, column: column + 1 }]
+						case "delete-row":
+							return [removeTableRow(p.blocks, block.id, row), { row: Math.min(row, rows.length - 2), column }]
+						case "delete-column":
+							return [removeTableColumn(p.blocks, block.id, column), { row, column: Math.min(column, width - 2) }]
+						case "header-row":
+							return [setTableHeader(p.blocks, block.id, message.checked ?? block.table?.header !== true), { row, column }]
+						default:
+							return [p.blocks, { row, column }]
+					}
+				})()
+				if (blocks === p.blocks) return $.model
+				// the caret goes back to the cell, or to the one that took its place
+				return $.evolve({ select: { ...putBack(caretAt(block.id, blocks)), cell: to }, nonce: (n) => n + 1, cell: { block: block.id, ...to } }).emit(changed(blocks))
 			}
 			case "PickedBlockOption": {
 				const targets = menuTargets($.model).filter((id) => p.blocks.some((b) => b.id === id))
@@ -1369,6 +1421,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 			drop: partId(p, "drop"),
 			bubbles: partId(p, "bubbles"),
 			databases: partId(p, "databases"),
+			cellMenu: partId(p, "cell-menu"),
 		}
 		if (!editable(p)) {
 			return h.div.attrs(sx(styles.wrap)).children(BlocksView(h, { blocks: p.blocks, label: p.label, density: compactOf(p) ? "compact" : "comfortable" }))
@@ -1378,6 +1431,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 		const menuOpen = model.live && model.trigger !== null && (items.length > 0 || model.trigger.kind !== "slash")
 		const handles = handlesOn(p)
 		const comments = (p.comments ?? []).filter((c) => c.resolved !== true)
+		const cellBlock = model.cell === null ? undefined : p.blocks.find((b) => b.id === model.cell!.block && b.type === "table")
 		const activeItem = items[model.active]
 		const optionId = (i: number) => `${ids.menu}-${i}`
 		const card = caretLink(model, p)
@@ -1465,6 +1519,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 							comments: comments.map((c) => ({ id: c.id, range: c.range, active: c.id === p.activeComment })),
 							bubblesId: ids.bubbles,
 							databasesId: ids.databases,
+							cellMenuId: ids.cellMenu,
 							words: {
 								contents: docWords(h, "editorBlocks.tableOfContents"),
 								contentsEmpty: docWords(h, "editorBlocks.addHeadingsToThe"),
@@ -1473,7 +1528,6 @@ export const Editor = /* @__PURE__ */ Html.component({
 								editButton: t(h, "editor.editButton"),
 								addRow: t(h, "editor.addRow"),
 								addColumn: t(h, "editor.addColumn"),
-								cellActions: t(h, "editor.cellActions"),
 							},
 							...(p.pageTitle === undefined ? {} : { pageTitle: p.pageTitle }),
 						}).pipe(Mount.map(reportToMessage)),
@@ -1513,7 +1567,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 										key: "block-menu",
 										props: {
 											label: model.chosen.length > 1 && model.hovered !== null && model.chosen.includes(model.hovered) ? t(h, "editor.actionsForLengthBlocks", { length: model.chosen.length }) : t(h, "editor.blockActions"),
-											entries: blockMenuEntries(p, menuTargets(model), h, model.cell),
+											entries: blockMenuEntries(p, menuTargets(model), h),
 											search: { placeholder: t(h, "editor.searchActions"), empty: t(h, "editor.noResults") },
 											iconOnly: true,
 											icon: "grip",
@@ -1530,6 +1584,29 @@ export const Editor = /* @__PURE__ */ Html.component({
 								),
 						),
 				handles && h.div.key("drop").attrs({ id: ids.drop, "aria-hidden": "true", ...sx(styles.drop) }),
+				// the written-in table cell's ⋯, placed at the cell's top end
+				model.live &&
+					h.div
+						.key("cell-menu")
+						.attrs({ id: ids.cellMenu, ...sx(styles.cellMenu) })
+						.children(
+							cellBlock !== undefined &&
+								Menu(h, {
+									key: "cell-menu",
+									props: {
+										label: t(h, "editor.cellActions"),
+										entries: cellMenuEntries(cellBlock, h),
+										iconOnly: true,
+										size: "xs",
+										align: "end",
+										tabbable: false,
+									},
+									onEmit: only({
+										RequestedPick: ({ value }) => EditorMessage.PickedCellAction({ value }),
+										RequestedToggle: ({ value, checked }) => EditorMessage.PickedCellAction({ value, checked }),
+									}),
+								}),
+						),
 				// a bubble in the margin for each discussion on the text
 				comments.length > 0 &&
 					h.div

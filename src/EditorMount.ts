@@ -147,7 +147,7 @@ export const EditorArgs = /* @__PURE__ */ Schema.Struct({
 	slash: Schema.Boolean,
 	mentions: Schema.Boolean,
 	/** a selection to put back, once per nonce (after a menu or toolbar edit); `slash` opens the block menu at it */
-	select: Schema.NullOr(Schema.Struct({ range: Range, nonce: Schema.Number, slash: Schema.optional(Schema.Boolean) })),
+	select: Schema.NullOr(Schema.Struct({ range: Range, nonce: Schema.Number, slash: Schema.optional(Schema.Boolean), cell: Schema.optional(Schema.Struct({ row: Schema.Number, column: Schema.Number })) })),
 	/** a range kept highlighted while focus is elsewhere */
 	held: Schema.NullOr(Range),
 	menuId: Schema.String,
@@ -167,8 +167,10 @@ export const EditorArgs = /* @__PURE__ */ Schema.Struct({
 	bubblesId: Schema.String,
 	/** where the app's database views are: elements with `data-database-for`, placed over their blocks */
 	databasesId: Schema.String,
+	/** the written-in table cell's menu button: placed at the cell's top end */
+	cellMenuId: Schema.optional(Schema.String),
 	/** the words drawn inside the document, in the reader's language */
-	words: Schema.Struct({ contents: Schema.String, contentsEmpty: Schema.String, database: Schema.String, button: Schema.String, editButton: Schema.String, addRow: Schema.String, addColumn: Schema.String, cellActions: Schema.String }),
+	words: Schema.Struct({ contents: Schema.String, contentsEmpty: Schema.String, database: Schema.String, button: Schema.String, editButton: Schema.String, addRow: Schema.String, addColumn: Schema.String }),
 	/** the PageTitle above the body (its `id`): ArrowUp on the first line goes into its title */
 	pageTitle: Schema.optional(Schema.String),
 })
@@ -492,7 +494,6 @@ const englishWords: EditorArgs["words"] = {
 	editButton: "Edit button",
 	addRow: "Add a row",
 	addColumn: "Add a column",
-	cellActions: "Row and column actions",
 }
 
 const drawBlock = (
@@ -588,16 +589,7 @@ const drawBlock = (
 				button.textContent = "+"
 				return button
 			}
-			// the written-in cell's menu: its row and column, in the block menu; placed on focus
-			const menu = el("button", classOf(blockStyles.cellMenu))
-			menu.type = "button"
-			menu.tabIndex = -1
-			menu.dataset.action = "cell-menu"
-			menu.setAttribute("aria-label", words.cellActions)
-			menu.title = words.cellActions
-			menu.textContent = "⋯"
-			menu.hidden = true
-			frame.append(scroll, add("add-column", words.addColumn), add("add-row", words.addRow), menu)
+			frame.append(scroll, add("add-column", words.addColumn), add("add-row", words.addRow))
 			node.append(frame)
 			return node
 		}
@@ -2097,26 +2089,64 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			if (args.handles) selectBlocks([block.id], block.id)
 		}
 	}
+	const cellMenuLayer = () => (args.cellMenuId === undefined ? null : document.getElementById(args.cellMenuId))
 	/** The ⋯ at the written-in cell's top end; hidden while no cell has focus. */
 	const placeCellMenu = (cell: HTMLElement | null) => {
-		for (const menu of root.querySelectorAll<HTMLElement>('[data-action="cell-menu"]')) {
-			const frame = menu.closest<HTMLElement>("[data-table]")
-			const td = cell !== null && frame?.contains(cell) ? cell.parentElement : null
-			menu.hidden = td === null
-			if (td === null || frame === null) continue
-			const box = td.getBoundingClientRect()
-			const outer = frame.getBoundingClientRect()
-			menu.style.top = `${box.top - outer.top + 4}px`
-			menu.style.left = `${box.right - outer.left - 4 - menu.offsetWidth}px`
-		}
+		const layer = cellMenuLayer()
+		const td = cell?.parentElement ?? null
+		if (layer === null) return
+		if (td === null) return layer.removeAttribute("data-visible")
+		const box = td.getBoundingClientRect()
+		const origin = wrap.getBoundingClientRect()
+		layer.style.setProperty("top", `${Math.round(box.top - origin.top + 4)}px`)
+		layer.style.setProperty("left", `${Math.round(box.right - origin.left - 4)}px`)
+		layer.setAttribute("data-visible", "")
 	}
-	/** Opens the table's block menu for the cell written in last: Delete row and Delete column are there. */
+	/** Where the caret was in the cell when its menu took focus: it goes back there when the menu closes. */
+	let menuFrom: ReturnType<typeof cellCaret> = null
+	/** Opens the menu of the cell written in last, on its first item. */
 	const cellMenu = (id: string) => {
 		if (lastCell?.block !== id) {
 			lastCell = { block: id, row: 0, column: 0 }
 			report({ _tag: "FocusedCell", ...lastCell })
 		}
-		openBlockMenu(id)
+		menuFrom = cellCaret()
+		placeCellMenu(cellEl(id, lastCell.row, lastCell.column))
+		// the button comes with the cell's report: wait for it, then press it and go to the first item
+		let frames = 0
+		const land = () => {
+			const layer = cellMenuLayer()
+			const trigger = layer?.querySelector<HTMLElement>("button") ?? null
+			const item = layer?.querySelector<HTMLElement>('[role="menu"] [role^="menuitem"]') ?? null
+			if (item !== null) return item.focus()
+			if (trigger !== null && !trigger.hasAttribute("data-popup-open")) {
+				trigger.focus({ preventScroll: true })
+				trigger.click()
+			}
+			if (frames++ < 30) requestAnimationFrame(land)
+		}
+		land()
+	}
+	/** Focus that leaves the cell's menu without a pick goes back to the cell. */
+	const cellMenuEvent = (event: Event) => {
+		const layer = cellMenuLayer()
+		if (layer === null || !(event.target instanceof Node) || !layer.contains(event.target)) return
+		if (event.type === "mousedown") {
+			// the cell keeps its caret until the menu opens
+			menuFrom = cellCaret()
+			return
+		}
+		if (event.type === "keydown" && (event as KeyboardEvent).key === "Escape") {
+			const from = menuFrom
+			requestAnimationFrame(() => {
+				if (from !== null && layer.contains(document.activeElement)) focusCell(from.block, from.row, from.column, from.offset)
+			})
+			return
+		}
+		if (event.type === "focusout") {
+			const next = (event as FocusEvent).relatedTarget as Node | null
+			if (next === null || (!layer.contains(next) && cellOf(next) === null)) placeCellMenu(null)
+		}
 	}
 	const tableEvent = (event: Event) => {
 		const target = event.target as Node | null
@@ -2136,7 +2166,6 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			if (event.type !== "click") return
 			const rows = tableRows(block)
 			const from = lastCell?.block === id ? lastCell : { row: 0, column: 0 }
-			if (action.dataset.action === "cell-menu") return cellMenu(id)
 			if (action.dataset.action === "add-row") reshape(addTableRow(doc, id), id, rows.length, from.column)
 			else if (action.dataset.action === "add-column") reshape(addTableColumn(doc, id), id, from.row, rows[0]!.length)
 			return
@@ -2160,7 +2189,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			}
 			case "focusout": {
 				const next = (event as FocusEvent).relatedTarget as Node | null
-				if (cellOf(next) === null) placeCellMenu(null)
+				if (cellOf(next) === null && cellMenuLayer()?.contains(next) !== true) placeCellMenu(null)
 				return
 			}
 			case "input":
@@ -2194,6 +2223,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			{ capture: true },
 		)
 	}
+
+	for (const type of ["mousedown", "keydown", "focusout"]) on(document, type, cellMenuEvent, { capture: true })
 
 	// ---- events ----
 
@@ -3590,6 +3621,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			lastNonce = next.select.nonce
 			clearBlocks()
 			root.focus({ preventScroll: true })
+			if (next.select.cell !== undefined) lastCell = { block: next.select.range.focus.block, ...next.select.cell }
 			write(next.select.range)
 			// a line added by + at the foot of the view comes into it
 			nodes.get(next.select.range.focus.block)?.el.scrollIntoView({ block: "nearest" })
