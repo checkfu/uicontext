@@ -12,6 +12,16 @@ import { AssistantMode } from "../../blocks/AssistantPanel.core.ts"
 // The writes both hosts make, over the template's service. Each answers with the service's own
 // result; a page or a screen maps it to its message with `Command.match` or `Command.map`.
 
+/** Takes back a yes you gave a workflow to change things through your account, or gives it again. */
+export class SetStanding extends Command.Service<SetStanding>()("automation-builder/SetStanding", {
+	args: { key: Schema.String, on: Schema.Boolean },
+	success: Schema.Void,
+	error: NotAllowed,
+	invalidates: () => [ConnectionsTag, RunsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ key, on }) => workflows.setStanding(key, on)))
+}
+
 /** Turns a published workflow on or off. */
 export class SetWorkflowOn extends Command.Service<SetWorkflowOn>()("automation-builder/SetWorkflowOn", {
 	args: { id: Schema.String, on: Schema.Boolean },
