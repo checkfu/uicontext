@@ -55,7 +55,8 @@ const NativeMessage = UiSchema.TaggedEnum({
 const styles = themed((t) => ({
 	root: { gap: t.space.xl },
 	section: { gap: t.space.md },
-	head: { flexDirection: "row", alignItems: "baseline", gap: t.space.md },
+	// a list's heading sits on the group's text margin, as a settings section's does above it
+	head: { flexDirection: "row", alignItems: "baseline", gap: t.space.md, paddingHorizontal: t.space.xl },
 	title: { ...t.type.control, fontSize: t.font.base, fontWeight: t.weight.semibold, color: t.color.fg },
 	count: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
 	field: {
