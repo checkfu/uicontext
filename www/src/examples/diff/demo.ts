@@ -120,6 +120,7 @@ export const PullRequestReview = Html.component({
 					RequestedComment: ({ path, side, line }) => Message.RequestedComment({ path, side, line }),
 					RequestedOpenComment: ({ path, comment }) => Message.OpenedComment({ path, comment }),
 					RequestedViewed: () => undefined,
+					RequestedOpen: () => undefined,
 				},
 				slots: {
 					thread: h.div.attrs(sx(styles.thread)).children(

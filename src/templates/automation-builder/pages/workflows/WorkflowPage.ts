@@ -657,7 +657,7 @@ export const WorkflowPageNoDeps = Html.component({
 					h.div.key("notice").attrs({ ...sx(liveRegion.quiet), role: "status" }).children(model.notice !== null ? Callout(h, { tone: "neutral" }, model.notice) : null),
 					...(() => {
 						const waiting = waitingLines(AsyncResult.getOrElse(h.queries.waiting, () => []), steps, numbers)
-						return waiting === null ? [] : [h.div.key("waiting-yes").children(Callout(h, { tone: "warning", title: waiting.title }, ...waiting.lines.map((line) => h.div.children(line))))]
+						return waiting === null ? [] : [h.div.key("waiting-yes").children(Callout(h, { tone: "warning", title: waiting.title }, h.div.children(...waiting.lines.map((line) => h.div.children(line)))))]
 					})(),
 					h.div.attrs(sx(styles.split)).children(
 						h.div.attrs(sx(styles.canvas, model.detail && styles.canvasAway)).children(FlowDiagram(h, { key: "canvas", props: {
