@@ -1,9 +1,10 @@
-import { Effect, Layer } from "effect"
+import { Effect, Layer, Option } from "effect"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { hydrationState, launchFromLink, launchWithFixture, SampleLatency, sampleFixture } from "../src/templates/shared/sample.ts"
 import { emptySeed, worstSeed } from "../src/templates/bot-console/services/worst.ts"
 import { Workflows } from "../src/templates/automation-builder/services/Workflows.ts"
 import { Design } from "../src/templates/design-tool/services/Design.ts"
+import { Boards } from "../src/templates/whiteboard/services/Boards.ts"
 
 // The development server renders the plain sample: a page asked for a fixture loads its own data
 // instead of hydrating that. `?fixture=` also picks the edge cases, an empty start, and slow services.
@@ -77,5 +78,29 @@ describe("sample fixtures", () => {
 			expect(worst.folders.some((f) => f.name.length > 100)).toBe(true)
 		}
 		expect(await library("?fixture=empty")).toEqual({ files: [], folders: [] })
+	})
+
+	it("whiteboard: ?fixture=edge adds a board of every hard case, listed first; the plain sample has none", async () => {
+		const open = (search: string) => {
+			vi.stubGlobal("location", { search })
+			return Effect.runPromise(Effect.flatMap(Boards, (b) => Effect.all({ library: b.library, edge: Effect.option(b.board("edge")) })).pipe(Effect.provide(Boards.sample), Effect.provideService(SampleLatency, 0)))
+		}
+		for (const search of ["?fixture=worst", "?fixture=edge"]) {
+			const { library, edge } = await open(search)
+			expect(library.files[0]?.name.length).toBeGreaterThan(100)
+			expect(library.folders.some((f) => f.name.length > 100)).toBe(true)
+			const board = Option.getOrThrow(edge)
+			const texts = board.shapes.flatMap((s) => (s.text === undefined ? [] : [s.text]))
+			expect(texts).toContain("")
+			expect(texts.some((t) => t.includes("👨‍👩‍👧‍👦"))).toBe(true)
+			expect(texts.some((t) => /[\u0590-\u05FF]/.test(t)) && texts.some((t) => /[\u0600-\u06FF]/.test(t))).toBe(true)
+			expect(Math.max(...texts.map((t) => t.length))).toBeGreaterThan(2_000)
+			expect(board.shapes.length).toBeGreaterThan(200)
+			expect(Math.max(...board.threads.map((t) => t.comments.length))).toBeGreaterThanOrEqual(40)
+			expect(board.members.length).toBeGreaterThan(10)
+		}
+		const plain = await open("")
+		expect(plain.library.files.map((f) => f.id)).not.toContain("edge")
+		expect(Option.isNone(plain.edge)).toBe(true)
 	})
 })

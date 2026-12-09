@@ -1,10 +1,11 @@
 import { Context, Effect, Layer, Ref } from "effect"
 import { type Shape, settle } from "../../../canvas/Scene.ts"
-import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
+import { read, roundTrip, sampleFixture, type Unreachable } from "../../shared/sample.ts"
 import type { LibraryItem } from "../components/library.ts"
 import { copyName, type LibraryChange } from "../../../canvas/FileLibrary.core.ts"
 import { type Board, type BoardLibrary, boardFile, BoardNotFound, type BoardSummary, type BoardThread, type LinkAccess } from "../domain/Board.ts"
 import { seedBoardFolders, seedBoards } from "./seed.ts"
+import { worstBoardFolders, worstBoards } from "./worst.ts"
 
 // Every read and write the whiteboard makes: the list of boards, loading one, saving its shapes as
 // people draw, its comment threads, its look, who the link lets in, and the team's Library. Implement
@@ -26,15 +27,16 @@ export class Boards extends Context.Service<Boards, {
 	/** a change the home asks for: a new board, a rename, a copy, a move, the trash, a folder */
 	readonly changeLibrary: (change: LibraryChange, at: string) => Effect.Effect<void, BoardNotFound>
 }>()("whiteboard/Boards") {
-	/** The sample boards in memory, with a short delay on every call. */
+	/** The sample boards in memory, with a short delay on every call; `?fixture=edge` in development adds boards of every hard case. */
 	static readonly sample = Layer.effect(Boards, Effect.gen(function* () {
-		const boards = yield* Ref.make<ReadonlyArray<Board>>(seedBoards.map((b) => ({ ...b, shapes: settle(b.shapes) })))
+		const worst = sampleFixture() === "worst"
+		const boards = yield* Ref.make<ReadonlyArray<Board>>((worst ? [...worstBoards, ...seedBoards] : seedBoards).map((b) => ({ ...b, shapes: settle(b.shapes) })))
 		const get = (id: string) => Effect.flatMap(Ref.get(boards), (all) => {
 			const found = all.find((b) => b.id === id)
 			return found === undefined ? Effect.fail(new BoardNotFound({ id })) : Effect.succeed(found)
 		})
 		const update = (id: string, f: (board: Board) => Board) => Effect.flatMap(get(id), () => Ref.update(boards, (all) => all.map((b) => (b.id === id ? f(b) : b))))
-		const folders = yield* Ref.make(seedBoardFolders)
+		const folders = yield* Ref.make(worst ? [...worstBoardFolders, ...seedBoardFolders] : seedBoardFolders)
 		const blank = (id: string, name: string, folder: string | null, at: string) => Effect.map(Ref.get(boards), (all): Board => {
 			const first = all[0]!
 			return { ...first, id, name, shapes: [], threads: [], folder, trashed: false, edited: at, owner: first.me.id }
