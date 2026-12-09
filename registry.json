@@ -83005,6 +83005,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/components/Report.ts"
         },
         {
+          "path": "src/templates/bot-console/components/RoutineAppEvents.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/components/RoutineAppEvents.ts"
+        },
+        {
           "path": "src/templates/bot-console/components/RoutineWebhook.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/components/RoutineWebhook.ts"

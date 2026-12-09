@@ -28,6 +28,7 @@ import { TeamPanel } from "../../components/TeamPanel.ts"
 import { SecretsPanel } from "../../components/SecretsPanel.ts"
 import { ChannelsPanel } from "../../components/ChannelsPanel.ts"
 import { RoutineWebhook } from "../../components/RoutineWebhook.ts"
+import { RoutineAppEvents } from "../../components/RoutineAppEvents.ts"
 import { appMentions, Bot, type BotRefused, type Entry, mentionedIn, skillCommands, possessive, Report, Routine, SentFile, timeZone, waitsOnPerson } from "../../domain/Bot.ts"
 import { primaryChoice } from "../../../../domain/Approval.ts"
 import { screenImage } from "../../domain/screen.ts"
@@ -520,7 +521,7 @@ export const BotPageNoDeps = Html.component({
 						key: `${where}-${routine.id}`,
 						props: {
 							id: routine.id, name: routine.name, instruction: routine.instruction, schedules: routine.schedules.map((s) => scheduleSentence(s)), active: routine.active,
-							runs: routine.runs.map((run) => ({ id: run.id, at: run.at, status: run.status, ...(run.reason === undefined ? {} : { reason: run.reason }), ...(run.report === undefined ? {} : { href: reportHref(bot.id, run.report) }) })),
+							runs: routine.runs.map((run) => ({ id: run.id, at: run.at, status: run.status, ...((run.reason ?? run.startedBy) === undefined ? {} : { reason: (run.reason ?? run.startedBy)! }), ...(run.report === undefined ? {} : { href: reportHref(bot.id, run.report) }) })),
 							now, timeZone, locale: localeOf(h, undefined) ?? "en-US", can: bot.locked === undefined ? ["edit", "toggle", "test", "delete"] : ["test"], outcome: model.routine, agentId: `bot-console-routine:${routine.id}`,
 						},
 						onEmit: {
@@ -529,7 +530,7 @@ export const BotPageNoDeps = Html.component({
 							RequestedTestRun: () => BotPageMessage.RequestedRunRoutine({ routine: routine.id }),
 							RequestedDelete: () => BotPageMessage.RequestedDeleteRoutine({ routine: routine.id }),
 						},
-					}), RoutineWebhook(h, { key: `${where}-webhook-${routine.id}`, props: { routine } }))
+					}), RoutineWebhook(h, { key: `${where}-webhook-${routine.id}`, props: { routine } }), RoutineAppEvents(h, { key: `${where}-events-${routine.id}`, props: { routine } }))
 			}
 		}
 		const panelTitle = panel._tag === "Profile" ? "Profile" : panel._tag
