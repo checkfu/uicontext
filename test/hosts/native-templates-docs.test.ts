@@ -1373,6 +1373,22 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("opens a new page ready to write in, search ready to type, and a teamspace under its name", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* play.fire(Locator.testId("search"), "press", press)
+				const field = Locator.make("focused search", (root) => Locator.elements(root).filter((n) => n.props?.["testID"] === "search-field" && n.props?.["autoFocus"] === true))
+				yield* play.expect(field).toExist()
+				yield* (yield* Router.Router).navigate("/teamspaces/t-product")
+				yield* play.expect(role("heading", { name: "Product" })).toExist()
+				yield* play.expect(role("heading", { name: "Teamspace" })).toBeAbsent()
+				yield* play.fire(Locator.testId("new-page"), "press", press)
+				yield* play.expect(Locator.testId("page-done")).toExist()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("shows a whiteboard page as its canvas, and turns an empty page into one", () =>
 		run(
 			Effect.gen(function* () {
