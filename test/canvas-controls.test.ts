@@ -71,6 +71,25 @@ describe("layer tree drops", () => {
 		expect(inside.find((s) => s.id === "a")!.parent).toBe("f")
 		expect(dropChanges([frame, { ...rect("a"), parent: "f" }], ["f"], "a", "inside")).toEqual([])
 	})
+
+	it("lands a layer dropped into a frame inside it, not hanging off it", () => {
+		const a: Shape = { id: "a", kind: "frame", name: "A", x: 0, y: 0, w: 400, h: 400 }
+		const b: Shape = { id: "b", kind: "frame", name: "B", x: 1000, y: 0, w: 400, h: 400 }
+		const dot: Shape = { id: "d", kind: "rect", name: "D", parent: "a", x: 40, y: 30, w: 50, h: 50 }
+		const free: Shape = { id: "x", kind: "rect", name: "X", x: 600, y: 600, w: 100, h: 40 }
+		const scene = [a, b, dot, free]
+		const at = (changes: ReturnType<typeof dropChanges>, id: string, shapes = scene) => {
+			const s = applyChanges(shapes, changes).find((s) => s.id === id)!
+			return [s.parent, s.x, s.y]
+		}
+		// from another frame: where it sat in that one
+		expect(at(dropChanges(scene, ["d"], "b", "inside"), "d")).toEqual(["b", 1040, 30])
+		// from the page: the middle
+		expect(at(dropChanges(scene, ["x"], "b", "inside"), "x")).toEqual(["b", 1150, 180])
+		// beside a row inside the frame does the same
+		const withRow = [...scene, { ...free, id: "y", parent: "b", x: 1010, y: 10 }]
+		expect(at(dropChanges(withRow, ["d"], "y", "after"), "d", withRow)).toEqual(["b", 1040, 30])
+	})
 })
 
 describe("handoff and history", () => {
