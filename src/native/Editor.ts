@@ -1,4 +1,5 @@
 import { Pan } from "@effect/ui-native/kit/Pan"
+import { Image } from "@effect/ui-native/kit/Image"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import { Dismiss } from "@effect/ui-native/kit/Keyboard"
 import { KeyboardAvoidingView } from "@effect/ui-native/kit/KeyboardAvoidingView"
@@ -49,7 +50,14 @@ import {
 	type Inline,
 	cardBefore,
 	safeHref,
+	fileEmbed,
+	insertEmbed,
+	insertImage,
+	lineAfter,
 } from "../Blocks.ts"
+import { PickedFile, PickFailure, PickFiles } from "../FilePicker.core.ts"
+import { filePickerLabels } from "../locale/en/filePicker.ts"
+import { formatBytes } from "../domain/Upload.ts"
 import { applyFormat, type ComposerFormat } from "../Composer.core.ts"
 import {
 	applyBlockType,
@@ -95,6 +103,7 @@ import type { ButtonStep } from "../domain/BlockButton.ts"
 export { EditorEvents, EditorProps } from "../Editor.core.ts"
 
 const { t } = labels(editorLabels)
+const picker = labels(filePickerLabels)
 
 // The block editor on a phone: the same blocks, events and `/` menu as the browser's Editor
 // (../Editor.core.ts), drawn the platform's way. Each text block is its own field, its kind shown
@@ -159,6 +168,8 @@ const EditorModel = /* @__PURE__ */ Schema.Struct({
 	minted: Schema.Number,
 	/** the table cell written in last: Delete row and Delete column act on it */
 	cell: Schema.NullOr(Schema.Struct({ block: Schema.String, row: Schema.Number, column: Schema.Number })),
+	/** why the last pick of a picture or file didn't work */
+	pickFailed: Schema.NullOr(Schema.Struct({ reason: PickFailure, file: Schema.optional(Schema.String) })),
 })
 type EditorModel = typeof EditorModel.Type
 
@@ -236,6 +247,14 @@ const EditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PressedDelete: {},
 	ClosedSheet: {},
 	Seeded: { seed: Schema.String },
+	/** pictures or files chosen in the app's picker, to go in after block `at` */
+	PickedFiles: { at: Schema.String, files: Schema.Array(PickedFile) },
+	FailedPick: { reason: PickFailure, file: Schema.optional(Schema.String) },
+	DismissedPickFailed: {},
+	/** on a file's card: stop sending it (it leaves the page), send it again, or open it once stored */
+	PressedCancelUpload: { block: Schema.String },
+	PressedRetryUpload: { block: Schema.String },
+	PressedOpenFile: { href: Schema.String },
 })
 type EditorMessage = typeof EditorMessage.Type
 
@@ -253,6 +272,19 @@ const FocusTarget = Command.make("Editor.focusTarget", { args: {} }, () =>
 /** Picks this editor's random prefix for the blocks it makes, so they don't meet ids made before. */
 const SeedIds = Command.make("Editor.seedIds", { args: {} }, () =>
 	Random.nextIntBetween(0, 36 ** 6).pipe(Effect.map((n) => EditorMessage.Seeded({ seed: n.toString(36) }))))
+
+// The app's picker when it provides one (`filePickerLayer`, see ../FilePicker.core.ts); without one,
+// the pick says picking isn't available.
+const PickBlockFiles = /* @__PURE__ */ Command.make("Editor.pickFiles", { args: { at: Schema.String, from: Schema.Literals(["files", "photos"]) }, mode: "switch" }, ({ at, from }) =>
+	Effect.serviceOption(PickFiles).pipe(
+		Effect.flatMap(Option.match({
+			onNone: () => Effect.succeed(EditorMessage.FailedPick({ reason: "unavailable" })),
+			onSome: (pick) => pick({ from, multiple: true }).pipe(Effect.match({
+				onSuccess: (files) => EditorMessage.PickedFiles({ at, files }),
+				onFailure: ({ reason, file }) => EditorMessage.FailedPick(file === undefined ? { reason } : { reason, file }),
+			})),
+		})),
+	))
 
 /** A press's release is told apart from the start of a carry, which also ends the press. */
 const SettleRelease = Command.make("Editor.settleRelease", { args: { block: Schema.String } }, ({ block }) =>
@@ -359,6 +391,21 @@ const styles = themed((t) => ({
 	tableAddText: { ...t.type.meta, color: t.color.muted },
 	columns: { flexDirection: "row", alignItems: "flex-start", gap: t.space.xl },
 	column: { flex: 1, minWidth: 0 },
+	// a picture, and a file's card with its upload
+	picture: { width: "100%", aspectRatio: 4 / 3, borderRadius: t.corner.control, backgroundColor: t.color.raised },
+	pictureUploading: { opacity: 0.55 },
+	media: { flex: 1, gap: t.space.xs, paddingVertical: t.space.xs },
+	fileCard: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.md, paddingVertical: t.space.sm, borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
+	fileKind: { ...t.type.meta, color: t.color.muted, paddingHorizontal: t.space.sm, borderRadius: t.corner.pill, backgroundColor: t.color.selected, overflow: "hidden" },
+	fileTitle: { ...t.type.body, flex: 1, minWidth: 0, color: t.color.fg, fontWeight: t.weight.medium },
+	fileDetail: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
+	upload: { flexDirection: "row", alignItems: "center", gap: t.space.sm, minHeight: t.density.control, paddingStart: t.space.md },
+	uploadTrack: { flex: 1, height: 4, borderRadius: 2, overflow: "hidden", backgroundColor: t.color.selected },
+	uploadFill: { height: 4, borderRadius: 2, backgroundColor: t.color.accent },
+	uploadStatus: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
+	uploadFailed: { flex: 1, color: t.color.danger },
+	pickFailed: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingVertical: t.space.sm },
+	pickFailedText: { ...t.type.meta, flex: 1, color: t.color.danger },
 	// over the rows, so showing it moves nothing
 	drop: { position: "absolute", top: -2, start: 0, end: 0, height: 3, borderRadius: 2, backgroundColor: alpha(t.color.accent, 0.6), zIndex: 5 },
 } as const))
@@ -383,7 +430,7 @@ export const Editor = Native.component({
 	events: EditorEvents,
 	reads: { locale: localeSource, theme: themeSource, layout: layoutSource },
 }).make({
-	init: ($) => $.set({ local: null, draft: null, trigger: null, sheet: null, target: null, recent: $.props.recent ?? [], boxes: {}, units: {}, drag: null, seed: "", minted: 0, cell: null }).run(SeedIds.make({})),
+	init: ($) => $.set({ local: null, draft: null, trigger: null, sheet: null, target: null, recent: $.props.recent ?? [], boxes: {}, units: {}, drag: null, seed: "", minted: 0, cell: null, pickFailed: null }).run(SeedIds.make({})),
 	update: ($, message) => {
 		const props = $.props
 		const model = $.model
@@ -434,6 +481,12 @@ export const Editor = Native.component({
 			if (item._tag !== "Type") return $.model
 			const type = item.item.type
 			const toggle = item.item.toggle === true
+			// a picture or a file comes from the app's picker; the "/" goes, and they go in below
+			if (props.files === true && sheet.mode !== "turn" && (type === "image" || type === "embed")) {
+				const cleared = sheet.mode === "slash" ? deleteRange(blocks, triggerRange(trigger)).blocks : blocks
+				const closed = cleared === blocks ? $.evolve({ sheet: null, trigger: null, recent, pickFailed: null }) : change(cleared, null, { sheet: null, recent, pickFailed: null })
+				return closed.run(PickBlockFiles.make({ at: sheet.block, from: type === "image" ? "photos" : "files" }))
+			}
 			if (sheet.mode === "turn") return change(setType(blocks, sheet.block, type, toggle ? { toggle } : {}), sheet.block, { sheet: null, recent })
 			// columns are a layout: empty lines side by side, where the "/" was or under this block
 			const columns = item.item.columns
@@ -572,6 +625,32 @@ export const Editor = Native.component({
 				return change(next, focus !== undefined && isTextBlock(focus) ? focus.id : null, { sheet: null })
 			},
 			ClosedSheet: () => $.evolve({ sheet: null, trigger: null }),
+			PickedFiles: ({ at, files }) => {
+				if (files.length === 0 || props.readOnly === true) return $.model
+				let next = blocks
+				let after = find(at) === undefined ? (blocks.at(-1)?.id ?? "") : at
+				const added: Array<{ readonly block: string; readonly file: PickedFile }> = []
+				for (const file of files) {
+					const picture = file.type.startsWith("image/")
+					const edit = picture
+						? insertImage(next, after, { src: file.uri, uploading: true, ...(file.width === undefined || file.height === undefined ? {} : { width: file.width, height: file.height }) }, ids.make)
+						: insertEmbed(next, after, fileEmbed(file, file.uri), ids.make)
+					next = edit.blocks
+					// a picture's caret is in its caption; a file's is on the line after it
+					after = picture ? edit.caret.block : next[next.findIndex((b) => b.id === edit.caret.block) - 1]!.id
+					added.push({ block: after, file })
+				}
+				return change(lineAfter(next, after, ids.make).blocks, null)
+					.emit(...added.map(({ block, file }) => EditorEvents.RequestedUpload({ id: props.id, block, name: file.name, size: file.size, type: file.type, preview: file.uri })))
+			},
+			FailedPick: ({ reason, file }) => $.evolve({ pickFailed: file === undefined ? { reason } : { reason, file } }),
+			DismissedPickFailed: () => $.evolve({ pickFailed: null }),
+			PressedCancelUpload: ({ block }) => {
+				if (find(block) === undefined || props.readOnly === true) return $.model
+				return change(deleteBlocks(blocks, [block], ids.make), null).emit(EditorEvents.RequestedCancelUpload({ id: props.id, block }))
+			},
+			PressedRetryUpload: ({ block }) => $.emit(EditorEvents.RequestedRetryUpload({ id: props.id, block })),
+			PressedOpenFile: ({ href }) => $.emit(EditorEvents.RequestedOpenLink({ id: props.id, href })),
 			Seeded: ({ seed }) => $.evolve({ seed }),
 			MeasuredBlock: ({ block, y, height, unit }) => $.evolve({ boxes: { ...model.boxes, [block]: unit === undefined ? { y, height } : { y, height, unit } } }),
 			MeasuredUnit: ({ unit, y, height }) => $.evolve({ units: { ...model.units, [unit]: { y, height } } }),
@@ -763,6 +842,7 @@ export const Editor = Native.component({
 		const blocks = blocksOf(props, model)
 		const numbers = numbering(blocks)
 		const editable = props.readOnly !== true
+		const uploads = new Map((props.uploads ?? []).map((u) => [u.block, u]))
 		const focused = model.draft === null ? null : (blocks.find((b) => b.id === model.draft?.block) ?? null)
 		const placeholder = props.placeholder ?? t(h, "editor.typeForCommands")
 		// a document with one empty line asks for its first words
@@ -1069,13 +1149,53 @@ export const Editor = Native.component({
 						),
 					)
 				}
-				default: {
-					const item = localBlockItems(h).find((i) => i.type === block.type && i.columns === undefined && i.toggle === undefined)
+				case "image": {
 					const caption = plainText(block.content)
-					const label = caption === "" ? (item?.label ?? block.type) : caption
-					return held(block, label, h.text.style(s.other).children(label))
+					const src = block.image?.src
+					if (src === undefined || /^\s*javascript:/iu.test(src)) break
+					const image = block.image!
+					return held(block, caption === "" ? (image.alt ?? t(h, "editor.block.image")) : caption, h.view.style(s.media).children(
+						Image(h, { source: { uri: src }, resizeMode: "cover" })
+							.style({ ...s.picture, ...(image.width !== undefined && image.height !== undefined && image.height > 0 ? { aspectRatio: image.width / image.height } : {}), ...(image.uploading === true ? s.pictureUploading : {}) })
+							.prop("accessibilityLabel", image.alt ?? caption)
+							.prop("role", "img"),
+						image.uploading === true && h.text.style(s.uploadStatus).prop("accessibilityLiveRegion", "polite").children(t(h, "editor.uploading")),
+						caption !== "" && h.text.style(s.uploadStatus).children(caption),
+					))
+				}
+				case "embed": {
+					const file = block.embed
+					if (file?.kind !== "file") break
+					const upload = uploads.get(block.id)
+					const failed = upload?.failed
+					const href = file.uploading === true || file.href === undefined ? undefined : safeHref(file.href)
+					const small = (label: string, onPress: EditorMessage, testID: string) =>
+						Button(h, { label, size: "sm", emphasis: "ghost", onPress, testID }).key(testID)
+					return held(block, file.title, h.view.style(s.media).children(
+						h.view.style(s.fileCard).children(
+							h.text.style(s.fileKind).prop("importantForAccessibility", "no").children(t(h, "editor.block.file")),
+							h.text.style(s.fileTitle).prop("numberOfLines", 1).prop("ellipsizeMode", "middle").children(file.title),
+							file.detail !== undefined && h.text.style(s.fileDetail).children(file.detail),
+							href !== undefined && small(t(h, "editor.open"), EditorMessage.PressedOpenFile({ href }), `open-${block.id}`),
+						),
+						file.uploading === true && h.view.style(s.upload).prop("accessibilityLiveRegion", "polite").children(
+							failed === undefined && h.view.style(s.uploadTrack).children(
+								h.view.style({ ...s.uploadFill, width: `${Math.round(100 * Math.min(1, upload === undefined || upload.size === 0 ? 0 : upload.loaded / upload.size))}%` }),
+							),
+							h.text.style({ ...s.uploadStatus, ...(failed === undefined ? {} : s.uploadFailed) }).children(
+								failed ?? (upload === undefined ? t(h, "editor.uploading") : t(h, "editor.uploadProgress", { loaded: formatBytes(upload.loaded), size: formatBytes(upload.size) })),
+							),
+							editable && failed !== undefined && small(t(h, "editor.retry"), EditorMessage.PressedRetryUpload({ block: block.id }), `retry-${block.id}`),
+							editable && small(failed === undefined ? t(h, "editor.cancel") : t(h, "editor.remove"), EditorMessage.PressedCancelUpload({ block: block.id }), `cancel-${block.id}`),
+						),
+					))
 				}
 			}
+			// any other block: its name, or its caption
+			const item = localBlockItems(h).find((i) => i.type === block.type && i.columns === undefined && i.toggle === undefined)
+			const caption = plainText(block.content)
+			const label = caption === "" ? (item?.label ?? block.type) : caption
+			return held(block, label, h.text.style(s.other).children(label))
 		}
 
 		const glyph = (format: typeof Format.Type, text: string) =>
@@ -1338,6 +1458,16 @@ export const Editor = Native.component({
 							)
 						},
 					}),
+					// a pick that didn't work says why, until it's dismissed or the next pick
+					model.pickFailed !== null && h.view.key("pick-failed").style({ ...s.pickFailed, paddingHorizontal: theme.space.xl }).children(
+						h.text.style(s.pickFailedText).prop("accessibilityLiveRegion", "polite").children(
+							model.pickFailed.reason === "denied" ? picker.t(h, "filePicker.deniedFiles")
+								: model.pickFailed.reason === "unavailable" ? picker.t(h, "filePicker.unavailable")
+									: model.pickFailed.reason === "unreadable" ? picker.t(h, "filePicker.unreadable", { name: model.pickFailed.file ?? "" })
+										: picker.t(h, "filePicker.refused", { name: model.pickFailed.file ?? "" }),
+						),
+						Button(h, { label: picker.t(h, "filePicker.dismiss"), size: "sm", emphasis: "ghost", onPress: EditorMessage.DismissedPickFailed(), testID: "editor-pick-dismiss" }),
+					),
 					toolbar,
 					Sheet(h, {
 						key: "menu",

@@ -65993,6 +65993,11 @@
           "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
+          "path": "src/FilePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
+        },
+        {
           "path": "src/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Mention.ts"
@@ -66101,6 +66106,11 @@
           "path": "src/locale/en/editor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/editor.ts"
+        },
+        {
+          "path": "src/locale/en/filePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/filePicker.ts"
         },
         {
           "path": "src/locale/en/sheet.ts",
@@ -82205,6 +82215,11 @@
           "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
+          "path": "src/FilePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
+        },
+        {
           "path": "src/Inbox.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Inbox.core.ts"
@@ -82568,6 +82583,11 @@
           "path": "src/locale/en/emailSignIn.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/emailSignIn.ts"
+        },
+        {
+          "path": "src/locale/en/filePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/filePicker.ts"
         },
         {
           "path": "src/locale/en/formControls.ts",
@@ -84571,6 +84591,11 @@
           "path": "src/templates/doc-workspace/services/Docs.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/services/Docs.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/services/Files.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/services/Files.ts"
         },
         {
           "path": "src/templates/doc-workspace/services/huge.ts",

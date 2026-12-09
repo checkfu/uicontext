@@ -12,6 +12,7 @@ import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } 
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { sampleFilePicker } from "../../../FilePicker.core.ts"
+import { SendFile } from "../services/Files.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { pushTo, topOf, switchTab, SwitchTab } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
@@ -309,8 +310,9 @@ const services = Layer.mergeAll(
 	EditCollection.layer, AddRecord.layer, EditRecord.layer, SetProperty.layer, FillAi.layer, GenerateRow.layer, ImportRows.layer, SetRowDefault.layer, ChangeSharing.layer,
 	GetMyRequest.layer, GetPublicPage.layer, PublishPage.layer, RequestAccess.layer, AnswerRequest.layer, EditTeamspace.layer, AskToJoin.layer,
 	GetNotify.layer, SetNotify.layer, GetPublicForm.layer, SubmitForm.layer, ImportText.layer, WriteWithAi.layer, DecideChange.layer, SettleSuggestion.layer, SetPageStyle.layer, PageMarkdown.layer, GetSettings.layer, ChangeSettings.layer, ChangeApp.layer, SetAi.layer,
-	// the sample's files; an app gives its own pickers with `filePickerLayer`
+	// the sample's files; an app gives its own pickers with `filePickerLayer`, and its own storage for `SendFile`
 	sampleFilePicker(),
+	SendFile.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

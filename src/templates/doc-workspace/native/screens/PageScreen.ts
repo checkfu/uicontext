@@ -3,7 +3,9 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Effect, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Block, plainText, Range } from "../../../../Blocks.ts"
+import { Block, plainText, Range, storedFile, storedImage } from "../../../../Blocks.ts"
+import { Open } from "@effect/ui-native/kit/Linking"
+import { addUpload, cancelUpload, changeUpload, editorUploads, PageUpload, retryUpload, SendFile, SendStep } from "../../services/Files.ts"
 import { writesBelow, writingActionsFor, writingKeepOptions } from "../../../../domain/Writing.ts"
 import { InlineAi } from "../../../../native/InlineAi.ts"
 import { SuggestedEdits } from "../../../../native/SuggestedEdits.ts"
@@ -111,6 +113,14 @@ const PageMessage = UiSchema.TaggedEnum({
 	DecidedChange: { suggestion: Schema.String, index: Schema.Number, how: Schema.Literals(["accept", "reject"]), force: Schema.Boolean },
 	SettledSuggestion: { suggestion: Schema.String, how: Schema.Literals(["accept", "reject"]) },
 	FoundConflict: { conflict: Schema.NullOr(Schema.String) },
+	/** a picture or file picked in the editor: `preview` is where it is on the phone */
+	AddedFile: { block: Schema.String, name: Schema.String, size: Schema.Number, type: Schema.String, preview: Schema.String },
+	/** a file's upload went a step further: on its way, stored, or stopped */
+	SentFile: { block: Schema.String, step: SendStep },
+	CanceledUpload: { block: Schema.String },
+	RetriedUpload: { block: Schema.String },
+	/** Open on a stored file, in the editor or the page */
+	OpenedFile: { href: Schema.String },
 })
 
 const PageProps = Schema.Struct({
@@ -134,9 +144,15 @@ const PageModel = Schema.Struct({
 	seq: Schema.Number,
 	/** Ask AI, in a sheet over the editor */
 	writer: Schema.NullOr(Writer),
+	/** files on their way to storage, each shown on its card */
+	uploads: Schema.Array(PageUpload),
 })
 
 const DAY = 86_400_000
+
+/** Sends a file to storage; each step comes back as `SentFile`. */
+const send = (block: string, size: number, preview: string) =>
+	SendFile.make({ block, size, preview }).pipe(Command.map((step) => PageMessage.SentFile({ block, step })))
 const back = Router.Back.make().pipe(Command.asNoop)
 
 /** An answer shows a few words at a time, as a model's stream would. */
@@ -188,7 +204,7 @@ export const PageScreen = Native.component({
 		notify: { query: GetNotify, args: () => ({}) },
 	},
 }).make({
-	init: ($) => $.set({ editing: false, open: [], draft: null, sheet: null, publishAsk: null, outcomes: [], seq: 0, writer: null }).run(ViewPage.make({ id: $.props.id })),
+	init: ($) => $.set({ editing: false, open: [], draft: null, sheet: null, publishAsk: null, outcomes: [], seq: 0, writer: null, uploads: [] }).run(ViewPage.make({ id: $.props.id })),
 	update: {
 		PressedRetry: ($) => $.run(ReloadDocs.make()),
 		PressedOpen: ($, { page }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page)).pipe(Command.asNoop)),
@@ -218,6 +234,25 @@ export const PageScreen = Native.component({
 			return title === undefined ? closed : closed.run(EditPage.make({ id: $.props.id, patch: { title } }))
 		},
 		EditedBlocks: ($, { blocks }) => $.run(EditPage.make({ id: $.props.id, patch: { blocks } })),
+		AddedFile: ($, { block, name, size, type, preview }) => $.evolve({ uploads: (u) => addUpload(u, { block, name, size, type, preview }) }).run(send(block, size, preview)),
+		SentFile: ($, { block, step }) => {
+			const upload = $.model.uploads.find((u) => u.block === block)
+			if (upload === undefined) return $.model
+			if (step._tag === "Sent") return $.evolve({ uploads: (u) => changeUpload(u, block, (one) => ({ ...one, loaded: step.loaded })) })
+			if (step._tag === "Failed") return $.evolve({ uploads: (u) => changeUpload(u, block, (one) => ({ ...one, failed: step.reason })) })
+			const page = AsyncResult.getOrElse($.queries.detail, () => null)?.page
+			const done = $.evolve({ uploads: (u) => changeUpload(u, block, () => null) })
+			if (page === undefined) return done
+			// the stored address replaces where it was on the phone
+			const blocks = upload.type.startsWith("image/") ? storedImage(page.blocks, block, step.href) : storedFile(page.blocks, block, step.href, upload.type)
+			return done.run(EditPage.make({ id: $.props.id, patch: { blocks } }))
+		},
+		CanceledUpload: ($, { block }) => $.evolve({ uploads: (u) => changeUpload(u, block, cancelUpload) }).run(Command.interrupt(SendFile, { block })),
+		RetriedUpload: ($, { block }) => {
+			const upload = $.model.uploads.find((u) => u.block === block)
+			return upload === undefined ? $.model : $.evolve({ uploads: (u) => changeUpload(u, block, retryUpload) }).run(send(block, upload.size, upload.preview))
+		},
+		OpenedFile: ($, { href }) => $.run(Open.make({ url: href }).pipe(Command.asNoop)),
 		OpenedWriter: ($, { range, text, picked }) => $.evolve({ writer: openWriter($.model.writer, range, text, picked) }),
 		PickedEditorCommand: ($, { command, block }) => {
 			const found = AsyncResult.getOrElse($.queries.detail, () => null)?.page.blocks.find((b) => b.id === block)
@@ -391,6 +426,9 @@ export const PageScreen = Native.component({
 				props: { id: `page-${id}`, label: page.title || "Untitled", blocks: page.blocks, mentions: true, mentionOptions: mentionOptionsOf(tree), dates: { now, reminders: true }, emptyPlaceholder: "Write something, or type / for blocks", moveTargets: moveTargetsFor(id, tree, workspace?.favorites ?? []),
 					// the page's own databases, which a button can add rows to
 					actions: [{ id: WRITER, label: "Ask AI", agent: true, icon: "spark" }],
+					// pictures and files from the phone, each sent to storage from its card
+					files: true,
+					uploads: editorUploads(model.uploads),
 					commands: [{ id: WRITER, label: "Ask AI", description: "Summarize, brainstorm or keep writing.", group: "AI", glyph: "✦", keywords: ["ai", "write", "summarize", "brainstorm", "continue"] }],
 					buttonTargets: page.blocks.flatMap((block) => {
 						const found = block.type === "database" && block.embed !== undefined ? collections[block.embed.id] : undefined
@@ -398,6 +436,10 @@ export const PageScreen = Native.component({
 					}) },
 				onEmit: only({
 					RequestedChange: ({ blocks }) => PageMessage.EditedBlocks({ blocks }),
+					RequestedUpload: ({ block, name, size, type, preview }) => PageMessage.AddedFile({ block, name, size, type, preview }),
+					RequestedCancelUpload: ({ block }) => PageMessage.CanceledUpload({ block }),
+					RequestedRetryUpload: ({ block }) => PageMessage.RetriedUpload({ block }),
+					RequestedOpenLink: ({ href }) => (page.blocks.some((b) => b.embed?.kind === "file" && b.embed.href === href) ? PageMessage.OpenedFile({ href }) : undefined),
 					RequestedMoveBlocks: ({ to, blocks }) => PageMessage.MovedBlocks({ to, blocks }),
 					RequestedPressButton: ({ steps }) => PageMessage.PressedButton({ steps }),
 					RequestedAction: ({ action, range, text }) => (action === WRITER ? PageMessage.OpenedWriter({ range, text, picked: text.trim() !== "" }) : undefined),
@@ -449,6 +491,7 @@ export const PageScreen = Native.component({
 						onTick: (block, checked) => PageMessage.TickedTodo({ block, checked }),
 						onToggle: (block) => PageMessage.PressedToggle({ block }),
 						onOpen: (target) => PageMessage.PressedOpen({ page: target }),
+						onFile: (href) => PageMessage.OpenedFile({ href }),
 						onDatabase: (collection, request) => {
 							switch (request._tag) {
 								case "View": return PageMessage.PickedDatabaseView({ collection, view: request.view })

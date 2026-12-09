@@ -2,7 +2,7 @@ import { Image } from "@effect/ui-native/kit/Image"
 import { only } from "../../../Emit.ts"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
-import { type Block, headingsOf, type Inline, indentOf, mentionText, numbering, plainText, tableRows } from "../../../Blocks.ts"
+import { type Block, headingsOf, type Inline, indentOf, mentionText, numbering, plainText, safeHref, tableRows } from "../../../Blocks.ts"
 import { filterItems, formatValue, sortItems } from "../../../domain/RecordQuery.ts"
 import { Checkbox } from "../../../native/Checkbox.ts"
 import { InlineDatabase } from "../../../native/InlineDatabase.ts"
@@ -39,6 +39,8 @@ export interface BlocksOptions<M> {
 	readonly onToggle: (block: string) => M
 	/** a page linked from an embed or a database's record */
 	readonly onOpen: (page: string) => M
+	/** a stored file's card was pressed: open it */
+	readonly onFile?: ((href: string) => M) | undefined
 	/** a database asked to show another view, be renamed, open on its own screen, or add a record */
 	readonly onDatabase: (collection: string, request: DatabaseRequest) => M
 	/** the page's own style: its typeface and smaller text */
@@ -182,9 +184,14 @@ export const Blocks = <M>(h: Native.H<M>, options: BlocksOptions<M>) => {
 					h.text.style(s.cardTitle).children(embed.title),
 					embed.detail !== undefined && h.text.style(s.meta).children(embed.detail),
 				)
-				return embed.kind === "page"
-					? Pressable(h, { onPress: options.onOpen(embed.id), props: { ...pressFeedback(s.pressed) } }).prop("role", "link").prop("accessibilityLabel", embed.title).children(card)
-					: card
+				if (embed.kind === "page") {
+					return Pressable(h, { onPress: options.onOpen(embed.id), props: { ...pressFeedback(s.pressed) } }).prop("role", "link").prop("accessibilityLabel", embed.title).children(card)
+				}
+				// a stored file opens; one still uploading is only its card
+				const file = embed.kind === "file" && embed.uploading !== true && embed.href !== undefined && options.onFile !== undefined ? safeHref(embed.href) : undefined
+				return file === undefined
+					? card
+					: Pressable(h, { onPress: options.onFile!(file), props: { ...pressFeedback(s.pressed) } }).prop("role", "link").prop("accessibilityLabel", embed.title).children(card)
 			}
 			case "database": {
 				const collection = block.embed === undefined ? undefined : options.collections[block.embed.id]

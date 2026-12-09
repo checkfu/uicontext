@@ -1,11 +1,12 @@
 import * as Native from "@effect/ui-native/Native"
 import { TestDevice } from "@effect/ui-native/testing"
-import { UiSchema } from "effect/ui"
+import { Component, UiSchema } from "effect/ui"
 import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { Block } from "../../src/Blocks.ts"
 import { only } from "../../src/Emit.ts"
+import { type SampleFile, sampleFilePicker } from "../../src/FilePicker.core.ts"
 import { fieldContent, fieldText, fieldTrigger, insertBlockAfter, splitField, typeInField } from "../../src/Editor.core.ts"
 import { Editor } from "../../src/native/Editor.ts"
 import { LayoutProvider } from "../../src/native/Layout.ts"
@@ -654,6 +655,60 @@ describe("a table block on native", () => {
 				// Backspace in a row with nothing written takes it away
 				yield* play.fire(Locator.testId(`cell-${table.id}-2-0`), "keyPress", { key: "Backspace" })
 				expect(shape()).toHaveLength(2)
+			}),
+		))
+})
+
+describe("files on a page", () => {
+	const report: SampleFile = { name: "Q3 report.pdf", type: "application/pdf", size: 4 * 1024 * 1024, uri: "file:///tmp/Q3%20report.pdf" }
+	const WithFiles = Editor.pipe(Component.provide(sampleFilePicker([report])))
+	const page = { id: "page", label: "Page", blocks: [{ id: "p", type: "paragraph", content: [{ text: "Notes" }] }] as ReadonlyArray<Block>, files: true }
+
+	it("picks a file from Insert: its card asks the app to upload it, shows how far it got, and Cancel takes it off", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(WithFiles, page)
+				yield* play.fire(Locator.testId("text-p"), "press", press)
+				yield* play.fire(role("button", { name: "Insert" }), "press", press)
+				yield* play.fire(role("button", { name: "File, Upload a PDF or any other file." }), "press", press)
+				yield* play.expect(Locator.text("Q3 report.pdf")).toExist()
+				const card = latest(play).find((b) => b.type === "embed")!
+				expect(card.embed).toMatchObject({ kind: "file", title: "Q3 report.pdf", detail: "4 MB", href: report.uri, uploading: true })
+				const asked = play.root.emitted.filter((e) => (e as { readonly _tag: string })._tag === "RequestedUpload")
+				expect(asked).toEqual([{ _tag: "RequestedUpload", id: "page", block: card.id, name: "Q3 report.pdf", size: report.size, type: "application/pdf", preview: report.uri }])
+				play.root.setProps({ ...page, blocks: latest(play), uploads: [{ block: card.id, loaded: 1024 * 1024, size: report.size }] })
+				yield* play.expect(Locator.text("1 MB of 4 MB")).toExist()
+				yield* play.fire(Locator.testId(`cancel-${card.id}`), "press", press)
+				expect(latest(play).some((b) => b.id === card.id)).toBe(false)
+				expect(play.root.emitted.at(-1)).toEqual({ _tag: "RequestedCancelUpload", id: "page", block: card.id })
+			}),
+		))
+
+	it("a stopped upload offers Retry, and a stored file opens", () =>
+		run(
+			Effect.gen(function* () {
+				const blocks: ReadonlyArray<Block> = [
+					{ id: "f", type: "embed", content: [], embed: { kind: "file", id: "f", title: "Q3 report.pdf", detail: "4 MB", href: report.uri, uploading: true } },
+					{ id: "g", type: "embed", content: [], embed: { kind: "file", id: "g", title: "Budget.xlsx", detail: "1 MB", href: "https://files.example.com/budget.xlsx" } },
+				]
+				const play = yield* Play.make(WithFiles, { ...page, blocks, uploads: [{ block: "f", loaded: 0, size: report.size, failed: "You're offline" }] })
+				yield* play.expect(Locator.text("You're offline")).toExist()
+				yield* play.fire(Locator.testId("retry-f"), "press", press)
+				expect(play.root.emitted.at(-1)).toEqual({ _tag: "RequestedRetryUpload", id: "page", block: "f" })
+				yield* play.expect(Locator.testId("open-f")).toBeAbsent()
+				yield* play.fire(Locator.testId("open-g"), "press", press)
+				expect(play.root.emitted.at(-1)).toEqual({ _tag: "RequestedOpenLink", id: "page", href: "https://files.example.com/budget.xlsx" })
+			}),
+		))
+
+	it("says why when the app has no picker", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Editor, page)
+				yield* play.fire(Locator.testId("text-p"), "press", press)
+				yield* play.fire(role("button", { name: "Insert" }), "press", press)
+				yield* play.fire(role("button", { name: "Image, Upload or paste a picture." }), "press", press)
+				yield* play.expect(Locator.text("Picking files isn't available on this device.")).toExist()
 			}),
 		))
 })

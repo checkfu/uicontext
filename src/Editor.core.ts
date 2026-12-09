@@ -196,6 +196,11 @@ export const EditorProps = /* @__PURE__ */ Schema.Struct({
 	pageTitle: Schema.optional(Schema.String),
 	/** files on their way in, by block: each file's card shows how far it got, or why it stopped */
 	uploads: Schema.optional(Schema.Array(EditorUpload)),
+	/**
+	 * Native: the `/` menu offers Image and File, which open the app's pickers (`PickFiles`); what's
+	 * picked comes in as `RequestedUpload`. (The browser takes files dropped and pasted always.)
+	 */
+	files: Schema.optional(Schema.Boolean),
 })
 export type EditorProps = typeof EditorProps.Type
 
@@ -329,7 +334,11 @@ export const blockWords: Readonly<Record<string, readonly [LabelKey, LabelKey]>>
 	"t:columns-3": ["editor.block.columns3", "editor.block.columns3Description"],
 	"t:toc": ["editor.block.toc", "editor.block.tocDescription"],
 	"t:button": ["editor.block.button", "editor.block.buttonDescription"],
+	"t:embed": ["editor.block.file", "editor.block.fileDescription"],
 }
+
+/** A file from the phone, as a card the app uploads: offered on Native when the app takes files (`files`). */
+export const fileItem: BlockItem = { type: "embed", label: "File", description: "Upload a PDF or any other file.", glyph: "⎘", keywords: ["file", "pdf", "upload", "attach", "attachment", "document"] }
 
 /** The block types with their names and descriptions in the reader's language. */
 export const localBlockItems = (from: object): ReadonlyArray<BlockItem> =>
@@ -456,6 +465,8 @@ export const menuItems = (
 	trigger: Trigger | null,
 	recent: ReadonlyArray<string> = [],
 	from: object = {},
+	/** offer File too (`fileItem`) */
+	files = false,
 ): ReadonlyArray<MenuItem> => {
 	if (trigger === null) return []
 	if (trigger.kind === "mention" || trigger.kind === "page") {
@@ -482,8 +493,10 @@ export const menuItems = (
 			})),
 		)
 	}
-	const allowed = new Set(props.blockTypes ?? blockItems.map((i) => i.type))
-	const types = localBlockItems(from).flatMap((item) => {
+	const allowed = new Set(props.blockTypes ?? [...blockItems.map((i) => i.type), "embed"])
+	const fileWords = blockWords[itemKey(fileItem)]!
+	const offeredItems = files ? [...localBlockItems(from), { ...fileItem, label: t(from, fileWords[0]), description: t(from, fileWords[1]) }] : localBlockItems(from)
+	const types = offeredItems.flatMap((item) => {
 		// columns are a layout: offered only to an app that takes every block type
 		const offered = allowed.has(item.type) && (item.columns === undefined || props.blockTypes === undefined)
 		const score = offered ? fuzzyScore(trigger.query, item.label, [...item.keywords, item.type]) : 0
@@ -506,7 +519,7 @@ export const menuItems = (
 	const basic = t(from, "editor.groupBasicBlocks")
 	const media = t(from, "editor.groupMedia")
 	const advanced = t(from, "editor.groupAdvanced")
-	const groupOf = (item: BlockItem) => (item.type === "image" ? media : item.columns !== undefined || item.type === "toc" || item.type === "button" ? advanced : basic)
+	const groupOf = (item: BlockItem) => (item.type === "image" || item.type === "embed" ? media : item.columns !== undefined || item.type === "toc" || item.type === "button" ? advanced : basic)
 	const typeItems = ranked(types).map(({ item, score }) => ({ score, item: typeItem(item, itemKey(item), groupOf(item)) }))
 	const commandItems = ranked(commands).map(({ command, score }) => ({ score, item: commandItem(command, `c:${command.id}`, command.group ?? t(from, "editor.groupActions")) }))
 	if (query) {
@@ -729,9 +742,11 @@ export const insertBlockAfter = (blocks: ReadonlyArray<Block>, after: string | n
 	return applyBlockType([...blocks.slice(0, index + 1), placed, ...blocks.slice(index + 1)], { kind: "slash", block: placed.id, from: 0, query: "" }, type, makeId)
 }
 
-/** The block menu's kinds a plain field can make: not pictures, which need the browser. */
-export const fieldMenuItems = (props: EditorProps, trigger: Trigger, recent: ReadonlyArray<string> = [], from: object = {}) =>
-	menuItems(props, trigger, recent, from).filter((item) => item._tag !== "Type" || item.item.type !== "image")
+/** The block menu's kinds a plain field can make: pictures and files only when the app picks them (`files`). */
+export const fieldMenuItems = (props: EditorProps, trigger: Trigger, recent: ReadonlyArray<string> = [], from: object = {}) => {
+	const items = menuItems(props, trigger, recent, from, props.files === true)
+	return props.files === true ? items : items.filter((item) => item._tag !== "Type" || item.item.type !== "image")
+}
 
 /**
  * Where a block carried `dy` points down (up when negative) lands: before the block whose middle
