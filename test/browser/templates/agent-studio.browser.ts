@@ -258,7 +258,8 @@ describe("agent studio template: workspace", () => {
 		// the file viewer shows a file the agent never touched, read from the worktree
 		await until(() => root.querySelector('[aria-current="page"][href*="pane=files"]') !== null, "the Files pane opens")
 		await until(() => (root.querySelector('[aria-label="Files"] [aria-selected="true"], [aria-label="Files"] [aria-current="true"]')?.textContent ?? "").includes("server.ts"), "the tree selects it")
-		await until(() => text(root).includes("// src/server.ts"), "its text shows")
+		// the file opens in the editor, since the person may change it (#1670); read-only, it shows as text
+		await until(() => text(root).includes("// src/server.ts") || [...root.querySelectorAll("textarea")].some((t) => t.value.includes("// src/server.ts")), "its text shows")
 	})
 
 	it("attaches a file to a message; the turn carries it", async () => {
