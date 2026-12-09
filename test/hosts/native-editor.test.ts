@@ -508,6 +508,19 @@ describe("a button block on native", () => {
 })
 
 describe("editing a button's steps on native", () => {
+	it("opens a new button's steps when '/' puts one in", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Editor, { id: "page", label: "Page", blocks: [{ id: "a", type: "paragraph", content: [{ text: "x" }] }] })
+				yield* play.fire(Locator.testId("text-a"), "press", press)
+				yield* play.fire(Locator.testId("block-a"), "input", { value: "/" })
+				yield* play.fire(Locator.testId("editor-search"), "input", { value: "button" })
+				yield* play.fire(role("button", { name: "Button, Runs its steps when pressed." }), "press", press)
+				expect(latest(play).map((b) => b.type)).toContain("button")
+				yield* play.expect(Locator.testId("button-label")).toHaveCount(1)
+			}),
+		))
+
 	it("picks a database, a field and its value from lists pushed inside the one sheet", () =>
 		run(
 			Effect.gen(function* () {

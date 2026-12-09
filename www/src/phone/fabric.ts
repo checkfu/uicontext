@@ -379,6 +379,7 @@ export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
 				const animation = p["animationType"] === "slide" ? `;animation:native-slide ${slide}` : p["animationType"] === "fade" ? ";animation:native-fade .2s ease-out" : ""
 				const backdrop = p["transparent"] === true ? "" : ";background:var(--native-canvas)"
 				el.style.cssText = `position:fixed;inset:0;z-index:10;display:${p["visible"] === false ? "none" : "flex"};flex-direction:column${backdrop}${animation}`
+				setAttr(el, "data-modal", "")
 				break
 			}
 			case "image": {
@@ -528,8 +529,11 @@ export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
 			const el = e.node as HTMLElement
 			if (!el.isConnected) continue
 			const rect = el.getBoundingClientRect()
-			const top = Math.max(0, insets.top - (rect.top - at.top) / by)
-			const bottom = Math.max(0, insets.bottom - (at.bottom - rect.bottom) / by)
+			// inside a modal, against the modal's own box: it fills the screen once it has slid in, and a
+			// sheet measured while it slides keeps the padding it will have, not the keyboard-tall gap below
+			const screen = el.closest("[data-modal]")?.getBoundingClientRect() ?? at
+			const top = Math.max(0, insets.top - (rect.top - screen.top) / by)
+			const bottom = Math.max(0, insets.bottom - (screen.bottom - rect.bottom) / by)
 			const pad = `padding:${Math.round(top)}px 0 ${Math.round(bottom)}px`
 			if (pad === e.pad) continue
 			e.pad = pad

@@ -99,3 +99,14 @@ it("goes back from a deal to the list", async () => {
 	await userEvent.click(back)
 	await until(() => screen.querySelector("[role=button][aria-label^=Back]") === null && screen.querySelector("[data-testid^=record-]") !== null, "the deals list again")
 }, 90_000)
+
+it("pads a sheet that slides in by the screen's bottom inset only, so its contents show", async () => {
+	const screen = await surface("sheet")
+	const field = await find<HTMLElement>(screen, "[data-modal] input")
+	// measured as it slides in, the gap below it was the slide's distance, and its scroll area had no height left
+	await new Promise((settle) => setTimeout(settle, 800))
+	const scroll = field.closest<HTMLElement>("[data-scroll]")!
+	const area = scroll.parentElement!
+	expect(Number.parseFloat(getComputedStyle(area).paddingBottom)).toBeLessThan(60)
+	expect(scroll.getBoundingClientRect().height).toBeGreaterThan(40)
+})
