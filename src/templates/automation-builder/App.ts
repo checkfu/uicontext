@@ -190,7 +190,7 @@ export const AutomationBuilderNoDeps = Html.component({
 				Map: () => MapPage(h, { key: "map", props: {} }),
 				Members: () => MembersPage(h, { key: "members", props: {} }),
 				Memory: () => MemoryPage(h, { key: "memory", props: {} }),
-				Knowledge: () => KnowledgePage(h, { key: "knowledge", props: {} }),
+				Knowledge: () => KnowledgePage(h, { key: "knowledge", props: { now } }),
 				NotFound: () => h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, {
 					headingLevel: 2, title: "Page not found", hint: "This link doesn’t match a workflow or a run.",
 					actions: [h.a.attrs({ href: homeHref() }).children("All workflows")],

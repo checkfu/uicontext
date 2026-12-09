@@ -14,7 +14,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { Dropzone } from "../../../../upload/Dropzone.ts"
-import { sampleNow, since } from "../../../shared/clock.ts"
+import { since } from "../../../shared/clock.ts"
 import { knowledgeAccept, MAX_FILES, readsLabel } from "../../domain/Knowledge.ts"
 import { AddKnowledge, ListKnowledge, RemoveKnowledge } from "../../queries/Knowledge.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
@@ -40,7 +40,7 @@ const settle = (said: string) => Command.match({
 
 export const KnowledgePageNoDeps = Html.component({
 	name: "KnowledgePage",
-	props: Schema.Struct({}),
+	props: Schema.Struct({ now: Schema.String }),
 	model: Schema.Struct({ busy: Schema.Boolean, said: Schema.NullOr(Schema.Struct({ tone: Schema.Literals(["info", "danger"]), text: Schema.String })) }),
 	message: KnowledgePageMessage,
 	queries: { files: { query: ListKnowledge, args: () => ({}) } },
@@ -49,8 +49,8 @@ export const KnowledgePageNoDeps = Html.component({
 	init: () => ({ busy: false, said: null }),
 	update: {
 		PickedFiles: ($, { files }) => $.evolve({ busy: true, said: null })
-			.run(AddKnowledge.make({ files: files.map((f) => ({ name: f.name, size: f.size })) }).pipe(settle(files.length === 1 ? `Added ${files[0]!.name}.` : `Added ${files.length} files.`))),
-		ClickedRemove: ($, { id, name }) => $.evolve({ busy: true, said: null }).run(RemoveKnowledge.make({ id }).pipe(settle(`Removed ${name}.`))),
+			.run(AddKnowledge.make({ files: files.map((f) => ({ name: f.name, size: f.size })) }).pipe(settle(files.length === 1 ? "Added 1 file." : `Added ${files.length} files.`))),
+		ClickedRemove: ($, { id, name }) => $.evolve({ busy: true, said: null }).run(RemoveKnowledge.make({ id }).pipe(settle(`Removed ${name.length > 32 ? `${name.slice(0, 31)}…` : name}.`))),
 		Done: ($, { said }) => $.evolve({ busy: false, said: { tone: "info", text: said } }),
 		Refused: ($, { reason }) => $.evolve({ busy: false, said: { tone: "danger", text: reason } }),
 		ClickedRetry: ($) => $.run(ReloadWorkflows.make()),
@@ -78,10 +78,16 @@ export const KnowledgePageNoDeps = Html.component({
 							},
 							onEmit: only({ RequestedPick: ({ files }) => KnowledgePageMessage.PickedFiles({ files: [...files] }) }),
 						}),
-						model.said !== null && InlineNotice(h, { tone: model.said.tone === "danger" ? "danger" : "success", text: model.said.text }),
 						SettingsSection(h, {
 							title: "Your files",
 							description: `${files.length} of ${MAX_FILES}. Up to 5 MB each.`,
+							// beside the heading and always there, so a result never moves the list
+							aside: InlineNotice(h, {
+								tone: model.said === null ? "neutral" : model.said.tone === "danger" ? "danger" : "success",
+								text: model.said?.text ?? "",
+								size: "sm",
+								style: styles.said,
+							}),
 							card: false,
 							children: files.length === 0
 								? h.p.attrs(sx(styles.none)).children("No files yet. Add one above, then pick it on an AI step.")
@@ -90,7 +96,7 @@ export const KnowledgePageNoDeps = Html.component({
 										KindTile(h, file.name),
 										h.div.attrs(sx(styles.text)).children(
 											FileName(h, file.name),
-											h.span.attrs(sx(styles.meta)).children(`${formatBytes(file.size)} · Added ${since(file.added, sampleNow)} · ${readsLabel(file.reads)}`),
+											h.span.attrs(sx(styles.meta)).children(`${formatBytes(file.size)} · Added ${since(file.added, h.props.now)} · ${readsLabel(file.reads)}`),
 										),
 										Button(h, { tone: "danger", emphasis: "ghost", size: "sm" })
 											.attrs({ "aria-label": `Remove ${file.name}` })
@@ -108,6 +114,8 @@ export const KnowledgePageNoDeps = Html.component({
 const styles = stylex.create({
 	scroll: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", containerType: "inline-size" },
 	none: { margin: 0, color: color.muted },
+	// on a narrow page it takes its own line, kept even while empty, so the list never moves
+	said: { marginInlineStart: "auto", flexBasis: { default: "auto", "@container (max-width: 560px)": "100%" } },
 	list: {
 		listStyle: "none", margin: 0, padding: 0, display: "grid",
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel, overflow: "hidden",

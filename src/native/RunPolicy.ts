@@ -43,7 +43,7 @@ export const RunPolicy = /* @__PURE__ */ Native.component(RunPolicyLogic).make({
 		const choices = (heading: string, value: number, options: ReadonlyArray<{ readonly value: number; readonly label: string }>, picked: (value: number) => typeof RunPolicyMessage.Type) =>
 			h.view.style(s.section).prop("role", "radiogroup").prop("accessibilityLabel", heading).children(
 				h.text.style(s.heading).prop("role", "heading").children(heading),
-				h.view.style(s.wrap).children(options.map((o) => Chip(h, { label: o.label, selected: o.value === value, ...(locked ? {} : { onPress: picked(o.value) }) }).key(String(o.value)))),
+				h.view.style(s.wrap).children(options.map((o) => Chip(h, { label: o.label, selected: o.value === value, onPress: picked(o.value), disabled: locked }).key(String(o.value)))),
 			)
 		return h.view.style(s.root).prop("testID", "run-policy").prop("accessibilityLabel", props.label).children(
 			props.paused != null &&

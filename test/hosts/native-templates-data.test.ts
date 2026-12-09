@@ -1028,6 +1028,12 @@ describe("folder access on a phone", () => {
 				yield* (yield* Router.Router).navigate("/workflows/urgent-tickets")
 				yield* play.expect(Locator.testId("view-only")).toExist()
 				yield* play.expect(Locator.testId("publish")).toBeAbsent()
+				// the run policy reads as set but unavailable, not as choices that ignore a tap
+				const unavailable = (name: string) =>
+					Locator.make(`unavailable ${name}`, (root) =>
+						Locator.elements(root).filter((n) => n.props?.["accessibilityLabel"] === name && (n.props?.["accessibilityState"] as { disabled?: boolean } | undefined)?.disabled === true))
+				yield* play.expect(unavailable("Don’t retry")).toExist()
+				yield* play.expect(unavailable("Never")).toExist()
 			}),
 			{ routes: WorkflowRoute },
 		))

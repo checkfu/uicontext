@@ -451,7 +451,7 @@ export const WorkflowScreen = Native.component({
 			h.text.style(s.section).prop("role", "heading").children("When runs fail"),
 			h.view.style(s.policy).children(RunPolicy(h, {
 				key: "policy",
-				props: { label: `${workflow.title}’s runs`, policy: workflow.policy, paused: workflow.paused, assistant: assistant.name },
+				props: { label: `${workflow.title}’s runs`, policy: workflow.policy, paused: workflow.paused, assistant: assistant.name, editable: !viewOnly },
 				onEmit: { RequestedPolicy: ({ policy }) => WorkflowMessage.UpdatedPolicy({ policy }), RequestedTurnOn: () => WorkflowMessage.Toggled({ on: true }) },
 			})),
 			h.text.style(s.section).prop("role", "heading").children("Latest runs"),
