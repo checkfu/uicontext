@@ -721,6 +721,7 @@ export const CanvasScreen = Native.component({
 					h.view.style(s.codeRow).children(
 						Button(h, { label: "Share HTML", size: "sm", emphasis: "ghost", icon: Icon(h, "upload", 16), onPress: CanvasMessage.PressedShareCode({ id: selected.id, target: "html" }) }),
 						Button(h, { label: "Share React", size: "sm", emphasis: "ghost", icon: Icon(h, "upload", 16), onPress: CanvasMessage.PressedShareCode({ id: selected.id, target: "react" }) }),
+						Button(h, { label: "Share web component", size: "sm", emphasis: "ghost", icon: Icon(h, "upload", 16), onPress: CanvasMessage.PressedShareCode({ id: selected.id, target: "webcomponent" }) }),
 					),
 				),
 				h.view.key("instance").children(InstanceSection(h, {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { exportCode, pascal } from "../src/canvas/CodeExport.ts"
+import { elementTag, exportCode, pascal } from "../src/canvas/CodeExport.ts"
+import { jpegPdf } from "../src/canvas/Pdf.ts"
 import type { Shape } from "../src/canvas/Scene.ts"
 
 const font = { family: "Inter", size: 16, weight: 600, lineHeight: 1.4, letterSpacing: 0, align: "left" as const }
@@ -44,5 +45,30 @@ describe("code export", () => {
 		expect(out.text).toMatch(/\.page \{\n {2}position: relative;\n {2}width: 320px;/u)
 		expect(pascal("2 column grid")).toBe("Layer2ColumnGrid")
 		expect(exportCode([], undefined, "html")).toBe(null)
+	})
+
+	it("writes a web component: a custom element with its styles and tokens in a shadow root", () => {
+		const out = exportCode(page, "card", "webcomponent", tokens)!
+		expect(out.file).toBe("habit-card.js")
+		expect(out.text).toContain('customElements.define("habit-card", HabitCard)')
+		expect(out.text).toMatch(/:host \{\n {2}display: block;\n {2}--color-ink: #16181D;/u)
+		expect(out.text).toContain("Morning &lt;run&gt;")
+		// the shadow root's markup runs as it reads: the class is valid JavaScript with the template closed
+		expect(() => new Function(out.text.replace(/^if \(!customElements.*$/mu, "").replace("extends HTMLElement", ""))).not.toThrow()
+		expect(elementTag("Hero")).toBe("hero-element")
+		expect(elementTag("2 up")).toBe("x-2-up")
+	})
+
+	it("wraps a JPEG in a one-page PDF the layer's size", () => {
+		const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9])
+		const pdf = new TextDecoder("latin1").decode(jpegPdf(jpeg, 640, 160, 320, 80))
+		expect(pdf.startsWith("%PDF-1.4")).toBe(true)
+		expect(pdf).toContain("/MediaBox [0 0 240 60]")
+		expect(pdf).toContain("/Width 640 /Height 160")
+		// the cross-reference table points at each object
+		const offsets = [...pdf.matchAll(/^(\d{10}) 00000 n $/gmu)].map((m) => Number(m[1]))
+		offsets.forEach((o, i) => expect(pdf.slice(o, o + 7)).toBe(`${i + 1} 0 obj`))
+		const start = Number(/startxref\n(\d+)/u.exec(pdf)![1])
+		expect(pdf.slice(start, start + 4)).toBe("xref")
 	})
 })
