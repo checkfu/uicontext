@@ -78,6 +78,33 @@ describe("standing approvals", () => {
 			expect(run?.steps.find((s) => s.id === "row")).toMatchObject({ status: "failed", reason: "Waits for Dev Patel’s yes to use ops@northwind.example." })
 		})))
 
+	it("asks the account's owner when a new version needs their yes, and runs once they say yes", () =>
+		service(Effect.gen(function* () {
+			const workflows = yield* Workflows
+			const asked = (yield* workflows.yesRequests).filter((r) => r.state._tag === "Pending")
+			expect(asked).toMatchObject([{ automation: "failed-payment", connection: "mail-team", grantee: "priya", askedBy: "priya" }])
+			expect(yield* workflows.waitingYes("failed-payment")).toEqual([{ step: "email", text: "Waits for your yes to use team@northwind.example." }])
+			yield* workflows.answerYes(asked[0]!.id, "approved", at)
+			expect(yield* workflows.waitingYes("failed-payment")).toEqual([])
+			expect((yield* workflows.standings).filter((s) => s.automation === "failed-payment" && s.connection === "mail-team")).toHaveLength(1)
+			expect((yield* workflows.audit)[0]).toMatchObject({ action: "Gave a standing yes", target: { label: "Failed payment follow-up" } })
+			expect(yield* Effect.flip(workflows.answerYes(asked[0]!.id, "declined", at))).toMatchObject({ _tag: "ApprovalGone" })
+			// publishing a change to someone else's step asks them, and the editor says who
+			const signups = yield* workflows.get("event-signups")
+			yield* workflows.saveSteps("event-signups", signups.steps.map((s) => (s.id === "row" ? { ...s, fields: { ...s.fields, sheet: "guests" } } : s)))
+			yield* workflows.publish("event-signups", "", at)
+			expect(yield* workflows.waitingYes("event-signups")).toEqual([{ step: "row", text: "Waits for Dev Patel’s yes to use ops@northwind.example." }])
+		})))
+
+	it("says yes from a phone", () =>
+		phone(Effect.gen(function* () {
+			const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+			yield* (yield* Router.Router).navigate("/approvals")
+			yield* play.expect(Locator.text("Asking for your yes")).toExist()
+			yield* play.fire(role("button", { name: "Say yes" }), "press", { x: 0, y: 0 })
+			yield* play.expect(role("button", { name: "Say yes" })).toHaveCount(0)
+		})))
+
 	it("takes a yes back from a phone", () =>
 		phone(Effect.gen(function* () {
 			const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))

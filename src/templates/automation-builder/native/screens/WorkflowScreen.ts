@@ -20,6 +20,8 @@ import { editPath, heldReason } from "../../domain/Workflow.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
+import { GetWaitingYes } from "../../queries/Standings.ts"
+import { waitingLines } from "../../standingApprovals.ts"
 import { ListFolders } from "../../queries/ListFolders.ts"
 import { mayEdit, viewOnlyReason } from "../../domain/Workflow.ts"
 import { stepsWithCases } from "../../domain/AiSteps.ts"
@@ -195,6 +197,7 @@ export const WorkflowScreen = Native.component({
 		workflow: { query: GetWorkflow, args: ({ props }) => ({ id: props.id }) },
 		runs: { query: ListRuns, args: ({ props }) => ({ id: props.id }) },
 		held: { query: ListHeld, args: ({ props }) => ({ id: props.id }) },
+		waiting: { query: GetWaitingYes, args: ({ props }) => ({ id: props.id }) },
 		connections: { query: ListConnections, args: () => ({}) },
 		folders: { query: ListFolders, args: () => ({}) },
 		versions: { query: ListVersions, args: ({ props, model }) => (model.versions ? { id: props.id } : undefined) },
@@ -448,6 +451,10 @@ export const WorkflowScreen = Native.component({
 					!viewOnly && stepsWithCases(flatten(workflow.steps)).length > 0 && Button(h, { label: "Run test cases", disabled: model.busy, onPress: WorkflowMessage.PressedRunCases(), testID: "run-cases" }),
 					!viewOnly && (!published || workflow.changed) && Button(h, { label: published ? `Publish version ${(workflow.live ?? 0) + 1}` : "Publish", tone: "accent", disabled: model.busy, onPress: WorkflowMessage.PressedPublish(), testID: "publish" }),
 				),
+				(() => {
+					const waiting = waitingLines(AsyncResult.getOrElse(h.queries.waiting, () => []), workflow.steps, numbers)
+					return waiting === null ? null : h.view.prop("testID", "waiting-yes").children(Callout(h, { tone: "warning", title: waiting.title }, h.view.children(...waiting.lines.map((line) => h.text.key(line).style(s.note).children(line)))))
+				})(),
 				model.problems.length > 0 && h.view.prop("testID", "publish-problems").children(Callout(h, { tone: "warning", title: `${model.problems.length} ${model.problems.length === 1 ? "step isn’t" : "steps aren’t"} ready` },
 					h.view.children(...model.problems.map((p) => {
 						const step = findStep(workflow.steps, p.step)

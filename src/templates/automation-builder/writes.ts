@@ -3,6 +3,7 @@ import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { ApprovalGone, ApprovalRequest, RecordSend, ApprovalsTag, AssistantTag, ConnectionsTag, NeverPublished, NotReadyToPublish, RunFix, RunsTag, Step, StepTest, Workflow, WorkflowNotFound, WorkflowsTag, Workspace, WorkspaceTag, Folder, FolderChange, FoldersTag, NotAllowed, TemplateInput, TemplateRefused, TemplatesTag, WorkflowTemplate } from "./domain/Workflow.ts"
 import { RunSummary } from "../../domain/Run.ts"
+import { StandingRequest } from "../../domain/StandingApproval.ts"
 import { Connection } from "./domain/Apps.ts"
 import { Workflows } from "./services/Workflows.ts"
 import { GetWorkflow } from "./queries/GetWorkflow.ts"
@@ -20,6 +21,16 @@ export class SetStanding extends Command.Service<SetStanding>()("automation-buil
 	invalidates: () => [ConnectionsTag, RunsTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ key, on }) => workflows.setStanding(key, on)))
+}
+
+/** Answers a published version's request for your yes to use your account. */
+export class AnswerYes extends Command.Service<AnswerYes>()("automation-builder/AnswerYes", {
+	args: { id: Schema.String, choice: Schema.Literals(["approved", "declined"]), at: Schema.String },
+	success: StandingRequest,
+	error: ApprovalGone,
+	invalidates: () => [ApprovalsTag, ConnectionsTag, RunsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, choice, at }) => workflows.answerYes(id, choice, at)))
 }
 
 /** Turns a published workflow on or off. */

@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { ApprovalState } from "./Approval.ts"
 
 // A standing approval: a connection owner's yes for one exact version of an automation to run one
 // tool that changes something through their account, without asking each time. The owner gives it
@@ -70,4 +71,35 @@ export const missingYes = (options: {
 	const taken = standings.some((s) => s.key === key)
 	if (taken) return mine ? `You took back your yes for this step on ${account}.` : `${owner} took back their yes for this step on ${account}.`
 	return mine ? `Waits for your yes to use ${account}.` : `Waits for ${owner}’s yes to use ${account}.`
+}
+
+/**
+ * A request for a yes: a version was published with a step on someone else's account, so its runs
+ * stop at that step until the account's owner answers. A yes grants the standing approval; a newer
+ * version's request retires the older one.
+ */
+export const StandingRequest = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	/** the yes it asks for */
+	key: Schema.String,
+	automation: Schema.String,
+	digest: Schema.String,
+	connection: Schema.String,
+	tool: Schema.String,
+	/** whose runs would make the calls */
+	grantee: Schema.String,
+	/** the account's owner, who answers */
+	owner: Schema.String,
+	/** who published the version that asks */
+	askedBy: Schema.String,
+	at: Schema.String,
+	state: ApprovalState,
+})
+export type StandingRequest = typeof StandingRequest.Type
+
+/** Asks for a yes, once: an older version's open request for the same step retires, and an open one for this key stays. */
+export const ask = (requests: ReadonlyArray<StandingRequest>, request: StandingRequest): ReadonlyArray<StandingRequest> => {
+	if (requests.some((r) => r.key === request.key && r.state._tag === "Pending")) return requests
+	const older = (r: StandingRequest) => r.state._tag === "Pending" && r.automation === request.automation && r.connection === request.connection && r.tool === request.tool
+	return [request, ...requests.map((r) => (older(r) ? { ...r, state: { _tag: "Retired" as const, reason: "A newer version asked again." } } : r))]
 }

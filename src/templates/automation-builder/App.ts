@@ -30,6 +30,7 @@ import { HistoryPage, resetsAfter } from "./pages/history/HistoryPage.ts"
 import { TemplatesPage } from "./pages/templates/TemplatesPage.ts"
 import { ApprovalsPage } from "./pages/approvals/ApprovalsPage.ts"
 import { ListApprovals } from "./queries/ListApprovals.ts"
+import { ListYesRequests } from "./queries/Standings.ts"
 import { RunsPage } from "./pages/workflows/runs/RunsPage.ts"
 import { WorkflowPage } from "./pages/workflows/WorkflowPage.ts"
 import { WorkflowsPage } from "./pages/WorkflowsPage.ts"
@@ -99,6 +100,7 @@ export const AutomationBuilderNoDeps = Html.component({
 		folders: { query: ListFolders, args: () => ({}) },
 		usage: { query: GetUsage, args: () => ({}) },
 		approvals: { query: ListApprovals, args: () => ({}) },
+		yes: { query: ListYesRequests, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 }).make({
@@ -123,7 +125,7 @@ export const AutomationBuilderNoDeps = Html.component({
 		const open = route._tag === "Workflow" || route._tag === "Runs" || route._tag === "Run" ? route.params.id : undefined
 		const openWorkflow = workflows.find((w) => w.id === open)
 		const failing = workflows.reduce((n, w) => n + w.failing, 0)
-		const asking = AsyncResult.getOrElse(h.queries.approvals, () => []).filter((a) => a.state._tag === "Pending").length
+		const asking = [...AsyncResult.getOrElse(h.queries.approvals, () => []), ...AsyncResult.getOrElse(h.queries.yes, () => [])].filter((a) => a.state._tag === "Pending").length
 		const current = route._tag === "Workflows"
 			? route.search.folder === undefined ? "all" : `folder:${route.search.folder}`
 			: route._tag === "Workflow" ? "editor"
@@ -214,7 +216,7 @@ export const AutomationBuilderNoDeps = Html.component({
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const AutomationBuilderApp = AutomationBuilderNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListWorkflows.layer, ListFolders.layer, GetUsage.layer, ListApprovals.layer, GetWorkspace.layer, ListMailboxes.layer).pipe(Layer.provideMerge(WorkflowsLive)),
+	Layer.mergeAll(ListWorkflows.layer, ListFolders.layer, GetUsage.layer, ListApprovals.layer, ListYesRequests.layer, GetWorkspace.layer, ListMailboxes.layer).pipe(Layer.provideMerge(WorkflowsLive)),
 ))
 
 /** The whole app on its own in-memory Router, starting at `route` (the workflow list by default). */

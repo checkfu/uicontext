@@ -10,8 +10,8 @@ import { Toggle } from "../../../../Toggle.ts"
 import { ConfirmDialog, Dialog } from "../../../../Dialog.ts"
 import { accepted, Outcome } from "../../../../domain/Outcome.ts"
 import { FormField, Input, Textarea } from "../../../../FormControls.ts"
-import { type FlowPath, type FlowStep, FlowDiagram, handlesErrors, ROOT } from "../../../../FlowDiagram.ts"
-import { StepPanel, type StepPanelProps } from "../../../../StepPanel.ts"
+import { type FlowPath, type FlowStep, FlowDiagram, handlesErrors } from "../../../../FlowDiagram.ts"
+import { StepPanel } from "../../../../StepPanel.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
@@ -28,13 +28,15 @@ import { markStale, pathSetupOf, pickStep, setupOf, stripNumber, withTest } from
 import { addPath, addStep, duplicateStep, moveStep, removeStep, setDisabled } from "../../flowEdits.ts"
 import { appOf, type Connection } from "../../domain/Apps.ts"
 import {
-	allPaths, assistant, AssistantTag, builder, ConnectionsTag, describeConditions, earlierSteps, editPath, editStep,
+	allPaths, assistant, builder, describeConditions, earlierSteps, editPath, editStep,
 	emptyConditions, emptyStep, triggerAddressOf, findPath, findStep, flatten, handlerLabel, numbering, type Path, pathProblem, problemOf, publishProblemsOf, RunsTag, Step, testProblemOf,
 	StepTest, titleOf, type Version, type Workflow, WorkflowsTag, changesBetween, changesNote, workflowFile,
 	mayEdit, viewOnlyReason,
 } from "../../domain/Workflow.ts"
 import { GetAssistant } from "../../queries/GetAssistant.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
+import { GetWaitingYes } from "../../queries/Standings.ts"
+import { waitingLines } from "../../standingApprovals.ts"
 import { stepsWithCases } from "../../domain/AiSteps.ts"
 import { ListFolders } from "../../queries/ListFolders.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
@@ -339,6 +341,7 @@ export const WorkflowPageNoDeps = Html.component({
 		// a Call a workflow step chooses among them
 		workflows: { query: ListWorkflows, args: () => ({}) },
 		mailboxes: { query: ListMailboxes, args: () => ({}) },
+		waiting: { query: GetWaitingYes, args: ({ props }) => ({ id: props.id }) },
 		// the publish dialog reads the live version too, to say what changes
 		versions: { query: ListVersions, args: ({ props, model }) => (model.versions.open || model.publish.state !== "closed" ? { id: props.id } : undefined) },
 	},
@@ -652,6 +655,10 @@ export const WorkflowPageNoDeps = Html.component({
 						],
 					}),
 					h.div.key("notice").attrs({ ...sx(liveRegion.quiet), role: "status" }).children(model.notice !== null ? Callout(h, { tone: "neutral" }, model.notice) : null),
+					...(() => {
+						const waiting = waitingLines(AsyncResult.getOrElse(h.queries.waiting, () => []), steps, numbers)
+						return waiting === null ? [] : [h.div.key("waiting-yes").children(Callout(h, { tone: "warning", title: waiting.title }, ...waiting.lines.map((line) => h.div.children(line))))]
+					})(),
 					h.div.attrs(sx(styles.split)).children(
 						h.div.attrs(sx(styles.canvas, model.detail && styles.canvasAway)).children(FlowDiagram(h, { key: "canvas", props: {
 							id: workflow.id, agentId: `canvas:${workflow.id}`, label: "Workflow steps", selected: model.detail || model.selected !== null ? selected : null,
@@ -830,7 +837,7 @@ export const WorkflowPageNoDeps = Html.component({
 })
 
 export const WorkflowPage = WorkflowPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(GetWorkflow.layer, GetAssistant.layer, ListConnections.layer, ListFolders.layer, ListVersions.layer, SaveSteps.layer, TestStep.layer, TestWorkflow.layer, RunCases.layer,
+	Layer.mergeAll(GetWorkflow.layer, GetWaitingYes.layer, GetAssistant.layer, ListConnections.layer, ListFolders.layer, ListVersions.layer, SaveSteps.layer, TestStep.layer, TestWorkflow.layer, RunCases.layer,
 		ConnectApp.layer, MakeWorkflow.layer, SaveAsTemplate.layer, PublishWorkflow.layer, SetWorkflowOn.layer, NewTriggerAddress.layer, RestoreVersion.layer, UpdateWorkflow.layer, AskAssistant.layer, AnswerAssistant.layer)
 		.pipe(Layer.provide(WorkflowsLive)),
 ))
