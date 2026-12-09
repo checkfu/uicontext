@@ -121,6 +121,8 @@ export const ChannelMessages = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ReceivedEditRequest: { message: Schema.String },
 	ReachedEarlier: { before: Schema.String },
 	ReachedLater: { after: Schema.String },
+	/** the channel opened far back, at a link or the "New" line: that page stays drawn after the line goes */
+	OpenedFarBack: { from: Schema.String, to: Schema.NullOr(Schema.String) },
 	ClickedReplies: { message: Schema.String },
 	ClickedDismiss: { message: Schema.String },
 	ClickedMessageAction: { message: Schema.String, action: Schema.String },
@@ -731,14 +733,24 @@ const SPAN = 3 * PAGE
 /** The messages a channel shows: one per id, and private notes only to a signed-in reader. */
 const drawable = (props: ChannelProps) => uniqueMessages(props.messages).filter((m) => m.ephemeral !== true || props.me !== undefined)
 
-/** Where the newest page starts: far enough back to hold the linked message or the "New" line. */
+/** Where the reader opens: a little before the linked message, or else the "New" line; -1 for the newest. */
+const openingAt = (messages: ReadonlyArray<ChannelMessage>, props: ChannelProps) => {
+	const linked = props.focus === undefined ? -1 : messages.findIndex((m) => m.id === props.focus)
+	const from = linked !== -1 ? linked : firstUnread(messages, props.lastRead, props.me)
+	return from === -1 ? -1 : Math.max(0, from - 10)
+}
+
+/** An opening further back than a span of messages: drawn as a page of its own, with a gap before the newest page. */
+const farBack = (messages: ReadonlyArray<ChannelMessage>, props: ChannelProps) => {
+	const at = openingAt(messages, props)
+	return at !== -1 && Math.max(0, messages.length - PAGE) - at > SPAN - PAGE ? at : -1
+}
+
+/** Where the newest page starts: far enough back to hold the linked message or the "New" line, when that's within a span. */
 const tailStart = (messages: ReadonlyArray<ChannelMessage>, props: ChannelProps) => {
 	const newest = Math.max(0, messages.length - PAGE)
-	const unread = firstUnread(messages, props.lastRead, props.me)
-	const linked = props.focus === undefined ? -1 : messages.findIndex((m) => m.id === props.focus)
-	// a linked message is drawn, with a little before it
-	const from = linked !== -1 ? linked : unread
-	return from === -1 ? newest : Math.min(newest, Math.max(0, from - 10))
+	const at = openingAt(messages, props)
+	return at === -1 || farBack(messages, props) !== -1 ? newest : Math.min(newest, at)
 }
 
 const indexOf = (messages: ReadonlyArray<ChannelMessage>, id: string | null) => (id === null ? -1 : messages.findIndex((m) => m.id === id))
@@ -750,14 +762,22 @@ const windowOf = (messages: ReadonlyArray<ChannelMessage>, props: ChannelProps, 
 	return { from: messages[from]?.id ?? null, to: end >= tail ? null : messages[end - 1]?.id ?? null }
 }
 
+/** The page a far-back opening draws before the reader scrolls: from the opening, a page long; null when it's near the newest. */
+const farWindow = (messages: ReadonlyArray<ChannelMessage>, props: ChannelProps): Window | null => {
+	const at = farBack(messages, props)
+	return at === -1 ? null : windowOf(messages, props, at, at + PAGE)
+}
+
 /**
  * What a channel draws. A history of thousands draws its newest page, and once the reader scrolls back,
  * the stretch they're in too: up to `SPAN` messages, with a gap before the newest page that fills as
  * they scroll down. `head` is that stretch, from index `start`, and `gap` the id it ends at, if a gap
- * follows. Jump to latest and sending land on the newest page, which is always drawn.
+ * follows. A link or a "New" line further back opens the same way, at its own page. Jump to latest and
+ * sending land on the newest page, which is always drawn.
  */
-const drawn = (messages: ReadonlyArray<ChannelMessage>, props: ChannelProps, window: Window | null) => {
+const drawn = (messages: ReadonlyArray<ChannelMessage>, props: ChannelProps, kept: Window | null) => {
 	const tail = props.thread === true ? 0 : tailStart(messages, props)
+	const window = kept ?? (props.thread === true ? null : farWindow(messages, props))
 	const from = window === null ? -1 : indexOf(messages, window.from)
 	const start = from === -1 ? tail : Math.min(from, tail)
 	const to = window === null ? -1 : indexOf(messages, window.to)
@@ -888,8 +908,11 @@ const ChannelActions = /* @__PURE__ */ Html.component({
 		const request = $.props.editRequest
 		// a request for a message still sending waits until it's stored and can be edited
 		const target = request === undefined ? undefined : find($.props, request.message)
+		const far = $.model.window === null && $.props.thread !== true ? farWindow(drawable($.props), $.props) : null
 		return [
 			ChannelAgent($),
+			far !== null && far.from !== null &&
+				Subscription.make("channel-far-back", `${far.from}:${far.to ?? ""}`, () => Stream.make(ChannelMessages.OpenedFarBack({ from: far.from!, to: far.to }))),
 			request !== undefined && target !== undefined && canEdit($.props, target) &&
 				Subscription.make("channel-edit-request", request.request, () => Stream.make(ChannelMessages.ReceivedEditRequest({ message: request.message }))),
 		]
@@ -912,6 +935,7 @@ const ChannelActions = /* @__PURE__ */ Html.component({
 			const window = shown ? $.model.window : windowOf(messages, $.props, Math.max(0, at - 10), at + PAGE)
 			return $.evolve({ ...closed, editing: { message, draft: found.body }, returnTo: null, window }).run(HtmlCommand.focus(EditBox, silent))
 		},
+		OpenedFarBack: ($, { from, to }) => ($.model.window === null ? $.evolve({ window: { from, to } }) : $.model),
 		// the reader neared the top of the drawn messages: draw a page above, and let go of the newest past a few pages
 		ReachedEarlier: ($, { before }) => {
 			const messages = drawable($.props)

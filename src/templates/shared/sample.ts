@@ -24,10 +24,13 @@ export class Unreachable extends Schema.TaggedError<Unreachable>()("Unreachable"
 const fixtureParam = (): string | null =>
 	typeof location !== "undefined" && import.meta.env?.DEV === true ? new URLSearchParams(location.search).get("fixture") : null
 
-/** In development, `?fixture=worst` or `?fixture=empty` in the page's URL: the data a sample service starts from. */
-export const sampleFixture = (): "worst" | "empty" | undefined => {
+/**
+ * In development, `?fixture=worst`, `?fixture=empty` or `?fixture=huge` in the page's URL: the data a
+ * sample service starts from. `huge` is the scale check: tens of thousands of records.
+ */
+export const sampleFixture = (): "worst" | "empty" | "huge" | undefined => {
 	const fixture = fixtureParam()
-	return fixture === "worst" || fixture === "empty" ? fixture : undefined
+	return fixture === "worst" || fixture === "empty" || fixture === "huge" ? fixture : undefined
 }
 
 /** In development, `?fixture=huge` in the page's URL: start from the size case, for measuring long lists. */

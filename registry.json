@@ -48432,6 +48432,11 @@
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
         },
         {
+          "path": "src/native/Prose.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Prose.ts"
+        },
+        {
           "path": "src/native/Reactions.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Reactions.ts"
@@ -48445,6 +48450,11 @@
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -77542,6 +77552,11 @@
           "target": "~/src/ui/uicontext/components/Channel.core.ts"
         },
         {
+          "path": "src/Composer.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Composer.core.ts"
+        },
+        {
           "path": "src/Conversation.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
@@ -77572,9 +77587,19 @@
           "target": "~/src/ui/uicontext/components/Members.core.ts"
         },
         {
+          "path": "src/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Mention.ts"
+        },
+        {
           "path": "src/MessageCards.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/MessageCards.ts"
+        },
+        {
+          "path": "src/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RequestNonce.ts"
         },
         {
           "path": "src/Search.core.ts",
@@ -77630,6 +77655,11 @@
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
+        },
+        {
+          "path": "src/domain/DateWords.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/DateWords.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -77977,6 +78007,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Settings.ts"
         },
         {
+          "path": "src/templates/team-chat/queries/Slash.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Slash.ts"
+        },
+        {
           "path": "src/templates/team-chat/queries/Threads.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Threads.ts"
@@ -77990,6 +78025,11 @@
           "path": "src/templates/team-chat/services/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/services/Chat.ts"
+        },
+        {
+          "path": "src/templates/team-chat/services/huge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/services/huge.ts"
         },
         {
           "path": "src/templates/team-chat/services/seed.ts",
@@ -91651,6 +91691,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Settings.ts"
         },
         {
+          "path": "src/templates/team-chat/queries/Slash.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Slash.ts"
+        },
+        {
           "path": "src/templates/team-chat/queries/Threads.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Threads.ts"
@@ -91664,6 +91709,11 @@
           "path": "src/templates/team-chat/services/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/services/Chat.ts"
+        },
+        {
+          "path": "src/templates/team-chat/services/huge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/services/huge.ts"
         },
         {
           "path": "src/templates/team-chat/services/seed.ts",

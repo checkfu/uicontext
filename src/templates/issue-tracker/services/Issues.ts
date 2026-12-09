@@ -11,7 +11,7 @@ import { type SearchHit, snippetAround } from "../domain/Search.ts"
 import type { Comment, CommentThread } from "../../../domain/Comment.ts"
 import { toggleReaction } from "../../../Channel.core.ts"
 import { normalizeUrl, type RecordLink, titleOf } from "../../../RecordLinks.core.ts"
-import { read, roundTrip, sampleTime, type Unreachable } from "../../shared/sample.ts"
+import { read, roundTrip, sampleFixture, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import type { Notification } from "../domain/Inbox.ts"
 import { type DocumentCommentChange, type DocumentDetail, type DocumentHome, DocumentNotFound, type DocumentSummary, titleProblem } from "../domain/Documents.ts"
 import {
@@ -62,12 +62,21 @@ import {
 	seedSettings,
 	seedThreads,
 	seedViews,
+	hugeCounters,
+	hugeIssues,
+	hugeLinks,
+	hugeThreads,
 } from "./seed.ts"
 import { issueValues } from "../domain/IssueValues.ts"
 import type { SettingsChange, WorkspaceSettings } from "../domain/Settings.ts"
 import { agent, type SampleRun, sessionAt } from "../domain/Agent.ts"
 import { suggestFor, type TriageSuggestion } from "../domain/Suggestions.ts"
 import type { DelegationSession } from "../../../Delegation.core.ts"
+
+/** Which sample the in-memory service starts from; tests provide `Layer.succeed(IssuesFixture, "huge")`. */
+export const IssuesFixture: Context.Reference<"sample" | "huge"> = Context.Reference<"sample" | "huge">("issue-tracker/IssuesFixture", {
+	defaultValue: () => (sampleFixture() === "huge" ? "huge" : "sample"),
+})
 
 // Every read and write the issue tracker makes goes through this service. Queries and Commands
 // capture it; no page or component names it. To use your backend, implement `Issues` (over HTTP, a
@@ -180,11 +189,12 @@ export class Issues extends Context.Service<Issues, {
 	 */
 	static readonly sample = Layer.effect(Issues, Effect.gen(function* () {
 		const time = yield* sampleTime
-		const issues = yield* Ref.make(seedIssues(time))
+		const huge = (yield* Effect.service(IssuesFixture)) === "huge"
+		const issues = yield* Ref.make(huge ? hugeIssues(time) : seedIssues(time))
 		const descriptions = yield* Ref.make<Readonly<Record<string, ReadonlyArray<Block>>>>(seedDescriptions)
-		const threads = yield* Ref.make(seedThreads(time))
+		const threads = yield* Ref.make(huge ? { ...seedThreads(time), ...hugeThreads(time) } : seedThreads(time))
 		const activity = yield* Ref.make(seedActivity(time))
-		const links = yield* Ref.make<Readonly<Record<string, ReadonlyArray<RecordLink>>>>(seedLinks)
+		const links = yield* Ref.make<Readonly<Record<string, ReadonlyArray<RecordLink>>>>(huge ? { ...seedLinks, ...hugeLinks } : seedLinks)
 		const summaries = yield* Ref.make<Readonly<Record<string, DiscussionSummary>>>({})
 		const pulls = yield* Ref.make<Readonly<Record<string, ReadonlyArray<IssuePullRequest>>>>(seedPullRequests)
 		const pullOf = (issue: string, pr: string) => Effect.gen(function* () {
@@ -201,7 +211,7 @@ export class Issues extends Context.Service<Issues, {
 		const inbox = yield* Ref.make(seedNotifications(time))
 		const hub = yield* PubSub.unbounded<TrackerEvent>()
 		const tell = (event: TrackerEvent) => Effect.asVoid(PubSub.publish(hub, event))
-		const counters = yield* Ref.make(seedCounters)
+		const counters = yield* Ref.make(huge ? hugeCounters : seedCounters)
 		const ids = yield* Ref.make(0)
 		const documents = yield* Ref.make(seedDocuments(time))
 		const customers = yield* Ref.make(seedCustomers(time))

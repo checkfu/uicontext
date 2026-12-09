@@ -14,6 +14,7 @@ import {
 import type { CanvasDoc, ChannelListDoc, ListItem } from "../domain/ChannelTools.ts"
 import type { Viewer } from "../../../domain/Viewers.ts"
 import * as seed from "./seed.ts"
+import { hugeChannel, hugeChannelId, hugeConversations, hugeIds, hugeThread, hugeTypists } from "./huge.ts"
 import { conversationHref, dmsHref, messageHref, threadHref } from "../routes.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 import { formatTime } from "../../../domain/Time.ts"
@@ -33,7 +34,7 @@ import { readReminder, readWhen, whenLabel } from "../../../domain/DateWords.ts"
 // the browser is offline fails, as it would against a server.
 
 /** Which sample the in-memory service starts from; tests provide `Layer.succeed(ChatFixture, "worst")`. */
-export const ChatFixture: Context.Reference<"sample" | "worst"> = Context.Reference<"sample" | "worst">("team-chat/ChatFixture", {
+export const ChatFixture: Context.Reference<"sample" | "worst" | "huge"> = Context.Reference<"sample" | "worst" | "huge">("team-chat/ChatFixture", {
 	defaultValue: () => "sample",
 })
 
@@ -153,7 +154,11 @@ export class Chat extends Context.Service<Chat, {
 		const fixture = yield* Effect.service(ChatFixture)
 		const keeps = yield* Effect.service(ChatKeeps)
 		const hub = yield* PubSub.unbounded<ChatEvent>()
-		return fixture === "worst" || sampleFixture() === "worst" ? make(worstState(), false, hub) : make(seedState(), keeps, hub)
+		const chosen = fixture === "sample" ? sampleFixture() ?? fixture : fixture
+		if (chosen !== "huge") return chosen === "worst" ? make(worstState(), false, hub).service : make(seedState(), keeps, hub).service
+		const { service, crowd } = make(hugeState(), false, hub)
+		yield* Effect.forkScoped(crowd)
+		return service
 	}))
 }
 
@@ -286,6 +291,20 @@ const worstState = (): State => {
 	}
 }
 
+/** The scale check: #firehose's 50,000 messages and 2,000-reply thread, 500 more channels. */
+const hugeState = (): State => {
+	const base = seedState()
+	const huge = hugeConversations(base.conversations[0]!.members)
+	return {
+		...base,
+		conversations: [...base.conversations, ...huge.conversations],
+		messages: { ...base.messages, ...huge.messages, [hugeChannelId]: hugeChannel() },
+		threads: { ...base.threads, [hugeIds.thread]: hugeThread() },
+		lastRead: { ...base.lastRead, ...huge.lastRead },
+		sections: base.sections.map((s) => s.id === "channels" ? { ...s, rows: [hugeChannelId, ...s.rows, ...huge.conversations.slice(1).map((c) => c.id)] } : s),
+	}
+}
+
 // --- what the reader keeps between visits ------------------------------------------------------------
 
 const STORAGE_KEY = "uicontext:team-chat:v4"
@@ -339,6 +358,9 @@ const othersReaction = (reactions: ReadonlyArray<Reaction>, emoji: string, name:
 	reactions.some((r) => r.emoji === emoji)
 		? reactions.map((r) => (r.emoji !== emoji || r.names?.includes(name) === true ? r : { ...r, count: r.count + 1, ...(r.names === undefined ? {} : { names: [...r.names, name] }) }))
 		: [...reactions, { emoji, count: 1, mine: false, names: [name] }]
+
+/** How far back a conversation loads to show its "New" line: further back, it opens at the newest. */
+const UNREAD_REACH = 2_000
 
 const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) => {
 	const tell = (event: ChatEvent) => Effect.asVoid(PubSub.publish(hub, event))
@@ -745,6 +767,28 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		return yield* refuse(`/${command} isn't a command here.`)
 	})
 
+	/** The huge sample's crowd: three people type in #firehose and its long thread, and post, while the reader looks. */
+	const crowd = Effect.forever(Effect.gen(function* () {
+		const n = state.posted + Object.keys(state.messages).length
+		for (const [i, who] of hugeTypists.entries()) {
+			yield* tell({ _tag: "Typing", conversation: hugeChannelId, actor: who, on: true, ...(i === 2 ? { parent: hugeIds.thread } : {}) })
+			yield* Effect.sleep(Duration.millis(700))
+		}
+		yield* Effect.sleep(Duration.millis(1500))
+		for (const [i, who] of hugeTypists.entries()) {
+			const id = `fh-live-${n}-${i}`
+			const at = new Date(yield* sampleClock).toISOString()
+			const reply = i === 2
+			yield* update((s) => reply
+				? { ...s, posted: s.posted + 1, threads: { ...s.threads, [hugeIds.thread]: [...(s.threads[hugeIds.thread] ?? []), { id, actor: who, at, body: "Still on it." }] } }
+				: { ...s, posted: s.posted + 1, messages: { ...s.messages, [hugeChannelId]: [...(s.messages[hugeChannelId] ?? []), { id, actor: who, at, body: `Update ${n}: shard ${i} drained.` }] } })
+			yield* tell({ _tag: "Typing", conversation: hugeChannelId, actor: who, on: false, ...(reply ? { parent: hugeIds.thread } : {}) })
+			yield* tell({ _tag: "Posted", conversation: hugeChannelId, message: id, parent: reply ? hugeIds.thread : null, actor: who })
+			yield* Effect.sleep(Duration.millis(900))
+		}
+		yield* Effect.sleep(Duration.seconds(4))
+	}))
+
 	const service = Chat.of({
 		slash: (run) => roundTrip(slashRun(run)),
 		events: Stream.fromPubSub(hub),
@@ -776,7 +820,10 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			const conversation = yield* info(id)
 			const list = (state.messages[id] ?? []).filter((m) => !(m.deleted === true && (state.threads[m.id] ?? []).length === 0))
 			const linked = around === undefined ? -1 : list.findIndex((m) => m.id === around)
-			const reach = linked === -1 ? limit : Math.max(limit, list.length - linked + 10)
+			// back to a linked message, and to where the reader stopped reading so the "New" line shows (up to a limit)
+			const mark = state.lastRead[id] ?? null
+			const read = mark === null ? -1 : list.findLastIndex((m) => m.id === mark)
+			const reach = Math.max(limit, linked === -1 ? 0 : list.length - linked + 10, read === -1 || list.length - read <= limit ? 0 : Math.min(UNREAD_REACH, list.length - read + 10))
 			const shown = list.slice(-reach)
 			return {
 				conversation,
@@ -1173,5 +1220,5 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			yield* update((s) => ({ ...s, admin: result.admin, posted: s.posted + 1 }))
 		})),
 	})
-	return service
+	return { service, crowd }
 }
