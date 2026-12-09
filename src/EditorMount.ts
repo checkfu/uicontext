@@ -1395,6 +1395,26 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		pendingMarks = null
 		emit()
 		follow()
+		if (moveCaret) reveal()
+	}
+
+	/**
+	 * Scrolls the caret into view, with room to spare, after the editor itself moved it: the browser
+	 * does this for what it types, not for a caret placed by script (Enter, paste, undo).
+	 */
+	const reveal = () => {
+		if (document.activeElement !== root) return
+		const rect = caretRect(selection)
+		if (rect === null) return
+		const box = scroller()
+		const area = box?.getBoundingClientRect()
+		const top = Math.max(area?.top ?? 0, 0)
+		const bottom = Math.min(area?.bottom ?? innerHeight, innerHeight)
+		const room = Math.min(48, (bottom - top) / 4)
+		const by = rect.bottom > bottom - room ? rect.bottom - (bottom - room) : rect.top < top + room ? rect.top - (top + room) : 0
+		if (by === 0) return
+		if (box === null) scrollBy(0, by)
+		else box.scrollTop += by
 	}
 
 	/**
@@ -1437,6 +1457,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		lastKind = "history"
 		emit()
 		follow()
+		reveal()
 		// whole blocks chosen before belong to the page as it was; the handles go to the block now under the pointer
 		clearBlocks()
 		followPointer()

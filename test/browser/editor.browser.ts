@@ -319,6 +319,18 @@ describe("K-EDITOR in the browser", () => {
 		expect(held()).toBe("paragraph:Start one | paragraph:two | paragraph:three")
 	})
 
+	it("keeps the caret in view when Enter carries it past the bottom of the window", async () => {
+		const { editor } = await setup()
+		editor.focus()
+		caretAtEnd(editor)
+		const lines = Math.ceil(innerHeight / 20)
+		for (let i = 0; i < lines; i++) await userEvent.keyboard("{Enter}")
+		await until(() => editor.querySelectorAll("[data-text]").length > lines, "every line is drawn")
+		const caret = editor.querySelectorAll("[data-text]")[lines]!.getBoundingClientRect()
+		expect(caret.bottom).toBeLessThanOrEqual(innerHeight)
+		expect(caret.top).toBeGreaterThanOrEqual(0)
+	})
+
 	it("undoes and redoes what was typed, as the app sees it", async () => {
 		const { editor, held } = await setup()
 		editor.focus()
