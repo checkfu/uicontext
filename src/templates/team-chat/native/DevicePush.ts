@@ -17,7 +17,7 @@ import { PushLogic, PushMessage, showsPrompt } from "../push.ts"
 // the settings for this phone. What it does is in ../push.ts, shared with the browser.
 
 const styles = themed((t) => ({
-	stack: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 40 },
+	stack: { position: "absolute", top: 0, start: 0, end: 0, zIndex: 40 },
 	inner: { padding: t.space.sm, gap: t.space.sm },
 	card: { gap: t.space.sm, padding: t.space.md, borderRadius: t.corner.card, borderCurve: "continuous", backgroundColor: t.color.raised, ...t.shadow.raised },
 	push: { flexDirection: "row", alignItems: "flex-start", gap: t.space.sm, padding: t.space.md, borderRadius: t.corner.card, borderCurve: "continuous", backgroundColor: t.color.raised, ...t.shadow.raised },

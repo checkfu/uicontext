@@ -96,11 +96,10 @@ export const PushLogic = PushDefinition.logic({
 					? RequestNotifications.make({}).pipe(Command.map((permission) => PushMessage.Answered({ permission })))
 					: SampleAnswer.make({}))
 			}
-			case "Answered": return $.run(AnswerPush.make({ permission: message.permission }).pipe(Command.match({
-				onSuccess: (device) => device.permission === "granted" ? PushMessage.Settled({ text: "On for this device." }) : PushMessage.Refused({ reason: device.permission === "denied" ? "Notifications are blocked for this device. Allow them in the system’s settings, then try again." : "This device can’t show notifications." }),
-				onFailure: () => PushMessage.Refused({ reason: "Couldn’t turn notifications on. Try again." }),
-			})))
-			case "PressedNotNow": return $.run(SnoozePush.make().pipe(settle("")))
+			case "Answered": return $.run(AnswerPush.make({ permission: message.permission }).pipe(Command.map((device) =>
+				device.permission === "granted" ? PushMessage.Settled({ text: "On for this device." }) : PushMessage.Refused({ reason: device.permission === "denied" ? "Notifications are blocked for this device. Allow them in the system’s settings, then try again." : "This device can’t show notifications." }),
+			)))
+			case "PressedNotNow": return $.run(SnoozePush.make().pipe(Command.map(() => PushMessage.Settled({ text: "" }))))
 			case "PickedWhat": {
 				const what = PushWhat.literals.find((w) => w === message.value)
 				return what === undefined || $.model.busy ? $.model : $.evolve({ busy: true, notice: null }).run(SetPush.make({ what }).pipe(settle("")))
