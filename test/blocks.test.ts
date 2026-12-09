@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { parseInline, backspaceAtStart, editInlineMath, isMath, toInlineMath, type Block, dropBeside, blockShortcut, columnRuns, deleteAtEnd, deleteRange, fromHtml, fromMarkdown, fromText, headingsOf, dropDepths, hiddenBlocks, type HtmlNodeLike, indentBlocks, inlineShortcut, insertColumns, insertMention, linkMentions, mentionRef, moveBlocksTo, numbering, toggleMark, toMarkdown, rangeHasMark, replaceRange, pressEnter, revision, safeHref, setLink, settleColumns, unstackColumns, textIn, toHtml } from "../src/Blocks.ts"
+import { parseInline, backspaceAtStart, editInlineMath, isMath, toInlineMath, type Block, dropBeside, blockShortcut, columnRuns, deleteAtEnd, deleteRange, fromHtml, fromMarkdown, fromText, headingsOf, dropDepths, hiddenBlocks, type HtmlNodeLike, indentBlocks, inlineShortcut, insertColumns, insertMention, linkMentions, mentionRef, moveBlocksTo, numbering, toggleMark, toMarkdown, rangeHasMark, replaceRange, pressEnter, revision, safeHref, setLink, setType, settleColumns, unstackColumns, textIn, toHtml } from "../src/Blocks.ts"
 
 const ids = () => {
 	let n = 0
@@ -143,6 +143,19 @@ describe("K-EDITOR's block model", () => {
 		])
 		const toggle = [p("t", "More", { type: "toggle", collapsed: true }), p("c", "inside", { indent: 1 }), p("o", "out")]
 		expect([...hiddenBlocks(toggle)]).toEqual(["c"])
+	})
+
+	it("folds a heading as a toggle: hides what's under it, takes its first child, and keeps folding as another size", () => {
+		const doc = [p("h", "Launch", { type: "heading2", toggle: true, collapsed: true }), p("c", "inside", { indent: 1 }), p("o", "out")]
+		expect([...hiddenBlocks(doc)]).toEqual(["c"])
+		expect([...hiddenBlocks([{ ...doc[0]!, toggle: undefined }, ...doc.slice(1)])]).toEqual([])
+		const open = [{ ...doc[0]!, collapsed: false }, ...doc.slice(1)]
+		const entered = pressEnter(open, { anchor: { block: "h", offset: 6 }, focus: { block: "h", offset: 6 } }, () => "n")
+		expect(entered.blocks[1]).toMatchObject({ id: "n", type: "paragraph", indent: 1 })
+		expect(setType(doc, "h", "heading1")[0]).toMatchObject({ type: "heading1", toggle: true, collapsed: true })
+		expect(setType(doc, "h", "paragraph")[0]).not.toHaveProperty("toggle")
+		expect(setType([p("x", "Plan")], "x", "heading3", { toggle: true })[0]).toMatchObject({ type: "heading3", toggle: true })
+		expect(dropDepths([doc[0]!, p("o", "out")], ["o"], null).max).toBe(1)
 	})
 
 	it("inserts a mention as one character, and replaces a range with blocks", () => {

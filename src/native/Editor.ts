@@ -251,7 +251,7 @@ const SettleRelease = Command.make("Editor.settleRelease", { args: { block: Sche
 	Effect.sleep("80 millis").pipe(Effect.as(EditorMessage.SettledRelease({ block }))))
 
 /** The kinds a text block can turn into, as the web's Turn into lists them. */
-const turnable = blockItems.filter((i) => i.type !== "divider" && i.type !== "image" && i.type !== "toc" && i.type !== "table" && i.columns === undefined)
+const turnable = blockItems.filter((i) => i.type !== "divider" && i.type !== "image" && i.type !== "toc" && i.type !== "table" && i.columns === undefined && i.toggle === undefined)
 
 const FORMATS: ReadonlyArray<readonly [typeof Format.Type, string, "editor.bold" | "editor.italic" | "editor.strikethrough" | "editor.code"]> = [
 	["bold", "B", "editor.bold"],
@@ -425,7 +425,8 @@ export const Editor = Native.component({
 			}
 			if (item._tag !== "Type") return $.model
 			const type = item.item.type
-			if (sheet.mode === "turn") return change(setType(blocks, sheet.block, type), sheet.block, { sheet: null, recent })
+			const toggle = item.item.toggle === true
+			if (sheet.mode === "turn") return change(setType(blocks, sheet.block, type, toggle ? { toggle } : {}), sheet.block, { sheet: null, recent })
 			// columns are a layout: empty lines side by side, where the "/" was or under this block
 			const columns = item.item.columns
 			if (columns !== undefined) {
@@ -433,7 +434,8 @@ export const Editor = Native.component({
 				const edit = insertColumns(cleared, sheet.block, columns, ids.make)
 				return change(edit.blocks, edit.caret, { sheet: null, recent })
 			}
-			const edit = sheet.mode === "slash" ? applyBlockType(blocks, trigger, type, ids.make) : insertBlockAfter(blocks, sheet.block, type, ids.make)
+			const placed = sheet.mode === "slash" ? applyBlockType(blocks, trigger, type, ids.make, toggle) : insertBlockAfter(blocks, sheet.block, type, ids.make)
+			const edit = toggle && sheet.mode !== "slash" ? { ...placed, blocks: updateBlock(placed.blocks, placed.caret.block, { toggle: true }) } : placed
 			// a new button opens its steps, so it does something from the start
 			const button = type === "button" ? edit.blocks.find((b) => b.type === "button" && !blocks.some((x) => x.id === b.id && x.type === "button")) : undefined
 			return change(edit.blocks, edit.caret, { sheet: button === undefined || props.readOnly === true ? null : { mode: "button", block: button.id, query: "" }, recent })
@@ -955,9 +957,12 @@ export const Editor = Native.component({
 			const lead = (text: string) => h.text.style(s.marker).prop("importantForAccessibility", "no").children(text)
 			switch (block.type) {
 				case "paragraph": return h.view.style(pad).children(field(block, {}))
-				case "heading1": return field(block, s.h1)
-				case "heading2": return field(block, s.h2)
-				case "heading3": return field(block, s.h3)
+				case "heading1":
+				case "heading2":
+				case "heading3": {
+					const size = block.type === "heading1" ? s.h1 : block.type === "heading2" ? s.h2 : s.h3
+					return block.toggle === true ? h.view.style({ ...s.row, ...pad }).children(lead("▸"), field(block, size)) : field(block, size)
+				}
 				case "bulleted": return h.view.style({ ...s.row, ...pad }).children(lead("•"), field(block, {}))
 				case "numbered": return h.view.style({ ...s.row, ...pad }).children(lead(`${numbers.get(block.id) ?? 1}.`), field(block, {}))
 				case "toggle": return h.view.style({ ...s.row, ...pad }).children(lead("▸"), field(block, {}))
@@ -1046,7 +1051,7 @@ export const Editor = Native.component({
 					)
 				}
 				default: {
-					const item = localBlockItems(h).find((i) => i.type === block.type && i.columns === undefined)
+					const item = localBlockItems(h).find((i) => i.type === block.type && i.columns === undefined && i.toggle === undefined)
 					const caption = plainText(block.content)
 					const label = caption === "" ? (item?.label ?? block.type) : caption
 					return held(block, label, h.text.style(s.other).children(label))

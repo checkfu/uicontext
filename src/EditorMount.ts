@@ -22,6 +22,7 @@ import {
 	fromHtml,
 	fromText,
 	hiddenBlocks,
+	folds,
 	idsIn,
 	imageSrc,
 	mediaSrc,
@@ -705,7 +706,12 @@ const drawBlock = (
 			node.append(box)
 			break
 		}
+		case "heading1":
+		case "heading2":
+		case "heading3":
 		case "toggle": {
+			// a heading that folds gets a toggle's button; other headings have no marker
+			if (!folds(block)) break
 			const box = marker(block)
 			const button = el("button", classOf(blockStyles.toggleButton, block.collapsed !== true && blockStyles.toggleOpen))
 			button.type = "button"
@@ -2902,7 +2908,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		if (key === "Enter") {
 			const sel = selection ?? read()
 			const block = sel === null ? undefined : byId.get(sel.anchor.block)
-			if (block?.type === "todo" || block?.type === "toggle") {
+			if (block !== undefined && (block.type === "todo" || folds(block))) {
 				event.preventDefault()
 				const change = block.type === "todo" ? { checked: block.checked !== true } : { collapsed: block.collapsed !== true }
 				record("format")

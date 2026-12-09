@@ -240,6 +240,8 @@ export type BlockItem = {
 	readonly keywords: ReadonlyArray<string>
 	/** a layout, not a type: this many columns of empty lines (`insertColumns`) */
 	readonly columns?: 2 | 3
+	/** a heading that folds what's under it */
+	readonly toggle?: true
 }
 
 /** The key a block item is known by in the menu and in `recent`. */
@@ -255,7 +257,8 @@ export const blockColorLabels: Readonly<Record<NonNullable<Block["color"]>, stri
 	purple: "Purple",
 }
 
-export const itemKey = (item: BlockItem) => (item.columns === undefined ? `t:${item.type}` : `t:columns-${item.columns}`)
+export const itemKey = (item: BlockItem) =>
+	item.columns !== undefined ? `t:columns-${item.columns}` : item.toggle === true ? `t:${item.type}-toggle` : `t:${item.type}`
 
 /** The block types, as the `/` menu offers them. */
 export const blockItems: ReadonlyArray<BlockItem> = [
@@ -267,6 +270,9 @@ export const blockItems: ReadonlyArray<BlockItem> = [
 	{ type: "numbered", label: "Numbered list", description: "A list with numbering.", hint: "1.", key: "6", glyph: "1.", keywords: ["ol", "ordered", "number"] },
 	{ type: "todo", label: "To-do list", description: "Track tasks with check boxes.", hint: "[]", key: "4", glyph: "☐", keywords: ["todo", "task", "checkbox", "check"] },
 	{ type: "toggle", label: "Toggle list", description: "Hide and show what's inside.", hint: ">", key: "7", glyph: "▶", keywords: ["collapse", "details", "fold"] },
+	{ type: "heading1", toggle: true, label: "Toggle heading 1", description: "A heading that hides what’s under it.", glyph: "▶H1", keywords: ["toggle", "collapse", "fold", "h1"] },
+	{ type: "heading2", toggle: true, label: "Toggle heading 2", description: "A heading that hides what’s under it.", glyph: "▶H2", keywords: ["toggle", "collapse", "fold", "h2"] },
+	{ type: "heading3", toggle: true, label: "Toggle heading 3", description: "A heading that hides what’s under it.", glyph: "▶H3", keywords: ["toggle", "collapse", "fold", "h3"] },
 	{ type: "quote", label: "Quote", description: "Capture a quote.", hint: "\"", glyph: "❝", keywords: ["blockquote", "citation"] },
 	{ type: "callout", label: "Callout", description: "Make writing stand out.", hint: "!", glyph: "💡", keywords: ["note", "info", "tip", "warning"] },
 	{ type: "code", label: "Code", description: "Capture a code snippet.", hint: "```", key: "8", glyph: "</>", keywords: ["snippet", "pre"] },
@@ -289,6 +295,9 @@ export const blockWords: Readonly<Record<string, readonly [LabelKey, LabelKey]>>
 	"t:numbered": ["editor.block.numbered", "editor.block.numberedDescription"],
 	"t:todo": ["editor.block.todo", "editor.block.todoDescription"],
 	"t:toggle": ["editor.block.toggle", "editor.block.toggleDescription"],
+	"t:heading1-toggle": ["editor.block.toggleHeading1", "editor.block.toggleHeadingDescription"],
+	"t:heading2-toggle": ["editor.block.toggleHeading2", "editor.block.toggleHeadingDescription"],
+	"t:heading3-toggle": ["editor.block.toggleHeading3", "editor.block.toggleHeadingDescription"],
 	"t:quote": ["editor.block.quote", "editor.block.quoteDescription"],
 	"t:callout": ["editor.block.callout", "editor.block.calloutDescription"],
 	"t:code": ["editor.block.code", "editor.block.codeDescription"],
@@ -485,7 +494,7 @@ export const triggerRange = (trigger: Trigger): Range => ({
 export const recentKey = (item: MenuItem) => item.key.replace(/^r:/u, "")
 
 /** Picks a block type from the `/` menu: an empty line becomes it; otherwise it goes below. */
-export const applyBlockType = (blocks: ReadonlyArray<Block>, trigger: Trigger, type: BlockType, makeId: MakeId = newBlockId) => {
+export const applyBlockType = (blocks: ReadonlyArray<Block>, trigger: Trigger, type: BlockType, makeId: MakeId = newBlockId, toggle = false) => {
 	const cleared = deleteRange(blocks, triggerRange(trigger))
 	const index = cleared.blocks.findIndex((b) => b.id === trigger.block)
 	const block = cleared.blocks[index]
@@ -506,9 +515,9 @@ export const applyBlockType = (blocks: ReadonlyArray<Block>, trigger: Trigger, t
 		return { blocks: out, caret: { block: type === "table" ? divider.id : next.id, offset: 0 } }
 	}
 	if (empty || cleared.caret.offset === 0) {
-		return { blocks: setType(cleared.blocks, block.id, type), caret: cleared.caret }
+		return { blocks: setType(cleared.blocks, block.id, type, { toggle }), caret: cleared.caret }
 	}
-	const fresh = makeBlock(makeId(), type, [], { indent: block.indent, checked: type === "todo" ? false : undefined })
+	const fresh = makeBlock(makeId(), type, [], { indent: block.indent, checked: type === "todo" ? false : undefined, toggle })
 	return {
 		blocks: [...cleared.blocks.slice(0, index + 1), fresh, ...cleared.blocks.slice(index + 1)],
 		caret: { block: fresh.id, offset: 0 },

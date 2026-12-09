@@ -120,8 +120,10 @@ export const Block = /* @__PURE__ */ Schema.Struct({
 	checked: Schema.optional(Schema.Boolean),
 	/** numbered: the number a list counts from, where it isn't 1 ("3. Deploy") */
 	start: Schema.optional(Schema.Int),
-	/** toggle: its children are hidden */
+	/** toggle, or a heading that folds: its children are hidden */
 	collapsed: Schema.optional(Schema.Boolean),
+	/** heading: it folds the blocks nested under it, as a toggle does */
+	toggle: Schema.optional(Schema.Boolean),
 	/** code */
 	language: Schema.optional(Schema.String),
 	/** embed; a database block's collection */
@@ -195,6 +197,7 @@ export interface BlockExtra {
 	readonly indent?: number | undefined
 	readonly checked?: boolean | undefined
 	readonly collapsed?: boolean | undefined
+	readonly toggle?: boolean | undefined
 	readonly language?: string | undefined
 	readonly embed?: Embed | undefined
 	readonly image?: BlockImage | undefined
@@ -208,6 +211,7 @@ export const makeBlock = (id: string, type: BlockType, content: ReadonlyArray<In
 	if (extra.indent !== undefined && extra.indent > 0) block.indent = extra.indent
 	if (extra.checked !== undefined) block.checked = extra.checked
 	if (extra.collapsed !== undefined) block.collapsed = extra.collapsed
+	if (extra.toggle === true) block.toggle = true
 	if (extra.language !== undefined) block.language = extra.language
 	if (extra.embed !== undefined) block.embed = extra.embed
 	if (extra.image !== undefined) block.image = extra.image
@@ -362,6 +366,11 @@ export const headingsOf = (blocks: ReadonlyArray<Block>): ReadonlyArray<Heading>
 export const isListLike = (type: BlockType) =>
 	type === "bulleted" || type === "numbered" || type === "todo" || type === "toggle"
 export const indentOf = (block: Block) => block.indent ?? 0
+
+export const isHeadingType = (type: BlockType) => type === "heading1" || type === "heading2" || type === "heading3"
+
+/** Whether the block opens and closes on the blocks nested under it: a toggle, or a heading that folds. */
+export const folds = (block: Block) => block.type === "toggle" || (block.toggle === true && isHeadingType(block.type))
 
 export const paragraph = (id: string, text = ""): Block => ({
 	id,
@@ -615,7 +624,7 @@ export const pressEnter = (blocks: ReadonlyArray<Block>, range: Range, makeId: M
 		return { blocks: replaceAt(cleared.blocks, index, 0, above), caret: { block: block.id, offset: 0 } }
 	}
 	// a toggle's first child goes inside it when it's open
-	const child = block.type === "toggle" && block.collapsed !== true && offset === length
+	const child = folds(block) && block.collapsed !== true && offset === length
 	const next = child
 		? inColumnOf(block, { id: makeId(), type: "paragraph" as const, content: [], indent: indentOf(block) + 1 })
 		: fresh(slice(block.content, offset))
@@ -650,7 +659,7 @@ export const backspaceAtStart = (blocks: ReadonlyArray<Block>, id: string): Edit
 		return { blocks: replaceAt(blocks, index, 1, makeBlock(block.id, "paragraph", [], { indent: block.indent, column: block.column })), caret: at }
 	}
 	if (block.type !== "paragraph") {
-		const { checked: _c, collapsed: _t, language: _l, ...rest } = block
+		const { checked: _c, collapsed: _t, toggle: _f, language: _l, ...rest } = block
 		return { blocks: replaceAt(blocks, index, 1, { ...rest, type: "paragraph" }), caret: at }
 	}
 	if (indentOf(block) > 0) return { blocks: replaceAt(blocks, index, 1, { ...block, indent: indentOf(block) - 1 }), caret: at }
@@ -806,7 +815,7 @@ export const setType = (
 	blocks: ReadonlyArray<Block>,
 	id: string,
 	type: BlockType,
-	extra: Partial<Pick<Block, "language" | "checked" | "embed">> = {},
+	extra: Partial<Pick<Block, "language" | "checked" | "embed" | "toggle">> = {},
 ): ReadonlyArray<Block> => {
 	const index = indexOf(blocks, id)
 	const block = blocks[index]
@@ -818,9 +827,13 @@ export const setType = (
 			: type === "code"
 				? [{ text: plainText(block.content) }]
 				: block.content
+	// a heading that folds still folds as another size; `extra.toggle` says so outright
+	const foldsAfter = isHeadingType(type) && (extra.toggle ?? (block.toggle === true && isHeadingType(block.type)))
 	const next = makeBlock(block.id, type, content, {
 		indent: block.indent,
 		checked: type === "todo" ? (extra.checked ?? false) : undefined,
+		toggle: foldsAfter,
+		collapsed: foldsAfter && block.collapsed === true ? true : undefined,
 		language: type === "code" ? extra.language : undefined,
 		embed: type === "embed" || type === "database" ? extra.embed : undefined,
 		color: block.color,
@@ -901,7 +914,7 @@ export const lineAfter = (blocks: ReadonlyArray<Block>, at: string, makeId: Make
 export const updateBlock = (
 	blocks: ReadonlyArray<Block>,
 	id: string,
-	change: { readonly [K in "checked" | "collapsed" | "language" | "color"]?: Block[K] | undefined },
+	change: { readonly [K in "checked" | "collapsed" | "toggle" | "language" | "color"]?: Block[K] | undefined },
 ): ReadonlyArray<Block> =>
 	blocks.map((b) => {
 		if (b.id !== id) return b
@@ -1174,7 +1187,7 @@ export const hiddenBlocks = (blocks: ReadonlyArray<Block>): ReadonlySet<string> 
 			out.add(block.id)
 			continue
 		}
-		hideDeeperThan = block.type === "toggle" && block.collapsed === true ? depth : null
+		hideDeeperThan = folds(block) && block.collapsed === true ? depth : null
 	}
 	return out
 }
@@ -1238,7 +1251,7 @@ export const blockShortcut = (
 	const [, type, extra] = match
 	// only text turns into a block; a list item can become a different list or a heading
 	if (block.type !== "paragraph" && !(isListLike(block.type) && type !== block.type)) return null
-	const { checked: _c, collapsed: _t, ...rest } = block
+	const { checked: _c, collapsed: _t, toggle: _f, ...rest } = block
 	const next: Block = { ...rest, ...extra, type, content: slice(block.content, caret.offset) }
 	return { blocks: replaceAt(blocks, index, 1, next), caret: { block: block.id, offset: 0 } }
 }
@@ -2063,12 +2076,12 @@ export const isPageLink = (block: Block) => {
 }
 
 /**
- * Whether blocks can nest under `block`: a paragraph, a list item, a to-do, a toggle, a quote or a
- * callout. Headings, code, dividers, media, databases and a line that only links a page can't.
+ * Whether blocks can nest under `block`: a paragraph, a list item, a to-do, a toggle, a quote, a
+ * callout or a heading that folds. Other headings, code, dividers, media, databases and a line that only links a page can't.
  */
 export const holdsChildren = (block: Block) =>
-	(block.type === "paragraph" || block.type === "bulleted" || block.type === "numbered" || block.type === "todo" || block.type === "toggle" || block.type === "quote" || block.type === "callout") &&
-	!isPageLink(block)
+	((block.type === "paragraph" || block.type === "bulleted" || block.type === "numbered" || block.type === "todo" || block.type === "toggle" || block.type === "quote" || block.type === "callout") &&
+		!isPageLink(block)) || folds(block)
 
 export const dropDepths = (
 	blocks: ReadonlyArray<Block>,

@@ -12,6 +12,7 @@ import {
 	indentOf,
 	type Inline,
 	isListLike,
+	folds,
 	type Mark,
 	type MentionRef,
 	numbering,
@@ -157,6 +158,8 @@ export const blockStyles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	toggleOpen: { rotate: "90deg" },
+	// a heading inside its disclosure's summary: the summary carries its size and spacing
+	foldHeading: { display: "inline", margin: 0, fontSize: "inherit", fontWeight: "inherit", lineHeight: "inherit" },
 	toggleGroup: { display: "block" },
 	toggleSummary: {
 		listStyleType: "none",
@@ -651,7 +654,7 @@ const iconItem = (block: Block) => {
 }
 
 /** Whether the block's marker is drawn by CSS (bullets, numbers) or is a control (check box, toggle). */
-const hasMarker = (block: Block) => isListLike(block.type)
+const hasMarker = (block: Block) => isListLike(block.type) || folds(block)
 
 /** The styles of a block element, by its data. */
 export const blockStyle = (block: Block, first: boolean, hidden: boolean): ReadonlyArray<Style> => {
@@ -1140,7 +1143,10 @@ export const BlocksView = <M>(
 						h.span
 							.attrs(sx(...markerStyle(block)))
 							.children(h.span.attrs({ "aria-hidden": "true", ...sx(blockStyles.toggleButton, blockStyles.toggleArrow) }).children("▶")),
-						contentView(h, block),
+						// a heading that folds is still a heading, so a table of contents and a screen reader find it
+						block.type === "toggle"
+							? contentView(h, block)
+							: (blockTag(block) === "h2" ? h.h2 : blockTag(block) === "h3" ? h.h3 : h.h4).attrs({ id: headingAnchor(block.id), ...sx(blockStyles.foldHeading) }).children(contentView(h, block)),
 					),
 				...inside,
 			)
@@ -1169,7 +1175,7 @@ export const BlocksView = <M>(
 				index = columns.end
 				continue
 			}
-			if (block.type === "toggle") {
+			if (folds(block)) {
 				let end = index + 1
 				while (end < to && indentOf(blocks[end]!) > indentOf(block) && blocks[end]!.column === block.column) end += 1
 				out.push(toggle(block, index, place(index + 1, end)))
