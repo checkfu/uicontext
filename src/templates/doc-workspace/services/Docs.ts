@@ -13,7 +13,7 @@ import { draftRowReply, draftWriting } from "../domain/Writer.ts"
 import { rowTemplateBlocks } from "../domain/Templates.ts"
 import { parseGeneratedRow, rowFromTemplate } from "../../../domain/RowTemplate.ts"
 import { applyBlockChange, type ChangeConflict, conflictOf } from "../../../domain/BlockChanges.ts"
-import { answerQuestion, type AskScope, type AskTurn, type Corpus, type SearchFilters, type SearchHit, searchWorkspace } from "../domain/Brain.ts"
+import { answerQuestion, type AskScope, type AskTurn, type Corpus, type PastChat, pastChats, type SearchFilters, type SearchHit, searchWorkspace } from "../domain/Brain.ts"
 import {
 	type AccessRequest,
 	type Collection,
@@ -201,8 +201,14 @@ export class Docs extends Context.Service<Docs, {
 	readonly ask: (question: { readonly question: string; readonly scope: AskScope; readonly again?: string | undefined }) => Effect.Effect<AskTurn>
 	/** an answer for search to show above its results; it isn't kept in the conversation */
 	readonly preview: (question: string) => Effect.Effect<AskTurn>
-	/** starts a new conversation */
+	/** starts a new conversation; the one before stays in the history */
 	readonly clearChat: Effect.Effect<void>
+	/** the person's conversations, the newest first: the open one, then the past ones */
+	readonly chats: Effect.Effect<ReadonlyArray<PastChat>>
+	/** reopens a past conversation; the open one moves to the history */
+	readonly openChat: (id: string) => Effect.Effect<void>
+	/** deletes a conversation; deleting the open one starts a new one */
+	readonly deleteChat: (id: string) => Effect.Effect<void>
 	/**
 	 * takes one change of a suggestion into the page, or turns it down; answers the conflict when the
 	 * page moved under it since (and leaves it pending), unless `force`
@@ -284,6 +290,10 @@ export class Docs extends Context.Service<Docs, {
 			readonly teamspaces: ReadonlyArray<Teamspace>
 			readonly recent: ReadonlyArray<string>
 			readonly chat: ReadonlyArray<AskTurn>
+			/** the open conversation's id */
+			readonly chatId: string
+			/** past conversations, newest first */
+			readonly past: ReadonlyArray<{ readonly id: string; readonly turns: ReadonlyArray<AskTurn> }>
 			/** saved versions by page, newest first; a page missing here has its sample versions */
 			readonly versions: Readonly<Record<string, ReadonlyArray<PageVersion>>>
 			/** views the person made since the service started, by page */
@@ -321,6 +331,8 @@ export class Docs extends Context.Service<Docs, {
 			teamspaces: worst ? worstTeamspaces : teamspacesSeed,
 			recent: recentSeed,
 			chat: [],
+			chatId: "chat-0",
+			past: [],
 			versions: {},
 			views: {},
 			locked: lockedSeed(time),
@@ -418,10 +430,21 @@ export class Docs extends Context.Service<Docs, {
 			...(p.owner === undefined ? {} : { owner: p.owner }),
 			...(p.verification === undefined ? {} : { verification: p.verification }),
 		})
+		/** the open conversation moves to the history, unless nothing was asked in it */
+		const shelved = (s: State) => ({ past: s.chat.length === 0 ? s.past : [{ id: s.chatId, turns: s.chat }, ...s.past] })
 		const corpusOf = (s: State): Corpus => ({
 			pages: s.pages, tree: s.pages.map(summary), teamspaces: s.teamspaces, questions: questionsSeed,
 			info: Object.fromEntries(s.pages.map((p) => [p.id, infoOf(s, p)])),
 		})
+		// two earlier conversations, so the history has something to reopen
+		const daysAgo = (n: number, minutes = 0) => new Date(Date.parse(started) - n * 86_400_000 + minutes * 60_000).toISOString()
+		yield* Ref.update(state, (s) => ({ ...s, past: [
+			{ id: "chat-expenses", turns: [
+				answerQuestion(corpusOf(s), { id: "turn-expenses-1", question: "How do I file an expense?", scope: { kind: "all", id: null }, at: daysAgo(1) }),
+				answerQuestion(corpusOf(s), { id: "turn-expenses-2", question: "What's the limit for meals?", scope: { kind: "all", id: null }, at: daysAgo(1, 2) }),
+			] },
+			{ id: "chat-oncall", turns: [answerQuestion(corpusOf(s), { id: "turn-oncall-1", question: "Who is on call this week?", scope: { kind: "all", id: null }, at: daysAgo(9) })] },
+		] }))
 		const descendants = (pages: ReadonlyArray<Page>, page: string) => pages.filter((p) => ancestorsOf(pages, p.id).includes(page))
 		const editThreads = (change: (thread: CommentThread) => CommentThread) =>
 			Ref.update(state, (s) => ({ ...s, threads: s.threads.map((t) => ({ ...t, thread: change(t.thread) })) }))
@@ -833,7 +856,21 @@ export class Docs extends Context.Service<Docs, {
 			preview: (question) => roundTrip(Effect.gen(function* () {
 				return answerQuestion(corpusOf(yield* Ref.get(state)), { id: "preview", question, scope: { kind: "all", id: null }, at: yield* now })
 			})),
-			clearChat: roundTrip(Ref.update(state, (s) => ({ ...s, chat: [] }))),
+			clearChat: roundTrip(Effect.gen(function* () {
+				const chatId = yield* id("chat")
+				yield* Ref.update(state, (s) => ({ ...s, ...shelved(s), chat: [], chatId }))
+			})),
+			chats: roundTrip(Effect.map(Ref.get(state), (s) => pastChats(s.chat.length === 0 ? s.past : [{ id: s.chatId, turns: s.chat }, ...s.past], s.chatId))),
+			openChat: (chat) => roundTrip(Ref.update(state, (s) => {
+				const found = s.past.find((c) => c.id === chat)
+				if (found === undefined || chat === s.chatId) return s
+				const { past } = shelved(s)
+				return { ...s, past: past.filter((c) => c.id !== chat), chat: found.turns, chatId: chat }
+			})),
+			deleteChat: (chat) => roundTrip(Effect.gen(function* () {
+				const fresh = yield* id("chat")
+				yield* Ref.update(state, (s) => chat === s.chatId ? { ...s, chat: [], chatId: fresh } : { ...s, past: s.past.filter((c) => c.id !== chat) })
+			})),
 			decideChange: ({ page, suggestion, index, how, force }) => roundTrip(Effect.gen(function* () {
 				const s = yield* Ref.get(state)
 				const found = yield* find(s, page)

@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import type { MenuEntry } from "../../../Menu.core.ts"
 import { type Block, plainText } from "../../../Blocks.ts"
 import { ancestorsOf, type TreePage } from "../../../domain/PageTree.ts"
 import { nameOf, type Page, type PageInfo, type Teamspace } from "./Doc.ts"
@@ -89,6 +90,40 @@ export const AskTurn = /* @__PURE__ */ Schema.Struct({
 	found: Schema.Boolean,
 })
 export type AskTurn = typeof AskTurn.Type
+
+/** One conversation in the history, as the kit's conversation list shows it. */
+export const PastChat = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	/** its first question */
+	title: Schema.String,
+	/** its last answer */
+	updatedAt: Schema.String,
+	/** the open conversation */
+	current: Schema.Boolean,
+})
+export type PastChat = typeof PastChat.Type
+
+/** The history as a menu: each conversation to reopen, with when it last changed; then deleting the open one. */
+export const historyEntries = (chats: ReadonlyArray<PastChat>, locale = "en-US"): ReadonlyArray<MenuEntry> => {
+	const open = chats.find((c) => c.current)
+	return [
+		...chats.map((c): MenuEntry => ({
+			_tag: "Item",
+			value: `open:${c.id}`,
+			label: c.title,
+			description: c.current ? "Open now" : formatTime(c.updatedAt, { locale, timeZone: "UTC" }, { month: "short", day: "numeric" }),
+			disabled: c.current,
+		})),
+		...(open === undefined ? [] : [{ _tag: "Separator" } as const, { _tag: "Item", value: `delete:${open.id}`, label: "Delete this chat", tone: "danger" } as const]),
+	]
+}
+
+/** Conversations as the history lists them, the newest first; `open` is the one on screen. */
+export const pastChats = (chats: ReadonlyArray<{ readonly id: string; readonly turns: ReadonlyArray<AskTurn> }>, open: string): ReadonlyArray<PastChat> =>
+	chats
+		.filter((c) => c.turns.length > 0)
+		.map((c) => ({ id: c.id, title: c.turns[0]!.question, updatedAt: c.turns.at(-1)!.at, current: c.id === open }))
+		.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 
 /** What search and answers read: every page with its body, the tree, and each page's facts. */
 export interface Corpus {

@@ -628,6 +628,24 @@ describe("company brain: routes", () => {
 			expect((yield* docs.settings).tokens.map((t) => t.id)).toEqual(["token-laptop", "token-editor"])
 		})))
 
+	it("keeps past Ask chats: New chat shelves the open one, a past one reopens, and deleting the open one starts over", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			expect((yield* docs.chats).map((c) => c.title)).toEqual(["How do I file an expense?", "Who is on call this week?"])
+			yield* docs.ask({ question: "What are our values?", scope: { kind: "all", id: null } })
+			const [open] = yield* docs.chats
+			expect(open).toMatchObject({ title: "What are our values?", current: true })
+			yield* docs.clearChat
+			expect(yield* docs.chat).toEqual([])
+			expect((yield* docs.chats).map((c) => c.current)).toEqual([false, false, false])
+			yield* docs.openChat("chat-expenses")
+			expect((yield* docs.chat).map((t) => t.question)).toEqual(["How do I file an expense?", "What's the limit for meals?"])
+			expect((yield* docs.chats).find((c) => c.id === "chat-expenses")?.current).toBe(true)
+			yield* docs.deleteChat("chat-expenses")
+			expect(yield* docs.chat).toEqual([])
+			expect((yield* docs.chats).map((c) => c.title)).toEqual(["What are our values?", "Who is on call this week?"])
+		})))
+
 	it("sets up a custom agent, shares a page, runs it and answers the write it waits on", () =>
 		run(Effect.gen(function* () {
 			const docs = yield* Docs

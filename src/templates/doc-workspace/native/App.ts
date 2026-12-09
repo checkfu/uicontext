@@ -17,7 +17,7 @@ import { localeSource } from "../../../locale/key.ts"
 import { pushTo, topOf, switchTab, SwitchTab } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { company, homePage, me, outsidePages } from "../domain/Doc.ts"
-import { GetChat } from "../queries/GetChat.ts"
+import { GetChat, GetChats } from "../queries/GetChat.ts"
 import { GetDatabase } from "../queries/GetDatabase.ts"
 import { GetInbox } from "../queries/GetInbox.ts"
 import { GetMyRequest } from "../queries/GetMyRequest.ts"
@@ -31,7 +31,7 @@ import { SearchPages } from "../queries/SearchPages.ts"
 import { askHref, DocWorkspaceRoute, homeHref, importHref, inboxHref, notificationsHref, settingsHref, pageHref, pageRoute, teamspaceHref, teamspacesHref, todayHref, trashHref } from "../routes.ts"
 import { DocsLive } from "../services/Docs.ts"
 
-import { AddRecord, ApplyRowTemplate, AnswerRequest, AskQuestion, AskToJoin, EditTeamspace, ChangeSharing, ClearChat, CreatePage, ImportText, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, FillAi, GenerateRow, ImportRows, SetRowDefault, SetProperty, MoveBlocks, FavoritePage, OpenDailyNote, PostComment, PublishPage, RequestAccess, ResolveThread, RestorePage, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion, SetPageStyle, PageMarkdown } from "../writes.ts"
+import { AddRecord, ApplyRowTemplate, AnswerRequest, AskQuestion, AskToJoin, EditTeamspace, ChangeSharing, ClearChat, CreatePage, DeleteChat, OpenChat, ImportText, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, FillAi, GenerateRow, ImportRows, SetRowDefault, SetProperty, MoveBlocks, FavoritePage, OpenDailyNote, PostComment, PublishPage, RequestAccess, ResolveThread, RestorePage, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion, SetPageStyle, PageMarkdown } from "../writes.ts"
 import { AskScreen } from "./screens/AskScreen.ts"
 import { ImportScreen } from "./screens/ImportScreen.ts"
 import { DatabaseScreen } from "./screens/DatabaseScreen.ts"
@@ -312,7 +312,7 @@ const services = Layer.mergeAll(
 	splitPush(isRecord),
 	GetWorkspace.layer, GetPage.layer, GetDatabase.layer, GetInbox.layer, GetChat.layer, ListTrash.layer, SearchPages.layer,
 	ViewPage.layer, EditPage.layer, MoveBlocks.layer, CreatePage.layer, TrashPage.layer, RestorePage.layer, FavoritePage.layer, VerifyPage.layer,
-	PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, AskQuestion.layer, ClearChat.layer, OpenDailyNote.layer,
+	PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, AskQuestion.layer, ClearChat.layer, OpenChat.layer, DeleteChat.layer, GetChats.layer, OpenDailyNote.layer,
 	EditCollection.layer, AddRecord.layer, ApplyRowTemplate.layer, EditRecord.layer, SetProperty.layer, FillAi.layer, GenerateRow.layer, ImportRows.layer, SetRowDefault.layer, ChangeSharing.layer,
 	GetMyRequest.layer, GetPublicPage.layer, PublishPage.layer, RequestAccess.layer, AnswerRequest.layer, EditTeamspace.layer, AskToJoin.layer,
 	GetNotify.layer, SetNotify.layer, GetPublicForm.layer, SubmitForm.layer, ImportText.layer, WriteWithAi.layer, DecideChange.layer, SettleSuggestion.layer, SetPageStyle.layer, PageMarkdown.layer, GetSettings.layer, ChangeSettings.layer, ChangeApp.layer, SetAi.layer, CreateToken.layer, PreviewLink.layer, RevokeToken.layer, ChangeAgent.layer,

@@ -6,7 +6,7 @@ import { applyBlockChange } from "../../domain/BlockChanges.ts"
 import { aiWriting, ChatTag, ImportedRows, type Collection, PageNotFound, type DatabaseDetail, me, NewComment, type PageDetail, PageStyle, shareEntryFor, PagePatch, PagesTag, type Teamspace, TeamspaceAccess, TeamspaceRole, TrashTag, TreeTag, withProperty } from "./domain/Doc.ts"
 import { GetDatabase } from "./queries/GetDatabase.ts"
 import { Property, SavedView, Value } from "../../domain/Record.ts"
-import { GetChat } from "./queries/GetChat.ts"
+import { GetChat, GetChats } from "./queries/GetChat.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { Docs } from "./services/Docs.ts"
 import type { CommentThread } from "../../domain/Comment.ts"
@@ -48,6 +48,23 @@ export class ClearChat extends Command.Service<ClearChat>()("doc-workspace/Clear
 	optimistic: () => [GetChat.patch({}, () => [])],
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => () => docs.clearChat))
+}
+
+/** Reopens a past conversation from the history. */
+export class OpenChat extends Command.Service<OpenChat>()("doc-workspace/OpenChat", {
+	args: { id: Schema.String },
+	invalidates: () => [ChatTag],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ id }) => docs.openChat(id)))
+}
+
+/** Deletes a conversation from the history. */
+export class DeleteChat extends Command.Service<DeleteChat>()("doc-workspace/DeleteChat", {
+	args: { id: Schema.String },
+	invalidates: () => [ChatTag],
+	optimistic: ({ id }) => [GetChats.patch({}, (chats) => chats.filter((c) => c.id !== id))],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ id }) => docs.deleteChat(id)))
 }
 
 const patchDetail = (detail: PageDetail, patch: PagePatch): PageDetail => {

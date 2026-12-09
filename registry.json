@@ -75159,6 +75159,11 @@
           "target": "~/src/ui/uicontext/components/Members.core.ts"
         },
         {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
           "path": "src/NotificationMatrix.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/NotificationMatrix.core.ts"
