@@ -244,7 +244,8 @@ export const Detail = Native.component({
 							// a link drops its scheme and keeps to one line, cut short rather than broken mid-word
 							: property.kind === "url" && text !== ""
 								? h.text.style(s.value).prop("numberOfLines", 1).children(text.replace(/^https?:\/\//, "").replace(/\/$/, ""))
-								: h.text.style({ ...s.value, ...(text === "" ? s.empty : {}) }).prop("numberOfLines", 2).children(text === "" ? none : text),
+								// unset reads faint, whether the value prints as nothing or as its "No …" words
+								: h.text.style({ ...s.value, ...(text === "" || isEmpty(value) ? s.empty : {}) }).prop("numberOfLines", 2).children(text === "" ? none : text),
 						pressable && Icon(h, "forward", { size: 14, color: theme.color.faint }),
 					),
 				refusal(property.key),
