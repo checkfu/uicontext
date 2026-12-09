@@ -91,7 +91,7 @@ const styles = stylex.create({
 		display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", columnGap: space.md, rowGap: space.xxs,
 		paddingBlock: space.md, paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg },
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, cursor: "pointer",
-		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":active": color.hover },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},

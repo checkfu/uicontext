@@ -55,7 +55,7 @@ const styles = stylex.create({
 		display: "grid", gridTemplateColumns: { default: "minmax(0, 2.2fr) 110px 150px 110px minmax(120px, 1fr)", [narrow]: "minmax(0, 1fr) auto" },
 		alignItems: "center", gap: { default: space.lg, [narrow]: space.sm }, paddingInline: space.md, paddingBlock: space.md,
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
-		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":active": color.hover },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 	},
 	name: { display: "grid", gap: space.xxs, minWidth: 0 },

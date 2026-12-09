@@ -41,7 +41,7 @@ const styles = stylex.create({
 	link: {
 		display: "grid", gridTemplateColumns: "20px minmax(0, 1fr) auto", alignItems: "center", gap: space.sm, paddingBlock: space.sm, paddingInline: space.md,
 		color: color.fg, textDecoration: "none", fontSize: font.sm,
-		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":active": color.hover },
 		transitionProperty: "background-color", transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},
