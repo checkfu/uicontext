@@ -67,10 +67,11 @@ const words = "I checked the wholesale orders against last week and the Guji sto
  */
 export const streamHuge = (state: SubscriptionRef.SubscriptionRef<State>) =>
 	Effect.gen(function* () {
+		const live: Entry = { _tag: "Reply", id: "h-live", from: "juno", at: new Date().toISOString(), startedAt: new Date().toISOString(), status: "working", text: "", doing: "Reading orders" }
 		yield* SubscriptionRef.update(state, (s) => ({
 			...s,
-			sessions: { ...s.sessions, juno: { ...s.sessions["juno"]!, running: true, screen: { ...s.sessions["juno"]!.screen, state: "live" },
-				entries: [...s.sessions["juno"]!.entries, { _tag: "Reply", id: "h-live", from: "juno", at: new Date().toISOString(), startedAt: new Date().toISOString(), status: "working", text: "", doing: "Reading orders" }] } },
+			sessions: { ...s.sessions, juno: { ...s.sessions["juno"]!, running: true, screen: { ...s.sessions["juno"]!.screen, state: "live" as const },
+				entries: [...s.sessions["juno"]!.entries, live] } },
 		}))
 		for (let tick = 0; ; tick++) {
 			yield* Effect.sleep(Duration.millis(100))

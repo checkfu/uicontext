@@ -153,7 +153,7 @@ export const BotScreen = Native.component({
 						bots, entries, now: h.props.now,
 						retry: (text) => BotScreenMessage.Sent({ text, mentions: [] }),
 						openReport: (_, report) => BotScreenMessage.PressedOpen({ route: BotsRoute.Report({ params: { bot: h.props.bot, report } }) }),
-					})
+					}) ?? h.view.key(e.id)
 				case "Question": {
 					const refused = model.refused[e.id]
 					return h.view.key(e.id).children(Ask(h, {
