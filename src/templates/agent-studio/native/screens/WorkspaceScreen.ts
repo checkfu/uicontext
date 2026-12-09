@@ -9,7 +9,7 @@ import { Approval } from "../../../../native/Approval.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { Checkpoints } from "../../../../native/Checkpoints.ts"
-import { BackgroundTasks } from "../../../../native/BackgroundTasks.ts"
+import { BackgroundTasks, SubagentFold } from "../../../../native/BackgroundTasks.ts"
 import { PlanReview } from "../../../../native/PlanReview.ts"
 import { DiffReview } from "../../../../native/DiffReview.ts"
 import { Checks } from "../../../../native/Checks.ts"
@@ -207,6 +207,8 @@ export const WorkspaceScreen = Native.component({
 					? Prose(h, { key: `${turn.id}:${item.id}`, props: { text: item.body, size: "reading", ...(turn.state === "running" && w.gate === null && !planWaiting(w) && i === turn.items.length - 1 ? { streaming: true } : {}) } })
 					// item ids repeat across turns: the key names the turn too
 					: ToolCallGroup(h, { key: `${turn.id}:${item.id}`, props: { id: `${w.id}:${turn.id}:${item.id}`, calls: item.calls } })),
+				// what each subagent did, folded to one line; its calls are its own, not the turn's
+				...(turn.tasks ?? []).filter((task) => task.kind === "subagent").map((task) => SubagentFold(h, { key: `${turn.id}:subagent:${task.id}`, props: { id: `${w.id}:${turn.id}`, task, now: h.props.now } })),
 				turn.plan !== undefined && PlanReview(h, {
 					key: `${w.id}:${turn.id}:plan`,
 					props: {

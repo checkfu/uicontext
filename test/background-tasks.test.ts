@@ -3,7 +3,7 @@ import { HtmlLocator, HtmlScene } from "effect/ui/html/testing"
 import { Locator, Play } from "effect/ui/testing"
 import { Effect } from "effect"
 import { BackgroundTasks, BackgroundTasksEvents, type BackgroundTasksProps } from "../src/BackgroundTasks.ts"
-import { BackgroundTasks as NativeBackgroundTasks } from "../src/native/BackgroundTasks.ts"
+import { BackgroundTasks as NativeBackgroundTasks, SubagentFold } from "../src/native/BackgroundTasks.ts"
 import { barCount, shownTask, stateLine } from "../src/BackgroundTasks.core.ts"
 import { endTasks, runningFirst, taskElapsed } from "../src/domain/BackgroundTask.ts"
 import { role, run } from "./hosts/native.ts"
@@ -91,5 +91,13 @@ describe("background tasks on native", () => {
 			yield* play.expect(Locator.text("Two files set colors by hand.")).toExist()
 			yield* play.fire(role("button", { name: "Stop turn" }), "press", { x: 0, y: 0 })
 			expect(play.root.emitted.at(-1)).toEqual(BackgroundTasksEvents.RequestedStop({ id: "w1" }))
+		})))
+
+	it("folds a subagent in its turn to one line, and a tap opens its own calls and what it said", () =>
+		run(Effect.gen(function* () {
+			const play = yield* Play.make(SubagentFold, { id: "w1:t1", task: props.tasks[0]!, now: props.now })
+			yield* play.expect(Locator.text("Two files set colors by hand.")).toBeAbsent()
+			yield* play.fire(role("button", { name: "Subagent, Find every hard-coded color, Finished · 42s" }), "press", { x: 0, y: 0 })
+			yield* play.expect(Locator.text("Two files set colors by hand.")).toExist()
 		})))
 })

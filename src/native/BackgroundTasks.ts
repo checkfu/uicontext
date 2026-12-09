@@ -1,5 +1,8 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
+import { UiSchema } from "effect/ui"
+import { Schema } from "effect"
+import { BackgroundTask as BackgroundTaskSchema } from "../domain/BackgroundTask.ts"
 import {
 	type BackgroundTask,
 	BackgroundTasksLogic,
@@ -17,6 +20,7 @@ import {
 } from "../BackgroundTasks.core.ts"
 import { formatElapsed } from "../domain/Time.ts"
 import { labels } from "../locale/labels.ts"
+import { localeSource } from "../locale/key.ts"
 import { backgroundTasksLabels } from "../locale/en/backgroundTasks.ts"
 import { RunClockLogic, runElapsed } from "../RunClock.core.ts"
 import { a11yState } from "./AccessibilityState.ts"
@@ -25,7 +29,7 @@ import { EmptyState } from "./EmptyState.ts"
 import { Icon } from "./Icon.ts"
 import { Terminal } from "./Terminal.ts"
 import { ToolCallGroup } from "./ToolCallGroup.ts"
-import { pressFeedback, type Theme, themed, themeOf } from "./Theme.ts"
+import { pressFeedback, type Theme, themed, themeOf, themeSource } from "./Theme.ts"
 
 export { BackgroundTasksProps } from "../BackgroundTasks.core.ts"
 
@@ -144,6 +148,49 @@ export const BackgroundTasks = Native.component(BackgroundTasksLogic).make({
 				...tasks.flatMap((task) => (task.id === picked ? [row(task, true), output(task)] : [row(task, false)])),
 				stop,
 				refusal !== null && h.text.style(s.refusal).prop("role", "alert").children(refusal),
+			),
+		)
+	},
+})
+
+const SubagentFoldMessage = UiSchema.TaggedEnum({ Toggled: {} })
+
+/**
+ * One subagent in its turn's transcript, folded to a line: what it was asked and how it went. A tap opens
+ * its own calls and what it said last under it; a second tap folds it. Its calls stay out of the turn's list.
+ *
+ *   SubagentFold(h, { key: task.id, props: { id: `${w.id}:${turn.id}`, task, now } })
+ */
+export const SubagentFold = Native.component({
+	name: "SubagentFold",
+	props: Schema.Struct({ id: Schema.String, task: BackgroundTaskSchema, now: Schema.String }),
+	model: Schema.Struct({ open: Schema.Boolean }),
+	message: SubagentFoldMessage,
+	reads: { theme: themeSource, locale: localeSource },
+}).make({
+	init: () => ({ open: false }),
+	update: { Toggled: ($) => $.evolve({ open: !$.model.open }) },
+	view: (h, model) => {
+		const theme = themeOf(h)
+		const s = styles(theme)
+		const { task, now, id } = h.props
+		const calls = task.calls ?? []
+		return h.view.style(s.bar).prop("testID", `subagent-${task.id}`).children(
+			Pressable(h, { onPress: SubagentFoldMessage.Toggled(), props: { ...pressFeedback(s.pressed) } })
+				.style(s.row)
+				.prop("role", "button")
+				.prop("accessibilityLabel", [kindWord(h, task), task.title, stateLine(h, task, now)].join(", "))
+				.prop("accessibilityState", a11yState({ expanded: model.open }))
+				.children(
+					mark(h, theme, task),
+					h.text.style(s.kind).children(kindWord(h, task)),
+					h.text.style(s.name).prop("numberOfLines", 1).children(task.title),
+					h.text.style(s.time).children(stateLine(h, task, now)),
+					Icon(h, model.open ? "chevronDown" : "forward", { size: 14, color: theme.color.faint }),
+				),
+			model.open && h.view.style(s.output).children(
+				calls.length > 0 && ToolCallGroup(h, { key: `calls:${task.id}`, props: { id: `${id}:${task.id}`, calls } }),
+				task.output !== "" && h.text.style(s.meta).prop("selectable", true).children(task.output),
 			),
 		)
 	},

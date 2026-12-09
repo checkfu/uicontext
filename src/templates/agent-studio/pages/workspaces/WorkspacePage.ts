@@ -898,6 +898,7 @@ export const WorkspacePageNoDeps = Html.component({
 					answeredPlan: (approve, note) => WorkspacePageMessage.AnsweredPlan({ approve, ...(note === undefined ? {} : { note }) }),
 					openedFile: (path) => WorkspacePageMessage.OpenedTurnFile({ path }),
 					reviewed: () => WorkspacePageMessage.ReviewedTurn(),
+					openedTask: (task) => WorkspacePageMessage.OpenedTask({ task }),
 					...(can.files || can.readFiles ? { mentionedFile: (path: string) => WorkspacePageMessage.OpenedMention({ path }) } : {}),
 				})) },
 			})),
