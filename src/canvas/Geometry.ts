@@ -26,6 +26,59 @@ export const union = (boxes: ReadonlyArray<Box>): Box | null => {
 	return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }
 }
 
+/**
+ * The boxes that make up the body of a scene, as indices into `boxes`: every group of boxes within
+ * `reach` of each other, except a group left far from the rest with a tenth of the biggest group's
+ * boxes or fewer (a note dropped far off in a corner). Fitting to them opens on the content.
+ */
+export const mainCluster = (boxes: ReadonlyArray<Box>, reach = 2000): ReadonlyArray<number> => {
+	const all = boxes.map((_, i) => i)
+	if (boxes.length < 2) return all
+	const parent = [...all]
+	const find = (i: number): number => {
+		while (parent[i] !== i) i = parent[i] = parent[parent[i]!]!
+		return i
+	}
+	const join = (a: number, b: number) => {
+		const ra = find(a), rb = find(b)
+		if (ra !== rb) parent[rb] = ra
+	}
+	// boxes join through the grid cells, `reach` wide, that they cover or touch
+	const cells = new Map<string, number>()
+	const big: Array<number> = []
+	for (const [i, b] of boxes.entries()) {
+		const x0 = Math.floor(b.x / reach), x1 = Math.floor((b.x + b.w) / reach)
+		const y0 = Math.floor(b.y / reach), y1 = Math.floor((b.y + b.h) / reach)
+		// a box many screens wide joins what it's near directly, below
+		if ((x1 - x0 + 1) * (y1 - y0 + 1) > 1024) {
+			big.push(i)
+			continue
+		}
+		for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+			const key = `${x},${y}`
+			const there = cells.get(key)
+			if (there === undefined) cells.set(key, i)
+			else join(there, i)
+		}
+	}
+	for (const [key, i] of cells) {
+		const [x, y] = key.split(",").map(Number) as [number, number]
+		for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+			const there = cells.get(`${x + dx},${y + dy}`)
+			if (there !== undefined) join(i, there)
+		}
+	}
+	for (const i of big) {
+		const near = expand(boxes[i]!, reach)
+		for (const j of all) if (j !== i && intersects(near, boxes[j]!)) join(i, j)
+	}
+	const counts = new Map<number, number>()
+	for (const i of all) counts.set(find(i), (counts.get(find(i)) ?? 0) + 1)
+	if (counts.size === 1) return all
+	const most = Math.max(...counts.values())
+	return all.filter((i) => counts.get(find(i))! * 10 > most)
+}
+
 export const intersects = (a: Box, b: Box) => a.x <= b.x + b.w && b.x <= a.x + a.w && a.y <= b.y + b.h && b.y <= a.y + a.h
 export const containsBox = (outer: Box, inner: Box) =>
 	inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h

@@ -1,13 +1,12 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
-import { exportBounds } from "../../canvas/Export.ts"
+import { coverIds, exportBounds } from "../../canvas/Export.ts"
 import {
 	can, cardMeta, confirmingOf, emptyNote, fileEntries, FileLibraryLogic, FileLibraryMessage, folderEntries, type LibraryFile, NEW_FOLDER, renamingFolder, shownFiles, TRASH,
 } from "../../canvas/FileLibrary.core.ts"
 import { relativeTime } from "../../domain/Time.ts"
 import { labels, localeRead } from "../../locale/labels.ts"
 import { fileLibraryLabels } from "../../locale/en/fileLibrary.ts"
-import { a11yState } from "../AccessibilityState.ts"
 import { Button } from "../Button.ts"
 import { ConfirmDialog } from "../Dialog.ts"
 import { EmptyState } from "../EmptyState.ts"
@@ -70,7 +69,7 @@ const styles = themed((t) => ({
 const Cover = <M>(h: Native.H<M>, file: LibraryFile) => {
 	const s = styles(themeOf(h))
 	const look = file.look ?? "design"
-	const box = exportBounds(file.cover, undefined, look)
+	const box = exportBounds(file.cover, coverIds(file.cover), look)
 	if (box === null || box.w <= 0 || box.h <= 0)
 		return h.view.style({ ...s.cover, ...s.blank }).prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true).children(
 			h.text.style(s.blankText).prop("numberOfLines", 1).children(t(h, "fileLibrary.empty")),

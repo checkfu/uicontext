@@ -13,7 +13,7 @@ import { EmptyState } from "../States.ts"
 import { sx } from "../Sx.ts"
 import { Toggle } from "../Toggle.ts"
 import { color, corner, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
-import { sceneToSvg, svgDataUrl } from "./Export.ts"
+import { coverIds, sceneToSvg, svgDataUrl } from "./Export.ts"
 import {
 	cardMeta, confirmingOf, emptyNote, fileEntries, FileLibraryLogic, FileLibraryMessage, folderEntries, type LibraryFile, NEW_FOLDER, renamingFolder, shownFiles, TRASH,
 } from "./FileLibrary.core.ts"
@@ -115,7 +115,7 @@ const coverOf = (file: LibraryFile): string | null => {
 	const known = covers.get(file.cover)
 	if (known !== undefined) return known
 	const look = file.look ?? "design"
-	const drawn = sceneToSvg(file.cover, { sketch: look === "board", look, background: null, padding: 0 })
+	const drawn = sceneToSvg(file.cover, { sketch: look === "board", look, background: null, padding: 0 }, coverIds(file.cover))
 	const url = drawn === null ? null : svgDataUrl(drawn.svg)
 	covers.set(file.cover, url)
 	return url

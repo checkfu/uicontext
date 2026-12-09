@@ -1,5 +1,5 @@
 import { defaultInk, defaultSticky, inkOn, parseHex, toCss, toHex } from "./Color.ts"
-import { type Box, union } from "./Geometry.ts"
+import { type Box, mainCluster, union } from "./Geometry.ts"
 import { angularWedges, gradientLine, sortedStops } from "./Paint.ts"
 import { outlinesData, outlinesOf } from "./Path.ts"
 import { boundsOf, connectorEnds, connectorVia, indexScene, isConnector, isHidden, type Paint, type SceneIndex, type Shape } from "./Scene.ts"
@@ -232,6 +232,17 @@ export const exportBounds = (shapes: ReadonlyArray<Shape>, ids?: ReadonlyArray<s
 		// a board frame's name sits above it
 		return s.kind === "frame" && look === "board" ? { ...b, y: b.y - 24, h: b.h + 24 } : b
 	}))
+}
+
+/**
+ * The top-level shapes a file's cover shows: all of them, but a stray one left far from the rest
+ * (`mainCluster`), which would shrink the rest to a speck. Undefined when it would show all.
+ */
+export const coverIds = (shapes: ReadonlyArray<Shape>): ReadonlyArray<string> | undefined => {
+	const index = indexScene(shapes)
+	const roots = (index.children.get(null) ?? []).filter((s) => !isHidden(index, s))
+	const kept = mainCluster(roots.map((s) => boundsOf(index, s)))
+	return kept.length === roots.length ? undefined : kept.map((i) => roots[i]!.id)
 }
 
 /**
