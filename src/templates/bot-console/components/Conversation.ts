@@ -12,7 +12,7 @@ import { Thinking } from "../../../Stream.ts"
 import { sx, liveRegion } from "../../../Sx.ts"
 import { color, font, space, weight } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
-import { type Bot, type Entry, questionProps, type Report, timeZone } from "../domain/Bot.ts"
+import { type Bot, type Entry, questionProps, type Report, timeZone, waitsOnPerson } from "../domain/Bot.ts"
 import { botHref, reportHref, routineHref } from "../routes.ts"
 import { ReportCard } from "./Report.ts"
 import { tint } from "./tint.ts"
@@ -103,10 +103,13 @@ export const Conversation = <M>(h: Html.H<M>, options: {
 	readonly followUp?: (report: string) => M
 	/** the answer in flight or refused, by card */
 	readonly outcomes: Readonly<Record<string, Outcome>>
+	/** ⌘↵ in the composer answers Yes when one card waits: that card shows its keys without focus */
+	readonly confirmFromComposer?: boolean
 }) => {
 	const botOf = (id: string) => options.bots.find((b) => b.id === id)
 	const reportOf = (id: string | undefined) => (id === undefined ? undefined : options.reports.find((r) => r.id === id))
 	const names = options.bots.map((b) => b.name)
+	const lone = options.confirmFromComposer === true && options.entries.filter(waitsOnPerson).length === 1
 	return h.ol.attrs({ "aria-label": options.label, ...sx(styles.list) }).onMount(EnterNew({ key: options.label })).children(blocksOf(options.entries).map((block) => {
 		switch (block._tag) {
 			case "Divider":
@@ -188,8 +191,8 @@ export const Conversation = <M>(h: Html.H<M>, options: {
 						id: entry.id, title: entry.title, fields: entry.fields, digest: entry.id, choices: entry.choices,
 						actor: { id: entry.from, name: bot?.name ?? "Bot", kind: "agent" },
 						...(entry.tool === undefined ? {} : { tool: entry.tool }),
-						// a conversation can hold several: keycaps show on the one with focus, where the keys work
-						listed: true,
+						// several waiting: keycaps show on the one with focus, where the keys work
+						listed: !lone,
 						can: options.answer === undefined ? [] : ["answer"], state: entry.state, timeZone, locale: localeOf(h, undefined) ?? "en-US", outcome: options.outcomes[entry.id] ?? null,
 					},
 					onEmit: { RequestedPick: ({ choice }) => options.answer?.(entry.id, choice) },

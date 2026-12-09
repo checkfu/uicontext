@@ -86,6 +86,8 @@ export const ComposerMessageFields = {
 	ClickedRetryFile: { id: Schema.String },
 	/** Escape in an empty field while the agent runs */
 	PressedStopKey: {},
+	/** ⌘↵ (Ctrl+↵) in an empty field */
+	PressedConfirmKey: {},
 } as const
 
 export const ComposerMessage = /* @__PURE__ */ UiSchema.TaggedEnum(ComposerMessageFields)
@@ -123,6 +125,8 @@ export const ComposerEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedRetryUpload: { id: Schema.String },
 	/** the person pressed Stop while the agent was running */
 	RequestedStop: {},
+	/** ⌘↵ (Ctrl+↵) with nothing to send: the app may take it as Yes to the one request waiting on the person */
+	RequestedConfirm: {},
 	/** Up in an empty field: open the person's last message for editing */
 	RequestedEditLast: {},
 	/** the text changed, by typing, a pick or a send that emptied it: keep it as the draft */
@@ -590,6 +594,7 @@ export const ComposerLogic = ComposerDefinition.logic({
 			return $.evolve({ draft: next.text, caret: next.caret, mention: 0 })
 		},
 		PressedStopKey: ($) => (showsStop($.model, $.props) ? $.emit(ComposerEvents.RequestedStop()) : $.model),
+		PressedConfirmKey: ($) => (hasContent($.model) || isSending($.model) ? $.model : $.emit(ComposerEvents.RequestedConfirm())),
 		PickedMention: ($, { actor }) => {
 			const who = ($.props.mentionables ?? []).find((a) => a.id === actor)
 			if (who === undefined || isSending($.model)) return $.model

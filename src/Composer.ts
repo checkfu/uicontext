@@ -804,6 +804,8 @@ export const Composer = /* @__PURE__ */ Html.component(ComposerLogic, { message:
 									? ComposerMessage.PressedMentionKey({ key })
 									: key === "ArrowUp" && model.draft === "" && h.props.editLast === true
 										? ComposerMessage.PressedEditLastKey()
+									: key === "Enter" && (meta || ctrl) && !hasContent(model)
+										? ComposerMessage.PressedConfirmKey()
 									: key === "Enter" && (modSend ? meta || ctrl : !shift)
 										? ComposerMessage.SubmittedDraft()
 										: key === "Escape" && stop

@@ -89,14 +89,27 @@ describe("bots template", () => {
 		await until(() => text(root).includes("Added") && text(root).includes("Support triage"), "Mae joins and answers")
 	})
 
-	it("shows an approval's keys only on the card with focus, where they work", async () => {
+	it("answers the one waiting card with ⌘↵ from the composer; with several, keys work on the focused card", async () => {
 		const root = start(bot("pip"))
-		const card = await find<HTMLElement>(root, '[aria-keyshortcuts~="Escape"]')
-		const capsShown = () => [...card.querySelectorAll("button > span[aria-hidden]")].filter((k) => k.getBoundingClientRect().width > 0).length
-		await userEvent.click(await find<HTMLTextAreaElement>(root, 'textarea[aria-label="Message Pip"]'))
-		expect(capsShown()).toBe(0)
-		card.focus()
-		await until(() => capsShown() === 2, "the focused card shows Esc and ⌘↵")
+		const field = await find<HTMLTextAreaElement>(root, 'textarea[aria-label="Message Pip"]')
+		const waiting = () => [...root.querySelectorAll<HTMLElement>('section[aria-keyshortcuts~="Escape"]')]
+		const capsShown = (card: HTMLElement) => [...card.querySelectorAll("button > span[aria-hidden]")].filter((k) => k.getBoundingClientRect().width > 0).length
+		await userEvent.click(field)
+		await userEvent.keyboard("Make the caption shorter{Enter}")
+		await until(() => waiting().length === 2, "a second card waits")
+		// two waiting: ⌘↵ in the field picks neither, and only a focused card shows its keys
+		await userEvent.keyboard("{Meta>}{Enter}{/Meta}")
+		expect(waiting().length).toBe(2)
+		expect(waiting().map(capsShown)).toEqual([0, 0])
+		waiting()[0]!.focus()
+		await until(() => capsShown(waiting()[0]!) === 2, "the focused card shows Esc and ⌘↵")
+		await userEvent.keyboard("{Meta>}{Enter}{/Meta}")
+		await until(() => waiting().length === 1, "the focused card is answered")
+		// one waiting: its keys show, and ⌘↵ in the field answers it
+		await until(() => capsShown(waiting()[0]!) === 2, "the lone card shows its keys")
+		await userEvent.click(field)
+		await userEvent.keyboard("{Meta>}{Enter}{/Meta}")
+		await until(() => waiting().length === 0, "⌘↵ from the composer answers it")
 	})
 
 	it("titles a bot's memory and skills once, in the panel's head", async () => {
