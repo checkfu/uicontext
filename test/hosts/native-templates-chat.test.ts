@@ -126,8 +126,8 @@ describe("team chat on a phone", () => {
 				yield* play.expect(role("group", { name: "Reactions" }).pipe(Locator.inside(message))).toExist()
 				yield* play.expect(Locator.text("🎉").pipe(Locator.inside(message))).toExist()
 
-				// a tab over a pushed screen goes back to its root
-				yield* play.fire(role("button", { name: "Home" }), "press", tap)
+				// a conversation has no tabs on a phone: Back leads to the list
+				yield* play.fire(role("button", { name: /^Back/ }), "press", tap)
 				expect((yield* Router.Router).location().index).toBe(0)
 				yield* play.fire(role("link", { name: "Scout" }), "press", tap)
 				yield* play.expect(role("heading", { name: "Scout" })).toExist()
@@ -153,7 +153,7 @@ describe("team chat on a phone", () => {
 				yield* play.fire(Locator.testId("forward-note"), "input", { value: "Worth a look" })
 				yield* play.fire(role("button", { name: "Forward" }), "press", tap)
 				yield* play.expect(role("radio", { name: "#general" })).toBeAbsent()
-				yield* play.fire(role("button", { name: "Home" }), "press", tap)
+				yield* play.fire(role("button", { name: /^Back/ }), "press", tap)
 				yield* play.fire(role("link", { name: /^channel general\b/u }), "press", tap)
 				const general = Locator.testId("conversation-general")
 				yield* play.expect(Locator.text("Worth a look").pipe(Locator.inside(general))).toExist()
@@ -172,7 +172,8 @@ describe("team chat on a phone", () => {
 				yield* play.fire(Locator.testId("join-channel"), "press", tap)
 				yield* play.expect(Locator.testId("join-channel")).toBeAbsent()
 				yield* play.expect(field.pipe(Locator.inside(channel))).toExist()
-				yield* play.fire(role("button", { name: "Home" }), "press", tap)
+				yield* play.fire(role("button", { name: /^Back/ }), "press", tap)
+				yield* play.fire(role("button", { name: /^Back/ }), "press", tap)
 				yield* play.expect(role("link", { name: /^channel data-science/u })).toExist()
 				yield* play.fire(role("link", { name: "Browse channels" }), "press", tap)
 				yield* play.fire(role("button", { name: "Create channel" }), "press", tap)
@@ -234,6 +235,20 @@ describe("team chat on a phone", () => {
 				yield* play.fire(Locator.testId("open-scheduled"), "press", tap)
 				yield* play.expect(role("heading", { name: "Scheduled" })).toExist()
 				yield* play.expect(Locator.text("Crit moves to 10")).toExist()
+			}),
+		))
+
+	it("gives a conversation the screen down to its composer, without the tabs, and brings them back on Home", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+				const dmsTab = role("button", { name: "DMs, 3 items" })
+				yield* play.expect(dmsTab).toExist()
+				yield* play.fire(role("link", { name: "channel design-crit, unread, 1 mention" }), "press", tap)
+				yield* play.expect(role("heading", { name: "#design-crit" })).toExist()
+				yield* play.expect(dmsTab).toHaveCount(0)
+				yield* play.fire(role("button", { name: /^Back/ }), "press", tap)
+				yield* play.expect(dmsTab).toExist()
 			}),
 		))
 
