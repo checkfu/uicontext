@@ -276,7 +276,7 @@ export const BotScreen = Native.component({
 				showScreen ? computer : entries.length === 0
 					? h.view.style(s.list).children(EmptyState(h, { title: `Say hello to ${bot?.name ?? "this bot"}`, hint: bot?.role ?? "Ask it anything it can do.", headingLevel: 2 }))
 					: VirtualList(h, {
-						props: { keys: entries.map((e) => e.id), itemSize: 96, initialCount: entries.length, followEnd: true, scrollTo: { target: { _tag: "End" } } },
+						props: { keys: entries.map((e) => e.id), itemSize: 96, initialCount: 30, overscan: 8, followEnd: true, scrollTo: { target: { _tag: "End" } } },
 						view: (v) => v.list(h.scroll.style(s.list).contentContainerStyle(s.content).prop("accessibilityLabel", "Conversation")).children(
 							v.items.map((index) => v.item({ element: entry(entries[index]!), index })),
 						),

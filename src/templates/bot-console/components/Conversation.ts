@@ -63,7 +63,7 @@ export const dividerLabel = (at: string, now: string, locale = "en-US") => {
 }
 
 type Reply = Extract<Entry, { _tag: "Reply" }>
-type Block =
+export type Block =
 	| { readonly _tag: "Divider"; readonly key: string; readonly at: string }
 	| { readonly _tag: "Mine"; readonly key: string; readonly entries: ReadonlyArray<Extract<Entry, { _tag: "Person" }>> }
 	| { readonly _tag: "Theirs"; readonly key: string; readonly from: string; readonly entries: ReadonlyArray<Reply> }
@@ -96,6 +96,32 @@ export const blocksOf = (entries: ReadonlyArray<Entry>): ReadonlyArray<Block> =>
 /** The element id of an entry in the conversation, so the view can open on it. */
 export const entryDomId = (entry: string) => `bot-entry-${entry}`
 
+/** How many messages are drawn at first, and how many more each time the reader reaches the top. */
+export const CONVERSATION_PAGE = 150
+
+/**
+ * Where the drawn messages start: the newest page and the `pages` older ones the reader scrolled back
+ * through, reaching back to just before the first unread one (its element id). A history of
+ * thousands draws a page at a time.
+ */
+export const drawnFrom = (entries: ReadonlyArray<Entry>, pages: number, unread: string | undefined): number => {
+	const newest = Math.max(0, entries.length - (pages + 1) * CONVERSATION_PAGE)
+	const at = unread === undefined ? -1 : entries.findIndex((e) => entryDomId(e.id) === unread)
+	return at === -1 ? newest : Math.min(newest, Math.max(0, at - 10))
+}
+
+/**
+ * The blocks drawn from the entry `from` on. Blocks are grouped over the whole history first, so a
+ * page drawn above leaves the blocks below, and their keys, as they were: the reader keeps their place.
+ */
+export const drawnBlocks = (entries: ReadonlyArray<Entry>, from: string | undefined): ReadonlyArray<Block> => {
+	const all = blocksOf(entries)
+	const first = from === undefined ? 0 : all.findIndex((b) => (b._tag === "Mine" || b._tag === "Theirs" ? b.entries.some((e) => e.id === from) : b._tag !== "Divider" && b.entry.id === from))
+	// a divider just before the first message drawn goes with it
+	const start = first <= 0 ? 0 : all[first - 1]?._tag === "Divider" ? first - 1 : first
+	return all.slice(start)
+}
+
 export const Conversation = <M>(h: Html.H<M>, options: {
 	readonly label: string
 	readonly entries: ReadonlyArray<Entry>
@@ -112,12 +138,17 @@ export const Conversation = <M>(h: Html.H<M>, options: {
 	readonly confirmFromComposer?: boolean
 	/** a failed turn's Try again: the message it answered, sent once more */
 	readonly retry?: (text: string) => M
+	/**
+	 * Draw from the message with this id on, for a long history drawn a page at a time. Messages are
+	 * grouped over the whole history first, so a page drawn above leaves the groups below as they were.
+	 */
+	readonly from?: string | undefined
 }) => {
 	const botOf = (id: string) => options.bots.find((b) => b.id === id)
 	const reportOf = (id: string | undefined) => (id === undefined ? undefined : options.reports.find((r) => r.id === id))
 	const names = options.bots.map((b) => b.name)
 	const lone = options.confirmFromComposer === true && options.entries.filter(waitsOnPerson).length === 1
-	return h.ol.attrs({ "aria-label": options.label, ...sx(styles.list) }).onMount(EnterNew({ key: options.label })).children(blocksOf(options.entries).map((block) => {
+	return h.ol.attrs({ "aria-label": options.label, ...sx(styles.list) }).onMount(EnterNew({ key: options.label })).children(drawnBlocks(options.entries, options.from).map((block) => {
 		switch (block._tag) {
 			case "Divider":
 				return h.li.key(block.key).attrs({ "data-anchor": "", ...sx(styles.item) }).children(TimeDivider(h, dividerLabel(block.at, options.now, localeOf(h, undefined) ?? "en-US"), block.at))

@@ -222,7 +222,8 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		}
 		const ref = yield* SubscriptionRef.make<ReadonlyArray<Workspace>>((fixture === "worst" ? worstWorkspaces(t) : fixture === "huge" ? hugeWorkspaces(t) : fixture === "empty" || fixture === "no-repos" ? [] : seedWorkspaces(t)).map(withCheckpoints))
 		const scope = yield* Effect.scope
-		if (fixture === "huge") yield* Effect.forkIn(streamHuge(ref), scope)
+		// in the browser, the size case streams too; tests that ask for it get it still
+		if (sampleHuge()) yield* Effect.forkIn(streamHuge(ref), scope)
 		const latency = yield* Effect.service(SampleLatency)
 		const connectHref = yield* Effect.service(SampleConnectHref)
 		const counter = { workspace: 1, pr: 513, item: 1, chat: 2 }

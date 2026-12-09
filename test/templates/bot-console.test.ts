@@ -16,6 +16,8 @@ import { ConnectionsPage } from "../../src/templates/bot-console/pages/connectio
 import { ssr, textOf } from "../kit-harness.ts"
 import { sessionLimit, totalOf, totalsBy, unpricedNote } from "../../src/templates/bot-console/usage.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import { CONVERSATION_PAGE, drawnBlocks, drawnFrom, entryDomId } from "../../src/templates/bot-console/components/Conversation.ts"
+import { hugeSeed } from "../../src/templates/bot-console/services/huge.ts"
 
 // Bots' sample service: what a backend must do for the template to work, checked against the
 // in-memory implementation, plus the words its screens read and show.
@@ -519,5 +521,24 @@ describe("bots: words", () => {
 		expect(reportHref("sol", "r1")).toBe("/bots/sol/reports/r1")
 		expect(panelOf(BotsRoute.Routine({ params: { bot: "sol", routine: "briefing" } }))).toEqual({ _tag: "Routine", routine: "briefing" })
 		expect(panelOf(BotsRoute.Bot({ params: { bot: "sol" } }))).toEqual({ _tag: "Profile" })
+	})
+})
+
+describe("bot console: a long history", () => {
+	const entries = hugeSeed(Date.parse("2026-11-30T14:00:00.000Z")).sessions["juno"]!.entries
+
+	it("draws the newest page, a page more each time the reader reaches the top, and leaves what was drawn as it was", () => {
+		expect(entries.length).toBeGreaterThan(5000)
+		const newest = drawnFrom(entries, 0, undefined)
+		expect(entries.length - newest).toBe(CONVERSATION_PAGE)
+		const page = drawnBlocks(entries, entries[newest]!.id)
+		const twoPages = drawnBlocks(entries, entries[drawnFrom(entries, 1, undefined)]!.id)
+		expect(page.length).toBeLessThan(CONVERSATION_PAGE + 10)
+		// the blocks drawn before keep their keys at the end of the longer stretch, so the reader's row stays put
+		expect(twoPages.slice(-page.length).map((b) => b.key)).toEqual(page.map((b) => b.key))
+	})
+
+	it("reaches back to an unread message far up", () => {
+		expect(drawnFrom(entries, 0, entryDomId(entries[100]!.id))).toBe(90)
 	})
 })
