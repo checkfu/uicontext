@@ -130,7 +130,9 @@ export const ConversationsScreen = Native.component({
 					h.view.style(s.mark).children(
 						isDm(item)
 							? Avatar(h, { id: item.people?.[0]?.id ?? item.id, name: item.people?.[0]?.name ?? item.name, size: "xs", decorative: true, inCall: item.inCall === true, ...(item.presence === undefined ? {} : { presence: item.presence }) })
-							: h.text.style({ ...s.hash, ...ink }).children(item.kind === "private" ? "🔒" : item.kind === "app" ? "✦" : "#"),
+							: item.kind === "private"
+								? Icon(h, "lock", { size: 17, color: item.muted === true ? theme.color.faint : theme.color.muted })
+								: h.text.style({ ...s.hash, ...ink }).children(item.kind === "app" ? "✦" : "#"),
 					),
 					h.text.style({ ...s.name, ...(item.unread === true ? s.unread : {}), ...ink }).prop("numberOfLines", 1).children(
 						item.status === undefined ? item.name : `${item.name} ${item.status}`,

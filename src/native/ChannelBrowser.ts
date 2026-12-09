@@ -4,6 +4,7 @@ import { ChannelBrowserLogic, ChannelBrowserMessage, inFlight, refusal, shownCha
 import { countLabel, labels } from "../locale/labels.ts"
 import { channelBrowserLabels } from "../locale/en/channelBrowser.ts"
 import { Button } from "./Button.ts"
+import { Icon } from "./Icon.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { TextField } from "./TextField.ts"
 import { themed, themeOf, pressFeedback } from "./Theme.ts"
@@ -21,7 +22,9 @@ const styles = themed((t) => ({
 	pending: { opacity: 0.6 },
 	pressable: { flex: 1, minWidth: 0, gap: 2 },
 	pressed: { opacity: 0.6 },
-	name: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.semibold },
+	nameRow: { flexDirection: "row", alignItems: "center", gap: 6, minWidth: 0 },
+	hash: { ...t.type.body, color: t.color.muted, width: 14, textAlign: "center" },
+	name: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.semibold, flexShrink: 1 },
 	meta: { ...t.type.meta, color: t.color.faint },
 	joined: { ...t.type.meta, color: t.color.success, fontWeight: t.weight.medium },
 	empty: { ...t.type.body, color: t.color.muted, paddingVertical: t.space.lg },
@@ -75,7 +78,10 @@ export const ChannelBrowser = Native.component(ChannelBrowserLogic).make({
 								.prop("accessibilityLabel", [`${c.private === true ? t(h, "channelBrowser.private") : "#"}${c.private === true ? " " : ""}${c.name}`, c.joined ? t(h, "channelBrowser.joined") : undefined, countLabel(h, c.members, "member"), c.topic === "" ? undefined : c.topic].filter((x) => x !== undefined).join(", "))
 								.prop("testID", `channel-${c.id}`)
 								.children(
-									h.text.style(s.name).prop("numberOfLines", 1).children(`${c.private === true ? "🔒 " : "# "}${c.name}`),
+									h.view.style(s.nameRow).children(
+										c.private === true ? Icon(h, "lock", { size: 14, color: themeOf(h).color.muted }) : h.text.style(s.hash).children("#"),
+										h.text.style(s.name).prop("numberOfLines", 1).children(c.name),
+									),
 									h.text.style(s.meta).prop("numberOfLines", 1).children(
 										c.joined && h.text.style(s.joined).children(`${t(h, "channelBrowser.joined")} · `),
 										countLabel(h, c.members, "member"),
