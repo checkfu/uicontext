@@ -2,6 +2,7 @@ import { Schema } from "effect"
 import { parseHex, rgbToHsl, toHex6 } from "../../../canvas/Color.ts"
 import { CanvasChange, indexScene, isHidden, type Paint, patch, type Shape, type ShapePatch } from "../../../canvas/Scene.ts"
 import { contrastRatio, readableShade } from "../../../contrast.ts"
+import { ComponentSuggestion, suggestComponents } from "./ComponentSuggestion.ts"
 import type { FileTokens } from "./Design.ts"
 
 // A critique of a page: what a reviewer would point out, each with the fix it suggests. Findings name
@@ -47,17 +48,20 @@ export const Review = /* @__PURE__ */ Schema.Struct({
 	page: Schema.String,
 	findings: Schema.Array(Finding),
 	suggestions: Schema.Array(TokenSuggestion),
+	/** frames drawn the same way by hand, offered as a component */
+	components: Schema.Array(ComponentSuggestion),
 	status: Schema.Record(Schema.String, ReviewStatus),
 })
 export type Review = typeof Review.Type
 
 /** Reviews a page; ids start with `prefix`, so a second review's don't repeat the first's. */
-export const reviewPage = (page: string, shapes: ReadonlyArray<Shape>, tokens: FileTokens, prefix: string): Review => ({ page, ...critiquePage(shapes, tokens, prefix), status: {} })
+export const reviewPage = (page: string, shapes: ReadonlyArray<Shape>, tokens: FileTokens, prefix: string): Review => ({ page, ...critiquePage(shapes, tokens, prefix), components: suggestComponents(shapes, prefix), status: {} })
 
 /** The findings and suggestions still waiting on the person. */
 export const pendingOf = (review: Review) => ({
 	findings: review.findings.filter((f) => (review.status[f.id] ?? "pending") === "pending"),
 	suggestions: review.suggestions.filter((s) => (review.status[s.id] ?? "pending") === "pending"),
+	components: review.components.filter((s) => (review.status[s.id] ?? "pending") === "pending"),
 })
 
 /** What a card shows: everything but what was dismissed, a fixed finding or an added token as accepted, so the person sees what changed. */
@@ -67,6 +71,7 @@ export const shownOf = (review: Review) => {
 	return {
 		findings: review.findings.filter((f) => kept(f.id)).map((finding) => ({ finding, status: status(finding.id) })),
 		suggestions: review.suggestions.filter((s) => kept(s.id)).map((suggestion) => ({ suggestion, status: status(suggestion.id) })),
+		components: review.components.filter((s) => kept(s.id)).map((suggestion) => ({ suggestion, status: status(suggestion.id) })),
 	}
 }
 
@@ -74,7 +79,7 @@ export const settle = (review: Review, id: string, status: ReviewStatus): Review
 
 /** What the review says when nothing's left to decide. */
 export const reviewDone = (review: Review) =>
-	review.findings.length + review.suggestions.length === 0 ? "Nothing to point out on this page." : "All findings settled."
+	review.findings.length + review.suggestions.length + review.components.length === 0 ? "Nothing to point out on this page." : "All findings settled."
 
 const hex6 = (color: string) => { const c = parseHex(color); return c === null ? null : toHex6(c).toUpperCase() }
 const top = (paints: Shape["fills"]) => (paints ?? []).filter((p) => p.visible !== false && p.gradient === undefined).at(-1)

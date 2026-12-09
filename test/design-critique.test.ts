@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { applyChanges, type Shape } from "../src/canvas/Scene.ts"
 import { contrastRatio, readableShade } from "../src/contrast.ts"
 import { adoptSuggestion, critiquePage, pendingOf, reviewPage, settle } from "../src/templates/design-tool/domain/Critique.ts"
+import { adoptComponent, suggestComponents } from "../src/templates/design-tool/domain/ComponentSuggestion.ts"
 import type { FileTokens } from "../src/templates/design-tool/domain/Design.ts"
 
 const tokens: FileTokens = {
@@ -70,5 +71,40 @@ describe("a page's critique", () => {
 		const withLine = { ...tokens, colors: [...tokens.colors, { name: "color/line", light: "#555555", dark: "#555555" }] }
 		const page = [shapes[0]!, text("Title", "#111111", "color/ink"), text("Note", "#AAAAAA")]
 		expect(critiquePage(page, withLine, "r").findings[0]).toMatchObject({ title: "Note is hard to read", fixLabel: "Use color/ink" })
+	})
+})
+
+describe("component suggestions", () => {
+	const tile = (i: number, color: string, word: string): ReadonlyArray<Shape> => [
+		{ id: `t${i}`, kind: "frame", name: "Tile", parent: "f", x: i * 100, y: 0, w: 90, h: 60, fills: [] },
+		{ id: `t${i}-chip`, kind: "rect", name: "Color", parent: `t${i}`, x: i * 100, y: 0, w: 90, h: 40, fills: [{ id: "p", color }] },
+		{ id: `t${i}-word`, kind: "text", name: "Name", parent: `t${i}`, x: i * 100, y: 44, w: 90, h: 16, text: word, font },
+	]
+	const page: ReadonlyArray<Shape> = [
+		{ id: "f", kind: "frame", name: "Screen", parent: null, x: 0, y: 0, w: 390, h: 800 },
+		...tile(0, "#FF0000", "Red"), ...tile(1, "#00FF00", "Green"), ...tile(2, "#0000FF", "Blue"),
+		// drawn another way: not one of them
+		{ id: "odd", kind: "frame", name: "Tile", parent: "f", x: 0, y: 100, w: 90, h: 70 },
+		{ id: "odd-a", kind: "rect", name: "Color", parent: "odd", x: 0, y: 100, w: 90, h: 40 },
+		{ id: "odd-b", kind: "text", name: "Name", parent: "odd", x: 0, y: 144, w: 90, h: 16, text: "Odd", font },
+	]
+
+	it("offers frames drawn the same way by hand as one component, naming what changes between them", () => {
+		const [suggestion, ...rest] = suggestComponents(page, "r")
+		expect(rest).toEqual([])
+		expect(suggestion).toMatchObject({ layer: "t0", name: "Tile", repeats: ["t1", "t2"], differs: ["Color", "Name"] })
+		expect(reviewPage("p", page, tokens, "r").components).toHaveLength(1)
+	})
+
+	it("makes the first a main and swaps the others for instances that keep their look", () => {
+		const after = applyChanges(page, adoptComponent(page, suggestComponents(page, "r")[0]!, "i-"))
+		expect(after.find((s) => s.id === "t0")?.kind).toBe("component")
+		expect(after.some((s) => s.id === "t1")).toBe(false)
+		const instances = after.filter((s) => s.kind === "instance")
+		expect(instances.map((s) => [s.component, s.name, s.x])).toEqual([["t0", "Tile", 100], ["t0", "Tile", 200]])
+		const kids = (id: string) => after.filter((s) => s.parent === id)
+		expect(kids("i-1").map((s) => s.text ?? s.fills?.[0]?.color)).toEqual(["#0000FF", "Blue"])
+		// they stay in order among their siblings
+		expect(after.filter((s) => s.parent === "f").map((s) => s.id)).toEqual(["t0", "i-0", "i-1", "odd"])
 	})
 })
