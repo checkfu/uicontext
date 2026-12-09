@@ -27,3 +27,21 @@ it("fits every run's time and actions in a phone-width container", async () => {
 	expect(replay.getBoundingClientRect().right).toBeLessThanOrEqual(right)
 	expect(mounted.root.querySelector("time")!.getBoundingClientRect().right).toBeLessThanOrEqual(right)
 })
+
+it("keeps a run's menu at the end of its status line when the menu is its only action", async () => {
+	const mounted = mount(RunHistory, {
+		label: "Runs",
+		status: "ready",
+		selected: null,
+		timeZone: "UTC",
+		runs: [{ id: "r2", title: "Weekly digest", status: "succeeded", startedAt: "2026-11-28T09:00:00Z", can: ["delete"] }],
+	}, { width: 390 })
+	dispose = mounted.dispose
+	const more = await find<HTMLButtonElement>(mounted.root, 'button[aria-label^="More for Weekly digest"]')
+	const time = mounted.root.querySelector("time")!.getBoundingClientRect()
+	const menu = more.getBoundingClientRect()
+	// on the time's line, past it at the end
+	expect(menu.top).toBeLessThan(time.bottom)
+	expect(menu.bottom).toBeGreaterThan(time.top)
+	expect(menu.left).toBeGreaterThan(time.right)
+})
