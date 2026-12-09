@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { relativeTime } from "../../../../domain/Time.ts"
 import { Button } from "../../../../native/Button.ts"
+import { Icon } from "../../../../native/Icon.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { accepted, Outcome, pending, pendingOf, refusalOf, refused } from "../../../../domain/Outcome.ts"
@@ -11,7 +12,7 @@ import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { sectionOf, sections, timeZone } from "../../domain/Bot.ts"
-import { WatchBots, WatchRoutines } from "../../queries/WatchBots.ts"
+import { WatchBots, WatchGroups, WatchRoutines } from "../../queries/WatchBots.ts"
 import { BotsRoute } from "../../routes.ts"
 import { ReloadBots } from "../../queries/ReloadBots.ts"
 import { ListTeamBots } from "../../queries/ListTeamBots.ts"
@@ -26,6 +27,8 @@ const DirectoryMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 	TypedSearch: { text: Schema.String },
 	PressedBot: { bot: Schema.String },
+	PressedGroup: { group: Schema.String },
+	PressedNewGroup: {},
 	PressedAdd: { bot: Schema.String },
 	Added: { bot: Schema.String },
 	FailedAdd: { bot: Schema.String, reason: Schema.String },
@@ -36,6 +39,7 @@ const styles = themed((t) => ({
 	bar: { paddingHorizontal: t.space.xl, paddingTop: t.space.md },
 	content: { paddingBottom: t.space.xxl },
 	shelf: { gap: t.space.xs, paddingHorizontal: t.space.xl },
+	newGroup: { alignItems: "flex-start", paddingHorizontal: t.space.md, paddingVertical: t.space.xs },
 	hint: { ...t.type.meta, color: t.color.muted },
 	shared: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingVertical: t.space.sm },
 	sharedText: { flex: 1, gap: 2 },
@@ -52,6 +56,7 @@ export const Directory = Native.component({
 	queries: {
 		bots: { query: WatchBots, args: () => ({}) },
 		routines: { query: WatchRoutines, args: () => ({}) },
+		groups: { query: WatchGroups, args: () => ({}) },
 		shelf: { query: ListTeamBots, args: () => ({}) },
 	},
 }).make({
@@ -60,6 +65,8 @@ export const Directory = Native.component({
 		PressedRetry: ($) => $.run(ReloadBots.make()),
 		TypedSearch: ($, { text }) => $.evolve({ search: text }),
 		PressedBot: ($, { bot }) => $.run(Router.push(BotsRoute, BotsRoute.Bot({ params: { bot } })).pipe(Command.asNoop)),
+		PressedGroup: ($, { group }) => $.run(Router.push(BotsRoute, BotsRoute.Group({ params: { group } })).pipe(Command.asNoop)),
+		PressedNewGroup: ($) => $.run(Router.push(BotsRoute, BotsRoute.NewGroup()).pipe(Command.asNoop)),
 		PressedAdd: ($, { bot }) => $.evolve({ outcome: pending(bot) }).run(AddTeamBot.make({ bot }).pipe(Command.match({
 			onSuccess: () => DirectoryMessage.Added({ bot }),
 			onFailure: (e) => DirectoryMessage.FailedAdd({ bot, reason: e.reason }),
@@ -76,6 +83,8 @@ export const Directory = Native.component({
 		const bots = AsyncResult.getOrElse(h.queries.bots, () => [])
 			.filter((b) => q === "" || [b.name, b.role, b.status].some((v) => v.toLowerCase().includes(q)))
 		const format = { timeZone, locale: "en-US" }
+		const allBots = AsyncResult.getOrElse(h.queries.bots, () => [])
+		const groups = AsyncResult.getOrElse(h.queries.groups, () => []).filter((g) => q === "" || g.name.toLowerCase().includes(q))
 		const shelf = AsyncResult.getOrElse(h.queries.shelf, () => [])
 			.filter((b) => q === "" || [b.name, b.role, b.owner ?? ""].some((v) => v.toLowerCase().includes(q)))
 		const busy = pendingOf(model.outcome)
@@ -100,6 +109,18 @@ export const Directory = Native.component({
 							})),
 						]
 					}),
+					// conversations with several bots at once
+					Heading(h, "h-groups", "Groups", groups.length),
+					...groups.map((g) => {
+						const members = allBots.filter((b) => g.members.includes(b.id))
+						return Row(h, {
+							key: `group-${g.id}`, bot: members[0], showState: false, title: g.name,
+							line: g.status === "" ? members.map((b) => b.name).join(", ") : g.status,
+							when: relativeTime(g.at, h.props.now, format, "narrow"), unread: g.unread,
+							onPress: DirectoryMessage.PressedGroup({ group: g.id }), testID: `group-row-${g.id}`,
+						})
+					}),
+					q === "" && h.view.key("new-group").style(s.newGroup).children(Button(h, { label: "New group", size: "sm", emphasis: "ghost", icon: Icon(h, "plus", 14), onPress: DirectoryMessage.PressedNewGroup(), testID: "new-group" })),
 					shelf.length > 0 && Heading(h, "h-shelf", "Shared by your team", shelf.length),
 					shelf.length > 0 && h.view.key("shelf").style(s.shelf).children(
 						h.text.style(s.hint).children("Add one to talk to it. Only you see your conversation."),

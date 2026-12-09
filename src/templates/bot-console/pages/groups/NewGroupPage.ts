@@ -9,7 +9,7 @@ import { PersonaAvatar } from "../../../../Persona.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
-import { Bot } from "../../domain/Bot.ts"
+import { Bot, groupNameOf } from "../../domain/Bot.ts"
 import { BotsRoute } from "../../routes.ts"
 import { Bots, BotsLive } from "../../services/Bots.ts"
 import { formatNumber } from "../../../../domain/Format.ts"
@@ -97,7 +97,7 @@ export const NewGroupPageNoDeps = Html.component({
 			if (pendingOf($.model.outcome) !== null) return $.model
 			const members = $.model.members ?? $.props.bots.filter((b) => b.primary).map((b) => b.id)
 			if (members.length < 2) return $.evolve({ outcome: refused("create", "Pick at least two bots.") })
-			const name = $.model.name.trim() === "" ? $.props.bots.filter((b) => members.includes(b.id)).map((b) => b.name).join(", ") : $.model.name.trim()
+			const name = groupNameOf($.model.name, members, $.props.bots)
 			return $.evolve({ outcome: pending("create") }).run(CreateGroup.make({ name, members: [...members] }))
 		},
 		SucceededCreateGroup: ($, { group }) => $.evolve({ outcome: null }).run(Router.push(BotsRoute, BotsRoute.Group({ params: { group } })).pipe(Command.asNoop)),

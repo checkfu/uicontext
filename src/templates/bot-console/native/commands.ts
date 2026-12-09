@@ -1,5 +1,5 @@
 import { Command } from "effect/ui"
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
 import { BotNotFound, BotRefused } from "../domain/Bot.ts"
 import { Bots } from "../services/Bots.ts"
 
@@ -41,3 +41,25 @@ export class MarkBotRead extends Command.Service<MarkBotRead>()("bot-console/nat
 	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot }) => bots.markRead(bot)))
 }
 
+
+/** Sends to a group: a mentioned bot answers, and one not in the group joins it. */
+export class MessageGroup extends Command.Service<MessageGroup>()("bot-console/native/MessageGroup", {
+	args: { group: Schema.String, text: Schema.String, mentions: Schema.Array(Schema.String) },
+	error: BotRefused,
+}) {
+	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ group, text, mentions }) => bots.sendGroup(group, text, mentions)))
+}
+
+/** Marks a group read as it opens, and as replies land while it's open. */
+export class MarkGroupSeen extends Command.Service<MarkGroupSeen>()("bot-console/native/MarkGroupSeen", { args: { group: Schema.String } }) {
+	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ group }) => bots.markGroupRead(group)))
+}
+
+/** Makes a group of bots; answers with its id, for the app to open. */
+export class MakeGroup extends Command.Service<MakeGroup>()("bot-console/native/MakeGroup", {
+	args: { name: Schema.String, members: Schema.Array(Schema.String) },
+	success: Schema.String,
+	error: BotRefused,
+}) {
+	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ name, members }) => Effect.map(bots.createGroup(name, members), (g) => g.id)))
+}
