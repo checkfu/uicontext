@@ -8,6 +8,10 @@ import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.
 import { cleanDomain, joinDomainProblem, mayManagePerson } from "../../../../domain/WorkspaceAdmin.ts"
 import { only } from "../../../../Emit.ts"
 import { Members } from "../../../../native/Members.ts"
+import { MemoryViewer } from "../../../../native/Memory.ts"
+import { timeZone } from "../../../shared/clock.ts"
+import { memoryEntries } from "../../domain/Memory.ts"
+import { ForgetNotes, GetMemory } from "../../queries/Memory.ts"
 import { SettingsBody, SettingsSection } from "../../../../native/Settings.ts"
 import { Badge } from "../../../../native/Badge.ts"
 import { Button } from "../../../../native/Button.ts"
@@ -29,7 +33,7 @@ import { ChangeMembers, GetMembers } from "../../queries/Members.ts"
 import { PauseAll, ResumeAll } from "../../writes.ts"
 import { Row, styles as shared } from "../parts.ts"
 
-// The workspace on a phone: the browser's Triggers, Map, Members and Audit log pages
+// The workspace on a phone: the browser's Triggers, Map, Memory, Members and Audit log pages
 // (../../pages/workspace/*.ts) as lists. Triggers carries the switch that pauses every workflow.
 
 const styles = themed((t) => ({
@@ -275,6 +279,76 @@ export const MembersList = Native.component({
 						: h.text.style(s.note).children("Owners and admins set this."),
 				}),
 			],
+		}))
+	},
+})
+
+const MemoryListMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
+	RequestedForget: { workflow: Schema.String, note: Schema.optional(Schema.String) },
+	Settled: {},
+	Refused: { reason: Schema.String },
+})
+
+/** What agent steps remember: each workflow's notes, as the kit's memory list, deleted one by one or all at once. */
+export const MemoryList = Native.component({
+	name: "MemoryList",
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
+	model: Schema.Struct({
+		pending: Schema.NullOr(Schema.Struct({ workflow: Schema.String, action: Schema.String, entry: Schema.optional(Schema.String) })),
+		refusal: Schema.NullOr(Schema.Struct({ workflow: Schema.String, reason: Schema.String })),
+	}),
+	message: MemoryListMessage,
+	reads: { theme: themeSource },
+	queries: { memory: { query: GetMemory, args: () => ({}) } },
+}).make({
+	init: () => ({ pending: null, refusal: null }),
+	update: {
+		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
+		RequestedForget: ($, { workflow, note }) =>
+			$.evolve({ pending: { workflow, action: note === undefined ? "reset" : "forget", ...(note === undefined ? {} : { entry: note }) }, refusal: null })
+				.run(ForgetNotes.make({ workflow, ...(note === undefined ? {} : { note }) }).pipe(Command.match({
+					onSuccess: () => MemoryListMessage.Settled(),
+					onFailure: ({ reason }) => MemoryListMessage.Refused({ reason }),
+				}))),
+		Settled: ($) => $.evolve({ pending: null }),
+		Refused: ($, { reason }) => $.evolve({ pending: null, refusal: $.model.pending === null ? null : { workflow: $.model.pending.workflow, reason } }),
+	},
+	view: (h, model) => {
+		const theme = themeOf(h)
+		const s = { ...shared(theme), ...styles(theme) }
+		const result = h.queries.memory
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(LargeTitle(h, h.props.page), QueryView(h, result, { label: "Loading memory", fill: true, retry: MemoryListMessage.PressedRetry(), ready: () => null }))
+		const all = result.value
+		return h.view.style(s.screen).prop("testID", "memory").children(SettingsBody(h, {
+			title: "Memory",
+			page: h.props.page,
+			lead: "Notes agent steps keep between runs. Delete any that’s wrong or old.",
+			children: all.length === 0
+				? h.text.style(s.note).children("No agent step remembers anything yet. Turn on “Remember across runs” on an agent step.")
+				: all.map((memory) => SettingsSection(h, {
+					title: memory.title,
+					description: memory.notes.length === 0 ? "Nothing remembered yet." : `${memory.notes.length} ${memory.notes.length === 1 ? "note" : "notes"} from ${memory.steps.map((x) => x.title).join(", ")}`,
+					card: false,
+					children: MemoryViewer(h, {
+						key: memory.workflow,
+						props: {
+							id: memory.workflow, label: `What ${memory.title} remembers`, hideLabel: true,
+							entries: memoryEntries(memory),
+							can: ["forget", "reset"],
+							empty: { title: "Nothing remembered yet", hint: "Notes show up after the agent step’s next run." },
+							resetText: `Every note agent steps in ${memory.title} keep. They start fresh on the next run.`,
+							timeZone, locale: "en-US",
+							pending: model.pending?.workflow === memory.workflow ? { action: model.pending.action, ...(model.pending.entry === undefined ? {} : { entry: model.pending.entry }) } : null,
+							refusal: model.refusal?.workflow === memory.workflow ? model.refusal.reason : null,
+							agentId: `workflow-memory:${memory.workflow}`,
+						},
+						onEmit: only({
+							RequestedForget: ({ entry }) => MemoryListMessage.RequestedForget({ workflow: memory.workflow, note: entry }),
+							RequestedReset: () => MemoryListMessage.RequestedForget({ workflow: memory.workflow }),
+						}),
+					}),
+				})),
 		}))
 	},
 })

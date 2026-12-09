@@ -150,6 +150,24 @@ const supportSummary: ReadonlyArray<Step> = [
 		fields: { channel: "#customer-success", message: "Good morning. {{open.count}} tickets are open; the oldest has waited {{open.oldest}}.", notify: "false" } }),
 ]
 
+/** The summary since version 2: an agent reads the queue and keeps notes from morning to morning. */
+const supportSummaryAgent: ReadonlyArray<Step> = [
+	supportSummary[0]!,
+	supportSummary[1]!,
+	step({ id: "triage", kind: "action", app: "ai", event: "agent", title: "Read the queue", test: tested("2026-11-21T08:31:30Z"),
+		fields: { task: "Read the {{open.count}} open tickets. Say in two lines what changed since yesterday and what needs a person.", remember: "true" } }),
+	step({ id: "post", kind: "action", app: "chat", event: "send-channel", account: "chat-northwind", test: tested("2026-11-21T08:32:00Z"),
+		fields: { channel: "#customer-success", message: "Good morning. {{open.count}} tickets are open; the oldest has waited {{open.oldest}}.\n{{triage.answer}}", notify: "false" } }),
+]
+
+/** What agent steps remember, per workflow: notes they saved with "Remember across runs" on. */
+export const seedNotes: ReadonlyArray<{ readonly id: string; readonly workflow: string; readonly step: string; readonly test?: boolean; readonly note: string; readonly at: string }> = [
+	{ id: "note-1", workflow: "support-summary", step: "triage", note: "Halcyon Health’s tickets go to Ana first; she owns the account.", at: "2026-11-30T08:31:40Z" },
+	{ id: "note-2", workflow: "support-summary", step: "triage", note: "Refund questions over $500 wait on finance; say so rather than promising a date.", at: "2026-11-29T08:31:35Z" },
+	{ id: "note-3", workflow: "support-summary", step: "triage", note: "The login outage on Nov 26 is fixed. Tickets about it can be closed with the status page link.", at: "2026-11-27T08:31:50Z" },
+	{ id: "note-4", workflow: "support-summary", step: "triage", test: true, note: "Count tickets tagged spam apart; don’t include them in the open total.", at: "2026-11-21T08:31:30Z" },
+]
+
 const base = { alerts: true, changed: false, policy: { ...defaultPolicy, watch: false }, paused: null, addressVersion: 1 } as const
 const watched = { ...defaultPolicy, watch: true }
 export const seedWorkflows: ReadonlyArray<Workflow> = [
@@ -159,7 +177,7 @@ export const seedWorkflows: ReadonlyArray<Workflow> = [
 	{ ...base, id: "deal-invoice", title: "Invoice won deals", description: "Draft an invoice when a deal is won, and tell #finance.", status: "on", live: 2, folder: "finance", owner: "Priya Sethi", steps: dealInvoice, policy: watched },
 	{ ...base, id: "failed-payment", title: "Failed payment follow-up", description: "Two hours after a card is declined, email the customer and flag the account.", status: "on", live: 1, folder: "finance", owner: "Priya Sethi", steps: failedPayment },
 	{ ...base, id: "urgent-tickets", title: "Escalate urgent tickets", description: "Post urgent tickets and outages in #support-escalations and open a follow-up task.", status: "on", live: 4, folder: "success", owner: "Dev Patel", steps: urgentTickets },
-	{ ...base, id: "support-summary", title: "Daily support summary", description: "Each morning, post how many tickets are open and the oldest wait.", status: "on", live: 1, folder: "success", owner: "Dev Patel", steps: supportSummary },
+	{ ...base, id: "support-summary", title: "Daily support summary", description: "Each morning, post how many tickets are open and the oldest wait.", status: "on", live: 2, folder: "success", owner: "Dev Patel", steps: supportSummaryAgent },
 	{ ...base, id: "churn-alert", title: "Churn alert", description: "Tell the account owner when a customer cancels.", status: "off", live: 1, changed: true, alerts: false, folder: "success", owner: "Priya Sethi", steps: churn },
 	{ ...base, id: "event-signups", title: "Event sign-ups to a sheet", description: "Add each event sign-up to the guest sheet and send a confirmation.", status: "on", live: 2, folder: "ops", owner: "Dev Patel", steps: eventSignups, policy: watched },
 	{ ...base, id: "new-hire", title: "New hire onboarding", description: "Open the laptop task, book the welcome call and say hello.", status: "on", live: 1, folder: "ops", owner: "Tariq Hassan", steps: newHire },
@@ -187,7 +205,10 @@ export const seedVersions: Readonly<Record<string, ReadonlyArray<Version>>> = {
 		{ number: 2, at: "2026-11-04T10:00:00Z", by: "Dev Patel", note: "Post in #support-escalations, not #support.", steps: urgentTickets.slice(0, 3) },
 		{ number: 1, at: "2026-10-28T09:00:00Z", by: "Dev Patel", note: "", steps: urgentTickets.slice(0, 3) },
 	],
-	"support-summary": [{ number: 1, at: "2026-11-14T08:40:00Z", by: "Dev Patel", note: "First version.", steps: supportSummary }],
+	"support-summary": [
+		{ number: 2, at: "2026-11-21T08:40:00Z", by: "Dev Patel", note: "An agent reads the queue and remembers across runs.", steps: supportSummaryAgent },
+		{ number: 1, at: "2026-11-14T08:40:00Z", by: "Dev Patel", note: "First version.", steps: supportSummary },
+	],
 	"event-signups": [
 		{ number: 2, at: "2026-11-10T12:10:00Z", by: "Dev Patel", note: "Send a confirmation email.", steps: eventSignups },
 		{ number: 1, at: "2026-11-03T11:00:00Z", by: "Dev Patel", note: "", steps: eventSignups.slice(0, 2) },

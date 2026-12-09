@@ -197,7 +197,7 @@ export const apps: ReadonlyArray<AppSpec> = [
 	},
 	{
 		id: "ai", name: "AI", category: "Built-in tools", builtIn: "ai", auth: false, emoji: "✦",
-		description: "Summarize, classify or pull out details.",
+		description: "Classify text, or hand a task to an agent.",
 		events: [{
 			id: "classify", label: "Classify text", kind: "action", description: "Sorts text into the labels you give.", testNote: "Testing uses 1 AI credit.",
 			fields: [
@@ -205,6 +205,13 @@ export const apps: ReadonlyArray<AppSpec> = [
 				{ id: "labels", label: "Labels", kind: "text", required: true, placeholder: "demo, support, billing", hint: "Separate labels with commas." },
 			],
 			outputs: [{ path: "label", label: "Label", type: "text", sample: "demo" }, { path: "confidence", label: "Confidence", type: "number", sample: "0.92" }],
+		}, {
+			id: "agent", label: "Hand off to an agent", kind: "action", description: "An agent works the task with its tools. It can keep notes from run to run.", testNote: "Testing uses AI credits, and saves notes too.",
+			fields: [
+				{ id: "task", label: "Task", kind: "long", required: true, type: "text" },
+				{ id: "remember", label: "Remember across runs", kind: "boolean", hint: "Its notes for this workflow are on the Memory page." },
+			],
+			outputs: [{ path: "answer", label: "Answer", type: "text", sample: "Billing questions are up; two refunds wait on finance." }],
 		}],
 	},
 	{
