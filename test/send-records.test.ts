@@ -1,6 +1,6 @@
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
-import { parsePastedRecords } from "../src/domain/PastedRecords.ts"
+import { LARGE_PASTE, parsePastedRecords, pasteRefusal } from "../src/domain/PastedRecords.ts"
 import { SEND_AT_ONCE } from "../src/templates/automation-builder/domain/Workflow.ts"
 import { WorkflowRoute } from "../src/templates/automation-builder/routes.ts"
 import { sendChoices, sendPreview } from "../src/templates/automation-builder/sendRecords.ts"
@@ -23,6 +23,21 @@ describe("send records", () => {
 		expect(parsePastedRecords("[{\"name\": }]")).toMatchObject({ ok: false, reason: expect.stringContaining("JSON") })
 		expect(parsePastedRecords("name\n")).toMatchObject({ ok: false, reason: expect.stringContaining("header row") })
 		expect(parsePastedRecords(`n\n${"x\n".repeat(3)}`, 2)).toMatchObject({ ok: false, reason: expect.stringContaining("at most 2") })
+	})
+
+	it("keeps three megabytes of rows out of the field, counted in a few milliseconds; lets the rest in", () => {
+		const rows = ["name,email", ...Array.from({ length: 80_000 }, (_, i) => `Guest ${i},guest${i}@example.com`)].join("\n")
+		expect(rows.length).toBeGreaterThan(2_500_000)
+		const t = performance.now()
+		expect(pasteRefusal(rows, 500)).toBe("That’s 80,000 records. Send at most 500 at a time.")
+		expect(performance.now() - t).toBeLessThan(50)
+		expect(pasteRefusal(`${rows}\n`, 500)).toBe("That’s 80,000 records. Send at most 500 at a time.")
+		// small pastes, JSON and quoted CSV go in the field, for the parse to read
+		expect(pasteRefusal("name\nAda\n", 500)).toBeNull()
+		expect(pasteRefusal(`[${"{\"n\":1},".repeat(LARGE_PASTE / 4)}{}]`, 500)).toBeNull()
+		expect(pasteRefusal(`name\n${"\"Ada\"\n".repeat(LARGE_PASTE / 4)}`, 500)).toBeNull()
+		// big rows, few of them: in
+		expect(pasteRefusal(`name\n${"x".repeat(LARGE_PASTE)}\n`, 500)).toBeNull()
 	})
 
 	it("refuses fifty thousand pasted rows without reading each one, and reads a quoted CSV in full", () => {

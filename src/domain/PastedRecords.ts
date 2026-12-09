@@ -46,5 +46,23 @@ export const parsePastedRecords = (input: string, max = 500): PastedRecords => {
 	return records.length > max ? tooMany(records.length, max) : { ok: true, records }
 }
 
-const tooMany = (count: number, max: number): PastedRecords =>
+/** Pastes longer than this are counted before they reach the field. */
+export const LARGE_PASTE = 256 * 1024
+
+/**
+ * Why a paste is refused before it reaches the field, or null to let it in: a CSV of more lines
+ * than `max` records. Counted with indexOf, a few milliseconds for megabytes, so a paste the send
+ * would refuse anyway never costs the field a long layout. JSON and quoted CSV are left to the parse.
+ */
+export const pasteRefusal = (input: string, max = 500): string | null => {
+	if (input.length < LARGE_PASTE) return null
+	if (/^\s*[[{]/u.test(input) || input.includes("\"")) return null
+	let lines = 0
+	for (let at = input.indexOf("\n"); at !== -1; at = input.indexOf("\n", at + 1)) lines++
+	// the header is a line, and the last line may not end in one
+	const records = input.endsWith("\n") ? lines - 1 : lines
+	return records > max ? tooMany(records, max).reason : null
+}
+
+const tooMany = (count: number, max: number): { readonly ok: false; readonly reason: string } =>
 	({ ok: false, reason: `That’s ${count.toLocaleString("en-US")} records. Send at most ${max.toLocaleString("en-US")} at a time.` })
