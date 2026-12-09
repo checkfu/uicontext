@@ -52,6 +52,7 @@ import { TriageSuggestions } from "../../components/TriageSuggestions.ts"
 import { AiMenu } from "../../components/AiMenu.ts"
 import { DocumentList } from "../../components/DocumentList.ts"
 import { CustomerRequests } from "../../components/CustomerRequests.ts"
+import { ShipsIn } from "../../components/ShipsIn.ts"
 import { Reacting, withReacting } from "../../domain/Reacting.ts"
 import { ListSuggestions } from "../../queries/ListSuggestions.ts"
 import { issueValues } from "../../domain/IssueValues.ts"
@@ -482,6 +483,7 @@ export const IssuePageNoDeps = Html.component({
 					body: h.div.onMount(SaveDescriptionOnLeave({ id: issue.id, blocks: model.unsaved ? model.description : null })).children(
 						ViewingNow(h, { viewers: model.viewers }),
 						sla !== null && h.div.attrs(sx(styles.sla)).children(SlaBadge(h, { clock: sla, now: h.props.now, long: true })),
+						ShipsIn(h, { key: `ships:${issue.id}`, props: { issue: issue.id, now: h.props.now } }),
 						Editor(h, {
 							key: `description:${issue.id}`,
 							props: {

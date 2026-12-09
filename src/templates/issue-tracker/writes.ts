@@ -5,6 +5,8 @@ import { AgentWorkTag } from "./domain/Agent.ts"
 import { CustomersTag } from "./domain/Customers.ts"
 import { FavoriteChange } from "../../domain/Favorites.ts"
 import { FavoritesTag } from "./domain/Favorites.ts"
+import { ReleaseChange } from "../../domain/Release.ts"
+import { ReleasesTag } from "./domain/Releases.ts"
 import { DocumentCommentChange, DocumentHome, DocumentsTag } from "./domain/Documents.ts"
 import { InboxTag } from "./domain/Inbox.ts"
 import { Block } from "../../Blocks.ts"
@@ -245,6 +247,17 @@ export class ChangeDocumentComment extends Command.Service<ChangeDocumentComment
 	invalidates: () => [DocumentsTag],
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id, change }) => issues.changeDocumentComment(id, change)))
+}
+
+/** Creates, moves, schedules or fills a release; a new release's id comes back. */
+export class ChangeRelease extends Command.Service<ChangeRelease>()("issue-tracker/ChangeRelease", {
+	args: { change: ReleaseChange },
+	success: Schema.String,
+	error: IssueRefused,
+	mode: "queue",
+	invalidates: () => [ReleasesTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ change }) => issues.changeRelease(change)))
 }
 
 /** Stars, unstars or moves one of the signed-in person's favorites. */

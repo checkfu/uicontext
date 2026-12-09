@@ -44,6 +44,7 @@ import { changeTemplates, defaultSlaRules, defaultTemplates, slaRulesOf, type Te
 import { activeTeams, changeCycle, changeInitiative, people, type Cycle, type InitiativeChange, type CycleChange, cycleName, defaultStates, inTriage, isArchived, isClosed, liveProjects, liveTeams, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, startingTeams, statusCategory, teamOf, defaultLabels, type Workspace } from "../domain/Workspace.ts"
 import { changeLabels, keepLabels, labelChoices, type LabelChange } from "../../../domain/Labels.ts"
 import { changeFavorites, type Favorite, type FavoriteChange } from "../../../domain/Favorites.ts"
+import { changeReleases, type ReleaseChange, type Releases } from "../../../domain/Release.ts"
 import { changeWorkflow, categoryOf, firstOf, isStartedCategory, stateOf, stateOptions, type StateCategory, type WorkflowChange, type WorkflowState } from "../../../domain/Workflow.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import { type Customers, requestProblem } from "../domain/Customers.ts"
@@ -57,6 +58,7 @@ import {
 	seedDescriptions,
 	seedCustomers,
 	seedFavorites,
+	seedReleases,
 	seedDocuments,
 	seedIssues,
 	seedNotifications,
@@ -168,6 +170,10 @@ export class Issues extends Context.Service<Issues, {
 	/** moves a document to the trash, or brings it back */
 	readonly trashDocument: (trash: { readonly id: string; readonly trashed: boolean }) => Effect.Effect<void, IssueRefused>
 	readonly changeDocumentComment: (id: string, change: DocumentCommentChange) => Effect.Effect<void, IssueRefused>
+	/** the release pipelines and every release, with the issues that ship in each */
+	readonly releases: Effect.Effect<Releases, Unreachable>
+	/** creates, moves, schedules or fills a release, by `changeReleases`'s rules; a new one's id comes back */
+	readonly changeRelease: (change: ReleaseChange) => Effect.Effect<string, IssueRefused>
 	/** what the signed-in person starred, in the order they chose */
 	readonly favorites: Effect.Effect<ReadonlyArray<Favorite>, Unreachable>
 	/** stars, unstars or moves one, by `changeFavorites`'s rules */
@@ -233,6 +239,7 @@ export class Issues extends Context.Service<Issues, {
 		const documents = yield* Ref.make(seedDocuments(time))
 		const customers = yield* Ref.make(seedCustomers(time))
 		const favorites = yield* Ref.make<ReadonlyArray<Favorite>>(seedFavorites)
+		const releases = yield* Ref.make<Releases>(seedReleases(time))
 		const settings = yield* Ref.make(seedSettings)
 		// WEB-40 was handed to the agent as the workspace opened, so its page shows the agent at work
 		const runs = yield* Ref.make<Readonly<Record<string, SampleRun>>>({
@@ -734,6 +741,18 @@ export class Issues extends Context.Service<Issues, {
 				if (!(yield* working(id, at))) return yield* Effect.fail(new IssueRefused({ reason: `${agent.name} has already finished.` }))
 				yield* Ref.update(runs, (all) => ({ ...all, [id]: { ...all[id]!, stoppedAt: at } }))
 				yield* record(id, { action: "stopped", to: { label: agent.name } })
+			})),
+			releases: read(Ref.get(releases)),
+			changeRelease: (change) => roundTrip(Effect.gen(function* () {
+				const today = (yield* now).slice(0, 10)
+				// an issue by its key, however it was typed
+				const issue = change._tag === "Attach" ? (yield* Ref.get(issues)).find((i) => i.id.toUpperCase() === change.issue.trim().toUpperCase()) : undefined
+				if (change._tag === "Attach" && issue === undefined) return yield* new IssueRefused({ reason: `There's no issue ${change.issue.trim() || "with that key"}.` })
+				const ask = change._tag === "Create" ? { ...change, id: yield* freshId("release") } : change._tag === "Attach" ? { ...change, issue: issue!.id } : change
+				const next = changeReleases(yield* Ref.get(releases), ask, today)
+				if (typeof next === "string") return yield* new IssueRefused({ reason: next })
+				yield* Ref.set(releases, next)
+				return "release" in ask ? ask.release : ask.id
 			})),
 			favorites: read(Ref.get(favorites)),
 			changeFavorites: (change) => roundTrip(Ref.update(favorites, (all) => changeFavorites(all, change))),

@@ -169,6 +169,18 @@ describe("issue tracker template", () => {
 		await until(() => pinned() === null, "it leaves the sidebar")
 	})
 
+	it("creates a release, adds an issue by its key, and the issue's page names it", async () => {
+		const root = start(IssueTrackerRoute.Releases())
+		await userEvent.click(await found(() => [...root.querySelectorAll("button")].find((b) => b.textContent?.includes("New release")), "the page loads"))
+		await userEvent.type(await find(root, "#new-release-name"), "Web 3.0")
+		await userEvent.click(await found(() => [...root.querySelectorAll("button")].find((b) => b.textContent === "Create release"), "the form opens"))
+		await until(() => root.querySelector("h1")?.textContent === "Web 3.0", "it opens the new release")
+		await userEvent.type(await find(root, 'input[aria-label="Issue key"]'), "WEB-42{Enter}")
+		await until(() => root.querySelector('a[href="/issues/WEB-42"]') !== null, "the issue ships in it")
+		await userEvent.click(await find(root, 'a[href="/issues/WEB-42"]'))
+		await until(() => root.querySelector("[data-ships-in]")?.textContent?.includes("Web 3.0") === true, "the issue's page names its release")
+	})
+
 	it("shows an urgent issue's SLA clock on its page, and in the list", async () => {
 		const root = start(IssueTrackerRoute.Issue({ params: { id: "MOB-41" } }))
 		await until(() => root.querySelector('[role="img"][aria-label^="SLA: Due in"]') !== null, "the page shows the clock")

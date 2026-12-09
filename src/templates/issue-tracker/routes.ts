@@ -25,6 +25,10 @@ export const IssueTrackerRoute = Route.union({
 	/** the documents a team keeps on its own; the first team's when `team` is left out */
 	/** a team's numbers: closed per week, cycle time, workload; the first team's when `team` is left out */
 	Insights: Route.make("/insights", { search: { team: Schema.optional(Schema.String) } }),
+	/** what ships together: each pipeline's releases by stage */
+	Releases: Route.make("/releases"),
+	/** one release: its stage, days, issues and notes */
+	Release: Route.make("/releases/:id", { params: { id: Schema.String } }),
 	/** what the person starred, to reorder or take off */
 	Favorites: Route.make("/favorites"),
 	/** what the AI drafted for you from a page and you haven't settled */

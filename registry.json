@@ -42299,6 +42299,11 @@
           "target": "~/src/ui/uicontext/components/domain/Relayed.ts"
         },
         {
+          "path": "src/domain/Release.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Release.ts"
+        },
+        {
           "path": "src/domain/Review.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Review.ts"
@@ -45259,6 +45264,11 @@
           "path": "src/domain/Relayed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Relayed.ts"
+        },
+        {
+          "path": "src/domain/Release.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Release.ts"
         },
         {
           "path": "src/domain/Review.ts",
@@ -77092,6 +77102,7 @@
         "checkfu/uicontext/command-menu",
         "checkfu/uicontext/comments",
         "checkfu/uicontext/csv-import",
+        "checkfu/uicontext/date-picker",
         "checkfu/uicontext/delegation",
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/document-blocks",
@@ -77444,6 +77455,11 @@
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
         },
         {
+          "path": "src/domain/Release.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Release.ts"
+        },
+        {
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
@@ -77609,6 +77625,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/ProjectParts.ts"
         },
         {
+          "path": "src/templates/issue-tracker/components/ShipsIn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/ShipsIn.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/components/TeamRules.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/TeamRules.ts"
@@ -77717,6 +77738,11 @@
           "path": "src/templates/issue-tracker/domain/Reacting.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Reacting.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/domain/Releases.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Releases.ts"
         },
         {
           "path": "src/templates/issue-tracker/domain/Search.ts",
@@ -77859,6 +77885,16 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/projects/ProjectsPage.ts"
         },
         {
+          "path": "src/templates/issue-tracker/pages/releases/ReleasePage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/releases/ReleasePage.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/pages/releases/ReleasesPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/releases/ReleasesPage.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/pages/search/SearchPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/search/SearchPage.ts"
@@ -77939,6 +77975,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ListViews.ts"
         },
         {
+          "path": "src/templates/issue-tracker/queries/Releases.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Releases.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/queries/ReloadIssues.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ReloadIssues.ts"
@@ -77962,6 +78003,11 @@
           "path": "src/templates/issue-tracker/queries/TrackerEvents.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/TrackerEvents.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/release.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/release.ts"
         },
         {
           "path": "src/templates/issue-tracker/routes.ts",
@@ -87340,6 +87386,11 @@
           "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
         },
         {
+          "path": "src/domain/Release.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Release.ts"
+        },
+        {
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
@@ -88060,6 +88111,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Reacting.ts"
         },
         {
+          "path": "src/templates/issue-tracker/domain/Releases.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Releases.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/domain/Search.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Search.ts"
@@ -88118,6 +88174,11 @@
           "path": "src/templates/issue-tracker/native/FavoriteStar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/FavoriteStar.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/native/ShipsIn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/ShipsIn.ts"
         },
         {
           "path": "src/templates/issue-tracker/native/main.ts",
@@ -88193,6 +88254,11 @@
           "path": "src/templates/issue-tracker/native/screens/ProjectSheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/ProjectSheet.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/native/screens/Releases.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Releases.ts"
         },
         {
           "path": "src/templates/issue-tracker/native/screens/Search.ts",
@@ -88310,6 +88376,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ListViews.ts"
         },
         {
+          "path": "src/templates/issue-tracker/queries/Releases.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Releases.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/queries/ReloadIssues.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ReloadIssues.ts"
@@ -88333,6 +88404,11 @@
           "path": "src/templates/issue-tracker/queries/TrackerEvents.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/TrackerEvents.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/release.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/release.ts"
         },
         {
           "path": "src/templates/issue-tracker/routes.ts",
@@ -100392,6 +100468,11 @@
           "path": "src/native/MessageCards.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/MessageCards.ts"
+        },
+        {
+          "path": "src/native/Messaging.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Messaging.ts"
         },
         {
           "path": "src/native/Meter.ts",
