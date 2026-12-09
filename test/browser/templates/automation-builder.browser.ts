@@ -45,6 +45,15 @@ describe("workflow builder template", () => {
 		expect(text(down)).not.toContain("doesn’t exist")
 	})
 
+	it("says On once in a live workflow's head: the switch says it, not a badge beside it", async () => {
+		const root = start(WorkflowRoute.Workflow({ params: { id: "pipeline-digest" } }), 390)
+		const head = () => root.querySelector('nav[aria-label="Workflow"]')?.parentElement?.parentElement ?? null
+		await until(() => head()?.querySelector('[role="switch"]') != null, "the head shows its switch")
+		const words = [...head()!.querySelectorAll("*")].filter((e) => e.children.length === 0).map((e) => e.textContent?.trim())
+		expect(words.filter((w) => w === "On")).toHaveLength(1)
+		expect(words).toContain("v3")
+	})
+
 	it("lists the workflows and opens one's editor and run history", async () => {
 		const root = start()
 		await until(() => text(root).includes("Weekly pipeline digest") && text(root).includes("1 step needs setup"), "the workflows load")

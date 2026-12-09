@@ -642,7 +642,7 @@ export const WorkflowPageNoDeps = Html.component({
 					return [
 					WorkflowHeader(h, {
 						id: workflow.id, title: workflow.title, description: workflow.description, status: workflow.status, tab: "editor",
-						live, changed: workflow.changed, onEdit: WorkflowPageMessage.ClickedDetails(),
+						live, changed: workflow.changed, onEdit: WorkflowPageMessage.ClickedDetails(), switched: true,
 						aside: [
 							h.span.attrs(sx(styles.onSwitch)).children(
 								Switch(h, {
