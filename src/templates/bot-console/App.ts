@@ -22,6 +22,7 @@ import { ConnectionsPage } from "./pages/connections/ConnectionsPage.ts"
 import { UsagePage } from "./pages/usage/UsagePage.ts"
 import { JoinPage } from "./pages/members/JoinPage.ts"
 import { MembersPage } from "./pages/members/MembersPage.ts"
+import { ActivityPage } from "./pages/activity/ActivityPage.ts"
 import { DirectoryPage } from "./pages/directory/DirectoryPage.ts"
 import { GroupPage } from "./pages/groups/GroupPage.ts"
 import { NewGroupPage } from "./pages/groups/NewGroupPage.ts"
@@ -50,7 +51,7 @@ export const BotsAppMessage = UiSchema.TaggedEnum({
 	/** an agent opens a bot, with its panel on its profile, memory or skills */
 	RequestedOpenBot: { bot: Schema.String, panel: Schema.optional(Schema.Literals(["Profile", "Memory", "Skills", "Team", "Secrets", "Channels"])) },
 	RequestedOpenGroup: { group: Schema.String },
-	RequestedOpenPage: { page: Schema.Literals(["today", "bots", "routines", "new", "new-group", "connections", "usage", "members", "pages"]) },
+	RequestedOpenPage: { page: Schema.Literals(["today", "bots", "routines", "new", "new-group", "connections", "usage", "members", "activity", "pages"]) },
 	ClickedRetry: {},
 	RequestedRemove: { bot: Schema.String, leave: Schema.Boolean },
 	FailedRemove: { bot: Schema.String, reason: Schema.String },
@@ -86,18 +87,18 @@ const BotsAgent = Agent.contract({
 	actions: {
 		RequestedOpenBot: { description: "Open a bot's conversation by its id, with its panel on its profile, memory or skills" },
 		RequestedOpenGroup: { description: "Open a group conversation by its id" },
-		RequestedOpenPage: { description: "Open Today, all bots, the routines, a new bot, a new group, the connections, usage, members or the pages bots keep" },
+		RequestedOpenPage: { description: "Open Today, all bots, the routines, a new bot, a new group, the connections, usage, members, the activity log or the pages bots keep" },
 		UpdatedSearch: { description: "Filter the sidebar's bots by name, role or status" },
 	},
 })
 
 const pages = {
-	today: BotsRoute.Today(), bots: BotsRoute.Directory(), routines: BotsRoute.Schedule(), new: BotsRoute.New(), "new-group": BotsRoute.NewGroup(), connections: BotsRoute.Connections(), usage: BotsRoute.Usage(), members: BotsRoute.Members(), pages: BotsRoute.Pages(),
+	today: BotsRoute.Today(), bots: BotsRoute.Directory(), routines: BotsRoute.Schedule(), new: BotsRoute.New(), "new-group": BotsRoute.NewGroup(), connections: BotsRoute.Connections(), usage: BotsRoute.Usage(), members: BotsRoute.Members(), activity: BotsRoute.Activity(), pages: BotsRoute.Pages(),
 } as const
 
 const sidebarPage = (route: BotsRoute): SidebarPage =>
 	route._tag === "Today" ? "today" : route._tag === "Directory" ? "directory" : route._tag === "Schedule" ? "schedule"
-		: route._tag === "New" || route._tag === "NewGroup" ? "new" : route._tag === "Connections" ? "connections" : route._tag === "Usage" ? "usage" : route._tag === "Members" ? "members" : route._tag === "Pages" || route._tag === "Page" ? "pages" : route._tag === "Search" ? "search" : "other"
+		: route._tag === "New" || route._tag === "NewGroup" ? "new" : route._tag === "Connections" ? "connections" : route._tag === "Usage" ? "usage" : route._tag === "Members" ? "members" : route._tag === "Activity" ? "activity" : route._tag === "Pages" || route._tag === "Page" ? "pages" : route._tag === "Search" ? "search" : "other"
 
 const styles = stylex.create({
 	shell: { height: "100%", minHeight: 0 },
@@ -168,6 +169,7 @@ export const BotsAppNoDeps = Html.component({
 				case "Connections": return ConnectionsPage(h, { key: "connections", props: { bots, sidebarId: SIDEBAR } })
 				case "Usage": return UsagePage(h, { key: "usage", props: { bots, sidebarId: SIDEBAR } })
 				case "Members": return MembersPage(h, { key: "members", props: { sidebarId: SIDEBAR } })
+				case "Activity": return ActivityPage(h, { key: "activity", props: { sidebarId: SIDEBAR } })
 				case "Search": return SearchPage(h, { key: "search", props: { query: route.search.q ?? "", bots, groups, now, sidebarId: SIDEBAR } })
 				case "Pages": case "Page": return PagesPage(h, { key: "pages", props: { page: route._tag === "Page" ? route.params.page : null, bots, now, sidebarId: SIDEBAR } })
 				case "Group": return group === undefined
