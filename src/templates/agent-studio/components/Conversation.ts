@@ -81,7 +81,7 @@ const styles = stylex.create({
 		inlineSize: "fit-content",
 		cursor: "pointer",
 		borderRadius: corner.control,
-		color: { default: color.muted, ":hover": color.fg },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	asReadText: {
