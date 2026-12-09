@@ -134,19 +134,31 @@ const readSvg = (file: File, done: (shapes: ReadonlyArray<Shape>) => void) => {
 	})
 }
 
-/** Reads an image file into an address the canvas can draw, with its natural size; one without a size is drawn 300 square. */
-const readImage = (file: File, done: (image: { readonly name: string; readonly src: string; readonly w: number; readonly h: number }) => void) => {
-	const reader = new FileReader()
-	reader.onload = () => {
-		const src = String(reader.result)
+type ReadImage = { readonly name: string; readonly src: string; readonly w: number; readonly h: number; readonly preview?: { readonly size: number; readonly type: string } }
+
+/**
+ * Reads an image file into an address the canvas can draw, with its natural size; one without a
+ * size is drawn 300 square. When the app stores pictures (`uploads`) the address is a local preview,
+ * so the scene, its undo and its saves hold a short address, never the picture; otherwise the
+ * picture is read in whole.
+ */
+const readImage = (file: File, preview: boolean, done: (image: ReadImage) => void) => {
+	// a copied image comes as "image.png"
+	const base = file.name.replace(/\.[^.]+$/u, "")
+	const name = base === "" || base === "image" ? "Pasted image" : base
+	const sized = (src: string, extra: Partial<ReadImage> = {}, failed = () => {}) => {
 		const img = new Image()
-		// a copied image comes as "image.png"
-		const base = file.name.replace(/\.[^.]+$/u, "")
-		const name = base === "" || base === "image" ? "Pasted image" : base
-		img.onload = () => done({ name, src, w: img.naturalWidth || 300, h: img.naturalHeight || 300 })
-		img.onerror = () => {}
+		img.onload = () => done({ name, src, w: img.naturalWidth || 300, h: img.naturalHeight || 300, ...extra })
+		img.onerror = failed
 		img.src = src
 	}
+	if (preview) {
+		const src = URL.createObjectURL(file)
+		sized(src, { preview: { size: file.size, type: file.type } }, () => URL.revokeObjectURL(src))
+		return
+	}
+	const reader = new FileReader()
+	reader.onload = () => sized(String(reader.result))
 	reader.readAsDataURL(file)
 }
 
@@ -326,7 +338,7 @@ const Track = /* @__PURE__ */ Mount.makeStream("CanvasViewport.Track", {}, (node
 					e.preventDefault()
 					if (pasted === null && svgs.length > 0) svgs.forEach((file) => readSvg(file, (shapes) => offer(CanvasViewportMessage.PastedLayers({ shapes, outside: true }))))
 					if (pasted !== null) offer(pasted._tag === "Layers" ? CanvasViewportMessage.PastedLayers({ shapes: pasted.shapes, ...(pasted.outside === true && { outside: true }) }) : CanvasViewportMessage.PastedText({ text: pasted.text }))
-					else images.forEach((file, i) => readImage(file, (image) => offer(CanvasViewportMessage.DroppedImage({ ...image, x: 0, y: 0, at: false, index: i }))))
+					else images.forEach((file, i) => readImage(file, node.dataset.uploads !== undefined, (image) => offer(CanvasViewportMessage.DroppedImage({ ...image, x: 0, y: 0, at: false, index: i }))))
 				}
 				const dragover = (e: DragEvent) => {
 					if (![...(e.dataTransfer?.types ?? [])].includes("Files")) return
@@ -340,7 +352,7 @@ const Track = /* @__PURE__ */ Mount.makeStream("CanvasViewport.Track", {}, (node
 					e.preventDefault()
 					const at = local(e)
 					svgs.forEach((file) => readSvg(file, (shapes) => offer(CanvasViewportMessage.PastedLayers({ shapes, outside: true, ...at }))))
-					images.forEach((file, i) => readImage(file, (image) => offer(CanvasViewportMessage.DroppedImage({ ...image, ...at, at: true, index: i }))))
+					images.forEach((file, i) => readImage(file, node.dataset.uploads !== undefined, (image) => offer(CanvasViewportMessage.DroppedImage({ ...image, ...at, at: true, index: i }))))
 				}
 				// Shift, Alt or Mod pressed or let go mid-drag changes the gesture now, not at the next move
 				const remodify = (e: KeyboardEvent) => {
@@ -457,6 +469,8 @@ const styles = stylex.create({
 	editorLabel: { textAlign: "center", backgroundColor: canvasColor.stage, borderRadius: `calc(${corner.tag} - 2px)` },
 	componentSet: { outlineWidth: 1, outlineStyle: "dashed", outlineColor: canvasColor.component, outlineOffset: 0, borderRadius: `calc(${corner.tag} - 2px)` },
 	image: { backgroundSize: "cover", backgroundPosition: "center" },
+	// a picture the app is still storing shows through a veil
+	uploading: { "::after": { content: '""', position: "absolute", inset: 0, backgroundColor: color.panel, opacity: 0.45, pointerEvents: "none" } },
 	overlay: { position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible", pointerEvents: "none" },
 	handle: { pointerEvents: "all" },
 	guideX: { pointerEvents: "stroke", cursor: "ew-resize" },
@@ -889,6 +903,7 @@ const ShapeView = (h: H, index: SceneIndex, shape: Shape, ox: number, oy: number
 			s.kind === "sticky" && styles.sticky,
 			s.componentSet && styles.componentSet,
 			s.kind === "image" && styles.image,
+			s.kind === "image" && s.uploading === true && styles.uploading,
 			s.kind === "image" && s.src !== undefined && dyn.image(`url("${s.src.replaceAll("\"", "%22")}")`),
 		),
 	}).children(body, kids.map((k) => ShapeView(h, index, k, s.x, s.y, preview, editing, sketch, s.kind === "frame" ? backgroundColorOf(s, css) ?? ground : ground)))
@@ -1219,6 +1234,8 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 			"data-canvas": "",
 			"data-tool": props.tool,
 			"data-selected": String(props.selection.length),
+			// pictures dropped and pasted become local previews the app stores
+			...(props.uploads === true && { "data-uploads": "" }),
 			...sx(styles.root, model.size.w === 0 && styles.unmeasured, cursorFor(props, model), dyn.dots(bgImage === "" ? "none" : bgImage, bgSize === "" ? "auto" : bgSize, bgPos === "" ? "0 0" : bgPos)),
 		}).onMount(Track()).children(
 			h.div.key("plane").attrs(sx(styles.plane, props.follow !== undefined && props.follow !== null && styles.following, dyn.transform(`translate(${round(ox, 2)}px, ${round(oy, 2)}px) scale(${camera.zoom})`))).children(

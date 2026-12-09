@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 import type { Shape } from "../src/canvas/Scene.ts"
 import { CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, idle, reduce } from "../src/canvas/Viewport.core.ts"
+import { commit, emptyHistory, storedShapes, storeImages, undo } from "../src/canvas/History.ts"
+import { create, patch } from "../src/canvas/Scene.ts"
 
 const model: CanvasViewportModel = {
 	camera: { x: 0, y: 0, zoom: 1 }, size: { w: 800, h: 600 }, gesture: idle, hover: null, pointer: null, space: false, alt: false, scope: null,
@@ -42,5 +44,25 @@ describe("images dropped or pasted on the canvas", () => {
 		const dropped = reduce(props, model, CanvasViewportMessage.PastedLayers({ shapes: [{ ...board, x: 0, y: 0, w: 100, h: 40 }], outside: true, x: 100, y: 100 })).events
 		expect(dropped).toMatchObject([{ _tag: "RequestedPaste", shapes: [{ w: 100 }] }])
 		expect((dropped[0] as { shapes: ReadonlyArray<{ x: number }> }).shapes[0]!.x).not.toBe(350)
+	})
+
+	it("an app that stores pictures gets a short local preview to store, and the layer waits on it", () => {
+		const { events } = reduce({ ...props, uploads: true }, model, image({ src: "blob:x/1", preview: { size: 104_857_600, type: "image/bmp" } }))
+		const shape = (events[0] as { changes: ReadonlyArray<{ shapes: ReadonlyArray<Shape> }> }).changes[0]!.shapes[0]!
+		expect(shape).toMatchObject({ kind: "image", src: "blob:x/1", uploading: true })
+		expect(events[2]).toEqual({ _tag: "RequestedUpload", id: shape.id, name: "Logo", size: 104_857_600, type: "image/bmp", preview: "blob:x/1" })
+	})
+
+	it("a stored picture's address replaces its preview in the scene and every undo step, without a step of its own", () => {
+		const picture: Shape = { id: "i", kind: "image", name: "Hero", parent: null, x: 0, y: 0, w: 10, h: 10, src: "blob:x/1", uploading: true }
+		const placed = commit({ shapes: [board], selection: [], history: emptyHistory }, [create([picture])])
+		const moved = commit(placed, [patch([{ id: "i", patch: { x: 20 } }])])
+		const stored = storeImages(moved, new Map([["blob:x/1", "https://cdn.example.com/hero.bmp"]]))
+		const { uploading: _, ...placedPicture } = picture
+		expect(stored.shapes.find((s) => s.id === "i")).toEqual({ ...placedPicture, x: 20, src: "https://cdn.example.com/hero.bmp" })
+		expect(stored.history.past.length).toBe(moved.history.past.length)
+		expect(undo(stored).shapes.find((s) => s.id === "i")?.src).toBe("https://cdn.example.com/hero.bmp")
+		// a scene with nothing waiting stays as it is
+		expect(storedShapes([board], new Map([["blob:x/1", "x"]]))[0]).toBe(board)
 	})
 })

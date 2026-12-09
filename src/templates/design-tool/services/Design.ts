@@ -25,6 +25,8 @@ export class Design extends Context.Service<Design, {
 	readonly saveThreads: (id: string, threads: ReadonlyArray<PinnedThread>) => Effect.Effect<void, FileNotFound>
 	readonly saveSharing: (id: string, sharing: FileSharing) => Effect.Effect<void, FileNotFound>
 	readonly saveTokens: (id: string, tokens: FileTokens) => Effect.Effect<void, FileNotFound>
+	/** stores a picture dropped or pasted on the canvas, read from its local `preview`, and answers with its address */
+	readonly storeImage: (preview: string, name: string) => Effect.Effect<string, Unreachable>
 	readonly settings: () => Effect.Effect<DesignSettings, Unreachable>
 	readonly changeSettings: (change: SettingsChange, at: string) => Effect.Effect<void, SettingsRefused>
 	/** lets an AI client act for the reader; its token is in this answer and nowhere after */
@@ -122,6 +124,8 @@ export class Design extends Context.Service<Design, {
 				yield* update(id, (f) => ({ ...f, pages, wires, dev, versions }))
 				return version
 			})),
+			// the sample keeps each picture where it is, in the page's memory, for as long as the page is open
+			storeImage: (preview) => roundTrip(Effect.succeed(preview)),
 			saveVersion: (id, name, pages, at) => roundTrip(Effect.gen(function* () {
 				const file = yield* get(id)
 				const version: FileVersion = { id: `v-${Date.parse(at)}-named`, name, author: file.me.name, at }
