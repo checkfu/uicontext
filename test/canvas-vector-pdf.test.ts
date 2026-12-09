@@ -93,6 +93,23 @@ describe("vector PDF", () => {
 		expect(pdf).toMatch(/\/SM0 gs\n\/Sh0 sh/u)
 	})
 
+	it("places the host's picture of a blurred layer where the layer was, and keeps it sharp without one", () => {
+		const blurred: ReadonlyArray<Shape> = [
+			{ id: "bg", kind: "rect", name: "Glow", x: 40, y: 30, w: 100, h: 50, opacity: 0.5, fills: [{ id: "f", color: "#3355FF" }], effects: [{ id: "b", kind: "blur", x: 0, y: 0, blur: 16, spread: 0, color: "#000000" }] },
+			{ id: "sharp", kind: "rect", name: "Sharp", x: 0, y: 0, w: 10, h: 10, fills: [{ id: "f", color: "#FF0000" }] },
+		]
+		const svg = sceneToSvg(blurred, { sketch: false, look: "design", background: "#FFFFFF", padding: 0 }, ["bg", "sharp"])!
+		const picture = { image: { width: 4, height: 2, rgb: deflateSync(new Uint8Array(24)), alpha: deflateSync(new Uint8Array(8).fill(200)) }, x: -50, y: -25, w: 200, h: 100 }
+		const pdf = text(svgToPdf(svg.svg, new Map(), undefined, [picture])!.bytes)
+		// the picture, its box flipped into the page, at the layer's opacity; the blurred fill isn't drawn as a shape
+		expect(pdf).toMatch(/\/GA\d gs\n200 0 0 -100 -50 75 cm\n\/Im0 Do/u)
+		expect(pdf).toContain("/ca 0.5")
+		expect(pdf).not.toContain("0.2 0.333 1 rg")
+		expect(pdf).toContain("1 0 0 rg")
+		// no picture from the host: the layer comes in sharp
+		expect(text(svgToPdf(svg.svg)!.bytes)).toContain("0.2 0.333 1 rg")
+	})
+
 	it("says nothing for what isn't an SVG", () => {
 		expect(svgToPdf("hello")).toBeNull()
 	})
