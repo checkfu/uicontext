@@ -15,10 +15,12 @@ import { localeSource } from "../../../Locale.ts"
 import { Viewer } from "../../../domain/Viewers.ts"
 import { ViewingNow } from "../../../ViewingNow.ts"
 import { Chat } from "../services/Chat.ts"
+import { CanvasAi } from "./CanvasAi.ts"
 
 // A channel's Canvas tab: one doc the channel writes together, in the kit's block editor, with who
-// edited it last, who else has it open now, and a Share button. Edits come back as
-// `RequestedChange`; the app keeps the blocks.
+// edited it last, who else has it open now, Ask AI and a Share button. Edits come back as
+// `RequestedChange`; the app keeps the blocks. A draft the AI wrote goes on through its own save, and
+// `RequestedReload` asks the app to show the saved canvas.
 
 export const ChannelCanvasProps = Schema.Struct({
 	canvas: CanvasDoc,
@@ -33,6 +35,10 @@ const ChannelCanvasMessage = UiSchema.TaggedEnum({
 	EditedBody: { blocks: Schema.Array(Block) },
 	ChangedViewers: { viewers: Schema.Array(Viewer) },
 	ClickedShare: {},
+	ClickedAskAi: {},
+	ClosedAsk: {},
+	ChangedDrafting: { on: Schema.Boolean },
+	ChangedByAi: {},
 })
 
 export const ChannelCanvasEvents = UiSchema.TaggedEnum({
@@ -40,6 +46,8 @@ export const ChannelCanvasEvents = UiSchema.TaggedEnum({
 	RequestedChange: { blocks: Schema.Array(Block) },
 	/** copy the canvas's link */
 	RequestedShare: {},
+	/** the AI's draft was saved on the canvas: drop what the reader typed here and show the saved one */
+	RequestedReload: {},
 })
 
 const narrow = "@container (max-width: 560px)"
@@ -57,12 +65,18 @@ const styles = stylex.create({
 	titles: { display: "grid", gap: space.xxs, flexGrow: 1, minWidth: 0 },
 	title: { margin: 0, fontSize: font.xl, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.01em", lineHeight: 1.25, overflowWrap: "anywhere" },
 	meta: { margin: 0, fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
-	share: { flexShrink: 0 },
+	actions: { display: "flex", gap: space.sm, flexShrink: 0 },
 })
 
 const ChannelCanvasModel = Schema.Struct({
 	/** everyone else with this canvas open */
 	viewers: Schema.Array(Viewer),
+	/** Ask AI's prompt is open */
+	asking: Schema.Boolean,
+	/** an AI draft is open here */
+	drafting: Schema.Boolean,
+	/** drafts put on the canvas: the editor starts over from the saved text after each */
+	applied: Schema.Number,
 })
 type ChannelCanvasModel = typeof ChannelCanvasModel.Type
 
@@ -77,6 +91,7 @@ const CanvasAgent = Agent.contract({
 	},
 	actions: {
 		ClickedShare: { description: "Copy the canvas's link", consequential: false },
+		ClickedAskAi: { description: "Open the prompt to ask the AI to write on the canvas", consequential: false },
 	},
 })
 
@@ -87,9 +102,9 @@ export const ChannelCanvas = Html.component({
 	message: ChannelCanvasMessage,
 	events: ChannelCanvasEvents,
 	reads: { locale: localeSource },
-	restore: () => ({ viewers: [] }),
+	restore: () => ({ viewers: [], asking: false, drafting: false, applied: 0 }),
 }).make({
-	init: () => ({ viewers: [] }),
+	init: () => ({ viewers: [], asking: false, drafting: false, applied: 0 }),
 	subscriptions: ($) => [
 		CanvasAgent($),
 		// who else is here, as they come, start or stop writing, and go
@@ -100,6 +115,10 @@ export const ChannelCanvas = Html.component({
 		ChangedViewers: ($, { viewers }) => $.evolve({ viewers }),
 		EditedBody: ($, { blocks }) => $.emit(ChannelCanvasEvents.RequestedChange({ blocks })),
 		ClickedShare: ($) => $.emit(ChannelCanvasEvents.RequestedShare()),
+		ClickedAskAi: ($) => ($.model.drafting ? $.model : $.evolve({ asking: !$.model.asking })),
+		ClosedAsk: ($) => $.evolve({ asking: false }),
+		ChangedDrafting: ($, { on }) => $.evolve({ drafting: on }),
+		ChangedByAi: ($) => $.evolve({ applied: (n) => n + 1 }).emit(ChannelCanvasEvents.RequestedReload()),
 	},
 	view: (h, model) => {
 		const { canvas, people, now } = h.props
@@ -112,10 +131,25 @@ export const ChannelCanvas = Html.component({
 						h.p.attrs(sx(styles.meta)).children(`Edited ${relativeTime(canvas.updatedAt, now)} by ${canvas.updatedBy}`),
 						ViewingNow(h, { viewers: model.viewers }),
 					),
-					Button(h, { size: "sm", style: styles.share }).on("click", ChannelCanvasMessage.ClickedShare()).children("Share"),
+					h.div.attrs(sx(styles.actions)).children(
+						Button(h, { size: "sm", emphasis: "outline" })
+							.attrs({ "aria-expanded": model.asking ? "true" : "false", ...(model.drafting ? { "aria-disabled": "true", title: "Settle the open draft first" } : {}) })
+							.on("click", ChannelCanvasMessage.ClickedAskAi())
+							.children("Ask AI"),
+						Button(h, { size: "sm" }).on("click", ChannelCanvasMessage.ClickedShare()).children("Share"),
+					),
 				),
+				CanvasAi(h, {
+					key: `ai:${canvas.conversation}`,
+					props: { conversation: canvas.conversation, title: canvas.title, asking: model.asking },
+					onEmit: {
+						RequestedCloseAsk: () => ChannelCanvasMessage.ClosedAsk(),
+						ChangedDrafting: ({ on }) => ChannelCanvasMessage.ChangedDrafting({ on }),
+						ChangedCanvas: () => ChannelCanvasMessage.ChangedByAi(),
+					},
+				}),
 				Editor(h, {
-					key: id,
+					key: `${id}:${model.applied}`,
 					props: {
 						id,
 						label: `${canvas.title} content`,

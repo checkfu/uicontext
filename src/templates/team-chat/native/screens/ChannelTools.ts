@@ -29,9 +29,10 @@ import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { Chat } from "../../services/Chat.ts"
 import { Loaded } from "../Loaded.ts"
+import { CanvasAi } from "../CanvasAi.ts"
 
 // A channel's Canvas and List tabs on a phone. The canvas is the block editor, saved once the writer
-// pauses. The list groups its items by status; a tap opens an item to change its title, status,
+// pauses, with Ask AI over it. The list groups its items by status; a tap opens an item to change its title, status,
 // priority, owner and due date, or remove it. A field at the end adds an item. The reader's changes
 // show at once; the stored list catches up.
 
@@ -47,6 +48,10 @@ export const ChannelToolsMessage = UiSchema.TaggedEnum({
 	PressedRemoveItem: {},
 	ClosedItem: {},
 	PressedRetry: {},
+	PressedAskAi: {},
+	ClosedAsk: {},
+	ChangedDrafting: { on: Schema.Boolean },
+	ChangedByAi: {},
 })
 type ChannelToolsMessage = typeof ChannelToolsMessage.Type
 
@@ -86,6 +91,8 @@ const styles = themed((t) => ({
 	scroll: { flex: 1 },
 	content: { padding: t.space.xl, gap: t.space.xl, paddingBottom: t.space.xxl * 2 },
 	head: { gap: t.space.xxs, paddingHorizontal: t.space.xl, paddingTop: t.space.lg, paddingBottom: t.space.sm },
+	headRow: { flexDirection: "row", alignItems: "flex-start", gap: t.space.md },
+	headText: { flex: 1, gap: t.space.xxs },
 	title: { ...t.type.section, color: t.color.fg },
 	meta: { ...t.type.meta, color: t.color.muted },
 	group: { gap: t.space.xs },
@@ -124,6 +131,12 @@ export const ChannelTools = Native.component({
 		sent: Schema.Number,
 		/** everyone else with the canvas open */
 		viewers: Schema.Array(Viewer),
+		/** Ask AI's prompt is open */
+		asking: Schema.Boolean,
+		/** an AI draft is open on the canvas */
+		drafting: Schema.Boolean,
+		/** drafts put on the canvas: the editor starts over from the saved text after each */
+		applied: Schema.Number,
 	}),
 	message: ChannelToolsMessage,
 	reads: { theme: themeSource, locale: localeSource },
@@ -133,7 +146,7 @@ export const ChannelTools = Native.component({
 		me: { query: GetMe, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ canvas: null, list: null, adding: "", editing: null, creating: false, sent: 0, viewers: [] }),
+	init: () => ({ canvas: null, list: null, adding: "", editing: null, creating: false, sent: 0, viewers: [], asking: false, drafting: false, applied: 0 }),
 	// who else has the canvas open, as they come, start or stop writing, and go
 	subscriptions: ($) => [
 		$.props.tool === "canvas" && Subscription.make("ChannelTools/viewers", $.props.id, (conversation) =>
@@ -172,6 +185,10 @@ export const ChannelTools = Native.component({
 				.run(EditList.make({ conversation: $.props.id, at: $.props.now, edit: { _tag: "Remove", id: item.id } }))
 		},
 		PressedRetry: ($) => $.run(ReloadChat.make()),
+		PressedAskAi: ($) => ($.model.drafting ? $.model : $.evolve({ asking: true })),
+		ClosedAsk: ($) => $.evolve({ asking: false }),
+		ChangedDrafting: ($, { on }) => $.evolve({ drafting: on }),
+		ChangedByAi: ($) => $.evolve({ canvas: null, applied: (n) => n + 1 }),
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
@@ -232,13 +249,25 @@ export const ChannelTools = Native.component({
 						const canvas = tools.canvas
 						if (canvas === null) return create("No canvas yet", "A canvas is a doc that lives with this channel: plans, notes, decisions.", "Create a canvas")
 						return h.view.style(s.screen).children(
-							h.view.style(s.head).children(
-								h.text.style(s.title).prop("role", "heading").children(canvas.title),
-								h.text.style(s.meta).children(`Edited ${relativeTime(canvas.updatedAt, now)} by ${canvas.updatedBy}`),
-								ViewingNow(h, { viewers: model.viewers }),
-							),
+							h.view.style(s.head).children(h.view.style(s.headRow).children(
+								h.view.style(s.headText).children(
+									h.text.style(s.title).prop("role", "heading").children(canvas.title),
+									h.text.style(s.meta).children(`Edited ${relativeTime(canvas.updatedAt, now)} by ${canvas.updatedBy}`),
+									ViewingNow(h, { viewers: model.viewers }),
+								),
+								Button(h, { label: "Ask AI", size: "sm", emphasis: "outline", disabled: model.drafting, onPress: ChannelToolsMessage.PressedAskAi(), testID: "canvas-ask-ai" }),
+							)),
+							CanvasAi(h, {
+								key: `ai-${h.props.id}`,
+								props: { conversation: h.props.id, title: canvas.title, asking: model.asking },
+								onEmit: {
+									RequestedCloseAsk: () => ChannelToolsMessage.ClosedAsk(),
+									ChangedDrafting: ({ on }) => ChannelToolsMessage.ChangedDrafting({ on }),
+									ChangedCanvas: () => ChannelToolsMessage.ChangedByAi(),
+								},
+							}),
 							Editor(h, {
-								key: `canvas-${h.props.id}`,
+								key: `canvas-${h.props.id}-${model.applied}`,
 								props: {
 									id: `canvas-${h.props.id}`, label: `${canvas.title} content`, blocks: model.canvas ?? canvas.blocks, mentions: true,
 									mentionOptions: people.map((p) => ({ kind: "person" as const, id: p.id, label: p.name })),
