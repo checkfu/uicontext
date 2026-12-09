@@ -89,6 +89,16 @@ describe("bots template", () => {
 		await until(() => text(root).includes("Added") && text(root).includes("Support triage"), "Mae joins and answers")
 	})
 
+	it("shows an approval's keys only on the card with focus, where they work", async () => {
+		const root = start(bot("pip"))
+		const card = await find<HTMLElement>(root, '[aria-keyshortcuts~="Escape"]')
+		const capsShown = () => [...card.querySelectorAll("button > span[aria-hidden]")].filter((k) => k.getBoundingClientRect().width > 0).length
+		await userEvent.click(await find<HTMLTextAreaElement>(root, 'textarea[aria-label="Message Pip"]'))
+		expect(capsShown()).toBe(0)
+		card.focus()
+		await until(() => capsShown() === 2, "the focused card shows Esc and ⌘↵")
+	})
+
 	it("titles a bot's memory and skills once, in the panel's head", async () => {
 		const shown = (root: HTMLElement, name: string) =>
 			[...root.querySelectorAll("h1, h2, h3")].filter((el) => el.textContent === name && el.getBoundingClientRect().width > 1).length

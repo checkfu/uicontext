@@ -188,6 +188,8 @@ export const Conversation = <M>(h: Html.H<M>, options: {
 						id: entry.id, title: entry.title, fields: entry.fields, digest: entry.id, choices: entry.choices,
 						actor: { id: entry.from, name: bot?.name ?? "Bot", kind: "agent" },
 						...(entry.tool === undefined ? {} : { tool: entry.tool }),
+						// a conversation can hold several: keycaps show on the one with focus, where the keys work
+						listed: true,
 						can: options.answer === undefined ? [] : ["answer"], state: entry.state, timeZone, locale: localeOf(h, undefined) ?? "en-US", outcome: options.outcomes[entry.id] ?? null,
 					},
 					onEmit: { RequestedPick: ({ choice }) => options.answer?.(entry.id, choice) },
