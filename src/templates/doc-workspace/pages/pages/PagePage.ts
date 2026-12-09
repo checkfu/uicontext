@@ -54,6 +54,7 @@ import {
 	MOVED_BLOCKS,
 	moveTargetsFor,
 	fieldsOf,
+	shareCandidates,
 } from "../../domain/Doc.ts"
 import { ButtonStep } from "../../../../domain/BlockButton.ts"
 import { pageTemplates, templateBlocks } from "../../domain/Templates.ts"
@@ -72,7 +73,7 @@ import { iconStroke } from "../../../../IconStroke.ts"
 import { only } from "../../../../Emit.ts"
 import { TitleDrafts, TitleDraftsMessage } from "../../components/TitleDrafts.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { AddRecord, ChangeSharing, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, MoveBlocks, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage, WriteWithAi } from "../../writes.ts"
+import { AddRecord, ChangeSharing, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, MoveBlocks, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion } from "../../writes.ts"
 
 // `/pages/:id` (and `/`, the company wiki): one page. A cover, an icon, a big title and, for a page
 // that is a record, its properties; a wiki page's owner and verification; then blocks you move with
@@ -115,6 +116,10 @@ export const PagePageMessage = UiSchema.TaggedEnum({
 	StoppedWriter: {},
 	KeptWriting: { option: Schema.String },
 	ClosedWriter: {},
+	/** a suggested change taken or turned down, or all of a suggestion's at once */
+	DecidedChange: { suggestion: Schema.String, index: Schema.Number, how: Schema.Literals(["accept", "reject"]), force: Schema.Boolean },
+	SettledSuggestion: { suggestion: Schema.String, how: Schema.Literals(["accept", "reject"]) },
+	FoundConflict: { conflict: Schema.NullOr(Schema.String) },
 	/** the database asked for in the body exists: its block goes after `block` */
 	CreatedCollection: { block: Schema.String, embed: Embed },
 	OpenedMention: { page: Schema.String },
@@ -147,6 +152,8 @@ export const PagePageMessage = UiSchema.TaggedEnum({
 	ChangedShareRole: { id: Schema.String, role: Schema.String },
 	RemovedShareEntry: { id: Schema.String },
 	ChangedGeneralAccess: { value: Schema.String },
+	/** members by id, or email addresses, given a role on the page */
+	AddedShare: { ids: Schema.Array(Schema.String), role: Schema.String },
 	// the web
 	ToggledPublish: { open: Schema.Boolean },
 	RequestedPublish: { published: Schema.Boolean, indexing: Schema.Boolean },
@@ -330,6 +337,8 @@ export class FavoriteThisPage extends Command.Service<FavoriteThisPage>()("doc-w
 
 /** Copies a page's link. Nothing to report. */
 // Ask AI's card loads the first time someone opens it
+// suggested edits load with the first page that has some
+const SuggestedEdits = Component.lazy("SuggestedEdits", () => import("../../../../SuggestedEdits.ts").then((module) => module.SuggestedEdits))
 const InlineAi = Component.lazy("InlineAi", () => import("../../../../InlineAi.ts").then((module) => module.InlineAi))
 
 /** An answer shows a few words at a time, as a model's stream would. */
@@ -634,6 +643,11 @@ export const PagePageNoDeps = Html.component({
 			return $.evolve({ writer: null, body: keptWriting(writing($.model, saved), w, option, $.model.edits), base: othersOf($.model, saved), unsaved: true, edits: (e) => e + 1 })
 		},
 		ClosedWriter: ($) => $.evolve({ writer: null }),
+		DecidedChange: ($, { suggestion, index, how, force }) =>
+			$.run(DecideChange.make({ page: $.props.id, suggestion, index, how, force }).pipe(Command.map((conflict) => PagePageMessage.FoundConflict({ conflict })))),
+		SettledSuggestion: ($, { suggestion, how }) => $.run(SettleSuggestion.make({ page: $.props.id, suggestion, how })),
+		FoundConflict: ($, { conflict }) =>
+			conflict === null ? $.model : $.send(ToastProvider, showToast({ id: `conflict:${$.model.edits}`, title: conflict === "gone" ? "That block is gone from the page" : "The page changed there since", description: "Accept anyway to take the suggestion over it.", variant: "neutral" })),
 		PickedEditorCommand: ($, { command, block }) =>
 			command === WRITER ? (() => {
 				const saved = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.page.blocks : null
@@ -727,6 +741,7 @@ export const PagePageNoDeps = Html.component({
 		ChangedShareRole: ($, { id, role }) => $.run(ChangeSharing.make({ page: $.props.id, role: { id, role } })),
 		RemovedShareEntry: ($, { id }) => $.run(ChangeSharing.make({ page: $.props.id, remove: id })),
 		ChangedGeneralAccess: ($, { value }) => $.run(ChangeSharing.make({ page: $.props.id, general: value })),
+		AddedShare: ($, { ids, role }) => $.run(ChangeSharing.make({ page: $.props.id, add: { ids, role } })),
 		ToggledPublish: ($, { open }) => $.evolve({ publishing: open }),
 		RequestedPublish: ($, { published, indexing }) => {
 			const was = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.web.published : null
@@ -889,6 +904,15 @@ export const PagePageNoDeps = Html.component({
 									h.span.key(m.person).attrs(sx(styles.face)).children(Avatar(h, { id: m.person, name: nameOf(m.person), size: "xs", decorative: true })))),
 								h.a.attrs({ href: teamspaceHref(teamspace.id), ...sx(...buttonStyle({ size: "sm" })) }).children("Members and permissions"),
 							),
+							...loaded.suggestions.map((suggestion) => SuggestedEdits(h, {
+								key: `suggestion:${suggestion.id}`,
+								props: { id: suggestion.id, by: suggestion.by, summary: suggestion.summary, changes: suggestion.changes },
+								onEmit: {
+									RequestedAccept: ({ index, force }) => PagePageMessage.DecidedChange({ suggestion: suggestion.id, index, how: "accept", force }),
+									RequestedReject: ({ index }) => PagePageMessage.DecidedChange({ suggestion: suggestion.id, index, how: "reject", force: false }),
+									RequestedSettle: ({ how }) => PagePageMessage.SettledSuggestion({ suggestion: suggestion.id, how }),
+								},
+							})),
 							Editor(h, {
 								key: `${page.id}:${model.restored}`,
 								props: {
@@ -1049,6 +1073,9 @@ export const PagePageNoDeps = Html.component({
 					agentId: `doc-workspace-share:${page.id}`,
 					roles,
 					entries: sharing.entries,
+					candidates: shareCandidates(sharing.entries),
+					inviteEmails: true,
+					defaultRole: "edit",
 					can: ["manage"],
 					layout: "dialog",
 					open: model.sharing,
@@ -1059,6 +1086,8 @@ export const PagePageNoDeps = Html.component({
 					RequestedRole: ({ id, role }) => PagePageMessage.ChangedShareRole({ id, role }),
 					RequestedRemove: ({ id }) => PagePageMessage.RemovedShareEntry({ id }),
 					RequestedGeneral: ({ value }) => PagePageMessage.ChangedGeneralAccess({ value }),
+					RequestedAdd: ({ id, role }) => PagePageMessage.AddedShare({ ids: [id], role }),
+					RequestedInvite: ({ emails, role }) => PagePageMessage.AddedShare({ ids: emails, role }),
 					RequestedClose: () => PagePageMessage.ToggledShare({ open: false }),
 				}),
 			}),
@@ -1098,7 +1127,7 @@ export const PagePageNoDeps = Html.component({
 export const PagePage = PagePageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(
 		GetPage.layer, GetWorkspace.layer, EditPage.layer, MoveBlocks.layer, ViewPage.layer, CreateCollection.layer, AddDatabase.layer, EditCollection.layer, AddRecord.layer, EditRecord.layer, SubmitForm.layer, GetDatabase.layer,
-		PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, ChangeSharing.layer, WriteWithAi.layer,
+		PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, ChangeSharing.layer, WriteWithAi.layer, DecideChange.layer, SettleSuggestion.layer,
 		VerifyPage.layer, SetOwner.layer, SetWiki.layer, RestoreVersion.layer, FavoriteThisPage.layer, DuplicatePage.layer, TrashPage.layer,
 		PublishPage.layer, RequestAccess.layer, GetMyRequest.layer, GetNotify.layer, SetNotify.layer,
 	).pipe(Layer.provide(DocsLive)),
