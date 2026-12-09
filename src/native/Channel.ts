@@ -402,6 +402,7 @@ export const Channel = Native.component({
 									)
 								: m.body.trim() !== "" &&
 									h.text.style(s.body).children(ProseLine(h, m.body, { style: s.body, breaks: true }), m.edited === true && h.text.style(s.meta).children(` ${t(h, "channel.edited")}`)),
+									m.translated !== undefined && h.text.style(s.meta).children(` · ${t(h, "channel.translatedFrom", { language: m.translated.from })}`),
 						m.deleted !== true && m.forwarded !== undefined &&
 							h.view.style(s.quote).prop("accessibilityLabel", t(h, "channel.forwardedFrom", { where: m.forwarded.where })).children(
 								h.text.style(s.quoteHead).prop("numberOfLines", 1).children(

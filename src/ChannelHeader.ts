@@ -23,7 +23,7 @@ const { t } = labels(channelHeaderLabels)
 // count), a button to start or join a call, and a menu with the reader's notification level (every
 // message, mentions only, or nothing) and mute. Under it, tabs: Messages, Files and Pins with their
 // counts, or the ones `tabs` names (a channel's Canvas and List too); the arrow keys move between
-// them. `callLabel` names the call ("Huddle"), and `summarize` adds Summarize to the menu. On a phone
+// them. `callLabel` names the call ("Huddle"), and `summarize` adds Summarize to the menu, `translate` a Translate checkbox. On a phone
 // the topic and faces give way to a Back link and the call button.
 //
 //   ChannelHeader(h, { props: { name: "design-crit", kind: "public", topic, members: { total: 14, faces },
@@ -56,6 +56,8 @@ export const ChannelHeaderProps = /* @__PURE__ */ Schema.Struct({
 	callLabel: Schema.optional(Schema.String),
 	/** a Summarize item in the menu (`RequestedSummary`) */
 	summarize: Schema.optional(Schema.Boolean),
+	/** a Translate item in the menu, checked while it's on (`RequestedTranslate`): "Translate to English" */
+	translate: Schema.optional(Schema.Struct({ label: Schema.String, on: Schema.Boolean })),
 	files: Schema.optional(Schema.Number),
 	pins: Schema.optional(Schema.Number),
 	/** a printed route: on a phone, the Back link that leads to the list */
@@ -85,6 +87,8 @@ export const ChannelHeaderEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedCopyLink: {},
 	/** with `summarize`: sum up what's been said here */
 	RequestedSummary: {},
+	/** with `translate`: show the conversation in the reader's language (`on`), or as written */
+	RequestedTranslate: { on: Schema.Boolean },
 })
 export type ChannelHeaderEvents = typeof ChannelHeaderEvents.Type
 
@@ -257,7 +261,10 @@ export const ChannelHeader = /* @__PURE__ */ Html.component({
 			value === "copy-link" ? $.emit(ChannelHeaderEvents.RequestedCopyLink())
 			: value === "summarize" && $.props.summarize === true ? $.emit(ChannelHeaderEvents.RequestedSummary())
 			: $.model,
-		ToggledNotifyMenu: ($, { value, checked }) => (value === "mute" ? $.emit(ChannelHeaderEvents.RequestedMute({ muted: checked })) : $.model),
+		ToggledNotifyMenu: ($, { value, checked }) =>
+			value === "mute" ? $.emit(ChannelHeaderEvents.RequestedMute({ muted: checked }))
+			: value === "translate" && $.props.translate !== undefined ? $.emit(ChannelHeaderEvents.RequestedTranslate({ on: checked }))
+			: $.model,
 		PickedNotifyLevel: ($, { value }) => {
 			const level = NotifyLevel.literals.find((l) => l === value)
 			return level === undefined || level === $.props.notify ? $.model : $.emit(ChannelHeaderEvents.RequestedNotify({ level }))
@@ -312,6 +319,7 @@ export const ChannelHeader = /* @__PURE__ */ Html.component({
 								] },
 								{ _tag: "Separator" },
 								...(props.summarize === true ? [{ _tag: "Item" as const, value: "summarize", label: t(h, "channelHeader.summarize") }] : []),
+								...(props.translate === undefined ? [] : [{ _tag: "Checkbox" as const, value: "translate", label: props.translate.label, checked: props.translate.on }]),
 								{ _tag: "Checkbox", value: "mute", label: t(h, "channelHeader.mute"), checked: props.muted },
 								{ _tag: "Item", value: "copy-link", label: t(h, "channelHeader.copyLink") },
 							],

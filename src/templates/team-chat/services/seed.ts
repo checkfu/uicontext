@@ -290,6 +290,8 @@ export const messages: Readonly<Record<string, ReadonlyArray<Seed>>> = {
 	"office-lisbon": [
 		msg("office-lisbon-1", ben, "2026-11-28T08:30:00.000Z", "Desks 4 to 7 are free next week if anyone's visiting."),
 		msg("office-lisbon-2", theo, "2026-11-30T08:05:00.000Z", "Pastéis on the kitchen counter, first come first served 🥧"),
+		msg("office-lisbon-3", theo, "2026-11-30T09:10:00.000Z", "Bom dia! A máquina de café do terceiro piso voltou a funcionar."),
+		msg("office-lisbon-4", ben, "2026-11-30T09:40:00.000Z", "Quem vem ao jantar de equipa na quinta? Reservei mesa para dez no Ramiro."),
 	],
 	"data-science": [
 		msg("data-science-1", sam, "2026-11-29T15:20:00.000Z", "Churn model v3 is up. Precision held, recall up 4 points on the November cohort."),
@@ -384,7 +386,7 @@ export const lastRead: Readonly<Record<string, string | null>> = {
 	"product-roadmap": "product-roadmap-1",
 	"sales-deals": "sales-deals-3",
 	hiring: "hiring-1",
-	"office-lisbon": "office-lisbon-2",
+	"office-lisbon": "office-lisbon-4",
 	"agent-scout": "agent-scout-1",
 	"agent-dispatch": "agent-dispatch-1",
 	"dm-ben": "dm-ben-2",
@@ -510,3 +512,9 @@ export const knowledge: ReadonlyArray<{ readonly keys: ReadonlyArray<string>; re
 
 /** The reader's notification settings: two words that matter to a designer, quiet hours set but off. */
 export const prefs: NotificationPrefs = { keywords: ["pricing page", "Figma"], quiet: { on: false, from: "22:00", to: "08:00" }, badge: true }
+
+/** What the sample's translator knows: messages written in another language, in English. */
+export const translations: Readonly<Record<string, { readonly from: string; readonly text: string }>> = {
+	"office-lisbon-3": { from: "Portuguese", text: "Good morning! The coffee machine on the third floor works again." },
+	"office-lisbon-4": { from: "Portuguese", text: "Who's coming to the team dinner on Thursday? I booked a table for ten at Ramiro." },
+}

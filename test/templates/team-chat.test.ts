@@ -399,6 +399,25 @@ describe("team chat: the sample workspace", () => {
 			}
 		}).pipe(Effect.provide(Chat.sample), Effect.provide(Layer.mergeAll(Layer.succeed(SampleLatency, 0), TestClock.layer())), Effect.runPromise))
 
+	it("reads a conversation in English, with each message's original a press away", () =>
+		run(Effect.gen(function* () {
+			const chat = yield* Chat
+			const message = (id: string) => Effect.map(chat.conversation("office-lisbon", 60), (d) => d.messages.find((m) => m.id === id))
+			const before = yield* chat.conversation("office-lisbon", 60)
+			expect(before).toMatchObject({ translating: false, foreign: "Portuguese" })
+			expect((yield* message("office-lisbon-3"))?.translated).toBeUndefined()
+			yield* chat.translate({ conversation: "office-lisbon", on: true })
+			expect(yield* message("office-lisbon-3")).toMatchObject({ body: "Good morning! The coffee machine on the third floor works again.", translated: { from: "Portuguese" }, actions: [{ id: "show-original" }] })
+			// English stays as written
+			expect((yield* message("office-lisbon-2"))?.translated).toBeUndefined()
+			yield* chat.act({ message: "office-lisbon-3", action: "show-original", at })
+			expect(yield* message("office-lisbon-3")).toMatchObject({ body: "Bom dia! A máquina de café do terceiro piso voltou a funcionar.", actions: [{ id: "show-translation" }] })
+			yield* chat.translate({ conversation: "office-lisbon", on: false })
+			yield* chat.translate({ conversation: "office-lisbon", on: true })
+			expect((yield* message("office-lisbon-3"))?.translated).toEqual({ from: "Portuguese" })
+			expect((yield* chat.conversation("general", 60)).foreign).toBeNull()
+		})))
+
 	it("answers a question at the top of search, with the messages it read", () =>
 		run(Effect.gen(function* () {
 			const chat = yield* Chat

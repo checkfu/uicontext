@@ -30,6 +30,7 @@ import { fromLocalInput, sendLaterChoices, timeProblem, toLocalInput, whenPhrase
 import { GetScheduled } from "../../queries/GetScheduled.ts"
 import { GetDraft, KeepDraft } from "../../queries/SaveDraft.ts"
 import { ActOnCard } from "../../queries/ActOnMessage.ts"
+import { TranslateConversation } from "../../queries/Translate.ts"
 import { chatEvents } from "../../queries/ChatEvents.ts"
 import { GetConversation } from "../../queries/GetConversation.ts"
 import { GetMe } from "../../queries/GetMe.ts"
@@ -70,6 +71,7 @@ export const ConversationScreenMessage = UiSchema.TaggedEnum({
 	Pinned: { id: Schema.String, on: Schema.Boolean },
 	PressedForward: { id: Schema.String },
 	PressedMessageAction: { id: Schema.String, action: Schema.String },
+	PressedTranslate: { on: Schema.Boolean },
 	PickedForwardTo: { to: Schema.String },
 	ChangedForwardNote: { note: Schema.String },
 	PressedSendForward: {},
@@ -372,6 +374,7 @@ export const ConversationScreen = Native.component({
 		Posted: ($, { id }) => $.evolve({ posts: (all) => all.filter((p) => p.message.id !== id) }),
 		FailedPost: ($, { id, reason }) => $.evolve({ posts: (all) => all.map((p) => (p.message.id === id ? { ...p, failed: reason } : p)) }),
 		Answered: ($) => $.model,
+		PressedTranslate: ($, { on }) => $.run(TranslateConversation.make({ conversation: $.props.id, on })),
 		PressedMessageAction: ($, { id, action }) => $.run(ActOnCard.make({ message: id, action, at: $.props.now })),
 		PressedForward: ($, { id }) => $.evolve({ forwarding: { message: id, to: "", note: "", busy: false, error: null } }),
 		PickedForwardTo: ($, { to }) => $.evolve({ forwarding: (f) => (f === null ? null : { ...f, to, error: null }) }),
@@ -554,6 +557,13 @@ export const ConversationScreen = Native.component({
 			queued > 0 && Pressable(h, { onPress: ConversationScreenMessage.PressedScheduled(), props: { ...pressFeedback(s.pressed) } })
 				.prop("role", "link").prop("testID", "open-scheduled").children(h.text.style(s.link).children("View")),
 		)
+		// a conversation partly in another language offers to read it in English
+		const shown = AsyncResult.isSuccess(h.queries.detail) ? h.queries.detail.value : undefined
+		const translation = thread === null && shown !== undefined && (shown.foreign !== null || shown.translating) && h.view.style(s.detailsRow).prop("testID", "translate-strip").children(
+			h.text.style(s.note).children(shown.translating ? "Translated to English." : `Some messages are in ${shown.foreign}.`),
+			Pressable(h, { onPress: ConversationScreenMessage.PressedTranslate({ on: !shown.translating }), props: { ...pressFeedback(s.pressed) } })
+				.prop("role", "button").prop("testID", "translate").children(h.text.style(s.link).children(shown.translating ? "Show original" : "Translate")),
+		)
 		const composer = (label: string) => {
 			const field = Composer(h, {
 				key: thread === null ? `composer-${model.draft.version}` : `reply-${thread}`,
@@ -574,7 +584,7 @@ export const ConversationScreen = Native.component({
 					RequestedSchedule: ({ preset, text }) => ConversationScreenMessage.RequestedSchedule({ preset, text }),
 				}),
 			})
-			return strip === false ? field : h.view.children(strip, field)
+			return strip === false && translation === false ? field : h.view.children(translation, strip, field)
 		}
 		const x = model.scheduling
 		const at = x === null ? null : scheduledAt(x)

@@ -35,6 +35,7 @@ import { ChangeChannel } from "../../queries/ChangeChannel.ts"
 import { ListItem, ListStatus, ListView, newListItem } from "../../domain/ChannelTools.ts"
 import { fromLocalInput, sendLaterChoices, timeProblem, toLocalInput, whenPhrase } from "../../domain/Schedule.ts"
 import { ActOnCard } from "../../queries/ActOnMessage.ts"
+import { TranslateConversation } from "../../queries/Translate.ts"
 import { chatEvents } from "../../queries/ChatEvents.ts"
 import { GetConversation } from "../../queries/GetConversation.ts"
 import { GetScheduled } from "../../queries/GetScheduled.ts"
@@ -122,6 +123,7 @@ export const ConversationPageMessage = UiSchema.TaggedEnum({
 	RequestedCallHeader: {},
 	RequestedNotifyHeader: { level: NotifyLevel },
 	RequestedMuteHeader: { muted: Schema.Boolean },
+	RequestedTranslateHeader: { on: Schema.Boolean },
 	ClickedConfirmDelete: {},
 	ClosedDeleteDialog: {},
 	ClickedCallPerson: {},
@@ -813,6 +815,7 @@ export const ConversationPageNoDeps = Html.component({
 		ClickedCallPerson: ($) => $.run(JoinCall.make({ conversation: $.props.id, at: $.props.now })),
 		RequestedNotifyHeader: ($, { level }) => $.evolve({ notify: level }).run(SetNotify.make({ conversation: $.props.id, level })),
 		RequestedMuteHeader: ($, { muted }) => $.evolve({ muted }).run(SetMuted.make({ conversation: $.props.id, muted })),
+		RequestedTranslateHeader: ($, { on }) => $.run(TranslateConversation.make({ conversation: $.props.id, on })),
 		// one person types in one place at a time
 		StartedTyping: ($, { actor, parent }) => $.evolve({ typing: (all) => [...all.filter((x) => x.actor.id !== actor.id), { actor, parent }] }),
 		StoppedTyping: ($, { actor, parent }) => $.evolve({ typing: (all) => all.filter((x) => x.actor.id !== actor.id || x.parent !== parent) }),
@@ -1039,6 +1042,7 @@ export const ConversationPageNoDeps = Html.component({
 					files: files.length,
 					pins: pins.length,
 					summarize: true,
+					...(detail === undefined || (detail.foreign === null && !detail.translating) ? {} : { translate: { label: "Translate to English", on: detail.translating } }),
 					back,
 					agentId: "team-chat-header",
 				},
@@ -1049,6 +1053,7 @@ export const ConversationPageNoDeps = Html.component({
 					RequestedMute: ({ muted }) => ConversationPageMessage.RequestedMuteHeader({ muted }),
 					RequestedCopyLink: () => ConversationPageMessage.RequestedShareCanvas(),
 					RequestedSummary: () => ConversationPageMessage.RequestedSummaryHeader(),
+					RequestedTranslate: ({ on }) => ConversationPageMessage.RequestedTranslateHeader({ on }),
 					RequestedMembers: () => ConversationPageMessage.RequestedMembersHeader(),
 				}),
 			})),
@@ -1323,7 +1328,7 @@ const chatTransport = simulatedTransport({
 export const ConversationPage = ConversationPageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(
 		GetConversation.layer, GetThread.layer, FollowThread.layer, GetTools.layer, GetScheduled.layer, PostMessage.layer, EditMessage.layer, DeleteMessage.layer, ReactToMessage.layer, SaveMessage.layer, PinMessage.layer, ForwardMessage.layer, JoinConversation.layer, ChangeChannelMembers.layer, RunSlash.layer, ChangeChannel.layer,
-		MarkRead.layer, MarkUnread.layer, MarkThreadRead.layer, GetDraft.layer, SetNotify.layer, SetMuted.layer, JoinCall.layer, ActOnCard.layer,
+		MarkRead.layer, MarkUnread.layer, MarkThreadRead.layer, GetDraft.layer, SetNotify.layer, SetMuted.layer, JoinCall.layer, ActOnCard.layer, TranslateConversation.layer,
 		ScheduleMessage.layer, AskAgent.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, RunWorkflow.layer,
 	).pipe(Layer.provide(ChatLive), Layer.merge(uploadsLayer(chatTransport))),
 ))

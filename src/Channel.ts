@@ -1235,8 +1235,10 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 				m.onBehalfOf !== undefined && h.span.attrs(sx(styles.meta)).children(t(h, "channel.forName", { name: m.onBehalfOf.name })),
 				h.time.attrs({ datetime: m.at, title: formatTime(m.at, format), ...sx(styles.meta) }).children(time),
 				m.edited === true && m.deleted !== true && h.span.attrs(sx(styles.meta)).children(t(h, "channel.edited")),
+				m.translated !== undefined && m.deleted !== true && h.span.attrs(sx(styles.meta)).children(t(h, "channel.translatedFrom", { language: m.translated.from })),
 			),
 			!first && m.edited === true && m.deleted !== true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.meta) }).children(t(h, "channel.edited")),
+			!first && m.translated !== undefined && m.deleted !== true && h.span.attrs(sx(styles.meta)).children(t(h, "channel.translatedFrom", { language: m.translated.from })),
 			m.ephemeral && h.div.attrs(sx(styles.only)).children(
 				h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }).children(
 					h.path.attrs({ d: "M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8Z", stroke: "currentColor", "stroke-width": "1.3", ...sx(iconStroke.w130) }),

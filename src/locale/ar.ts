@@ -496,6 +496,7 @@ export const ar: Translation = {
 	"channel.dismiss": "تجاهل",
 	"channel.editMessage": "تعديل الرسالة",
 	"channel.edited": "(معدّلة)",
+	"channel.translatedFrom": "مترجمة من {language}",
 	"channel.enterToSaveEsc": "Enter للحفظ · Esc للإلغاء",
 	"channel.findAReaction": "البحث عن تفاعل",
 	"channel.forward": "إعادة توجيه",
