@@ -80,8 +80,8 @@ const styles = themed((t) => ({
 	who: { flex: 1, minWidth: 0 },
 	name: { ...t.type.body, fontSize: t.font.lg, fontWeight: t.weight.medium, color: t.color.fg },
 	detail: { ...t.type.meta, color: t.color.muted },
-	mark: { width: 28, height: 28, borderRadius: 14, backgroundColor: t.color.raised, alignItems: "center", justifyContent: "center" },
-	markText: { ...t.type.meta, color: t.color.muted },
+	// the size of a person's avatar beside it, so every name starts on one line
+	mark: { width: 24, height: 24, borderRadius: 12, backgroundColor: t.color.raised, alignItems: "center", justifyContent: "center" },
 	role: { ...t.type.meta, color: t.color.muted, backgroundColor: t.color.selected, paddingHorizontal: t.space.md, paddingVertical: t.space.xxs, borderRadius: t.corner.pill, overflow: "hidden" },
 	rolePick: { flexDirection: "row", alignItems: "center", gap: t.space.xs, minHeight: t.density.control, paddingHorizontal: t.space.md, borderRadius: t.corner.control, borderWidth: t.stroke.control, borderColor: t.color.line },
 	rolePickText: { ...t.type.control, color: t.color.fg },
@@ -95,7 +95,7 @@ const styles = themed((t) => ({
 	link: { ...t.type.code, color: t.color.fg, backgroundColor: t.color.raised, padding: t.space.md, borderRadius: t.corner.control },
 } as const))
 
-const kindMark = { group: "◎", domain: "@", link: "↗", email: "@" } as const
+const kindMark = { group: "people", domain: "building", link: "link", email: "mail" } as const
 
 export const Share = /* @__PURE__ */ Native.component(ShareLogic, {
 	message: NativeMessage,
@@ -129,7 +129,7 @@ export const Share = /* @__PURE__ */ Native.component(ShareLogic, {
 		const marker = (id: string, name: string, kind: string) =>
 			kind === "person" || kind === "agent"
 				? Avatar(h, { id, name, agent: kind === "agent", size: "sm", decorative: true })
-				: h.view.style(s.mark).prop("importantForAccessibility", "no-hide-descendants").children(h.text.style(s.markText).children(kindMark[kind as keyof typeof kindMark] ?? "•"))
+				: h.view.style(s.mark).prop("importantForAccessibility", "no-hide-descendants").children(Icon(h, kindMark[kind as keyof typeof kindMark] ?? "people", { size: 14, color: theme.color.muted }))
 
 		// the roles a row offers, under it, once its role button is pressed
 		const roleChoices = (target: string, current: string, pick: (role: string) => typeof ShareCoreMessage.Type) =>

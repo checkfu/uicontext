@@ -801,6 +801,18 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("shares a page with a teamspace drawn by its icon, lined up with the people", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* play.fire(role("button", { name: "Share" }), "press", press)
+				yield* play.expect(Locator.text("Product teamspace")).toExist()
+				// a symbol in the font came out a speck on Android
+				yield* play.expect(Locator.text("◎")).toBeAbsent()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("browses teamspaces, joins an open one and asks to join a closed one", () =>
 		run(
 			Effect.gen(function* () {
