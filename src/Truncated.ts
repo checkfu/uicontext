@@ -21,8 +21,22 @@ const cutShort = (target: Element | null): HTMLElement | undefined => {
 	return undefined
 }
 
+// Reading styles and sizes on every pointerover forced a layout each time rows slid under a still
+// pointer, as in a scrolling list. The check waits until the pointer has rested a moment.
+const REST_MS = 120
+let resting: ReturnType<typeof setTimeout> | undefined
+let under: Element | null = null
+
 const over = (event: Event) => {
-	const el = cutShort(event.target instanceof Element ? event.target : null)
+	under = event.target instanceof Element ? event.target : null
+	if (resting !== undefined) clearTimeout(resting)
+	resting = setTimeout(rested, REST_MS)
+}
+
+const rested = () => {
+	resting = undefined
+	if (under === null || !under.isConnected || !under.matches(":hover")) return
+	const el = cutShort(under)
 	// a title of its own, or around it, already says it
 	if (el === undefined || el.closest("[title]") !== null) return
 	const text = (el.textContent ?? "").replace(/\s+/gu, " ").trim()

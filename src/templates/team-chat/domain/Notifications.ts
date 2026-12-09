@@ -24,9 +24,20 @@ export const defaultPrefs: NotificationPrefs = { keywords: [], quiet: { on: fals
 
 const escape = (word: string) => word.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")
 
+// one pattern per keyword, built once: a channel's worth of messages checks each of them
+const patterns = new Map<string, RegExp>()
+const patternOf = (keyword: string) => {
+	let found = patterns.get(keyword)
+	if (found === undefined) {
+		found = new RegExp(`(^|[^\\p{L}\\p{N}])${escape(keyword)}($|[^\\p{L}\\p{N}])`, "iu")
+		patterns.set(keyword, found)
+	}
+	return found
+}
+
 /** The first keyword `body` says, as written in the list; null when none. */
 export const keywordIn = (body: string, keywords: ReadonlyArray<string>): string | null =>
-	keywords.find((k) => k.trim() !== "" && new RegExp(`(^|[^\\p{L}\\p{N}])${escape(k.trim())}($|[^\\p{L}\\p{N}])`, "iu").test(body)) ?? null
+	keywords.find((k) => k.trim() !== "" && patternOf(k.trim()).test(body)) ?? null
 
 const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
 
