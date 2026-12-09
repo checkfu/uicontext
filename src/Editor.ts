@@ -178,6 +178,9 @@ type EditorModel = typeof EditorModel.Type
 
 const MenuKey = /* @__PURE__ */ Schema.Literals(["ArrowDown", "ArrowUp", "Enter", "Tab", "Escape"])
 
+
+/** How many blocks the copy drawn before the editor is live shows: a few screens' worth. */
+const STATIC_BLOCKS = 120
 export const EditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	// from the Mount
 	WentLive: {},
@@ -1545,7 +1548,8 @@ export const Editor = /* @__PURE__ */ Html.component({
 					h.div
 						.key("static")
 						.attrs({ "data-editor-static": p.id })
-						.children(BlocksView(h, { blocks: p.blocks, density: compactOf(p) ? "compact" : "comfortable", ...(p.databaseHeights === undefined ? {} : { databaseHeights: p.databaseHeights }) })),
+						// only what fills the first screens: on a long page the live editor draws the rest
+						.children(BlocksView(h, { blocks: p.blocks.length > STATIC_BLOCKS ? p.blocks.slice(0, STATIC_BLOCKS) : p.blocks, density: compactOf(p) ? "compact" : "comfortable", ...(p.databaseHeights === undefined ? {} : { databaseHeights: p.databaseHeights }) })),
 				h.div.key("layer").attrs({ id: ids.layer, "aria-hidden": "true", ...sx(styles.layer) }),
 				h.div
 					.key("root")

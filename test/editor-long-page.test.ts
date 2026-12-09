@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest"
 import { type Block, mergeBlocks, paragraph } from "../src/Blocks.ts"
-import { blockMenuEntries } from "../src/Editor.ts"
+import { blockMenuEntries, Editor } from "../src/Editor.ts"
+import { Html } from "effect/ui/html"
+import { Schema } from "effect"
+import { ssr } from "./kit-harness.ts"
 
 // A 5,000-block page: what runs on every key, or when every block is chosen, must grow with the
 // page, never with its square. Each check times a page ten times longer than another: linear work
@@ -29,6 +32,15 @@ const growth = (run: (blocks: ReadonlyArray<Block>) => unknown) => {
 }
 
 describe("a long page", () => {
+	it("draws only its first screens before the editor is live, not every block twice", async () => {
+		const blocks = page(5_000)
+		const view = Html.component({ name: "LongPage", model: Schema.Struct({}), message: Schema.Never })
+			.make({ init: () => ({}), update: ($) => $.model, view: (h) => Editor(h as never, { key: "e", props: { id: "e", label: "Page", blocks } }) as never })
+		const html = await ssr(view, {})
+		expect(html).toContain("Line 0 with")
+		expect(html).not.toContain("Line 4999 with")
+	})
+
 	it("builds the block menu for every block chosen in linear time", () => {
 		const menu = (blocks: ReadonlyArray<Block>) => blockMenuEntries({ id: "e", label: "Page", blocks }, blocks.map((b) => b.id))
 		expect(growth(menu)).toBeLessThan(40)

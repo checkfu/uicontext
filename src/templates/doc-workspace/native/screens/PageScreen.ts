@@ -561,6 +561,9 @@ export const PageScreen = Native.component({
 						h.text.style(s.heading).prop("role", "heading").children("Start from a template"),
 						h.view.style(s.tools).children(...rowTemplates.map((t) => Button(h, { label: t.label, size: "sm", onPress: PageMessage.PressedRowTemplate({ template: t.id }), testID: `row-template-${t.id}` }).key(t.id))),
 					)
+					// a page with nothing written but pages inside (a folder) reads as its pages
+					: page.blocks.length === 0 && subpages.length > 0
+					? null
 					: page.blocks.length === 0
 					? h.view.style(s.section).children(
 						EmptyState(h, { title: "This page is empty", hint: page.row === undefined ? "Tap Edit to write something, or make it a whiteboard." : "Tap Edit to write something.", density: "compact" }),
