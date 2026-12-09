@@ -203,6 +203,7 @@ export const apps: ReadonlyArray<AppSpec> = [
 			fields: [
 				{ id: "input", label: "Text", kind: "long", required: true, type: "text" },
 				{ id: "labels", label: "Labels", kind: "text", required: true, placeholder: "demo, support, billing", hint: "Separate labels with commas." },
+				{ id: "knowledge", label: "Knowledge files", kind: "select", options: [{ value: "none", label: "None" }, { value: "all", label: "All my files" }], hint: "It reads the passages that bear on this step’s data, each run. Add files on the Knowledge page." },
 			],
 			outputs: [{ path: "label", label: "Label", type: "text", sample: "demo" }, { path: "confidence", label: "Confidence", type: "number", sample: "0.92" }],
 		}, {
@@ -210,6 +211,7 @@ export const apps: ReadonlyArray<AppSpec> = [
 			fields: [
 				{ id: "task", label: "Task", kind: "long", required: true, type: "text" },
 				{ id: "remember", label: "Remember across runs", kind: "boolean", hint: "Its notes for this workflow are on the Memory page." },
+				{ id: "knowledge", label: "Knowledge files", kind: "select", options: [{ value: "none", label: "None" }, { value: "all", label: "All my files" }], hint: "It reads the passages that bear on this step’s data, each run. Add files on the Knowledge page." },
 			],
 			outputs: [{ path: "answer", label: "Answer", type: "text", sample: "Billing questions are up; two refunds wait on finance." }],
 		}],

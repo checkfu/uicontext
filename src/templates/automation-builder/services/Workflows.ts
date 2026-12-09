@@ -10,6 +10,7 @@ import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
 import { accountChoices, apps, appOf, type Connection, eventOf, kindOf } from "../domain/Apps.ts"
 import { workspaceMap, type WorkspaceMapData } from "../workspaceMap.ts"
 import { MemoryRefused, type WorkflowMemory } from "../domain/Memory.ts"
+import { type KnowledgeFile, KnowledgeRefused, keepProblem } from "../domain/Knowledge.ts"
 import { type AdminChange, memberChangeWords, MembersRefused, membersSeed, type WorkspaceAdmin } from "../domain/Members.ts"
 import { applyAdminChange } from "../../../domain/WorkspaceAdmin.ts"
 import {
@@ -20,7 +21,7 @@ import {
 	type Access, folderAccess, type FolderChange, mayShare, NotAllowed, personName, workflowAccess,
 } from "../domain/Workflow.ts"
 import {
-	type SeedFailure, seedConnections, seedConversations, seedFolders, seedHeld, seedNotes, seedProposals, seedRuns, seedSettings, seedTemplates, seedVersions, seedWorkflows,
+	type SeedFailure, seedConnections, seedConversations, seedFolders, seedHeld, seedKnowledge, seedNotes, seedProposals, seedRuns, seedSettings, seedTemplates, seedVersions, seedWorkflows,
 } from "./seed.ts"
 
 // Every read and write the workflow builder makes goes through this service: workflows and their
@@ -138,6 +139,12 @@ export class Workflows extends Context.Service<Workflows, {
 	readonly audit: Effect.Effect<ReadonlyArray<AuditEntry>, Unreachable>
 	/** who's in the workspace, who's invited, and the email domain anyone may join from */
 	readonly members: Effect.Effect<WorkspaceAdmin, Unreachable>
+	/** the builder's knowledge files, newest first */
+	readonly knowledge: Effect.Effect<ReadonlyArray<KnowledgeFile>, Unreachable>
+	/** keeps a file, within the library's limits; a refusal says why */
+	readonly addKnowledge: (file: { readonly name: string; readonly size: number }) => Effect.Effect<void, KnowledgeRefused>
+	/** removes a file; an AI step that picked only it fails until another is picked */
+	readonly removeKnowledge: (id: string) => Effect.Effect<void, KnowledgeRefused>
 	/** what agent steps remember, one set of notes per workflow with an agent step that remembers */
 	readonly memory: Effect.Effect<ReadonlyArray<WorkflowMemory>, Unreachable>
 	/** deletes one note, or every note of a workflow when `note` is left out */
@@ -186,6 +193,7 @@ export class Workflows extends Context.Service<Workflows, {
 		const log = yield* Ref.make<ReadonlyArray<AuditEntry>>([])
 		const people = yield* Ref.make(membersSeed)
 		const notes = yield* Ref.make(seedNotes)
+		const library = yield* Ref.make<ReadonlyArray<KnowledgeFile>>(seedKnowledge)
 		const logged = yield* Ref.make(0)
 		const record = (entry: Omit<AuditEntry, "id" | "at" | "actor" | "result"> & { readonly at?: string; readonly actor?: Actor; readonly result?: AuditEntry["result"] }) => Effect.gen(function* () {
 			const n = yield* Ref.getAndUpdate(logged, (x) => x + 1)
@@ -803,6 +811,22 @@ export class Workflows extends Context.Service<Workflows, {
 			})),
 			map: read(Effect.map(Ref.get(workflows), workspaceMap)),
 			members: read(Ref.get(people)),
+			knowledge: read(Effect.map(Ref.get(library), (files) => files.toSorted((a, b) => b.added.localeCompare(a.added)))),
+			addKnowledge: (file) => roundTrip(Effect.gen(function* () {
+				const shelf = yield* Ref.get(library)
+				const problem = keepProblem(shelf, file)
+				if (problem !== undefined) return yield* Effect.fail(new KnowledgeRefused({ reason: problem }))
+				const n = yield* Ref.getAndUpdate(next, (x) => x + 1)
+				yield* Ref.set(library, [...shelf, { id: `kf-new-${n}`, name: file.name, size: file.size, added: new Date(Date.parse(sampleNow) + n * 60_000).toISOString(), reads: 0 }])
+				yield* record({ action: "Added a knowledge file", kind: "knowledge", target: { label: file.name }, result: { status: "info" } })
+			})),
+			removeKnowledge: (id) => roundTrip(Effect.gen(function* () {
+				const shelf = yield* Ref.get(library)
+				const file = shelf.find((f) => f.id === id)
+				if (file === undefined) return yield* Effect.fail(new KnowledgeRefused({ reason: "That file is already gone." }))
+				yield* Ref.set(library, shelf.filter((f) => f.id !== id))
+				yield* record({ action: "Removed a knowledge file", kind: "knowledge", target: { label: file.name }, result: { status: "info" } })
+			})),
 			memory: read(Effect.gen(function* () {
 				const all = yield* Ref.get(workflows)
 				const kept = yield* Ref.get(notes)

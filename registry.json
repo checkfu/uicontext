@@ -73776,6 +73776,7 @@
         "checkfu/uicontext/diff",
         "checkfu/uicontext/dropzone",
         "checkfu/uicontext/empty-state",
+        "checkfu/uicontext/files",
         "checkfu/uicontext/flow-diagram",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/held-runs",
@@ -74052,6 +74053,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/domain/WorkspaceAdmin.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/WorkspaceAdmin.ts"
@@ -74070,6 +74076,11 @@
           "path": "src/locale/en/connect.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/connect.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -74110,6 +74121,11 @@
           "path": "src/templates/automation-builder/domain/Apps.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Apps.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/domain/Knowledge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Knowledge.ts"
         },
         {
           "path": "src/templates/automation-builder/domain/Members.ts",
@@ -74187,6 +74203,11 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/workspace/AuditPage.ts"
         },
         {
+          "path": "src/templates/automation-builder/pages/workspace/KnowledgePage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/workspace/KnowledgePage.ts"
+        },
+        {
           "path": "src/templates/automation-builder/pages/workspace/MapPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/workspace/MapPage.ts"
@@ -74235,6 +74256,11 @@
           "path": "src/templates/automation-builder/queries/GetWorkflow.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/GetWorkflow.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/queries/Knowledge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/Knowledge.ts"
         },
         {
           "path": "src/templates/automation-builder/queries/ListApprovals.ts",
@@ -84011,6 +84037,11 @@
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
         },
         {
+          "path": "src/native/FilePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/FilePicker.ts"
+        },
+        {
           "path": "src/native/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Glyph.ts"
@@ -84201,6 +84232,11 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Apps.ts"
         },
         {
+          "path": "src/templates/automation-builder/domain/Knowledge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Knowledge.ts"
+        },
+        {
           "path": "src/templates/automation-builder/domain/Members.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Members.ts"
@@ -84334,6 +84370,11 @@
           "path": "src/templates/automation-builder/queries/GetWorkflow.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/GetWorkflow.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/queries/Knowledge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/Knowledge.ts"
         },
         {
           "path": "src/templates/automation-builder/queries/ListApprovals.ts",
