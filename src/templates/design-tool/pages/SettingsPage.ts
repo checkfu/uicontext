@@ -113,7 +113,8 @@ export const SettingsPage = Html.component({
 		// every tab needs nothing the app doesn't provide
 		const panel = (value: SettingsTab): View.Input<typeof SettingsPageMessage.Type, never> => QueryView(h, h.queries.settings, {
 			label: "Loading settings",
-			loading: () => SkeletonList(h, { label: "Loading settings", shape: "rows", count: 5 }),
+			// the tab titles itself while its rows load, in the column they land in
+			loading: () => SettingsBody(h, { title: settingsTabs.find((t) => t.value === value)!.label, lead, children: SkeletonList(h, { label: "Loading settings", shape: "rows", count: 5 }) }),
 			copy: { Unreachable: "Couldn’t load settings." },
 			retry: SettingsPageMessage.ClickedRetry(),
 			ready: (w) => {
