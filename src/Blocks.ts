@@ -751,6 +751,19 @@ export const insertImage = (blocks: ReadonlyArray<Block>, at: string, image: Blo
 	}
 }
 
+/** A line to write on right after `at`: the empty line already there, or a new one beside it. */
+export const lineAfter = (blocks: ReadonlyArray<Block>, at: string, makeId: MakeId = newBlockId): Edit => {
+	const index = indexOf(blocks, at)
+	const block = blocks[index]
+	if (block === undefined) return lineAtEnd(blocks, makeId)
+	const next = blocks[index + 1]
+	if (next !== undefined && next.type === "paragraph" && next.column === block.column && contentLength(next.content) === 0) {
+		return { blocks, caret: { block: next.id, offset: 0 } }
+	}
+	const line: Block = { ...inColumnOf(block, paragraph(makeId())), ...(block.indent === undefined ? {} : { indent: block.indent }) }
+	return { blocks: replaceAt(blocks, index + 1, 0, line), caret: { block: line.id, offset: 0 } }
+}
+
 /** Changes one block's fields: checked, collapsed, language, color; `undefined` takes a field off. */
 export const updateBlock = (
 	blocks: ReadonlyArray<Block>,

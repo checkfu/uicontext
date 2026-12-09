@@ -34,6 +34,7 @@ import {
 	isCollapsed,
 	isMath,
 	isTextBlock,
+	lineAfter,
 	lineAtEnd,
 	type Mark,
 	marksAt,
@@ -1452,7 +1453,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			}
 			added.push({ block: after, file, preview })
 		}
-		apply({ blocks, caret: { block: after, offset: 0 } }, "paste")
+		// the caret goes on below the pictures, not into a caption
+		apply(lineAfter(blocks, after), "paste")
 		for (const { block, file, preview } of added) {
 			report({ _tag: "AddedImage", block, file: { name: file.name, size: file.size, type: file.type, preview } })
 		}
