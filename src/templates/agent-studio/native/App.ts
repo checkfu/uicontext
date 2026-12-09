@@ -28,6 +28,7 @@ import { Usage } from "./screens/Usage.ts"
 import { RevokeGrant, SetConnection, Settings } from "./screens/Settings.ts"
 import { GetSettings } from "../queries/GetSettings.ts"
 import { GetCapabilities } from "../queries/GetCapabilities.ts"
+import { Arrange, GetArrangement } from "../queries/GetArrangement.ts"
 import { WorkspaceList } from "./screens/WorkspaceList.ts"
 import { WorkspaceScreen } from "./screens/WorkspaceScreen.ts"
 
@@ -159,7 +160,7 @@ const StudioNoDeps = Native.component({
 const services = Layer.mergeAll(
 	SwitchTab.layer,
 	ListWorkspaces.layer, ListRepos.layer, ListModels.layer, ListBranches.layer, GetWorkspace.layer, GetBudget.layer,
-	ActOnWorkspace.layer, MarkSeen.layer, StartWorkspace.layer, GetSettings.layer, SetConnection.layer, RevokeGrant.layer, GetCapabilities.layer,
+	ActOnWorkspace.layer, GetArrangement.layer, Arrange.layer, MarkSeen.layer, StartWorkspace.layer, GetSettings.layer, SetConnection.layer, RevokeGrant.layer, GetCapabilities.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

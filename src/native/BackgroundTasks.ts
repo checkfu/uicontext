@@ -90,7 +90,7 @@ export const BackgroundTasks = Native.component(BackgroundTasksLogic).make({
 			(task.calls ?? []).length > 0 && ToolCallGroup(h, { key: `calls:${task.id}`, props: { id: `${props.id}:${task.id}`, calls: task.calls ?? [] } }),
 			Terminal(h, {
 				label: t(h, "backgroundTasks.output", { title: task.title }),
-				entries: [{ id: task.id, ...(task.kind === "command" ? { command: task.title } : {}), output: task.output === "" ? [] : [{ text: task.output }], exitCode: exitCodeOf(task) }],
+				entries: [{ id: task.id, ...(task.kind === "command" ? { command: task.title } : {}), output: task.output === "" ? [] : [{ text: task.output }], ...exitCodeOf(task) }],
 				streaming: task.state === "running",
 				empty: { title: t(h, "backgroundTasks.nothingYet") },
 			}),

@@ -13,7 +13,9 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { CommandMenu } from "../../../../native/CommandMenu.ts"
 import { only } from "../../../../Emit.ts"
 import { commandOf, studioCommands } from "../../components/StudioCommands.ts"
-import { statusOf, type Workspace } from "../../domain/Workspace.ts"
+import { chosenWord, statusOf, type Workspace } from "../../domain/Workspace.ts"
+import { arranged, emptyArrangement } from "../../../../domain/Arrangement.ts"
+import { GetArrangement } from "../../queries/GetArrangement.ts"
 import { ListRepos } from "../../queries/ListRepos.ts"
 import { ListWorkspaces } from "../../queries/ListWorkspaces.ts"
 import { ReloadStudio } from "../../queries/Reload.ts"
@@ -64,6 +66,7 @@ export const WorkspaceList = Native.component({
 	queries: {
 		workspaces: { query: ListWorkspaces, args: () => ({}) },
 		repos: { query: ListRepos, args: () => ({}) },
+		arrangement: { query: GetArrangement, args: () => ({}) },
 	},
 }).make({
 	init: () => ({ archived: false }),
@@ -100,10 +103,14 @@ export const WorkspaceList = Native.component({
 			})))
 		}
 
+		const arrangement = AsyncResult.getOrElse(h.queries.arrangement, () => emptyArrangement)
 		const row = (w: Workspace) => {
 			const status = statusOf(w)
 			const size = sizeText(w)
-			const activity = activityOf(w)
+			// the status this person chose leads the line, unless the agent waits on them
+			const word = status === "waiting" ? null : chosenWord(arrangement.chosen[w.id])
+			const live = activityOf(w)
+			const activity = word === null ? live : live === "" ? word : `${word} · ${live}`
 			return Pressable(h, { onPress: WorkspaceListMessage.PressedRow({ id: w.id }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(w.id)
 				.style(s.row)
@@ -129,6 +136,8 @@ export const WorkspaceList = Native.component({
 				)
 		}
 
+		const layout = arranged(active, arrangement)
+		const group = (key: string, name: string, rows: ReadonlyArray<Workspace>) => rows.length === 0 ? [] : [h.text.key(`g-${key}`).style(s.group).prop("role", "heading").children(name), ...rows.map(row)]
 		const names = new Map(repos.map((r) => [r.id, r.name]))
 		const repoIds = [...new Set([...repos.map((r) => r.id), ...active.map((w) => w.repo)])]
 		// on the list: no workspace is open, New is on the bar and this is home
@@ -143,8 +152,11 @@ export const WorkspaceList = Native.component({
 					RequestedSearch: ({ query }) => WorkspaceListMessage.Searched({ query }),
 				}),
 			})),
+			// what they pinned, then their sections, then each repository's unfiled workspaces
+			group("pinned", "Pinned", layout.pinned),
+			layout.sections.flatMap(({ section, items }) => group(`s-${section.id}`, section.name, items)),
 			repoIds.flatMap((repo) => {
-				const rows = active.filter((w) => w.repo === repo)
+				const rows = layout.rest.filter((w) => w.repo === repo)
 				return rows.length === 0 ? [] : [h.text.key(`g-${repo}`).style(s.group).prop("role", "heading").children(names.get(repo) ?? repo), ...rows.map(row)]
 			}),
 			archived.length > 0 && h.view.key("fold").style(s.fold).children(

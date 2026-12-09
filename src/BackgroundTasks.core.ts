@@ -104,8 +104,9 @@ export const barCount = (from: object, tasks: ReadonlyArray<BackgroundTask>) => 
 }
 
 /** The exit code a terminal shows: null while it runs, none for a stopped task, which has no code of its own. */
-export const exitCodeOf = (task: BackgroundTask): number | null | undefined =>
-	task.state === "running" ? null : task.state === "finished" ? 0 : task.state === "failed" ? 1 : undefined
+/** How the task ended, as a terminal entry says it: null while it runs, none for one that was stopped. */
+export const exitCodeOf = (task: BackgroundTask): { readonly exitCode?: number | null } =>
+	task.state === "running" ? { exitCode: null } : task.state === "finished" ? { exitCode: 0 } : task.state === "failed" ? { exitCode: 1 } : {}
 
 const BackgroundTasksDefinition = /* @__PURE__ */ Component.define({
 	name: "BackgroundTasks",

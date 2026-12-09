@@ -12,6 +12,7 @@ import { Workspaces, WorkspacesFixture } from "../../src/templates/agent-studio/
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { searchChats } from "../../src/templates/agent-studio/domain/Search.ts"
 import { commandOf, studioCommands } from "../../src/templates/agent-studio/components/StudioCommands.ts"
+import { organizeChange, organizeEntries } from "../../src/templates/agent-studio/components/Organize.ts"
 import { noticesBetween } from "../../src/domain/Attention.ts"
 import { dollarsOf, expandPrompt, grantProblem, promptNameProblem, withPrompts } from "../../src/templates/agent-studio/domain/Settings.ts"
 import { foldText, matchesAll, queryWords, snippetAround } from "../../src/domain/TextSearch.ts"
@@ -587,6 +588,26 @@ describe("agent studio: settings", () => {
 			expect((yield* ws.setConnection!({ id: "errors", connected: true })).connections.find((c) => c.id === "errors")?.status).toBe("connected")
 			expect((yield* ws.setConnection!({ id: "issues", connected: false })).connections.find((c) => c.id === "issues")).toMatchObject({ status: "available" })
 			expect(reasonOf(yield* Effect.flip(ws.setConnection!({ id: "nope", connected: true })))).toBe("That app isn’t offered here.")
+		})))
+})
+
+describe("agent studio: your own sidebar", () => {
+	it("keeps each person's pins, sections and chosen statuses; the menu asks for them and the row says the status", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const first = (yield* Stream.runHead(ws.arrangement!)).pipe((o) => (o._tag === "Some" ? o.value : undefined))!
+			expect(first.pinned).toEqual(["audit-export"])
+			const entries = organizeEntries(first, "webhook-retries")
+			expect(entries.map((e) => ("label" in e ? e.label : e._tag))).toEqual(["Pin to the top", "Move to section", "Status"])
+			yield* ws.arrange!(organizeChange("webhook-retries", { value: "org:pin" })!)
+			yield* ws.arrange!(organizeChange("webhook-retries", { group: "status", value: "in-review" })!)
+			const after = yield* ws.arrange!(organizeChange("webhook-retries", { value: "org:up" })!)
+			expect(after.pinned).toEqual(["webhook-retries", "audit-export"])
+			expect(organizeEntries(after, "webhook-retries").map((e) => ("label" in e ? e.label : e._tag))).toEqual(["Unpin", "Move down in Pinned", "Move to section", "Status"])
+			const w = (yield* until("webhook-retries", () => true))!
+			expect(rowOf(w, w.updatedAt, after.chosen[w.id]).activity?.startsWith("In review")).toBe(true)
+			const gone = yield* Effect.flip(ws.arrange!({ _tag: "Pin", ids: ["nope"], pinned: true }))
+			expect(gone.reason).toBe("That workspace no longer exists.")
 		})))
 })
 

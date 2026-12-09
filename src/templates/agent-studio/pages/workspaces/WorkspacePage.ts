@@ -45,6 +45,9 @@ import { SettingList } from "../../../../SettingList.ts"
 import { ChangePolicy, changePolicySetting, isChangePolicy, ownerOrAnyone } from "../../../../domain/ChangePolicy.ts"
 import { only } from "../../../../Emit.ts"
 import { Menu, type MenuEntry } from "../../../../Menu.ts"
+import { emptyArrangement } from "../../../../domain/Arrangement.ts"
+import { Arrange, GetArrangement } from "../../queries/GetArrangement.ts"
+import { organizeChange, organizeEntries } from "../../components/Organize.ts"
 import { Workspaces, WorkspacesLive } from "../../services/Workspaces.ts"
 import { localeOf, localeSource, timeZoneOf } from "../../../../Locale.ts"
 
@@ -127,6 +130,9 @@ export const WorkspacePageMessage = UiSchema.TaggedEnum({
 	RequestedRestoreCheckpoint: { checkpoint: Schema.String },
 	RequestedForkCheckpoint: { checkpoint: Schema.String },
 	FailedApplyAction: { request: Schema.String, reason: Schema.String },
+	/** a pick from the header menu's Pin, section or Status */
+	PickedOrganize: { value: Schema.String, group: Schema.optional(Schema.String) },
+	FailedArrange: { reason: Schema.String },
 	SentComposer: { text: Schema.String, files: Schema.Array(Schema.String), paths: Schema.Array(Schema.String) },
 	AttachedComposer: { added: Schema.Array(Schema.Struct({ id: Schema.String, file: Schema.instanceOf(File) })) },
 	SettledUploads: { results: Schema.Array(Schema.Union([
@@ -548,6 +554,7 @@ export const WorkspacePageNoDeps = Html.component({
 	queries: {
 		workspace: { query: GetWorkspace, args: ({ props }) => ({ id: props.id }) },
 		capabilities: { query: GetCapabilities, args: () => ({}) },
+		arrangement: { query: GetArrangement, args: () => ({}) },
 		models: { query: ListModels, args: () => ({}) },
 		// the slash commands the composer offers, from the repository's saved prompts
 		commands: { query: ListCommands, args: ({ queries }) => {
@@ -713,6 +720,14 @@ export const WorkspacePageNoDeps = Html.component({
 		RequestedAutoMergeChecks: ($, { on }) => $.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "SetAutoMerge", on } })),
 		RequestedOpenFileTree: ($, { path }) => $.evolve({ file: path }),
 		DismissedError: ($) => $.evolve({ error: null }),
+		PickedOrganize: ($, pick) => {
+			const change = organizeChange($.props.id, pick)
+			return change === null ? $.model : $.evolve({ error: null }).run(Arrange.make({ change }).pipe(Command.match({
+				onSuccess: () => Component.noop,
+				onFailure: (e) => WorkspacePageMessage.FailedArrange({ reason: e.reason }),
+			})))
+		},
+		FailedArrange: ($, { reason }) => $.evolve({ error: reason }),
 		ClickedRetry: ($) => $.run(ReloadStudio.make()),
 	},
 	view: (h, model) => {
@@ -839,6 +854,8 @@ export const WorkspacePageNoDeps = Html.component({
 		]
 		// a separator only between two groups that both have items
 		const moreMenu = moreEntries.filter((e, i, all) => e._tag !== "Separator" || (all.slice(0, i).some((x) => x._tag !== "Separator") && all[i + 1] !== undefined && all[i + 1]!._tag !== "Separator" && all.slice(i + 1).some((x) => x._tag !== "Separator")))
+		// a teammate's workspace sits in your sidebar too: arranging it changes nothing of theirs
+		const organize = can.arrange ? organizeEntries(AsyncResult.getOrElse(h.queries.arrangement, () => emptyArrangement), w.id) : []
 		const pickedMore = (value: string): WorkspacePageMessage | undefined => {
 			const [kind, arg = ""] = value.split(":")
 			switch (kind) {
@@ -853,6 +870,7 @@ export const WorkspacePageNoDeps = Html.component({
 				case "archive": return act({ _tag: "Archive", archived: true })
 				case "rename": return WorkspacePageMessage.ClickedRename()
 				case "share": return WorkspacePageMessage.ToggledShare({ open: !model.shareOpen })
+				case "org": return WorkspacePageMessage.PickedOrganize({ value })
 				default: return undefined
 			}
 		}
@@ -1153,10 +1171,14 @@ export const WorkspacePageNoDeps = Html.component({
 						.on("click", WorkspacePageMessage.ToggledShare({ open: !model.shareOpen })).children(FrameIcon(h, "globe", 14), h.span.attrs(sx(styles.hideSmall)).children(w.share != null ? "Shared" : "Share")),
 					model.wide && pane === null && h.button.attrs({ type: "button", title: "Show changes", "aria-label": "Show the changes pane", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
 						.on("click", WorkspacePageMessage.RequestedPane({ pane: "changes" })).children(FrameIcon(h, "panel", 15)),
-					phone && Menu(h, {
+					// Pin, section and Status, for this person's own sidebar; on a phone, after what the strip would offer
+					(phone || organize.length > 0) && Menu(h, {
 						key: "more",
-						props: { label: "Workspace", title: w.title, iconOnly: true, emphasis: "ghost", size: "sm", align: "end", entries: moreMenu },
-						onEmit: only({ RequestedPick: ({ value }) => pickedMore(value) }),
+						props: { label: "Workspace", title: w.title, iconOnly: true, emphasis: "ghost", size: "sm", align: "end", entries: phone ? [...moreMenu, ...(organize.length > 0 ? [{ _tag: "Separator" } as const] : []), ...organize] : organize },
+						onEmit: only({
+							RequestedPick: ({ value }) => pickedMore(value),
+							RequestedPickRadio: ({ group, value }) => WorkspacePageMessage.PickedOrganize({ group, value }),
+						}),
 					}),
 				),
 				!model.wide && !phone && pane === null && h.nav.attrs({ "aria-label": "Panes", ...sx(styles.paneLinks) }).children(
@@ -1207,6 +1229,6 @@ export const WorkspacePageNoDeps = Html.component({
 
 /** The page with its query and Commands, over the root's `Workspaces`. */
 export const WorkspacePage = WorkspacePageNoDeps.pipe(Component.provide(Layer.mergeAll(
-	Layer.mergeAll(GetWorkspace.layer, GetCapabilities.layer, ListCommands.layer, ListFiles.layer, ReadFile.layer, ApplyWorkspaceAction.layer, UploadFiles.layer, MarkRead.layer).pipe(Layer.provide(WorkspacesLive)),
+	Layer.mergeAll(GetWorkspace.layer, GetCapabilities.layer, GetArrangement.layer, Arrange.layer, ListCommands.layer, ListFiles.layer, ReadFile.layer, ApplyWorkspaceAction.layer, UploadFiles.layer, MarkRead.layer).pipe(Layer.provide(WorkspacesLive)),
 	ListModels.layer,
 )))

@@ -1,3 +1,4 @@
+import type { Arrangement } from "../../../domain/Arrangement.ts"
 import type { CheckRun } from "../../../domain/Checks.ts"
 import { changeCount, type ReviewComment } from "../../../domain/Diff.ts"
 import type { TerminalEntry } from "../../../domain/Terminal.ts"
@@ -15,6 +16,14 @@ export const repos: ReadonlyArray<Repo> = [
 ]
 
 /** The sample studio's settings: each repository's worktree and spend, three saved prompts, a few apps. */
+/** Rohan's own sidebar: the migration that needs him pinned, a section for this week's release, and a question he parked. */
+export const sampleArrangement: Arrangement = {
+	sections: [{ id: "release", name: "December release" }],
+	pinned: ["audit-export"],
+	filed: { "invoices-paging": "release", "webhook-retries": "release" },
+	chosen: { "reminders-twice": "backlog" },
+}
+
 export const sampleSettings = (list: ReadonlyArray<Repo>): StudioSettings => ({
 	repos: list.map((r, i) => ({
 		repo: r.id,

@@ -4,13 +4,14 @@ import { changeCount, type DiffSide } from "../../../domain/Diff.ts"
 import type { Checkpoint } from "../../../domain/Checkpoint.ts"
 import type { ToolCall } from "../../../domain/ToolCall.ts"
 import { type BackgroundTask, endTasks } from "../../../domain/BackgroundTask.ts"
+import { arrange, type Arrangement, type ArrangementChange, emptyArrangement } from "../../../domain/Arrangement.ts"
 import { read, roundTrip, sampleFixture, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {
-	AI_REVIEWER, type Attachment, type Budget, changedFiles, type Chat, chatRunning, harnesses, lockOf, planWaiting, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type Repo, running, sampleBudget, type Turn, type Workspace, type WorkspaceFile,
+	AI_REVIEWER, type Attachment, type Budget, changedFiles, CHOSEN_STATUSES, type Chat, chatRunning, harnesses, lockOf, planWaiting, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type Repo, running, sampleBudget, type Turn, type Workspace, type WorkspaceFile,
 	withLock, WorkspaceNotFound, WorkspaceRefused,
 } from "../domain/Workspace.ts"
 import type { ChangePolicy } from "../../../domain/ChangePolicy.ts"
-import { aiReviewOf, answerFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, pullRequestBody, replyTo, repos as sampleRepos, sampleSettings, segmentedText, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, textOf, titleFor, treeOf } from "./seed.ts"
+import { aiReviewOf, answerFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, pullRequestBody, replyTo, repos as sampleRepos, sampleArrangement, sampleSettings, segmentedText, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, textOf, titleFor, treeOf } from "./seed.ts"
 import { worstRepos, worstWorkspaces } from "./worst.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import { type SharedWorkspace, sharedOf } from "../domain/Share.ts"
@@ -163,6 +164,10 @@ export interface WorkspacesShape {
 	readonly shareWorkspace?: (input: { readonly id: string; readonly on: boolean }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** what a shared link shows: the chats and the change, no tool output; not found once the link is off */
 	readonly sharedWorkspace?: (token: string) => Effect.Effect<SharedWorkspace, WorkspaceNotFound>
+	/** how this person arranged their own sidebar: pins, sections, chosen statuses; nobody else sees it */
+	readonly arrangement?: Stream.Stream<Arrangement, Unreachable> | undefined
+	/** one change to it; the sidebar shows Pin, sections and Status when the runner keeps one */
+	readonly arrange?: (change: ArrangementChange) => Effect.Effect<Arrangement, WorkspaceRefused>
 	/** the runner opens pull requests as drafts when `NewWorkspace.draft` says so; New workspace shows the toggle */
 	readonly draftPullRequests?: boolean | undefined
 }
@@ -569,11 +574,22 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		// the pull request a workspace opens is a draft when New workspace asked for one
 		const drafts = new Set<string>()
 		const settingsRef = yield* SubscriptionRef.make<StudioSettings>(sampleSettings(repos))
+		const arrangementRef = yield* SubscriptionRef.make<Arrangement>(fixture === "sample" ? sampleArrangement : emptyArrangement)
 		const service: WorkspacesShape = {
 			...(connectHref === undefined ? {} : { connectHref }),
 			draftPullRequests: true,
 			commands: () => read(Effect.map(SubscriptionRef.get(settingsRef), (s) => s.prompts.map((p) => ({ name: p.name, ...(p.description === undefined ? {} : { description: p.description }) })))),
 			settings: read(SubscriptionRef.get(settingsRef)),
+			arrangement: Stream.unwrap(read(Effect.succeed(SubscriptionRef.changes(arrangementRef)))),
+			arrange: (change) => roundTrip(Effect.gen(function* () {
+				const all = yield* SubscriptionRef.get(ref)
+				const ids = change._tag === "Pin" || change._tag === "File" || change._tag === "Choose" ? change.ids : change._tag === "MovePin" ? [change.id] : []
+				if (ids.some((id) => !all.some((w) => w.id === id))) return yield* refuse("That workspace no longer exists.")
+				const result = arrange(yield* SubscriptionRef.get(arrangementRef), change, CHOSEN_STATUSES)
+				if (result._tag === "Refused") return yield* refuse(result.reason)
+				yield* SubscriptionRef.set(arrangementRef, result.arrangement)
+				return result.arrangement
+			})),
 			shareWorkspace: ({ id, on }) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)
 				yield* guard(w)
