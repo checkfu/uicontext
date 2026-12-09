@@ -45,6 +45,7 @@ import { DraftsScreen } from "./screens/Drafts.ts"
 import { FavoritesScreen } from "./screens/Favorites.ts"
 import { ReleaseScreen, ReleasesScreen } from "./screens/Releases.ts"
 import { RoadmapScreen } from "./screens/Roadmap.ts"
+import { LoopsScreen } from "./screens/Loops.ts"
 import { FavoriteStar } from "./FavoriteStar.ts"
 import { favoriteKey } from "../../../domain/Favorites.ts"
 import { type FavoriteKind, favoriteHref, favoriteIcon } from "../domain/Favorites.ts"
@@ -126,6 +127,7 @@ const currentLink = (route: IssueTrackerRoute): string | undefined => {
 		case "Favorites": return "favorites"
 		case "Releases": case "Release": return "releases"
 		case "Roadmap": return "roadmap"
+		case "Loops": return "loops"
 		case "Customers": case "Customer": case "Themes": return "customers"
 		case "Search": return "search"
 		case "Settings": case "SettingsTab": return "settings"
@@ -149,6 +151,7 @@ const titleOf = (route: IssueTrackerRoute, workspace: Workspace): string => {
 		case "Favorites": return "Favorites"
 		case "Releases": case "Release": return "Releases"
 		case "Roadmap": return "Roadmap"
+		case "Loops": return "Loops"
 		case "Customers": case "Customer": return "Customers"
 		case "Themes": return "Themes"
 		case "Search": return "Search"
@@ -204,7 +207,7 @@ const favoriteOn = (route: IssueTrackerRoute, workspace: Workspace, issues: Read
 const scrollsTitle = (route: IssueTrackerRoute) => {
 	switch (route._tag) {
 		case "Issues": case "View": case "Team": case "TeamView": case "MyIssues": case "MyView":
-		case "Triage": case "Cycles": case "Projects": case "Initiatives": case "Documents": case "Customers": case "Insights": case "Drafts": case "Favorites": case "Releases": case "Roadmap": case "Themes": case "Settings": case "SettingsTab":
+		case "Triage": case "Cycles": case "Projects": case "Initiatives": case "Documents": case "Customers": case "Insights": case "Drafts": case "Favorites": case "Releases": case "Roadmap": case "Loops": case "Themes": case "Settings": case "SettingsTab":
 			return true
 		default: return false
 	}
@@ -242,6 +245,7 @@ const screen = (s: Native.H<never>, route: IssueTrackerRoute, now: string, page?
 		Favorites: () => FavoritesScreen(s, { key: "favorites", props: { ...withPage(page) } }),
 		Releases: () => ReleasesScreen(s, { key: "releases", props: { now, ...withPage(page) } }),
 		Roadmap: () => RoadmapScreen(s, { key: "roadmap", props: { now, ...withPage(page) } }),
+		Loops: () => LoopsScreen(s, { key: "loops", props: { now, ...withPage(page) } }),
 		Release: ({ params }) => ReleaseScreen(s, { key: `release:${params.id}`, props: { id: params.id, now } }),
 		Themes: () => ThemesScreen(s, { key: "themes", props: { ...withPage(page) } }),
 		Search: ({ search }) => SearchScreen(s, { key: "search", props: { query: search.q ?? "" } }),
@@ -362,6 +366,7 @@ const TrackerShell = Native.component({
 				{ id: "initiatives", label: "Initiatives", href: link(IssueTrackerRoute.Initiatives()), icon: "flag" },
 				{ id: "releases", label: "Releases", href: link(IssueTrackerRoute.Releases()), icon: "tag" },
 				{ id: "documents", label: "Documents", href: link(IssueTrackerRoute.Documents({ search: {} })), icon: "doc" },
+				{ id: "loops", label: "Loops", href: link(IssueTrackerRoute.Loops()), icon: "flow" },
 				{ id: "customers", label: "Customers", href: link(IssueTrackerRoute.Customers()), icon: "building" },
 				{ id: "insights", label: "Insights", href: link(IssueTrackerRoute.Insights({ search: {} })), icon: "pulse" },
 				{ id: "settings", label: "Settings", href: link(IssueTrackerRoute.Settings()), icon: "settings" },

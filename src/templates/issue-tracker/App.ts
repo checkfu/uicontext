@@ -78,6 +78,7 @@ import { ThemesPage } from "./pages/customers/ThemesPage.ts"
 
 /** Sign-in by email over a sample backend: any address, then 123456. Swap `sampleAuth()` for the app's `Auth`. */
 // releases carry their own date picker and calendar: they load when opened
+const LoopsPage = Component.lazy("LoopsPage", () => import("./pages/loops/LoopsPage.ts").then((module) => module.LoopsPage))
 const RoadmapPage = Component.lazy("RoadmapPage", () => import("./pages/roadmap/RoadmapPage.ts").then((module) => module.RoadmapPage))
 const ReleasesPage = Component.lazy("ReleasesPage", () => import("./pages/releases/ReleasesPage.ts").then((module) => module.ReleasesPage))
 const ReleasePage = Component.lazy("ReleasePage", () => import("./pages/releases/ReleasePage.ts").then((module) => module.ReleasePage))
@@ -209,7 +210,7 @@ const goKeys: ReadonlyArray<readonly [string, string, IssueTrackerRoute]> = [
 ]
 
 /** Screens with no command menu of their own: the root mounts the shared one there, so Mod+K works everywhere. */
-const menuless: ReadonlySet<IssueTrackerRoute["_tag"]> = new Set(["Documents", "Document", "Customers", "Customer", "Insights", "Drafts", "Favorites", "Releases", "Release", "Roadmap", "Themes", "Settings", "SettingsTab"])
+const menuless: ReadonlySet<IssueTrackerRoute["_tag"]> = new Set(["Documents", "Document", "Customers", "Customer", "Insights", "Drafts", "Favorites", "Releases", "Release", "Roadmap", "Loops", "Themes", "Settings", "SettingsTab"])
 
 /** The keyboard shortcut sheet's groups: what each key does, where. */
 const sheet: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, ReadonlyArray<string>]>]> = [
@@ -363,6 +364,7 @@ export const IssueTrackerNoDeps = Html.component({
 				case "Favorites": return "favorites"
 				case "Releases": case "Release": return "releases"
 				case "Roadmap": return "roadmap"
+				case "Loops": return "loops"
 				case "Customers": case "Customer": case "Themes": return "customers"
 				case "Search": return "search"
 				case "Settings": case "SettingsTab": return "settings"
@@ -411,6 +413,7 @@ export const IssueTrackerNoDeps = Html.component({
 			Drafts: () => DraftsPage(h, { key: "drafts", props: { now } }),
 			Favorites: () => FavoritesPage(h, { key: "favorites", props: {} }),
 			Roadmap: () => RoadmapPage(h, { key: "roadmap", props: { now } }),
+			Loops: () => LoopsPage(h, { key: "loops", props: { now } }),
 			Releases: () => ReleasesPage(h, { key: "releases", props: { now } }),
 			Release: (r) => ReleasePage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now } }),
 			Themes: () => ThemesPage(h, { key: "themes", props: {} }),
@@ -441,6 +444,7 @@ export const IssueTrackerNoDeps = Html.component({
 			{ id: "initiatives", label: "Initiatives", href: IssueTrackerRoute.print(IssueTrackerRoute.Initiatives()), icon: "flag" },
 			{ id: "releases", label: "Releases", href: IssueTrackerRoute.print(IssueTrackerRoute.Releases()), icon: "tag" },
 			{ id: "documents", label: "Documents", href: IssueTrackerRoute.print(IssueTrackerRoute.Documents({ search: {} })), icon: "doc" },
+			{ id: "loops", label: "Loops", href: IssueTrackerRoute.print(IssueTrackerRoute.Loops()), icon: "flow" },
 			{ id: "customers", label: "Customers", href: IssueTrackerRoute.print(IssueTrackerRoute.Customers()), icon: "building" },
 			{ id: "insights", label: "Insights", href: IssueTrackerRoute.print(IssueTrackerRoute.Insights({ search: {} })), icon: "pulse" },
 			{ id: "settings", label: "Settings", href: IssueTrackerRoute.print(IssueTrackerRoute.Settings()), icon: "settings" },

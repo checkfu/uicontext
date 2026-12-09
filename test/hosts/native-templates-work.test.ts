@@ -432,6 +432,20 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("opens a loop, runs it, and pauses it", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* (yield* Router.Router).navigate("/loops")
+				yield* play.fire(Locator.text("Ask for steps"), "press", press)
+				yield* play.fire(Locator.testId("loop-run"), "press", press)
+				yield* play.expect(Locator.text("Ask for steps").pipe(Locator.inside(role("main")))).toExist()
+				yield* play.fire(Locator.testId("loop-pause"), "press", press)
+				yield* play.expect(Locator.text("Paused: nothing starts it until you resume it.")).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("shows the roadmap with what slips, and a project's blockers can change", () =>
 		run(
 			Effect.gen(function* () {

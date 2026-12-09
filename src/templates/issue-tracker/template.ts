@@ -18,6 +18,7 @@ export const template = {
 		{ path: "/cycles", title: "Cycles", description: "The current and upcoming cycles, with capacity and the current burn-up." },
 		{ path: "/cycles/:id", title: "Cycle", description: "A cycle's issues beside its progress, and a way to move unfinished work to the next." },
 		{ path: "/projects", title: "Projects", description: "Every project's health, lead, target and progress, as a list or a timeline." },
+		{ path: "/loops", title: "Loops", description: "Agents that work on their own: on a schedule, or when an issue starts to match; runs with a retry." },
 		{ path: "/roadmap", title: "Roadmap", description: "Every project as a bar from start to target, by initiative, status or lead; drag to reschedule, and see what a late blocker pushes." },
 		{ path: "/initiatives", title: "Initiatives", description: "Goals above projects: each one's health from its projects, its owner, target and progress." },
 		{ path: "/initiatives/:id", title: "Initiative", description: "The projects toward one goal, with their health, progress and latest updates." },
