@@ -8,7 +8,7 @@ import { labels } from "../locale/labels.ts"
 import { stepPanelLabels } from "../locale/en/stepPanel.ts"
 import { localeSource } from "../locale/key.ts"
 import {
-	choicesOf, configureProblems, joinSegments, type MapperChoice, type MapperField, ruleEdits, ruleWords, segmentsOf, setupDone, type Stage, stagesOf, StepPanelEvents, StepPanelProps,
+	choicesOf, configureProblems, joinSegments, type MapperChoice, type MapperField, ruleEdits, ruleWords, segmentsOf, fieldErrors, setupDone, type Stage, stagesOf, StepPanelEvents, StepPanelProps,
 	renamedTo, tokenInfo, tokenOf,
 } from "../StepPanel.core.ts"
 import { Button } from "./Button.ts"
@@ -106,7 +106,7 @@ const busyOf = (p: StepPanelProps) => pendingOf(p.outcome) !== null
 const editableOf = (p: StepPanelProps) => p.readOnly === undefined && !busyOf(p)
 const configureDone = (p: StepPanelProps) => {
 	const { missing, broken } = configureProblems(p)
-	return setupDone(p) && missing.length === 0 && broken.length === 0
+	return setupDone(p) && missing.length === 0 && broken.length === 0 && fieldErrors(p).length === 0
 }
 const testDone = (p: StepPanelProps) => p.test?.status === "succeeded" && p.test.stale !== true
 const doneOf = (p: StepPanelProps, stage: Stage) => (stage === "setup" ? setupDone(p) : stage === "configure" ? configureDone(p) : testDone(p))

@@ -278,6 +278,9 @@ export const filledField = (field: MapperField) =>
 	field.kind === "conditions" ? ruleGroups(conditionsOf(field.value)).flat().some(written) : field.value.trim() !== ""
 
 /** Required fields still empty, and fields whose pills point at data that's gone. */
+/** Fields whose value can't be used, each with its error shown under it. */
+export const fieldErrors = (p: StepPanelProps) => (p.fields ?? []).filter((f) => f.error !== undefined)
+
 export const configureProblems = (p: StepPanelProps) => ({
 	missing: (p.fields ?? []).filter((f) => f.required === true && !filledField(f)),
 	broken: (p.fields ?? []).filter((f) => [...f.value.matchAll(TOKEN)].some((t) => tokenInfo(p, t[0]) === undefined)),

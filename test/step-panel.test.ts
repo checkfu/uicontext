@@ -230,6 +230,17 @@ describe("StepPanel's stages", () => {
 			}),
 		))
 
+	it("holds Configure while a field shows an error", () =>
+		scoped(
+			Effect.gen(function* () {
+				const bad = { ...filled, fields: (filled.fields ?? []).map((f) => (f.id === "email" ? { ...f, error: "That isn’t an email address." } : f)) }
+				const s = yield* Story.make(StepPanel, bad)
+				s.send({ _tag: "ClickedStage", stage: "test" })
+				expect(s.model.stage).toBeNull()
+				s.send({ _tag: "ClickedContinue" }).check(({ emitted }) => expect(emitted).toEqual([]))
+			}),
+		))
+
 	it("won't continue past a test that's stale or failed", () =>
 		scoped(
 			Effect.gen(function* () {
