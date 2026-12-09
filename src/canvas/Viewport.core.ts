@@ -129,6 +129,11 @@ export const CanvasViewportProps = /* @__PURE__ */ Schema.Struct({
 	 * suffix after a colon to ask again.
 	 */
 	show: Schema.optional(Schema.NullOr(Schema.String)),
+	/**
+	 * the system clipboard doesn't hold the canvas's last copy yet (its write is pending or was
+	 * refused): text pasted now is older than that copy, so a paste brings back the canvas's own
+	 */
+	clipboardBehind: Schema.optional(Schema.Boolean),
 	/** top-level frames an agent is drawing: outlined in the agent's color, titled "Generating" */
 	generating: Schema.optional(Schema.Array(Schema.String)),
 	/** top-level layers an agent proposed that wait for review: each outlined, with Keep and Discard on it */
@@ -1155,6 +1160,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 			return edit ? { model: m, events: [CanvasViewportEvents.RequestedPaste({ shapes: message.shapes })] } : none
 		case "PastedText": {
 			if (!edit) return none
+			if (props.clipboardBehind === true) return { model: m, events: [CanvasViewportEvents.RequestedPaste({})] }
 			const size = 16
 			const lines = message.text.split("\n")
 			const w = Math.round(Math.min(480, Math.max(40, Math.max(...lines.map((l) => l.length)) * size * 0.55)))

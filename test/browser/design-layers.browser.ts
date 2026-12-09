@@ -53,4 +53,28 @@ describe("design tool layers panel", () => {
 		await userEvent.click(page.getByRole("treeitem", { name: /Sun/u }).first())
 		await until(() => mounted.root.querySelector("[data-canvas] [role=status]")?.textContent === "Sun selected", "the sun is selected")
 	})
+
+	it("pastes its own copy, not older text, when the system clipboard refused the copy", async () => {
+		const clipboard = navigator.clipboard as unknown as Record<string, unknown>
+		const saved = { write: clipboard["write"], writeText: clipboard["writeText"] }
+		const refuse = () => Promise.reject(new Error("refused"))
+		Object.defineProperty(clipboard, "write", { value: refuse, configurable: true })
+		Object.defineProperty(clipboard, "writeText", { value: refuse, configurable: true })
+		try {
+			const root = await open()
+			await userEvent.click(page.getByRole("treeitem", { name: /Sun/u }).first())
+			const before = rows(root)
+			await userEvent.keyboard("{Meta>}c{/Meta}")
+			await userEvent.keyboard("{Meta>}v{/Meta}")
+			const data = new DataTransfer()
+			data.setData("text/plain", "older text")
+			document.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }))
+			await until(() => rows(root) === before + 1, "the copy shows in the list")
+			expect(root.textContent).not.toContain("older text")
+			expect(page.getByRole("treeitem", { name: /Sun/u }).all()).toHaveLength(2)
+		} finally {
+			Object.defineProperty(clipboard, "write", { value: saved.write, configurable: true })
+			Object.defineProperty(clipboard, "writeText", { value: saved.writeText, configurable: true })
+		}
+	})
 })

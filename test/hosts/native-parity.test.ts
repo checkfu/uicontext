@@ -138,6 +138,7 @@ describe("native parity", () => {
 				snap: /\bNative\.component\(CanvasViewportLogic\b/u,
 				reveal: /\bNative\.component\(CanvasViewportLogic\b/u,
 				show: /\bNative\.component\(CanvasViewportLogic\b/u,
+				clipboardBehind: /\bNative\.component\(CanvasViewportLogic\b/u,
 				follow: /\bNative\.component\(CanvasViewportLogic\b/u,
 				idPrefix: /\bNative\.component\(CanvasViewportLogic\b/u,
 				image: /\bNative\.component\(CanvasViewportLogic\b/u,
