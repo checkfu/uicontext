@@ -24,6 +24,8 @@ import { Organize } from "../../src/templates/agent-studio/queries/GetArrangemen
 import { homeChoices, homeSections, shownStatus, startersIn } from "../../src/templates/agent-studio/domain/Home.ts"
 import { noticesBetween } from "../../src/domain/Attention.ts"
 import { decide, dollarsOf, editsActions, expandPrompt, grantProblem, promptNameProblem, withPrompts } from "../../src/templates/agent-studio/domain/Settings.ts"
+import { ssr, textOf } from "../kit-harness.ts"
+import { SettingsPage } from "../../src/templates/agent-studio/pages/settings/SettingsPage.ts"
 import { foldText, matchesAll, queryWords, snippetAround } from "../../src/domain/TextSearch.ts"
 
 // The agent studio's sample runner: what a backend must do for the template to work. With no
@@ -873,6 +875,13 @@ describe("agent studio: settings", () => {
 		expect(decide({ permission: "bypass", rules }, run("git push --force origin main"))).toEqual({ verdict: "deny", why: "A rule never allows git push --force." })
 		expect(decide({ permission: "bypass", rules }, { kind: "fetch", target: "https://registry.npmjs.org/x" }).verdict).toBe("deny")
 		expect(decide(undefined, { kind: "delete", target: "a" }).verdict).toBe("ask")
+	})
+
+	it("draws the permissions in the settings form", async () => {
+		const page = textOf(await ssr(SettingsPage as never, { sidebarId: "sidebar" } as never))
+		expect(page).toContain("Permissions")
+		expect(page).toContain("git push --force")
+		expect(page).toContain("A rule lifts an ask to a yes, never past the mode.")
 	})
 
 	it("holds the agent to its repository's permissions: asks, then runs the call on a yes; read only refuses", () =>
