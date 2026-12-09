@@ -16,7 +16,7 @@ import { Combobox } from "../../src/native/Picker.ts"
 import { Popover, type PopoverOptions } from "../../src/native/Popover.ts"
 import { themeFor, themeSource } from "../../src/native/Theme.ts"
 import type { PopoverOptions as WebPopoverOptions } from "../../src/Popover.ts"
-import { closeToast, showToast, ToastProvider, Toaster, type ToasterOptions } from "../../src/native/Toast.ts"
+import { closeToast, postToast, showToast, ToastPost, ToastProvider, Toaster, type ToasterOptions } from "../../src/native/Toast.ts"
 import type { ToasterOptions as WebToasterOptions } from "../../src/Toast.ts"
 import { role, run, styleOf, type Accepts, parity } from "./native.ts"
 
@@ -264,7 +264,33 @@ const App = Native.component({
 		}),
 })
 
+// the component that draws the Toaster sits outside its provider (like AppFrame's drawer), so it posts
+const Owner = Native.component({
+	name: "ToastOwner",
+	model: Schema.Struct({ toast: Schema.NullOr(ToastPost) }),
+	message: UiSchema.TaggedEnum({ Copied: {} }),
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({ toast: null }),
+	update: { Copied: ($) => $.evolve({ toast: (post) => postToast(post, { id: "link-copied", title: "Link copied", timeout: 0 }) }) },
+	view: (h, model) => Toaster(h, { post: model.toast, children: [Button(h, { label: "Copy link", onPress: { _tag: "Copied" } })] }),
+})
+
 describe("native toast", () => {
+	it("the component that draws the Toaster posts its own toasts, again each time", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Owner, {})
+				yield* play.expect(Locator.text("Link copied")).toBeAbsent()
+				yield* play.fire(role("button", { name: "Copy link" }), "press", press)
+				yield* play.expect(Locator.text("Link copied")).toExist()
+				yield* play.fire(role("button", { name: "Dismiss notification" }), "press", press)
+				yield* play.expect(Locator.text("Link copied")).toBeAbsent()
+				yield* play.fire(role("button", { name: "Copy link" }), "press", press)
+				yield* play.expect(Locator.text("Link copied")).toExist()
+			}),
+		))
+
 	it("a component posts a toast to the provider; its action closes it and reaches the Toaster's caller", () =>
 		run(
 			Effect.gen(function* () {

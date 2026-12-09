@@ -16,6 +16,8 @@ import { ScrollArea, type ScrollAreaOptions } from "../../src/native/ScrollArea.
 import { SegmentedControl } from "../../src/native/SegmentedControl.ts"
 import { TabBar } from "../../src/native/TabBar.ts"
 import { Tabs, type TabsOptions } from "../../src/native/Tabs.ts"
+import { TextLink } from "../../src/native/TextLink.ts"
+import { contextMenuClosed, ContextMenuState } from "../../src/Menu.core.ts"
 import { themeFor, themeSource } from "../../src/native/Theme.ts"
 import type { PageHeader as WebPageHeader } from "../../src/PageHeader.ts"
 import type { ScrollAreaOptions as WebScrollAreaOptions } from "../../src/ScrollArea.ts"
@@ -541,4 +543,69 @@ describe("native app frame on a gray ground", () => {
 			expect(styleOf(bar!).backgroundColor).toBe(styleOf(strip!).backgroundColor)
 		}
 	})
+})
+
+// ---- The drawer's links and toasts, and a link in text: what a long press offers ----------------------
+
+const LinkMenuMessage = UiSchema.TaggedEnum({
+	ChangedDrawer: { open: Schema.Boolean },
+	ChangedMenu: { menu: ContextMenuState },
+	Picked: { link: Schema.String, value: Schema.String },
+	HeldMention: {},
+	OpenedMention: {},
+})
+const triage = { id: "view:triage", label: "Triage", href: "/issues", icon: "issues" } as const
+const LinkMenuApp = Native.component({
+	name: "LinkMenuApp",
+	props: Schema.Struct({ stack: RouterStack.Stack(AppRoute) }),
+	model: Schema.Struct({ drawer: Schema.Boolean, menu: ContextMenuState, said: Schema.Array(Schema.String) }),
+	message: LinkMenuMessage,
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({ drawer: false, menu: contextMenuClosed, said: [] }),
+	update: {
+		ChangedDrawer: ($, { open }) => $.evolve({ drawer: () => open }),
+		ChangedMenu: ($, { menu }) => $.evolve({ menu: () => menu }),
+		Picked: ($, { link, value }) => $.evolve({ menu: () => contextMenuClosed, said: (s) => [...s, `${value} ${link}`] }),
+		HeldMention: ($) => $.evolve({ said: (s) => [...s, "held mention"] }),
+		OpenedMention: ($) => $.evolve({ said: (s) => [...s, "opened mention"] }),
+	},
+	view: (h, model) =>
+		AppFrame(h, {
+			app: { name: "Northstar", mark: "N", href: "/" },
+			// a saved view takes actions; a place, such as Inbox, takes none
+			sections: [{ items: [inbox] }, { label: "Views", items: [triage] }],
+			current: "inbox",
+			title: "Inbox",
+			drawer: { open: model.drawer, onOpenChange: (open) => LinkMenuMessage.ChangedDrawer({ open }) },
+			overlay: h.text.children("a toast"),
+			linkMenu: {
+				state: model.menu,
+				onStateChange: (menu) => LinkMenuMessage.ChangedMenu({ menu }),
+				entries: (link) => (link.id.startsWith("view:") ? [{ _tag: "Item", value: "open", label: "Open" }, { _tag: "Item", value: "copy", label: "Copy link" }] : []),
+				onSelect: (event, link) => (event._tag === "RequestedPick" ? LinkMenuMessage.Picked({ link, value: event.value }) : undefined),
+			},
+			main: h.view.children(
+				h.text.children(
+					"Ask ",
+					TextLink(h, h.text.key("mention").children("Ada"), LinkMenuMessage.OpenedMention(), LinkMenuMessage.HeldMention()),
+				),
+				h.text.children(model.said.join(", ")),
+			),
+		}),
+})
+
+describe("native drawer and links: long press, toasts", () => {
+	it("the open drawer covers the page, so the toasts move onto it, and back as it closes", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(LinkMenuApp, RouterStack.props(AppRoute))
+				yield* play.expect(Locator.text("a toast").pipe(Locator.inside(role("main")))).toExist()
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", tap)
+				yield* play.expect(Locator.text("a toast").pipe(Locator.inside(role("main")))).toBeAbsent()
+				expect(play.root.all(Locator.text("a toast"))).toHaveLength(1)
+				yield* play.fire(role("button", { name: "Close" }), "press", tap)
+				yield* play.expect(Locator.text("a toast").pipe(Locator.inside(role("main")))).toExist()
+			}),
+		))
 })

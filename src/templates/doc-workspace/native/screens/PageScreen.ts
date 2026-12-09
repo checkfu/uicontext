@@ -15,7 +15,7 @@ import { ScreenActions } from "../../../../native/BarActions.ts"
 import { ContextMenu } from "../../../../native/ContextMenu.ts"
 import { contextMenuClosed, ContextMenuState } from "../../../../Menu.core.ts"
 import { CopyText } from "../../../../Clipboard.ts"
-import { pageMenu, pagePick } from "../../domain/PageMenu.ts"
+import { pageMenu, pagePick, pickedToast } from "../../domain/PageMenu.ts"
 import { answeredWriter, askWriter, keptWriting, openWriter, revealWords, stopWriter, Writer, WRITER, writerText } from "../../domain/Writer.ts"
 import type { MentionOption } from "../../../../Editor.core.ts"
 import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
@@ -280,13 +280,9 @@ export const PageScreen = Native.component({
 				case "Trash": return closed.run(TrashPage.make({ page }).pipe(Command.as(PageMessage.TrashedLinked({ page }))))
 			}
 		},
-		CopiedLink: ($, { copied }) => $.send(ToastProvider, showToast(copied ? { id: "link-copied", title: "Link copied", variant: "success" } : { id: "link-copied", title: "Couldn’t copy the link" })),
-		MovedPage: ($, { page, to }) => {
-			const tree = AsyncResult.getOrElse($.queries.workspace, () => null)?.pages ?? []
-			const where = to === "workspace" ? "Teamspace" : to === "private" ? "Private" : tree.find((p) => p.id === to)?.title || "Untitled"
-			return $.send(ToastProvider, showToast({ id: `moved:${page}`, title: `Moved to ${where}`, variant: "success" }))
-		},
-		TrashedLinked: ($, { page }) => $.send(ToastProvider, showToast({ id: `trashed:${page}`, title: "Moved to trash", variant: "success" })),
+		CopiedLink: ($, { copied }) => $.send(ToastProvider, showToast(pickedToast([], "", { _tag: "Copied", copied }))),
+		MovedPage: ($, { page, to }) => $.send(ToastProvider, showToast(pickedToast(AsyncResult.getOrElse($.queries.workspace, () => null)?.pages ?? [], page, { _tag: "Moved", to }))),
+		TrashedLinked: ($, { page }) => $.send(ToastProvider, showToast(pickedToast([], page, { _tag: "Trashed" }))),
 		PickedDatabaseView: ($, { collection, view }) => $.run(EditCollection.make({ collection, view })),
 		RenamedDatabase: ($, { collection, title }) => $.run(EditCollection.make({ collection, title })),
 		PressedRowTemplate: ($, { template }) => $.run(ApplyRowTemplate.make({ row: $.props.id, template })),

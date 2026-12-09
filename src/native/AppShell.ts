@@ -110,7 +110,9 @@ export const shellAt = <M, Main = never, Head = never, Tabs = never, Status = ne
 	const spread = hinge !== null && detail === undefined
 	// the navigation as a column beside the page, or undefined for a drawer
 	const beside = navigation !== undefined && navigationBeside(layout, detail !== undefined) ? navigation : undefined
-	const page = h.view.key("page").style(s.main).prop("role", "main").prop("accessibilityLabel", options.mainLabel).children(options.main, options.overlay)
+	// the open drawer is a modal over the page: the overlay, the app's toasts, moves onto it
+	const drawerOpen = navigation !== undefined && beside === undefined && navigation.open
+	const page = h.view.key("page").style(s.main).prop("role", "main").prop("accessibilityLabel", options.mainLabel).children(options.main, !drawerOpen && options.overlay)
 	const tabs = beside === undefined && options.tabs
 	// the bottom inset shows the panel color under a tab bar or the screen's own bar
 	const barBelow = tabs || options.bottomBar === true
@@ -141,8 +143,9 @@ export const shellAt = <M, Main = never, Head = never, Tabs = never, Status = ne
 			),
 			navigation !== undefined &&
 				beside === undefined &&
-				Sheet(h, {
+				Sheet<M, Nav | Status>(h, {
 					key: "navigation",
+					...(drawerOpen && options.overlay !== undefined ? { overlay: options.overlay } : {}),
 					open: navigation.open,
 					side: "start",
 					title: navigation.title,
