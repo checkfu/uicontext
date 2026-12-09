@@ -51,6 +51,14 @@ export const AskScope = /* @__PURE__ */ Schema.Struct({ kind: Schema.Literals(["
 export type AskScope = typeof AskScope.Type
 export const everywhere: AskScope = { kind: "all", id: null }
 
+/** Questions to start a chat with, before there is one: what the workspace's pages can answer. */
+export const askStarters: ReadonlyArray<{ readonly icon: "clock" | "search" | "person"; readonly question: string }> = [
+	{ icon: "clock", question: "What changed this week?" },
+	{ icon: "search", question: "How many days of paid time off do we get?" },
+	{ icon: "search", question: "How do I roll back a deploy?" },
+	{ icon: "person", question: "Who owns the expense policy?" },
+]
+
 /** A page an answer cites, at the block it read. `n` is the `[n]` marker in the answer. */
 export const AskSource = /* @__PURE__ */ Schema.Struct({
 	n: Schema.Number,

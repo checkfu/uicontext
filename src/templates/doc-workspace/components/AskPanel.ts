@@ -10,7 +10,7 @@ import { Menu } from "../../../Menu.ts"
 import { sx, visuallyHidden } from "../../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
-import { AskScope, type AskTurn, everywhere, teamspaceOf } from "../domain/Brain.ts"
+import { AskScope, type AskTurn, askStarters, everywhere, teamspaceOf } from "../domain/Brain.ts"
 import { company } from "../domain/Doc.ts"
 import { GetChat } from "../queries/GetChat.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
@@ -294,10 +294,7 @@ export const AskPanelNoDeps = Html.component({
 		)
 		const suggestions: ReadonlyArray<{ readonly icon: "doc" | "clock" | "search" | "person"; readonly label: string; readonly question: string; readonly scope?: AskScope }> = [
 			...(onPage === undefined ? [] : [{ icon: "doc" as const, label: `Summarize ${onPage.title || "this page"}`, question: "Summarize this page", scope: { kind: "page" as const, id: onPage.id } }]),
-			{ icon: "clock", label: "What changed this week?", question: "What changed this week?" },
-			{ icon: "search", label: "How many days of paid time off do we get?", question: "How many days of paid time off do we get?" },
-			{ icon: "search", label: "How do I roll back a deploy?", question: "How do I roll back a deploy?" },
-			{ icon: "person", label: "Who owns the expense policy?", question: "Who owns the expense policy?" },
+			...askStarters.map((s) => ({ ...s, label: s.question })),
 		]
 		const items = [...shown.map((t, i) => ({ key: t.id, view: turnView(t, i === shown.length - 1 && model.pending === null) }))]
 		if (pendingView !== false) items.splice(pendingIndex < 0 ? items.length : pendingIndex, 0, { key: "pending", view: pendingView })
