@@ -2,18 +2,18 @@ import { Component } from "effect/ui"
 import type { View } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import type { ExampleFileMeta, ExampleInfo } from "../../examples.plugin.ts"
+import metas from "virtual:uicontext/example-metas"
+import type { ExampleInfo } from "../../examples.plugin.ts"
 
 // Every component page's examples, found by folder: `examples/<slug>/` holds the item's `usage.ts`,
 // one file per named example (each with `export const example = { title, … }`), an optional
 // `worst-case.ts` that the demo's data switch shows, and any sample data they import; `examples/_shared/` holds data several items use. Nothing here lists them: a new
 // folder or file shows up on its page by itself.
 //
-// Three globs read the folder. The metadata (titles, order, imports) is a few bytes per file and
-// ships with the page; each example's code and each file's text load on their own, only for the
-// page that shows them.
+// The metadata (titles, order, imports) is a few bytes per file and ships with the page, as one
+// module (examples.plugin.ts); each example's code and each file's text load on their own, only for
+// the page that shows them.
 
-const metas = import.meta.glob<ExampleFileMeta>(["./*/*.ts", "!./*/*.still.ts"], { query: "?example-meta", import: "default", eager: true })
 const modules = import.meta.glob<Readonly<Record<string, unknown>>>(["./*/*.ts", "!./*/usage.ts", "!./_shared/*.ts", "!./*/*.still.ts"])
 const texts = import.meta.glob<string>(["./*/*.ts", "!./*/*.still.ts"], { query: "?raw", import: "default" })
 // `<example>.still.ts`: what an overlay example opens, drawn at rest under it, for the preview and

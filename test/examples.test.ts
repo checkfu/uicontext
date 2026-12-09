@@ -5,7 +5,7 @@ import { catalog, whenInstead } from "../scripts/catalog.ts"
 import { nativeOnly } from "../scripts/hosts.ts"
 import { itemGuides } from "../www/src/pages.ts"
 import { splitUsage } from "../www/src/exampleText.ts"
-import { exampleMetaOf } from "../www/examples.plugin.ts"
+import { exampleMeta, exampleMetaOf } from "../www/examples.plugin.ts"
 
 // The docs find examples by folder (www/src/examples/<slug>/), so a misnamed folder or file would
 // quietly not show. These checks keep every folder in that shape.
@@ -59,6 +59,17 @@ describe("example folders", () => {
 				expect(exampleMetaOf(readFileSync(path, "utf8"), path).example, `${path} is shared data, not an example`).toBeNull()
 			}
 		}
+	})
+
+	it("ship their metadata as one module, so a page asks the development server for one file, not one per example", () => {
+		const plugin = exampleMeta()
+		const id = (plugin.resolveId as (source: string) => string | null)("virtual:uicontext/example-metas")
+		expect(id).not.toBeNull()
+		const code = (plugin.load as (this: { addWatchFile: (file: string) => void }, id: string) => string | null).call({ addWatchFile: () => undefined }, id!)
+		const metas = JSON.parse(code!.replace(/^export default /u, "")) as Record<string, unknown>
+		const expected = folders.flatMap((folder) => files(folder).filter((file) => !file.endsWith(".still.ts")).map((file) => `./${folder}/${file}`)).sort()
+		expect(Object.keys(metas).sort()).toEqual(expected)
+		expect(metas["./button/demo.ts"]).toEqual(exampleMetaOf(readFileSync(posix.join(root, "button/demo.ts"), "utf8"), "button/demo.ts"))
 	})
 
 	it("reads example metadata without running the file", () => {
