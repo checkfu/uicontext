@@ -2,7 +2,7 @@ import { Open } from "@effect/ui-native/kit/Linking"
 import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
 import { Schema } from "effect"
-import { type Block, fromMarkdown, type Inline, indentOf, numbering } from "../Blocks.ts"
+import { type Block, fromMarkdown, type Inline, indentOf, numbering, tableRows } from "../Blocks.ts"
 import { Icon } from "./Icon.ts"
 import { themed, themeOf, themeSource } from "./Theme.ts"
 import { TextLink } from "./TextLink.ts"
@@ -54,14 +54,6 @@ const styles = themed((t) => {
 		caret: { color: t.color.faint },
 	} as const
 })
-
-/** A paragraph of `| a | b |` lines over a `|---|` rule: a table's rows, its head first. */
-const tableOf = (text: string): ReadonlyArray<ReadonlyArray<string>> | null => {
-	const lines = text.split("\n").map((line) => line.trim())
-	if (lines.length < 2 || !lines.every((line) => line.startsWith("|") && line.endsWith("|"))) return null
-	if (!/^\|(?:\s*:?-+:?\s*\|)+$/u.test(lines[1]!)) return null
-	return [lines[0]!, ...lines.slice(2)].map((line) => line.slice(1, -1).split("|").map((cell) => cell.trim()))
-}
 
 // A long conversation draws every message on each streamed token, so parsed messages are kept by
 // their text: an unchanged one costs a lookup, not a parse. The oldest go first past the limit.
@@ -136,18 +128,19 @@ export const Prose = Native.component({
 						.contentContainerStyle(s.preBody)
 						.prop("accessibilityLabel", block.language === undefined ? "Code" : `${block.language} code`)
 						.children(h.text.style(s.mono).prop("selectable", true).children(block.content.map((run) => run.text).join("")))
-				default: {
-					const rows = tableOf(block.content.map((run) => run.text).join(""))
-					if (rows === null) return words(block, {}, last)
-					const row = (cells: ReadonlyArray<string>, head: boolean) =>
-						cells.map((cell, n) => h.text.key(`c${n}`).style({ ...base, ...s.cell, ...(head ? s.headCell : {}) }).children(cell))
+				case "table": {
+					const rows = tableRows(block)
+					const head = block.table?.header === true
+					const row = (cells: ReadonlyArray<ReadonlyArray<Inline>>, isHead: boolean) =>
+						cells.map((cell, n) => h.text.key(`c${n}`).style({ ...base, ...s.cell, ...(isHead ? s.headCell : {}) }).children(...inline(cell)))
 					return h.scroll.horizontal(true).style(s.table).prop("accessibilityLabel", "Table").children(
 						h.view.children(
-							h.view.key("head").style(s.headRow).children(...row(rows[0]!, true)),
-							...rows.slice(1).map((cells, n) => h.view.key(`r${n}`).style(s.row).children(...row(cells, false))),
+							head && h.view.key("head").style(s.headRow).children(...row(rows[0]!, true)),
+							...rows.slice(head ? 1 : 0).map((cells, n) => h.view.key(`r${n}`).style(s.row).children(...row(cells, false))),
 						),
 					)
 				}
+				default: return words(block, {}, last)
 			}
 		}
 

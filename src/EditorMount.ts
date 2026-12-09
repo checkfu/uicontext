@@ -77,6 +77,7 @@ import {
 	settleColumns,
 	type Inline,
 } from "./Blocks.ts"
+import { inlineKey } from "./Direction.ts"
 import { EditorChangeToken, EditorSync, Trigger } from "./Editor.core.ts"
 import {
 	blockStyle,
@@ -2021,7 +2022,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			if (sel === null || !sel.isCollapsed || sel.focusNode === null) return
 			const offset = offsetInContainer(cell, sel.focusNode, sel.focusOffset)
 			const length = unitsOf(cell).reduce((sum, unit) => sum + unit.length, 0)
-			const back = (key === "ArrowLeft") !== (getComputedStyle(cell).direction === "rtl")
+			// the cell's own direction: a right-to-left cell reads Left as onward
+			const back = inlineKey(key, { direction: getComputedStyle(cell).direction === "rtl" ? "rtl" : "ltr" }) === "ArrowLeft"
 			if (back ? offset > 0 : offset < length) return
 			const index = at.row * width + at.column + (back ? -1 : 1)
 			if (index < 0 || index >= rows.length * width) return

@@ -79,8 +79,9 @@ describe("table block", () => {
 		// Markdown carries it
 		expect(mounted.root.querySelector("#markdown")!.textContent).toContain("| Name | Due | Note |")
 
-		// undo takes back the row
-		await userEvent.keyboard("{Meta>}z{/Meta}")
+		// undo takes back the row: the platform's own modifier, Control off a Mac
+		const mod = /Mac|iPhone|iPad/u.test(navigator.platform) ? "Meta" : "Control"
+		await userEvent.keyboard(`{${mod}>}z{/${mod}}`)
 		await until(() => held().split("/").length === 4, "undo takes the row back")
 
 		// ArrowDown from the last row goes to the line below the table
