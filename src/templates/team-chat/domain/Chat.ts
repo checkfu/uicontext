@@ -175,6 +175,8 @@ export const ConversationDetail = /* @__PURE__ */ Schema.Struct({
 	messages: Schema.Array(ChannelMessage),
 	/** older messages than these exist */
 	more: Schema.Boolean,
+	/** newer messages than these exist: a window around a linked message, short of the newest */
+	later: Schema.optional(Schema.Boolean),
 	/** the last message the reader read, or null for all of them */
 	lastRead: Schema.NullOr(Schema.String),
 	/** how far the others have read, among these messages: "Seen by" sits under each one's last */

@@ -504,6 +504,7 @@ export const de: Translation = {
 	"channel.isTyping": "{name} schreibt…",
 	"channel.lastReplyValue": "Letzte Antwort {value}",
 	"channel.loadingEarlierMessages": "Frühere Nachrichten werden geladen…",
+	"channel.loadingNewerMessages": "Neuere Nachrichten werden geladen…",
 	"channel.manyTyping": "{name} und {others} schreiben…",
 	"channel.markUnread": "Als ungelesen markieren",
 	"channel.mentionsYou": "erwähnt Sie",

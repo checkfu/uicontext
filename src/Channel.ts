@@ -1507,6 +1507,12 @@ export interface ChannelOptions<M> extends View.Child.Options<ChannelProps, Chan
 	 * when the reader nears the top. The reader's place holds while they load.
 	 */
 	readonly older?: { readonly more: boolean; readonly request: NoInfer<M> }
+	/**
+	 * Newer messages than the last one shown, as in a window around a linked message: `more` while
+	 * there are some, the message to send when the reader nears the bottom, and `latest`, sent when
+	 * they ask for the newest. The view doesn't follow the bottom while there are more.
+	 */
+	readonly newer?: { readonly more: boolean; readonly request: NoInfer<M>; readonly latest: NoInfer<M> }
 }
 
 /** A channel's timeline: days, grouped messages, threads, reactions and private replies. */
@@ -1519,6 +1525,7 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 	const unreadCount = unreadId === undefined ? 0 : messages.slice(messages.findIndex((m) => m.id === unreadId)).filter((m) => m.actor.id !== props.me).length
 	const unreadLine = domId(scope, "new")
 	const older = options.older
+	const newer = options.newer?.more === true ? options.newer : undefined
 	// the "New" line goes before the first unread message, which starts a fresh group
 	// the messages not drawn between the stretch scrolled back to and the newest page: a marker at each
 	// end draws the page next to it as the reader nears
@@ -1580,7 +1587,8 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 								...rowsOf(ctx, day.messages, gap),
 							),
 						)),
-					TypingIndicator(h, (props.typing ?? []).filter((a) => a.id !== props.me)),
+					newer !== undefined && h.p.key("newer").attrs({ role: "status", ...sx(styles.older) }).children(t(h, "channel.loadingNewerMessages")),
+					newer === undefined && TypingIndicator(h, (props.typing ?? []).filter((a) => a.id !== props.me)),
 				)
 			const own = [...messages].reverse().find((m) => m.actor.id === props.me)
 			const focused = props.focus !== undefined && shown.some((m) => m.id === props.focus)
@@ -1592,13 +1600,19 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 					inset: 34,
 					...(props.maxHeight === undefined ? {} : { maxHeight: props.maxHeight }),
 					...(own === undefined ? {} : { latest: own.id }),
+					...(newer === undefined ? {} : { later: true }),
 					// it opens at the message a link led to, or else at the New line
 					...(focused
 						? { unread: domId(scope, "linked"), unreadLabel: t(h, "channel.backToLinkedMessage") }
 						: unreadId === undefined || props.thread === true ? {} : { unread: unreadLine, unreadLabel: countLabel(h, unreadCount, "newMessage", localeOf(h, props.locale)) }),
 				},
 				// the app loads older messages only once every message it gave is drawn
-				onEmit: { ReachedStart: () => (older?.more === true && start === 0 ? older.request : undefined) },
+				onEmit: {
+					ReachedStart: () => (older?.more === true && start === 0 ? older.request : undefined),
+					// past the newest drawn: the app loads the page after it
+					ReachedEnd: () => (newer !== undefined && shown.at(-1)?.id === messages.at(-1)?.id ? newer.request : undefined),
+					RequestedLatest: () => newer?.latest,
+				},
 				slots: { content: timeline },
 			})
 		},

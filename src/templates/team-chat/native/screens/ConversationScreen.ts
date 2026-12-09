@@ -60,6 +60,8 @@ export const ConversationScreenMessage = UiSchema.TaggedEnum({
 	PressedThread: { id: Schema.String },
 	/** the reader scrolled to the top of what's loaded */
 	ReachedEarlier: {},
+	/** the reader scrolled to the end of a window around a linked message */
+	ReachedLater: {},
 	PressedFollow: { on: Schema.Boolean },
 	PressedRetry: {},
 	PressedResend: { id: Schema.String },
@@ -303,11 +305,13 @@ export const ConversationScreen = Native.component({
 		note: Schema.NullOr(Schema.String),
 		problem: Schema.NullOr(Schema.String),
 		/** how many of the newest messages to load: a page more each time the reader reaches the top */
-		limit: Schema.Number }),
+		limit: Schema.Number,
+		/** past a linked message far back, how many newer ones to load: a page more each time the reader reaches the end */
+		after: Schema.Number }),
 	message: ConversationScreenMessage,
 	reads: { theme: themeSource, locale: localeSource },
 	queries: {
-		detail: { query: GetConversation, args: ($) => ({ id: $.props.id, limit: $.model.limit, ...($.props.focus === undefined || $.props.thread !== null ? {} : { around: $.props.focus }) }) },
+		detail: { query: GetConversation, args: ($) => ({ id: $.props.id, limit: $.model.limit, ...($.props.focus === undefined || $.props.thread !== null ? {} : { around: $.props.focus, after: $.model.after }) }) },
 		thread: { query: GetThread, args: ($) => ($.props.thread === null ? undefined : { conversation: $.props.id, parent: $.props.thread }) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
 		me: { query: GetMe, args: () => ({}) },
@@ -316,7 +320,7 @@ export const ConversationScreen = Native.component({
 	},
 }).make({
 	init: () => ({ posts: [], typing: [], sent: 0, toggles: [], reactions: 0, gone: [], forwarding: null, joining: false, joinError: null, details: null, unarchiving: false,
-		tab: "messages" as const, scheduling: null, draft: { text: "", version: 0 }, note: null, problem: null, limit: PAGE }),
+		tab: "messages" as const, scheduling: null, draft: { text: "", version: 0 }, note: null, problem: null, limit: PAGE, after: PAGE }),
 	update: {
 		// the conversation's own composer keeps a draft; a thread's reply doesn't
 		Drafted: ($, { text }) => ($.props.thread !== null ? $.model : $.run(KeepDraft.make({ conversation: $.props.id, text }))),
@@ -451,6 +455,8 @@ export const ConversationScreen = Native.component({
 		PressedFollow: ($, { on }) => $.props.thread === null ? $.model : $.run(FollowThread.make({ parent: $.props.thread, on })),
 		ReachedEarlier: ($) =>
 			AsyncResult.isSuccess($.queries.detail) && $.queries.detail.value.more ? $.evolve({ limit: (n) => n + PAGE }) : $.model,
+		ReachedLater: ($) =>
+			AsyncResult.isSuccess($.queries.detail) && $.queries.detail.value.later === true ? $.evolve({ after: (n) => n + PAGE }) : $.model,
 		PressedThread: ($, { id }) => $.run(Router.push(TeamChatRoute, TeamChatRoute.Thread({ params: { id: $.props.id, thread: id } })).pipe(Command.asNoop)),
 		PressedRetry: ($) => $.run(ReloadChat.make()),
 		PickedTab: ($, { tab }) => (Schema.is(Tab)(tab) ? $.evolve({ tab }) : $.model),
@@ -501,7 +507,8 @@ export const ConversationScreen = Native.component({
 			const toggles = model.toggles.filter((t) => t.message === m.id)
 			return toggles.length === 0 ? m : { ...m, reactions: toggles.reduce((all, t) => toggleReaction(all, t.emoji, t.on, me?.name), m.reactions ?? []) }
 		}
-		const more = AsyncResult.isSuccess(h.queries.detail) && h.queries.detail.value.more && h.props.focus === undefined
+		const more = AsyncResult.isSuccess(h.queries.detail) && h.queries.detail.value.more
+		const later = AsyncResult.isSuccess(h.queries.detail) && h.queries.detail.value.later === true
 		const timeline = (conversation: Conversation, messages: ReadonlyArray<ChannelMessage>, lastRead: string | null, readers: ConversationDetail["readers"]) => {
 			const gone = new Set(model.gone)
 			const all = [
@@ -531,11 +538,13 @@ export const ConversationScreen = Native.component({
 					...(thread === null ? {} : { thread: true }),
 					...(h.props.focus === undefined ? {} : { focus: h.props.focus }),
 					...(thread === null && more ? { earlier: true } : {}),
+					...(thread === null && later ? { later: true } : {}),
 				},
 				onEmit: only({
 					RequestedReaction: ({ message, emoji, on }) => ConversationScreenMessage.Reacted({ message, emoji, on }),
 					RequestedOpenThread: ({ message }) => ConversationScreenMessage.PressedThread({ id: message }),
 					RequestedEarlier: () => ConversationScreenMessage.ReachedEarlier(),
+					RequestedLater: () => ConversationScreenMessage.ReachedLater(),
 					RequestedRetry: ({ message }) => ConversationScreenMessage.PressedResend({ id: message }),
 					RequestedEdit: ({ message, body }) => ConversationScreenMessage.Edited({ id: message, body }),
 					RequestedDelete: ({ message }) => ConversationScreenMessage.Deleted({ id: message }),

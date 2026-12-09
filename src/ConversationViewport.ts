@@ -97,6 +97,7 @@ const Message = /* @__PURE__ */ UiSchema.TaggedEnum({
 	FollowingChanged: { following: Schema.Boolean },
 	UnreadAboveChanged: { above: Schema.Boolean },
 	ReachedTop: {},
+	ReachedBottom: {},
 	ClickedJump: {},
 	ClickedJumpToUnread: {},
 })
@@ -104,6 +105,10 @@ const Message = /* @__PURE__ */ UiSchema.TaggedEnum({
 export const ConversationViewportEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the reader scrolled to the top: load older messages, if there are any */
 	ReachedStart: {},
+	/** the reader neared the bottom while newer messages wait (`later`): load them */
+	ReachedEnd: {},
+	/** the reader asked for the newest while newer messages wait (`later`): show the newest */
+	RequestedLatest: {},
 })
 
 const bottomTolerance = 2
@@ -196,6 +201,8 @@ interface Options {
 	readonly unread: string | undefined
 	/** how much of the top a sticky header in the content covers, in CSS pixels */
 	readonly inset: number
+	/** newer messages wait below the last row: the view doesn't follow the bottom, and nearing it reports */
+	readonly later: boolean
 	readonly report: (message: typeof Message.Type) => void
 }
 
@@ -238,7 +245,9 @@ function observeViewport(viewport: HTMLElement, options: Options) {
 	// the row the reader is reading, and how far below the viewport's top it sits
 	let anchor: { readonly node: Element; readonly offset: number } | null = null
 	let lastStartHeight = -1
+	let lastEndHeight = -1
 	let unread = options.unread
+	let later = options.later
 
 	const follow = (next: boolean) => {
 		if (following === next) return
@@ -276,7 +285,7 @@ function observeViewport(viewport: HTMLElement, options: Options) {
 		if (viewport.clientHeight === 0) return
 		const top = viewport.scrollTop
 		const bottom = viewport.scrollHeight - viewport.clientHeight
-		if (bottom - top <= bottomTolerance) {
+		if (bottom - top <= bottomTolerance && !later) {
 			follow(true)
 			previousTop = bottom
 		} else {
@@ -296,6 +305,10 @@ function observeViewport(viewport: HTMLElement, options: Options) {
 		if (viewport.scrollTop < startDistance && viewport.scrollHeight !== lastStartHeight && viewport.scrollHeight > viewport.clientHeight) {
 			lastStartHeight = viewport.scrollHeight
 			options.report(Message.ReachedTop())
+		}
+		if (later && bottom - viewport.scrollTop < startDistance && viewport.scrollHeight !== lastEndHeight) {
+			lastEndHeight = viewport.scrollHeight
+			options.report(Message.ReachedBottom())
 		}
 	}
 
@@ -336,7 +349,7 @@ function observeViewport(viewport: HTMLElement, options: Options) {
 		}
 		viewport.scrollTop = bottom()
 		previousTop = viewport.scrollTop
-		follow(true)
+		follow(!later)
 	}
 
 	const unsettle = () => {
@@ -373,6 +386,10 @@ function observeViewport(viewport: HTMLElement, options: Options) {
 			unread = next
 			measureUnread()
 		},
+		setLater: (next: boolean) => {
+			later = next
+			sync()
+		},
 		dispose: () => {
 			stopWatching()
 			stopArrivals()
@@ -382,10 +399,10 @@ function observeViewport(viewport: HTMLElement, options: Options) {
 }
 
 const ObserveViewport = /* @__PURE__ */ Mount.makeStream("ConversationViewport.Observe", {
-	args: { jump: Schema.Number, toUnread: Schema.Number, inset: Schema.Number, latest: Schema.optional(Schema.String), unread: Schema.optional(Schema.String) },
+	args: { jump: Schema.Number, toUnread: Schema.Number, inset: Schema.Number, later: Schema.Boolean, latest: Schema.optional(Schema.String), unread: Schema.optional(Schema.String) },
 }, (viewport: HTMLElement, initial, changes) => Stream.callback<typeof Message.Type>(Effect.fnUntraced(function* (queue) {
 	const observer = yield* Effect.acquireRelease(
-		Effect.sync(() => observeViewport(viewport, { unread: initial.unread, inset: initial.inset, report: (message) => Queue.offerUnsafe(queue, message) })),
+		Effect.sync(() => observeViewport(viewport, { unread: initial.unread, inset: initial.inset, later: initial.later, report: (message) => Queue.offerUnsafe(queue, message) })),
 		(observer) => Effect.sync(observer.dispose),
 	)
 	let last = initial
@@ -393,6 +410,7 @@ const ObserveViewport = /* @__PURE__ */ Mount.makeStream("ConversationViewport.O
 		const previous = last
 		last = next
 		if (next.unread !== previous.unread) observer.setUnread(next.unread)
+		if (next.later !== previous.later) observer.setLater(next.later)
 		if (next.toUnread !== previous.toUnread) return observer.jumpToUnread()
 		// the reader asked for the newest, or sent something of their own: either way, go there
 		if (next.jump === previous.jump && next.latest === previous.latest) return
@@ -427,6 +445,11 @@ export const ConversationViewport = /* @__PURE__ */ Html.component({
 		unreadLabel: Schema.optional(Schema.String),
 		/** how much of the top a sticky header in the content covers, in CSS pixels: rows open below it */
 		inset: Schema.optional(Schema.Number),
+		/**
+		 * Newer messages wait below the last one shown, as in a window around a linked message: the view
+		 * doesn't follow the bottom, nearing it reports `ReachedEnd`, and Jump to latest reports `RequestedLatest`.
+		 */
+		later: Schema.optional(Schema.Boolean),
 	}),
 	model: Schema.Struct({ following: Schema.Boolean, jump: Schema.Number, toUnread: Schema.Number, unreadAbove: Schema.Boolean }),
 	message: Message,
@@ -440,7 +463,8 @@ export const ConversationViewport = /* @__PURE__ */ Html.component({
 		FollowingChanged: ($, { following }) => $.evolve({ following }),
 		UnreadAboveChanged: ($, { above }) => $.evolve({ unreadAbove: above }),
 		ReachedTop: ($) => $.emit(ConversationViewportEvents.ReachedStart()),
-		ClickedJump: ($) => $.evolve({ jump: (jump) => jump + 1 }),
+		ReachedBottom: ($) => ($.props.later === true ? $.emit(ConversationViewportEvents.ReachedEnd()) : $.model),
+		ClickedJump: ($) => ($.props.later === true ? $.emit(ConversationViewportEvents.RequestedLatest()) : $.evolve({ jump: (jump) => jump + 1 })),
 		ClickedJumpToUnread: ($) => $.evolve({ toUnread: (n) => n + 1 }),
 	},
 	view: (h, model) => {
@@ -449,7 +473,7 @@ export const ConversationViewport = /* @__PURE__ */ Html.component({
 		return h.div.attrs(sx(styles.root)).children(
 			h.div.key("viewport")
 				.attrs({ role: "region", "aria-label": label, tabindex: "0", ...sx(styles.viewport, maxHeight !== undefined && styles.limit(maxHeight), inset > 0 && styles.inset(inset)) })
-				.onMount(ObserveViewport({ jump: model.jump, toUnread: model.toUnread, inset, latest: h.props.latest, unread }))
+				.onMount(ObserveViewport({ jump: model.jump, toUnread: model.toUnread, inset, later: h.props.later === true, latest: h.props.latest, unread }))
 				.children(h.div.attrs(sx(styles.content)).children(h.slots.content)),
 			unread !== undefined && model.unreadAbove && h.div.key("unread").attrs(sx(styles.actions, styles.top)).children(
 				h.button.attrs({ type: "button", ...sx(styles.unread) }).on("click", Message.ClickedJumpToUnread()).children(
@@ -457,7 +481,7 @@ export const ConversationViewport = /* @__PURE__ */ Html.component({
 					unreadLabel ?? t(h, "conversationViewport.jumpToUnread"),
 				),
 			),
-			!model.following && h.div.key("actions").attrs(sx(styles.actions)).children(
+			(!model.following || h.props.later === true) && h.div.key("actions").attrs(sx(styles.actions)).children(
 				Button(h, { style: styles.jump }).on("click", Message.ClickedJump()).children(ArrowIcon(h, false), t(h, "conversationViewport.jumpToLatest")),
 			),
 		)

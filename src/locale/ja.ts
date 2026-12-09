@@ -504,6 +504,7 @@ export const ja: Translation = {
 	"channel.isTyping": "{name} さんが入力中…",
 	"channel.lastReplyValue": "最終返信 {value}",
 	"channel.loadingEarlierMessages": "以前のメッセージを読み込み中…",
+	"channel.loadingNewerMessages": "新しいメッセージを読み込み中…",
 	"channel.manyTyping": "{name} さんほか {others} が入力中…",
 	"channel.markUnread": "未読にする",
 	"channel.mentionsYou": "、あなたへのメンション",
