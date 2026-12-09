@@ -26,7 +26,7 @@ import { anchorName } from "./Anchor.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { stepPanelLabels } from "./locale/en/stepPanel.ts"
 import {
-	choicesOf, flatRules, joinSegments, mapRules, type MapperChoice, MapperField, renamedTo, ruleEdits, segmentsOf, setupDone, type Stage, stagesOf, StepPanelCapability, StepPanelEvents, StepPanelProps, TOKEN, tokenOf,
+	choicesOf, flatRules, joinSegments, mapRules, type MapperChoice, MapperField, renamedTo, ruleEdits, segmentsOf, fieldErrors, setupDone, type Stage, stagesOf, StepPanelCapability, StepPanelEvents, StepPanelProps, TOKEN, tokenOf,
 } from "./StepPanel.core.ts"
 
 const english = stepPanelLabels
@@ -226,7 +226,7 @@ const stageDone = (m: StepPanelModel, p: StepPanelProps, stage: Stage) =>
 	stage === "setup"
 		? setupDone(p)
 		: stage === "configure"
-			? setupDone(p) && missing(m, p).length === 0 && broken(m, p).length === 0
+			? setupDone(p) && missing(m, p).length === 0 && broken(m, p).length === 0 && fieldErrors(p).length === 0
 			: p.test?.status === "succeeded" && p.test.stale !== true
 /** A stage opens once the stages before it are done. */
 const stageOpen = (m: StepPanelModel, p: StepPanelProps, stage: Stage) => {

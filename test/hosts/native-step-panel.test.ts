@@ -86,6 +86,19 @@ describe("step panel on native", () => {
 			}),
 		))
 
+	it("won't test while a field shows an error", () =>
+		run(
+			Effect.gen(function* () {
+				const bad = { ...props, fields: (props.fields ?? []).map((f) => (f.id === "email" ? { ...f, error: "That isn’t an email address." } : f)) }
+				const play = yield* Play.make(StepPanel, bad)
+				yield* play.expect(Locator.text("That isn’t an email address.")).toExist()
+				yield* play.expect(Locator.testId("step-continue")).toBeAbsent()
+				yield* play.expect(Locator.testId("step-test")).toBeAbsent()
+				const fixed = yield* Play.make(StepPanel, props)
+				yield* fixed.expect(Locator.testId("step-continue")).toExist()
+			}),
+		))
+
 	it("asks to sign in again when the account's sign-in expired", () =>
 		run(
 			Effect.gen(function* () {
