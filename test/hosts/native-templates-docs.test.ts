@@ -1155,6 +1155,19 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("opens a row's page from a database on a page, and lists a teamspace's pages inside", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* (yield* Router.Router).navigate("/pages/p-product")
+				yield* play.expect(Locator.text("Sharing journey").pipe(Locator.inside(Locator.testId("page-p-product")))).toExist()
+				yield* (yield* Router.Router).navigate("/pages/p-roadmap")
+				yield* play.fire(Locator.testId("row-road-1").pipe(Locator.inside(Locator.testId("page-p-roadmap"))), "press", press)
+				yield* play.expect(Locator.testId("page-road-1")).toExist()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("shows a whiteboard page as its canvas, and turns an empty page into one", () =>
 		run(
 			Effect.gen(function* () {
