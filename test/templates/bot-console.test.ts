@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs"
+import { dirname, relative, resolve } from "node:path"
 import { Effect, Layer, Redacted, Stream } from "effect"
 import { changePolicySetting, lockedReason, mayChange } from "../../src/domain/ChangePolicy.ts"
 import { describe, expect, it } from "vitest"
@@ -966,5 +968,28 @@ describe("bot console: a long history", () => {
 
 	it("reaches back to an unread message far up", () => {
 		expect(drawnFrom(entries, 0, entryDomId(entries[100]!.id))).toBe(90)
+	})
+})
+
+describe("bots: opening the app", () => {
+	// Every module the first screen's code imports statically, followed through relative imports.
+	const staticGraph = (entry: string): ReadonlySet<string> => {
+		const seen = new Set<string>()
+		const visit = (file: string) => {
+			if (seen.has(file)) return
+			seen.add(file)
+			const text = readFileSync(file, "utf8")
+			for (const [, spec] of text.matchAll(/^(?:import|export)\s[^;]*?\bfrom\s+"(\.{1,2}\/[^"]+\.ts)"/gmu)) visit(resolve(dirname(file), spec!))
+		}
+		visit(resolve(entry))
+		return seen
+	}
+
+	it("fetches only what Today draws: every other page loads on its first visit", () => {
+		const graph = [...staticGraph("src/templates/bot-console/App.ts")].map((f) => relative(resolve("src/templates/bot-console"), f))
+		const pages = graph.filter((f) => f.startsWith("pages/")).map((f) => f.split("/")[1])
+		expect([...new Set(pages)].sort()).toEqual(["directory", "today"])
+		// the bot page's conversation and the search, pages and activity screens wait for their visit
+		expect(graph.some((f) => f.endsWith("Search.ts") || f.endsWith("PublicLink.ts") || f.endsWith("AuditLog.ts"))).toBe(false)
 	})
 })
