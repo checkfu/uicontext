@@ -9,6 +9,7 @@ import type { SampleTime } from "../../shared/sample.ts"
 import type { Customers } from "../domain/Customers.ts"
 import type { DocumentDetail } from "../domain/Documents.ts"
 import type { Notification } from "../domain/Inbox.ts"
+import type { AiChange, AiLog } from "../domain/AiActivity.ts"
 import { type IssuePullRequest, members, quietFields, slaValues, statusOptions } from "../domain/Issue.ts"
 import { defaultNotify, type WorkspaceSettings } from "../domain/Settings.ts"
 import { defaultSlaRules, slaRulesOf } from "../domain/Team.ts"
@@ -632,4 +633,40 @@ export const hugeLinks: Readonly<Record<string, ReadonlyArray<RecordLink>>> = {
 		url: `https://code.example/northwind/web/pull/${1_000 + i}`,
 		...(i % 3 === 0 ? {} : { title: i % 7 === 0 ? "A pull request with a very long title that keeps going well past the width of the panel it sits in" : `Fix part ${i + 1}` }),
 	})),
+}
+
+/**
+ * What the AI changed before the sample opened, made from the issues as they are, so each change's "after" is
+ * what the issue holds now and putting it back works. One change was edited since; a sweep waits for a person.
+ */
+export const seedAiLog = (issues: ReadonlyArray<Item>, time: SampleTime): AiLog => {
+	const web = issues.filter((i) => i.id.startsWith("WEB-") && i.values["archivedAt"] == null)
+	const priorities = ["urgent", "high", "medium", "low"]
+	const prioritized = web.filter((i) => typeof i.values["priority"] === "string").slice(0, 2)
+	const assigned = web.filter((i) => typeof i.values["assignee"] === "string").slice(2, 5)
+	const estimated = web.find((i) => i.values["estimate"] != null && !prioritized.includes(i) && !assigned.includes(i))
+	const stale = issues.filter((i) => i.values["status"] === "backlog").slice(0, 5)
+	const at = (iso: string) => time.instant(iso)
+	const otherPriority = (p: Value) => priorities[(priorities.indexOf(String(p)) + 2) % priorities.length]!
+	const changes: Array<AiChange> = [
+		...prioritized.map((i, n) => ({ id: `ai-c${n + 1}`, run: "ai-r1", issue: i.id, field: "priority", before: otherPriority(i.values["priority"] ?? null), after: i.values["priority"] ?? null, stage: "applied" as const })),
+		...(estimated === undefined ? [] : [
+			{ id: "ai-c3", run: "ai-r2", issue: estimated.id, field: "title", before: `${estimated.title.split(" ").slice(0, 3).join(" ")} (from support)`, after: estimated.title, stage: "applied" as const },
+			{ id: "ai-c4", run: "ai-r2", issue: estimated.id, field: "estimate", before: null, after: estimated.values["estimate"] ?? null, stage: "applied" as const },
+		]),
+		...assigned.map((i, n) => ({ id: `ai-c${n + 5}`, run: "ai-r3", issue: i.id, field: "assignee", before: null, after: i.values["assignee"] ?? null,
+			...(n === 2 ? { stage: "edited" as const, by: "Leo Martins" } : { stage: "applied" as const }) })),
+	]
+	return {
+		runs: [
+			{ id: "ai-r1", feature: "triage", asker: "Kwame Asare", client: "Triage suggestions", summary: `Set the priority of ${prioritized.length} new issues`, at: at("2026-11-30T08:10:00.000Z"), rating: "up" },
+			{ id: "ai-r2", feature: "agent", asker: "Kwame Asare", client: "Scout", summary: estimated === undefined ? "Tidied an issue" : `Retitled and estimated ${estimated.id}`, at: at("2026-11-30T10:42:00.000Z") },
+			{ id: "ai-r3", feature: "ask", asker: "Kwame Asare", client: "Ask", summary: `Assigned ${assigned.length} issues from this week’s review`, at: at("2026-11-30T12:05:00.000Z") },
+		],
+		changes,
+		held: stale.length === 0 ? [] : [{
+			id: "ai-h1", feature: "loop", asker: "Kwame Asare", client: "Stale issue sweep", summary: `Cancel ${stale.length} backlog issues nobody touched in 30 days`,
+			why: `Changes ${stale.length} issues at once`, issues: stale.map((i) => i.id), field: "status", value: "canceled", at: at("2026-11-30T13:20:00.000Z"), stage: "waiting",
+		}],
+	}
 }

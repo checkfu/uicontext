@@ -48,6 +48,7 @@ import { sampleClock } from "../../shared/clock.ts"
 import { type Customers, requestProblem } from "../domain/Customers.ts"
 import {
 	seedActivity,
+	seedAiLog,
 	seedLinks,
 	seedPullRequests,
 	seedCounters,
@@ -70,6 +71,7 @@ import {
 import { issueValues } from "../domain/IssueValues.ts"
 import type { SettingsChange, WorkspaceSettings } from "../domain/Settings.ts"
 import { agent, type SampleRun, sessionAt } from "../domain/Agent.ts"
+import { type AiActivity, type AiChange, type AiLog, type Rating, revertSaid, sameValue } from "../domain/AiActivity.ts"
 import { suggestFor, type TriageSuggestion } from "../domain/Suggestions.ts"
 import type { DelegationSession } from "../../../Delegation.core.ts"
 
@@ -181,6 +183,14 @@ export class Issues extends Context.Service<Issues, {
 	readonly changeSla: (team: string, priority: string, length: SlaLength | null) => Effect.Effect<void, IssueRefused>
 	/** saves or removes an issue template */
 	readonly changeTemplates: (change: TemplateChange) => Effect.Effect<void, IssueRefused>
+	/** what the AI changed, by run, with the writes that wait for a person */
+	readonly aiActivity: Effect.Effect<AiActivity, Unreachable>
+	/** puts back one change (`change`) or every change of a run that nobody edited since; says what it came to */
+	readonly revertAi: (revert: { readonly run: string; readonly change: string | null }) => Effect.Effect<string, IssueRefused>
+	/** runs a held write, or declines it */
+	readonly answerHeld: (answer: { readonly id: string; readonly approve: boolean }) => Effect.Effect<string, IssueRefused>
+	/** a thumbs up or down on a run, or (null) takes it back */
+	readonly rateAi: (rate: { readonly run: string; readonly rating: Rating | null }) => Effect.Effect<void, IssueRefused>
 }>()("issue-tracker/Issues") {
 	/**
 	 * An in-memory workspace with sample issues and a short delay on every call. It enforces the
@@ -194,6 +204,7 @@ export class Issues extends Context.Service<Issues, {
 		const descriptions = yield* Ref.make<Readonly<Record<string, ReadonlyArray<Block>>>>(seedDescriptions)
 		const threads = yield* Ref.make(huge ? { ...seedThreads(time), ...hugeThreads(time) } : seedThreads(time))
 		const activity = yield* Ref.make(seedActivity(time))
+		const aiLog = yield* Ref.make<AiLog>(seedAiLog(yield* Ref.get(issues), time))
 		const links = yield* Ref.make<Readonly<Record<string, ReadonlyArray<RecordLink>>>>(huge ? { ...seedLinks, ...hugeLinks } : seedLinks)
 		const summaries = yield* Ref.make<Readonly<Record<string, DiscussionSummary>>>({})
 		const pulls = yield* Ref.make<Readonly<Record<string, ReadonlyArray<IssuePullRequest>>>>(seedPullRequests)
@@ -824,6 +835,78 @@ export class Issues extends Context.Service<Issues, {
 					const { [priority]: _, ...rest } = slaRulesOf(w.slaRules, team)
 					return { ...w, slaRules: { ...w.slaRules, [team]: length === null ? rest : { ...rest, [priority]: length } } }
 				})
+			})),
+			aiActivity: read(Effect.gen(function* () {
+				const log = yield* Ref.get(aiLog)
+				const all = yield* Ref.get(issues)
+				const w = yield* Ref.get(workspace)
+				const said = (key: string, value: Value) => (key === "title" ? String(value ?? "") : shown(key, value, w)?.label ?? "None")
+				return {
+					runs: log.runs.map((run) => ({
+						...run,
+						changes: log.changes.filter((c) => c.run === run.id).map((c) => {
+							const issue = all.find((i) => i.id === c.issue)
+							const current = issue === undefined ? undefined : c.field === "title" ? issue.title : (issue.values[c.field] ?? null)
+							// someone changed the field since: it stays theirs
+							const stage = c.stage === "applied" && !sameValue(current, c.after) ? "edited" as const : c.stage
+							return { ...c, stage, title: issue?.title ?? c.issue, label: keyLabels[c.field] ?? c.field, from: said(c.field, c.before), to: said(c.field, c.after) }
+						}),
+					})),
+					held: log.held,
+				}
+			})),
+			revertAi: ({ run, change }) => roundTrip(Effect.gen(function* () {
+				const log = yield* Ref.get(aiLog)
+				const targets = log.changes.filter((c) => c.run === run && (change === null || c.id === change) && c.stage === "applied")
+				if (targets.length === 0) return yield* new IssueRefused({ reason: "Nothing here can be put back." })
+				const flow = yield* states
+				const at = yield* now
+				let put = 0
+				let kept = 0
+				for (const c of targets) {
+					const issue = (yield* Ref.get(issues)).find((i) => i.id === c.issue)
+					const current = issue === undefined ? undefined : c.field === "title" ? issue.title : (issue.values[c.field] ?? null)
+					// a revert never undoes a person's newer edit
+					if (issue === undefined || !sameValue(current, c.after)) {
+						kept++
+						yield* Ref.update(aiLog, (l) => ({ ...l, changes: l.changes.map((x) => (x.id === c.id ? { ...x, stage: "edited" as const } : x)) }))
+						continue
+					}
+					const extra = c.field === "status" ? statusSideEffects(issue, c.before, at, flow) : {}
+					yield* Ref.update(issues, (all) => all.map((i) => (i.id !== issue.id ? i : c.field === "title" ? { ...i, title: String(c.before ?? "") } : { ...i, values: { ...i.values, [c.field]: c.before, ...extra } })))
+					yield* record(issue.id, { action: `put back the AI’s change to the ${keyLabels[c.field] ?? c.field}` })
+					yield* Ref.update(aiLog, (l) => ({ ...l, changes: l.changes.map((x) => (x.id === c.id ? { ...x, stage: "reverted" as const, by: meActor.name } : x)) }))
+					put++
+				}
+				if (put === 0) return yield* new IssueRefused({ reason: revertSaid(put, kept) })
+				return revertSaid(put, kept)
+			})),
+			answerHeld: ({ id, approve }) => roundTrip(Effect.gen(function* () {
+				const held = (yield* Ref.get(aiLog)).held.find((x) => x.id === id)
+				if (held === undefined || held.stage !== "waiting") return yield* new IssueRefused({ reason: "That write was already answered." })
+				yield* Ref.update(aiLog, (l) => ({ ...l, held: l.held.map((x) => (x.id === id ? { ...x, stage: approve ? "approved" as const : "declined" as const, by: meActor.name } : x)) }))
+				if (!approve) return "Declined. Nothing changed."
+				// approved, it runs as its own run, so each change can still be put back
+				const at = yield* now
+				const flow = yield* states
+				const run = yield* freshId("ai-run")
+				const made: Array<AiChange> = []
+				for (const issueId of held.issues) {
+					const issue = (yield* Ref.get(issues)).find((i) => i.id === issueId)
+					if (issue === undefined) continue
+					const before = issue.values[held.field] ?? null
+					if (sameValue(before, held.value)) continue
+					const extra = held.field === "status" ? statusSideEffects(issue, held.value, at, flow) : {}
+					yield* setValues(issue.id, { [held.field]: held.value, ...extra })
+					yield* record(issue.id, changeEntry(held.field, before, held.value, yield* Ref.get(workspace)))
+					made.push({ id: yield* freshId("ai-change"), run, issue: issue.id, field: held.field, before, after: held.value, stage: "applied" })
+				}
+				yield* Ref.update(aiLog, (l) => ({ ...l, runs: [...l.runs, { id: run, feature: held.feature, asker: held.asker, client: held.client, summary: held.summary, at }], changes: [...l.changes, ...made] }))
+				return made.length === 1 ? "Approved. It changed 1 issue." : `Approved. It changed ${made.length} issues.`
+			})),
+			rateAi: ({ run, rating }) => roundTrip(Effect.gen(function* () {
+				if (!(yield* Ref.get(aiLog)).runs.some((r) => r.id === run)) return yield* new IssueRefused({ reason: "That run is gone." })
+				yield* Ref.update(aiLog, (l) => ({ ...l, runs: l.runs.map((r) => (r.id !== run ? r : rating === null ? (({ rating: _, ...rest }) => rest)(r) : { ...r, rating })) }))
 			})),
 			changeTemplates: (change) => roundTrip(Effect.gen(function* () {
 				const w = yield* Ref.get(workspace)

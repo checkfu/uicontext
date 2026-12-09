@@ -72693,9 +72693,19 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/agent.ts"
         },
         {
+          "path": "src/templates/issue-tracker/ai-activity.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/ai-activity.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/commands.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/commands.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/components/AiActivity.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/AiActivity.ts"
         },
         {
           "path": "src/templates/issue-tracker/components/CustomerRequests.ts",
@@ -72781,6 +72791,11 @@
           "path": "src/templates/issue-tracker/domain/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Agent.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/domain/AiActivity.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/AiActivity.ts"
         },
         {
           "path": "src/templates/issue-tracker/domain/Customers.ts",
@@ -72951,6 +72966,11 @@
           "path": "src/templates/issue-tracker/pages/triage/TriagePage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/triage/TriagePage.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/AiActivity.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/AiActivity.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/Customers.ts",
@@ -81878,6 +81898,11 @@
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
         },
         {
+          "path": "src/templates/issue-tracker/ai-activity.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/ai-activity.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/components/board.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/board.ts"
@@ -81891,6 +81916,11 @@
           "path": "src/templates/issue-tracker/domain/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Agent.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/domain/AiActivity.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/AiActivity.ts"
         },
         {
           "path": "src/templates/issue-tracker/domain/Customers.ts",
@@ -81976,6 +82006,11 @@
           "path": "src/templates/issue-tracker/native/main.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/main.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/native/screens/AiActivity.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/AiActivity.ts"
         },
         {
           "path": "src/templates/issue-tracker/native/screens/Customers.ts",
@@ -82071,6 +82106,11 @@
           "path": "src/templates/issue-tracker/notifications.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/notifications.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/AiActivity.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/AiActivity.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/Customers.ts",

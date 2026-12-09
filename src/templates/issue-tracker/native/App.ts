@@ -14,6 +14,7 @@ import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { appearanceTheme } from "../../../native/Appearance.ts"
 import { resolveAppearance } from "../../../domain/Appearance.ts"
 import { GetSettings } from "../queries/Settings.ts"
+import { AnswerHeld, GetAiActivity, RateAi, RevertAi } from "../queries/AiActivity.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { pushTo, topOf, switchTab, SwitchTab } from "../../../layout/stack.ts"
@@ -335,7 +336,7 @@ const TrackerNoDeps = Native.component({
 const services = Layer.mergeAll(
 	SwitchTab.layer,
 	splitPush(isRecord),
-	ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer, GetSettings.layer,
+	ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer, GetSettings.layer, GetAiActivity.layer, RevertAi.layer, AnswerHeld.layer, RateAi.layer,
 	EditIssue.layer, CreateIssue.layer, TriageIssue.layer, ChangeNotifications.layer, ChangeComment.layer,
 	GetAgentWork.layer, ChangeAgentWork.layer, ChangeCycle.layer, ChangeInitiative.layer, TrashProject.layer, SetIssueValues.layer, SearchIssues.layer, ChangeLinks.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer,
 )

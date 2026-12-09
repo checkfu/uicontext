@@ -26,6 +26,8 @@ import { emptyWorkspace, teams, activeTeams } from "../../domain/Workspace.ts"
 import { WorkflowStates } from "../../components/WorkflowStates.ts"
 import { LabelSettings } from "../../components/LabelSettings.ts"
 import { IssueTemplates, SlaRules } from "../../components/TeamRules.ts"
+import { AiActivityLog } from "../../components/AiActivity.ts"
+import { AnswerHeld, GetAiActivity, RateAi, RevertAi } from "../../queries/AiActivity.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
@@ -35,10 +37,10 @@ import { IssuesLive } from "../../services/Issues.ts"
 import { ChangeLabels, ChangeSettings, ChangeSla, ChangeTemplates, ChangeWorkflow, ImportIssues } from "../../writes.ts"
 
 // `/settings/:tab`: who's in the workspace and who's invited, the workflow's states, SLAs and templates, what each event tells you and where,
-// how the workspace looks, the API keys, and bringing issues in from a spreadsheet. Each tab is a kit piece; this page wires
+// how the workspace looks, what the AI changed, the API keys, and bringing issues in from a spreadsheet. Each tab is a kit piece; this page wires
 // their requests to the service and passes back how each one settled.
 
-const Tab = Schema.Literals(["members", "teams", "workflow", "labels", "sla", "templates", "notifications", "appearance", "keys", "import"])
+const Tab = Schema.Literals(["members", "teams", "workflow", "labels", "sla", "templates", "notifications", "appearance", "ai", "keys", "import"])
 type Tab = typeof Tab.Type
 
 const SettingsPageMessage = UiSchema.TaggedEnum({
@@ -103,6 +105,7 @@ export const SettingsPageNoDeps = Html.component({
 			: value === "labels" ? LabelSettings(h, { key: "labels" })
 			: value === "sla" ? SlaRules(h, { key: "sla" })
 			: value === "templates" ? IssueTemplates(h, { key: "templates" })
+			: value === "ai" ? AiActivityLog(h, { key: "ai" })
 			: QueryView(h, h.queries.settings, {
 			label: "Loading settings",
 			fill: true,
@@ -206,7 +209,7 @@ export const SettingsPageNoDeps = Html.component({
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(Tabs(h, {
 				label: "Settings",
 				value: tab,
-				items: [{ value: "members", label: "Members" }, { value: "teams", label: "Teams" }, { value: "workflow", label: "Workflow" }, { value: "labels", label: "Labels" }, { value: "sla", label: "SLAs" }, { value: "templates", label: "Templates" }, { value: "notifications", label: "Notifications" }, { value: "appearance", label: "Appearance" }, { value: "keys", label: "API keys" }, { value: "import", label: "Import" }],
+				items: [{ value: "members", label: "Members" }, { value: "teams", label: "Teams" }, { value: "workflow", label: "Workflow" }, { value: "labels", label: "Labels" }, { value: "sla", label: "SLAs" }, { value: "templates", label: "Templates" }, { value: "notifications", label: "Notifications" }, { value: "appearance", label: "Appearance" }, { value: "ai", label: "AI activity" }, { value: "keys", label: "API keys" }, { value: "import", label: "Import" }],
 				onChange: (tab) => SettingsPageMessage.SelectedTab({ tab }),
 				panel,
 			}))),
@@ -223,4 +226,4 @@ const changed = (request: string, change: SettingsChange) =>
 		}),
 	)
 
-export const SettingsPage = SettingsPageNoDeps.pipe(Component.provide(Layer.mergeAll(GetSettings.layer, ChangeSettings.layer, ImportIssues.layer, GetWorkspace.layer, ListIssues.layer, ChangeWorkflow.layer, ChangeLabels.layer, ChangeSla.layer, ChangeTemplates.layer).pipe(Layer.provide(IssuesLive))))
+export const SettingsPage = SettingsPageNoDeps.pipe(Component.provide(Layer.mergeAll(GetSettings.layer, ChangeSettings.layer, ImportIssues.layer, GetWorkspace.layer, ListIssues.layer, ChangeWorkflow.layer, ChangeLabels.layer, ChangeSla.layer, ChangeTemplates.layer, GetAiActivity.layer, RevertAi.layer, AnswerHeld.layer, RateAi.layer).pipe(Layer.provide(IssuesLive))))
