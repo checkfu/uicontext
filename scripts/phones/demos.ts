@@ -162,6 +162,7 @@ import { PersonaAvatar } from "../../src/native/Persona.ts"
 import { CanvasViewport } from "../../src/native/canvas/Viewport.ts"
 import { LayerTree } from "../../src/native/canvas/LayerTree.ts"
 import { Properties } from "../../src/native/canvas/Properties.ts"
+import { VersionHistory } from "../../src/native/canvas/VersionHistory.ts"
 import { applyChanges } from "../../src/canvas/Scene.ts"
 import { Toolbar as CanvasToolbar } from "../../src/native/canvas/Toolbar.ts"
 import { designTools } from "../../src/canvas/tools.ts"
@@ -742,6 +743,27 @@ export const demos: Readonly<Record<string, Demo>> = {
 	),
 	"pull-to-refresh": scene((h) => PullDemo(h, {})),
 	"file-picker": padded(PickDemo),
+	// a tap shows a version; the run of autosaves between named ones opens on a tap
+	"version-history": padded((h, s) => VersionHistory(h, {
+		now: "2026-12-08T16:00:00Z",
+		timeZone: "UTC",
+		current: s.get<string | null>("version", null),
+		open: s.get<ReadonlyArray<string>>("open", []),
+		onCurrentChange: s.set("version"),
+		onToggleRun: (first) => {
+			const open = s.get<ReadonlyArray<string>>("open", [])
+			return s.to("open", open.includes(first) ? open.filter((id) => id !== first) : [...open, first])
+		},
+		onRestore: () => noop,
+		versions: [
+			{ id: "v6", name: null, author: "Ana Lima", at: "2026-12-08T15:52:00Z" },
+			{ id: "v5", name: "Checkout, final", note: "Card form and the success screen", author: "Ana Lima", at: "2026-12-08T14:10:00Z" },
+			{ id: "v4", name: null, author: "Bo Chen", at: "2026-12-08T11:30:00Z" },
+			{ id: "v3", name: null, author: "Ana Lima", at: "2026-12-08T10:05:00Z" },
+			{ id: "v2", name: "Review with Bo", author: "Ana Lima", at: "2026-12-07T17:40:00Z" },
+			{ id: "v1", name: "First draft", author: "Ana Lima", at: "2026-12-05T09:00:00Z" },
+		],
+	})),
 	// the card picked on the canvas: each edit applies to the scene the screen keeps
 	properties: padded((h, s) => {
 		const shapes = s.get<ReadonlyArray<CanvasShape>>("shapes", canvasShapes)
