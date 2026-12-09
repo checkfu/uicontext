@@ -10,6 +10,8 @@ export const Capabilities = Schema.Struct({
 	unqueue: Schema.Boolean,
 	files: Schema.Boolean,
 	readFiles: Schema.Boolean,
+	/** the person edits a file and saves it as a commit on the branch */
+	editFiles: Schema.Boolean,
 	attachments: Schema.Boolean,
 	editPullRequest: Schema.Boolean,
 	/** an archived workspace can continue as a new one */
@@ -45,7 +47,7 @@ export const Capabilities = Schema.Struct({
 })
 export type Capabilities = typeof Capabilities.Type
 
-export const noCapabilities: Capabilities = { chats: false, closeChats: false, unqueue: false, files: false, readFiles: false, attachments: false, editPullRequest: false, reopen: false, changeBase: false, commitMessage: false, aiReview: false, rename: false, branchSearch: false, commands: false, draftPullRequests: false, restore: false, fork: false, connectHref: null, settings: false, share: false, policy: false, access: false, arrange: false }
+export const noCapabilities: Capabilities = { chats: false, closeChats: false, unqueue: false, files: false, readFiles: false, editFiles: false, attachments: false, editPullRequest: false, reopen: false, changeBase: false, commitMessage: false, aiReview: false, rename: false, branchSearch: false, commands: false, draftPullRequests: false, restore: false, fork: false, connectHref: null, settings: false, share: false, policy: false, access: false, arrange: false }
 
 export class GetCapabilities extends Query.Service<GetCapabilities>()("agent-studio/GetCapabilities", {
 	success: Capabilities,
@@ -57,6 +59,7 @@ export class GetCapabilities extends Query.Service<GetCapabilities>()("agent-stu
 		unqueue: ws.unqueue !== undefined,
 		files: ws.listFiles !== undefined,
 		readFiles: ws.readFile !== undefined,
+		editFiles: ws.saveFile !== undefined,
 		attachments: ws.upload !== undefined,
 		editPullRequest: ws.editPullRequest !== undefined,
 		reopen: ws.reopen !== undefined,

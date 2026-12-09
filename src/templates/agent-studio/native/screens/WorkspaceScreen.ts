@@ -5,7 +5,8 @@ import { Command, Component, Router, Subscription, UiSchema, type View } from "e
 import { Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { checksSummary } from "../../../../domain/Checks.ts"
-import { viewedStates } from "../../../../domain/Diff.ts"
+import { textFingerprint, viewedStates } from "../../../../domain/Diff.ts"
+import { TextField } from "../../../../native/TextField.ts"
 import { only } from "../../../../Emit.ts"
 import { Approval } from "../../../../native/Approval.ts"
 import { Button } from "../../../../native/Button.ts"
@@ -31,7 +32,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { TabRow } from "../../../../native/Tabs.ts"
 import { StatusBadge } from "../../../../native/StatusBadge.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { alpha, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { changedFiles, chatRunning, harnesses, harnessOf, fileStats, modelName, planWaiting, pullRequestLinksIn, relayWords, running, statusOf, type Turn, turnFiles, type Workspace } from "../../domain/Workspace.ts"
@@ -81,6 +82,10 @@ const WorkspaceScreenMessage = UiSchema.TaggedEnum({
 	PressedJump: {},
 	/** a tool group opened or folded, kept here so it stays as left when its row scrolls back in */
 	ToggledGroup: { group: Schema.String, open: Schema.Boolean },
+	/** a changed file, opened from the review where its change starts */
+	OpenedFile: { path: Schema.String, line: Schema.Number },
+	ClosedFile: {},
+	EditedFile: { text: Schema.NullOr(Schema.String) },
 })
 
 /** Sends a message once when the workspace turns unread while it's open (a turn ended as you watched), so it reads as read. */
@@ -102,6 +107,7 @@ const doneWords = (action: PhoneAction): string | null => {
 		case "Reopen": return "Reopened"
 		case "Restore": return "Files restored"
 		case "SendReview": return "Review sent to the agent"
+		case "SaveFile": return "Committed"
 		case "FixChecks": return "Asked the agent to fix the checks"
 		case "UpdateBranch": return "Updating the branch"
 		case "Share": return action.on ? null : "Link turned off"
@@ -140,6 +146,14 @@ const styles = themed((t) => ({
 	prTitle: { ...t.type.cardTitle, color: t.color.fg },
 	line: { ...t.type.code, fontSize: t.font.sm, color: t.color.fg },
 	hint: { ...t.type.meta, color: t.color.faint },
+	fileBar: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.md, paddingVertical: t.space.sm, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	filePath: { ...t.type.code, flex: 1, minWidth: 0, color: t.color.fg },
+	fileNote: { paddingHorizontal: t.space.lg, paddingTop: t.space.sm },
+	fileLines: { paddingVertical: t.space.md },
+	fileLine: { flexDirection: "row", minHeight: 20 },
+	fileLineAt: { backgroundColor: alpha(t.color.info, 0.14) },
+	fileNumber: { ...t.type.code, fontSize: t.font.xs, width: 44, paddingEnd: t.space.sm, textAlign: "right", color: t.color.faint, fontVariant: ["tabular-nums"] },
+	fileText: { ...t.type.code, flex: 1, minWidth: 0, paddingEnd: t.space.md, color: t.color.fg },
 	hintBad: { color: t.color.danger },
 	runBar: { gap: t.space.sm },
 	runRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
@@ -170,6 +184,10 @@ export const WorkspaceScreen = Native.component({
 		jumps: Schema.optional(Schema.Number),
 		/** tool groups the person opened or folded, by key */
 		groups: Schema.optional(Schema.Record(Schema.String, Schema.Boolean)),
+		/** the changed file open over the review, and the line it opened at */
+		file: Schema.optional(Schema.NullOr(Schema.Struct({ path: Schema.String, line: Schema.Number }))),
+		/** the person's edit of it, until Commit; null while reading */
+		fileDraft: Schema.optional(Schema.NullOr(Schema.String)),
 	}),
 	message: WorkspaceScreenMessage,
 	reads: { theme: themeSource },
@@ -210,7 +228,7 @@ export const WorkspaceScreen = Native.component({
 			// a fork opens the workspace it started
 			if (opened !== null) return $.evolve({ busy: null }).run(Router.push(StudioRoute, workspaceRoute(opened)).pipe(Command.asNoop))
 			const taken = $.model.busy === "Stop" ? $.model.taking ?? null : null
-			const done = taken === null ? $.evolve({ busy: null, sending: null }) : $.evolve({ busy: null, taking: null, stops: ($.model.stops ?? 0) + 1, returned: { id: `stop-${($.model.stops ?? 0) + 1}`, text: taken } })
+			const done = taken === null ? $.evolve({ busy: null, sending: null, ...($.model.busy === "SaveFile" ? { fileDraft: null } : {}) }) : $.evolve({ busy: null, taking: null, stops: ($.model.stops ?? 0) + 1, returned: { id: `stop-${($.model.stops ?? 0) + 1}`, text: taken } })
 			return what === "" ? done : done.send(ToastProvider, showToast({ id: `done:${$.props.id}:${what}`, title: what, variant: "success" }))
 		},
 		Failed: ($, { reason }) => {
@@ -226,6 +244,9 @@ export const WorkspaceScreen = Native.component({
 		ScrolledChat: ($, { atEnd }) => ($.model.behind === !atEnd ? $.model : $.evolve({ behind: !atEnd })),
 		PressedJump: ($) => $.evolve({ behind: false, jumps: ($.model.jumps ?? 0) + 1 }),
 		ToggledGroup: ($, { group, open }) => $.evolve({ groups: { ...$.model.groups, [group]: open } }),
+		OpenedFile: ($, { path, line }) => $.evolve({ file: { path, line }, fileDraft: null }),
+		ClosedFile: ($) => $.evolve({ file: null, fileDraft: null }),
+		EditedFile: ($, { text }) => $.evolve({ fileDraft: text }),
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
@@ -397,7 +418,7 @@ export const WorkspaceScreen = Native.component({
 					files: files.map((f) => ({ path: f.path, before: f.before ?? "", after: f.after, ...(f.before === null ? { status: "added" as const } : {}) })),
 					// on a teammate's locked workspace you comment for its owner to send
 					// viewed marks are the reader's own, so they work on any workspace they can read
-					comments: w.comments, can: [...(w.archived || pr?.state === "merged" ? ["view" as const] : mayChange ? ["comment" as const, "send" as const, "view" as const] : ["comment" as const, "view" as const]), "copy" as const],
+					comments: w.comments, can: [...(w.archived || pr?.state === "merged" ? ["view" as const] : mayChange ? ["comment" as const, "send" as const, "view" as const] : ["comment" as const, "view" as const]), "copy" as const, "open" as const],
 					viewed: viewedStates(w.viewed ?? {}, files),
 					outcome: model.busy === "SendReview" ? { _tag: "Pending", request: "send" } : null,
 					sendLabel: running(w) ? "Send when the agent is done" : "Send to agent",
@@ -407,8 +428,46 @@ export const WorkspaceScreen = Native.component({
 					RequestedDeleteComment: ({ comment }) => act({ _tag: "DeleteComment", comment }),
 					RequestedSend: () => act({ _tag: "SendReview" }),
 					RequestedViewed: ({ path, viewed }) => act({ _tag: "MarkViewed", path, viewed }),
+					RequestedOpen: ({ path, line }) => WorkspaceScreenMessage.OpenedFile({ path, line }),
 				}),
 			})
+		// a changed file, read from where its change starts; edited and committed when the agent isn't working
+		const openFile = model.file ?? null
+		const opened = openFile === null ? undefined : files.find((f) => f.path === openFile.path)
+		const fileView = (file: (typeof files)[number], at: number) => {
+			const draft = model.fileDraft ?? null
+			const why = can?.editFiles !== true ? null
+				: w.archived || pr?.state === "merged" ? "This workspace is closed, so its files can't be changed."
+					: !mayChange ? (locked ?? "Only its owner can change it.")
+						: running(w) ? "The agent is working. Stop it or wait to edit." : null
+			const editable = can?.editFiles === true && why === null
+			const lines = file.after.split("\n")
+			return h.view.key(`file-${file.path}`).style(s.body).children(
+				h.view.style(s.fileBar).children(
+					Button(h, { label: "Changes", size: "sm", emphasis: "ghost", icon: Icon(h, "back", { size: 16, color: themeOf(h).color.fg }), onPress: WorkspaceScreenMessage.ClosedFile(), testID: "file-back" }),
+					h.text.style(s.filePath).prop("numberOfLines", 1).prop("ellipsizeMode", "head").children(file.path),
+					draft === null
+						? editable && Button(h, { label: "Edit", size: "sm", emphasis: "outline", onPress: WorkspaceScreenMessage.EditedFile({ text: file.after }), testID: "file-edit" })
+						: Button(h, { label: "Cancel", size: "sm", emphasis: "ghost", onPress: WorkspaceScreenMessage.EditedFile({ text: null }) }),
+					draft !== null && Button(h, {
+						label: "Commit", size: "sm", tone: "accent", busy: model.busy === "SaveFile", busyLabel: "Committing…", disabled: draft === file.after,
+						onPress: act({ _tag: "SaveFile", path: file.path, text: draft, base: textFingerprint(file.after) }), testID: "file-commit",
+					}),
+				),
+				why !== null && draft === null && h.text.style({ ...s.hint, ...s.fileNote }).children(why),
+				draft !== null
+					? h.scroll.style(s.body).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
+						TextField(h, { key: "file-text", label: `Contents of ${file.path}`, hideLabel: true, value: draft, multiline: true, onChange: (text) => WorkspaceScreenMessage.EditedFile({ text }), testID: "file-text" }),
+					)
+					: h.scroll.style(s.body).contentContainerStyle(s.fileLines).prop("contentOffset", { x: 0, y: Math.max(0, (at - 4) * 20) }).children(
+						...lines.map((text, i) => h.view.key(`l${i}`).style({ ...s.fileLine, ...(i + 1 === at ? s.fileLineAt : {}) }).prop("accessible", true)
+							.prop("accessibilityLabel", `Line ${i + 1}: ${text}`).children(
+								h.text.style(s.fileNumber).children(String(i + 1)),
+								h.text.style(s.fileText).prop("selectable", true).children(text === "" ? " " : text),
+							)),
+					),
+			)
+		}
 		const after = [
 			locked !== undefined && changed.length > 0 && h.text.style(s.hint).children(locked),
 			mayChange && h.view.style(s.actions).children(
@@ -433,7 +492,7 @@ export const WorkspaceScreen = Native.component({
 				}),
 			),
 		]
-		const changes = many
+		const changes = opened !== undefined && openFile !== null ? fileView(opened, openFile.line) : many
 			? h.view.key("changes").style(s.body).children(
 				h.view.style({ ...s.content, paddingBottom: 0 }).children(...after),
 				h.view.style({ ...s.content, flex: 1, paddingTop: 0 }).children(review(true)),

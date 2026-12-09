@@ -5,7 +5,7 @@ import { checksSummary } from "../../src/Checks.ts"
 import { changeCount } from "../../src/DiffStat.ts"
 import { toolCallSummary } from "../../src/ToolCallGroup.ts"
 import { rowOf } from "../../src/templates/agent-studio/App.ts"
-import { viewedStates } from "../../src/domain/Diff.ts"
+import { textFingerprint, viewedStates } from "../../src/domain/Diff.ts"
 import { freeTab, stageWords } from "../../src/templates/agent-studio/domain/Run.ts"
 import { harnessOf, ownerOf, pullRequestLinksIn, pullRequestUrl, relayWords, turnFiles, watchedOf } from "../../src/templates/agent-studio/domain/Workspace.ts"
 import { modelOptions } from "../../src/templates/agent-studio/components/Pickers.ts"
@@ -448,6 +448,23 @@ describe("agent studio: words and rows", () => {
 			const reads = turn.items.flatMap((i) => (i._tag === "Tools" ? i.calls.map((c) => `${c.kind} ${c.target}`) : []))
 			expect(reads.slice(0, 2)).toEqual(["read trace.log", "read src/server.ts"])
 			expect(reasonOf(yield* Effect.flip(ws.send({ id: "webhook-retries", text: "x", mode: "ask", model: "quill-4", effort: "low", mentions: ["src/ghost.ts"] })))).toBe("src/ghost.ts isn’t in this worktree.")
+		})))
+
+	it("commits a person's edit of a file, refusing one over a change they didn't see", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const id = "webhook-retries"
+			const before = yield* ws.readFile!({ id, path: "src/server.ts" })
+			const edited = `${before}// served on 8080\n`
+			expect(reasonOf(yield* Effect.flip(ws.saveFile!({ id, path: "src/server.ts", text: edited, base: textFingerprint("old text") }))))
+				.toBe("src/server.ts changed since you opened it. Copy your edit, then open it again.")
+			expect(reasonOf(yield* Effect.flip(ws.saveFile!({ id, path: "src/server.ts", text: before, base: textFingerprint(before) })))).toBe("Nothing changed.")
+			const saved = yield* ws.saveFile!({ id, path: "src/server.ts", text: edited, base: textFingerprint(before) })
+			// an untouched file joins the change, with the text it had before
+			expect(saved.files.find((f) => f.path === "src/server.ts")).toEqual({ path: "src/server.ts", before, after: edited })
+			expect(yield* ws.readFile!({ id, path: "src/server.ts" })).toBe(edited)
+			yield* ws.archive({ id, archived: true })
+			expect(reasonOf(yield* Effect.flip(ws.saveFile!({ id, path: "src/server.ts", text: "x", base: textFingerprint(edited) })))).toBe("This workspace is closed, so its files can’t be changed.")
 		})))
 
 	it("gives a new pull request a description, and edits its title and description", () =>
