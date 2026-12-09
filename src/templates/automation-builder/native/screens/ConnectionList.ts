@@ -9,15 +9,17 @@ import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.
 import { QueryView } from "../../../../native/QueryView.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
-import { accountCard, accountName, appCards, connectedNotice, plural } from "../../connectionCards.ts"
+import { accountCard, accountName, appCards, byOwner, connectedNotice, plural, sharedNotice, sharingNote, viewerOf } from "../../connectionCards.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
+import { GetMembers } from "../../queries/Members.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
-import { ConnectApp, DisconnectAccount } from "../../writes.ts"
+import { GetWorkspace } from "../../queries/Workspace.ts"
+import { ConnectApp, DisconnectAccount, ShareConnection } from "../../writes.ts"
 import { styles as shared } from "../parts.ts"
 
 // Connections on a phone: the browser's page (../../pages/connections/ConnectionsPage.ts) as two
-// lists, the accounts workflows sign in with and the apps to connect. An expired account reconnects
-// here; Disconnect asks first and says what stops.
+// lists, the accounts workflows sign in with (yours, then what others shared) and the apps to
+// connect. Your own reconnect, disconnect (asking first) and share with the workspace here.
 
 const ConnectionListMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
@@ -25,6 +27,8 @@ const ConnectionListMessage = UiSchema.TaggedEnum({
 	AskedDisconnect: { account: Schema.String },
 	Connected: { app: Schema.String, label: Schema.String },
 	Disconnected: { label: Schema.String },
+	AskedShare: { account: Schema.String },
+	SettledShare: { label: Schema.String, shared: Schema.Boolean, refusal: Schema.NullOr(Schema.String) },
 })
 
 const styles = themed((t) => ({
@@ -37,7 +41,11 @@ export const ConnectionList = Native.component({
 	model: Schema.Struct({ busy: Schema.NullOr(Schema.String) }),
 	message: ConnectionListMessage,
 	reads: { theme: themeSource },
-	queries: { connections: { query: ListConnections, args: () => ({}) } },
+	queries: {
+		connections: { query: ListConnections, args: () => ({}) },
+		members: { query: GetMembers, args: () => ({}) },
+		workspace: { query: GetWorkspace, args: () => ({}) },
+	},
 }).make({
 	init: () => ({ busy: null }),
 	update: {
@@ -53,6 +61,18 @@ export const ConnectionList = Native.component({
 		},
 		Connected: ($, { app, label }) => $.evolve({ busy: null }).send(ToastProvider, showToast({ id: `connected:${app}:${label}`, title: connectedNotice(app, label), variant: "success" })),
 		Disconnected: ($, { label }) => $.send(ToastProvider, showToast({ id: `disconnected:${label}`, title: `Disconnected ${label}.` })),
+		AskedShare: ($, { account }) => {
+			const found = AsyncResult.getOrElse($.queries.connections, () => []).find((c) => c.id === account)
+			if (found === undefined) return $.model
+			const label = accountName(found)
+			return $.run(ShareConnection.make({ account, shared: !found.shared }).pipe(Command.match({
+				onSuccess: (c) => ConnectionListMessage.SettledShare({ label, shared: c.shared, refusal: null }),
+				onFailure: ({ reason }) => ConnectionListMessage.SettledShare({ label, shared: found.shared, refusal: reason }),
+			})))
+		},
+		SettledShare: ($, { label, shared, refusal }) => $.send(ToastProvider, refusal !== null
+			? showToast({ id: `share:${label}`, title: refusal, variant: "danger" })
+			: showToast({ id: `share:${label}`, title: sharedNotice(label, shared), variant: "success" })),
 	},
 	view: (h, model) => {
 		const theme = themeOf(h)
@@ -60,19 +80,23 @@ export const ConnectionList = Native.component({
 		const result = h.queries.connections
 		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(LargeTitle(h, h.props.page), QueryView(h, result, { label: "Loading connections", fill: true, retry: ConnectionListMessage.PressedRetry(), ready: () => null }))
 		const connections = result.value
-		const expired = connections.filter((c) => c.status === "expired")
+		const viewer = viewerOf(AsyncResult.getOrElse(h.queries.members, () => null), AsyncResult.getOrElse(h.queries.workspace, () => null))
+		const expired = connections.filter((c) => c.status === "expired" && c.owner === viewer.me)
+		const note = sharingNote(connections, viewer)
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("testID", "connections").pipe(pageScroll(h, h.props.page)).children(
 			LargeTitle(h, h.props.page),
 			h.text.style(s.section).prop("role", "heading").children("Connected accounts"),
 			h.view.style(s.body).children(
+				note !== undefined && h.text.style(s.meta).children(note),
 				expired.length > 0 && Callout(h, { tone: "warning" }, `${plural(expired.length, "account needs", "accounts need")} signing in again. Steps that use ${expired.length === 1 ? "it" : "them"} fail until you reconnect.`),
 				ConnectorCatalog(h, {
 					key: "connected",
-					props: { label: "Connected accounts", layout: "row", connectors: connections.map((c) => accountCard(c, model.busy)), emptyTitle: "No accounts yet", emptyHint: "Connect an app below to use it in a step." },
+					props: { label: "Connected accounts", layout: "row", connectors: byOwner(connections, viewer.me).map((c) => accountCard(c, model.busy, viewer)), emptyTitle: "No accounts yet", emptyHint: "Connect an app below to use it in a step." },
 					onEmit: only({
 						RequestedConnect: ({ id }) => ConnectionListMessage.Asked({ app: connections.find((c) => c.id === id)?.app ?? id, account: id }),
 						RequestedReconnect: ({ id }) => ConnectionListMessage.Asked({ app: connections.find((c) => c.id === id)?.app ?? id, account: id }),
 						RequestedDisconnect: ({ id }) => ConnectionListMessage.AskedDisconnect({ account: id }),
+						RequestedSecondary: ({ id }) => ConnectionListMessage.AskedShare({ account: id }),
 					}),
 				}),
 			),

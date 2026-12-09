@@ -41177,6 +41177,11 @@
           "target": "~/src/ui/uicontext/components/domain/Conditions.ts"
         },
         {
+          "path": "src/domain/ConnectionSharing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ConnectionSharing.ts"
+        },
+        {
           "path": "src/domain/Csv.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Csv.ts"
@@ -43960,6 +43965,11 @@
           "path": "src/domain/Conditions.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Conditions.ts"
+        },
+        {
+          "path": "src/domain/ConnectionSharing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ConnectionSharing.ts"
         },
         {
           "path": "src/domain/Csv.ts",
@@ -75278,6 +75288,11 @@
           "target": "~/src/ui/uicontext/components/domain/Conditions.ts"
         },
         {
+          "path": "src/domain/ConnectionSharing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ConnectionSharing.ts"
+        },
+        {
           "path": "src/domain/Csv.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Csv.ts"
@@ -85235,6 +85250,11 @@
           "path": "src/domain/Conditions.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Conditions.ts"
+        },
+        {
+          "path": "src/domain/ConnectionSharing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ConnectionSharing.ts"
         },
         {
           "path": "src/domain/Csv.ts",

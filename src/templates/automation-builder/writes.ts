@@ -1,3 +1,4 @@
+import { SharingPolicy } from "../../domain/ConnectionSharing.ts"
 import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { ApprovalGone, ApprovalRequest, RecordSend, ApprovalsTag, AssistantTag, ConnectionsTag, NeverPublished, NotReadyToPublish, RunFix, RunsTag, Step, StepTest, Workflow, WorkflowNotFound, WorkflowsTag, Workspace, WorkspaceTag, Folder, FolderChange, FoldersTag, NotAllowed, TemplateInput, TemplateRefused, TemplatesTag, WorkflowTemplate } from "./domain/Workflow.ts"
@@ -97,6 +98,26 @@ export class DisconnectAccount extends Command.Service<DisconnectAccount>()("aut
 	invalidates: () => [ConnectionsTag, WorkflowsTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ account }) => workflows.disconnect(account)))
+}
+
+/** Shares one of your connections with the workspace, or takes it back; a refusal says why. */
+export class ShareConnection extends Command.Service<ShareConnection>()("automation-builder/ShareConnection", {
+	args: { account: Schema.String, shared: Schema.Boolean },
+	success: Connection,
+	error: NotAllowed,
+	invalidates: () => [ConnectionsTag, WorkflowsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ account, shared }) => workflows.shareConnection(account, shared)))
+}
+
+/** Who may share a connection with the workspace; owners and admins choose. */
+export class SetSharing extends Command.Service<SetSharing>()("automation-builder/SetSharing", {
+	args: { sharing: SharingPolicy },
+	success: Workspace,
+	error: NotAllowed,
+	invalidates: () => [WorkspaceTag, ConnectionsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ sharing }) => workflows.setSharing(sharing)))
 }
 
 /** Shares a folder, changes someone's access in it, or what everyone gets. */

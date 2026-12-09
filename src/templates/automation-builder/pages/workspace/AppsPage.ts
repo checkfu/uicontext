@@ -9,10 +9,11 @@ import { Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { only } from "../../../../Emit.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { SettingList } from "../../../../SettingList.ts"
-import { SettingsBody } from "../../../../Settings.ts"
+import { SettingsBody, SettingsSection } from "../../../../Settings.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { allowedAppItems } from "../../allowedApps.ts"
+import { allowedAppItems, SHARING, sharingItem } from "../../allowedApps.ts"
+import { isSharingPolicy } from "../../../../domain/ConnectionSharing.ts"
 import { builder } from "../../domain/Workflow.ts"
 import { ListWorkflows } from "../../queries/ListWorkflows.ts"
 import { GetMembers } from "../../queries/Members.ts"
@@ -20,13 +21,15 @@ import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { GetWorkspace } from "../../queries/Workspace.ts"
 import { homeHref, SIDEBAR } from "../../routes.ts"
 import { WorkflowsLive } from "../../services/Workflows.ts"
-import { SetAppBlocked } from "../../writes.ts"
+import { SetAppBlocked, SetSharing } from "../../writes.ts"
 
-// `/apps`: which apps workflows may use. Turn one off and no step that uses it runs, in any workflow,
-// until it's turned back on; runs stop at that step and say why. Owners and admins choose.
+// `/apps`: who may share a connection with the workspace, and which apps workflows may use. Turn an
+// app off and no step that uses it runs, in any workflow, until it's turned back on; runs stop at
+// that step and say why. Owners and admins choose both.
 
 export const AppsPageMessage = UiSchema.TaggedEnum({
 	RequestedSwitch: { app: Schema.String, on: Schema.Boolean },
+	RequestedSharing: { value: Schema.String },
 	Settled: { app: Schema.String, refusal: Schema.NullOr(Schema.String) },
 	ClickedRetry: {},
 })
@@ -51,12 +54,19 @@ export const AppsPageNoDeps = Html.component({
 					onSuccess: () => AppsPageMessage.Settled({ app, refusal: null }),
 					onFailure: ({ reason }) => AppsPageMessage.Settled({ app, refusal: reason }),
 				}))),
+		RequestedSharing: ($, { value }) =>
+			!isSharingPolicy(value) || $.model.outcomes.some((o) => o.request === SHARING && o._tag === "Pending") ? $.model
+				: $.evolve({ outcomes: [...$.model.outcomes.filter((o) => o.request !== SHARING), pending(SHARING)] }).run(SetSharing.make({ sharing: value }).pipe(Command.match({
+					onSuccess: () => AppsPageMessage.Settled({ app: SHARING, refusal: null }),
+					onFailure: ({ reason }) => AppsPageMessage.Settled({ app: SHARING, refusal: reason }),
+				}))),
 		Settled: ($, { app, refusal }) => $.evolve({ outcomes: [...$.model.outcomes.filter((o) => o.request !== app), ...(refusal === null ? [] : [refused(app, refusal)])] }),
 		ClickedRetry: ($) => $.run(ReloadWorkflows.make()),
 	},
 	view: (h, model) => {
 		const workflows = AsyncResult.getOrElse(h.queries.workflows, () => [])
-		const admin = AsyncResult.getOrElse(h.queries.members, () => null)
+		const people = AsyncResult.getOrElse(h.queries.members, () => null)
+		const admin = people !== null && isAdmin(people, builder.id)
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Workflows", href: homeHref() }, { label: "Allowed apps" }] }),
 			h.div.attrs(sx(styles.scroll)).children(QueryView(h, h.queries.workspace, {
@@ -67,15 +77,19 @@ export const AppsPageNoDeps = Html.component({
 				ready: (workspace) => SettingsBody(h, {
 					title: "Allowed apps",
 					lead: "Turn an app off and no step that uses it runs, in any workflow, until you turn it back on. Runs stop at that step and say why.",
-					children: [SettingList(h, {
+					children: [SettingsSection(h, { title: "Connections", card: false, children: SettingList(h, {
+							key: "sharing",
+							props: { label: "Connections", agentId: "connection-sharing", items: [sharingItem(workspace.sharing, model.outcomes, admin)] },
+							onEmit: only({ RequestedChoice: ({ value }) => AppsPageMessage.RequestedSharing({ value }) }),
+						}) }), SettingsSection(h, { title: "Apps", card: false, children: SettingList(h, {
 							key: "apps",
 							props: {
 								label: "Apps workflows may use",
 								agentId: "allowed-apps",
-								items: allowedAppItems(workflows, workspace.blocked ?? [], model.outcomes, admin !== null && isAdmin(admin, builder.id)),
+								items: allowedAppItems(workflows, workspace.blocked ?? [], model.outcomes, admin),
 							},
 							onEmit: only({ RequestedSwitch: ({ id, on }) => AppsPageMessage.RequestedSwitch({ app: id, on }) }),
-						})],
+						}) })],
 				}),
 			})),
 		)
@@ -87,5 +101,5 @@ const styles = stylex.create({
 })
 
 export const AppsPage = AppsPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(GetWorkspace.layer, ListWorkflows.layer, GetMembers.layer, SetAppBlocked.layer).pipe(Layer.provide(WorkflowsLive)),
+	Layer.mergeAll(GetWorkspace.layer, ListWorkflows.layer, GetMembers.layer, SetAppBlocked.layer, SetSharing.layer).pipe(Layer.provide(WorkflowsLive)),
 ))

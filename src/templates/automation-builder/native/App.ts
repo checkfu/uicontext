@@ -46,7 +46,7 @@ import { ChangeMembers, GetMembers } from "../queries/Members.ts"
 import { ForgetNotes, GetMemory } from "../queries/Memory.ts"
 import { AddKnowledge, ListKnowledge, RemoveKnowledge } from "../queries/Knowledge.ts"
 import { sampleFilePicker, sampleTextFile } from "../../../FilePicker.core.ts"
-import { PauseAll, ResumeAll, SendRecords, SetAppBlocked, ShareFolder } from "../writes.ts"
+import { PauseAll, ResumeAll, SendRecords, SetAppBlocked, SetSharing, ShareConnection, ShareFolder } from "../writes.ts"
 import { NewWorkflow } from "./screens/NewWorkflow.ts"
 import { SendScreen } from "./screens/SendScreen.ts"
 import { ListSends } from "../queries/ListSends.ts"
@@ -282,7 +282,7 @@ const BuilderNoDeps = Native.component({
 const services = Layer.mergeAll(
 	SwitchTab.layer,
 	splitPush(isRecord),
-	GetAssistant.layer, AskAssistant.layer, AnswerAssistant.layer, AnswerFix.layer, GetWorkspace.layer, ListTriggers.layer, ListAudit.layer, GetMap.layer, GetMembers.layer, ChangeMembers.layer, GetMemory.layer, ForgetNotes.layer, ListKnowledge.layer, AddKnowledge.layer, RemoveKnowledge.layer, ListClients.layer, ListClientActivity.layer, MakeGrant.layer, RevokeGrant.layer, AnswerCall.layer, PauseAll.layer, ResumeAll.layer, SetAppBlocked.layer, ShareFolder.layer, ListSends.layer, SendRecords.layer,
+	GetAssistant.layer, AskAssistant.layer, AnswerAssistant.layer, AnswerFix.layer, GetWorkspace.layer, ListTriggers.layer, ListAudit.layer, GetMap.layer, GetMembers.layer, ChangeMembers.layer, GetMemory.layer, ForgetNotes.layer, ListKnowledge.layer, AddKnowledge.layer, RemoveKnowledge.layer, ListClients.layer, ListClientActivity.layer, MakeGrant.layer, RevokeGrant.layer, AnswerCall.layer, PauseAll.layer, ResumeAll.layer, SetAppBlocked.layer, SetSharing.layer, ShareConnection.layer, ShareFolder.layer, ListSends.layer, SendRecords.layer,
 	ListWorkflows.layer, ListFolders.layer, GetWorkflow.layer, ListVersions.layer, RestoreVersion.layer, ListRuns.layer, ListHeld.layer, GetRun.layer, ListHistory.layer, ListConnections.layer,
 	// the sample's files to pick; an app gives its own picker with `filePickerLayer`
 	sampleFilePicker([sampleTextFile("Escalation contacts.md", "text/markdown", "# Escalation contacts\n\n- Billing: Priya Sethi\n- Outages: Dev Patel\n")]),

@@ -9,6 +9,7 @@ import { RunStep, RunSummary } from "../../../domain/Run.ts"
 import { RunPolicy } from "../../../domain/RunPolicy.ts"
 import { ConversationMessage } from "../../../Conversation.core.ts"
 import { ReplayField } from "../../../ReplayInput.core.ts"
+import { SharingPolicy } from "../../../domain/ConnectionSharing.ts"
 import { appOf, type Connection, eventOf, fieldShown, operatorLabel, requestOutput, requestProblem, scheduleOf } from "./Apps.ts"
 import { parseClock, scheduleSentence } from "../../../domain/Schedule.ts"
 import { formatMoney, formatNumber } from "../../../domain/Format.ts"
@@ -226,6 +227,8 @@ export const Workspace = /* @__PURE__ */ Schema.Struct({
 	paused: Schema.NullOr(WorkspacePause),
 	/** apps an admin turned off: no step that uses one runs, in any workflow */
 	blocked: Schema.optional(Schema.Array(Schema.String)),
+	/** who may share a connection with the workspace */
+	sharing: SharingPolicy,
 })
 export type Workspace = typeof Workspace.Type
 

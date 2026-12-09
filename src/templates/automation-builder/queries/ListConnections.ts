@@ -5,7 +5,7 @@ import { ConnectionsTag } from "../domain/Workflow.ts"
 import { Workflows } from "../services/Workflows.ts"
 import { Unreachable } from "../../shared/sample.ts"
 
-/** Every account the workspace has connected, with whether its sign-in still works. */
+/** Your connected accounts and the ones others shared with the workspace, with whether each sign-in still works. */
 export class ListConnections extends Query.Service<ListConnections>()("automation-builder/ListConnections", {
 	success: Schema.Array(Connection),
 	error: Unreachable,
