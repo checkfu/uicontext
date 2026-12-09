@@ -4,7 +4,7 @@ import { draftOf, WorkflowDraft, type ChatWorkflow, type WorkflowApp } from "../
 import { WorkflowEditor } from "../../../../src/WorkflowEditor.ts"
 import { Schema } from "effect"
 
-const Message = UiSchema.TaggedEnum({ Saved: { draft: WorkflowDraft, publish: Schema.Boolean }, Closed: {} })
+const Message = UiSchema.TaggedEnum({ Saved: { draft: WorkflowDraft, publish: Schema.Boolean }, Closed: {}, Described: { description: Schema.String } })
 
 export const EditWorkflow = (h: Html.H<typeof Message.Type>, workflow: ChatWorkflow, channels: ReadonlyArray<{ id: string; label: string }>, apps: ReadonlyArray<WorkflowApp>) =>
 	WorkflowEditor(h, {
@@ -13,5 +13,6 @@ export const EditWorkflow = (h: Html.H<typeof Message.Type>, workflow: ChatWorkf
 		onEmit: {
 			RequestedSave: ({ draft, publish }) => Message.Saved({ draft, publish }),
 			RequestedCancel: () => Message.Closed(),
+			RequestedDesign: ({ description }) => Message.Described({ description }),
 		},
 	})

@@ -4,7 +4,7 @@ import { Button, ButtonLabel } from "./Button.ts"
 import { Checkbox } from "./Checkbox.ts"
 import { FormField, Input, Select, Textarea } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, family, font, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels } from "./locale/labels.ts"
 import { workflowEditorLabels } from "./locale/en/workflowEditor.ts"
 import { everyChoices, everyLabel, MAX_STEPS, stepKindLabel, triggerLabel, variablesBefore, WorkflowStepKind, WorkflowTrigger, type WorkflowFormField, type WorkflowStep } from "./domain/ChatWorkflow.ts"
@@ -38,7 +38,7 @@ const styles = stylex.create({
 	wide: { gridColumnStart: "1", gridColumnEnd: "-1" },
 	fields: { containerType: "inline-size", display: "flex", flexDirection: "column", gap: space.sm },
 	vars: { margin: 0, fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },
-	code: { fontFamily: font.mono, color: color.fg },
+	code: { fontFamily: family.mono, color: color.fg },
 	adders: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	problem: { margin: 0, fontSize: font.sm, color: color.danger },
 	actions: { display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: space.sm },

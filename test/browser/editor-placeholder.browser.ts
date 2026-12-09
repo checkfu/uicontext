@@ -7,11 +7,12 @@ import { find, mount } from "./harness.ts"
 
 // An empty page's hint on a phone: it stays on one line inside the page and ends in "…".
 
-const Host = Html.component({ name: "PlaceholderHost", model: Schema.Struct({}) }).make({
+const Host = Html.component({ name: "PlaceholderHost", model: Schema.Struct({}), message: Schema.Never }).make({
 	init: () => ({}),
 	view: (h) => h.div.attrs({ style: "width: 240px" }).children(Editor(h, {
 		key: "doc",
 		props: { id: "doc", label: "Page", blocks: [makeBlock("b1", "paragraph", [])], emptyPlaceholder: "Write something, press ‘/’ for blocks, or ‘@’ to mention…" },
+		onEmit: () => undefined,
 	})),
 })
 
