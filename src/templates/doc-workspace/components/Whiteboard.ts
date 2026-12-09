@@ -6,7 +6,7 @@ import { boardTools, Toolbar } from "../../../canvas/Toolbar.ts"
 import { CanvasViewport } from "../../../canvas/Viewport.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, space, stroke } from "../../../tokens.stylex.ts"
-import { boardDrawStyle, boardLabel, boardState, WhiteboardLogic, WhiteboardMessage } from "./Whiteboard.core.ts"
+import { boardDrawStyle, boardLabel, boardState, boardTool, WhiteboardLogic, WhiteboardMessage } from "./Whiteboard.core.ts"
 
 // A whiteboard page in the browser: the canvas fills the page's width, with the board's tools, undo
 // and redo floating at its foot.
@@ -39,11 +39,11 @@ export const Whiteboard = /* @__PURE__ */ Html.component(WhiteboardLogic).make({
 		return h.div.attrs(sx(styles.stage)).children(
 			CanvasViewport(h, {
 				key: `board:${page}`,
-				props: { label: boardLabel(title, state.shapes), shapes: state.shapes, selection: state.selection, tool: state.tool, drawStyle: boardDrawStyle, insets: { bottom: 72 }, reveal: "all", agentId: `doc-workspace-board:${page}` },
+				props: { label: boardLabel(title, state.shapes), shapes: state.shapes, selection: state.selection, tool: boardTool(state.tool), drawStyle: boardDrawStyle, insets: { bottom: 72 }, reveal: "all", agentId: `doc-workspace-board:${page}` },
 				onEmit: (event) => WhiteboardMessage.RequestedCanvas({ event }),
 			}),
 			h.div.attrs(sx(styles.dock)).children(Toolbar(h, {
-				tool: state.tool,
+				tool: boardTool(state.tool),
 				groups: boardTools,
 				onToolChange: (tool) => WhiteboardMessage.PickedTool({ tool }),
 				end: h.span.attrs(sx(styles.end)).children(

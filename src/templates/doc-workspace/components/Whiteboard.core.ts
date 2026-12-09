@@ -35,6 +35,9 @@ export type WhiteboardMessage = typeof WhiteboardMessage.Type
 export const boardDrawStyle: DrawStyle = { stroke: "#868E96", fill: null, strokeWidth: 2, dash: "solid", fontSize: 18, sticky: "#FFEC99", route: "curved" }
 
 /** The board as it stands: drawn here, or as the page has it. */
+/** The tool the board shows: the state keeps it as text, so anything unknown is select. */
+export const boardTool = (tool: string): CanvasTool => (Schema.is(CanvasTool)(tool) ? tool : "select")
+
 export const boardState = (model: WhiteboardModel, shapes: ReadonlyArray<Shape>): CanvasState => model.canvas ?? canvasState(shapes)
 
 /** What the canvas reads out: the page's title and how much is on it. */
