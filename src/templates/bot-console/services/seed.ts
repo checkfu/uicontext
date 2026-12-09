@@ -461,6 +461,8 @@ export const seed = (now: number): State => {
 			person("j5", 60 * 26 - 3, "Good. Keep prices as they are until January.", { about: "cafe-prices" }),
 			reply("j6", "juno", 60 * 26 - 4, "Noted. I've told Pip not to mention prices in posts until then."),
 			event("j7", 60 * 26 - 4, "memory", "Remembered", "Prices stay until January"),
+			person("j8", 35, "What's left before the holiday blend ships?"),
+			reply("j9", "juno", 34, "Two things. The label proofs are in review: https://tracker.northfield.example/issues/NF-212. Dana's refund waits on you: https://help.northfield.example/tickets/4127. The dates are in the plan: https://docs.northfield.example/weekly-plan"),
 		],
 		sol: [
 			person("s1", 60 * 24 * 2 + 30, "Can you add the cafés' numbers separately?", { about: "briefing-5" }),

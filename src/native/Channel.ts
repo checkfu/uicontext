@@ -28,7 +28,6 @@ import {
 } from "../Channel.core.ts"
 import type { Grouped } from "../Conversation.core.ts"
 import { formatTime, relativeTime } from "../domain/Time.ts"
-import { linkHost } from "../domain/MessageCard.ts"
 import { countLabel, labels, localeRead } from "../locale/labels.ts"
 import { localeSource } from "../locale/key.ts"
 import { channelLabels } from "../locale/en/channel.ts"
@@ -44,6 +43,7 @@ import { alpha, themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 import type { MessageAttachment } from "../Conversation.core.ts"
 import { Video } from "./Video.ts"
+import { LinkCard, PendingLinkCard } from "./MessageCards.ts"
 
 
 export { ChannelEvents, ChannelProps } from "../Channel.core.ts"
@@ -176,13 +176,7 @@ const styles = themed((t) => ({
 	fieldLabel: { ...t.type.meta, color: t.color.faint, minWidth: 72 },
 	fieldValue: { ...t.type.meta, color: t.color.fg, flex: 1 },
 	actions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
-	link: { flexDirection: "row", gap: t.space.md, padding: t.space.md, borderStartWidth: 3, borderColor: t.color.line, backgroundColor: t.color.raised, borderRadius: t.corner.control },
 	linkPressed: { opacity: 0.7 },
-	linkBody: { flex: 1, minWidth: 0, gap: 2 },
-	pendingBar: { height: 10, borderRadius: t.corner.pill, backgroundColor: t.color.line, marginVertical: 3 },
-	linkPicture: { width: 56, height: 56, borderRadius: t.corner.control, backgroundColor: t.color.line },
-	linkTitle: { ...t.type.control, fontSize: t.font.base, color: t.color.info },
-	linkText: { ...t.type.meta, color: t.color.muted },
 	file: { ...t.type.meta, color: t.color.muted },
 	media: { maxWidth: "100%", overflow: "hidden", borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised, alignItems: "center", justifyContent: "center" },
 	mediaPicture: { position: "absolute", top: 0, start: 0, end: 0, bottom: 0 },
@@ -431,27 +425,9 @@ export const Channel = Native.component({
 								),
 								m.forwarded.body.trim() !== "" && h.text.style(s.quoteBody).prop("numberOfLines", 8).children(m.forwarded.body),
 							),
-						...(m.links ?? []).map((l) =>
-							Pressable(h, { onPress: ChannelMessages.PressedLinkPreview({ url: l.url }), props: { ...pressFeedback(s.linkPressed) } })
-								.key(l.url).style(s.link).prop("role", "link").prop("accessibilityLabel", `${l.title}, ${l.site}`).children(
-									h.view.style(s.linkBody).children(
-										h.text.style(s.linkText).prop("numberOfLines", 1).children(l.site),
-										h.text.style(s.linkTitle).prop("numberOfLines", 2).children(l.title),
-										l.description !== undefined && h.text.style(s.linkText).prop("numberOfLines", 2).children(l.description),
-									),
-									l.image !== undefined && (picture as Native.Element<typeof ChannelMessages.Type, never, {}, "linkPicture">).style(s.linkPicture).prop("source", [{ uri: l.image }]),
-								),
-						),
+						...(m.links ?? []).map((link) => LinkCard(h, { link, onPress: ChannelMessages.PressedLinkPreview({ url: link.url }) })),
 						// a preview on its way: its site, and a quiet bar where the title will be
-						...(m.unfurling ?? []).map((url) =>
-							h.view.key(`pending:${url}`).style(s.link).prop("accessible", true).prop("accessibilityLabel", t(h, "channel.loadingPreview", { site: linkHost(url) }))
-								.prop("accessibilityState", a11yState({ busy: true })).prop("testID", "link-pending").children(
-									h.view.style(s.linkBody).children(
-										h.text.style(s.linkText).prop("numberOfLines", 1).children(linkHost(url)),
-										h.view.style({ ...s.pendingBar, width: "70%" }),
-									),
-								),
-						),
+						...(m.unfurling ?? []).map((url) => PendingLinkCard(h, url)),
 						...(m.attachments ?? []).map((f) => media(f) ?? h.text.key(f.id).style(s.file).prop("numberOfLines", 1).children(`📎 ${f.name}`)),
 						card(m),
 						m.ephemeral === true &&

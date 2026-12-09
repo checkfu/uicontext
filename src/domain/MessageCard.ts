@@ -12,8 +12,14 @@ export const LinkPreview = /* @__PURE__ */ Schema.Struct({
 	description: Schema.optional(Schema.String),
 	/** a picture's URL */
 	image: Schema.optional(Schema.String),
+	/** where the linked thing stands now, for a live card that follows it: "Open", "Done" */
+	state: Schema.optional(Schema.String),
 })
 export type LinkPreview = typeof LinkPreview.Type
+
+/** The web addresses a text previews: the first three, each once, without the punctuation that ends a sentence. */
+export const previewLinks = (text: string): ReadonlyArray<string> =>
+	[...new Set(Array.from(text.matchAll(/https?:\/\/[^\s<>()\]]+/gu), (m) => m[0].replace(/[.,;:!?*_]+$/u, "")))].slice(0, 3)
 
 /** A link's site as a placeholder names it while its preview loads: "design.northwind.dev". */
 export const linkHost = (url: string): string => {

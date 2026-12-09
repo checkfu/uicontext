@@ -49764,6 +49764,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
+          "path": "src/locale/en/messageCards.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/messageCards.ts"
+        },
+        {
           "path": "src/locale/en/reactions.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/reactions.ts"
@@ -49832,6 +49837,11 @@
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/MessageCards.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/MessageCards.ts"
         },
         {
           "path": "src/native/Prose.ts",
@@ -83208,6 +83218,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/components/Profile.ts"
         },
         {
+          "path": "src/templates/bot-console/components/ReplyLinks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/components/ReplyLinks.ts"
+        },
+        {
           "path": "src/templates/bot-console/components/Report.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/components/Report.ts"
@@ -83373,6 +83388,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/GetUsage.ts"
         },
         {
+          "path": "src/templates/bot-console/queries/LinkCards.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/LinkCards.ts"
+        },
+        {
           "path": "src/templates/bot-console/queries/ListAccounts.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListAccounts.ts"
@@ -83461,6 +83481,11 @@
           "path": "src/templates/bot-console/services/huge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/services/huge.ts"
+        },
+        {
+          "path": "src/templates/bot-console/services/links.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/services/links.ts"
         },
         {
           "path": "src/templates/bot-console/services/seed.ts",
@@ -97007,6 +97032,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/members.ts"
         },
         {
+          "path": "src/locale/en/messageCards.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/messageCards.ts"
+        },
+        {
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
@@ -97280,6 +97310,11 @@
           "path": "src/native/Menu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Menu.ts"
+        },
+        {
+          "path": "src/native/MessageCards.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/MessageCards.ts"
         },
         {
           "path": "src/native/Messaging.ts",
@@ -98026,6 +98061,11 @@
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/MessageCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
+        },
+        {
           "path": "src/domain/ModelOffer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/ModelOffer.ts"
@@ -98219,6 +98259,11 @@
           "path": "src/locale/en/memory.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/memory.ts"
+        },
+        {
+          "path": "src/locale/en/messageCards.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/messageCards.ts"
         },
         {
           "path": "src/locale/en/meter.ts",
@@ -98451,6 +98496,11 @@
           "target": "~/src/ui/uicontext/components/native/Menu.ts"
         },
         {
+          "path": "src/native/MessageCards.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/MessageCards.ts"
+        },
+        {
           "path": "src/native/Meter.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Meter.ts"
@@ -98611,6 +98661,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/App.ts"
         },
         {
+          "path": "src/templates/bot-console/native/ReplyLinks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/native/ReplyLinks.ts"
+        },
+        {
           "path": "src/templates/bot-console/native/Row.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/Row.ts"
@@ -98756,6 +98811,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/GetUsage.ts"
         },
         {
+          "path": "src/templates/bot-console/queries/LinkCards.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/LinkCards.ts"
+        },
+        {
           "path": "src/templates/bot-console/queries/ListAccounts.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListAccounts.ts"
@@ -98844,6 +98904,11 @@
           "path": "src/templates/bot-console/services/huge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/services/huge.ts"
+        },
+        {
+          "path": "src/templates/bot-console/services/links.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/services/links.ts"
         },
         {
           "path": "src/templates/bot-console/services/seed.ts",

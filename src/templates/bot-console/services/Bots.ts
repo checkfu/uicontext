@@ -23,6 +23,8 @@ import { read as sampleRead, roundTrip, SampleLatency, SampleOutage, sampleFixtu
 import { hugeSeed, streamHuge } from "./huge.ts"
 import { emptySeed, worstSeed } from "./worst.ts"
 import { sampleClock } from "../../shared/clock.ts"
+import type { LinkPreview } from "../../../domain/MessageCard.ts"
+import { sampleLinkCards } from "./links.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { parseSearchQuery } from "../../../Search.core.ts"
 
@@ -198,6 +200,8 @@ export class Bots extends Context.Service<Bots, {
 	 * every conversation and group. `from:me` or `from:@otto` keeps one speaker.
 	 */
 	readonly search: (query: string) => Effect.Effect<ReadonlyArray<WorkHit>, Unreachable>
+	/** what the links in a reply point to now, as cards: only what the person may read; leave it out and links stay plain */
+	readonly linkCards?: (urls: ReadonlyArray<string>) => Effect.Effect<ReadonlyArray<LinkPreview>, Unreachable>
 	/** pins it, turns its alerts on or off, or sets how often it checks in */
 	readonly changeSettings: (bot: string, change: SettingChange) => Effect.Effect<void, BotRefused>
 	/** deletes a bot you own, for everyone */
@@ -291,6 +295,8 @@ export class Bots extends Context.Service<Bots, {
 		const tookOver = new Set<string>()
 		const follow = new Map<string, Card["then"]>(Object.entries(seeded))
 		let ids = 100
+		/** when the page first asked about a reply's links: the sample's cards move on from there */
+		let firstLinkAsk: number | null = null
 		const nextId = (prefix: string) => `${prefix}${++ids}`
 		const now = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
 		const pause = (factor: number) => Effect.flatMap(Effect.service(SampleLatency), (ms) => (ms > 0 ? Effect.sleep(Duration.millis(ms * factor)) : Effect.void))
@@ -873,6 +879,11 @@ export class Bots extends Context.Service<Bots, {
 				}
 				// Bea owns the workspace, so she sees everyone's; a backend sends anyone else only their own, with scope "mine"
 				return { period, rows, truncated: rows.length < all.length, scope: "everyone" as const }
+			})),
+			linkCards: (urls) => sampleRead(Effect.gen(function* () {
+				const at = yield* sampleClock
+				if (firstLinkAsk === null) firstLinkAsk = at
+				return sampleLinkCards(urls, at - firstLinkAsk)
 			})),
 			search: (query) => sampleRead(Effect.map(read, (s) => {
 				const { text, scopes } = parseSearchQuery(query)
