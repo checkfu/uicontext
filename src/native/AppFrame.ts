@@ -126,6 +126,8 @@ export interface AppFrameOptions<M, Main = never, Panel = never, Top = never, St
 	readonly back?: { readonly onPress: M; readonly label?: string | undefined } | undefined
 	/** the screens end in a bar of their own, such as a canvas's tools: the strip under it takes the bar's color */
 	readonly bottomBar?: boolean | undefined
+	/** `grouped` for a pushed screen of inset groups: its gray ground runs to the bottom edge */
+	readonly ground?: "grouped" | undefined
 	/** names it for tests: `Locator.testId(...)` */
 	readonly testID?: string | undefined
 }
@@ -429,7 +431,7 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 		status: options.status,
 		overlay: options.overlay,
 		bottomBar: options.bottomBar,
-		...(grouped ? { ground: "grouped" as const } : {}),
+		...(grouped || options.ground === "grouped" ? { ground: "grouped" as const } : {}),
 		tabs: options.tabBar === undefined || options.tabBar.length === 0 ? undefined : tabBar(options.tabBar),
 		navigation:
 			nav === undefined

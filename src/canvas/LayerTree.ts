@@ -303,8 +303,9 @@ export const LayerTree = /* @__PURE__ */ Html.component(LayerTreeLogic).make({
 		// where each row sits among the siblings shown with it, as a tree reads it out
 		const siblings = new Map<string | null, number>()
 		const position = rows.map((r) => {
-			const n = (siblings.get(r.shape.parent) ?? 0) + 1
-			siblings.set(r.shape.parent, n)
+			const parent = r.shape.parent ?? null
+			const n = (siblings.get(parent) ?? 0) + 1
+			siblings.set(parent, n)
 			return n
 		})
 		const sized = { keys, itemSize: 28, initialCount: 40, overscan: 8, dataset: model.query }
@@ -328,7 +329,7 @@ export const LayerTree = /* @__PURE__ */ Html.component(LayerTreeLogic).make({
 					role: "treeitem",
 					"aria-level": String(row.depth + 1),
 					"aria-posinset": String(position[at]),
-					"aria-setsize": String(siblings.get(s.parent) ?? 1),
+					"aria-setsize": String(siblings.get(s.parent ?? null) ?? 1),
 					"aria-selected": isSel ? "true" : "false",
 					"aria-expanded": row.hasChildren ? (row.open ? "true" : "false") : undefined,
 					tabindex: s.id === tabStop ? "0" : "-1",
