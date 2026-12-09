@@ -35,6 +35,8 @@ export interface SheetOptions<M, R = never> {
 	readonly size?: "sm" | "md" | "lg"
 	/** the sheet's heading and accessible name; empty for content that names itself */
 	readonly title: string
+	/** names the sheet without showing the heading, where the body opens with the same name */
+	readonly titleHidden?: boolean
 	/** a sentence under the heading */
 	readonly description?: string
 	/** a request to close (Back, a press outside, the close button): the Model decides */
@@ -116,7 +118,7 @@ const panelFor = <M, R>(h: Native.H<M>, options: SheetOptions<M, R>, layout: Lay
 				side === "bottom" && !center && h.view.style(s.handle).prop("importantForAccessibility", "no"),
 				h.view.style(s.header).children(
 					h.view.style(s.headings).children(
-						options.title !== "" && h.text.style(s.title).prop("role", "heading").children(options.title),
+						options.title !== "" && options.titleHidden !== true && h.text.style(s.title).prop("role", "heading").children(options.title),
 						options.description !== undefined && h.text.style(s.description).children(options.description),
 					),
 					Pressable(h, { ...(close === undefined ? {} : { onPress: close }), props: { ...pressFeedback(s.closePressed), hitSlop: 4 } })
