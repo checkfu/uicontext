@@ -2172,11 +2172,17 @@ export const mergeBlocks = (base: ReadonlyArray<Block>, mine: ReadonlyArray<Bloc
 
 /** A short print of one block's version, to know a version this client saved when it comes back. */
 export const blockPrint = (block: Block): string => {
+	const known = prints.get(block)
+	if (known !== undefined) return known
 	const text = print(block)
 	let hash = 0
 	for (let i = 0; i < text.length; i++) hash = (Math.imul(hash, 31) + text.charCodeAt(i)) | 0
-	return `${block.id}:${text.length}-${(hash >>> 0).toString(36)}`
+	const made = `${block.id}:${text.length}-${(hash >>> 0).toString(36)}`
+	prints.set(block, made)
+	return made
 }
+// blocks are never changed in place, so a block's print holds for as long as the block does
+const prints = new WeakMap<Block, string>()
 
 /**
  * The document as saved, with this client's own saves taken back out, for `mergeBlocks` to merge as

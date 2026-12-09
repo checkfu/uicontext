@@ -86302,6 +86302,11 @@
           "target": "~/src/ui/uicontext/components/native/TabBar.ts"
         },
         {
+          "path": "src/native/Tabs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Tabs.ts"
+        },
+        {
           "path": "src/native/Terminal.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Terminal.ts"

@@ -314,10 +314,18 @@ const CopyLink = Command.make("doc-workspace/CopyLink", { args: { text: Schema.S
 const editorId = (page: string) => `page-body-${page}`
 const push = (id: string, block?: string | null) => Router.push(DocWorkspaceRoute, pageRoute(id, block)).pipe(Command.asNoop)
 
-const mentionOptions = (pages: ReadonlyArray<TreePage>): ReadonlyArray<MentionOption> => [
-	...people.map((a) => ({ kind: a.kind === "agent" ? "agent" : "person", id: a.id, label: a.name })),
-	...pages.map((pg) => ({ kind: "page", id: pg.id, label: pg.title || "Untitled", href: pageHref(pg.id), ...(pg.icon === undefined ? {} : { icon: pg.icon }), detail: pathOf(pages, pg.id) || "Page" })),
-]
+// made once per page tree, not on every keystroke's render
+const mentionsFor = new WeakMap<ReadonlyArray<TreePage>, ReadonlyArray<MentionOption>>()
+const mentionOptions = (pages: ReadonlyArray<TreePage>): ReadonlyArray<MentionOption> => {
+	const known = mentionsFor.get(pages)
+	if (known !== undefined) return known
+	const made: ReadonlyArray<MentionOption> = [
+		...people.map((a) => ({ kind: a.kind === "agent" ? "agent" : "person", id: a.id, label: a.name })),
+		...pages.map((pg) => ({ kind: "page", id: pg.id, label: pg.title || "Untitled", href: pageHref(pg.id), ...(pg.icon === undefined ? {} : { icon: pg.icon }), detail: pathOf(pages, pg.id) || "Page" })),
+	]
+	mentionsFor.set(pages, made)
+	return made
+}
 
 const wide = "@container (min-width: 1180px)"
 const narrow = "@container (max-width: 560px)"
