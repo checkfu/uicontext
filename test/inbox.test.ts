@@ -135,6 +135,12 @@ describe("Inbox", () => {
 		expect(html.match(/tabindex="0"/gu)?.length).toBe(1)
 	})
 
+	it("carries a short time for a narrow inbox, so the title keeps the width", async () => {
+		const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Inbox, props()))
+		expect(html).toContain("2 hours ago")
+		expect(html).toContain("2h ago")
+	})
+
 	it("lets summaries run to two lines", async () => {
 		const one = (await Effect.runPromise(HtmlServer.renderToHtml(Inbox, props()))).html
 		const two = (await Effect.runPromise(HtmlServer.renderToHtml(Inbox, props({ preview: "two-lines" })))).html

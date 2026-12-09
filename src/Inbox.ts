@@ -11,7 +11,7 @@ import { slot } from "./Slot.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { timeText } from "./Activity.ts"
-import { formatTime } from "./domain/Time.ts"
+import { formatTime, relativeTime } from "./domain/Time.ts"
 import { formatNumber } from "./domain/Format.ts"
 import {
 	actionOf,
@@ -161,12 +161,16 @@ const InboxAgent = Agent.contract({
 	},
 })
 
+// a phone-width inbox: the time shrinks to "33m ago" so the title keeps the width
+const narrow = "@container (max-width: 479px)"
+
 const styles = stylex.create({
 	root: {
 		display: "flex",
 		flexDirection: "column",
 		minHeight: 0,
 		isolation: "isolate",
+		containerType: "inline-size",
 		color: color.fg,
 		fontSize: font.base,
 	},
@@ -295,6 +299,8 @@ const styles = stylex.create({
 			"@media (pointer: coarse)": 1,
 		},
 	},
+	timeLong: { display: { default: null, [narrow]: "none" } },
+	timeShort: { display: { default: "none", [narrow]: "inline" } },
 	// over the time, not beside it: hidden tools would otherwise keep their width and squeeze the
 	// title to nothing on a narrow screen
 	tools: {
@@ -577,7 +583,12 @@ export const Inbox = /* @__PURE__ */ Html.component(InboxLogic, { message: Inbox
 						h.time
 							.attrs({ datetime: item.at, ...sx(styles.time) })
 							.children(
-								isSnoozed && item.snoozedUntil !== undefined ? t(h, "inbox.untilTimetext", { timeText: timeText(item.snoozedUntil, undefined, localeOf(h, props.locale), timeZoneOf(h, props.timeZone)) }) : timeText(item.at, props.now, localeOf(h, props.locale), timeZoneOf(h, props.timeZone)),
+								isSnoozed && item.snoozedUntil !== undefined
+									? t(h, "inbox.untilTimetext", { timeText: timeText(item.snoozedUntil, undefined, localeOf(h, props.locale), timeZoneOf(h, props.timeZone)) })
+									: [
+											h.span.attrs(sx(styles.timeLong)).children(timeText(item.at, props.now, localeOf(h, props.locale), timeZoneOf(h, props.timeZone))),
+											h.span.attrs(sx(styles.timeShort)).children(relativeTime(item.at, props.now, { locale: localeOf(h, props.locale), timeZone: timeZoneOf(h, props.timeZone) }, "narrow")),
+										],
 							),
 						!isSnoozed &&
 							(props.snoozeChoices ?? []).length > 0 &&

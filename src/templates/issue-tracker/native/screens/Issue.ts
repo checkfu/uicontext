@@ -247,7 +247,8 @@ export const IssueScreen = Native.component({
 					panel: issuePanel(issue, workspace.states),
 					outcomes: model.outcomes,
 					titleEditable: true,
-					trail: team === undefined ? [issue.id] : [team.name, issue.id],
+					// the bar's title is already the issue's id: the trail names its team alone
+					...(team === undefined ? {} : { trail: [team.name] }),
 					banner,
 					...(canArchive(workspace.states, issue) ? { actions: [{ id: "archive", label: "Archive" }] } : {}),
 				},

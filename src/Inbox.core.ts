@@ -172,8 +172,10 @@ const InboxDefinition = /* @__PURE__ */ Component.define({
 	events: InboxEvents,
 	// the browser's styles come from the cascade; native reads the theme its provider shares
 	reads: { locale: localeSource, theme: themeSource },
-	// the browser's inbox places it; the terminal's and the native one's leave it out
-	slots: ["empty"],
+	// `empty`: the browser's inbox places it; the terminal's and the native one's leave it out.
+	// `trailing`: the caller's own tools (an AI menu, say) at the end of the native views row, where
+	// a phone has no room for a row of their own; the browser's caller has that room above the list
+	slots: ["empty", "trailing"],
 	restore: (model) => ({ ...model, snoozing: null }),
 })
 
