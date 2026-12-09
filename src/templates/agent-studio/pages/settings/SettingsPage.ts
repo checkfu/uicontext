@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
-import { Button } from "../../../../Button.ts"
+import { Button, buttonStyle } from "../../../../Button.ts"
 import { ConnectorCard } from "../../../../Connect.ts"
 import { EnvEditor } from "../../../../EnvEditor.ts"
 import { FormField, Input, Select, Textarea } from "../../../../FormControls.ts"
@@ -20,7 +20,7 @@ import { ShownOnce } from "../../../../Secret.ts"
 import { NotificationPermission, notificationPermission, notificationsSentence, notificationsWanted, ShowNotice, TurnNotifications } from "../../../../Notifications.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { actionOf, actionProblem, actionsProblem, draftOfAction } from "../../domain/Run.ts"
-import { type AccessGrant, dollarsOf, editsActions, EnvVar, grantProblem, promptNameProblem, RepoSettings, SavedPrompt, type StudioSettings } from "../../domain/Settings.ts"
+import { type AccessGrant, dollarsOf, editsActions, EnvVar, grantProblem, PERMISSIONS, promptNameProblem, RepoSettings, RULE_KINDS, ruleProblem, ruleWords, SavedPrompt, type StudioSettings } from "../../domain/Settings.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListRepos } from "../../queries/ListRepos.ts"
 import { Workspaces, WorkspacesLive } from "../../services/Workspaces.ts"
@@ -40,6 +40,11 @@ const ActionDraftSchema = Schema.Struct({ name: Schema.String, command: Schema.S
 const RepoDraft = Schema.Struct({
 	repo: Schema.String, setup: Schema.String, run: Schema.String, env: Schema.Array(EnvVar), envValid: Schema.Boolean, budget: Schema.String, turnCap: Schema.String,
 	actions: Schema.Array(ActionDraftSchema), defaultAction: Schema.String,
+	permission: Schema.Literals(["read_only", "ask", "accept_edits", "bypass"]),
+	rules: Schema.Array(Schema.Struct({ kind: Schema.Literals(["command", "tool", "host"]), pattern: Schema.String, effect: Schema.Literals(["allow", "deny"]) })),
+	/** the rule being written, before Add */
+	rule: Schema.Struct({ kind: Schema.Literals(["command", "tool", "host"]), pattern: Schema.String, effect: Schema.Literals(["allow", "deny"]) }),
+	ruleError: Schema.NullOr(Schema.String),
 })
 type RepoDraft = typeof RepoDraft.Type
 
@@ -47,6 +52,7 @@ const draftOf = (r: RepoSettings): RepoDraft => ({
 	repo: r.repo, setup: r.setup.join("\n"), run: r.run, env: r.env, envValid: true,
 	budget: r.budget === null ? "" : String(r.budget), turnCap: r.turnCap === null ? "" : String(r.turnCap),
 	actions: (r.actions ?? []).map(draftOfAction), defaultAction: r.defaultAction ?? "",
+	permission: r.permission ?? "accept_edits", rules: r.rules ?? [], rule: { kind: "command", pattern: "", effect: "allow" }, ruleError: null,
 })
 
 export const SettingsPageMessage = UiSchema.TaggedEnum({
@@ -60,6 +66,10 @@ export const SettingsPageMessage = UiSchema.TaggedEnum({
 	ClickedAddAction: {},
 	ClickedRemoveAction: { index: Schema.Number },
 	PickedDefaultAction: { name: Schema.String },
+	PickedPermission: { permission: Schema.Literals(["read_only", "ask", "accept_edits", "bypass"]) },
+	EditedRule: { field: Schema.Literals(["kind", "pattern", "effect"]), value: Schema.String },
+	ClickedAddRule: {},
+	ClickedRemoveRule: { index: Schema.Number },
 	ClickedSaveRepo: {},
 	ClickedDiscardRepo: {},
 	EditedPrompt: { index: Schema.Number, field: Schema.Literals(["name", "description", "body"]), text: Schema.String },
@@ -180,6 +190,8 @@ const styles = stylex.create({
 	actionRemove: { alignSelf: "flex-end" },
 	command: { fontFamily: "ui-monospace, monospace", minBlockSize: 0, fieldSizing: "content", maxBlockSize: 160 },
 	// a member's view of the actions: what each runs, to read, not change
+	ruleRow: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
+	ruleError: { margin: 0, fontSize: font.sm, color: color.danger },
 	readList: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
 	readRow: { display: "flex", alignItems: "baseline", gap: space.md, minWidth: 0, paddingBlock: space.sm, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	readName: { flexShrink: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
@@ -206,6 +218,10 @@ const SettingsAgent = Agent.contract({
 		EditedAction: { description: "Edit an action's name (dev, test), command (lines run in order) or port (for a server; blank for none)" },
 		ClickedRemoveAction: { description: "Remove an action" },
 		PickedDefaultAction: { description: "Make an action the one Run runs when none is picked" },
+		PickedPermission: { description: "Set how much the repository's agents do without asking: read_only, ask, accept_edits or bypass" },
+		EditedRule: { description: "Fill in a new rule: kind (command, tool or host), pattern (\"git push\", \"fetch\", a host), effect (allow or deny)" },
+		ClickedAddRule: { description: "Add the rule being written; a deny always wins" },
+		ClickedRemoveRule: { description: "Remove a rule" },
 		ClickedSaveRepo: { description: "Save the repository's settings", consequential: true, reversible: true },
 		ClickedAddPrompt: { description: "Add a saved prompt" },
 		EditedPrompt: { description: "Edit a saved prompt's name, description or body; $ARGUMENTS stands for what follows the slash command" },
@@ -237,7 +253,7 @@ const parsedRepo = (draft: RepoDraft): RepoSettings | string => {
 	const fallback = actions.some((a) => a.name === draft.defaultAction.trim()) ? draft.defaultAction.trim() : actions[0]?.name
 	return {
 		repo: draft.repo, setup: draft.setup.split("\n").map((l) => l.trim()).filter((l) => l !== ""), run: draft.run.trim(), env: draft.env, budget, turnCap,
-		actions, ...(fallback === undefined ? {} : { defaultAction: fallback }),
+		actions, ...(fallback === undefined ? {} : { defaultAction: fallback }), permission: draft.permission, rules: draft.rules,
 	}
 }
 
@@ -304,6 +320,20 @@ export const SettingsPageNoDeps = Html.component({
 				return { ...d, actions, defaultAction: d.actions[index]?.name === d.defaultAction ? actions[0]?.name ?? "" : d.defaultAction }
 			}),
 			PickedDefaultAction: ({ name }) => edit((d) => ({ ...d, defaultAction: name })),
+			PickedPermission: ({ permission }) => edit((d) => ({ ...d, permission })),
+			EditedRule: ({ field, value }) => edit((d) => ({
+				...d,
+				rule: field === "pattern" ? { ...d.rule, pattern: value }
+					: field === "kind" ? { ...d.rule, kind: RULE_KINDS.find((k) => k.value === value)?.value ?? d.rule.kind }
+						: { ...d.rule, effect: value === "deny" ? "deny" as const : "allow" as const },
+				ruleError: null,
+			})),
+			ClickedAddRule: () => edit((d) => {
+				const rule = { ...d.rule, pattern: d.rule.pattern.trim() }
+				const wrong = ruleProblem(d.rules, rule)
+				return wrong !== null ? { ...d, ruleError: wrong } : { ...d, rules: [...d.rules, rule], rule: { ...d.rule, pattern: "" }, ruleError: null }
+			}),
+			ClickedRemoveRule: ({ index }) => edit((d) => ({ ...d, rules: d.rules.filter((_, i) => i !== index) })),
 			ClickedDiscardRepo: () => $.evolve({ draft: null, notice: null }),
 			ClickedSaveRepo: () => {
 				if ($.model.draft === null || $.model.saving !== null) return $.model
@@ -364,6 +394,40 @@ export const SettingsPageNoDeps = Html.component({
 		const access = AsyncResult.isSuccess(h.queries.capabilities) && h.queries.capabilities.value.access
 		const shared: ReadonlyArray<Workspace> = AsyncResult.getOrElse(h.queries.workspaces, () => []).filter((w) => w.share != null)
 		/** The repository's actions: each a name, a command and, for a server, its port; one is the default Run runs. */
+		/** How much the agents do alone, and the rules that lift an ask or forbid a call; owners and admins change them. */
+		const permissionsField = (draft: RepoDraft, editable: boolean) => {
+			const mode = PERMISSIONS.find((p) => p.value === draft.permission) ?? PERMISSIONS[2]!
+			const kind = RULE_KINDS.find((k) => k.value === draft.rule.kind) ?? RULE_KINDS[0]!
+			return h.section.attrs({ "aria-labelledby": `permissions-${draft.repo}`, ...sx(styles.actions) }).children(
+				h.h3.attrs({ id: `permissions-${draft.repo}`, ...sx(styles.legend) }).children("Permissions"),
+				editable
+					? FormField(h, { id: "settings-permission", label: "Agents may", description: mode.hint }, (attrs) =>
+						Select(h).attrs(attrs).on("change", ({ value }) => SettingsPageMessage.PickedPermission({ permission: PERMISSIONS.find((p) => p.value === value)?.value ?? "accept_edits" })).children(
+							PERMISSIONS.map((p) => h.option.key(p.value).attrs({ value: p.value, selected: p.value === draft.permission ? "" : undefined }).children(p.label))))
+					: h.p.attrs(sx(styles.note)).children(`${mode.label}. ${mode.hint} Owners and admins change this; you can tighten a single chat from its message box.`),
+				draft.rules.length === 0
+					? h.p.attrs(sx(styles.note)).children("No rules. The mode decides every call.")
+					: h.ul.attrs({ "aria-label": "Rules", ...sx(styles.readList) }).children(draft.rules.map((r, i) => h.li.key(`${r.kind}:${r.pattern}`).attrs(sx(styles.readRow)).children(
+						h.span.attrs(sx(styles.readTag)).children(r.effect === "allow" ? "Always" : "Never"),
+						h.code.attrs({ title: r.pattern, ...sx(styles.readCommand) }).children(r.pattern),
+						h.span.attrs(sx(styles.readTag)).children(RULE_KINDS.find((k) => k.value === r.kind)?.label ?? r.kind),
+						editable && h.button.attrs({ type: "button", "aria-label": `Remove the rule ${ruleWords(r)}`, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+							.on("click", SettingsPageMessage.ClickedRemoveRule({ index: i })).children("Remove"),
+					))),
+				editable && h.div.attrs(sx(styles.ruleRow)).children(
+					Select(h).attrs({ "aria-label": "Rule effect" }).on("change", ({ value }) => SettingsPageMessage.EditedRule({ field: "effect", value })).children(
+						h.option.attrs({ value: "allow", selected: draft.rule.effect === "allow" ? "" : undefined }).children("Always allow"),
+						h.option.attrs({ value: "deny", selected: draft.rule.effect === "deny" ? "" : undefined }).children("Never allow")),
+					Select(h).attrs({ "aria-label": "Rule kind" }).on("change", ({ value }) => SettingsPageMessage.EditedRule({ field: "kind", value })).children(
+						RULE_KINDS.map((k) => h.option.key(k.value).attrs({ value: k.value, selected: k.value === draft.rule.kind ? "" : undefined }).children(k.label))),
+					Input(h, { style: styles.mono }).attrs({ "aria-label": "Rule pattern", placeholder: kind.placeholder, spellcheck: "false", "aria-invalid": draft.ruleError === null ? undefined : "true" })
+						.value(draft.rule.pattern).on("input", ({ value }) => SettingsPageMessage.EditedRule({ field: "pattern", value })),
+					h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm" })) }).on("click", SettingsPageMessage.ClickedAddRule()).children("Add rule"),
+				),
+				draft.ruleError !== null && h.p.attrs({ role: "alert", ...sx(styles.ruleError) }).children(draft.ruleError),
+				editable && h.p.attrs(sx(styles.note)).children("A rule lifts an ask to a yes, never past the mode. A never always wins."),
+			)
+		}
 		const actionsField = (draft: RepoDraft, editable: boolean) => !editable
 			? h.section.attrs({ "aria-labelledby": `actions-${draft.repo}`, ...sx(styles.actions) }).children(
 				h.h3.attrs({ id: `actions-${draft.repo}`, ...sx(styles.legend) }).children("Actions"),
@@ -426,6 +490,7 @@ export const SettingsPageNoDeps = Html.component({
 							FormField(h, { id: "settings-run", label: "Run", description: "Starts the app in the worktree, for the preview." }, (attrs) =>
 								Input(h, { style: styles.mono }).attrs({ ...attrs, spellcheck: "false", placeholder: "bun run dev" }).value(draft.run).on("input", ({ value }) => SettingsPageMessage.EditedRun({ text: value }))),
 							actionsField(draft, editsActions(repo)),
+							permissionsField(draft, editsActions(repo)),
 							EnvEditor(h, {
 								key: `env-${draft.repo}`,
 								props: { label: "Environment", id: "settings-env", value: draft.env },

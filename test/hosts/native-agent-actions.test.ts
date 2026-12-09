@@ -45,4 +45,18 @@ describe("a repository's actions on native", () => {
 			yield* play.expect(Locator.testId("action-add-fieldwork/api")).toBeAbsent()
 			expect(play.root.get(Locator.testId("action-fieldwork/api-start")).props?.["role"]).toBeUndefined()
 		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
+
+	it("sets a repository's permission mode and removes a rule; a member reads them", () =>
+		Effect.gen(function* () {
+			yield* (yield* Router.Router).navigate("/settings")
+			const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+			yield* play.fire(Locator.testId("permission-fieldwork/web-ask"), "press", press)
+			yield* play.expect(Locator.make("chosen mode", (root) => Locator.elements(root).filter((n) => n.props?.testID === "permission-fieldwork/web-ask" && String(n.props?.accessibilityLabel ?? "").endsWith(", Chosen")))).toExist()
+			yield* play.expect(Locator.text("Always: bun")).toExist()
+			yield* play.fire(Locator.testId("rule-remove-fieldwork/web-0"), "press", press)
+			yield* play.expect(Locator.testId("rule-remove-fieldwork/web-3")).toBeAbsent()
+			// on the API's repository you're a member: the mode reads as a row, with no choices
+			yield* play.expect(Locator.testId("permission-fieldwork/api-ask")).toBeAbsent()
+			yield* play.expect(Locator.text("Agents may")).toExist()
+		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
 })

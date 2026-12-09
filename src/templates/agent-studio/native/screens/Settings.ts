@@ -16,7 +16,7 @@ import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListRepos } from "../../queries/ListRepos.ts"
 import { Workspaces } from "../../services/Workspaces.ts"
 import { actionOf, actionsProblem, draftOfAction } from "../../domain/Run.ts"
-import { editsActions, RepoSettings } from "../../domain/Settings.ts"
+import { editsActions, PERMISSIONS, RepoSettings, RULE_KINDS, ruleWords } from "../../domain/Settings.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { Switch } from "../../../../native/Switch.ts"
@@ -42,6 +42,8 @@ const SettingsMessage = UiSchema.TaggedEnum({
 	PressedSaveAction: { remove: Schema.Boolean },
 	SavedAction: {},
 	RefusedAction: { reason: Schema.String },
+	PressedPermission: { repo: Schema.String, permission: Schema.Literals(["read_only", "ask", "accept_edits", "bypass"]) },
+	PressedRemoveRule: { repo: Schema.String, index: Schema.Number },
 })
 
 const ActionForm = Schema.Struct({ repo: Schema.String, index: Schema.Number, name: Schema.String, command: Schema.String, port: Schema.String, isDefault: Schema.Boolean })
@@ -134,6 +136,21 @@ export const Settings = Native.component({
 			onFailure: (e) => SettingsMessage.Failed({ reason: e.reason }),
 		})))),
 		Settled: ($) => $.evolve({ busy: null }),
+		// the mode and the rules save at once, like a switch; a refusal comes back as a toast
+		PressedPermission: ($, { repo, permission }) => {
+			const r = AsyncResult.isSuccess($.queries.settings) ? $.queries.settings.value.repos.find((x) => x.repo === repo) : undefined
+			return r === undefined || $.model.busy !== null ? $.model : $.evolve({ busy: `permission-${repo}` }).run(SaveActions.make({ repo: { ...r, permission } }).pipe(Command.match({
+				onSuccess: () => SettingsMessage.Settled(),
+				onFailure: (e) => SettingsMessage.Failed({ reason: e.reason }),
+			})))
+		},
+		PressedRemoveRule: ($, { repo, index }) => {
+			const r = AsyncResult.isSuccess($.queries.settings) ? $.queries.settings.value.repos.find((x) => x.repo === repo) : undefined
+			return r === undefined || $.model.busy !== null ? $.model : $.evolve({ busy: `rule-${repo}` }).run(SaveActions.make({ repo: { ...r, rules: (r.rules ?? []).filter((_, i) => i !== index) } }).pipe(Command.match({
+				onSuccess: () => SettingsMessage.Settled(),
+				onFailure: (e) => SettingsMessage.Failed({ reason: e.reason }),
+			})))
+		},
 		PressedAction: ($, { repo, index }) => {
 			const settings = AsyncResult.isSuccess($.queries.settings) ? $.queries.settings.value : null
 			const r = settings?.repos.find((x) => x.repo === repo)
@@ -207,6 +224,30 @@ export const Settings = Native.component({
 								testID: `action-${r.repo}-${a.name}`,
 							})),
 							editable && GroupedRow(h, { key: "add", label: "Add action", icon: "plus", tone: "accent", role: "button", onPress: SettingsMessage.PressedAction({ repo: r.repo, index: -1 }), testID: `action-add-${r.repo}` }),
+						],
+					})
+				}),
+				...settings.repos.map((r) => {
+					const editable = editsActions(r)
+					const repoName = names.find((n) => n.id === r.repo)?.name ?? r.repo
+					const mode = PERMISSIONS.find((p) => p.value === (r.permission ?? "accept_edits")) ?? PERMISSIONS[2]!
+					const rules = r.rules ?? []
+					return GroupedSection(h, {
+						key: `permissions-${r.repo}`,
+						title: settings.repos.length > 1 ? `Permissions · ${repoName}` : "Permissions",
+						note: !editable ? "Owners and admins change these." : "A rule lifts an ask to a yes, never past the mode. A never always wins. Add rules on a computer.",
+						rows: [
+							...(editable
+								? PERMISSIONS.map((p) => GroupedRow(h, {
+									key: p.value, label: p.label, detail: p.hint, role: "button",
+									...(p.value === mode.value ? { value: "Chosen" } : { onPress: SettingsMessage.PressedPermission({ repo: r.repo, permission: p.value }) }),
+									testID: `permission-${r.repo}-${p.value}`,
+								}))
+								: [GroupedRow(h, { key: "mode", label: "Agents may", value: mode.label, detail: mode.hint })]),
+							...rules.map((rule, i) => GroupedRow(h, {
+								key: `${rule.kind}:${rule.pattern}`, label: ruleWords(rule), detail: RULE_KINDS.find((k) => k.value === rule.kind)?.label ?? rule.kind,
+								...(editable ? { end: Button(h, { label: "Remove", size: "sm", emphasis: "ghost", onPress: SettingsMessage.PressedRemoveRule({ repo: r.repo, index: i }), disabled: model.busy !== null, testID: `rule-remove-${r.repo}-${i}` }) } : {}),
+							})),
 						],
 					})
 				}),

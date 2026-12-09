@@ -23,7 +23,9 @@ import { bulkNotice, bulkVerb, organizeChange, organizeEntries, organizeOrder, s
 import { Organize } from "../../src/templates/agent-studio/queries/GetArrangement.ts"
 import { homeChoices, homeSections, shownStatus, startersIn } from "../../src/templates/agent-studio/domain/Home.ts"
 import { noticesBetween } from "../../src/domain/Attention.ts"
-import { dollarsOf, editsActions, expandPrompt, grantProblem, promptNameProblem, withPrompts } from "../../src/templates/agent-studio/domain/Settings.ts"
+import { decide, dollarsOf, editsActions, expandPrompt, grantProblem, promptNameProblem, withPrompts } from "../../src/templates/agent-studio/domain/Settings.ts"
+import { ssr, textOf } from "../kit-harness.ts"
+import { SettingsPage } from "../../src/templates/agent-studio/pages/settings/SettingsPage.ts"
 import { foldText, matchesAll, queryWords, snippetAround } from "../../src/domain/TextSearch.ts"
 
 // The agent studio's sample runner: what a backend must do for the template to work. With no
@@ -853,6 +855,57 @@ describe("agent studio: settings", () => {
 			const saved = yield* ws.saveRepoSettings!({ ...api, turnCap: 8, admin: true })
 			// the form can't make you an admin
 			expect(saved.repos.find((r) => r.repo === "fieldwork/api")).toMatchObject({ turnCap: 8, admin: false })
+		})))
+
+	it("decides each call from the mode and rules: reading never asks, the mode is the ceiling, a deny wins", () => {
+		const run = (target: string) => ({ kind: "run", target })
+		const rules = [
+			{ kind: "command" as const, pattern: "bun", effect: "allow" as const },
+			{ kind: "command" as const, pattern: "git push --force", effect: "deny" as const },
+			{ kind: "host" as const, pattern: "npmjs.org", effect: "deny" as const },
+		]
+		expect(decide({ permission: "read_only", rules }, { kind: "read", target: "src/a.ts" }).verdict).toBe("allow")
+		expect(decide({ permission: "read_only", rules }, run("bun test")).verdict).toBe("deny")
+		expect(decide({ permission: "ask", rules }, { kind: "edit", target: "src/a.ts" }).verdict).toBe("ask")
+		expect(decide({ permission: "ask", rules }, run("bun test")).verdict).toBe("allow")
+		expect(decide({ permission: "accept_edits", rules }, { kind: "edit", target: "src/a.ts" }).verdict).toBe("allow")
+		expect(decide({ permission: "accept_edits", rules }, run("rm -rf dist")).verdict).toBe("ask")
+		// a prefix matches whole words: "bunx" isn't "bun"
+		expect(decide({ permission: "accept_edits", rules }, run("bunx something")).verdict).toBe("ask")
+		expect(decide({ permission: "bypass", rules }, run("git push --force origin main"))).toEqual({ verdict: "deny", why: "A rule never allows git push --force." })
+		expect(decide({ permission: "bypass", rules }, { kind: "fetch", target: "https://registry.npmjs.org/x" }).verdict).toBe("deny")
+		expect(decide(undefined, { kind: "delete", target: "a" }).verdict).toBe("ask")
+	})
+
+	it("draws the permissions in the settings form", async () => {
+		const page = textOf(await ssr(SettingsPage as never, { sidebarId: "sidebar" } as never))
+		expect(page).toContain("Permissions")
+		expect(page).toContain("git push --force")
+		expect(page).toContain("A rule lifts an ask to a yes, never past the mode.")
+	})
+
+	it("holds the agent to its repository's permissions: asks, then runs the call on a yes; read only refuses", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const web = (yield* ws.settings!).repos.find((r) => r.repo === "fieldwork/web")!
+			// a member can't change them
+			const api = (yield* ws.settings!).repos.find((r) => r.repo === "fieldwork/api")!
+			expect(reasonOf(yield* Effect.flip(ws.saveRepoSettings!({ ...api, permission: "bypass" })))).toBe("Only owners and admins change what a repository's agents may do.")
+			expect(reasonOf(yield* Effect.flip(ws.saveRepoSettings!({ ...web, rules: [...web.rules!, { kind: "command", pattern: "bun", effect: "deny" }] })))).toBe("There's already a rule for that.")
+			yield* ws.saveRepoSettings!({ ...web, permission: "ask" })
+			const created = yield* ws.create({ repo: "fieldwork/web", base: "main", task: "Add a dark mode switch to the invoices page", model: "quill-4", effort: "medium", mode: "code" })
+			const asked = (yield* until(created.id, (w) => w.gate !== null))!
+			expect(asked.gate).toMatchObject({ title: "Make this change?", reason: "This repository asks before every change." })
+			yield* ws.answerGate({ id: created.id, approve: true })
+			const after = (yield* until(created.id, (w) => w.gate !== null || idle(w)))!
+			expect(after.files.length).toBeGreaterThan(0)
+			// read only: the agent reads, and every change is refused with why
+			yield* ws.saveRepoSettings!({ ...web, permission: "read_only" })
+			const reader = yield* ws.create({ repo: "fieldwork/web", base: "main", task: "Rename the invoices title", model: "quill-4", effort: "medium", mode: "code" })
+			const done = (yield* until(reader.id, idle))!
+			expect(done.files.every((f) => f.before === f.after)).toBe(true)
+			const calls = done.turns.flatMap((t) => t.items.flatMap((i) => (i._tag === "Tools" ? i.calls : [])))
+			expect(calls.filter((c) => c.kind === "edit" || c.kind === "create").every((c) => c.status === "refused" && c.output === "This repository is read only for agents.")).toBe(true)
 		})))
 
 	it("connects and disconnects an app", () =>
