@@ -142,7 +142,9 @@ const styles = themed((t) => ({
 	top: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
 	prefix: { ...t.type.meta, color: t.color.muted, flex: 1, minWidth: 0 },
 	title: { ...t.type.body, fontSize: t.font.base, fontWeight: t.weight.medium, color: t.color.fg },
-	footer: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.sm },
+	footer: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.xs },
+	// each value in its own outline, as in the browser: "Urgent", "Public API v2" and "5" read apart
+	chip: { flexShrink: 1, minHeight: 22, justifyContent: "center", paddingHorizontal: t.space.sm, borderRadius: 999, borderWidth: t.stroke.hairline, borderColor: t.color.line },
 	valueText: { ...t.type.meta, color: t.color.muted, flexShrink: 1 },
 	refusal: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
 	refusalText: { ...t.type.meta, color: t.color.danger, flex: 1 },
@@ -293,7 +295,7 @@ export const Board = Native.component({
 				h.text.style(s.title).prop("numberOfLines", 3).children(item.title),
 				values.some((v) => v.c.at !== "corner") &&
 					h.view.style(s.footer).prop("importantForAccessibility", "no-hide-descendants").children(
-						...values.filter((v) => v.c.at !== "corner").map((v) => h.text.key(v.c.key).style(s.valueText).prop("numberOfLines", 1).children(v.text)),
+						...values.filter((v) => v.c.at !== "corner").map((v) => h.view.key(v.c.key).style(s.chip).children(h.text.style(s.valueText).prop("numberOfLines", 1).children(v.text))),
 					),
 			]
 			return { item, dragging, cardStyle, content, refused, locked, described }
