@@ -1,3 +1,4 @@
+import { parse } from "@babel/parser"
 import { describe, expect, it } from "vitest"
 import { elementTag, exportCode, pascal } from "../src/canvas/CodeExport.ts"
 import { jpegPdf } from "../src/canvas/Pdf.ts"
@@ -70,5 +71,18 @@ describe("code export", () => {
 		offsets.forEach((o, i) => expect(pdf.slice(o, o + 7)).toBe(`${i + 1} 0 obj`))
 		const start = Number(/startxref\n(\d+)/u.exec(pdf)![1])
 		expect(pdf.slice(start, start + 4)).toBe("xref")
+	})
+
+	it("writes an Effect UI view with StyleX styles, longhand borders and tokens that fall back to their values", () => {
+		const out = exportCode(page, "card", "effect", tokens)!
+		expect(out.file).toBe("HabitCard.ts")
+		expect(out.text).toContain('import { sx } from "./ui/uicontext/components/Sx.ts"')
+		expect(out.text).toContain("export const HabitCard = <M>(h: Html.H<M>) =>")
+		expect(out.text).toContain('backgroundColor: "var(--color-surface, #FFFFFF)"')
+		expect(out.text).toContain('h.p.attrs(sx(styles.habit)).children("Morning <run>")')
+		expect(out.text).not.toMatch(/\bborder: /u)
+		expect(out.text).toContain("width: 320,")
+		// it parses as TypeScript
+		expect(() => parse(out.text, { sourceType: "module", plugins: ["typescript"] })).not.toThrow()
 	})
 })
