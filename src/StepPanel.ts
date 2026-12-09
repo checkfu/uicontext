@@ -1468,7 +1468,7 @@ export const StepPanel = /* @__PURE__ */ Html.component({
 						id, legend: `${f.label}${f.required === true ? " *" : ""}`,
 						...(f.hint === undefined ? {} : { description: f.hint }),
 						options: (f.options ?? []).map((o) => ({ value: o.value, label: o.label, ...(o.description === undefined ? {} : { description: o.description }), ...(o.disabled === undefined ? {} : { disabled: true }) })),
-						value: choicesOf(f.value),
+						value: choicesOf(f.value), disabled: !editable(p),
 						onChange: (values) => StepPanelMessage.UpdatedField({ field: f.id, value: values.join(",") }),
 					}),
 					errorView,

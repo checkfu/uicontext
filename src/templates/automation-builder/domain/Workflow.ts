@@ -12,6 +12,7 @@ import { ReplayField } from "../../../ReplayInput.core.ts"
 import { SharingPolicy } from "../../../domain/ConnectionSharing.ts"
 import { CaseResult } from "../../../domain/AiStepQuality.ts"
 import { aiOutputs, aiProblem } from "./AiSteps.ts"
+import { turnsProblem } from "../../../domain/AgentTools.ts"
 import { appOf, type Connection, eventOf, type OutputSpec, fieldShown, operatorLabel, requestOutput, requestProblem, scheduleOf } from "./Apps.ts"
 import { parseClock, scheduleSentence } from "../../../domain/Schedule.ts"
 import { formatMoney, formatNumber } from "../../../domain/Format.ts"
@@ -686,7 +687,7 @@ export const problemOf = (step: Step, all: ReadonlyArray<Step>, connections: Rea
 	}
 	const empty = event.fields.find((f) => f.required === true && fieldShown(f, step.fields) && (f.kind === "conditions" ? !hasRules(step.fields[f.id] ?? "") : (step.fields[f.id] ?? "").trim() === ""))
 	if (empty !== undefined) return `Fill in ${empty.label}`
-	const request = app.id === "api" ? requestProblem(step.fields) : app.id === "ai" ? aiProblem(step) : undefined
+	const request = app.id === "api" ? requestProblem(step.fields) : app.id === "ai" ? (aiProblem(step) ?? (step.event === "agent" && turnsProblem(step.fields["maxTurns"]) !== undefined ? "Fix the most turns" : undefined)) : undefined
 	if (request !== undefined) return request
 	const schedule = scheduleOf(step)
 	if (schedule !== undefined && parseClock(schedule.time) === undefined) return "Fix the time"

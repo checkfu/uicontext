@@ -1,4 +1,4 @@
-import { type ConnectedTool, connectedToolId, MAX_PICKED, toolChoice } from "../../domain/AgentTools.ts"
+import { type ConnectedTool, connectedToolId, MAX_PICKED, toolChoice, toolSettingsOf } from "../../domain/AgentTools.ts"
 import { appOf, type Connection } from "./domain/Apps.ts"
 
 // The tools an agent step may use: every action and search of the member's connections, from the
@@ -18,6 +18,17 @@ export const connectedTools = (connections: ReadonlyArray<Connection>): Readonly
 
 /** The tools as choices for the step's list. */
 export const toolChoices = (connections: ReadonlyArray<Connection>) => connectedTools(connections).map(toolChoice)
+
+/**
+ * The tools "Ask before" can add: those the step may use that only read, since the rest ask anyway.
+ * With "Use my connected apps", every working one that reads.
+ */
+export const askChoices = (fields: Readonly<Record<string, string>>, connections: ReadonlyArray<Connection>) => {
+	const settings = toolSettingsOf(fields)
+	return connectedTools(connections)
+		.filter((t) => !t.effect && t.unavailable === undefined && (settings.detect || settings.tools.includes(t.id)))
+		.map((t) => ({ value: t.id, label: t.label, ...(t.description === undefined ? {} : { description: t.description }) }))
+}
 
 const words = (text: string) => text.toLowerCase().split(/[^a-z0-9#]+/u).filter((w) => w.length > 3)
 

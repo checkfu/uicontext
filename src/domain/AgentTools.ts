@@ -2,7 +2,8 @@
 // working connections. The step either names the tools it may use, or takes every tool of the
 // connected apps; with "Pick the tools it needs", a model reads the task and chooses at most
 // MAX_PICKED of those, or none. Tools that only read run at once; any tool that changes something
-// asks a person first, whichever way it was given, and picking never lifts that.
+// asks a person first, whichever way it was given, and picking never lifts that. A tool that only
+// reads asks too when the step lists it under "Ask before". An agent stops after its most turns.
 
 /** A connected app's tool as an agent step sees it. */
 export interface ConnectedTool {
@@ -45,13 +46,31 @@ export interface AgentToolSettings {
 	readonly pick: boolean
 	/** the tools named by hand, by id */
 	readonly tools: ReadonlyArray<string>
+	/** tools that only read but must still ask */
+	readonly approve: ReadonlyArray<string>
 }
 
 export const toolSettingsOf = (fields: Readonly<Record<string, string>>): AgentToolSettings => ({
 	detect: fields["detect"] === "true",
 	pick: fields["detect"] === "true" && fields["pick"] === "true",
 	tools: listOf(fields["tools"]),
+	approve: listOf(fields["approve"]),
 })
+
+/** The turns an agent takes when the step doesn't say, and the most it may. */
+export const DEFAULT_TURNS = 6
+export const MAX_TURNS = 12
+
+/** What's wrong with a step's most turns, or undefined; empty means DEFAULT_TURNS. */
+export const turnsProblem = (value: string | undefined) => {
+	const text = (value ?? "").trim()
+	if (text === "") return undefined
+	const n = Number(text)
+	return Number.isInteger(n) && n >= 1 && n <= MAX_TURNS ? undefined : `Use a whole number from 1 to ${MAX_TURNS}.`
+}
+
+/** The turns an agent takes: the step's, or DEFAULT_TURNS when it's empty or wrong. */
+export const turnsOf = (value: string | undefined) => (value !== undefined && value.trim() !== "" && turnsProblem(value) === undefined ? Number(value) : DEFAULT_TURNS)
 
 export interface AgentToolPlan {
 	/** every tool the agent is given, each once, in order */
@@ -72,13 +91,13 @@ export const planAgentTools = (settings: AgentToolSettings, available: ReadonlyA
 		: settings.pick ? usable.filter((t) => picked.includes(t.id)).slice(0, MAX_PICKED).map((t) => t.id)
 		: usable.map((t) => t.id)
 	const allowed = [...new Set(given)]
-	return { allowed, asks: allowed.filter((id) => known.get(id)?.effect === true) }
+	return { allowed, asks: allowed.filter((id) => known.get(id)?.effect === true || settings.approve.includes(id)) }
 }
 
 /** A tool as a choice in a list: what it does and whether it asks. */
 export const toolChoice = (tool: ConnectedTool) => ({
 	value: tool.id,
 	label: tool.label,
-	description: [tool.description, tool.effect ? "Changes things, so it asks first" : "Only reads"].filter((p) => p !== undefined && p !== "").join(" · "),
+	description: [tool.description, tool.unavailable ?? (tool.effect ? "Changes things, so it asks first" : "Only reads")].filter((p) => p !== undefined && p !== "").join(" · "),
 	...(tool.unavailable === undefined ? {} : { disabled: tool.unavailable }),
 })
