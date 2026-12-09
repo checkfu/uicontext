@@ -1033,12 +1033,17 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const headings = headingsOf(doc)
 		byId = new Map(doc.map((b) => [b.id, b]))
 		const seen = new Set<string>()
-		const element = (block: Block, index: number) => {
+		/** `inPlace`: a block drawn again takes its old element's place there, when that's at the top level */
+		const element = (block: Block, index: number, inPlace = true) => {
 			const key = drawnKey(block, index, numbers, hidden, headings)
 			let entry = nodes.get(block.id)
 			if (entry === undefined || entry.key !== key || seen.has(block.id)) {
+				const old = !inPlace || seen.has(block.id) ? undefined : entry?.el
 				entry = { el: drawBlock(block, index === 0, numbers.get(block.id), hidden.has(block.id), headings, args.words), key }
 				nodes.set(block.id, entry)
+				// a block drawn again takes its old element's place, so the blocks after it stay where they are
+				// rather than each being moved up past the old one
+				if (old !== undefined && old.parentNode === root) old.replaceWith(entry.el)
 			}
 			seen.add(block.id)
 			return entry.el
@@ -1051,6 +1056,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			const run = runs.get(index)
 			if (run === undefined) {
 				const node = element(doc[index]!, index)
+				// the element expected here was just drawn again in its place
+				if (before !== null && before.parentNode === null) before = node
 				if (node !== before) root.insertBefore(node, before)
 				before = node.nextSibling
 				continue
@@ -1076,7 +1083,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 				column.dataset.column = String(doc[indexes[0]!]!.column ?? c)
 				let at: ChildNode | null = column.firstChild
 				for (const i of indexes) {
-					const node = element(doc[i]!, i)
+					const node = element(doc[i]!, i, false)
 					if (node !== at) column.insertBefore(node, at)
 					at = node.nextSibling
 				}
@@ -1328,8 +1335,11 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	const placeDatabases = () => {
 		const layer = document.getElementById(args.databasesId)
 		if (layer === null) return
+		const overlays = Array.from(layer.querySelectorAll<HTMLElement>("[data-database-for]"))
+		// no views to place: don't make the browser lay out the page now
+		if (overlays.length === 0) return
 		const origin = wrap.getBoundingClientRect()
-		for (const overlay of Array.from(layer.querySelectorAll<HTMLElement>("[data-database-for]"))) {
+		for (const overlay of overlays) {
 			const id = overlay.dataset.databaseFor ?? ""
 			const holder = nodes.get(id)?.el
 			if (holder === undefined || !holder.isConnected || holder.offsetParent === null) {
