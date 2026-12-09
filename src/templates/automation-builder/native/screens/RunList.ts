@@ -7,6 +7,11 @@ import type { RunSummary } from "../../../../domain/Run.ts"
 import { matchesAll, queryWords } from "../../../../domain/TextSearch.ts"
 import { runTotals } from "../../../../domain/Run.ts"
 import { Button } from "../../../../native/Button.ts"
+import { Chip } from "../../../../native/Chip.ts"
+import { formatNumber } from "../../../../domain/Format.ts"
+import { labels } from "../../../../locale/labels.ts"
+import { runsLabels } from "../../../../locale/en/runs.ts"
+import { filterOf, filterWords, RunFilter } from "../../../../Runs.core.ts"
 import { Chart } from "../../../../native/Chart.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
@@ -35,6 +40,7 @@ const RunListMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 	PickedFilter: { show: Schema.Literals(["all", "failed", "usage"]) },
 	TypedSearch: { q: Schema.String },
+	PickedOutcome: { outcome: RunFilter },
 	PressedShare: {},
 	PressedRun: { workflow: Schema.String, run: Schema.String },
 	PressedMore: { list: Schema.String },
@@ -44,7 +50,9 @@ const RunListMessage = UiSchema.TaggedEnum({
 export const RUN_PAGE = 60
 
 /** Which runs are listed: the workflow, filter and search. A new list starts from its first page. */
-const listOf = (p: { readonly workflow: string | null; readonly failed: boolean; readonly q: string }) => `${p.workflow ?? "*"}|${p.failed}|${p.q.trim()}`
+const listOf = (p: { readonly workflow: string | null; readonly failed: boolean; readonly q: string; readonly outcome: RunFilter }) => `${p.workflow ?? "*"}|${p.failed}|${p.outcome}|${p.q.trim()}`
+
+const { t } = labels(runsLabels)
 
 export const RunList = Native.component({
 	name: "RunList",
@@ -60,8 +68,8 @@ export const RunList = Native.component({
 		/** the history as a first screen (LargeTitle.ts) */
 		page: Schema.optional(PageProp),
 	}),
-	/** pages drawn past the first, for the list they were drawn for; a workflow's search, which its route doesn't keep */
-	model: Schema.Struct({ more: Schema.NullOr(Schema.Struct({ list: Schema.String, pages: Schema.Number })), find: Schema.String }),
+	/** pages drawn past the first, for the list they were drawn for; a workflow's search and outcome chip, which its route doesn't keep */
+	model: Schema.Struct({ more: Schema.NullOr(Schema.Struct({ list: Schema.String, pages: Schema.Number })), find: Schema.String, outcome: RunFilter }),
 	message: RunListMessage,
 	reads: { theme: themeSource, layout: layoutSource },
 	queries: {
@@ -70,7 +78,7 @@ export const RunList = Native.component({
 		workflows: { query: ListWorkflows, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ more: null, find: "" }),
+	init: () => ({ more: null, find: "", outcome: "all" as const }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
 		// the filter swaps in place, so Back leaves the history rather than walking its filters
@@ -80,6 +88,7 @@ export const RunList = Native.component({
 			const search = { ...($.props.failed ? { status: "failed" as const } : {}), ...(q.trim() === "" ? {} : { q }) }
 			return $.run(Router.replace(WorkflowRoute, WorkflowRoute.History({ search })).pipe(Command.asNoop))
 		},
+		PickedOutcome: ($, { outcome }) => $.evolve({ outcome }),
 		PressedShare: ($) => AsyncResult.isSuccess($.queries.history)
 			? $.run(Share.make({ title: "Runs by day", message: daysCsv(usageDays($.queries.history.value, $.props.now)) }).pipe(Command.asNoop))
 			: $.model,
@@ -99,10 +108,24 @@ export const RunList = Native.component({
 			? AsyncResult.getOrElse(h.queries.history, () => [])
 			: AsyncResult.getOrElse(h.queries.runs, () => [] as ReadonlyArray<RunSummary>).map((run) => ({ workflow, run }))
 		const words = queryWords(q)
-		const shown = entries.filter((e) => (!failed || needsLook(e.run)) && (words.length === 0 || matchesAll(words, e.run.title, e.run.reason ?? "", e.run.trigger ?? "", e.data ?? "")))
+		const outcome = workflow === null ? "all" : model.outcome
+		const counts = { all: entries.length, failed: 0, succeeded: 0, active: 0, other: 0 }
+		for (const e of entries) counts[filterOf(e.run)]++
+		const kinds = (["failed", "succeeded", "active", "other"] as const).filter((f) => counts[f] > 0)
+		const shown = entries.filter((e) => (!failed || needsLook(e.run)) && (outcome === "all" || filterOf(e.run) === outcome) && (words.length === 0 || matchesAll(words, e.run.title, e.run.reason ?? "", e.run.trigger ?? "", e.data ?? "")))
 		const search = TextField(h, { label: "Search runs", value: q, placeholder: "Runs and their data", returnKey: "search", autoCapitalize: "none", onChange: (value) => RunListMessage.TypedSearch({ q: value }), testID: "run-search" })
+		const locale = localeRead(h)?.locale ?? "en-US"
+		// one workflow's runs filter by outcome with the same chips as the kit's run history
+		const chips = kinds.length > 1 && h.scroll.horizontal(true).prop("showsHorizontalScrollIndicator", false).contentContainerStyle({ flexDirection: "row", gap: 8 })
+			.prop("role", "list").prop("accessibilityLabel", t(h, "runs.showRuns")).children(
+				...(["all", ...kinds] as const).map((f) => h.view.key(f).children(Chip(h, {
+					label: `${t(h, filterWords[f])} ${formatNumber(counts[f], locale)}`,
+					selected: outcome === f,
+					onPress: RunListMessage.PickedOutcome({ outcome: f }),
+				}))),
+			)
 		const filter = workflow !== null
-			? h.view.style({ padding: 16 }).children(search)
+			? h.view.style({ padding: 16, gap: 12 }).children(chips, search)
 			// under a large title, which brings its own gap
 			: h.view.style({ padding: 16, gap: 12, ...(drawsLargeTitle(h, page) ? { paddingTop: 0 } : {}) }).children(SegmentedControl(h, {
 				label: "Show",
@@ -113,7 +136,6 @@ export const RunList = Native.component({
 			}), !usage && search)
 		if (workflow === null && usage) {
 			const theme = themeOf(h)
-			const locale = localeRead(h)?.locale ?? "en-US"
 			const days = loading ? [] : usageDays(entries, now)
 			const totals = runTotals(days)
 			const width = pageWidth(layoutOf(h), theme.density.sidebar) - theme.space.xl * 2
@@ -132,7 +154,7 @@ export const RunList = Native.component({
 			))
 		}
 		// thousands of runs draw a page at a time
-		const list = listOf({ workflow, failed, q })
+		const list = listOf({ workflow, failed, q, outcome })
 		const drawn = ((model.more?.list === list ? model.more.pages : 0) + 1) * RUN_PAGE
 		const body = loading
 			? h.view.style(s.loading).children([0, 1, 2, 3].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 52 }))))
