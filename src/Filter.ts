@@ -141,6 +141,8 @@ export const FilterBarProps = /* @__PURE__ */ Schema.Struct({
 	view: Schema.optional(Schema.NullOr(Schema.String)),
 	/** whether the bar offers "Save as view"; true by default (the View Toolbar saves whole views itself) */
 	saveAs: Schema.optional(Schema.Boolean),
+	/** on a narrow bar, under 560px: the chips scroll in one line and Clear is left to the caller's menu, as the View Toolbar's */
+	oneLine: Schema.optional(Schema.Boolean),
 	/** why views can't be changed here: "Views are locked" */
 	locked: Schema.optional(Schema.String),
 	/** Pass null before saving, then return the outcome for each new view request. */
@@ -339,6 +341,8 @@ const FilterAgent = Agent.contract({
 	},
 })
 
+const barFade = stylex.keyframes({ from: { maskPosition: "-24px 0" }, to: { maskPosition: "0 0" } })
+
 const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", gap: space.sm, color: color.fg, fontSize: font.sm },
 	views: { display: "flex", alignItems: "center", gap: space.xs, flexWrap: "wrap" },
@@ -372,6 +376,27 @@ const styles = stylex.create({
 	shared: { color: color.faint, fontSize: font.xs },
 	dirty: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: color.info },
 	bar: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap", minHeight: 32 },
+	// one line on a narrow bar: the chips scroll, and the end fades while more lie past it
+	barOneLine: {
+		flexWrap: { default: "wrap", "@container (max-width: 559px)": "nowrap" },
+		overflowX: { default: "visible", "@container (max-width: 559px)": "auto" },
+		overscrollBehaviorX: "contain",
+		scrollbarWidth: "none",
+		maskImage: { default: null, "@container (max-width: 559px)": "linear-gradient(to right, black calc(100% - 24px), transparent)" },
+		maskSize: "calc(100% + 24px) 100%",
+		maskRepeat: "no-repeat",
+		animationName: { default: null, "@container (max-width: 559px)": barFade },
+		animationTimingFunction: "linear",
+		animationFillMode: "both",
+		animationTimeline: "scroll(self inline)",
+		// room for the focus ring inside the scroller
+		padding: { default: 0, "@container (max-width: 559px)": 2 },
+		margin: { default: 0, "@container (max-width: 559px)": -2 },
+	},
+	unshrunk: { flexShrink: 0 },
+	// on a narrow bar Filter leads, so it stays in sight while the chips scroll
+	leads: { flexShrink: 0, order: { default: null, "@container (max-width: 559px)": -1 } },
+	wideOnly: { display: { default: null, "@container (max-width: 559px)": "none" } },
 	chip: {
 		display: "inline-flex",
 		alignItems: "center",
@@ -781,7 +806,7 @@ export const FilterBar = /* @__PURE__ */ Html.component({
 			const value = takesValue(condition.op) ? valueText(property, condition.value, localeOf(h, props.locale)) : ""
 			return h.span
 				.key(popover)
-				.attrs(sx(styles.chip, incomplete(condition) && styles.chipIncomplete))
+				.attrs(sx(styles.chip, incomplete(condition) && styles.chipIncomplete, props.oneLine === true && styles.unshrunk))
 				.children(
 					PopoverTrigger(h, { target: id, style: styles.chipButton })
 						.attrs({ "aria-label": t(h, "filter.describeconditionEditFilter", { describeCondition: describeCondition(property, condition, localeOf(h, props.locale)) }) })
@@ -932,11 +957,11 @@ export const FilterBar = /* @__PURE__ */ Html.component({
 							),
 					),
 				),
-			h.div.attrs(sx(styles.bar)).children(
+			h.div.attrs(sx(styles.bar, props.oneLine === true && styles.barOneLine)).children(
 				...filter.conditions.map((condition, index) => chip(condition, index)),
 				...groups.map((group, g) => groupBox(group, g)),
 				parts > 1 && matchSelect(filter.match, undefined),
-				PopoverTrigger(h, { target: addId, style: buttonStyle({ size: "sm", emphasis: "ghost" }) })
+				PopoverTrigger(h, { target: addId, style: [...buttonStyle({ size: "sm", emphasis: "ghost" }), props.oneLine === true && styles.leads] })
 					.children(parts === 0 ? t(h, "filter.filter") : t(h, "filter.filter2")),
 				Popover(h, {
 					id: addId,
@@ -947,7 +972,7 @@ export const FilterBar = /* @__PURE__ */ Html.component({
 				}),
 				parts > 0 &&
 					h.button
-						.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+						.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" }), props.oneLine === true && styles.wideOnly) })
 						.on("click", FilterBarMessage.ClearedFilter())
 						.children(t(h, "filter.clear")),
 				unsaved &&
@@ -1347,10 +1372,11 @@ const bar = stylex.create({
 	narrow: { display: { default: "none", "@container (max-width: 1023px)": "flex" }, flexShrink: 0 },
 	wideAlone: { display: { default: "flex", "@container (max-width: 559px)": "none" }, flexShrink: 0 },
 	narrowAlone: { display: { default: "none", "@container (max-width: 559px)": "flex" }, flexShrink: 0 },
+	// one row on a narrow bar: the chips scroll, Display shows its glyph, and More holds Clear and the count
 	controls: {
 		display: "flex",
-		alignItems: "flex-start",
-		flexWrap: "wrap",
+		alignItems: { default: "flex-start", "@container (max-width: 559px)": "center" },
+		flexWrap: { default: "wrap", "@container (max-width: 559px)": "nowrap" },
 		columnGap: space.sm,
 		rowGap: space.xs,
 		paddingTop: space.sm,
@@ -1360,12 +1386,15 @@ const bar = stylex.create({
 	menus: {
 		display: "flex",
 		alignItems: "center",
-		justifyContent: { default: "flex-end", "@container (max-width: 559px)": "flex-start" },
+		justifyContent: "flex-end",
 		gap: space.xs,
-		flexWrap: "wrap",
+		flexWrap: { default: "wrap", "@container (max-width: 559px)": "nowrap" },
+		flexShrink: 0,
 		minHeight: 32,
-		marginInlineStart: { default: "auto", "@container (max-width: 559px)": 0 },
+		marginInlineStart: "auto",
 	},
+	wideOnly: { display: { default: null, "@container (max-width: 559px)": "none" } },
+	narrowOnly: { display: { default: "none", "@container (max-width: 559px)": "flex" } },
 	count: {
 		display: "inline-flex",
 		alignItems: "center",
@@ -1374,6 +1403,14 @@ const bar = stylex.create({
 		color: color.faint,
 		fontVariantNumeric: "tabular-nums",
 		whiteSpace: "nowrap",
+	},
+	// on a narrow bar More shows the count; it stays here, unseen, to be announced
+	countNarrow: {
+		position: { default: null, "@container (max-width: 559px)": "absolute" },
+		width: { default: null, "@container (max-width: 559px)": 1 },
+		height: { default: 28, "@container (max-width: 559px)": 1 },
+		overflow: { default: null, "@container (max-width: 559px)": "hidden" },
+		clipPath: { default: null, "@container (max-width: 559px)": "inset(50%)" },
 	},
 	locked: { color: color.faint, fontSize: font.xs, whiteSpace: "nowrap" },
 	panel: { display: "flex", flexDirection: "column", gap: space.md, padding: space.md, minWidth: 260 },
@@ -1915,7 +1952,7 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 			h.div.key("display").attrs(sx(bar.saveAs)).children(
 				PopoverTrigger(h, { target: displayId, style: buttonStyle({ size: "sm", emphasis: "outline" }) })
 					.attrs({ "aria-label": t(h, "filter.displayOptions") })
-					.children(h.span.attrs({ "aria-hidden": "true" }).children("☰"), t(h, "filter.display")),
+					.children(h.span.attrs({ "aria-hidden": "true" }).children("☰"), h.span.attrs(sx(bar.wideOnly)).children(t(h, "filter.display"))),
 				Popover(h, {
 					id: displayId,
 					open: model.displaying === true,
@@ -2038,6 +2075,7 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 
 		// no saved views, no layout switch and no lock: the top row would be an empty band
 		const top = props.views !== undefined || props.locked !== undefined || layoutSwitch !== false
+		const countText = props.count !== undefined ? formatCount(h, props.count, !isEmptyFilter(view.filter) || props.count.shown < props.count.total, localeOf(h, props.locale)) : null
 		return h.div.attrs({ role: "group", "aria-label": t(h, "filter.labelView", { label: props.label }), ...sx(bar.root) }).children(
 			top && h.div.attrs(sx(bar.top, deleting !== undefined && bar.topWrap)).children(
 				(props.views ?? []).length > 0
@@ -2126,6 +2164,7 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 							properties: props.fields.some((f) => f.key === TITLE_FIELD.key) ? props.fields : [TITLE_FIELD, ...props.fields],
 							filter: view.filter,
 							saveAs: false,
+							oneLine: true,
 							...given("locale", localeOf(h, props.locale)),
 						},
 						onEmit: only({
@@ -2258,8 +2297,28 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 						}),
 					}),
 					h.span
-							.attrs({ role: "status", ...sx(liveRegion.quiet, bar.count) })
-							.children(props.count !== undefined ? formatCount(h, props.count, !isEmptyFilter(view.filter) || props.count.shown < props.count.total, localeOf(h, props.locale)) : null),
+							.attrs({ role: "status", ...sx(liveRegion.quiet, bar.count, bar.countNarrow) })
+							.children(countText),
+					(countText !== null || !isEmptyFilter(view.filter)) &&
+						h.div.key("more").attrs(sx(bar.narrowOnly)).children(
+							Menu(h, {
+								key: "more",
+								props: {
+									label: t(h, "filter.more"),
+									iconOnly: true,
+									emphasis: "ghost",
+									size: "sm",
+									align: "end",
+									entries: [
+										...(countText === null ? [] : [{ _tag: "Label", label: countText } as const]),
+										...(isEmptyFilter(view.filter) ? [] : [{ _tag: "Item", value: "clear-filters", label: t(h, "filter.clearFilters") } as const]),
+									],
+								},
+								onEmit: menuEvents({
+									RequestedPick: (value) => (value === "clear-filters" ? ViewToolbarMessage.ChangedFilterChips({ filter: { conditions: [], match: view.filter.match } }) : undefined),
+								}),
+							}),
+						),
 				),
 			),
 		)

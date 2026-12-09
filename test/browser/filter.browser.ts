@@ -290,3 +290,50 @@ it("creates a field: checks the name, is busy while pending, shows a refusal, cl
 	await until(() => output.dataset["open"] === "false", "accepted closes the editor")
 	await until(() => !dialog.matches(":popover-open"), "the dialog closes")
 })
+
+// a board's toolbar on a phone, filtered and counting: one row, with Clear and the count in More
+const FilteredHost = Html.component({
+	name: "FilteredToolbarHost",
+	props: Schema.Struct({}),
+	model: Schema.Struct({ view: View }),
+	message: ToolbarMessage,
+}).make({
+	init: () => ({ view: viewOf({ layout: "board", filter: { match: "all", conditions: [{ key: "stage", op: "isNot", value: ["lead", "won"] }] } }) }),
+	update: {
+		RequestedViewToolbar: ($, { view }) => $.evolve({ view }),
+		RequestedEditFieldToolbar: ($) => $.model,
+	},
+	view: (h, model) =>
+		h.div.children(
+			ViewToolbar(h, {
+				props: { label: "Deals", fields: toolbarFields, view: model.view, layouts: ["table", "board"], display: true, count: { shown: 84, total: 111, noun: { one: "deal", other: "deals" } } },
+				onEmit: {
+					RequestedView: ({ view }) => ToolbarMessage.RequestedViewToolbar({ view }),
+					RequestedSelectView: () => undefined,
+					RequestedSaveView: () => undefined,
+					RequestedDeleteView: () => undefined,
+					RequestedRenameView: () => undefined,
+					RequestedShareView: () => undefined,
+					RequestedEditField: () => undefined,
+				},
+			}),
+			h.output.children(encodeView(model.view)),
+		),
+})
+
+it("keeps a filtered toolbar to one row on a phone, with Clear and the count in More", async () => {
+	const mounted = mount(FilteredHost, {}, { width: 390 })
+	dispose = mounted.dispose
+	await until(() => buttonIn(mounted.root, /Filter/) !== undefined, "the toolbar shows")
+	const chip = [...mounted.root.querySelectorAll<HTMLElement>("button")].find((b) => visible(b) && /Stage/.test(b.textContent ?? ""))!
+	const display = mounted.root.querySelector<HTMLElement>('[aria-label="Display options"]')!
+	const more = mounted.root.querySelector<HTMLElement>('[aria-label="More"]')!
+	const rows = new Set([buttonIn(mounted.root, /Filter/)!, chip, display, more].map((e) => Math.round(e.getBoundingClientRect().top / 8)))
+	expect(rows.size).toBe(1)
+	expect(buttonIn(mounted.root, /^Clear$/)).toBeUndefined()
+	expect(visible(mounted.root.querySelector('[role="status"]')!) && mounted.root.querySelector<HTMLElement>('[role="status"]')!.getBoundingClientRect().width > 1).toBe(false)
+	await userEvent.click(more)
+	await until(() => [...document.querySelectorAll<HTMLElement>('[role="menu"] *')].some((e) => visible(e) && e.textContent === "84 of 111 deals"), "More says the count")
+	await userEvent.click(await menuItem("Clear filters"))
+	await until(() => shownView(mounted.root).filter.conditions.length === 0, "More clears the filter")
+})
