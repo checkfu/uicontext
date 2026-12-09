@@ -9,6 +9,7 @@ import { find, mount } from "./harness.ts"
 
 const Host = Html.component({ name: "PlaceholderHost", model: Schema.Struct({}), message: Schema.Never }).make({
 	init: () => ({}),
+	update: ($) => $.model,
 	view: (h) => h.div.attrs({ style: "width: 240px" }).children(Editor(h, {
 		key: "doc",
 		props: { id: "doc", label: "Page", blocks: [makeBlock("b1", "paragraph", [])], emptyPlaceholder: "Write something, press ‘/’ for blocks, or ‘@’ to mention…" },
