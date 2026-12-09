@@ -94,6 +94,8 @@ export const ComputerViewMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ConfirmedAction: {},
 	ClickedCancel: {},
 	ClickedReconnect: {},
+	/** the person clicked, tapped or typed on the screen */
+	UsedScreen: {},
 })
 
 export const ComputerViewEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
@@ -109,6 +111,8 @@ export const ComputerViewEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedAction: { id: Schema.String, action: Schema.String },
 	/** the person asked to reach the machine again after the view lost it */
 	RequestedReconnect: { id: Schema.String },
+	/** the person, holding control, clicked, tapped or typed on the screen: their quiet time starts again */
+	UsedScreen: { id: Schema.String },
 })
 
 export const idle = (p: ComputerViewProps) => pendingOf(p.outcome) === null
@@ -185,6 +189,7 @@ export const ComputerViewLogic = /* @__PURE__ */ ComputerViewDefinition.logic({
 					: $.evolve({ confirming: null })
 			},
 			ClickedCancel: () => $.evolve({ confirming: null, confirmingTake: false }),
+			UsedScreen: () => ($.props.control === "person" ? $.emit(ComputerViewEvents.UsedScreen({ id: $.props.id })) : $.model),
 			ClickedReconnect: () =>
 				canReconnect($.props) ? $.emit(ComputerViewEvents.RequestedReconnect({ id: $.props.id })) : $.model,
 		}),

@@ -43,6 +43,15 @@ describe("computer on native", () => {
 			expect(driving.root.emitted).toEqual([ComputerViewEvents.RequestedReturnControl({ id: "otto" })])
 		})))
 
+	it("counts a tap on the screen as use while the person drives, and only then", () =>
+		run(Effect.gen(function* () {
+			const driving = yield* Play.make(ComputerView, { ...props, control: "person" })
+			yield* driving.fire(Locator.testId("screen-surface"), "press", press)
+			expect(driving.root.emitted).toEqual([ComputerViewEvents.UsedScreen({ id: "otto" })])
+			const watching = yield* Play.make(ComputerView, { ...props, control: "agent" })
+			yield* watching.expect(Locator.testId("screen-surface")).toBeAbsent()
+		})))
+
 	it("confirms a destructive action, and reconnects a lost view", () =>
 		run(Effect.gen(function* () {
 			const play = yield* Play.make(ComputerView, { ...props, control: "none" })

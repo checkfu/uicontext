@@ -29,11 +29,12 @@ import { SecretsPanel } from "../../components/SecretsPanel.ts"
 import { ChannelsPanel } from "../../components/ChannelsPanel.ts"
 import { RoutineWebhook } from "../../components/RoutineWebhook.ts"
 import { RoutineAppEvents } from "../../components/RoutineAppEvents.ts"
-import { appMentions, Bot, type BotRefused, type Entry, mentionedIn, skillCommands, possessive, Report, Routine, SentFile, timeZone, waitsOnPerson } from "../../domain/Bot.ts"
+import { appMentions, Bot, type BotRefused, type Entry, mentionedIn, skillCommands, possessive, quietNote, Report, Routine, SentFile, timeZone, waitsOnPerson } from "../../domain/Bot.ts"
 import { primaryChoice } from "../../../../domain/Approval.ts"
 import { screenImage } from "../../domain/screen.ts"
 import { WatchSession } from "../../queries/WatchSession.ts"
 import { ListSkills } from "../../queries/ListSkills.ts"
+import { KeepControl } from "../../queries/KeepControl.ts"
 import { botHref, BotsRoute, directoryHref, Panel, reportHref } from "../../routes.ts"
 import { Bots, BotsLive } from "../../services/Bots.ts"
 import { only } from "../../../../Emit.ts"
@@ -75,6 +76,7 @@ export const BotPageMessage = UiSchema.TaggedEnum({
 	ClickedCloseScreen: {},
 	ClickedTakeOver: {},
 	ClickedHandBack: {},
+	UsedScreen: {},
 	CompletedChangeControl: { request: Schema.String },
 	FailedChangeControl: { request: Schema.String, reason: Schema.String },
 	PickedCard: { entry: Schema.String, choice: Schema.String },
@@ -389,6 +391,7 @@ export const BotPageNoDeps = Html.component({
 		ClickedHandBack: ($) => pendingOf($.model.control) !== null ? $.model
 			: $.evolve({ screenOpen: false, control: pending("return") })
 				.run(ChangeControl.make({ bot: $.props.bot.id, who: "agent", request: "return" })),
+		UsedScreen: ($) => $.run(KeepControl.make({ bot: $.props.bot.id }).pipe(Command.asNoop)),
 		CompletedChangeControl: ($, { request }) => $.evolve({ control: accepted(request) }),
 		FailedChangeControl: ($, { request, reason }) => $.evolve({ control: refused(request, reason) }),
 		ConfirmedFromComposer: ($) => {
@@ -486,12 +489,13 @@ export const BotPageNoDeps = Html.component({
 					id: bot.id, label: `${possessive(bot.name)} computer`, agentId: `bot-console-computer:${bot.id}`,
 					source: { _tag: "Image", src: screenImage(screen) }, state: screen.state, control: screen.control,
 					...(screen.url === undefined ? {} : { url: screen.url }),
-					...(screen.note === undefined || screen.control !== "offered" ? {} : { controlNote: screen.note }),
+					...(screen.control === "person" ? { controlNote: quietNote(bot.name) } : screen.note === undefined || screen.control !== "offered" ? {} : { controlNote: screen.note }),
 					can: ["take", "return"], timeZone, locale: localeOf(h, undefined) ?? "en-US", aspect: "16/10", outcome: model.control,
 				},
 				onEmit: only({
 					RequestedTakeControl: () => BotPageMessage.ClickedTakeOver(),
 					RequestedReturnControl: () => BotPageMessage.ClickedHandBack(),
+					UsedScreen: () => BotPageMessage.UsedScreen(),
 				}),
 			}),
 		)
@@ -640,6 +644,6 @@ export const BotPageNoDeps = Html.component({
 })
 
 export const BotPage = BotPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(WatchSession.layer, ListSkills.layer, SendMessage.layer, StopBot.layer, MarkRead.layer, MarkReportRead.layer, ChangeControl.layer, AnswerCard.layer, CreateRoutine.layer, ChangeRoutine.layer, ChangeBot.layer)
+	Layer.mergeAll(WatchSession.layer, ListSkills.layer, SendMessage.layer, StopBot.layer, MarkRead.layer, MarkReportRead.layer, ChangeControl.layer, KeepControl.layer, AnswerCard.layer, CreateRoutine.layer, ChangeRoutine.layer, ChangeBot.layer)
 		.pipe(Layer.provide(BotsLive)),
 ))

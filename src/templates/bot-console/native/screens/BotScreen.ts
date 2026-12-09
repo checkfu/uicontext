@@ -17,13 +17,14 @@ import { Menu } from "../../../../native/Menu.ts"
 import { turnModelMenu, turnModelOf } from "../../settings.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
-import { appMentions, type Bot, type Entry, mentionedIn, newestFrom, questionProps, skillCommands, timeZone } from "../../domain/Bot.ts"
+import { appMentions, type Bot, type Entry, mentionedIn, newestFrom, questionProps, quietNote, skillCommands, timeZone } from "../../domain/Bot.ts"
 import { WatchSession } from "../../queries/WatchSession.ts"
 import { WatchBots } from "../../queries/WatchBots.ts"
 import { ListSkills } from "../../queries/ListSkills.ts"
 import { BotsRoute } from "../../routes.ts"
 import { ReloadBots } from "../../queries/ReloadBots.ts"
 import { AnswerAction, ChangeControl, MarkBotRead, MessageBot, StopReply } from "../commands.ts"
+import { KeepControl } from "../../queries/KeepControl.ts"
 import { ConversationEntry } from "./Entries.ts"
 import { ComputerView } from "../../../../native/Computer.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
@@ -51,6 +52,7 @@ const BotScreenMessage = UiSchema.TaggedEnum({
 	PressedOpen: { route: BotsRoute },
 	PressedScreen: { open: Schema.Boolean },
 	RequestedControl: { who: Schema.Literals(["person", "agent"]) },
+	UsedScreen: {},
 	CompletedControl: { request: Schema.String },
 	FailedControl: { request: Schema.String, reason: Schema.String },
 	/** the reader scrolled near the top of what's drawn: draw a page of older messages */
@@ -141,6 +143,7 @@ export const BotScreen = Native.component({
 		FailedAnswer: ($, { entry, reason }) => $.evolve({ answering: (a) => a.filter((x) => x !== entry), refused: (r) => ({ ...r, [entry]: reason }) }),
 		PressedOpen: ($, { route }) => $.run(Router.push(BotsRoute, route).pipe(Command.asNoop)),
 		PressedScreen: ($, { open }) => $.evolve({ watching: open }),
+		UsedScreen: ($) => $.run(KeepControl.make({ bot: $.props.bot }).pipe(Command.asNoop)),
 		RequestedControl: ($, { who }) => {
 			const request = who === "person" ? "take" : "return"
 			return $.evolve({ control: pending(request), watching: true }).run(ChangeControl.make({ bot: $.props.bot, who }).pipe(Command.match({
@@ -230,12 +233,13 @@ export const BotScreen = Native.component({
 					id: h.props.bot, label: `${name}'s computer`,
 					source: { _tag: "Image", src: screenImage(screen) }, state: screen.state, control: screen.control,
 					...(screen.url === undefined ? {} : { url: screen.url }),
-					...(screen.note === undefined || screen.control !== "offered" ? {} : { controlNote: screen.note }),
+					...(screen.control === "person" ? { controlNote: quietNote(name) } : screen.note === undefined || screen.control !== "offered" ? {} : { controlNote: screen.note }),
 					can: ["take", "return"], timeZone, aspect: "16/10", outcome: model.control,
 				},
 				onEmit: only({
 					RequestedTakeControl: () => BotScreenMessage.RequestedControl({ who: "person" }),
 					RequestedReturnControl: () => BotScreenMessage.RequestedControl({ who: "agent" }),
+					UsedScreen: () => BotScreenMessage.UsedScreen(),
 				}),
 			}),
 		)

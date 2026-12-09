@@ -231,8 +231,20 @@ export const Screen = /* @__PURE__ */ Schema.Struct({
 	/** why it asks for the person: "Enter the code from your phone; I'll wait." */
 	note: Schema.optional(Schema.String),
 	page: Schema.Struct({ title: Schema.String, lines: Schema.Array(Schema.String), highlight: Schema.optional(Schema.Number) }),
+	/** while the person has it: when they last clicked or typed on it, which starts their quiet time again */
+	keptAt: Schema.optional(Schema.String),
 })
 export type Screen = typeof Screen.Type
+
+/** How long the person may leave a screen they took untouched before it goes back to the bot. */
+export const TAKE_OVER_IDLE = 5 * 60_000
+
+/** What a person holding the screen reads: when it goes back. */
+export const quietNote = (bot: string): string => `${bot} takes it back after ${TAKE_OVER_IDLE / 60_000} minutes without a click or key.`
+
+/** What the bot says when it takes its screen back from a person who went quiet for `idle` milliseconds. */
+export const timedOutWords = (idle: number): string =>
+	`You stopped using my screen for ${Math.max(1, Math.floor(idle / 60_000))} minutes, so I took it back and stopped waiting for you. Tell me to carry on, or take over again when you're ready.`
 
 /** A direct conversation with one bot, and its computer. */
 export const Session = /* @__PURE__ */ Schema.Struct({
