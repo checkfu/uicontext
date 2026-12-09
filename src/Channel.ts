@@ -14,7 +14,7 @@ import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { ConversationViewport } from "./ConversationViewport.ts"
 import { EmojiCategory, EmojiPanel, emojiName, FREQUENT_EMOJI, withCustomEmoji } from "./Emoji.ts"
-import { AppCardView, AttachmentCards, LinkCard } from "./MessageCards.ts"
+import { AppCardView, AttachmentCards, LinkCard, PendingLinkCard } from "./MessageCards.ts"
 import { Prose } from "./Prose.ts"
 import { AddReactionIcon, addReactionStyle, ReactionChips, reactionBarStyle, reactionPopoverStyle } from "./Reactions.ts"
 import { Reasoning, Thinking } from "./Stream.ts"
@@ -1283,9 +1283,10 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 				m.forwarded.body.trim() !== "" && Prose(h, m.forwarded.body, { style: styles.quoteBody }),
 				m.forwarded.href !== undefined && h.a.attrs({ href: m.forwarded.href, ...sx(styles.quoteLink) }).children(t(h, "channel.viewMessage")),
 			),
-			m.deleted !== true && ((m.attachments ?? []).length > 0 || (m.links ?? []).length > 0 || m.card !== undefined) && h.div.attrs(sx(styles.extras)).children(
+			m.deleted !== true && ((m.attachments ?? []).length > 0 || (m.links ?? []).length > 0 || (m.unfurling ?? []).length > 0 || m.card !== undefined) && h.div.attrs(sx(styles.extras)).children(
 				AttachmentCards(h, m.attachments ?? []),
 				...(m.links ?? []).map((link) => LinkCard(h, link)),
+				...(m.unfurling ?? []).map((url) => PendingLinkCard(h, url)),
 				m.card !== undefined && AppCardView(h, m.card, (button, id) => channel.action(button, m.id, id)),
 			),
 			h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.delivery) }).children(m.delivery === "pending" ? t(h, "channel.sending") : null),

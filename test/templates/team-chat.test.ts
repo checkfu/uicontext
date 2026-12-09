@@ -415,6 +415,20 @@ describe("team chat: the sample workspace", () => {
 			expect(events.filter(changesData)).toHaveLength(3)
 		}).pipe(Effect.provide(Chat.sample), Effect.provide(Layer.mergeAll(Layer.succeed(SampleLatency, 0), TestClock.layer())), Effect.runPromise))
 
+	it("holds a placeholder for each link while its preview loads, then the preview", () =>
+		Effect.gen(function* () {
+			const chat = yield* Chat
+			yield* chat.post({ id: "m-link", conversation: "design-crit", body: "See https://example.com/pricing-v5 and https://docs.example.com/specs", at: "2026-12-01T10:00:00.000Z" })
+			const posted = () => chat.conversation("design-crit", 60).pipe(Effect.map((c) => c.messages.find((m) => m.id === "m-link")!))
+			yield* TestClock.adjust("10 millis")
+			expect(yield* posted()).toMatchObject({ unfurling: ["https://example.com/pricing-v5", "https://docs.example.com/specs"] })
+			expect((yield* posted()).links).toBeUndefined()
+			yield* TestClock.adjust("1 second")
+			const loaded = yield* posted()
+			expect(loaded.unfurling).toBeUndefined()
+			expect(loaded.links?.map((l) => l.site)).toEqual(["example.com", "docs.example.com"])
+		}).pipe(Effect.provide(Chat.sample), Effect.provide(Layer.mergeAll(Layer.succeed(SampleLatency, 0), TestClock.layer())), Effect.runPromise))
+
 	it("calls a person: busy in a huddle, no answer when away and a call back, picked up when free", () =>
 		Effect.gen(function* () {
 			const chat = yield* Chat

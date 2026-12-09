@@ -1,6 +1,7 @@
 export const channelLabels = {
 	"channel.actionsForNameS": "Actions for {name}'s message",
 	"channel.addAReaction": "Add a reaction",
+	"channel.loadingPreview": "Loading a preview of {site}",
 	"channel.agent": "Agent",
 	"channel.app": "App",
 	"channel.backToLinkedMessage": "Back to the linked message",

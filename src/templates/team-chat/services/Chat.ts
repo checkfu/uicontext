@@ -463,6 +463,8 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		const replies = state.threads[m.id] ?? []
 		// a preview shows once it has arrived, for each address still in the text, until the author takes them away
 		const previews = m.deleted === true || state.unfurls?.[m.id] !== undefined ? [] : previewLinks(m.body).flatMap((url) => seed.unfurlOf(url) ?? [])
+		// while they load, a placeholder for each link that will have one
+		const unfurling = m.deleted === true || state.unfurls?.[m.id] !== "waiting" ? [] : previewLinks(m.body).filter((url) => seed.unfurlOf(url) !== undefined)
 		// in a translated conversation a message in another language reads in English, unless the reader asked for the original
 		const foreign = m.deleted === true || m.edited === true ? undefined : seed.translations[m.id]
 		const translating = foreign !== undefined && conversation !== undefined && state.translating?.includes(conversation) === true
@@ -485,6 +487,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			...(m.actor.id !== me.id && mentions(m.body, me) ? { mentioned: true } : {}),
 			...(state.saved.includes(m.id) ? { saved: true } : {}),
 			...(previews.length === 0 ? {} : { links: previews }),
+			...(unfurling.length === 0 ? {} : { unfurling }),
 			...(actions.length > (m.actions ?? []).length ? { actions } : {}),
 			...(translating && !original ? { body: foreign.text, translated: { from: foreign.from } } : {}),
 		}
