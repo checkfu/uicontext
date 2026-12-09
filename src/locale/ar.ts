@@ -155,6 +155,7 @@ export const ar: Translation = {
 	"approval.nameWantsTo": "يريد {name}",
 	"approval.askedBy": "طلب من {name}",
 	"approval.someoneElseAnswersThis": "يجيب عن هذا شخص آخر.",
+	"approval.headsUp": "تنبيه",
 	"artifact.actions": "الإجراءات",
 	"artifact.actionsForTitle": "إجراءات {title}",
 	"artifact.blockedByContentRules": "محظور بموجب قواعد المحتوى.",

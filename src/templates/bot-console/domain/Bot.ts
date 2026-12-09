@@ -197,6 +197,10 @@ export const Entry = /* @__PURE__ */ Schema.Union([
 		title: Schema.String,
 		tool: Schema.optional(Schema.String),
 		fields: Schema.Array(ApprovalField),
+		/** what Auto Review says to watch for: "It can't be unsent." */
+		warnings: Schema.optional(Schema.Array(Schema.String)),
+		/** why it asks instead of running: "One of your Ask first rules stopped this." */
+		why: Schema.optional(Schema.String),
 		choices: Schema.Array(ApprovalChoice),
 		state: ApprovalState,
 		/** after an approval, "offer" shows "Always allow next time"; "saved" once its rule is kept */
@@ -204,6 +208,10 @@ export const Entry = /* @__PURE__ */ Schema.Union([
 	}),
 ])
 export type Entry = typeof Entry.Type
+
+/** A card's details, with why it asks while it waits. */
+export const cardFields = (entry: Extract<Entry, { _tag: "Action" }>) =>
+	entry.why !== undefined && entry.state._tag === "Pending" ? [...entry.fields, { label: "Why", value: entry.why }] : entry.fields
 
 /** A card that waits on the person: an action to approve, or a question still open. */
 export const waitsOnPerson = (entry: Entry) =>

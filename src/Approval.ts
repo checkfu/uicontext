@@ -21,6 +21,7 @@ import { buttonStyle } from "./Button.ts"
 import { Avatar } from "./Glyph.ts"
 import { Kbd } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { labels } from "./Locale.ts"
 import { approvalLabels } from "./locale/en/approval.ts"
@@ -118,6 +119,23 @@ const styles = stylex.create({
 		overscrollBehavior: "contain",
 	},
 	long: { whiteSpace: "pre-wrap" },
+	// what to watch for, between the title and the action's details
+	warnings: {
+		display: "flex",
+		flexDirection: "column",
+		gap: space.xs,
+		listStyle: "none",
+		marginBlock: 0,
+		marginBlockEnd: space.lg,
+		marginInlineEnd: space.xl,
+		marginInlineStart: { default: `calc(${space.xl} + 32px + ${space.lg})`, [narrow]: space.xl },
+		paddingBlock: space.sm,
+		paddingInline: space.md,
+		borderRadius: corner.control,
+		backgroundColor: tint.warningWash,
+	},
+	warning: { display: "flex", alignItems: "flex-start", gap: space.sm, fontSize: font.sm, lineHeight: 1.5, color: color.fg, overflowWrap: "anywhere", minWidth: 0 },
+	warningIcon: { flexShrink: 0, marginBlockStart: 3, color: color.warning },
 	footer: {
 		display: "flex",
 		flexWrap: "wrap",
@@ -142,6 +160,11 @@ const styles = stylex.create({
 	cap: { opacity: 0.75, display: { default: "inline-flex", "@media (hover: none)": "none" } },
 	capListed: { display: { default: "none", [stylex.when.ancestor(":focus-within")]: { default: "inline-flex", "@media (hover: none)": "none" } } },
 })
+
+const AlertIcon = <M>(h: Html.H<M>) =>
+	h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 24 24", fill: "none", "aria-hidden": "true", ...sx(styles.warningIcon) }).children(
+		h.path.attrs({ d: "M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" }),
+	)
 
 const ToolIcon = <M>(h: Html.H<M>) =>
 	h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }).children(
@@ -168,6 +191,7 @@ const ApprovalAgent = Agent.contract({
 			state: Schema.String,
 			choices: Schema.Array(Schema.String),
 			fields: Schema.Array(Schema.String),
+			warnings: Schema.Array(Schema.String),
 			sending: Schema.Boolean,
 			refused: Schema.NullOr(Schema.String),
 		}),
@@ -176,6 +200,7 @@ const ApprovalAgent = Agent.contract({
 			state: props.state._tag,
 			choices: props.choices.map((c) => c.id),
 			fields: props.fields.map((f) => `${f.label}: ${f.value.length > 160 ? `${f.value.slice(0, 159)}…` : f.value}`),
+			warnings: props.warnings ?? [],
 			sending: sending(props),
 			refused: refusalOf(props),
 		}),
@@ -243,6 +268,10 @@ export const Approval = /* @__PURE__ */ Html.component(ApprovalLogic).make({
 						),
 					),
 				),
+				(h.props.warnings ?? []).length > 0 &&
+					h.ul.attrs({ "aria-label": t(h, "approval.headsUp"), ...sx(styles.warnings) }).children(
+						...(h.props.warnings ?? []).map((w, i) => h.li.key(`${i}`).attrs(sx(styles.warning)).children(AlertIcon(h), h.span.children(w))),
+					),
 				fields.length > 0 &&
 					h.dl.attrs(sx(styles.fields)).children(
 						...fields.flatMap((f) => [

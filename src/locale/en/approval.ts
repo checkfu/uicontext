@@ -4,4 +4,5 @@ export const approvalLabels = {
 	"approval.nameWantsTo": "{name} wants to",
 	"approval.askedBy": "Asked by {name}",
 	"approval.someoneElseAnswersThis": "Someone else answers this.",
+	"approval.headsUp": "Heads up",
 } as const

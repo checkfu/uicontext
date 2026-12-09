@@ -154,6 +154,7 @@ export const ja: Translation = {
 	"approval.nameWantsTo": "{name} が次の操作を求めています：",
 	"approval.askedBy": "{name} からの依頼",
 	"approval.someoneElseAnswersThis": "これは別の人が回答します。",
+	"approval.headsUp": "注意",
 	"artifact.actions": "操作",
 	"artifact.actionsForTitle": "{title} の操作",
 	"artifact.blockedByContentRules": "コンテンツルールによりブロックされました。",

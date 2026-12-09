@@ -18,7 +18,7 @@ import { bestFit, groupLine, reportFor, wrapLine } from "./voices.ts"
 import type { AdminChange, WorkspaceAdmin } from "../../../domain/WorkspaceAdmin.ts"
 import { changeMembers, type Invitation, invitationOf, joinWith, managesPeople } from "../members.ts"
 import { createRefusal, defaultPolicy, loginRefusal, type PolicyChange, policyAfter, type PolicyView, policyWords, shareRefusal } from "../policy.ts"
-import { type AutoReview, decide, primaryOf, SAVE_RULE, sampleVerdict, type RuleBook, type RuleEffect, ruleProblem, withAllowFromCard } from "../review.ts"
+import { type AutoReview, cardWhy, decide, primaryOf, SAVE_RULE, sampleVerdict, type RuleBook, type RuleEffect, ruleProblem, withAllowFromCard } from "../review.ts"
 import { budgetRefusal, type Budgets, limitProblem, resetsOn, TURN_HOLD, usedThisMonth, withLimit } from "../budgets.ts"
 import { read as sampleRead, roundTrip, SampleLatency, SampleOutage, sampleFixture, sampleHuge, Unreachable } from "../../shared/sample.ts"
 import { hugeSeed, streamHuge } from "./huge.ts"
@@ -375,10 +375,13 @@ export class Bots extends Context.Service<Bots, {
 			return id
 		})
 		const finish = (bot: string) => patchSession(bot, (s) => ({ ...s, running: false, screen: { ...s.screen, state: "idle" } }))
-		const card = (bot: string, spec: Card) => Effect.gen(function* () {
+		const card = (bot: string, spec: Card, review?: { readonly warnings: ReadonlyArray<string>; readonly why: string }) => Effect.gen(function* () {
 			const id = nextId("card-")
 			follow.set(id, spec.then)
-			yield* append(bot, { _tag: "Action", id, from: bot, at: yield* now, state: { _tag: "Pending" }, title: spec.title, tool: spec.tool, fields: spec.fields, choices: spec.choices })
+			yield* append(bot, {
+				_tag: "Action", id, from: bot, at: yield* now, state: { _tag: "Pending" }, title: spec.title, tool: spec.tool, fields: spec.fields, choices: spec.choices,
+				...(review === undefined ? {} : { why: review.why, ...(review.warnings.length === 0 ? {} : { warnings: review.warnings }) }),
+			})
 		})
 		/**
 		 * Auto Review reads the action with what the person asked: it runs (saying what let it), waits on a
@@ -411,7 +414,8 @@ export class Bots extends Context.Service<Bots, {
 				const why = decision.cause === "ask_first_rule" ? "Asked first by a rule" : decision.cause === "reviewer_unavailable" ? "Auto Review couldn't be reached" : "This always asks"
 				yield* event(bot.id, "check", why, decision.rule?.text ?? spec.title)
 			}
-			yield* card(bot.id, spec)
+			// the card says why it asks and what to watch for, where the person answers
+			yield* card(bot.id, spec, decision._tag === "Card" ? { why: cardWhy(decision.cause), warnings: decision.warnings } : undefined)
 			yield* said(bot.id, waiting, "waiting")
 			return { text: `${spec.title} is waiting for ${me.name.split(" ")[0]}'s OK.`, report: undefined }
 		})
