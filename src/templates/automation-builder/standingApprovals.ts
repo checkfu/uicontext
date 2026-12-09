@@ -1,0 +1,80 @@
+import type { SettingItem } from "../../SettingList.core.ts"
+import type { Outcome } from "../../domain/Outcome.ts"
+import { formatTime } from "../../domain/Time.ts"
+import { digestOf, grant, isActive, type StandingApproval, standingKey } from "../../domain/StandingApproval.ts"
+import { timeZone } from "../shared/clock.ts"
+import { appOf, type Connection, eventOf } from "./domain/Apps.ts"
+import { flatten, type Step } from "./domain/Workflow.ts"
+
+// Standing approvals in the workflow builder (the rules are the kit's, domain/StandingApproval.ts):
+// a step that changes something through an account runs only under its owner's yes for that exact
+// version. Publishing or testing gives your yes to the steps on your own accounts; the Connections
+// page lists the yeses you gave, each a switch to take back or give again.
+
+/** The steps' fingerprint, without their tests: what a yes is given to. */
+export const definitionDigest = (steps: ReadonlyArray<Step>) => digestOf(stripped(steps))
+const stripped = (steps: ReadonlyArray<Step>): ReadonlyArray<unknown> =>
+	steps.map((s) => ({ ...s, test: null, paths: s.paths.map((p) => ({ ...p, steps: stripped(p.steps) })) }))
+
+/** A step that changes something through a signed-in account: it needs its owner's yes. */
+export const needsYes = (step: Step) =>
+	step.kind === "action" && !step.disabled && step.account !== null && appOf(step.app)?.auth === true && eventOf(step.app, step.event)?.kind === "action"
+
+/** The key a step's calls run under, in `workflow` at the version `digest` names. */
+export const keyOf = (workflow: string, digest: string, step: Step) => standingKey(workflow, digest, step.account ?? "", step.event)
+
+/** Every yes `by` gives by publishing or testing these steps: one per step on an account they own. */
+export const yesesFrom = (options: {
+	readonly standings: ReadonlyArray<StandingApproval>
+	readonly workflow: string
+	readonly steps: ReadonlyArray<Step>
+	readonly connections: ReadonlyArray<Connection>
+	/** whose runs make the calls */
+	readonly grantee: string
+	/** who's publishing or testing; only their own accounts get a yes */
+	readonly by: string
+	readonly at: string
+}): ReadonlyArray<StandingApproval> => {
+	const digest = definitionDigest(options.steps)
+	return flatten(options.steps).filter(needsYes).reduce((all, step) => {
+		const owner = options.connections.find((c) => c.id === step.account)?.owner
+		if (owner !== options.by) return all
+		const key = keyOf(options.workflow, digest, step)
+		if (all.some((s) => s.key === key && isActive(s))) return all
+		return grant(all, { key, automation: options.workflow, digest, connection: step.account ?? "", tool: step.event, grantee: options.grantee, grantedBy: owner, at: options.at })
+	}, options.standings)
+}
+
+/** The yeses `me` gave, as switch rows: on while in force; turning one off takes it back. */
+export const standingItems = (options: {
+	readonly standings: ReadonlyArray<StandingApproval>
+	readonly connections: ReadonlyArray<Connection>
+	/** workflow titles by id */
+	readonly titles: ReadonlyMap<string, string>
+	/** member names by id */
+	readonly names: ReadonlyMap<string, string>
+	readonly outcomes: ReadonlyArray<Outcome>
+	/** who's looking: their own runs read "your runs" */
+	readonly me: string
+	readonly locale?: string | undefined
+}): ReadonlyArray<SettingItem> =>
+	options.standings.flatMap((s) => {
+		const account = options.connections.find((c) => c.id === s.connection)
+		const title = options.titles.get(s.automation)
+		if (account === undefined || title === undefined) return []
+		const tool = eventOf(account.app, s.tool)?.label ?? s.tool
+		const who = s.grantee === options.me ? "your runs" : `runs as ${options.names.get(s.grantee) ?? "its owner"}`
+		const since = formatTime(s.revokedAt ?? s.at, { ...(options.locale === undefined ? {} : { locale: options.locale }), timeZone }, { month: "short", day: "numeric" })
+		const outcome = options.outcomes.find((o) => o.request === s.key)
+		return [{
+			id: s.key,
+			label: `${title}: ${tool}`,
+			description: `${appOf(account.app)?.name ?? account.app} · ${account.label} · ${who} · ${isActive(s) ? `since ${since}` : `taken back ${since}`}`,
+			on: isActive(s),
+			...(outcome === undefined ? {} : { outcome }),
+		}]
+	})
+
+/** What the screen says once a yes is taken back or given again. */
+export const standingNotice = (on: boolean) =>
+	on ? "Gave your yes again. The step runs without asking." : "Took back your yes. The step stops until you give it again."

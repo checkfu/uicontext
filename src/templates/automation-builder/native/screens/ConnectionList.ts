@@ -14,12 +14,18 @@ import { ListConnections } from "../../queries/ListConnections.ts"
 import { GetMembers } from "../../queries/Members.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { GetWorkspace } from "../../queries/Workspace.ts"
-import { ConnectApp, DisconnectAccount, ShareConnection } from "../../writes.ts"
+import { ConnectApp, DisconnectAccount, SetStanding, ShareConnection } from "../../writes.ts"
+import { ListStandings } from "../../queries/Standings.ts"
+import { ListWorkflows } from "../../queries/ListWorkflows.ts"
+import { standingItems, standingNotice } from "../../standingApprovals.ts"
+import { SettingList } from "../../../../native/SettingList.ts"
+import { Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { styles as shared } from "../parts.ts"
 
 // Connections on a phone: the browser's page (../../pages/connections/ConnectionsPage.ts) as two
 // lists, the accounts workflows sign in with (yours, then what others shared) and the apps to
-// connect. Your own reconnect, disconnect (asking first) and share with the workspace here.
+// connect. Your own reconnect, disconnect (asking first) and share with the workspace here, and the
+// yeses workflows run under on your accounts are switches to take back or give again.
 
 const ConnectionListMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
@@ -29,6 +35,8 @@ const ConnectionListMessage = UiSchema.TaggedEnum({
 	Disconnected: { label: Schema.String },
 	AskedShare: { account: Schema.String },
 	SettledShare: { label: Schema.String, shared: Schema.Boolean, refusal: Schema.NullOr(Schema.String) },
+	AskedStanding: { key: Schema.String, on: Schema.Boolean },
+	SettledStanding: { key: Schema.String, on: Schema.Boolean, refusal: Schema.NullOr(Schema.String) },
 })
 
 const styles = themed((t) => ({
@@ -38,16 +46,18 @@ const styles = themed((t) => ({
 export const ConnectionList = Native.component({
 	name: "ConnectionList",
 	props: Schema.Struct({ page: Schema.optional(PageProp) }),
-	model: Schema.Struct({ busy: Schema.NullOr(Schema.String) }),
+	model: Schema.Struct({ busy: Schema.NullOr(Schema.String), outcomes: Schema.Array(Outcome) }),
 	message: ConnectionListMessage,
 	reads: { theme: themeSource },
 	queries: {
 		connections: { query: ListConnections, args: () => ({}) },
 		members: { query: GetMembers, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
+		standings: { query: ListStandings, args: () => ({}) },
+		workflows: { query: ListWorkflows, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ busy: null }),
+	init: () => ({ busy: null, outcomes: [] }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
 		Asked: ($, { app, account }) => ($.model.busy !== null ? $.model : $.evolve({ busy: account ?? app }).run(ConnectApp.make({ app, account }).pipe(
@@ -73,6 +83,15 @@ export const ConnectionList = Native.component({
 		SettledShare: ($, { label, shared, refusal }) => $.send(ToastProvider, refusal !== null
 			? showToast({ id: `share:${label}`, title: refusal, variant: "danger" })
 			: showToast({ id: `share:${label}`, title: sharedNotice(label, shared), variant: "success" })),
+		AskedStanding: ($, { key, on }) => ($.model.outcomes.some((o) => o.request === key && o._tag === "Pending") ? $.model
+			: $.evolve({ outcomes: [...$.model.outcomes.filter((o) => o.request !== key), pending(key)] }).run(SetStanding.make({ key, on }).pipe(Command.match({
+				onSuccess: () => ConnectionListMessage.SettledStanding({ key, on, refusal: null }),
+				onFailure: ({ reason }) => ConnectionListMessage.SettledStanding({ key, on, refusal: reason }),
+			})))),
+		SettledStanding: ($, { key, on, refusal }) => {
+			const next = $.evolve({ outcomes: [...$.model.outcomes.filter((o) => o.request !== key), ...(refusal === null ? [] : [refused(key, refusal)])] })
+			return refusal !== null ? next : next.send(ToastProvider, showToast({ id: `standing:${key}`, title: standingNotice(on), variant: "success" }))
+		},
 	},
 	view: (h, model) => {
 		const theme = themeOf(h)
@@ -83,6 +102,10 @@ export const ConnectionList = Native.component({
 		const viewer = viewerOf(AsyncResult.getOrElse(h.queries.members, () => null), AsyncResult.getOrElse(h.queries.workspace, () => null))
 		const expired = connections.filter((c) => c.status === "expired" && c.owner === viewer.me)
 		const note = sharingNote(connections, viewer)
+		const standings = standingItems({
+			standings: AsyncResult.getOrElse(h.queries.standings, () => []), connections, names: viewer.names, me: viewer.me, outcomes: model.outcomes,
+			titles: new Map(AsyncResult.getOrElse(h.queries.workflows, () => []).map((w) => [w.id, w.title])),
+		})
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("testID", "connections").pipe(pageScroll(h, h.props.page)).children(
 			LargeTitle(h, h.props.page),
 			h.text.style(s.section).prop("role", "heading").children("Connected accounts"),
@@ -98,6 +121,15 @@ export const ConnectionList = Native.component({
 						RequestedDisconnect: ({ id }) => ConnectionListMessage.AskedDisconnect({ account: id }),
 						RequestedSecondary: ({ id }) => ConnectionListMessage.AskedShare({ account: id }),
 					}),
+				}),
+			),
+			standings.length > 0 && h.text.style(s.section).prop("role", "heading").children("Standing approvals"),
+			standings.length > 0 && h.view.style(s.body).children(
+				h.text.style(s.meta).children("A step that changes something through your account runs only with your yes for that exact version. Turn one off to take it back."),
+				SettingList(h, {
+					key: "standings",
+					props: { label: "Standing approvals", items: standings },
+					onEmit: only({ RequestedSwitch: ({ id, on }) => ConnectionListMessage.AskedStanding({ key: id, on }) }),
 				}),
 			),
 			h.text.style(s.section).prop("role", "heading").children("Connect an app"),

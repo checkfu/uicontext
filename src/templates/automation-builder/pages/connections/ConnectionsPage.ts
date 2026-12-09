@@ -13,7 +13,12 @@ import { font, space, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import type { Connection } from "../../domain/Apps.ts"
 import { accountCard, accountName, appCards, byOwner, connectedNotice, plural, sharedNotice, sharingNote, viewerOf } from "../../connectionCards.ts"
-import { ConnectApp, DisconnectAccount, ShareConnection } from "../../writes.ts"
+import { ConnectApp, DisconnectAccount, SetStanding, ShareConnection } from "../../writes.ts"
+import { ListStandings } from "../../queries/Standings.ts"
+import { ListWorkflows } from "../../queries/ListWorkflows.ts"
+import { standingItems, standingNotice } from "../../standingApprovals.ts"
+import { SettingList } from "../../../../SettingList.ts"
+import { Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
 import { GetMembers } from "../../queries/Members.ts"
 import { GetWorkspace } from "../../queries/Workspace.ts"
@@ -26,7 +31,8 @@ import { localeSource } from "../../../../Locale.ts"
 
 // `/connections`: the accounts workflows sign in with, yours and the ones others shared, each with
 // where it stands and how many workflows use it, and every app that signs in. Your own reconnect,
-// disconnect (asking first, saying what stops) and share with the workspace here.
+// disconnect (asking first, saying what stops) and share with the workspace here, and take back (or
+// give again) the yes each workflow runs under to change things through your accounts.
 
 export const ConnectionsPageMessage = UiSchema.TaggedEnum({
 	RequestedConnect: { app: Schema.String, account: Schema.NullOr(Schema.String) },
@@ -35,6 +41,8 @@ export const ConnectionsPageMessage = UiSchema.TaggedEnum({
 	SucceededDisconnect: { label: Schema.String },
 	RequestedShare: { account: Schema.String },
 	SettledShare: { label: Schema.String, shared: Schema.Boolean, refusal: Schema.NullOr(Schema.String) },
+	RequestedStanding: { key: Schema.String, on: Schema.Boolean },
+	SettledStanding: { key: Schema.String, on: Schema.Boolean, refusal: Schema.NullOr(Schema.String) },
 	ClickedRetry: {},
 })
 type ConnectionsPageMessage = typeof ConnectionsPageMessage.Type
@@ -47,7 +55,7 @@ const styles = stylex.create({
 	h2: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 })
 
-const ConnectionsPageModel = Schema.Struct({ busy: Schema.NullOr(Schema.String), notice: Schema.NullOr(Schema.String), refusal: Schema.NullOr(Schema.String) })
+const ConnectionsPageModel = Schema.Struct({ busy: Schema.NullOr(Schema.String), notice: Schema.NullOr(Schema.String), refusal: Schema.NullOr(Schema.String), outcomes: Schema.Array(Outcome) })
 type ConnectionsPageModel = typeof ConnectionsPageModel.Type
 
 const ConnectionsPageAgent = Agent.contract({
@@ -62,6 +70,7 @@ const ConnectionsPageAgent = Agent.contract({
 	actions: {
 		RequestedConnect: { description: "Connect an app by id, or sign in again to an account by id" },
 		RequestedShare: { description: "Share one of your connections with the workspace by id, or stop sharing it" },
+		RequestedStanding: { description: "Take back (on: false) or give again (on: true) your standing yes by its key" },
 	},
 })
 
@@ -75,10 +84,12 @@ export const ConnectionsPageNoDeps = Html.component({
 		connections: { query: ListConnections, args: () => ({}) },
 		members: { query: GetMembers, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
+		standings: { query: ListStandings, args: () => ({}) },
+		workflows: { query: ListWorkflows, args: () => ({}) },
 	},
-	restore: () => ({ busy: null, notice: null, refusal: null }),
+	restore: () => ({ busy: null, notice: null, refusal: null, outcomes: [] }),
 }).make({
-	init: () => ({ busy: null, notice: null, refusal: null }),
+	init: () => ({ busy: null, notice: null, refusal: null, outcomes: [] }),
 	subscriptions: ($) => [ConnectionsPageAgent($)],
 	update: ($, message: ConnectionsPageMessage) => {
 		const connections = AsyncResult.getOrElse($.queries.connections, () => [] as ReadonlyArray<Connection>)
@@ -111,6 +122,17 @@ export const ConnectionsPageNoDeps = Html.component({
 			}
 			case "SettledShare":
 				return message.refusal !== null ? $.evolve({ refusal: message.refusal }) : $.evolve({ notice: sharedNotice(message.label, message.shared) })
+			case "RequestedStanding":
+				return $.model.outcomes.some((o) => o.request === message.key && o._tag === "Pending") ? $.model
+					: $.evolve({ notice: null, outcomes: [...$.model.outcomes.filter((o) => o.request !== message.key), pending(message.key)] }).run(SetStanding.make({ key: message.key, on: message.on }).pipe(Command.match({
+						onSuccess: () => ConnectionsPageMessage.SettledStanding({ key: message.key, on: message.on, refusal: null }),
+						onFailure: ({ reason }) => ConnectionsPageMessage.SettledStanding({ key: message.key, on: message.on, refusal: reason }),
+					})))
+			case "SettledStanding":
+				return $.evolve({
+					outcomes: [...$.model.outcomes.filter((o) => o.request !== message.key), ...(message.refusal === null ? [] : [refused(message.key, message.refusal)])],
+					...(message.refusal === null ? { notice: standingNotice(message.on) } : {}),
+				})
 			case "ClickedRetry": return $.run(ReloadWorkflows.make())
 		}
 	},
@@ -121,6 +143,10 @@ export const ConnectionsPageNoDeps = Html.component({
 		const note = sharingNote(connections, viewer)
 		const available = appCards(connections, model.busy)
 		const expired = connections.filter((c) => c.status === "expired" && c.owner === viewer.me)
+		const standings = standingItems({
+			standings: AsyncResult.getOrElse(h.queries.standings, () => []), connections, names: viewer.names, me: viewer.me, outcomes: model.outcomes, locale: h.reads.locale?.locale,
+			titles: new Map(AsyncResult.getOrElse(h.queries.workflows, () => []).map((w) => [w.id, w.title])),
+		})
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Workflows", href: homeHref() }, { label: "Connections" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
@@ -155,6 +181,17 @@ export const ConnectionsPageNoDeps = Html.component({
 						}) }),
 					}),
 				),
+				standings.length > 0 && h.section.key("standings").attrs({ "aria-labelledby": "standings-title", ...sx(styles.section) }).children(
+					h.div.attrs(sx(styles.heading)).children(
+						h.h2.attrs({ id: "standings-title", ...sx(styles.h2) }).children("Standing approvals"),
+						h.p.attrs(sx(frame.hint)).children("A step that changes something through your account runs only with your yes for that exact version. Publishing or testing gives it; any change to the steps needs it again. Turn one off to take it back."),
+					),
+					SettingList(h, {
+						key: "standings",
+						props: { label: "Standing approvals", agentId: "standing-approvals", items: standings },
+						onEmit: only({ RequestedSwitch: ({ id, on }) => ConnectionsPageMessage.RequestedStanding({ key: id, on }) }),
+					}),
+				),
 				h.section.attrs({ "aria-labelledby": "apps-title", ...sx(styles.section) }).children(
 					h.h2.attrs({ id: "apps-title", ...sx(styles.h2) }).children("Connect an app"),
 					ConnectorCatalog(h, { key: "apps", props: {
@@ -170,5 +207,5 @@ export const ConnectionsPageNoDeps = Html.component({
 })
 
 export const ConnectionsPage = ConnectionsPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListConnections.layer, GetMembers.layer, GetWorkspace.layer, ConnectApp.layer, DisconnectAccount.layer, ShareConnection.layer).pipe(Layer.provide(WorkflowsLive)),
+	Layer.mergeAll(ListConnections.layer, GetMembers.layer, GetWorkspace.layer, ListStandings.layer, ListWorkflows.layer, ConnectApp.layer, DisconnectAccount.layer, ShareConnection.layer, SetStanding.layer).pipe(Layer.provide(WorkflowsLive)),
 ))

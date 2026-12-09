@@ -41854,6 +41854,11 @@
           "target": "~/src/ui/uicontext/components/domain/Sla.ts"
         },
         {
+          "path": "src/domain/StandingApproval.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/StandingApproval.ts"
+        },
+        {
           "path": "src/domain/StepCatalog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/StepCatalog.ts"
@@ -44727,6 +44732,11 @@
           "path": "src/domain/Sla.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Sla.ts"
+        },
+        {
+          "path": "src/domain/StandingApproval.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/StandingApproval.ts"
         },
         {
           "path": "src/domain/StepCatalog.ts",
@@ -77439,6 +77449,11 @@
           "target": "~/src/ui/uicontext/components/domain/Share.ts"
         },
         {
+          "path": "src/domain/StandingApproval.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/StandingApproval.ts"
+        },
+        {
           "path": "src/domain/StepCatalog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/StepCatalog.ts"
@@ -77804,6 +77819,11 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/Reload.ts"
         },
         {
+          "path": "src/templates/automation-builder/queries/Standings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/Standings.ts"
+        },
+        {
           "path": "src/templates/automation-builder/queries/Workspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/Workspace.ts"
@@ -77832,6 +77852,11 @@
           "path": "src/templates/automation-builder/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/services/seed.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/standingApprovals.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/standingApprovals.ts"
         },
         {
           "path": "src/templates/automation-builder/stepSetup.ts",
@@ -87933,6 +87958,11 @@
           "target": "~/src/ui/uicontext/components/domain/Share.ts"
         },
         {
+          "path": "src/domain/StandingApproval.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/StandingApproval.ts"
+        },
+        {
           "path": "src/domain/StepCatalog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/StepCatalog.ts"
@@ -88798,6 +88828,11 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/Reload.ts"
         },
         {
+          "path": "src/templates/automation-builder/queries/Standings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/Standings.ts"
+        },
+        {
           "path": "src/templates/automation-builder/queries/Workspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/Workspace.ts"
@@ -88826,6 +88861,11 @@
           "path": "src/templates/automation-builder/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/services/seed.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/standingApprovals.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/standingApprovals.ts"
         },
         {
           "path": "src/templates/automation-builder/stepSetup.ts",
