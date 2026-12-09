@@ -28,7 +28,8 @@ import { TeamPanel } from "../../components/TeamPanel.ts"
 import { SecretsPanel } from "../../components/SecretsPanel.ts"
 import { ChannelsPanel } from "../../components/ChannelsPanel.ts"
 import { RoutineWebhook } from "../../components/RoutineWebhook.ts"
-import { appMentions, Bot, type BotRefused, type Entry, mentionedIn, skillCommands, possessive, Report, Routine, SentFile, timeZone } from "../../domain/Bot.ts"
+import { appMentions, Bot, type BotRefused, type Entry, mentionedIn, skillCommands, possessive, Report, Routine, SentFile, timeZone, waitsOnPerson } from "../../domain/Bot.ts"
+import { primaryChoice } from "../../../../domain/Approval.ts"
 import { screenImage } from "../../domain/screen.ts"
 import { WatchSession } from "../../queries/WatchSession.ts"
 import { ListSkills } from "../../queries/ListSkills.ts"
@@ -50,6 +51,8 @@ export const BotPageMessage = UiSchema.TaggedEnum({
 	/** an agent's shortcut to the composer */
 	RequestedSend: { text: Schema.String },
 	RequestedStopComposer: {},
+	/** ⌘↵ in an empty composer: Yes to the one card waiting, if there's only one */
+	ConfirmedFromComposer: {},
 	SucceededSendMessage: { request: Schema.String },
 	FailedSendMessage: { request: Schema.String, reason: Schema.String },
 	SawUnread: {},
@@ -368,6 +371,14 @@ export const BotPageNoDeps = Html.component({
 				.run(ChangeControl.make({ bot: $.props.bot.id, who: "agent", request: "return" })),
 		CompletedChangeControl: ($, { request }) => $.evolve({ control: accepted(request) }),
 		FailedChangeControl: ($, { request, reason }) => $.evolve({ control: refused(request, reason) }),
+		ConfirmedFromComposer: ($) => {
+			const entries = AsyncResult.isSuccess($.queries.session) ? $.queries.session.value.entries : []
+			const waiting = entries.filter(waitsOnPerson)
+			const only = waiting.length === 1 && waiting[0]!._tag === "Action" ? waiting[0]! : undefined
+			const choice = only?._tag === "Action" ? primaryChoice(only.choices) : undefined
+			if (only === undefined || choice === undefined || $.model.answers[only.id]?._tag === "Pending") return $.model
+			return $.evolve({ answers: (all) => ({ ...all, [only.id]: pending(choice.id) }) }).run(AnswerCard.make({ bot: $.props.bot.id, entry: only.id, choice: choice.id }))
+		},
 		PickedCard: ($, { entry, choice }) => $.evolve({ answers: (all) => ({ ...all, [entry]: pending(choice) }) })
 			.run(AnswerCard.make({ bot: $.props.bot.id, entry, choice })),
 		SucceededAnswer: ($, { entry }) => $.evolve({ answers: (all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== entry)) }),
@@ -436,7 +447,7 @@ export const BotPageNoDeps = Html.component({
 						label: `Conversation with ${bot.name}`, entries: session.entries, bots, reports, now, group: false,
 						answer: (entry, choice) => BotPageMessage.PickedCard({ entry, choice }),
 						followUp: (r) => BotPageMessage.ClickedFollowUp({ report: r }),
-						outcomes: model.answers,
+						outcomes: model.answers, confirmFromComposer: true,
 					}),
 				},
 			})
@@ -551,6 +562,7 @@ export const BotPageNoDeps = Html.component({
 									files: (files ?? []).map(({ id, name, size, type }) => ({ id, name, size, type })),
 								}),
 								RequestedStop: () => BotPageMessage.RequestedStopComposer(),
+								RequestedConfirm: () => BotPageMessage.ConfirmedFromComposer(),
 							}),
 						}),
 					),
