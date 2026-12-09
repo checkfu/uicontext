@@ -1,8 +1,9 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
-import { Share } from "@effect/ui-native/kit/Share"
+import { Share, share } from "@effect/ui-native/kit/Share"
+import { pdfFile } from "../../../../native/canvas/Pdf.ts"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Component, UiSchema } from "effect/ui"
-import { Schema, Stream } from "effect"
+import { Effect, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { TokenModeKey, TokenModeMessage, tokenModeSource } from "../tokenMode.ts"
 import { CommentsEvents } from "../../../../Comments.core.ts"
@@ -142,6 +143,10 @@ const CanvasMessage = UiSchema.TaggedEnum({
 	PickedMode: { mode: TokenMode },
 	/** share the selection, or the page, as an SVG file */
 	PressedExport: { ids: Schema.Array(Schema.String) },
+	/** a layer, or with no ids the page, as a PDF to share */
+	PressedSharePdf: { ids: Schema.Array(Schema.String) },
+	SharedPdf: {},
+	FailedPdf: {},
 	/** share the selected layer as code: an HTML page, or a React component */
 	PressedShareCode: { id: Schema.String, target: Schema.Literals(codeTargets) },
 	PressedCritique: {},
@@ -262,6 +267,15 @@ const imageSourceOf = (state: CanvasState) => {
 	return s === undefined || s.kind !== "image" || s.src === undefined ? null : { src: s.src, w: s.w, h: s.h, name: s.name }
 }
 
+/** Makes a PDF of an export and opens the share sheet with it. */
+const SharePdf = Command.make("design-tool/native/SharePdf", {
+	args: { svg: Schema.String, w: Schema.Number, h: Schema.Number, file: Schema.String },
+	mode: "switch",
+}, (args) => pdfFile(args.svg, args.w, args.h).pipe(
+	Effect.flatMap((url) => share({ url, subject: args.file })),
+	Effect.match({ onSuccess: () => CanvasMessage.SharedPdf(), onFailure: () => CanvasMessage.FailedPdf() }),
+))
+
 const stateOf = (model: CanvasModel, base: ReadonlyArray<Layer>): CanvasState => model.canvas ?? { ...canvasState(base), selection: model.selected === null ? [] : [model.selected] }
 
 /**
@@ -366,6 +380,17 @@ export const CanvasScreen = Native.component({
 			const name = ids.length === 1 ? (shapes.find((x) => x.id === ids[0])?.name ?? page.name) : page.name
 			return out === null ? $.model : $.run(Share.make({ url: svgFileUrl(out.svg), subject: `${name}.svg` }).pipe(Command.asNoop))
 		},
+		PressedSharePdf: ($, { ids }) => {
+			const file = AsyncResult.getOrElse($.queries.file, () => undefined)
+			const page = file?.pages.find((p) => p.id === $.props.page) ?? file?.pages[0]
+			if (file === undefined || page === undefined) return $.model
+			const shapes = resolveTokens(stateOf($.model, page.shapes).shapes, file.colors, $.reads.tokenMode.mode, file)
+			const out = sceneToSvg(shapes, { sketch: false, look: "design", background: "#FFFFFF", padding: 0 }, ids)
+			const name = ids.length === 1 ? (shapes.find((x) => x.id === ids[0])?.name ?? page.name) : page.name
+			return out === null ? $.model : $.run(SharePdf.make({ svg: out.svg, w: out.w, h: out.h, file: `${name}.pdf` }))
+		},
+		SharedPdf: ($) => $.model,
+		FailedPdf: ($) => $.evolve({ outcomes: (o) => [...o, refused("pdf", "Couldn’t make the PDF. Try again.")] }),
 		PressedShareCode: ($, { id, target }) => {
 			const file = AsyncResult.getOrElse($.queries.file, () => undefined)
 			const page = file?.pages.find((p) => p.id === $.props.page) ?? file?.pages[0]
@@ -694,6 +719,7 @@ export const CanvasScreen = Native.component({
 				),
 				Button(h, { label: "Inspect", size: "sm", onPress: CanvasMessage.Opened({ sheet: "inspect" }) }),
 				Button(h, { label: "Export as SVG", iconOnly: true, emphasis: "ghost", icon: Icon(h, "download", 16), onPress: CanvasMessage.PressedExport({ ids: [selected.id] }) }),
+				Button(h, { label: "Share as PDF", iconOnly: true, emphasis: "ghost", icon: Icon(h, "doc", 16), onPress: CanvasMessage.PressedSharePdf({ ids: [selected.id] }) }),
 				Button(h, { label: "Delete", iconOnly: true, emphasis: "ghost", icon: Icon(h, "trash", 16), onPress: CanvasMessage.Answered({ event: CanvasViewportEvents.RequestedCommand({ command: "delete" }), base: page.shapes }) }),
 				Button(h, { label: "Deselect", iconOnly: true, emphasis: "ghost", icon: Icon(h, "close", 16), onPress: CanvasMessage.Selected({ id: null }) }),
 			)
@@ -928,7 +954,10 @@ export const CanvasScreen = Native.component({
 				description: page.name,
 				onOpenChange: (open) => (open ? undefined : CanvasMessage.ClosedSheet()),
 				children: h.scroll.keyboardShouldPersistTaps("handled").children(
-					h.view.style(s.section).children(Button(h, { label: "Export page as SVG", size: "sm", emphasis: "ghost", icon: Icon(h, "download", 16), disabled: layers.length === 0, onPress: CanvasMessage.PressedExport({ ids: [] }) })),
+					h.view.style(s.section).children(
+						Button(h, { label: "Export page as SVG", size: "sm", emphasis: "ghost", icon: Icon(h, "download", 16), disabled: layers.length === 0, onPress: CanvasMessage.PressedExport({ ids: [] }) }),
+						Button(h, { label: "Share page as PDF", size: "sm", emphasis: "ghost", icon: Icon(h, "doc", 16), disabled: layers.length === 0, onPress: CanvasMessage.PressedSharePdf({ ids: [] }) }),
+					),
 					tree,
 				),
 			}),
