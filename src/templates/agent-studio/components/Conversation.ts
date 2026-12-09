@@ -13,7 +13,7 @@ import { sx } from "../../../Sx.ts"
 import { tint } from "../../../tints.stylex.ts"
 import { color, corner, font, space, stroke, weight, family } from "../../../tokens.stylex.ts"
 import { formatBytes } from "../../../domain/Upload.ts"
-import { type Chat, findPartsOf, MAIN_CHAT, modelName, pullRequestLinksIn, relayWords, turnFiles, type Workspace } from "../domain/Workspace.ts"
+import { agentPrompt, type Chat, findPartsOf, MAIN_CHAT, modelName, pullRequestLinksIn, relayWords, turnFiles, type Workspace } from "../domain/Workspace.ts"
 import { PullRequestChips } from "./PullRequestChips.ts"
 import { formatCount } from "../../../domain/Format.ts"
 import { localeOf } from "../../../Locale.ts"
@@ -76,6 +76,27 @@ const styles = stylex.create({
 	},
 	refPath: { fontFamily: family.mono },
 	refSize: { color: color.faint },
+	asRead: { marginBlockStart: space.sm, fontSize: font.xs, color: color.muted },
+	asReadSummary: {
+		inlineSize: "fit-content",
+		cursor: "pointer",
+		borderRadius: corner.control,
+		color: { default: color.muted, ":hover": color.fg },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	asReadText: {
+		margin: 0,
+		marginBlockStart: space.xs,
+		padding: space.sm,
+		borderRadius: corner.control,
+		backgroundColor: color.panel,
+		fontFamily: family.mono,
+		fontSize: font.xs,
+		lineHeight: 1.5,
+		color: color.fg,
+		whiteSpace: "pre-wrap",
+		overflowWrap: "anywhere",
+	},
 })
 
 
@@ -146,6 +167,11 @@ export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 							const [where, ...body] = line.split(" — ")
 							return h.li.key(String(i)).children(h.span.attrs(sx(styles.reviewPath)).children(where ?? ""), body.length > 0 && ` ${body.join(" — ")}`)
 						})),
+					// someone else's words reach the agent quoted as data; the person can see exactly how
+					turn.relay !== undefined && h.details.attrs(sx(styles.asRead)).children(
+						h.summary.attrs(sx(styles.asReadSummary)).children("As the agent reads it"),
+						h.pre.attrs(sx(styles.asReadText)).children(agentPrompt(turn)),
+					),
 					((turn.mentions ?? []).length > 0 || (turn.attachments ?? []).length > 0) && h.ul.attrs({ "aria-label": "Files with this message", ...sx(styles.refs) }).children(
 						(turn.mentions ?? []).map((path) => h.li.key(`m:${path}`).children(o.mentionedFile === undefined
 							? h.span.attrs({ title: path, ...sx(styles.ref, styles.refPath) }).children(`@${path}`)
