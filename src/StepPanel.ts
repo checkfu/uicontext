@@ -783,6 +783,10 @@ const styles = stylex.create({
 	result: { display: "grid", gridTemplateColumns: "minmax(6rem, auto) minmax(0, 1fr)", gap: space.xs, columnGap: space.lg, margin: 0, fontSize: font.sm },
 	resultKey: { color: color.muted },
 	resultValue: { margin: 0, overflowWrap: "anywhere", fontVariantNumeric: "tabular-nums" },
+	checks: { display: "grid", gap: space.sm, margin: 0, padding: 0, listStyle: "none", fontSize: font.sm },
+	check: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", columnGap: space.md, rowGap: space.xxs },
+	checkLabel: { minWidth: 0, overflowWrap: "anywhere" },
+	checkDetail: { gridColumn: "1 / -1", color: color.muted, fontSize: font.xs, overflowWrap: "anywhere" },
 	output: {
 		margin: 0,
 		marginTop: space.sm,
@@ -1524,7 +1528,7 @@ export const StepPanel = /* @__PURE__ */ Html.component({
 								.attrs({ type: "button", ...sx(styles.linkButton) })
 								.on("click", StepPanelMessage.ClickedRefreshOptions({ field: f.id }))
 								.children(t(h, "stepPanel.loadAgain")),
-						(f.kind === "text" || f.kind === "long" || custom) && allTokens.length > 0 && dataPicker(f.id, f.label),
+						(f.kind === "text" || f.kind === "long" || custom) && f.plain !== true && allTokens.length > 0 && dataPicker(f.id, f.label),
 					),
 				),
 				control,
@@ -1756,6 +1760,18 @@ export const StepPanel = /* @__PURE__ */ Html.component({
 									h.dt.key(`k${i}`).attrs(sx(styles.outKey)).children(r.label),
 									h.dd.key(`v${i}`).attrs(sx(styles.resultValue)).children(r.value === "" ? h.span.attrs(sx(styles.resultKey)).children(t(h, "stepPanel.empty2")) : r.value),
 								]),
+							),
+						),
+					test.checks !== undefined && test.checks.items.length > 0 &&
+						h.div.key("checks").attrs(sx(styles.stageBody)).children(
+							h.p.attrs({ id: `${base}-checks`, ...sx(styles.note) }).children(test.checks.label),
+							h.ul.attrs({ "aria-labelledby": `${base}-checks`, ...sx(styles.checks) }).children(
+								...test.checks.items.map((c, i) =>
+									h.li.key(String(i)).attrs(sx(styles.check)).children(
+										h.span.attrs(sx(styles.checkLabel)).children(c.label),
+										StatusBadge(h, { tone: c.passed ? "success" : "danger", label: c.passed ? t(h, "stepPanel.checkPasses") : t(h, "stepPanel.checkFails") }),
+										c.detail !== undefined && h.span.attrs(sx(styles.checkDetail)).children(c.detail),
+									)),
 							),
 						),
 					test.output !== undefined &&

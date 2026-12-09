@@ -91,4 +91,6 @@ export const stepPanelLabels = {
 	"stepPanel.continue": "Continue",
 	"stepPanel.event": "Event",
 	"stepPanel.whatTheTestReturned": "What the test returned. Later steps can insert each of these.",
+	"stepPanel.checkPasses": "Passes",
+	"stepPanel.checkFails": "Fails",
 } as const

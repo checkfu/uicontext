@@ -1,0 +1,127 @@
+import { type CaseResult, judge, modelsFor, parseCases, parseSchema, propertyLabel, dataTypeOf, retriesOf, schemaProblem, casesProblem, type OutputSchema } from "../../../domain/AiStepQuality.ts"
+import { aiModels, type OutputSpec } from "./Apps.ts"
+
+// The AI steps that write or classify: their output schema, retries and test cases (the kit's rules
+// in domain/AiStepQuality.ts), and the sample models that answer them here. A backend asks a real
+// model instead; the rest stays.
+
+interface AiStep {
+	readonly app: string
+	readonly event: string
+	readonly fields: Readonly<Record<string, string>>
+}
+
+/** A step these tools apply to: Write with AI or Classify text. */
+export const isQualityStep = (step: AiStep) => step.app === "ai" && (step.event === "prompt" || step.event === "classify")
+
+/** The output a check with no key is about. */
+const mainOf = (step: AiStep) => (step.event === "classify" ? "label" : "text")
+
+/** The step's own model; blank is Standard. */
+export const modelOf = (step: AiStep) => (step.fields["model"] ?? "").trim() || "standard"
+export const modelLabel = (model: string) => aiModels.find((m) => m.value === model)?.label ?? model
+
+/** Its output schema, when it has a good one. */
+export const schemaOf = (step: AiStep): OutputSchema | null => {
+	if (step.event !== "prompt") return null
+	const parsed = parseSchema(step.fields["schema"])
+	return parsed.ok ? parsed.value : null
+}
+
+const sampleOf = (type: string, options: ReadonlyArray<string> | null) =>
+	options?.[0] ?? (type === "number" ? "0.8" : type === "integer" ? "3" : type === "boolean" ? "true" : type === "array" ? "[]" : type === "object" ? "{}" : "Sample text")
+
+/** What later steps get from a Write with AI step with a schema: each property, then the model; undefined otherwise. */
+export const aiOutputs = (step: AiStep): ReadonlyArray<OutputSpec> | undefined => {
+	const schema = schemaOf(step)
+	return schema === null ? undefined : [
+		...Object.entries(schema.properties).map(([path, p]) => ({ path, label: propertyLabel(path), type: dataTypeOf(p.type), sample: sampleOf(p.type, p.enum) })),
+		{ path: "model", label: "Model used", type: "text" as const, sample: modelOf(step) },
+	]
+}
+
+/** Why the schema or the cases can't be used, for under that field; undefined when they can. */
+export const aiFieldError = (step: AiStep, field: string): string | undefined => {
+	if (!isQualityStep(step)) return undefined
+	if (field === "schema" && step.event === "prompt") {
+		const parsed = parseSchema(step.fields["schema"])
+		return parsed.ok ? undefined : parsed.problem
+	}
+	return field === "cases" ? casesProblem(step.fields["cases"]) : undefined
+}
+
+/** Why the step can't run yet, in a few words, or undefined. */
+export const aiProblem = (step: AiStep) =>
+	aiFieldError(step, "schema") !== undefined ? "Fix the output schema" : aiFieldError(step, "cases") !== undefined ? "Fix the test cases" : undefined
+
+// ---------------------------------------------------------------------------
+// The sample models
+// ---------------------------------------------------------------------------
+
+// words that point to a label; the Fast model only knows the labels' own words
+const hints: Readonly<Record<string, ReadonlyArray<string>>> = {
+	billing: ["charged", "charge", "refund", "invoice", "payment", "card", "price"],
+	bug: ["crash", "crashes", "error", "broken", "fails", "stuck"],
+	demo: ["see it", "trial", "walk through", "show me", "before we buy"],
+	support: ["help", "how do i", "can't", "cannot"],
+	good: ["thanks", "fixed", "love", "great", "works"],
+	bad: ["still", "broken", "worse", "angry", "refund"],
+}
+const pick = (options: ReadonlyArray<string>, text: string, model: string) => {
+	const lower = text.toLowerCase()
+	return options.find((o) => lower.includes(o.toLowerCase()))
+		?? (model === "fast" ? undefined : options.find((o) => (hints[o.toLowerCase()] ?? []).some((w) => lower.includes(w))))
+}
+
+/** One sample reply, as the model sends it. The Fast model leaves the last required property out on its first try. */
+export const sampleReply = (step: AiStep, input: string, model: string, attempt: number): Readonly<Record<string, unknown>> => {
+	if (step.event === "classify") {
+		const labels = (step.fields["labels"] ?? "").split(",").map((l) => l.trim()).filter((l) => l !== "")
+		const found = pick(labels, input, model)
+		return { label: found ?? labels[0] ?? "", confidence: found === undefined ? 0.41 : 0.92 }
+	}
+	const schema = schemaOf(step)
+	if (schema === null) return { text: `A reply to: ${input.slice(0, 120)}` }
+	const keys = Object.keys(schema.properties)
+	const skipped = model === "fast" && attempt === 0 ? schema.required.at(-1) : undefined
+	return Object.fromEntries(keys.filter((k) => k !== skipped).map((k) => {
+		const p = schema.properties[k]!
+		const value = p.enum !== null ? (pick(p.enum, input, model) ?? p.enum[0] ?? "")
+			: p.type === "number" ? 0.8 : p.type === "integer" ? 3 : p.type === "boolean" ? true : p.type === "array" ? [] : p.type === "object" ? {} : `About “${input.slice(0, 40)}”`
+		return [k, value]
+	}))
+}
+
+export interface AiAnswer {
+	readonly output: Readonly<Record<string, string>>
+	/** how many times it asked again */
+	readonly retried: number
+	/** why the last reply was still bad */
+	readonly problem: string | undefined
+}
+
+const text = (v: unknown) => (typeof v === "string" ? v : JSON.stringify(v))
+
+/** Ask the step's model, asking again after a bad reply as many times as the step allows. */
+export const answer = (step: AiStep, input: string, model = modelOf(step)): AiAnswer => {
+	const schema = schemaOf(step)
+	const retries = retriesOf(step.fields["retries"])
+	for (let attempt = 0; ; attempt++) {
+		const reply = sampleReply(step, input, model, attempt)
+		const problem = schema === null ? undefined : schemaProblem(schema, reply)
+		if (problem === undefined || attempt >= retries) {
+			return { output: { ...Object.fromEntries(Object.entries(reply).map(([k, v]) => [k, text(v)])), model }, retried: attempt, problem }
+		}
+	}
+}
+
+/** Every test case on every model the step names, each judged. */
+export const runCases = (step: AiStep): ReadonlyArray<CaseResult> => {
+	const cases = parseCases(step.fields["cases"], mainOf(step))
+	const models = modelsFor(modelOf(step), step.fields["caseModels"])
+	return cases.flatMap((c) => models.map((model) => {
+		const got = answer(step, c.input, model)
+		const problems = got.problem === undefined ? judge(c, got.output) : [got.problem]
+		return { case: c.number, model, passed: problems.length === 0, problems }
+	}))
+}

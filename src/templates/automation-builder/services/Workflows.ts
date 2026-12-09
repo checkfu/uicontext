@@ -16,6 +16,7 @@ import { type ClientCall, ClientRefused, type ClientsView } from "../domain/Clie
 import { type ClientGrant, type GrantRequest, grantStands } from "../../../domain/ClientGrant.ts"
 import { type AdminChange, memberChangeWords, MembersRefused, membersSeed, type WorkspaceAdmin } from "../domain/Members.ts"
 import { applyAdminChange, isAdmin } from "../../../domain/WorkspaceAdmin.ts"
+import { answer, isQualityStep, runCases } from "../domain/AiSteps.ts"
 import { shareRefusal, type SharingPolicy, sharingPolicies, visibleTo } from "../../../domain/ConnectionSharing.ts"
 import {
 	allPaths, type AssistantState, assistant, builder, changesBetween, changesNote, editSequence, editStep, emptyStep, flatten, type Folder, ApprovalGone, type ApprovalRequest, type HeldRun, type HistoryEntry, holds, needsLook, NeverPublished, NotReadyToPublish,
@@ -33,6 +34,16 @@ import {
 // assistant beside the editor. Queries and Commands capture it; no page names it. To use your
 // backend (your execution engine, its run log and your account vault), implement `Workflows` and
 // point `WorkflowsLive` at your Layer.
+
+/** An AI step's test: its model's answer, asked again after bad replies as the step allows, then its test cases on each model. */
+const aiTest = (step: Step, input: Readonly<Record<string, string>>, at: string): StepTest => {
+	const got = answer(step, input["instructions"] ?? input["input"] ?? "")
+	if (got.problem !== undefined) {
+		const asked = got.retried === 0 ? "Turn on Retry on a bad reply, or make the schema easier to fill." : `It asked again ${got.retried === 1 ? "once" : `${got.retried} times`}.`
+		return { status: "failed", at, input, output: {}, error: `The reply didn’t match the output schema: ${got.problem} ${asked}`, stale: false }
+	}
+	return { status: "succeeded", at, input, output: got.output, stale: false, retried: got.retried, cases: runCases(step) }
+}
 
 /**
  * The app step a request names, if any: "add a Task Board task" finds Task Board › Create task. Each
@@ -699,6 +710,7 @@ export class Workflows extends Context.Service<Workflows, {
 					? { status: "failed", at, input, output: {}, error: problem === "Reconnect the account" ? `${appOf(step?.app ?? "")?.name ?? "The app"} refused the request: the account’s sign-in expired. Reconnect it and test again.` : `${problem ?? "Set up the step"} before testing it.`, stale: false }
 					: stuckAt(id, step) !== undefined
 						? { status: "failed", at, input, output: {}, error: `${stuckAt(id, step)?.reason ?? ""} ${stuckAt(id, step)?.why ?? ""}`.trim(), stale: false }
+						: isQualityStep(step) ? aiTest(step, input, at)
 						: { status: "succeeded", at, input, output: outputOf({ ...step, test: null }), stale: false }
 				if (step !== undefined) {
 					yield* saveSteps(id, editStep(workflow.steps, stepId, (s) => ({

@@ -12,6 +12,25 @@ import { ordinal, type Schedule, weekdays } from "../../../domain/Schedule.ts"
 const weekdayNames = [...weekdays.slice(1), weekdays[0]]
 
 /** A schedule's time, typed as people write it: "9:00", "5:30 pm". */
+// The AI steps' quality tools: retry a bad reply, the model, and test cases run on each model named.
+export const aiModels = [{ value: "standard", label: "Standard" }, { value: "fast", label: "Fast" }, { value: "deep", label: "Deep" }] as const
+const retriesField: FieldSpec = {
+	id: "retries", label: "Retry on a bad reply", kind: "select", initial: "0",
+	options: [0, 1, 2, 3].map((n) => ({ value: String(n), label: n === 0 ? "Don’t retry" : `Ask again up to ${n === 1 ? "once" : `${n} times`}` })),
+	hint: "When a reply doesn’t match what the step asks for, it tells the model what was wrong and asks again.",
+}
+const modelField: FieldSpec = { id: "model", label: "Model", kind: "select", initial: "standard", options: aiModels, hint: "Fast is cheaper; Deep reads harder text better." }
+const casesField: FieldSpec = {
+	id: "cases", label: "Test cases", kind: "long", plain: true,
+	hint: "A sample, then a line starting => with what the answer must hold: key=value to equal, key~value to contain. Separate cases with ---. They run with each test, and a publish waits while one fails.",
+}
+const caseModelsField: FieldSpec = {
+	id: "caseModels", label: "Also test on", kind: "select", initial: "",
+	options: [{ value: "", label: "Only its own model" }, { value: "fast", label: "Fast" }, { value: "deep", label: "Deep" }, { value: "fast,deep", label: "Fast and Deep" }],
+	hint: "Each case also runs on these, and each model shows its own pass or fail.",
+}
+const modelOutput: OutputSpec = { path: "model", label: "Model used", type: "text", sample: "standard" }
+
 const clockField: FieldSpec = { id: "time", label: "Time", kind: "text", required: true, placeholder: "09:00" }
 
 /** The time zones a schedule can keep; none is UTC. */
@@ -55,6 +74,8 @@ export interface FieldSpec {
 	readonly shownWhen?: { readonly field: string; readonly is: ReadonlyArray<string> }
 	/** what a new step starts with */
 	readonly initial?: string
+	/** typed as it is: no data from earlier steps */
+	readonly plain?: boolean
 }
 
 /** Whether a field shows, given the step's other fields. */
@@ -272,15 +293,33 @@ export const apps: ReadonlyArray<AppSpec> = [
 	},
 	{
 		id: "ai", name: "AI", category: "Built-in tools", builtIn: "ai", auth: false, emoji: "✦",
-		description: "Classify text, or hand a task to an agent.",
+		description: "Write, classify, or hand a task to an agent.",
 		events: [{
-			id: "classify", label: "Classify text", kind: "action", description: "Sorts text into the labels you give.", testNote: "Testing uses 1 AI credit.",
+			id: "classify", label: "Classify text", kind: "action", description: "Sorts text into the labels you give.", testNote: "Testing uses 1 AI credit, and 1 more for each test case on each model.",
 			fields: [
 				{ id: "input", label: "Text", kind: "long", required: true, type: "text" },
 				{ id: "labels", label: "Labels", kind: "text", required: true, placeholder: "demo, support, billing", hint: "Separate labels with commas." },
 				{ id: "knowledge", label: "Knowledge files", kind: "select", options: [{ value: "none", label: "None" }, { value: "all", label: "All my files" }], hint: "It reads the passages that bear on this step’s data, each run. Add files on the Knowledge page." },
+				retriesField, modelField,
+				{ ...casesField, placeholder: "I was charged twice\n=> billing\n---\nCan I see it before we buy?\n=> demo" },
+				caseModelsField,
 			],
-			outputs: [{ path: "label", label: "Label", type: "text", sample: "demo" }, { path: "confidence", label: "Confidence", type: "number", sample: "0.92" }],
+			outputs: [{ path: "label", label: "Label", type: "text", sample: "demo" }, { path: "confidence", label: "Confidence", type: "number", sample: "0.92" }, modelOutput],
+		}, {
+			id: "prompt", label: "Write with AI", kind: "action", description: "Writes text, or fills the fields of an output schema.", testNote: "Testing uses 1 AI credit, and 1 more for each test case on each model.",
+			fields: [
+				{ id: "instructions", label: "Instructions", kind: "long", required: true, type: "text", placeholder: "Write a short, warm reply to {{form.message}}" },
+				{
+					id: "schema", label: "Output schema", kind: "long", plain: true,
+					placeholder: '{"properties": {"sentiment": {"type": "string", "enum": ["good", "bad"]}, "score": {"type": "number"}}}',
+					hint: "JSON: each property with a type (string, number, integer, boolean, array, object), and an enum or a description if you like. The reply must match it, and later steps get each property.",
+				},
+				retriesField, modelField,
+				{ ...casesField, placeholder: "Thanks, this fixed it!\n=> sentiment=good\n---\nStill broken after the update\n=> sentiment=bad" },
+				caseModelsField,
+				{ id: "knowledge", label: "Knowledge files", kind: "select", options: [{ value: "none", label: "None" }, { value: "all", label: "All my files" }], hint: "It reads the passages that bear on this step’s data, each run. Add files on the Knowledge page." },
+			],
+			outputs: [{ path: "text", label: "Text", type: "text", sample: "Thanks for reaching out, Iris! We’ll get back to you today." }, modelOutput],
 		}, {
 			id: "agent", label: "Hand off to an agent", kind: "action", description: "An agent works the task with its tools. It can keep notes from run to run.", testNote: "Testing uses AI credits, and saves notes too.",
 			fields: [

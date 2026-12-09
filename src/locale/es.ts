@@ -3339,6 +3339,8 @@ export const es: Translation = {
 	"stepPanel.continue": "Continuar",
 	"stepPanel.event": "Evento",
 	"stepPanel.whatTheTestReturned": "Lo que devolvió la prueba. Los pasos siguientes pueden insertar cada uno de estos.",
+	"stepPanel.checkPasses": "Pasa",
+	"stepPanel.checkFails": "Falla",
 	"stepPicker.action": "Acción",
 	"stepPicker.actions": "acciones",
 	"stepPicker.all": "Todo",

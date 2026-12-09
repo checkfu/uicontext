@@ -51,6 +51,8 @@ export const MapperField = /* @__PURE__ */ Schema.Struct({
 	optionsStatus: Schema.optional(Schema.Literals(["loading", "error"])),
 	/** a select or yes/no field can switch to a custom value, mapped from data */
 	mappable: Schema.optional(Schema.Boolean),
+	/** a text field typed as it is, taking no data from earlier steps: a schema, sample text */
+	plain: Schema.optional(Schema.Boolean),
 	/** a conditions field's comparisons */
 	operators: Schema.optional(Schema.Array(MapperOperator)),
 	/** the app's reading of the value: "Not a valid email" */
@@ -95,6 +97,12 @@ export const MapperTest = /* @__PURE__ */ Schema.Struct({
 	fields: Schema.optional(Schema.Array(Schema.Struct({ label: Schema.String, value: Schema.String }))),
 	/** the result, already formatted (often JSON) */
 	output: Schema.optional(Schema.String),
+	/** checks the test ran, each passing or failing: an AI step's test cases on each model */
+	checks: Schema.optional(Schema.Struct({
+		/** the list's heading: "Test cases" */
+		label: Schema.String,
+		items: Schema.Array(Schema.Struct({ label: Schema.String, passed: Schema.Boolean, detail: Schema.optional(Schema.String) })),
+	})),
 	error: Schema.optional(Schema.String),
 })
 export type MapperTest = typeof MapperTest.Type

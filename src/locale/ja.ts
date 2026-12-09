@@ -3339,6 +3339,8 @@ export const ja: Translation = {
 	"stepPanel.continue": "続ける",
 	"stepPanel.event": "イベント",
 	"stepPanel.whatTheTestReturned": "テストで返された内容です。後続のステップでそれぞれの値を挿入できます。",
+	"stepPanel.checkPasses": "合格",
+	"stepPanel.checkFails": "不合格",
 	"stepPicker.action": "アクション",
 	"stepPicker.actions": "アクション",
 	"stepPicker.all": "すべて",
