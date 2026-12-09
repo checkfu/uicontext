@@ -385,6 +385,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		skips: { native: { id: "the core puts it in the events", agentId: "agents reach the browser's plan; a phone has no WebMCP" } },
 	},
 	checkpoints: { title: "Checkpoints", core: "src/Checkpoints.core.ts", views: { native: ["src/native/Checkpoints.ts"] }, props: "CheckpointsProps", skips: { native: { id: "the core puts it in the events" } } },
+	"background-tasks": { title: "Background Tasks", core: "src/BackgroundTasks.core.ts", views: { native: ["src/native/BackgroundTasks.ts"] }, props: "BackgroundTasksProps", skips: { native: { selected: "the core picks the shown task (shownTask)", can: "the core says where Stop shows (showsStop)", outcome: "a Stop on its way, or refused, is the core's rule (stopping, stopRefusal)" } } },
 	approval: {
 		title: "Approval",
 		core: "src/Approval.core.ts",
