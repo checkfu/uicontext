@@ -19,6 +19,13 @@ describe("Prose", () => {
 		expect(classOf(extra, "code")).toBe(classOf(plain, "code"))
 	})
 
+	it("links a plain web address, without the sentence's last full stop", async () => {
+		const html = await serverHtml((h) => Prose(h, "See https://docs.example/plan. Or [the log](https://ci.example/1), `https://code.example`"))
+		expect(html).toMatch(/<a href="https:\/\/docs.example\/plan"[^>]*>https:\/\/docs.example\/plan<\/a>\./u)
+		expect(html).toMatch(/<a href="https:\/\/ci.example\/1"[^>]*>the log<\/a>/u)
+		expect(html).not.toContain('href="https://code.example"')
+	})
+
 	it("renders Markdown as elements, never as HTML", async () => {
 		const html = await serverHtml((h) => Prose(h, "<img src=x onerror=alert(1)>"))
 		expect(html).not.toContain("<img")

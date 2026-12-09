@@ -1,3 +1,4 @@
+import { Prose } from "../../../../native/Prose.ts"
 import type * as Native from "@effect/ui-native/Native"
 import { formatBytes } from "../../../../domain/Upload.ts"
 import { middleTruncate } from "../../../../domain/Format.ts"
@@ -61,7 +62,8 @@ export const ConversationEntry = <M>(h: Native.H<M>, e: Entry, o: EntryOptions<M
 				),
 				e.text === "" && e.status === "working"
 					? h.text.style(s.doing).prop("accessibilityLiveRegion", "polite").children(`${e.doing ?? "Working"}…`)
-					: e.text !== "" && h.text.style(s.body).prop("selectable", true).children(e.text),
+					// the bot writes Markdown: its words, lists and links read as on the web, and a link opens
+					: e.text !== "" && Prose(h, { key: `${e.id}:text`, props: { text: e.text, size: "reading" } }),
 				// a job of several steps shows its plan while it works
 				e.status === "working" && (e.plan ?? []).length > 1 && ProgressList(h, planSteps(e), "Plan"),
 				e.failed !== undefined && h.text.style(s.failed).prop("role", "alert").children(e.failed),

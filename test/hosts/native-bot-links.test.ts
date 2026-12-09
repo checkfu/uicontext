@@ -20,5 +20,8 @@ describe("links in a bot's reply on native", () => {
 			yield* play.expect(link("NF-212 Label proofs for the holiday blend, Issue tracker, In review")).toExist()
 			yield* play.expect(link("#4127 Bag arrived split, Help desk, Open")).toExist()
 			yield* play.expect(link("Weekly plan, Docs")).toExist()
+			// the address in the reply's words is a link too
+			const inText = Locator.make("address in text", (root) => Locator.elements(root).filter((n) => n.props?.role === "link" && Locator.textOf(n) === "https://tracker.northfield.example/issues/NF-212"))
+			yield* play.expect(inText).toExist()
 		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
 })
