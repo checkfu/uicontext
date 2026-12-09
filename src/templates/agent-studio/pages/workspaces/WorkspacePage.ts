@@ -1292,7 +1292,7 @@ export const WorkspacePageNoDeps = Html.component({
 							files: changed.map((f) => ({ path: f.path, before: f.before ?? "", after: f.after, ...(f.before === null ? { status: "added" as const } : {}) })),
 							// on a teammate's locked workspace you comment for its owner to send
 							// viewed marks are the reader's own, so they work on any workspace they can read
-							comments: w.comments, layout: model.layout, can: [...(w.archived || pr?.state === "merged" ? ["view" as const] : mayChange ? ["comment" as const, "send" as const, "view" as const] : ["comment" as const, "view" as const]), "copy" as const, "open" as const], outcome: outcome("SendReview"),
+							comments: w.comments, layout: model.layout, can: [...(w.archived || pr?.state === "merged" ? ["view" as const] : mayChange ? ["comment" as const, "send" as const, "view" as const] : ["comment" as const, "view" as const]), "copy" as const, "open" as const, "download" as const], outcome: outcome("SendReview"),
 							viewed: viewedStates(w.viewed ?? {}, changed),
 							sendLabel: busy ? "Send when the agent is done" : "Send to agent",
 						},

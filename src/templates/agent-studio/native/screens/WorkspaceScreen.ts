@@ -15,6 +15,7 @@ import { Button } from "../../../../native/Button.ts"
 import { Menu } from "../../../../native/Menu.ts"
 import { actionToRun, liveRun, RUN_TABS, runEntry, servedUrl, stageWords } from "../../domain/Run.ts"
 import { Image } from "@effect/ui-native/kit/Image"
+import { Share } from "@effect/ui-native/kit/Share"
 import { GetRepoActions } from "../../queries/GetRepoActions.ts"
 import type { MenuEntry } from "../../../../Menu.core.ts"
 import { Icon } from "../../../../native/Icon.ts"
@@ -77,6 +78,7 @@ const WorkspaceScreenMessage = UiSchema.TaggedEnum({
 	PickedRunTab: { tab: Schema.Number },
 	/** shows what a server serves, in a sheet: a phone has no browser pane */
 	ToggledPreview: { open: Schema.Boolean },
+	SharedFile: { text: Schema.String },
 	PickedRunAction: { name: Schema.String },
 	Acted: { action: PhoneAction },
 	ToggledShare: {},
@@ -325,6 +327,7 @@ export const WorkspaceScreen = Native.component({
 		ClosedCatchUp: ($) => $.evolve({ catchUp: null }),
 		PickedRunTab: ($, { tab }) => $.evolve({ runTab: tab }),
 		ToggledPreview: ($, { open }) => $.evolve({ previewOpen: open }),
+		SharedFile: ($, { text }) => $.run(Share.make({ message: text }).pipe(Command.asNoop)),
 		PickedRunAction: ($, { name }) => $.evolve({ runPick: name }),
 		ToggledOrganize: ($) => $.evolve({ organizing: $.model.organizing !== true }),
 		PickedOrganize: ($, pick) => {
@@ -626,6 +629,8 @@ export const WorkspaceScreen = Native.component({
 				h.view.style(s.fileBar).children(
 					Button(h, { label: "Changes", size: "sm", emphasis: "ghost", icon: Icon(h, "back", { size: 16, color: themeOf(h).color.fg }), onPress: WorkspaceScreenMessage.ClosedFile(), testID: "file-back" }),
 					h.text.style(s.filePath).prop("numberOfLines", 1).prop("ellipsizeMode", "head").children(file.path),
+					// a phone saves a file through the share sheet: Files, Mail, AirDrop
+					draft === null && Button(h, { label: "Share", size: "sm", emphasis: "ghost", onPress: WorkspaceScreenMessage.SharedFile({ text: file.after }), testID: "file-share" }),
 					draft === null
 						? editable && Button(h, { label: "Edit", size: "sm", emphasis: "outline", onPress: WorkspaceScreenMessage.EditedFile({ text: file.after }), testID: "file-edit" })
 						: Button(h, { label: "Cancel", size: "sm", emphasis: "ghost", onPress: WorkspaceScreenMessage.EditedFile({ text: null }) }),

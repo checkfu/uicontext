@@ -1225,6 +1225,8 @@ export const ja: Translation = {
 	"diff.changedSinceViewed": "確認後に変更あり",
 	"diff.copyPath": "パスをコピー",
 	"diff.copyPathOf": "{path} のパスをコピー",
+	"diff.download": "ダウンロード",
+	"diff.downloadOf": "変更後の {path} をダウンロード",
 	"diff.openAtLine": "{path} を {line} 行目で開く",
 	"diff.changes": "変更",
 	"diff.commentOnLine": "{line} 行目にコメント",

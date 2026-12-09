@@ -10,6 +10,8 @@ export const diffLabels = {
 	"diff.changedSinceViewed": "Changed since you viewed it",
 	"diff.copyPath": "Copy path",
 	"diff.copyPathOf": "Copy the path of {path}",
+	"diff.download": "Download",
+	"diff.downloadOf": "Download {path} as it reads now",
 	"diff.openAtLine": "Open {path} at line {line}",
 	"diff.changes": "Changes",
 	"diff.commentOnLine": "Comment on line {line}",

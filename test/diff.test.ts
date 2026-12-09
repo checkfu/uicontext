@@ -288,6 +288,12 @@ describe("K-DIFF code", () => {
 		expect(html).toContain('aria-label="Copy the path of src/a.ts"')
 		expect(html).toContain('aria-label="Open src/a.ts at line 1"')
 		expect(await renderHtml(Diff, code)).not.toContain("Copy the path")
+		// download saves the after text under the file's own name
+		const saving = await renderHtml(Diff, { ...code, can: ["download"] })
+		expect(saving).toContain('aria-label="Download src/a.ts as it reads now"')
+		expect(saving).toContain('download="a.ts"')
+		expect(saving).toContain(`href="data:text/plain;charset=utf-8,${encodeURIComponent(code.after)}"`)
+		expect(html).not.toContain("download=")
 		await Effect.runPromise(
 			Effect.scoped(
 				Effect.gen(function* () {
