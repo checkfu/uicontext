@@ -154,7 +154,7 @@ const styles = themed((t) => ({
 	files: { flexDirection: "row", flexWrap: "wrap", gap: t.space.xs, paddingHorizontal: t.space.xs },
 	quotes: { gap: t.space.xs, paddingHorizontal: t.space.xs },
 	quote: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingStart: t.space.sm, borderStartWidth: 2, borderStartColor: t.color.lineStrong },
-	quoteText: { ...t.type.caption, flex: 1, color: t.color.muted },
+	quoteText: { ...t.type.meta, flex: 1, color: t.color.muted },
 	photoItem: { width: 72, gap: t.space.xxs },
 	photo: { width: 72, height: 72, borderRadius: t.corner.control, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised },
 	photoFailed: { borderColor: t.color.danger, opacity: 0.6 },

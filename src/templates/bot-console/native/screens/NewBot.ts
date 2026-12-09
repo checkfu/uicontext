@@ -9,6 +9,10 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { BotDraft, draftFrom, tools } from "../../domain/Bot.ts"
 import { CreateBot } from "../../writes.ts"
+import { AsyncResult } from "effect/reactivity"
+import { EmptyState } from "../../../../native/EmptyState.ts"
+import { CREATE_NEXT, createRefusal } from "../../policy.ts"
+import { WatchPolicy } from "../../queries/Policy.ts"
 
 // A new bot from one sentence, in a sheet: say what it does, when and where; the sheet drafts its
 // name, instructions, schedule and tools to check before it exists. Its face, role and channels
@@ -52,6 +56,8 @@ export const NewBot = Native.component({
 	message: NewBotMessage,
 	events: NewBotEvents,
 	reads: { theme: themeSource },
+	// a member the workspace's policy keeps from creating bots is told so before they write anything
+	queries: { policy: { query: WatchPolicy, args: () => ({}) } },
 }).make({
 	init: () => ({ sentence: "", draft: null, error: null, creating: false }),
 	update: {
@@ -82,6 +88,15 @@ export const NewBot = Native.component({
 		const s = styles(themeOf(h))
 		const draft = model.draft
 		const error = model.error === null ? {} : { error: model.error }
+		const refusal = AsyncResult.isSuccess(h.queries.policy) ? createRefusal(h.queries.policy.value) : null
+		if (refusal !== null) {
+			return h.view.children(Sheet(h, {
+				open: true, title: "New bot",
+				onOpenChange: (open) => (open ? undefined : NewBotMessage.RequestedClose()),
+				children: [EmptyState(h, { testID: "new-bot-refused", title: refusal, hint: CREATE_NEXT, variant: "compact" })],
+				footer: [Button(h, { label: "Close", emphasis: "outline", onPress: NewBotMessage.RequestedClose(), testID: "new-bot-close" })],
+			}))
+		}
 		const read = (label: string, value: string) => h.view.key(label).style(s.field).children(h.text.style(s.label).children(label), h.text.style(s.value).children(value))
 		return h.view.children(Sheet(h, {
 			open: true,

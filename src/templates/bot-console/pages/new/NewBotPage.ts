@@ -18,6 +18,11 @@ import { BotsLive } from "../../services/Bots.ts"
 import { suggestions } from "../../services/seed.ts"
 import { localeSource } from "../../../../Locale.ts"
 import { CreateBot } from "../../writes.ts"
+import { AsyncResult } from "effect/reactivity"
+import { EmptyState } from "../../../../States.ts"
+import { CREATE_NEXT, createRefusal } from "../../policy.ts"
+import { WatchPolicy } from "../../queries/Policy.ts"
+import { policyHref } from "../../routes.ts"
 
 // `/new`: make a bot from one sentence. Say what it does, when and where; the page drafts the bot
 // (its name, face, role, instructions, schedule, tools, connections and channels) and shows it to
@@ -161,6 +166,8 @@ export const NewBotPageNoDeps = Html.component({
 	model: NewBotPageModel,
 	message: NewBotPageMessage,
 	reads: { locale: localeSource },
+	// a member the workspace's policy keeps from creating bots is told so before they write anything
+	queries: { policy: { query: WatchPolicy, args: () => ({}) } },
 	restore: (model) => ({ ...model, outcome: null }),
 }).make({
 	init: () => ({
@@ -293,14 +300,19 @@ export const NewBotPageNoDeps = Html.component({
 				),
 			),
 		]
+		const held = AsyncResult.isSuccess(h.queries.policy) ? createRefusal(h.queries.policy.value) : null
 		return h.section.attrs({ "aria-labelledby": "new-bot-title", ...sx(styles.root) }).children(
 			h.header.attrs(sx(styles.head)).children(
 				SidebarButton(h, { sidebarId: h.props.sidebarId, label: "Show bots" }),
 				h.h1.attrs({ id: "new-bot-title", ...sx(styles.title) }).children("New bot"),
 			),
-			h.div.attrs(sx(styles.scroll)).children(h.div.attrs(sx(styles.page)).children(model.reviewing ? review() : write())),
+			h.div.attrs(sx(styles.scroll)).children(h.div.attrs(sx(styles.page)).children(
+				held !== null
+					? EmptyState(h, { title: held, hint: CREATE_NEXT, headingLevel: 2, actions: h.a.attrs({ href: policyHref(), ...sx(styles.button) }).children("See the policy") })
+					: model.reviewing ? review() : write(),
+			)),
 		)
 	},
 })
 
-export const NewBotPage = NewBotPageNoDeps.pipe(Component.provide(CreateBot.layer.pipe(Layer.provide(BotsLive))))
+export const NewBotPage = NewBotPageNoDeps.pipe(Component.provide(Layer.mergeAll(CreateBot.layer, WatchPolicy.layer).pipe(Layer.provide(BotsLive))))

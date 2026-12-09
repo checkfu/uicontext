@@ -33,6 +33,7 @@ import {
 	recalling,
 	showsStop,
 	pathActor,
+	quoted,
 	quoteLine,
 	typeahead,
 	waitingFiles,

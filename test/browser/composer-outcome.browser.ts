@@ -55,7 +55,7 @@ const Host = Html.component({
 					RequestedAttach: () => undefined,
 					RequestedRetryUpload: () => undefined,
 					RequestedStop: () => undefined,
-					RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedConfirm: () => undefined, RequestedEditLast: () => undefined,
+					RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedRemoveQuote: () => undefined, RequestedConfirm: () => undefined, RequestedEditLast: () => undefined,
 					RequestedDraft: () => undefined,
 				},
 			}),
