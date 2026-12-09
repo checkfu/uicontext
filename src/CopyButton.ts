@@ -1,3 +1,4 @@
+import { Component } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Button } from "./Button.ts"
@@ -5,6 +6,7 @@ import { sx, visuallyHidden } from "./Sx.ts"
 import { color, font, icon, space } from "./tokens.stylex.ts"
 import { labels } from "./Locale.ts"
 import { copyButtonLabels } from "./locale/en/copyButton.ts"
+import { browserClipboardLayer } from "./BrowserClipboard.ts"
 import { CopyButtonLogic, CopyButtonMessage } from "./CopyButton.core.ts"
 
 const { t } = labels(copyButtonLabels)
@@ -45,4 +47,4 @@ export const CopyButton = /* @__PURE__ */ Html.component(CopyButtonLogic).make({
 			),
 		)
 	},
-})
+}).pipe(Component.provide(browserClipboardLayer))
