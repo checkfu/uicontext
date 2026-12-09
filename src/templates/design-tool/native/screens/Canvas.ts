@@ -15,7 +15,7 @@ import { applyChanges, boundsOf, type CanvasChange, CanvasChange as CanvasChange
 import { designTools } from "../../../../canvas/tools.ts"
 import { CanvasTool, CanvasViewportEvents } from "../../../../canvas/Viewport.core.ts"
 import { Button } from "../../../../native/Button.ts"
-import { CanvasViewport } from "../../../../native/canvas/Viewport.ts"
+import { CanvasViewport, zoomBarInsets } from "../../../../native/canvas/Viewport.ts"
 import { LayerTree } from "../../../../native/canvas/LayerTree.ts"
 import { Properties } from "../../../../native/canvas/Properties.ts"
 import { Toolbar } from "../../../../native/canvas/Toolbar.ts"
@@ -460,6 +460,7 @@ export const CanvasScreen = Native.component({
 			key: `canvas:${page.id}`,
 			props: {
 				label: page.name,
+				insets: zoomBarInsets(t),
 				shapes: resolveTokens(version?.shapes ?? layers, file.colors, h.reads.tokenMode.mode, file),
 				selection: version === undefined ? state.selection : [],
 				...(version !== undefined && { can: [] }),

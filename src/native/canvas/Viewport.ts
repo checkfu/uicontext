@@ -105,6 +105,7 @@ const FocusDraft = Command.make("CanvasViewport.focusDraft", { args: {} }, () =>
 // a finger is wider than a pointer: handles and thin lines reach further
 const FINGER_SLOP = 12
 const HANDLE_REACH = 22
+const PIN = 28
 // a whiteboard is paper: its colors were picked on white, so it stays light in dark mode too
 const PAPER = "#FAFAF9"
 const PAPER_INK = "#6B6B66"
@@ -135,7 +136,7 @@ const styles = themed((t) => ({
 	reviewButton: { flex: 1, minHeight: 32, alignItems: "center", justifyContent: "center", borderRadius: t.corner.tag },
 	reviewPressed: { opacity: 0.7 },
 	reviewText: { ...t.type.meta, color: t.color.fg, fontWeight: t.weight.medium },
-	pin: { position: "absolute", width: 28, height: 28, marginStart: -14, marginTop: -28, alignItems: "center", justifyContent: "center" },
+	pin: { position: "absolute", width: PIN, height: PIN, marginStart: -PIN / 2, marginTop: -PIN, alignItems: "center", justifyContent: "center" },
 	pinDot: { width: 24, height: 24, borderRadius: 12, borderBottomStartRadius: 2, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: t.color.panel },
 	pinText: { ...t.type.meta, color: "#ffffff", fontWeight: t.weight.semibold },
 	draft: { position: "absolute", padding: 0, color: t.color.fg },
@@ -315,6 +316,21 @@ const outlineOf = (points: ReadonlyArray<Point>) => `${polyline(points)}Z`
 const proposedShapes = (props: CanvasViewportProps, live: SceneIndex) =>
 	canEdit(props) ? (props.proposals ?? []).flatMap((id) => { const s = live.byId.get(id); return s === undefined ? [] : [s] }) : []
 
+/** Where the selection's resize handles are on screen, when it has them. */
+const handlesOf = (props: CanvasViewportProps, model: CanvasViewportModel, index: SceneIndex, live: SceneIndex): ReadonlyArray<Point> => {
+	const g = model.gesture
+	if (!canEdit(props) || props.tool !== "select" || g._tag === "Moving" || g._tag === "PathEditing") return []
+	const ids = topmost(live, props.selection).filter((id) => live.byId.has(id) && !isLocked(index, index.byId.get(id) ?? live.byId.get(id)!))
+	const single = ids.length === 1 ? live.byId.get(ids[0]!) : undefined
+	const box = single !== undefined && !isConnector(single) ? { x: single.x, y: single.y, w: single.w, h: single.h } : selectionBounds(live, ids)
+	if (box === null || ids.length === 0) return []
+	const at = handlePoints(model.camera, box, single !== undefined && !isConnector(single) ? (single.rotation ?? 0) : 0)
+	return [at.nw, at.ne, at.se, at.sw]
+}
+
+/** What the zoom bar covers, as a canvas's `insets`: what fits in view, handles included, stays clear of it. */
+export const zoomBarInsets = (t: Theme) => ({ bottom: t.density.control + t.space.md * 2 })
+
 /** What draws over the shapes at screen size: outlines, the selection's handles, a marquee, guides, a new shape. */
 
 const overlay = (h: H, theme: Theme, props: CanvasViewportProps, model: CanvasViewportModel, index: SceneIndex, live: SceneIndex) => {
@@ -354,18 +370,9 @@ const overlay = (h: H, theme: Theme, props: CanvasViewportProps, model: CanvasVi
 			if (s !== undefined) paths.push(Path(h, { key: `peer-${peer.id}-${id}`, d: outlineOf(cornersOnScreen(camera, { x: s.x, y: s.y, w: s.w, h: s.h }, s.rotation ?? 0)), stroke: peer.color, strokeWidth: 1.5 }))
 		}
 	}
-	const editable = canEdit(props) && props.tool === "select"
-	const ids = selection.filter((id) => !isLocked(index, index.byId.get(id)!))
-	const single = ids.length === 1 ? live.byId.get(ids[0]!) : undefined
-	const box = single !== undefined && !isConnector(single) ? { x: single.x, y: single.y, w: single.w, h: single.h } : selectionBounds(live, ids)
-	if (editable && box !== null && ids.length > 0 && g._tag !== "Moving" && g._tag !== "PathEditing") {
-		const rotation = single !== undefined && !isConnector(single) ? (single.rotation ?? 0) : 0
-		const at = handlePoints(camera, box, rotation)
-		for (const name of ["nw", "ne", "se", "sw"] as const) {
-			const p = at[name]
-			paths.push(Path(h, { key: `handle-${name}`, d: `M${p.x - 5},${p.y - 5}h10v10h-10Z`, fill: theme.color.panel, stroke: accent, strokeWidth: 1.5 }))
-		}
-	}
+	handlesOf(props, model, index, live).forEach((p, i) => {
+		paths.push(Path(h, { key: `handle-${i}`, d: `M${p.x - 5},${p.y - 5}h10v10h-10Z`, fill: theme.color.panel, stroke: accent, strokeWidth: 1.5 }))
+	})
 	if (g._tag === "Marquee") {
 		const b = boxFromPoints(toScreen(camera, g.start), toScreen(camera, g.current))
 		paths.push(Path(h, { key: "marquee", d: `M${b.x},${b.y}h${b.w}v${b.h}h${-b.w}Z`, fill: accent, fillOpacity: 0.08, stroke: accent, strokeWidth: 1 }))
@@ -671,12 +678,17 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 				h.text.style({ ...s.cursorName, backgroundColor: peer.color }).prop("numberOfLines", 1).children(peer.name),
 			)]
 		})
+		// a pin by a handle steps back: it draws under it, faint, and leaves the touch to the handle
+		const handles = handlesOf(props, model, index, live)
 		const pins = (props.pins ?? []).map((pin) => {
 			const p = toScreen(camera, pin)
 			const active = props.activePin === pin.id
-			return Pressable(h, { onPress: CanvasViewportMessage.ClickedPin({ id: pin.id }), props: { hitSlop: 8 } })
+			// the pin stands on its point, PIN wide and tall
+			const covers = handles.some((at) => Math.abs(at.x - p.x) < PIN / 2 + HANDLE_REACH && at.y > p.y - PIN - HANDLE_REACH && at.y < p.y + HANDLE_REACH)
+			return Pressable(h, { onPress: CanvasViewportMessage.ClickedPin({ id: pin.id }), props: { hitSlop: covers ? 0 : 8 } })
 				.key(`pin-${pin.id}`)
-				.style({ ...s.pin, left: p.x, top: p.y, ...(pin.resolved === true ? { opacity: 0.5 } : {}) })
+				.style({ ...s.pin, left: p.x, top: p.y, ...(covers ? { opacity: 0.3 } : pin.resolved === true ? { opacity: 0.5 } : {}) })
+				.prop("pointerEvents", covers ? "none" : "auto")
 				.prop("role", "button")
 				.prop("accessibilityLabel", t(h, "viewport.pinLabel", { author: pin.author, preview: pin.preview ?? "", count: pin.count }))
 				.prop("testID", `pin-${pin.id}`)
@@ -738,8 +750,8 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 			.prop("testID", "canvas")
 			.children(
 				h.view.key("world").style(cameraTransform(camera)).prop("pointerEvents", "none").prop("testID", "canvas-world").children(...shapes),
-				h.view.key("overlay").style(s.fill).prop("pointerEvents", "none").children(overlay(h, theme, props, model, index, live), ...names, ...gapLabels, ...cursors),
 				...pins,
+				h.view.key("overlay").style(s.fill).prop("pointerEvents", "none").children(overlay(h, theme, props, model, index, live), ...names, ...gapLabels, ...cursors),
 				...reviews,
 			)
 

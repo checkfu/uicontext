@@ -268,4 +268,22 @@ describe("canvas on native", () => {
 				expect(at(1440, 960).x).toBeLessThanOrEqual(400)
 			}),
 		))
+
+	it("fits a tall frame clear of the zoom bar, its corner handle in reach", () =>
+		run(
+			Effect.gen(function* () {
+				const { at } = yield* start({ ...props, shapes: [rect("screen", 0, 0, 390, 844)], selection: ["screen"], insets: { bottom: 64 } })
+				expect(at(390, 844).y).toBeLessThanOrEqual(600 - 64)
+			}),
+		))
+
+	it("leaves a handle's touch to the handle when a comment pin stands by it", () =>
+		run(
+			Effect.gen(function* () {
+				const { play } = yield* start({ ...props, selection: ["a"], pins: [{ id: "p1", x: 100, y: 110, author: "Priya", count: 1 }, { id: "p2", x: 300, y: 260, author: "Tom", count: 2 }] })
+				const pin = (id: string) => Locator.get(play.root.container, Locator.testId(`pin-${id}`))!.props!
+				expect(pin("p1")["pointerEvents"]).toBe("none")
+				expect(pin("p2")["pointerEvents"]).toBe("auto")
+			}),
+		))
 })
