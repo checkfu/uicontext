@@ -215,7 +215,7 @@ export const runTokens = (run: SpendRun) =>
 	run.status === "refused" ? "Nothing used" : `${formatNumber(run.tokens, "en-US")} ${run.status === "running" ? "held" : "tokens"}`
 
 /** What happens at the limit, said where the limit is set. */
-export const atLimit = "New agent runs are refused until the 1st. Runs already going finish."
+export const atLimit = "At the limit, new agent runs wait for the 1st. Runs already going finish."
 
 /** The activity log's filters: what kind of call, and how it ended. */
 export const activityFilters = [
