@@ -50,8 +50,8 @@ const styles = stylex.create({
 	},
 	item: { margin: 0, fontSize: font.sm, fontWeight: weight.medium, overflowWrap: "anywhere" },
 	now: { fontWeight: weight.regular, color: color.muted },
-	cite: { gridColumn: "1 / -1", margin: 0, fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },
-	citeLink: { color: "inherit", textDecorationLine: { default: "none", ":hover": "underline" } },
+	cite: { gridColumnStart: "1", gridColumnEnd: "-1", margin: 0, fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },
+	citeLink: { color: "inherit", textDecorationLine: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
 })
 
 const ListFillNoDeps = Html.component(ListFillLogic).make({
@@ -79,7 +79,7 @@ const ListFillNoDeps = Html.component(ListFillLogic).make({
 					Button(h, { size: "sm", emphasis: "ghost" }).attrs(model.busy ? { "aria-disabled": "true" } : {}).on("click", ListFillMessage.PressedDiscard())
 						.children(fill === null || !fillOpen(fill) || waiting === 0 ? "Close" : "Discard"),
 				),
-				fill !== null && h.p.attrs({ role: "status", ...sx(styles.summary) }).children(fillSummary(fill)),
+				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.summary) }).children(fill === null ? null : fillSummary(fill)),
 				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.problem) }).children(model.problem),
 				fill !== null && fill.status !== "reading" && fill.proposals.length > 0 && h.ul.attrs(sx(styles.rows)).children(
 					...fill.proposals.map((proposal) => {

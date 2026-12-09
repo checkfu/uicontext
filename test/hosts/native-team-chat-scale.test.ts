@@ -34,7 +34,7 @@ const huge = (routes: Route.AnyUnion) => <A, E>(effect: Effect.Effect<A, E, unkn
 	)
 
 /** Channel rows drawn: "channel team-12", "private channel team-1, unread". */
-const channelRows = (play: Play.Play<any, any, any, any>) =>
+const channelRows = (play: { readonly root: { readonly container: Parameters<typeof Locator.elements>[0] } }) =>
 	Locator.elements(play.root.container).filter((n) => n.props?.["role"] === "link" && /^(private )?channel /u.test(String(n.props?.["accessibilityLabel"] ?? ""))).length
 
 describe("team chat on a phone at scale", () => {

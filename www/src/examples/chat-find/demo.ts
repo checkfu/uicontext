@@ -24,7 +24,7 @@ const Message = UiSchema.TaggedEnum({ Edited: { query: Schema.String }, Stepped:
 
 const styles = stylex.create({
 	frame: { display: "grid", inlineSize: "min(100%, 34rem)", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, overflow: "hidden", backgroundColor: color.app },
-	chat: { display: "grid", gap: space.md, padding: space.lg, blockSize: 260, overflowY: "auto", fontSize: font.sm },
+	chat: { display: "grid", gap: space.md, padding: space.lg, blockSize: 260, overflowY: "auto", overscrollBehavior: "contain", fontSize: font.sm },
 	open: { justifySelf: "end", margin: space.sm },
 })
 

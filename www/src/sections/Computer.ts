@@ -137,6 +137,7 @@ export const ComputerSection = Html.component({
 							RequestedStopRecording: () => Message.Recorded({ on: false }),
 							RequestedAction: ({ action }) => Message.Acted({ action }),
 							RequestedReconnect: () => Message.RequestedReconnect(),
+							UsedScreen: () => undefined,
 						},
 					}),
 				),

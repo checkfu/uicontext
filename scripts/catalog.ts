@@ -325,7 +325,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 	"Chat": {
 		conversation: ["Conversation", "What a person and an assistant say to each other, with actions, sources and tool calls on each message.", "src/Conversation.ts"],
 		composer: ["Composer", "Write and send a message, with attachments and modes.", "src/Composer.ts"],
-		"chat-find": ["Find in Chat", "Find words in a long chat: every match marked, the one shown brought into view.", "src/ChatFind.ts"],
+		"chat-find": ["Chat Find", "Find words in a long chat: every match marked, the one shown brought into view.", "src/ChatFind.ts"],
 		"conversation-viewport": ["Conversation Viewport", "Keeps the newest message in view, and lets you scroll back without losing your place.", "src/ConversationViewport.ts"],
 		"streaming-text": ["Streaming Text", "A reply that appears as it's written, with a stop button.", "src/Stream.ts"],
 		"agent-plan": ["Agent Plan", "What an agent did and plans to do, step by step, with each step's input and result.", "src/AgentPlan.ts"],

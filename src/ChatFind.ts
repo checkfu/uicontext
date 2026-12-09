@@ -8,7 +8,7 @@ import { labels } from "./Locale.ts"
 import { chatFindLabels } from "./locale/en/chatFind.ts"
 import { sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, space, stroke } from "./tokens.stylex.ts"
 
 export * from "./ChatFind.core.ts"
 
@@ -50,7 +50,7 @@ const styles = stylex.create({
 	field: {
 		flexGrow: 1,
 		minWidth: 0,
-		minBlockSize: { default: 30, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": 44 },
 		paddingInline: space.md,
 		borderRadius: corner.control,
 		borderWidth: stroke.hairline,
@@ -95,7 +95,7 @@ export const FindBar = <M>(h: Html.H<M>, o: FindBarOptions<M>) => {
 			.value(o.query)
 			.onMount(FocusField({}))
 			.on("input", ({ value }) => o.edited(value))
-			.on("keydown", (event) => (event.key === "Escape" ? o.closed() : event.key === "Enter" ? o.stepped(event.shiftKey ? 1 : -1) : undefined), { preventDefault: true }),
+			.on("keydown", (event) => (event.key === "Escape" ? o.closed() : event.key === "Enter" ? o.stepped(event.shift ? 1 : -1) : undefined), { preventDefault: true }),
 		h.span.attrs({ role: "status", "aria-live": "polite", ...sx(styles.count, o.total === 0 && styles.none) }).children(
 			!searching ? null : o.total === 0 ? t(h, "chatFind.none") : t(h, "chatFind.count", { index: String(o.index + 1), total: String(o.total) }),
 		),

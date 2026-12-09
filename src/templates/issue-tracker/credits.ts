@@ -3,7 +3,7 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { localeSource } from "../../locale/key.ts"
 import { themeSource } from "../../theme/key.ts"
-import { AiFeature, type CreditChange, CURRENCY, type SpendLimit, SpendPeriod, type SpendScope, periodLabel, scopeLabel } from "./domain/Credits.ts"
+import { AiFeature, type CreditChange, CURRENCY, dollars, type SpendLimit, SpendPeriod, type SpendScope, periodLabel, scopeLabel } from "./domain/Credits.ts"
 import { personName, people } from "./domain/Workspace.ts"
 import { ChangeCredits, GetCredits } from "./queries/Credits.ts"
 
@@ -78,7 +78,7 @@ export const CreditsLogic = CreditsDefinition.logic({
 			case "EditedTopUp": return $.evolve({ topUp: message.value, notice: null })
 			case "PressedTopUp": {
 				const amount = amountOf($.model.topUp)
-				return go({ _tag: "TopUp", amount }, `Added ${Number.isFinite(amount) ? new Intl.NumberFormat("en-US", { style: "currency", currency: CURRENCY }).format(amount) : ""} in credits.`)
+				return go({ _tag: "TopUp", amount }, `Added ${Number.isFinite(amount) ? dollars(amount) : ""} in credits.`)
 			}
 			case "ToggledReload": return $.evolve({ reload: { ...reload, on: message.on }, notice: null })
 			case "EditedReload": return $.evolve({ reload: { ...reload, [message.field]: message.value }, notice: null })
@@ -99,7 +99,7 @@ export const CreditsLogic = CreditsDefinition.logic({
 				if (limit === undefined) return $.model
 				return message.cap === null
 					? go({ _tag: "ClearLimit", id: limit.id }, `Removed the ${scopeLabel(limit.scope, personName)} limit.`)
-					: go({ _tag: "SetLimit", scope: limit.scope, cap: message.cap, period: limit.period }, `The ${scopeLabel(limit.scope, personName)} limit is now ${new Intl.NumberFormat("en-US", { style: "currency", currency: CURRENCY }).format(message.cap)}.`)
+					: go({ _tag: "SetLimit", scope: limit.scope, cap: message.cap, period: limit.period }, `The ${scopeLabel(limit.scope, personName)} limit is now ${dollars(message.cap)}.`)
 			}
 			case "ToggledFeature": {
 				const feature = AiFeature.literals.find((f) => f === message.feature)

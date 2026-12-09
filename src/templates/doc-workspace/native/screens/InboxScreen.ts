@@ -117,7 +117,7 @@ export const InboxScreen = Native.component({
 		const unread = unreadNotices(items)
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).pipe(pageScroll(h, page)).children(
 			LargeTitle(h, page),
-			unread.length > 0 && h.view.key("tools").style(a.tools).children(Button(h, { label: "Mark all as read", size: "sm", emphasis: "ghost", onPress: InboxMessage.PressedMarkAllRead({ ids: unread }), testID: "inbox-read-all" })),
+			unread.length > 0 && h.view.key("tools").style(a.tools).children(Button(h, { label: "Mark all as read", size: "sm", emphasis: "ghost", onPress: InboxMessage.PressedMarkAllRead({ ids: unread }), testID: "mark-all-read" })),
 			asks.length > 0 && h.text.key("access").style(s.group).prop("role", "heading").children("Access requests"),
 			...asks.map((i, n) => ask(i, n === asks.length - 1)),
 			due.length > 0 && h.text.key("reminders").style(s.group).prop("role", "heading").children("Reminders"),
