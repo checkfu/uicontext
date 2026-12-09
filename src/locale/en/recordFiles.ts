@@ -4,7 +4,6 @@ export const recordFilesLabels = {
 	"recordFiles.none": "No files yet.",
 	"recordFiles.dropHint": "Drop or paste files here.",
 	"recordFiles.adding": "Adding…",
-	"recordFiles.open": "Open {name}",
 	"recordFiles.remove": "Remove {name}",
 	"recordFiles.photos": "Photos",
 	"recordFiles.files": "Files",

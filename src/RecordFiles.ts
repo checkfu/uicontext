@@ -92,7 +92,7 @@ export const RecordFiles = /* @__PURE__ */ Html.component(RecordFilesLogic).make
 			.children(
 				files.length > 0 && h.ul.attrs({ "aria-label": t(h, "recordFiles.list"), ...sx(styles.list) }).children(...files.map((file) =>
 					h.li.key(file.id).attrs({ "aria-busy": file.pending === true ? "true" : undefined, ...sx(styles.row, file.pending === true && styles.pending) }).children(
-						h.a.attrs({ href: file.uri, target: "_blank", rel: "noreferrer", "aria-label": t(h, "recordFiles.open", { name: file.name }), ...sx(styles.open) }).children(
+						h.a.attrs({ href: file.uri, target: "_blank", rel: "noreferrer", ...sx(styles.open) }).children(
 							isPicture(file) && file.uri !== "" ? h.img.attrs({ src: file.uri, alt: "", loading: "lazy", ...sx(styles.thumb) }) : KindTile(h, file.name, styles.tile),
 							h.span.attrs(sx(styles.text)).children(FileName(h, file.name, styles.name), h.span.attrs(sx(styles.meta)).children(fileMeta(file, locale))),
 						),

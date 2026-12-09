@@ -1,7 +1,7 @@
 import * as Native from "@effect/ui-native/Native"
 import { TestDevice } from "@effect/ui-native/testing"
 import { Locator, Play, Scene, TestHost } from "effect/ui/testing"
-import { Effect, Layer, Schema } from "effect"
+import { Effect, Layer, Schema, type Scope } from "effect"
 import { UiSchema } from "effect/ui"
 import { describe, expect, it } from "vitest"
 import { boardTools } from "../../src/canvas/tools.ts"
@@ -29,6 +29,9 @@ const RightToLeft = Native.component({ name: "RightToLeft", props: Schema.Struct
 	update: { Picked: ($) => $.model },
 	view: (h) => ThemeProvider(h, { props: { scheme: "light" }, view: () => ReadingDirectionProvider(h, { props: { direction: "rtl" }, view: () => Bar(h, { key: "bar", props: {} }) }) }),
 })
+
+const layers = Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"))
+const phone = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | Layer.Success<typeof layers>>) => effect.pipe(Effect.scoped, Effect.provide(layers), Effect.runPromise)
 
 const everything = Locator.make("all", (root) => Locator.elements(root))
 
@@ -111,7 +114,7 @@ describe("a canvas's toolbar on native", () => {
 			expect(shown()).toBe(1)
 			yield* at(600)
 			expect(shown()).toBe(0)
-		}).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"))), Effect.runPromise))
+		}).pipe(phone))
 
 	it("leaves the fades to Android's own scroll view", () => {
 		const { nodes } = start("dark", "android")
