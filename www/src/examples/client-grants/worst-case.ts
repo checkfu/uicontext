@@ -22,3 +22,5 @@ export const ClientGrantsWorstCase = <M>(h: Html.H<M>) =>
 			],
 		},
 	}))
+
+export const example = { title: "Worst case" }

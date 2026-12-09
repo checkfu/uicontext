@@ -280,6 +280,12 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		views: { native: ["src/native/InlineDatabase.ts"] },
 		props: "InlineDatabaseProps",
 	},
+	"event-triggers": {
+		title: "Event Triggers",
+		core: "src/EventTriggers.core.ts",
+		views: { native: ["src/native/EventTriggers.ts"] },
+		props: "EventTriggersProps",
+	},
 	"client-grants": {
 		title: "Client Grants",
 		core: "src/ClientGrants.core.ts",

@@ -1,6 +1,6 @@
 import * as Native from "@effect/ui-native/Native"
 import { Redacted } from "effect"
-import { busyWith, EventTriggersLogic, EventTriggersMessage, eventsOf } from "../EventTriggers.core.ts"
+import { busyWith, EventTriggersLogic, EventTriggersMessage } from "../EventTriggers.core.ts"
 import { type EventTrigger, pollEvery, type TriggerAction, triggerActions } from "../domain/EventTrigger.ts"
 import { refusalOf } from "../domain/Outcome.ts"
 import { relativeTime } from "../domain/Time.ts"
@@ -50,13 +50,13 @@ const eventTone = { taken: "success", ignored: "neutral", failed: "danger" } as 
 
 export const EventTriggers = /* @__PURE__ */ Native.component(EventTriggersLogic).make({
 	view: (h, model) => {
-		const p = h.props
+		const props = h.props
 		const s = styles(themeOf(h))
-		const locale = p.locale ?? localeRead(h)?.locale
-		const busy = busyWith(p)
-		const refusal = refusalOf(p.outcome)
-		const made = p.made ?? null
-		const when = (iso: string) => relativeTime(iso, p.now, locale === undefined ? {} : { locale })
+		const locale = props.locale ?? localeRead(h)?.locale
+		const busy = busyWith(props)
+		const refusal = refusalOf(props.outcome)
+		const made = props.made ?? null
+		const when = (iso: string) => relativeTime(iso, props.now, locale === undefined ? {} : { locale })
 		const line = (tr: EventTrigger) =>
 			tr.source === "hook"
 				? t(h, "eventTriggers.hookLine", { app: tr.app, events: tr.events })
@@ -72,7 +72,7 @@ export const EventTriggers = /* @__PURE__ */ Native.component(EventTriggersLogic
 				error !== undefined && h.text.style(s.refused).children(error),
 			)
 		const pickProblem = (field: "app" | "source" | "tool") => (model.problem === field ? t(h, "eventTriggers.pickProblem") : undefined)
-		const source = p.sources.find((x) => x.id === model.pollSource)
+		const source = props.sources.find((x) => x.id === model.pollSource)
 		return h.view.style(s.root).prop("testID", "event-triggers").children(
 			made !== null && h.view.key("made").style(s.card).prop("testID", "trigger-secret").children(
 				h.text.style(s.heading).prop("role", "heading").children(t(h, "eventTriggers.secretFor", { label: made.label })),
@@ -85,12 +85,12 @@ export const EventTriggers = /* @__PURE__ */ Native.component(EventTriggersLogic
 			),
 			h.view.style({ gap: 8 }).children(
 				h.text.style(s.heading).prop("role", "heading").children(t(h, "eventTriggers.heading")),
-				p.triggers.length === 0
+				props.triggers.length === 0
 					? h.text.style(s.hint).children(t(h, "eventTriggers.none"))
-					: h.view.style(s.list).children(p.triggers.map((tr, i) => {
-						const events = eventsOf(p, tr.id)
+					: h.view.style(s.list).children(props.triggers.map((tr, i) => {
+						const events = props.events.filter((e) => e.trigger === tr.id)
 						const shown = model.shown === tr.id
-						const refused = p.outcome?.request === tr.id ? refusal : null
+						const refused = props.outcome?.request === tr.id ? refusal : null
 						return h.view.key(tr.id).style({ ...s.trigger, ...(i === 0 ? s.first : {}) }).prop("testID", `trigger-${tr.id}`).children(
 							h.view.style(s.row).children(
 								h.text.style(s.name).prop("numberOfLines", 1).children(tr.label),
@@ -140,16 +140,16 @@ export const EventTriggers = /* @__PURE__ */ Native.component(EventTriggersLogic
 				h.text.style(s.hint).children(t(h, model.source === "hook" ? "eventTriggers.hookHint" : "eventTriggers.pollHint")),
 				...(model.source === "hook"
 					? [
-						chips(t(h, "eventTriggers.app"), p.apps.map((a) => ({ value: a.id, label: a.name })), model.app, (app) => EventTriggersMessage.PickedApp({ app }), pickProblem("app")),
+						chips(t(h, "eventTriggers.app"), props.apps.map((a) => ({ value: a.id, label: a.name })), model.app, (app) => EventTriggersMessage.PickedApp({ app }), pickProblem("app")),
 						TextField(h, {
 							key: "events", label: t(h, "eventTriggers.eventsFilter"), description: t(h, "eventTriggers.eventsHint"), value: model.events,
 							autoCapitalize: "none", returnKey: "done", onChange: (text) => EventTriggersMessage.TypedEvents({ text }), testID: "trigger-events",
 						}),
 					]
-					: p.sources.length === 0
+					: props.sources.length === 0
 						? [h.text.style(s.hint).children(t(h, "eventTriggers.noSources"))]
 						: [
-							chips(t(h, "eventTriggers.source"), p.sources.map((x) => ({ value: x.id, label: x.name })), model.pollSource, (id) => EventTriggersMessage.PickedPollSource({ id }), pickProblem("source")),
+							chips(t(h, "eventTriggers.source"), props.sources.map((x) => ({ value: x.id, label: x.name })), model.pollSource, (id) => EventTriggersMessage.PickedPollSource({ id }), pickProblem("source")),
 							chips(t(h, "eventTriggers.tool"), (source?.tools ?? []).map((tool) => ({ value: tool, label: tool })), model.tool, (tool) => EventTriggersMessage.PickedTool({ tool }), pickProblem("tool")),
 							chips(t(h, "eventTriggers.every"), pollEvery.map((n) => ({ value: String(n), label: t(h, "eventTriggers.everyMinutes", { n: String(n) }) })), String(model.every), (value) => EventTriggersMessage.PickedEvery({ every: Number(value) })),
 						]),
@@ -161,9 +161,9 @@ export const EventTriggers = /* @__PURE__ */ Native.component(EventTriggersLogic
 				}),
 				Button(h, {
 					label: t(h, "eventTriggers.add"), tone: "accent", busy: busy === "add", busyLabel: t(h, "eventTriggers.adding"),
-					disabled: busy !== null || made !== null || (model.source === "poll" && p.sources.length === 0), onPress: EventTriggersMessage.ClickedAdd(), testID: "trigger-add",
+					disabled: busy !== null || made !== null || (model.source === "poll" && props.sources.length === 0), onPress: EventTriggersMessage.ClickedAdd(), testID: "trigger-add",
 				}),
-				refusal !== null && p.outcome?.request === "add" && h.text.style(s.refused).prop("role", "alert").children(refusal),
+				refusal !== null && props.outcome?.request === "add" && h.text.style(s.refused).prop("role", "alert").children(refusal),
 			),
 		)
 	},
