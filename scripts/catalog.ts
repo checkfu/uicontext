@@ -748,6 +748,7 @@ export const whenInstead: Readonly<Record<string, readonly [instead: string, whe
 	"separator": ["form-layout", "you are laying out a form's sections"],
 	"autocomplete": ["combobox", "people must pick from the list, not type their own value"],
 	"search-list": ["combobox", "the choice sits in a form or a row, not a dialog of its own"],
+	"ai-inputs": ["file-field", "the files are for a person or a record, not for the AI to read"],
 	"similar-list": ["search", "people look for records by what they type, not by what they're writing"],
 	"signature-pad": ["file-field", "people upload a signed document instead"],
 	"menubar": ["menu", "the app needs one menu, not a row of them"],

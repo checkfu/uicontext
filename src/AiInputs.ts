@@ -88,7 +88,7 @@ let made = 0
 const fileOf = (file: File) => ({ id: `in-${Date.now().toString(36)}-${++made}`, name: file.name || "Pasted image.png", type: file.type, size: file.size, uri: URL.createObjectURL(file) })
 const received = (r: Received) => (r._tag === "Over" ? AiInputsMessage.MovedDrag({ over: r.where !== "none" }) : AiInputsMessage.Received({ files: r.files.map(fileOf) }))
 
-const AiInputsNoDeps = Html.component(AiInputsLogic).make({
+const AiInputsNoDeps = /* @__PURE__ */ Html.component(AiInputsLogic).make({
 	view: (h, model) => {
 		const props = h.props
 		const disabled = props.disabled === true

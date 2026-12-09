@@ -1,4 +1,5 @@
 import { Story } from "effect/ui/testing"
+import { Component } from "effect/ui"
 import { Effect, Fiber } from "effect"
 import { describe, expect, it } from "vitest"
 import { AiInputsMessage, RecordVoiceNote, sampleVoiceNotes, StopVoiceNote, voiceNotesLayer } from "../../src/AiInputs.core.ts"
@@ -85,7 +86,7 @@ describe("AI inputs: the chips", () => {
 			expect(s.model.recording).toBe("recording")
 			s.send(AiInputsMessage.PressedStop())
 			expect(s.model.recording).toBe("stopping")
-			s.resolve(StopVoiceNote, undefined)
+			s.resolve(StopVoiceNote, Component.noop)
 			s.resolve(RecordVoiceNote, { ...file("Voice note 1.webm", "audio/webm", 4000), seconds: 9 })
 			expect(s.model.recording).toBe("idle")
 			const added = s.current.emitted.find((e) => e._tag === "Added")
