@@ -1,6 +1,7 @@
 import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { Reaction, toggleReaction } from "../../../domain/Comment.ts"
+import { addDays as addIsoDays, type IsoDate } from "../../../dates/DateMath.ts"
 import type { Item } from "../../../domain/Record.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { categoryOf, isClosedCategory, isStartedCategory, WorkflowState } from "../../../domain/Workflow.ts"
@@ -351,7 +352,8 @@ export const cycleTotals = (cycle: Cycle, issues: ReadonlyArray<Item>, states: S
 }
 
 const DAY = 86_400_000
-export const addDays = (date: string, days: number) => new Date(Date.parse(`${date.slice(0, 10)}T00:00:00.000Z`) + days * DAY).toISOString().slice(0, 10)
+/** The calendar day `days` after `date` (an ISO day, or the day of an ISO time). */
+export const addDays = (date: string, days: number): string => addIsoDays(date.slice(0, 10) as IsoDate, days)
 export const daysBetween = (from: string, to: string) =>
 	Math.round((Date.parse(`${to.slice(0, 10)}T00:00:00.000Z`) - Date.parse(`${from.slice(0, 10)}T00:00:00.000Z`)) / DAY)
 const isWeekend = (date: string) => [0, 6].includes(new Date(`${date}T00:00:00.000Z`).getUTCDay())
