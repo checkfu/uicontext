@@ -24,7 +24,7 @@ import { bulkNotice, bulkVerb, organizeChange, organizeEntries, organizeOrder, s
 import { Organize } from "../../src/templates/agent-studio/queries/GetArrangement.ts"
 import { homeChoices, homeSections, shownStatus, startersIn } from "../../src/templates/agent-studio/domain/Home.ts"
 import { noticesBetween } from "../../src/domain/Attention.ts"
-import { decide, dollarsOf, editsActions, expandPrompt, grantProblem, promptNameProblem, withPrompts } from "../../src/templates/agent-studio/domain/Settings.ts"
+import { decide, modeIn, modesUnder, dollarsOf, editsActions, expandPrompt, grantProblem, promptNameProblem, withPrompts } from "../../src/templates/agent-studio/domain/Settings.ts"
 import { ssr, textOf } from "../kit-harness.ts"
 import { SettingsPage } from "../../src/templates/agent-studio/pages/settings/SettingsPage.ts"
 import { foldText, matchesAll, queryWords, snippetAround } from "../../src/domain/TextSearch.ts"
@@ -874,6 +874,11 @@ describe("agent studio: settings", () => {
 		// a prefix matches whole words: "bunx" isn't "bun"
 		expect(decide({ permission: "accept_edits", rules }, run("bunx something")).verdict).toBe("ask")
 		expect(decide({ permission: "bypass", rules }, run("git push --force origin main"))).toEqual({ verdict: "deny", why: "A rule never allows git push --force." })
+		// a workspace held tighter: only while it's tighter than the repository
+		expect(decide({ permission: "bypass", rules }, run("rm -rf dist"), "ask")).toEqual({ verdict: "ask", why: "This workspace asks before every change." })
+		expect(decide({ permission: "read_only", rules }, run("bun test"), "bypass").verdict).toBe("deny")
+		expect(modeIn("accept_edits", "bypass")).toBe("accept_edits")
+		expect(modesUnder("ask").map((m) => m.value)).toEqual(["read_only", "ask"])
 		expect(decide({ permission: "bypass", rules }, { kind: "fetch", target: "https://registry.npmjs.org/x" }).verdict).toBe("deny")
 		expect(decide(undefined, { kind: "delete", target: "a" }).verdict).toBe("ask")
 	})
@@ -907,6 +912,23 @@ describe("agent studio: settings", () => {
 			expect(done.files.every((f) => f.before === f.after)).toBe(true)
 			const calls = done.turns.flatMap((t) => t.items.flatMap((i) => (i._tag === "Tools" ? i.calls : [])))
 			expect(calls.filter((c) => c.kind === "edit" || c.kind === "create").every((c) => c.status === "refused" && c.output === "This repository is read only for agents.")).toBe(true)
+		})))
+
+	it("holds one workspace tighter than its repository, never looser, and lets it go at the repository's mode", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const web = (yield* ws.settings!).repos.find((r) => r.repo === "fieldwork/web")!
+			yield* ws.saveRepoSettings!({ ...web, permission: "accept_edits" })
+			const created = yield* ws.create({ repo: "fieldwork/web", base: "main", task: "Add a dark mode switch to the invoices page", model: "quill-4", effort: "medium", mode: "code" })
+			yield* until(created.id, idle)
+			expect(reasonOf(yield* Effect.flip(ws.hold!({ id: created.id, permission: "bypass" })))).toBe("A workspace can only be tighter than its repository. An owner or admin changes the repository in Settings.")
+			expect((yield* ws.hold!({ id: created.id, permission: "read_only" })).permission).toBe("read_only")
+			const before = (yield* until(created.id, idle))!.turns.length
+			yield* ws.send({ id: created.id, text: "Rename the invoices title", mode: "code", model: "quill-4", effort: "medium" })
+			const done = (yield* until(created.id, (w) => w.turns.length > before && idle(w)))!
+			const calls = done.turns.slice(before).flatMap((t) => t.items.flatMap((i) => (i._tag === "Tools" ? i.calls : [])))
+			expect(calls.filter((c) => c.kind === "edit" || c.kind === "create").every((c) => c.status === "refused" && c.output === "This workspace is read only for its agent.")).toBe(true)
+			expect((yield* ws.hold!({ id: created.id, permission: "accept_edits" })).permission).toBeUndefined()
 		})))
 
 	it("connects and disconnects an app", () =>

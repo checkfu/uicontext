@@ -53,6 +53,19 @@ export const RULE_KINDS: ReadonlyArray<{ readonly value: PermissionRule["kind"];
 	{ value: "host", label: "Host", placeholder: "registry.npmjs.org" },
 ]
 
+// from what the agent does alone least (read only) to most (bypass)
+const rankOf = (mode: Permission) => PERMISSIONS.findIndex((p) => p.value === mode)
+
+/** The modes one workspace can be held to: its repository's, and every tighter one. */
+export const modesUnder = (ceiling: Permission): ReadonlyArray<(typeof PERMISSIONS)[number]> => PERMISSIONS.filter((p) => rankOf(p.value) <= rankOf(ceiling))
+
+/** The mode a workspace's agent works under: the workspace's own while it's tighter, else the repository's. */
+export const modeIn = (ceiling: Permission, held: Permission | undefined): Permission => (held !== undefined && rankOf(held) < rankOf(ceiling) ? held : ceiling)
+
+/** Why a workspace can't be held to `mode`, or null. */
+export const holdProblem = (ceiling: Permission, mode: Permission): string | null =>
+	rankOf(mode) <= rankOf(ceiling) ? null : "A workspace can only be tighter than its repository. An owner or admin changes the repository in Settings."
+
 /** What a rule reads as: "Never: git push --force". */
 export const ruleWords = (r: PermissionRule): string => `${r.effect === "allow" ? "Always" : "Never"}: ${r.pattern}`
 
@@ -74,19 +87,22 @@ const matches = (r: PermissionRule, call: { readonly kind: string; readonly targ
 
 /**
  * Whether the agent may make a call by itself, must ask, or may not. The mode is the ceiling: an allow
- * rule lifts an ask to a yes but never past read only, and a deny rule always wins.
+ * rule lifts an ask to a yes but never past read only, and a deny rule always wins. `held` is the
+ * workspace's own mode, which counts only while it's tighter than the repository's.
  */
-export const decide = (repo: Pick<RepoSettings, "permission" | "rules"> | undefined, call: { readonly kind: string; readonly target: string }): { readonly verdict: "allow" | "ask" | "deny"; readonly why: string } => {
+export const decide = (repo: Pick<RepoSettings, "permission" | "rules"> | undefined, call: { readonly kind: string; readonly target: string }, held?: Permission): { readonly verdict: "allow" | "ask" | "deny"; readonly why: string } => {
 	if (!ACTING.has(call.kind)) return { verdict: "allow", why: "Reading" }
 	const rules = repo?.rules ?? []
 	const denied = rules.find((r) => r.effect === "deny" && matches(r, call))
 	if (denied !== undefined) return { verdict: "deny", why: `A rule never allows ${denied.pattern}.` }
-	const mode = repo?.permission ?? "accept_edits"
-	if (mode === "read_only") return { verdict: "deny", why: "This repository is read only for agents." }
+	const mode = modeIn(repo?.permission ?? "accept_edits", held)
+	const tighter = mode !== (repo?.permission ?? "accept_edits")
+	if (mode === "read_only") return { verdict: "deny", why: tighter ? "This workspace is read only for its agent." : "This repository is read only for agents." }
 	if (mode === "bypass") return { verdict: "allow", why: "Bypass" }
 	if (rules.some((r) => r.effect === "allow" && matches(r, call))) return { verdict: "allow", why: "A rule allows it" }
 	if (mode === "accept_edits" && (call.kind === "edit" || call.kind === "create")) return { verdict: "allow", why: "Accept edits" }
-	return { verdict: "ask", why: mode === "ask" ? "This repository asks before every change." : "This repository asks before deleting, running commands or reaching the web." }
+	const place = tighter ? "This workspace" : "This repository"
+	return { verdict: "ask", why: mode === "ask" ? `${place} asks before every change.` : `${place} asks before deleting, running commands or reaching the web.` }
 }
 
 /** Whether this person may add, change or remove the repository's actions. */

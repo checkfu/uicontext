@@ -16,9 +16,10 @@ import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListRepos } from "../../queries/ListRepos.ts"
 import { Workspaces } from "../../services/Workspaces.ts"
 import { actionOf, actionsProblem, draftOfAction } from "../../domain/Run.ts"
-import { editsActions, PERMISSIONS, RepoSettings, RULE_KINDS, ruleWords } from "../../domain/Settings.ts"
+import { editsActions, PERMISSIONS, RepoSettings, RULE_KINDS, ruleProblem, ruleWords } from "../../domain/Settings.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { cost } from "../words.ts"
 
@@ -44,7 +45,17 @@ const SettingsMessage = UiSchema.TaggedEnum({
 	RefusedAction: { reason: Schema.String },
 	PressedPermission: { repo: Schema.String, permission: Schema.Literals(["read_only", "ask", "accept_edits", "bypass"]) },
 	PressedRemoveRule: { repo: Schema.String, index: Schema.Number },
+	EditedRule: { repo: Schema.String, pattern: Schema.String },
+	PickedRuleKind: { repo: Schema.String, kind: Schema.String },
+	PickedRuleEffect: { repo: Schema.String, effect: Schema.String },
+	PressedAddRule: { repo: Schema.String },
+	AddedRule: {},
 })
+
+const RuleDraft = Schema.Struct({ repo: Schema.String, kind: Schema.Literals(["command", "tool", "host"]), effect: Schema.Literals(["allow", "deny"]), pattern: Schema.String })
+type RuleDraft = typeof RuleDraft.Type
+const ruleDraft = (model: { readonly rule?: RuleDraft | null | undefined }, repo: string): RuleDraft =>
+	model.rule?.repo === repo ? model.rule : { repo, kind: "command", effect: "allow", pattern: "" }
 
 const ActionForm = Schema.Struct({ repo: Schema.String, index: Schema.Number, name: Schema.String, command: Schema.String, port: Schema.String, isDefault: Schema.Boolean })
 type ActionForm = typeof ActionForm.Type
@@ -118,6 +129,8 @@ export const Settings = Native.component({
 	model: Schema.Struct({
 		busy: Schema.NullOr(Schema.String), revoking: Schema.optional(Schema.NullOr(Schema.String)),
 		action: Schema.optional(Schema.NullOr(ActionForm)), actionError: Schema.optional(Schema.NullOr(Schema.String)),
+		/** the rule being written, for one repository */
+		rule: Schema.optional(Schema.NullOr(RuleDraft)), ruleError: Schema.optional(Schema.NullOr(Schema.String)),
 	}),
 	message: SettingsMessage,
 	reads: { theme: themeSource },
@@ -151,6 +164,22 @@ export const Settings = Native.component({
 				onFailure: (e) => SettingsMessage.Failed({ reason: e.reason }),
 			})))
 		},
+		EditedRule: ($, { repo, pattern }) => $.evolve({ rule: { ...ruleDraft($.model, repo), pattern }, ruleError: null }),
+		PickedRuleKind: ($, { repo, kind }) => (kind === "command" || kind === "tool" || kind === "host" ? $.evolve({ rule: { ...ruleDraft($.model, repo), kind } }) : $.model),
+		PickedRuleEffect: ($, { repo, effect }) => (effect === "allow" || effect === "deny" ? $.evolve({ rule: { ...ruleDraft($.model, repo), effect } }) : $.model),
+		PressedAddRule: ($, { repo }) => {
+			const r = AsyncResult.isSuccess($.queries.settings) ? $.queries.settings.value.repos.find((x) => x.repo === repo) : undefined
+			if (r === undefined || $.model.busy !== null) return $.model
+			const { kind, effect, pattern } = ruleDraft($.model, repo)
+			const rule = { kind, effect, pattern: pattern.trim() }
+			const problem = ruleProblem(r.rules ?? [], rule)
+			if (problem !== null) return $.evolve({ ruleError: problem })
+			return $.evolve({ busy: `rule-${repo}` }).run(SaveActions.make({ repo: { ...r, rules: [...(r.rules ?? []), rule] } }).pipe(Command.match({
+				onSuccess: () => SettingsMessage.AddedRule(),
+				onFailure: (e) => SettingsMessage.Failed({ reason: e.reason }),
+			})))
+		},
+		AddedRule: ($) => $.evolve({ busy: null, rule: null, ruleError: null }),
 		PressedAction: ($, { repo, index }) => {
 			const settings = AsyncResult.isSuccess($.queries.settings) ? $.queries.settings.value : null
 			const r = settings?.repos.find((x) => x.repo === repo)
@@ -235,7 +264,7 @@ export const Settings = Native.component({
 					return GroupedSection(h, {
 						key: `permissions-${r.repo}`,
 						title: settings.repos.length > 1 ? `Permissions · ${repoName}` : "Permissions",
-						note: !editable ? "Owners and admins change these." : "A rule lifts an ask to a yes, never past the mode. A never always wins. Add rules on a computer.",
+						note: !editable ? "Owners and admins change these." : "A rule lifts an ask to a yes, never past the mode. A never always wins.",
 						rows: [
 							...(editable
 								? PERMISSIONS.map((p) => GroupedRow(h, {
@@ -248,6 +277,18 @@ export const Settings = Native.component({
 								key: `${rule.kind}:${rule.pattern}`, label: ruleWords(rule), detail: RULE_KINDS.find((k) => k.value === rule.kind)?.label ?? rule.kind,
 								...(editable ? { end: Button(h, { label: "Remove", size: "sm", emphasis: "ghost", onPress: SettingsMessage.PressedRemoveRule({ repo: r.repo, index: i }), disabled: model.busy !== null, testID: `rule-remove-${r.repo}-${i}` }) } : {}),
 							})),
+							// a new rule: what it matches, and whether it always or never runs
+							editable && h.view.key("add-rule").style(s.entry).children(
+								SegmentedControl(h, { label: "Rule", value: ruleDraft(model, r.repo).effect, options: [{ value: "allow", label: "Always" }, { value: "deny", label: "Never" }], onChange: (effect) => SettingsMessage.PickedRuleEffect({ repo: r.repo, effect }) }),
+								SegmentedControl(h, { label: "Matches", value: ruleDraft(model, r.repo).kind, options: RULE_KINDS.map((k) => ({ value: k.value, label: k.label })), onChange: (kind) => SettingsMessage.PickedRuleKind({ repo: r.repo, kind }) }),
+								TextField(h, {
+									key: `rule-pattern-${r.repo}`, label: "Pattern", value: ruleDraft(model, r.repo).pattern,
+									placeholder: RULE_KINDS.find((k) => k.value === ruleDraft(model, r.repo).kind)?.placeholder ?? "", autoCapitalize: "none", returnKey: "done",
+									onChange: (pattern) => SettingsMessage.EditedRule({ repo: r.repo, pattern }), onSubmit: SettingsMessage.PressedAddRule({ repo: r.repo }), testID: `rule-pattern-${r.repo}`,
+								}),
+								model.ruleError != null && model.rule?.repo === r.repo && h.text.style(s.line).prop("role", "alert").children(model.ruleError),
+								Button(h, { label: "Add rule", size: "sm", tone: "accent", busy: model.busy === `rule-${r.repo}`, disabled: model.busy !== null || ruleDraft(model, r.repo).pattern.trim() === "", onPress: SettingsMessage.PressedAddRule({ repo: r.repo }), testID: `rule-add-${r.repo}` }),
+							),
 						],
 					})
 				}),

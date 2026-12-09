@@ -37,6 +37,8 @@ import { BrowserPreview } from "../../components/BrowserPreview.ts"
 import { Prose } from "../../../../Prose.ts"
 import { Attachment, changedFiles, findPartsOf, sentIn, harnesses, harnessOf, chatOf, chatRunning, chatsOf, diffSize, Effort, MAIN_CHAT, Mode, Model, models, planWaiting, running, statusOf, tasksOf, type Workspace } from "../../domain/Workspace.ts"
 import { type Capabilities, GetCapabilities, noCapabilities } from "../../queries/GetCapabilities.ts"
+import { GetSettings } from "../../queries/GetSettings.ts"
+import { modeIn, modesUnder } from "../../domain/Settings.ts"
 import { ListModels } from "../../queries/ListModels.ts"
 import { ReloadStudio } from "../../queries/Reload.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
@@ -82,6 +84,7 @@ export const WorkspaceAction = Schema.Union([
 	Schema.TaggedStruct("Rename", { title: Schema.String }),
 	Schema.TaggedStruct("RenameChat", { chat: Schema.String, title: Schema.String }),
 	Schema.TaggedStruct("Rate", { turn: Schema.String, rating: Schema.Literals(["up", "down", "none"]) }),
+	Schema.TaggedStruct("Hold", { permission: Schema.Literals(["read_only", "ask", "accept_edits", "bypass"]) }),
 	Schema.TaggedStruct("ReviewWithAi", {}),
 	Schema.TaggedStruct("AnswerGate", { approve: Schema.Boolean }),
 	Schema.TaggedStruct("Share", { on: Schema.Boolean }),
@@ -255,6 +258,7 @@ export class ApplyWorkspaceAction extends Command.Service<ApplyWorkspaceAction>(
 				case "Rename": return ws.renameWorkspace === undefined ? missing : ws.renameWorkspace({ id, title: action.title })
 				case "RenameChat": return ws.renameChat === undefined ? missing : ws.renameChat({ id, chat: action.chat, title: action.title })
 				case "Rate": return ws.rate === undefined ? missing : ws.rate({ id, turn: action.turn, rating: action.rating })
+				case "Hold": return ws.hold === undefined ? missing : ws.hold({ id, permission: action.permission })
 				case "ReviewWithAi": return ws.reviewWithAi === undefined ? missing : ws.reviewWithAi(id)
 				case "AnswerGate": return ws.answerGate({ id, approve: action.approve })
 				case "Share": return ws.shareWorkspace === undefined ? missing : ws.shareWorkspace({ id, on: action.on })
@@ -670,6 +674,8 @@ export const WorkspacePageNoDeps = Html.component({
 	queries: {
 		workspace: { query: GetWorkspace, args: ({ props }) => ({ id: props.id }) },
 		capabilities: { query: GetCapabilities, args: () => ({}) },
+		// the repository's mode: the loosest one this workspace's agent can be held to
+		settings: { query: GetSettings, args: () => ({}) },
 		arrangement: { query: GetArrangement, args: () => ({}) },
 		models: { query: ListModels, args: () => ({}) },
 		// the slash commands the composer offers, from the repository's saved prompts
@@ -959,6 +965,7 @@ export const WorkspacePageNoDeps = Html.component({
 		const status = statusOf(w)
 		const can: Capabilities = AsyncResult.isSuccess(h.queries.capabilities) ? h.queries.capabilities.value : noCapabilities
 		const modelList = AsyncResult.getOrElse(h.queries.models, () => models)
+		const ceiling = AsyncResult.getOrElse(h.queries.settings, () => undefined)?.repos.find((r) => r.repo === w.repo)?.permission ?? "accept_edits"
 		const chats = chatsOf(w)
 		const chat = chatOf(w, model.chat)
 		const onMain = chat.id === MAIN_CHAT
@@ -1264,6 +1271,13 @@ export const WorkspacePageNoDeps = Html.component({
 							chat.mode === undefined && ModeSwitch(h, { value: mode, plan: onMain, picked: (m) => WorkspacePageMessage.PickedMode({ mode: m }) }),
 							PillSelect(h, { label: "Model", value: model.model ?? w.model, options: modelOptions(modelList), picked: (m) => WorkspacePageMessage.PickedModel({ model: m }) }),
 							PillSelect(h, { label: "Effort", value: model.effort ?? w.effort, options: effortOptions, picked: (e) => WorkspacePageMessage.PickedEffort({ effort: e }) }),
+							// what the agent may do alone, for this workspace only: the repository's mode or tighter
+							PillSelect(h, {
+								label: "Permissions",
+								value: modeIn(ceiling, w.permission),
+								options: modesUnder(ceiling).map((p) => ({ value: p.value, label: p.label })),
+								picked: (p) => WorkspacePageMessage.ClickedAction({ action: { _tag: "Hold", permission: modesUnder(ceiling).find((m) => m.value === p)?.value ?? ceiling } }),
+							}),
 							// the agent was picked when the workspace started; it can't change mid-branch
 							harnesses.length > 1 && h.span.attrs({ title: "Picked when the workspace started", ...sx(styles.harness) }).children(harnessOf(w)?.name ?? ""),
 						),
@@ -1572,6 +1586,6 @@ export const WorkspacePageNoDeps = Html.component({
 
 /** The page with its query and Commands, over the root's `Workspaces`. */
 export const WorkspacePage = WorkspacePageNoDeps.pipe(Component.provide(Layer.mergeAll(
-	Layer.mergeAll(GetWorkspace.layer, GetRepoActions.layer, GetCapabilities.layer, GetArrangement.layer, Arrange.layer, ListCommands.layer, ListFiles.layer, ReadFile.layer, ApplyWorkspaceAction.layer, UploadFiles.layer, MarkRead.layer, RunCatchUp.layer).pipe(Layer.provide(WorkspacesLive)),
+	Layer.mergeAll(GetWorkspace.layer, GetSettings.layer, GetRepoActions.layer, GetCapabilities.layer, GetArrangement.layer, Arrange.layer, ListCommands.layer, ListFiles.layer, ReadFile.layer, ApplyWorkspaceAction.layer, UploadFiles.layer, MarkRead.layer, RunCatchUp.layer).pipe(Layer.provide(WorkspacesLive)),
 	ListModels.layer,
 )))

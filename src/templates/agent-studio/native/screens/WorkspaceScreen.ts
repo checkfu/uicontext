@@ -49,6 +49,8 @@ import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadStudio } from "../../queries/Reload.ts"
 import { Pane, sharedHref, StudioRoute, workspaceRoute } from "../../routes.ts"
 import { GetCapabilities } from "../../queries/GetCapabilities.ts"
+import { GetSettings } from "../../queries/GetSettings.ts"
+import { modeIn, modesUnder } from "../../domain/Settings.ts"
 import { PublicLink } from "../../../../native/PublicLink.ts"
 import { SettingList } from "../../../../native/SettingList.ts"
 import { changePolicySetting, isChangePolicy, ownerOrAnyone } from "../../../../domain/ChangePolicy.ts"
@@ -256,7 +258,7 @@ export const WorkspaceScreen = Native.component({
 	}),
 	message: WorkspaceScreenMessage,
 	reads: { theme: themeSource },
-	queries: { workspace: { query: GetWorkspace, args: ({ props }) => ({ id: props.id }) }, capabilities: { query: GetCapabilities, args: () => ({}) }, arrangement: { query: GetArrangement, args: () => ({}) }, actions: { query: GetRepoActions, args: ({ props }) => ({ id: props.id }) } },
+	queries: { workspace: { query: GetWorkspace, args: ({ props }) => ({ id: props.id }) }, capabilities: { query: GetCapabilities, args: () => ({}) }, settings: { query: GetSettings, args: () => ({}) }, arrangement: { query: GetArrangement, args: () => ({}) }, actions: { query: GetRepoActions, args: ({ props }) => ({ id: props.id }) } },
 }).make({
 	init: ($) => $.set({ busy: null }).run(MarkSeen.make({ id: $.props.id })),
 	subscriptions: ($) => [watchUnread($.props.id, AsyncResult.isSuccess($.queries.workspace) && $.queries.workspace.value.unread)],
@@ -817,12 +819,15 @@ export const WorkspaceScreen = Native.component({
 			],
 		})
 
+		const ceiling = AsyncResult.getOrElse(h.queries.settings, () => undefined)?.repos.find((r) => r.repo === w.repo)?.permission ?? "accept_edits"
 		const actions: Array<MenuEntry> = [
 			...(pane === "chat" && conv.turns.length > 0 ? [{ _tag: "Item" as const, value: "find", label: "Find in chat" }] : []),
 			...(pane === "chat" && can?.catchUp === true && mayCatchUp(conv.turns, away) ? [{ _tag: "Item" as const, value: "catch-up", label: away > 0 ? "Catch me up on what’s new" : "Catch me up", description: "A short summary of this chat, by an agent" }] : []),
 			...(pane === "chat" && can?.catchUp === true && away > 0 && finishedCount > away ? [{ _tag: "Item" as const, value: "catch-up-all", label: "Catch me up on the whole chat" }] : []),
 			...(can?.arrange === true ? [{ _tag: "Item" as const, value: "organize", label: model.organizing === true ? "Done organizing" : "Organize", description: "Pin it, file it, give it a status" }] : []),
 			...(canShare ? [{ _tag: "Item" as const, value: "share", label: w.share != null ? "Shared link" : "Share", description: "A read-only link, and who can change it" }] : []),
+			// what the agent may do alone, for this workspace only: the repository's mode or tighter
+			...(mayChange && !w.archived ? [{ _tag: "Submenu" as const, value: "permissions", label: "Permissions", entries: [{ _tag: "Radio" as const, group: "permission", value: modeIn(ceiling, w.permission), options: modesUnder(ceiling).map((p) => ({ value: p.value, label: p.label, description: p.hint })) }] }] : []),
 			...(mayChange && !(w.archived && can?.reopen === true) ? [{ _tag: "Item" as const, value: "archive", label: w.archived ? "Restore" : "Archive" }] : []),
 			...(mayChange && w.archived && can?.reopen === true && w.reopenedAs === undefined ? [{ _tag: "Item" as const, value: "reopen", label: "Reopen", description: "Continue on its branch in a new workspace" }] : []),
 		]
@@ -857,7 +862,7 @@ export const WorkspaceScreen = Native.component({
 						actions.length > 0 && Menu(h, {
 							key: `actions:${w.id}`,
 							props: { label: "Workspace actions", title: w.title, iconOnly: true, icon: "more", emphasis: "ghost", size: "sm", entries: actions },
-							onEmit: only({ RequestedPick: ({ value }) => value === "find" ? WorkspaceScreenMessage.OpenedFind() : value === "catch-up" || value === "catch-up-all" ? WorkspaceScreenMessage.PressedCatchUp({ whole: value === "catch-up-all" }) : value === "organize" ? WorkspaceScreenMessage.ToggledOrganize() : value === "share" ? WorkspaceScreenMessage.ToggledShare() : value === "archive" ? act({ _tag: "Archive", archived: !w.archived }) : value === "reopen" ? act({ _tag: "Reopen" }) : undefined }),
+							onEmit: only({ RequestedPickRadio: ({ value }) => { const mode = modesUnder(ceiling).find((m) => m.value === value)?.value; return mode === undefined ? undefined : act({ _tag: "Hold", permission: mode }) }, RequestedPick: ({ value }) => value === "find" ? WorkspaceScreenMessage.OpenedFind() : value === "catch-up" || value === "catch-up-all" ? WorkspaceScreenMessage.PressedCatchUp({ whole: value === "catch-up-all" }) : value === "organize" ? WorkspaceScreenMessage.ToggledOrganize() : value === "share" ? WorkspaceScreenMessage.ToggledShare() : value === "archive" ? act({ _tag: "Archive", archived: !w.archived }) : value === "reopen" ? act({ _tag: "Reopen" }) : undefined }),
 						}),
 					),
 					naming !== null && !onMain && h.view.key("chat-name").style(s.organize).children(

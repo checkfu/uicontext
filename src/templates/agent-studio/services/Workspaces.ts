@@ -20,7 +20,7 @@ import { sampleClock } from "../../shared/clock.ts"
 import { type SharedWorkspace, sharedOf } from "../domain/Share.ts"
 import { type CatchUp, writeCatchUp } from "../domain/CatchUp.ts"
 import { type Artifact, type ArtifactAct, commentProblem, latestOf, looksSecret, publishProblem, revisedPage } from "../domain/Artifact.ts"
-import { ACTIONS_ADMIN_ONLY, decide, PERMISSIONS_ADMIN_ONLY, ruleProblem, editsActions, grantProblem, promptNameProblem, type RepoSettings, type SavedPrompt, type StudioSettings, withPrompts } from "../domain/Settings.ts"
+import { ACTIONS_ADMIN_ONLY, decide, holdProblem, type Permission, PERMISSIONS_ADMIN_ONLY, ruleProblem, editsActions, grantProblem, promptNameProblem, type RepoSettings, type SavedPrompt, type StudioSettings, withPrompts } from "../domain/Settings.ts"
 
 // Every read and write the agent studio makes goes through this service: your runner (worktrees on
 // this computer, cloud sandboxes, a hosted agent API) and your code host behind one interface.
@@ -162,6 +162,8 @@ export interface WorkspacesShape {
 	readonly reviewWithAi?: (id: string) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** names the workspace: `title` shows in the list and on its header */
 	readonly renameWorkspace?: (input: { readonly id: string; readonly title: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
+	/** holds this workspace's agent to a mode tighter than its repository's; the repository's own mode lets it go */
+	readonly hold?: (input: { readonly id: string; readonly permission: Permission }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** a chat beside the first gets a name of its own */
 	readonly renameChat?: (input: { readonly id: string; readonly chat: string; readonly title: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** the person's thumb on a finished turn in any chat; "none" takes it back */
@@ -348,7 +350,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				// the repository's permissions say whether a call runs alone, waits for a yes, or doesn't run
 				if (step._tag === "Call") {
 					const w = yield* find(id)
-					const { verdict, why } = decide((yield* SubscriptionRef.get(settingsRef)).repos.find((r) => r.repo === w.repo), step.call)
+					const { verdict, why } = decide((yield* SubscriptionRef.get(settingsRef)).repos.find((r) => r.repo === w.repo), step.call, w.permission)
 					if (verdict === "deny") {
 						yield* change(id, (x) => lastTurn(x, (turn) => {
 							const call = { ...step.call, id: nextId("call"), status: "refused" as const, output: why }
@@ -1375,6 +1377,14 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				yield* wait(1400)
 				const written = writeCatchUp(c.turns, since)
 				return written === null ? yield* refuse("Nothing has finished in this chat yet.") : written
+			})),
+			hold: ({ id, permission }) => roundTrip(Effect.gen(function* () {
+				const w = yield* find(id)
+				yield* guard(w)
+				const ceiling = (yield* SubscriptionRef.get(settingsRef)).repos.find((r) => r.repo === w.repo)?.permission ?? "accept_edits"
+				const problem = holdProblem(ceiling, permission)
+				if (problem !== null) return yield* refuse(problem)
+				return yield* change(id, ({ permission: _, ...x }) => (permission === ceiling ? x : { ...x, permission }))
 			})),
 			renameWorkspace: ({ id, title }) => roundTrip(Effect.gen(function* () {
 				yield* guard(yield* find(id))
