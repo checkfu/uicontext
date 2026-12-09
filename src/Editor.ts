@@ -530,7 +530,7 @@ const styles = stylex.create({
 	linkPage: {
 		display: "flex", alignItems: "center", gap: space.sm, inlineSize: "100%", minBlockSize: 32, paddingInline: space.sm, paddingBlock: space.xxs,
 		borderWidth: 0, borderRadius: corner.control, backgroundColor: { default: "transparent", ":hover": color.hover, ":focus-visible": color.hover },
-		color: color.text, textAlign: "start", cursor: "pointer", outline: "none",
+		color: color.fg, textAlign: "start", cursor: "pointer", outline: "none",
 	},
 	linkPageFirst: { backgroundColor: color.hover },
 	linkPageIcon: { flexShrink: 0, inlineSize: "1.25em", textAlign: "center" },
