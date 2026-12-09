@@ -345,6 +345,8 @@ describe("native lists and records", () => {
 		{ key: "labels", label: "Labels", kind: "multiSelect", options: [{ value: "bug", label: "Bug" }, { value: "ui", label: "UI" }] },
 		{ key: "points", label: "Points", kind: "number" },
 		{ key: "urgent", label: "Urgent", kind: "checkbox" },
+		{ key: "size", label: "Size", kind: "select", options: [{ value: "s", label: "S" }], empty: "No size" },
+		{ key: "due", label: "Due date", kind: "date" },
 	]
 	const task: Item = { id: "t1", title: "Fix the login loop", values: { status: "todo", labels: ["bug"], points: 3, urgent: false } }
 
@@ -381,6 +383,16 @@ describe("native lists and records", () => {
 				yield* play.fire(role("switch", { name: "Urgent" }), "change", { checked: true })
 				yield* play.fire(role("button", { name: "Previous record" }), "press", press)
 				yield* play.expect(Locator.testId("heard").pipe(Locator.and(Locator.text('status="done", urgent=true, open t0')))).toExist()
+			}),
+		))
+
+	it("Detail: an unset choice reads as faintly as an unset date", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DetailScreen, { titleEditable: true })
+				const ink = (words: string) => play.root.get(Locator.text(words)).props?.color
+				expect(ink("No size")).toBeDefined()
+				expect(ink("No size")).toBe(ink("No due date"))
 			}),
 		))
 
