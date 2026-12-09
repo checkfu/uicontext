@@ -36264,6 +36264,11 @@
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
         },
         {
+          "path": "src/canvas/Geometry.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
+        },
+        {
           "path": "src/canvas/LayerTree.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/LayerTree.core.ts"
@@ -61500,6 +61505,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/canvas/Geometry.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
         },
         {
           "path": "src/canvas/LayerTree.core.ts",
@@ -90100,6 +90110,11 @@
           "path": "src/native/QueryView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/QueryView.ts"
+        },
+        {
+          "path": "src/native/RadioGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/RadioGroup.ts"
         },
         {
           "path": "src/native/Reactions.ts",

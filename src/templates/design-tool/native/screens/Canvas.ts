@@ -27,14 +27,15 @@ import { Icon, PathIcon } from "../../../../native/Icon.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
-import { bindChanges, type DesignFile, fillTokenChanges, type FileTokens, layerFacts, layerKind, PinnedThread, resolveTokens, settleBindings, TokenMode } from "../../domain/Design.ts"
+import { bindChanges, type DesignFile, fillTokenChanges, type FileTokens, layerFacts, layerKind, linkWires, PinnedThread, resolveTokens, settleBindings, TokenMode, topFrameOf } from "../../domain/Design.ts"
 import { detach, followMains, reinstance, resetOverride } from "../../components/instances.ts"
 import { InstanceSection, TokenBindings, TokenList } from "./Tokens.ts"
 import { GetFile } from "../../queries/GetFile.ts"
 import { ReloadFile } from "../../queries/ReloadFile.ts"
 import { AgentRequest, AgentStep, DesignAgent } from "../../services/DesignAgent.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { SaveFollowers, SavePage, SaveThread, SaveTokens } from "../commands.ts"
+import { SaveFollowers, SavePage, SaveThread, SaveTokens, SaveWires } from "../commands.ts"
+import { RadioGroup } from "../../../../native/RadioGroup.ts"
 import { adoptSuggestion, pendingOf, Review, reviewDone, reviewPage, settle, shownOf } from "../../domain/Critique.ts"
 import type { SuggestEvents } from "../../../../Suggest.core.ts"
 import { Suggest } from "../../../../native/Suggest.ts"
@@ -75,6 +76,10 @@ const CanvasMessage = UiSchema.TaggedEnum({
 	Picked: { id: Schema.String },
 	Opened: { sheet: Sheets },
 	ClosedSheet: {},
+	/** links on the canvas shown, or hidden */
+	ToggledLinks: {},
+	/** a tap on `from` opens the frame `to`; null takes the link away */
+	PickedLink: { from: Schema.String, to: Schema.NullOr(Schema.String) },
 	SavedPage: {},
 	/** a thread the comments changed: a post, an edit, a delete or a resolve */
 	ChangedThread: { request: Schema.String, thread: PinnedThread },
@@ -119,6 +124,8 @@ const CanvasModel = Schema.Struct({
 	selected: Schema.NullOr(Schema.String),
 	tool: CanvasTool,
 	sheet: Sheets,
+	/** prototype links drawn on the canvas */
+	links: Schema.optional(Schema.Boolean),
 	outcomes: Schema.Array(Outcome),
 	prompt: Schema.String,
 	run: Schema.NullOr(AgentRun),
@@ -297,6 +304,14 @@ export const CanvasScreen = Native.component({
 		},
 		// leaving the history goes back to the live page
 		ClosedSheet: ($) => $.evolve({ sheet: "none", viewing: null }),
+		ToggledLinks: ($) => $.evolve({ links: (on) => on !== true }),
+		PickedLink: ($, { from, to }) => {
+			const file = AsyncResult.getOrElse($.queries.file, () => undefined)
+			if (file === undefined) return $.model
+			const wires = linkWires(file.wires, `w-${$.props.page}-${$.model.asks}`, from, to)
+			return $.evolve({ asks: (n) => n + 1, links: true })
+				.run(SaveWires.make({ file: $.props.file, wires, at: $.props.now }).pipe(Command.match({ onSuccess: () => CanvasMessage.SavedPage(), onFailure: () => CanvasMessage.SavedPage() })))
+		},
 		SavedPage: ($) => $.model,
 		ChangedThread: ($, { request, thread }) =>
 			$.evolve({ outcomes: (o) => [...o.slice(-20), pending(request)] }).run(
@@ -435,6 +450,7 @@ export const CanvasScreen = Native.component({
 				pins: threads.map((th) => ({ id: th.id, x: th.x, y: th.y, author: th.comments[0]?.actor.name ?? "", count: th.comments.length, preview: th.comments[0]?.body ?? "" })),
 				peers: file.collaborators.filter((c) => c.id !== file.me.id).map((c) => ({ id: c.id, name: c.name, color: c.color })),
 				reveal: model.reveal,
+				...(model.links === true && { mode: "prototype" as const, wires: file.wires }),
 				idPrefix: `${page.id}-n`,
 				generating: model.run?.status === "working" ? model.run.frames.map((f) => f.id) : [],
 				proposals: waiting(model.run),
@@ -452,6 +468,7 @@ export const CanvasScreen = Native.component({
 				Button(h, { label: "Tokens", emphasis: "ghost", size: "sm", onPress: CanvasMessage.Opened({ sheet: "tokens" }) }),
 				Button(h, { label: `Comments${threads.length > 0 ? ` ${threads.length}` : ""}`, emphasis: "ghost", size: "sm", onPress: CanvasMessage.Opened({ sheet: "comments" }) }),
 				Button(h, { label: "History", emphasis: "ghost", size: "sm", onPress: CanvasMessage.Opened({ sheet: "history" }) }),
+				Button(h, { label: model.links === true ? "Hide links" : "Links", emphasis: "ghost", size: "sm", onPress: CanvasMessage.ToggledLinks() }),
 			),
 			// undo and redo stay in reach, and their edge shows where the tools scroll under
 			pinned: h.view.style({ flexDirection: "row" }).children(
@@ -499,6 +516,22 @@ export const CanvasScreen = Native.component({
 						return edit(token === undefined ? [] : [fillTokenChanges(layers, [selected.id], token)])
 					},
 				})),
+				// a tap on a layer inside a frame can open another frame
+				...(() => {
+					const home = topFrameOf(index, selected.id)
+					if (home === undefined || home.id === selected.id) return []
+					const frames = layers.filter((f) => (f.parent ?? null) === null && f.kind === "frame" && f.id !== home.id)
+					const link = file.wires.find((w) => w.from === selected.id)
+					return [h.view.key("prototype").style(s.section).children(
+						h.text.style(s.heading).prop("role", "heading").children("On tap, open"),
+						RadioGroup(h, {
+							ariaLabel: "On tap, open",
+							value: link?.to ?? "none",
+							options: [{ value: "none", label: "Nothing" }, ...frames.map((f) => ({ value: f.id, label: f.name }))],
+							onChange: (to) => CanvasMessage.PickedLink({ from: selected.id, to: to === "none" ? null : to }),
+						}),
+					)]
+				})(),
 				// what the fields above don't edit, to read: paints, effects, text. One fill is the swatch row's
 				...layerFacts(selected, parent).filter((section) => !["Position", "Layout", "Appearance"].includes(section.title) && !(section.title === "Fill" && section.facts.length === 1))
 					// size, gap and padding are fields above; direction is left to read

@@ -40,7 +40,7 @@ import { Outcome } from "../../../domain/Outcome.ts"
 import { DesignInspector, type NumberField, type PaintListName } from "../components/DesignInspector.ts"
 import { detach, followMains, instanceShapes, OverrideField, overridesOf, reinstance, resetOverride, toComponent, variantsOf, variantWith } from "../components/instances.ts"
 import {
-	Animation, animationNames, changeSharing, DesignFile, DesignPage, DevStatus, fileGeneral, fileLink, fileRoles, FileSharing, type Interaction, interactionLabel, PinnedThread,
+	Animation, animationNames, changeSharing, DesignFile, DesignPage, DevStatus, fileGeneral, fileLink, fileRoles, FileSharing, type Interaction, interaction, interactionLabel, PinnedThread, topFrameOf,
 	BindField, bindChanges, changeTokens, FileTokens, mergeTokens, parseTokens, resolveTokens, shareCandidates, ShareChange, TokenChange, TokenKind, TokenMode, tokensJson, Trigger, triggerNames,
 } from "../domain/Design.ts"
 import { IconButton } from "../../../canvas/Inspector.ts"
@@ -570,17 +570,7 @@ const tokenEditor = (h: Html.H<FilePageMessage>, tokens: FileTokens, mode: Token
 	)
 }
 
-/** The top-level frame a layer sits in, or the layer itself at the top. */
-const topFrameOf = (index: ReturnType<typeof indexScene>, id: string): Shape | undefined => {
-	let s = index.byId.get(id)
-	while (s !== undefined && (s.parent ?? null) !== null) s = index.byId.get(s.parent!)
-	return s
-}
 
-const interaction = (id: string, from: string, to: string, current?: Interaction): Interaction => {
-	const look = { trigger: current?.trigger ?? "tap", delay: current?.delay ?? 800, animation: current?.animation ?? "smart" } as const
-	return { id, from, to, ...look, label: interactionLabel(look) }
-}
 
 /** The agent's color on the canvas: its cursor and the frames it's drawing. */
 const AGENT = { id: "agent", name: "Design agent", color: "#5B5BD6" }

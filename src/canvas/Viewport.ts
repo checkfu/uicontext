@@ -21,7 +21,7 @@ import { boundsOf, connectorEnds, connectorVia, type HandleName, handles, type P
 import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchRoute, stickyHeight, stickyTextHeight } from "./Sketch.ts"
 import { formatSize, type Gap, type Guide, type Measure, measureBetween } from "./Snap.ts"
 import {
-	canEdit, CanvasViewportLogic, CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, defaultFont, minimapFrame, previewOf, showsTextBar, visiblePaints, whole,
+	canEdit, CanvasViewportLogic, CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, defaultFont, minimapFrame, previewOf, showsTextBar, visiblePaints, whole, wireOnScreen,
 } from "./Viewport.core.ts"
 import { TextBar } from "./TextBar.ts"
 import { paintImage } from "./Paint.ts"
@@ -738,13 +738,6 @@ const cursorFor = (props: CanvasViewportProps, model: CanvasViewportModel) => {
 	return styles.select
 }
 
-const arrowHead = (a: Point, b: Point, size: number) => {
-	const angle = Math.atan2(b.y - a.y, b.x - a.x)
-	const left = { x: b.x - size * Math.cos(angle - Math.PI / 7), y: b.y - size * Math.sin(angle - Math.PI / 7) }
-	const right = { x: b.x - size * Math.cos(angle + Math.PI / 7), y: b.y - size * Math.sin(angle + Math.PI / 7) }
-	return `M${left.x} ${left.y} L${b.x} ${b.y} L${right.x} ${right.y}`
-}
-
 const connectorPath = (a: Point, b: Point, route: Shape["route"]) => {
 	if (route === "elbow") {
 		if (Math.abs(b.x - a.x) >= Math.abs(b.y - a.y)) {
@@ -1223,15 +1216,12 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 					)
 				})),
 				wires.length > 0 && h.g.key("wires").attrs(sx(overlayTone.selection)).children(wires.map((w) => {
-					const from = live.byId.get(w.from), to = live.byId.get(w.to)
-					if (from === undefined || to === undefined) return null
-					const a = toScreen(camera, { x: from.x + from.w, y: from.y + from.h / 2 })
-					const b = toScreen(camera, { x: to.x, y: to.y + Math.min(to.h / 2, 80) })
-					const path = connectorPath(a, b, "curved")
+					const wire = wireOnScreen(live, camera, w)
+					if (wire === null) return null
 					return h.g.key(w.id).children(
-						h.circle.attrs({ cx: String(a.x), cy: String(a.y), r: "4", fill: "currentColor" }),
-						h.path.attrs({ d: path.d, fill: "none", stroke: "currentColor", "stroke-width": "1.5" }),
-						h.path.attrs({ d: arrowHead(path.last, b, 9), fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round" }),
+						h.circle.attrs({ cx: String(wire.start.x), cy: String(wire.start.y), r: "4", fill: "currentColor" }),
+						h.path.attrs({ d: wire.d, fill: "none", stroke: "currentColor", "stroke-width": "1.5" }),
+						h.path.attrs({ d: wire.head, fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round" }),
 					)
 				})),
 				spacingFrame !== undefined && h.g.key("spacing").attrs(sx(overlayTone.guide)).children(spacingZones(live, spacingFrame).map((z, i) => {

@@ -4,7 +4,7 @@ import { Can } from "../domain/Permission.ts"
 import { localeSource } from "../locale/key.ts"
 import { makeRequestNonce } from "../RequestNonce.ts"
 import { themeSource } from "../theme/key.ts"
-import { bringIntoView, Camera, centerOn, fitBounds, fitWidth, initialCamera, panBy, stepZoom, toWorld, visibleBounds, wheelZoom, zoomAt } from "./Camera.ts"
+import { bringIntoView, Camera, centerOn, fitBounds, fitWidth, initialCamera, panBy, stepZoom, toScreen, toWorld, visibleBounds, wheelZoom, zoomAt } from "./Camera.ts"
 import { defaultInk, defaultSticky, isLight } from "./Color.ts"
 import { type Box, box, boxFromPoints, center, containsPoint, intersects, type Point, rotatePoint, round, thinPoints, union } from "./Geometry.ts"
 import { isBoard, marqueeCandidates, pickTarget } from "./Hit.ts"
@@ -66,6 +66,27 @@ export const CanvasPin = /* @__PURE__ */ Schema.Struct({
 export type CanvasPin = typeof CanvasPin.Type
 
 export { CanvasWire }
+
+/**
+ * A prototype link on screen, as every host draws it: a dot on the layer's right edge, a curve to the
+ * frame's left edge near its top, and an open arrowhead. Null when either end is gone.
+ */
+export const wireOnScreen = (index: SceneIndex, camera: Camera, wire: { readonly from: string; readonly to: string }) => {
+	const from = index.byId.get(wire.from), to = index.byId.get(wire.to)
+	if (from === undefined || to === undefined) return null
+	const a = toScreen(camera, { x: from.x + from.w, y: from.y + from.h / 2 })
+	const b = toScreen(camera, { x: to.x, y: to.y + Math.min(to.h / 2, 80) })
+	const dx = Math.max(40, Math.abs(b.x - a.x) / 2) * Math.sign(b.x - a.x || 1)
+	const c2 = { x: b.x - dx, y: b.y }
+	const angle = Math.atan2(b.y - c2.y, b.x - c2.x)
+	const wing = (turn: number) => ({ x: b.x - 9 * Math.cos(angle + turn), y: b.y - 9 * Math.sin(angle + turn) })
+	const l = wing(-Math.PI / 7), r = wing(Math.PI / 7)
+	return {
+		start: a,
+		d: `M${a.x} ${a.y} C${a.x + dx} ${a.y} ${c2.x} ${c2.y} ${b.x} ${b.y}`,
+		head: `M${l.x} ${l.y} L${b.x} ${b.y} L${r.x} ${r.y}`,
+	}
+}
 
 /** How new strokes, shapes and notes look: the whiteboard's style panel sets it. */
 export const DrawStyle = /* @__PURE__ */ Schema.Struct({
