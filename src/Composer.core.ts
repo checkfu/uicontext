@@ -445,6 +445,8 @@ export const ComposerProps = /* @__PURE__ */ Schema.Struct({
 	 * support reply), so Enter starts a new line; Enter by default
 	 */
 	send: Schema.optional(Schema.Literals(["enter", "mod+enter"])),
+	/** on a phone: at rest the composer is one line beside Send, and its tools show once the field has focus or text */
+	compact: Schema.optional(Schema.Boolean),
 	/** what the send button says, as words in place of the arrow: "Save" where the composer edits a text */
 	submitLabel: Schema.optional(Schema.String),
 	/**

@@ -43,6 +43,7 @@ import { PublicLink } from "../../../../PublicLink.ts"
 import { SettingList } from "../../../../SettingList.ts"
 import { ChangePolicy, changePolicySetting, isChangePolicy, ownerOrAnyone } from "../../../../domain/ChangePolicy.ts"
 import { only } from "../../../../Emit.ts"
+import { Menu, type MenuEntry } from "../../../../Menu.ts"
 import { Workspaces, WorkspacesLive } from "../../services/Workspaces.ts"
 import { localeOf, localeSource, timeZoneOf } from "../../../../Locale.ts"
 
@@ -113,6 +114,8 @@ const HeldSend = Schema.Struct({ chat: Schema.String, text: Schema.String, files
 
 export const WorkspacePageMessage = UiSchema.TaggedEnum({
 	MeasuredWidth: { wide: Schema.Boolean },
+	/** the page is phone-wide: the header's menu carries the panes and the branch's steps */
+	MeasuredPhone: { phone: Schema.Boolean },
 	SawUnread: {},
 	ClickedAction: { action: WorkspaceAction },
 	SucceededApplyAction: { request: Schema.String },
@@ -252,6 +255,8 @@ type WorkspacePageProps = typeof WorkspacePageProps.Type
 
 const WorkspacePageModel = Schema.Struct({
 	wide: Schema.Boolean,
+	/** phone-wide: the conversation keeps the screen, and the rest folds into the header's menu */
+	phone: Schema.Boolean,
 	mode: Schema.NullOr(Mode),
 	model: Schema.NullOr(Model),
 	effort: Schema.NullOr(Effort),
@@ -558,10 +563,11 @@ export const WorkspacePageNoDeps = Html.component({
 	// object URLs and uploads in flight don't outlive the page
 	restore: (model) => ({ ...model, outcomes: {}, error: null, checksOpen: false, uploads: {}, held: null, taking: null, unsent: {}, sending: null }),
 }).make({
-	init: () => ({ wide: true, mode: null, model: null, effort: null, layout: "unified" as const, checksOpen: false, paneHidden: false, file: null, chat: MAIN_CHAT, uploads: {}, held: null, taking: null, stops: 0, unsent: {}, prDraft: null, nameDraft: null, planOpen: null, outcomes: {}, error: null, shareOpen: false }),
+	init: () => ({ wide: true, phone: false, mode: null, model: null, effort: null, layout: "unified" as const, checksOpen: false, paneHidden: false, file: null, chat: MAIN_CHAT, uploads: {}, held: null, taking: null, stops: 0, unsent: {}, prDraft: null, nameDraft: null, planOpen: null, outcomes: {}, error: null, shareOpen: false }),
 	subscriptions: ($) => [WorkspaceAgent($), watchUnread($.props.id, workspaceOf($.queries.workspace)?.unread === true)],
 	update: {
 		MeasuredWidth: ($, { wide }) => $.evolve({ wide }),
+		MeasuredPhone: ($, { phone }) => $.evolve({ phone }),
 		SawUnread: ($) => $.run(MarkRead.make({ id: $.props.id })),
 		ClickedAction: ($, { action }) => {
 			const request = requestOf(action)
@@ -751,6 +757,7 @@ export const WorkspacePageNoDeps = Html.component({
 		// a teammate's workspace you can't change: read it, comment, open its link; the rest is theirs
 		const locked = w.locked
 		const mayChange = locked === undefined
+		const phone = model.phone
 
 		const paneTabs: ReadonlyArray<{ readonly id: Pane; readonly label: string; readonly icon: Parameters<typeof FrameIcon>[1]; readonly badge?: string; readonly bad?: boolean }> = [
 			{ id: "changes", label: "Changes", icon: "files", ...(changed.length > 0 ? { badge: String(changed.length) } : {}) },
@@ -777,7 +784,8 @@ export const WorkspacePageNoDeps = Html.component({
 				.on("click", act({ _tag: "Archive", archived: true })).children("Archive"),
 		]
 
-		const chatTabs = (can.chats || chats.length > 1) && h.div.attrs({ role: "tablist", "aria-label": "Chats", ...sx(styles.chats) }).children(
+		// on a phone a lone chat needs no tab strip: New chat is in the header's menu
+		const chatTabs = (can.chats || chats.length > 1) && !(phone && chats.length === 1) && h.div.attrs({ role: "tablist", "aria-label": "Chats", ...sx(styles.chats) }).children(
 			chats.map((c) => {
 				const on = c.id === chat.id
 				return h.span.key(c.id).attrs(sx(styles.chatTab, on && styles.chatTabOn)).children(
@@ -794,6 +802,46 @@ export const WorkspacePageNoDeps = Html.component({
 			can.chats && !w.archived && mayChange && h.button.attrs({ type: "button", "aria-label": "New chat", title: "New chat in this worktree", "aria-disabled": pendingOn("OpenChat") ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
 				.on("click", WorkspacePageMessage.ClickedNewChat()).children(FrameIcon(h, "plus", 14)),
 		)
+		// the share panel: the read-only link, and who besides the owner may change the workspace; on
+		// a teammate's locked workspace it shows only a link that's already on
+		const showsShare = mayChange ? can.share || can.policy : can.share && w.share != null
+		// the phone header's menu: the panes, the chats, and the branch's steps the strip offers on a wider screen
+		const syncLabel = w.conflicts.length > 0 ? `Resolve conflicts with ${w.base}` : w.behind > 0 ? `Update from ${w.base}` : null
+		const moreEntries: ReadonlyArray<MenuEntry> = [
+			...paneTabs.map((tab): MenuEntry => ({ _tag: "Item", value: `pane:${tab.id}`, label: tab.badge === undefined ? tab.label : `${tab.label} (${tab.badge})` })),
+			{ _tag: "Separator" },
+			...(chats.length > 1 ? chats.map((c): MenuEntry => ({ _tag: "Item", value: `chat:${c.id}`, label: c.id === chat.id ? `${c.title} (open)` : c.title })) : []),
+			...(can.chats && !w.archived && mayChange ? [{ _tag: "Item", value: "new-chat", label: "New chat", disabled: pendingOn("OpenChat") } as const] : []),
+			{ _tag: "Separator" },
+			...(mayChange && syncLabel !== null ? [{ _tag: "Item", value: "sync", label: syncLabel } as const] : []),
+			...(mayChange && can.aiReview && changed.length > 0 && pr?.state !== "merged" ? [{ _tag: "Item", value: "ai-review", label: w.aiReview?.state === "running" ? "Reviewing…" : "AI review", disabled: w.aiReview?.state === "running" } as const] : []),
+			...(mayChange && pr === null && changed.length > 0 && !branchBusy && w.gate === null ? [{ _tag: "Item", value: "create-pr", label: "Create PR" } as const] : []),
+			...(mayChange && pr !== null && pr.state === "open" && summary.state === "failed" && !branchBusy ? [{ _tag: "Item", value: "fix-checks", label: "Fix checks" } as const] : []),
+			...(mayChange && pr !== null && pr.state === "open" ? [{ _tag: "Item", value: "merge", label: `Merge into ${w.base}`, disabled: mergeBlocked !== null, ...(mergeBlocked === null ? {} : { description: mergeBlocked }) } as const] : []),
+			...(mayChange && pr?.state === "merged" && !w.archived ? [{ _tag: "Item", value: "archive", label: "Archive" } as const] : []),
+			{ _tag: "Separator" },
+			...(can.rename && !w.archived && mayChange ? [{ _tag: "Item", value: "rename", label: "Rename" } as const] : []),
+			...(showsShare ? [{ _tag: "Item", value: "share", label: w.share != null ? "Shared by link" : "Share" } as const] : []),
+		]
+		// a separator only between two groups that both have items
+		const moreMenu = moreEntries.filter((e, i, all) => e._tag !== "Separator" || (all.slice(0, i).some((x) => x._tag !== "Separator") && all[i + 1] !== undefined && all[i + 1]!._tag !== "Separator" && all.slice(i + 1).some((x) => x._tag !== "Separator")))
+		const pickedMore = (value: string): WorkspacePageMessage | undefined => {
+			const [kind, arg = ""] = value.split(":")
+			switch (kind) {
+				case "pane": return Schema.is(Pane)(arg) ? WorkspacePageMessage.RequestedPane({ pane: arg }) : undefined
+				case "chat": return WorkspacePageMessage.PickedChat({ chat: arg })
+				case "new-chat": return WorkspacePageMessage.ClickedNewChat()
+				case "sync": return act({ _tag: "UpdateBranch" })
+				case "ai-review": return WorkspacePageMessage.ClickedAiReview()
+				case "create-pr": return act({ _tag: "CreatePullRequest" })
+				case "fix-checks": return act({ _tag: "FixChecks" })
+				case "merge": return act({ _tag: "Merge" })
+				case "archive": return act({ _tag: "Archive", archived: true })
+				case "rename": return WorkspacePageMessage.ClickedRename()
+				case "share": return WorkspacePageMessage.ToggledShare({ open: !model.shareOpen })
+				default: return undefined
+			}
+		}
 		const uploading = Object.values(model.uploads).filter((u) => u._tag === "Uploading").length
 
 		const session = h.div.attrs(sx(styles.session)).children(
@@ -821,7 +869,8 @@ export const WorkspacePageNoDeps = Html.component({
 				})) },
 			})),
 			h.div.attrs(sx(styles.dock)).children(
-				(changed.length > 0 || pr !== null) && BranchStrip(h, {
+				// on a phone the branch's steps are in the header's menu, and its size under the title
+				!phone && (changed.length > 0 || pr !== null) && BranchStrip(h, {
 					id: w.id, base: w.base, head: w.branch, ...size,
 					sync: w.conflicts.length > 0 ? { state: "conflicts", files: w.conflicts.length } : w.behind > 0 ? { state: "behind", commits: w.behind } : null,
 					...(mayChange && (w.conflicts.length > 0 || w.behind > 0) ? { syncAction: { label: pendingOn("UpdateBranch") ? "Starting…" : w.conflicts.length > 0 ? "Resolve" : "Update", pressed: act({ _tag: "UpdateBranch" }) } } : {}),
@@ -844,7 +893,8 @@ export const WorkspacePageNoDeps = Html.component({
 				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.uploads) }).children(uploading > 0 ? model.held === null ? `Uploading ${uploading === 1 ? "a file" : `${uploading} files`}…` : "Sending once the files finish uploading…" : null),
 				latest?.todos !== undefined && latest.todos.length > 0 && TurnPlan(h, {
 					todos: latest.todos,
-					open: model.planOpen?.turn === latest.id ? model.planOpen.open : latest.state === "running",
+					// on a phone it starts folded to its line, so the conversation keeps the screen
+					open: model.planOpen?.turn === latest.id ? model.planOpen.open : latest.state === "running" && !phone,
 					onToggle: (open) => WorkspacePageMessage.ToggledPlan({ turn: latest.id, open }),
 				}),
 				// a queued message waits for the turn to end; removing it drops it before the agent reads it
@@ -864,6 +914,7 @@ export const WorkspacePageNoDeps = Html.component({
 						running: chatBusy,
 						disabledReason: w.archived ? "This workspace is archived." : locked ?? null,
 						hints: false,
+						compact: phone,
 						...(paths === null ? {} : { paths }),
 						...(commands.length === 0 ? {} : { commands }),
 						...(can.attachments && mayChange && !w.archived ? { attachments: true } : {}),
@@ -1013,9 +1064,6 @@ export const WorkspacePageNoDeps = Html.component({
 			}
 		}
 
-		// the share panel: the read-only link, and who besides the owner may change the workspace; on
-		// a teammate's locked workspace it shows only a link that's already on
-		const showsShare = mayChange ? can.share || can.policy : can.share && w.share != null
 		const policyOutcome = outcome("policy")
 		const policyRow = can.policy && mayChange ? changePolicySetting({
 			id: "policy", value: w.policy ?? "owner", standing: w.owner === undefined ? "owner" : "member", owner: w.owner ?? "its owner",
@@ -1037,7 +1085,7 @@ export const WorkspacePageNoDeps = Html.component({
 			h.div.attrs(sx(styles.paneBody, (p === "files" || p === "browser") && styles.flush)).children(paneBody(p)),
 		)
 
-		return h.div.attrs(sx(styles.page)).children(h.div.attrs(sx(styles.measure)).onMount(TrackWidth({ at: 1100 }).pipe(Mount.map((wide) => WorkspacePageMessage.MeasuredWidth({ wide })))).children(
+		return h.div.attrs(sx(styles.page)).onMount(TrackWidth({ at: 640 }).pipe(Mount.map((wide) => WorkspacePageMessage.MeasuredPhone({ phone: !wide })))).children(h.div.attrs(sx(styles.measure)).onMount(TrackWidth({ at: 1100 }).pipe(Mount.map((wide) => WorkspacePageMessage.MeasuredWidth({ wide })))).children(
 			h.header.attrs(sx(styles.header)).children(
 				h.a.attrs({ href: homeHref(), "aria-label": "All workspaces", ...sx(styles.back) }).children(FrameIcon(h, "back", 18)),
 				h.div.attrs(sx(styles.titleBox)).children(
@@ -1051,28 +1099,36 @@ export const WorkspacePageNoDeps = Html.component({
 						)
 						: h.div.key("name").attrs(sx(styles.nameRow)).children(
 							h.h1.attrs({ title: w.title, ...sx(styles.title) }).children(w.title),
-							can.rename && !w.archived && mayChange && h.button.attrs({ type: "button", "aria-label": "Rename workspace", title: "Rename", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.renameButton })) })
+							can.rename && !w.archived && mayChange && !phone && h.button.attrs({ type: "button", "aria-label": "Rename workspace", title: "Rename", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.renameButton })) })
 								.on("click", WorkspacePageMessage.ClickedRename()).children(FrameIcon(h, "pencil", 13)),
 						),
 					model.nameDraft === null && h.div.attrs(sx(styles.meta)).children(
 						h.span.attrs(sx(styles.hideSmall)).children(w.repo),
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.hideSmall) }).children("·"),
 						h.span.attrs({ title: w.branch, ...sx(styles.metaBranch) }).children(w.branch),
+						// on a phone the branch strip's size moves up here
+						phone && changed.length > 0 && DiffStat(h, size),
 						// a teammate's workspace says whose it is
 						w.owner !== undefined && [h.span.attrs({ "aria-hidden": "true" }).children("·"), h.span.attrs(sx(styles.metaOwner)).children(w.owner)],
 					),
 				),
 				h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.status) }).children(statusWords[status] !== "" ? [WorkspaceGlyph(h, status), h.span.attrs(sx(styles.hideSmall)).children(statusWords[status])] : null),
 				h.div.attrs(sx(styles.actions)).children(
-					chatBusy && mayChange && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) }).on("click", WorkspacePageMessage.RequestedStopComposer())
+					// a phone's composer has Stop at hand
+					chatBusy && mayChange && !phone && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) }).on("click", WorkspacePageMessage.RequestedStopComposer())
 						.children(pendingOn(onMain ? "Stop" : `stop:${chat.id}`) ? "Stopping…" : "Stop"),
 					w.archived && mayChange && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) }).on("click", act({ _tag: "Archive", archived: false })).children("Restore"),
-					showsShare && h.button.attrs({ type: "button", "aria-expanded": model.shareOpen ? "true" : "false", "aria-controls": "workspace-share", title: w.share != null ? "Shared by link" : "Share", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+					showsShare && !phone && h.button.attrs({ type: "button", "aria-expanded": model.shareOpen ? "true" : "false", "aria-controls": "workspace-share", title: w.share != null ? "Shared by link" : "Share", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 						.on("click", WorkspacePageMessage.ToggledShare({ open: !model.shareOpen })).children(FrameIcon(h, "globe", 14), h.span.attrs(sx(styles.hideSmall)).children(w.share != null ? "Shared" : "Share")),
 					model.wide && pane === null && h.button.attrs({ type: "button", title: "Show changes", "aria-label": "Show the changes pane", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
 						.on("click", WorkspacePageMessage.RequestedPane({ pane: "changes" })).children(FrameIcon(h, "panel", 15)),
+					phone && Menu(h, {
+						key: "more",
+						props: { label: "Workspace", title: w.title, iconOnly: true, emphasis: "ghost", size: "sm", align: "end", entries: moreMenu },
+						onEmit: only({ RequestedPick: ({ value }) => pickedMore(value) }),
+					}),
 				),
-				!model.wide && pane === null && h.nav.attrs({ "aria-label": "Panes", ...sx(styles.paneLinks) }).children(
+				!model.wide && !phone && pane === null && h.nav.attrs({ "aria-label": "Panes", ...sx(styles.paneLinks) }).children(
 					paneTabs.slice(0, 3).map((tab) => h.a.key(tab.id).attrs({ href: workspaceHref(w.id, tab.id), title: tab.label, "aria-label": tab.badge === undefined ? tab.label : `${tab.label}, ${tab.badge}`, ...sx(styles.paneLink) }).children(
 						FrameIcon(h, tab.icon, 15), h.span.attrs(sx(styles.paneLinkLabel)).children(tab.label),
 						tab.badge !== undefined && h.span.attrs(sx(styles.badge, tab.bad && styles.badgeBad)).children(tab.badge),
