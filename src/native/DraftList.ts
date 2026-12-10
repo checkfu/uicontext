@@ -32,7 +32,7 @@ const styles = themed((t) => ({
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.xs, paddingStart: t.space.lg, paddingEnd: t.space.xs },
 	open: { flex: 1, flexDirection: "row", alignItems: "flex-start", gap: t.space.md, minHeight: 56, paddingVertical: t.space.md },
 	glyph: { paddingTop: 3 },
-	text: { flex: 1, gap: 2 },
+	text: { flex: 1, gap: t.space.xxs },
 	heading: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.medium },
 	untitled: { color: t.color.muted },
 	meta: { ...t.type.meta, color: t.color.muted },

@@ -29,7 +29,7 @@ const receiptIcons: Record<DeliveryStatus, string> = {
 }
 
 const styles = themed((t) => ({
-	receipt: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: t.space.xs, marginTop: 2 },
+	receipt: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: t.space.xs, marginTop: t.space.xxs },
 	start: { justifyContent: "flex-start" },
 	words: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"], flexShrink: 1 },
 	read: { color: t.color.info },
@@ -38,7 +38,7 @@ const styles = themed((t) => ({
 	retryText: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.fg },
 	pressed: { opacity: 0.6 },
 	faces: { flexDirection: "row" },
-	face: { marginStart: -4, borderRadius: t.corner.pill, borderWidth: 2, borderColor: t.color.panel },
+	face: { marginStart: -t.space.xs, borderRadius: t.corner.pill, borderWidth: 2, borderColor: t.color.panel },
 	firstFace: { marginStart: 0 },
 } as const))
 

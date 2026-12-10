@@ -72,7 +72,7 @@ const styles = themed((t) => ({
 	// Android's navigation bar: no rule above, the surface a step off the page, 80 tall
 	barAndroid: { borderTopWidth: 0, backgroundColor: t.scheme === "dark" ? t.color.raised : t.color.grouped },
 	tabAndroid: { paddingTop: t.space.md, paddingBottom: t.space.lg, gap: t.space.xs },
-	pill: { width: 64, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+	pill: { width: 64, height: 32, borderRadius: t.corner.pill, alignItems: "center", justifyContent: "center" },
 	pillCurrent: { backgroundColor: t.scheme === "dark" ? t.color.selected : alpha(t.color.fg, 0.1) },
 	labelCurrentAndroid: { color: t.color.fg, fontWeight: t.weight.semibold },
 } as const))

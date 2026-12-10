@@ -71,7 +71,7 @@ const styles = themed((t) => ({
 	up: { transform: [{ rotate: "180deg" }] },
 	swatchButton: { width: t.density.control, height: t.density.control, alignItems: "center", justifyContent: "center", borderRadius: t.corner.control },
 	pressed: { backgroundColor: t.color.hover },
-	dot: { width: 18, height: 18, borderRadius: 9, borderWidth: t.stroke.hairline, borderColor: t.color.lineStrong },
+	dot: { width: 18, height: 18, borderRadius: t.corner.pill, borderWidth: t.stroke.hairline, borderColor: t.color.lineStrong },
 	swatches: { flexDirection: "row", flexWrap: "wrap", gap: t.space.xxs, paddingStart: t.space.xs },
 	picked: { borderWidth: 2, borderColor: t.color.fg },
 	preview: { flexDirection: "row", alignItems: "baseline", gap: t.space.sm },

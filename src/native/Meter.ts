@@ -61,14 +61,14 @@ const styles = themed((t) => ({
 	fill: { height: "100%", borderRadius: t.corner.pill },
 	note: { ...t.type.body, fontSize: t.font.sm },
 	// breakdown
-	split: { gap: 2, backgroundColor: "transparent" },
+	split: { gap: t.space.xxs, backgroundColor: "transparent" },
 	segment: { height: "100%", flexShrink: 1, minWidth: 2 },
 	rest: { flexGrow: 1, height: "100%", backgroundColor: t.color.selected },
 	legend: { flexDirection: "row", flexWrap: "wrap", columnGap: t.space.lg, rowGap: t.space.xs },
 	legendItem: { flexDirection: "row", alignItems: "center", gap: t.space.xs },
 	legendText: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	legendLabel: { color: t.color.fg },
-	dot: { width: 8, height: 8, borderRadius: 4 },
+	dot: { width: 8, height: 8, borderRadius: t.corner.pill },
 	free: { backgroundColor: t.color.selected, borderWidth: t.stroke.hairline, borderColor: t.color.lineStrong },
 } as const))
 

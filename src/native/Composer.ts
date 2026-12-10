@@ -152,6 +152,7 @@ const styles = themed((t) => ({
 	status: { ...t.type.meta, color: t.color.muted, flexShrink: 1 },
 	reason: { ...t.type.meta, color: t.color.warning, paddingHorizontal: t.space.md },
 	refusal: { ...t.type.meta, color: t.color.danger, paddingHorizontal: t.space.md },
+	// fixed shape: the stop glyph
 	stop: { width: 10, height: 10, borderRadius: 2, backgroundColor: t.color.accentFg },
 	files: { flexDirection: "row", flexWrap: "wrap", gap: t.space.xs, paddingHorizontal: t.space.xs },
 	quotes: { gap: t.space.xs, paddingHorizontal: t.space.xs },
@@ -162,7 +163,7 @@ const styles = themed((t) => ({
 	photoFailed: { borderColor: t.color.danger, opacity: 0.6 },
 	// a round mark on the picture's corner, inside a full touch target
 	photoRemove: { position: "absolute", top: 0, end: 0, width: t.density.control, height: t.density.control, alignItems: "flex-end", padding: t.space.xs },
-	mark: { width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.55)" },
+	mark: { width: 22, height: 22, borderRadius: t.corner.pill, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.55)" },
 	markPressed: { opacity: 0.7 },
 	photoRetry: { position: "absolute", top: 18, start: 14 },
 	file: { flexDirection: "row", alignItems: "center", gap: t.space.sm, padding: t.space.xs, flexBasis: "100%", borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised },

@@ -27,7 +27,7 @@ const styles = themed((t) => ({
 	row: { gap: t.space.sm, paddingVertical: t.space.xs, paddingHorizontal: t.space.md },
 	ruled: { borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 	line: { flexDirection: "row", alignItems: "center", gap: t.space.xs },
-	name: { flex: 1, minWidth: 0, gap: 2 },
+	name: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	question: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	unasked: { color: t.color.muted },
 	meta: { ...t.type.meta, color: t.color.muted },

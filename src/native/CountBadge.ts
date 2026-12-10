@@ -61,7 +61,7 @@ const styles = themed((t) => ({
 	over: { position: "absolute", top: 0, start: -12, borderWidth: 2, borderColor: t.color.panel, boxSizing: "content-box" },
 	overDot: { start: -8 },
 	// Android's badges wear no ring; the 2 the ring took stays, so the badge sits where it did
-	overAndroid: { borderWidth: 0, margin: 2 },
+	overAndroid: { borderWidth: 0, margin: t.space.xxs },
 	anchor: { alignSelf: "flex-start" },
 } as const))
 

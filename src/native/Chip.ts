@@ -66,7 +66,7 @@ const styles = themed((t) => ({
 	labelSelected: { color: t.color.panel },
 	icon: { opacity: 0.8 },
 	// the × is as tall as a touch target, and hangs past the chip rather than growing it
-	remove: { width: t.density.control - 4, height: t.density.control, marginVertical: -4, alignItems: "center", justifyContent: "center", borderRadius: t.corner.pill },
+	remove: { width: t.density.control - 4, height: t.density.control, marginVertical: -t.space.xs, alignItems: "center", justifyContent: "center", borderRadius: t.corner.pill },
 	removePressed: { backgroundColor: t.color.hover },
 } as const))
 

@@ -83,7 +83,7 @@ const styles = themed((t) => ({
 	frame: { width: "100%", height: "100%", overflow: "hidden", alignItems: "center", justifyContent: "center", gap: t.space.sm, backgroundColor: "#000000" },
 	fill: { position: "absolute", top: 0, start: 0, end: 0, bottom: 0 },
 	pressed: { opacity: 0.85 },
-	play: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: alpha("#000000", 0.55) },
+	play: { width: 44, height: 44, borderRadius: t.corner.pill, alignItems: "center", justifyContent: "center", backgroundColor: alpha("#000000", 0.55) },
 	dim: { opacity: 0.4 },
 	failed: { ...t.type.meta, color: "#ffffff", fontWeight: t.weight.semibold, paddingHorizontal: t.space.md, textAlign: "center" },
 } as const))

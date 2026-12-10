@@ -48,7 +48,7 @@ const styles = themed((t) => {
 		list: { gap: t.space.xs },
 		item: { flexDirection: "row", gap: t.space.sm },
 		marker: { minWidth: 18, textAlign: "right", color: t.color.muted, fontVariant: ["tabular-nums"] },
-		box: { width: 16, height: 16, marginTop: 3, borderRadius: 4, borderWidth: 1.5, borderColor: t.color.lineStrong, alignItems: "center", justifyContent: "center" },
+		box: { width: 16, height: 16, marginTop: 3, borderRadius: t.corner.tag - 1, borderWidth: 1.5, borderColor: t.color.lineStrong, alignItems: "center", justifyContent: "center" },
 		boxOn: { backgroundColor: t.color.accent, borderColor: t.color.accent },
 		itemBody: { flex: 1, minWidth: 0 },
 		quote: { paddingStart: t.space.lg, borderStartWidth: 3, borderStartColor: t.color.lineStrong },

@@ -373,6 +373,38 @@ const shapeRoles = {
 	},
 }
 
+// Native corners and spacing come from the theme (t.corner, t.space), as on the web, so a theme
+// reshapes Native too. A spacing value off the scale (an optical nudge, an avatar's width) is left
+// alone; a drawing says so on the line before: `// fixed shape: <why>`.
+const SPACE_STEPS = new Map([[2, "xxs"], [4, "xs"], [6, "sm"], [8, "md"], [12, "lg"], [16, "xl"], [24, "xxl"]])
+const nativeShape = {
+	meta: { type: "problem", schema: [] },
+	create(context) {
+		const source = context.sourceCode
+		const fixed = (c) => /fixed shape: \S/u.test(c.value)
+		const excused = (node) => {
+			for (let n = node; n !== null && n !== undefined; n = n.parent) {
+				if (n.type !== "Property") continue
+				const line = n.loc.start.line
+				if (source.getCommentsBefore(n).some(fixed) || source.getAllComments().some((c) => c.loc.end.line === line - 1 && fixed(c))) return true
+			}
+			return false
+		}
+		const number = (v) => (v.type === "Literal" && typeof v.value === "number" ? v.value : v.type === "UnaryExpression" && v.operator === "-" && v.argument.type === "Literal" && typeof v.argument.value === "number" ? -v.argument.value : undefined)
+		return {
+			"Property[key.name=/^border[A-Za-z]*Radius$/]"(node) {
+				const r = number(node.value)
+				if (r !== undefined && r > 0 && !excused(node)) context.report({ node: node.value, message: "Use a corner role (t.corner.tag, control, card, popover, modal or pill; pill rounds a dot or bar fully), so the theme sets the shape." })
+			},
+			"Property[key.name=/^(padding|margin|gap|rowGap|columnGap)(Horizontal|Vertical|Top|Bottom|Start|End|Left|Right)?$/]"(node) {
+				const v = number(node.value)
+				const step = v === undefined ? undefined : SPACE_STEPS.get(Math.abs(v))
+				if (step !== undefined && !excused(node)) context.report({ node: node.value, message: `Use the space scale: ${v < 0 ? "-" : ""}t.space.${step}, so the theme sets the spacing.` })
+			},
+		}
+	},
+}
+
 // The kit's loops live in src/Loop.ts, so every spinner turns at one speed and behaves the same
 // under reduced motion. A keyframe that turns a full circle is a spinner of its own.
 const oneSpinner = {
@@ -738,8 +770,8 @@ export default [
 		// the kit's Native pieces
 		files: ["src/native/**/*.ts"],
 		ignores: ["src/native/tokens.ts", "src/native/Theme.ts"],
-		plugins: { type: { rules: { scale: typeScale } } },
-		rules: { "type/scale": ["error", { native: true }] },
+		plugins: { type: { rules: { scale: typeScale } }, native: { rules: { shape: nativeShape } } },
+		rules: { "type/scale": ["error", { native: true }], "native/shape": "error" },
 	},
 	{
 		files: ["src/templates/**/*.ts"],

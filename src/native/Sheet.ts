@@ -78,8 +78,8 @@ const styles = themed((t) => ({
 	skirt: { position: "absolute", bottom: 0, start: 0, end: 0, height: 96, backgroundColor: t.color.overlay },
 	grouped: { backgroundColor: t.color.grouped },
 	handle: t.os === "android"
-		? { alignSelf: "center" as const, width: 32, height: 4, borderRadius: 2, marginTop: 16, backgroundColor: alpha(t.color.muted, 0.4) }
-		: { alignSelf: "center" as const, width: 36, height: 5, borderRadius: 3, marginTop: t.space.sm, backgroundColor: t.color.lineStrong },
+		? { alignSelf: "center" as const, width: 32, height: 4, borderRadius: t.corner.pill, marginTop: t.space.xl, backgroundColor: alpha(t.color.muted, 0.4) }
+		: { alignSelf: "center" as const, width: 36, height: 5, borderRadius: t.corner.pill, marginTop: t.space.sm, backgroundColor: t.color.lineStrong },
 	header: { flexDirection: "row", alignItems: "flex-start", gap: t.space.md, paddingHorizontal: t.space.xl, paddingTop: t.space.lg, paddingBottom: t.space.md },
 	headings: { flex: 1, minWidth: 0, gap: t.space.xxs, paddingTop: t.space.sm },
 	title: { ...t.type.section, color: t.color.fg },

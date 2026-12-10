@@ -19,7 +19,7 @@ const styles = themed((t) => ({
 	value: { ...t.type.code, color: t.color.fg, paddingVertical: t.space.xs, paddingHorizontal: t.space.sm, borderRadius: t.corner.control, backgroundColor: t.color.raised },
 	hint: { ...t.type.meta, color: t.color.muted },
 	row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.sm },
-	dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: t.color.accent },
+	dot: { width: 6, height: 6, borderRadius: t.corner.pill, backgroundColor: t.color.accent },
 	confirm: { gap: t.space.sm, padding: t.space.md, borderRadius: t.corner.control, backgroundColor: t.color.raised },
 	body: { ...t.type.body, color: t.color.fg },
 } as const))

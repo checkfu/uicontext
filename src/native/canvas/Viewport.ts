@@ -136,7 +136,7 @@ const styles = themed((t) => ({
 	spacingLabel: { position: "absolute", width: 160, marginStart: -80, marginTop: -9, alignItems: "center" },
 	spacingText: { ...t.type.meta, fontVariant: ["tabular-nums"], paddingHorizontal: t.space.xs, borderRadius: t.corner.tag, overflow: "hidden", color: "#ffffff", backgroundColor: t.color.info },
 	gapText: { ...t.type.meta, fontVariant: ["tabular-nums"], paddingHorizontal: t.space.xxs, borderRadius: t.corner.tag, overflow: "hidden", color: "#ffffff", backgroundColor: t.color.danger },
-	cursorName: { ...t.type.meta, marginStart: 12, marginTop: -2, paddingHorizontal: t.space.xs, borderRadius: t.corner.tag, color: "#ffffff", overflow: "hidden" },
+	cursorName: { ...t.type.meta, marginStart: t.space.lg, marginTop: -t.space.xxs, paddingHorizontal: t.space.xs, borderRadius: t.corner.tag, color: "#ffffff", overflow: "hidden" },
 	review: {
 		position: "absolute", width: REVIEW_WIDTH, flexDirection: "row", gap: t.space.xxs, padding: t.space.xxs,
 		borderRadius: t.corner.control, backgroundColor: t.color.panel, borderWidth: t.stroke.hairline, borderColor: t.color.line, ...t.shadow.raised,
@@ -145,7 +145,8 @@ const styles = themed((t) => ({
 	reviewPressed: { opacity: 0.7 },
 	reviewText: { ...t.type.meta, color: t.color.fg, fontWeight: t.weight.medium },
 	pin: { position: "absolute", width: PIN, height: PIN, marginStart: -PIN / 2, marginTop: -PIN, alignItems: "center", justifyContent: "center" },
-	pinDot: { width: 24, height: 24, borderRadius: 12, borderBottomStartRadius: 2, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: t.color.panel },
+	// fixed shape: a map pin, its point a sharp corner
+	pinDot: { width: 24, height: 24, borderRadius: t.corner.pill, borderBottomStartRadius: 2, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: t.color.panel },
 	pinText: { ...t.type.meta, color: "#ffffff", fontWeight: t.weight.semibold },
 	draft: { position: "absolute", padding: 0, color: t.color.fg },
 	textBar: { position: "absolute", top: 0, start: 0, end: 0 },
@@ -312,6 +313,7 @@ const drawShape = <M>(h: Native.H<M>, index: SceneIndex, s: Shape, o: Point, ske
 			const size = s.font?.size ?? 18
 			const height = Math.max(s.h, stickyHeight(s, s.text ?? ""))
 			return [h.view.key(s.id).style(place({ ...s, h: height }, {
+				// fixed shape: a sticky note, drawn in canvas units
 				...turn, backgroundColor: fill ?? defaultSticky, borderRadius: 2, padding: 16, justifyContent: "center",
 				shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 2 }, elevation: 2,
 			})).prop("testID", ids ? `shape-${s.id}` : undefined).children(

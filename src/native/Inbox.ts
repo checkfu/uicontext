@@ -46,7 +46,7 @@ const styles = themed((t) => ({
 	rowCurrent: { backgroundColor: t.color.selected },
 	rowPressed: { backgroundColor: t.color.hover },
 	mark: { width: t.space.xxl + t.space.md, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
-	dot: { width: 8, height: 8, borderRadius: 4, borderWidth: t.stroke.control, borderColor: "transparent" },
+	dot: { width: 8, height: 8, borderRadius: t.corner.pill, borderWidth: t.stroke.control, borderColor: "transparent" },
 	dotOn: { backgroundColor: t.color.accent, borderColor: t.color.accent },
 	dotRead: { borderColor: t.color.lineStrong },
 	// the open press fills the row's height, so a tap above or below the words still opens it

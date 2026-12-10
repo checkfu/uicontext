@@ -44,7 +44,7 @@ export interface TerminalOptions {
 
 const styles = themed((t) => ({
 	log: { gap: t.space.md, padding: t.space.lg, borderRadius: t.corner.card, backgroundColor: t.color.raised },
-	entry: { gap: 2 },
+	entry: { gap: t.space.xxs },
 	head: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
 	prompt: { ...t.type.code, flex: 1, minWidth: 0, color: t.color.fg },
 	cwd: { color: t.color.faint },
@@ -57,7 +57,7 @@ const styles = themed((t) => ({
 	scroll: { flex: 1, borderRadius: t.corner.card, backgroundColor: t.color.raised },
 	scrollBody: { padding: t.space.lg },
 	entryStart: { paddingTop: t.space.md },
-	exitRow: { alignItems: "flex-start", paddingTop: 2 },
+	exitRow: { alignItems: "flex-start", paddingTop: t.space.xxs },
 } as const))
 
 const fgOf = (theme: Theme, c: AnsiColor) =>

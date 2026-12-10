@@ -31,7 +31,7 @@ const styles = themed((t) => ({
 	path: { flex: 1, minWidth: 0, flexDirection: "row" },
 	dir: { ...t.type.code, fontSize: t.font.sm, flexShrink: 1, color: t.color.faint },
 	name: { ...t.type.code, fontSize: t.font.sm, flexShrink: 0, maxWidth: "100%", color: t.color.fg },
-	unseen: { width: 6, height: 6, borderRadius: 3, backgroundColor: t.color.info },
+	unseen: { width: 6, height: 6, borderRadius: t.corner.pill, backgroundColor: t.color.info },
 	badge: { ...t.type.meta, color: t.color.success },
 	badgeRemoved: { color: t.color.danger },
 	more: { ...t.type.meta, color: t.color.muted },

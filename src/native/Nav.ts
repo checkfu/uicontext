@@ -48,7 +48,7 @@ const styles = themed((t) => ({
 	label: { ...t.type.body, color: t.color.fg, flex: 1, minWidth: 0 },
 	labelCurrent: { fontWeight: t.weight.semibold },
 	muted: { opacity: 0.55 },
-	dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: t.color.accent },
+	dot: { width: 8, height: 8, borderRadius: t.corner.pill, backgroundColor: t.color.accent },
 	badge: { ...t.type.meta, color: t.color.muted, paddingHorizontal: t.space.sm, borderRadius: t.corner.tag, backgroundColor: t.color.hover, overflow: "hidden" },
 	count: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
 	note: { ...t.type.meta, color: t.color.muted, paddingHorizontal: t.space.md, paddingVertical: t.space.sm },

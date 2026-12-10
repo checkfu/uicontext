@@ -90,7 +90,7 @@ export const ConnectorCard = /* @__PURE__ */ Native.component(ConnectorCardLogic
 			),
 			props.permissions !== undefined && props.permissions.length > 0 &&
 				h.view.style(s.chips).prop("accessibilityLabel", t(h, "connect.whatNameCanDo", { name: props.name })).children(...props.permissions.map((p) => Chip(h, { label: p }))),
-			props.appliesTo !== undefined && h.view.style({ gap: 4 }).children(
+			props.appliesTo !== undefined && h.view.style({ gap: themeOf(h).space.xs }).children(
 				h.text.style(s.legend).children(props.appliesTo.legend),
 				...props.appliesTo.options.map((option) => Checkbox(h, {
 					key: option.value,

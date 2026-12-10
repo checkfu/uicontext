@@ -52,7 +52,7 @@ const styles = themed((t) => ({
 	name: { ...t.type.body, flex: 1, minWidth: 0, color: t.color.fg },
 	mono: { ...t.type.code, fontSize: t.font.sm },
 	time: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
-	dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: t.color.faint },
+	dot: { width: 8, height: 8, borderRadius: t.corner.pill, backgroundColor: t.color.faint },
 	finished: { backgroundColor: t.color.success },
 	failed: { backgroundColor: t.color.danger },
 	output: { gap: t.space.sm, paddingHorizontal: t.space.lg, paddingBottom: t.space.md },

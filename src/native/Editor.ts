@@ -364,8 +364,8 @@ const styles = themed((t) => ({
 	item: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row + t.space.sm, borderRadius: t.corner.control },
 	tile: { width: 36, height: 36, borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.app, alignItems: "center", justifyContent: "center" },
 	tileText: { ...t.type.control, color: t.color.fg },
-	swatch: { width: 14, height: 14, borderRadius: 7 },
-	itemText: { flex: 1, minWidth: 0, gap: 2 },
+	swatch: { width: 14, height: 14, borderRadius: t.corner.pill },
+	itemText: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	itemLabel: { ...t.type.body, color: t.color.fg },
 	itemDescription: { ...t.type.meta, color: t.color.muted },
 	empty: { ...t.type.meta, color: t.color.muted, paddingVertical: t.space.lg, textAlign: "center" },
@@ -403,14 +403,14 @@ const styles = themed((t) => ({
 	fileTitle: { ...t.type.body, flex: 1, minWidth: 0, color: t.color.fg, fontWeight: t.weight.medium },
 	fileDetail: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
 	upload: { flexDirection: "row", alignItems: "center", gap: t.space.sm, minHeight: t.density.control, paddingStart: t.space.md },
-	uploadTrack: { flex: 1, height: 4, borderRadius: 2, overflow: "hidden", backgroundColor: t.color.selected },
-	uploadFill: { height: 4, borderRadius: 2, backgroundColor: t.color.accent },
+	uploadTrack: { flex: 1, height: 4, borderRadius: t.corner.pill, overflow: "hidden", backgroundColor: t.color.selected },
+	uploadFill: { height: 4, borderRadius: t.corner.pill, backgroundColor: t.color.accent },
 	uploadStatus: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	uploadFailed: { flex: 1, color: t.color.danger },
 	pickFailed: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingVertical: t.space.sm },
 	pickFailedText: { ...t.type.meta, flex: 1, color: t.color.danger },
 	// over the rows, so showing it moves nothing
-	drop: { position: "absolute", top: -2, start: 0, end: 0, height: 3, borderRadius: 2, backgroundColor: alpha(t.color.accent, 0.6), zIndex: 5 },
+	drop: { position: "absolute", top: -2, start: 0, end: 0, height: 3, borderRadius: t.corner.pill, backgroundColor: alpha(t.color.accent, 0.6), zIndex: 5 },
 } as const))
 
 // A row's screen-reader actions, the same array from one render to the next: a new one would be

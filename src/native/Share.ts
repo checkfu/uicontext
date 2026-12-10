@@ -81,7 +81,7 @@ const styles = themed((t) => ({
 	name: { ...t.type.body, fontSize: t.font.lg, fontWeight: t.weight.medium, color: t.color.fg },
 	detail: { ...t.type.meta, color: t.color.muted },
 	// the size of a person's avatar beside it, so every name starts on one line
-	mark: { width: 24, height: 24, borderRadius: 12, backgroundColor: t.color.raised, alignItems: "center", justifyContent: "center" },
+	mark: { width: 24, height: 24, borderRadius: t.corner.pill, backgroundColor: t.color.raised, alignItems: "center", justifyContent: "center" },
 	role: { ...t.type.meta, color: t.color.muted, backgroundColor: t.color.selected, paddingHorizontal: t.space.md, paddingVertical: t.space.xxs, borderRadius: t.corner.pill, overflow: "hidden" },
 	rolePick: { flexDirection: "row", alignItems: "center", gap: t.space.xs, minHeight: t.density.control, paddingHorizontal: t.space.md, borderRadius: t.corner.control, borderWidth: t.stroke.control, borderColor: t.color.line },
 	rolePickText: { ...t.type.control, color: t.color.fg },

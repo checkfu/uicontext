@@ -23,7 +23,7 @@ const picture = /* @__PURE__ */ Native.defineView(() => new Native.Element<any, 
 const styles = themed((t) => ({
 	link: { flexDirection: "row", gap: t.space.md, padding: t.space.md, borderStartWidth: 3, borderColor: t.color.line, backgroundColor: t.color.raised, borderRadius: t.corner.control },
 	pressed: { opacity: 0.7 },
-	body: { flex: 1, minWidth: 0, gap: 2 },
+	body: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	head: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
 	site: { ...t.type.meta, flexShrink: 1, color: t.color.muted },
 	state: { ...t.type.meta, paddingHorizontal: t.space.sm, borderRadius: t.corner.pill, backgroundColor: t.color.selected, color: t.color.fg, overflow: "hidden" },

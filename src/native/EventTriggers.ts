@@ -66,7 +66,7 @@ export const EventTriggers = /* @__PURE__ */ Native.component(EventTriggersLogic
 				.key(a)
 				.prop("accessibilityLabel", `${t(h, `eventTriggers.${a}`)} ${tr.label}`)
 		const chips = (label: string, items: ReadonlyArray<{ readonly value: string; readonly label: string }>, picked: string, pick: (value: string) => typeof EventTriggersMessage.Type, error?: string) =>
-			h.view.prop("role", "radiogroup").prop("accessibilityLabel", label).style({ gap: 8 }).children(
+			h.view.prop("role", "radiogroup").prop("accessibilityLabel", label).style({ gap: themeOf(h).space.md }).children(
 				h.text.style(s.label).prop("importantForAccessibility", "no").children(label),
 				h.view.style(s.chips).children(items.map((item) => Chip(h, { label: item.label, selected: item.value === picked, onPress: pick(item.value) }).key(item.value))),
 				error !== undefined && h.text.style(s.refused).children(error),
@@ -83,7 +83,7 @@ export const EventTriggers = /* @__PURE__ */ Native.component(EventTriggersLogic
 					Button(h, { label: t(h, "eventTriggers.done"), size: "sm", onPress: EventTriggersMessage.ClickedDone(), testID: "trigger-secret-done" }),
 				),
 			),
-			h.view.style({ gap: 8 }).children(
+			h.view.style({ gap: themeOf(h).space.md }).children(
 				h.text.style(s.heading).prop("role", "heading").children(t(h, "eventTriggers.heading")),
 				props.triggers.length === 0
 					? h.text.style(s.hint).children(t(h, "eventTriggers.none"))

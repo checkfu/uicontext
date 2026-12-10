@@ -92,7 +92,7 @@ const styles = themed((t) => ({
 	agentName: { color: t.color.agent },
 	meta: { ...t.type.meta, color: t.color.faint },
 	thinking: { ...t.type.body, color: t.color.muted, fontStyle: "italic" },
-	steps: { gap: 2 },
+	steps: { gap: t.space.xxs },
 	step: { ...t.type.meta, color: t.color.muted },
 	stepFailed: { color: t.color.danger },
 	end: { ...t.type.meta, color: t.color.danger },

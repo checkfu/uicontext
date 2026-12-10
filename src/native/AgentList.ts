@@ -51,8 +51,8 @@ const styles = themed((t) => ({
 	row: { flexDirection: "row", alignItems: "flex-start", gap: t.space.md, minHeight: t.density.row, paddingVertical: t.space.md, paddingHorizontal: t.space.lg },
 	pressed: { backgroundColor: t.color.hover },
 	current: { backgroundColor: t.color.selected },
-	face: { paddingTop: 2 },
-	text: { flex: 1, minWidth: 0, gap: 2 },
+	face: { paddingTop: t.space.xxs },
+	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	top: { flexDirection: "row", alignItems: "baseline", gap: t.space.sm, minWidth: 0 },
 	name: { ...t.type.control, fontSize: t.font.lg, color: t.color.fg, flexShrink: 1 },
 	unreadName: { fontWeight: t.weight.semibold },
@@ -62,12 +62,12 @@ const styles = themed((t) => ({
 	bottom: { flexDirection: "row", alignItems: "flex-start", gap: t.space.md },
 	preview: { ...t.type.body, color: t.color.muted, flex: 1, minWidth: 0 },
 	unreadPreview: { color: t.color.fg },
-	dot: { width: 8, height: 8, marginTop: 6, borderRadius: 4, backgroundColor: t.color.info },
+	dot: { width: 8, height: 8, marginTop: t.space.sm, borderRadius: t.corner.pill, backgroundColor: t.color.info },
 	pinned: { flexDirection: "row", gap: t.space.md, paddingVertical: t.space.sm },
 	pin: { width: 88, alignItems: "center", gap: t.space.sm, paddingVertical: t.space.md, paddingHorizontal: t.space.xs, borderRadius: t.corner.card, borderCurve: "continuous" },
 	pinName: { ...t.type.meta, color: t.color.muted, maxWidth: "100%" },
 	pinCurrent: { color: t.color.fg },
-	pinDot: { position: "absolute", top: t.space.md, end: 18, width: 10, height: 10, borderRadius: 5, backgroundColor: t.color.info, borderWidth: 2, borderColor: t.color.app },
+	pinDot: { position: "absolute", top: t.space.md, end: 18, width: 10, height: 10, borderRadius: t.corner.pill, backgroundColor: t.color.info, borderWidth: 2, borderColor: t.color.app },
 } as const))
 
 /** One agent as a conversation: face, name, when, and its status in up to two lines. */

@@ -29,7 +29,7 @@ const styles = themed((t) => ({
 	label: { ...t.type.body, color: t.color.fg },
 	size: { ...t.type.body, minWidth: 28, textAlign: "center", color: t.color.fg, fontVariant: ["tabular-nums"] },
 	sep: { width: t.stroke.hairline, height: 24, marginHorizontal: t.space.xs, backgroundColor: t.color.line },
-	swatch: { width: 20, height: 20, borderRadius: 10, borderWidth: t.stroke.hairline, borderColor: t.color.lineStrong },
+	swatch: { width: 20, height: 20, borderRadius: t.corner.pill, borderWidth: t.stroke.hairline, borderColor: t.color.lineStrong },
 	swatchOn: { borderWidth: 2, borderColor: t.color.fg },
 } as const))
 

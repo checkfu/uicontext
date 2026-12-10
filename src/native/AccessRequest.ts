@@ -16,7 +16,7 @@ const { t } = labels(accessRequestLabels)
 
 const styles = themed((t) => ({
 	root: { alignItems: "center", gap: t.space.lg, width: "100%", maxWidth: 420, alignSelf: "center" },
-	mark: { width: 40, height: 40, alignItems: "center", justifyContent: "center", borderRadius: 20, backgroundColor: t.color.raised },
+	mark: { width: 40, height: 40, alignItems: "center", justifyContent: "center", borderRadius: t.corner.pill, backgroundColor: t.color.raised },
 	text: { gap: t.space.xs, alignItems: "center" },
 	title: { ...t.type.section, color: t.color.fg, textAlign: "center" },
 	hint: { ...t.type.meta, color: t.color.muted, textAlign: "center" },

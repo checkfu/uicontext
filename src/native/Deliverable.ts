@@ -36,7 +36,7 @@ const styles = themed((t) => ({
 	subtitle: { ...t.type.body, color: t.color.muted },
 	onCover: { color: t.color.accentFg },
 	stats: { flexDirection: "row", flexWrap: "wrap", gap: t.space.lg },
-	stat: { minWidth: 96, gap: 2 },
+	stat: { minWidth: 96, gap: t.space.xxs },
 	statValue: { ...t.type.figure, color: t.color.fg },
 	statLabel: { ...t.type.meta, color: t.color.muted },
 	bullets: { gap: t.space.xs },
@@ -48,12 +48,13 @@ const styles = themed((t) => ({
 	bars: { flexDirection: "row", alignItems: "flex-end", gap: t.space.sm, height: 132 },
 	barColumn: { flex: 1, alignItems: "center", justifyContent: "flex-end", gap: t.space.xxs, height: "100%" },
 	barValue: { ...t.type.meta, fontSize: t.font.xs, color: t.color.fg, fontVariant: ["tabular-nums"] },
+	// fixed shape: a chart bar
 	bar: { width: "100%", borderTopStartRadius: 3, borderTopEndRadius: 3, backgroundColor: t.color.lineStrong },
 	barOn: { backgroundColor: t.color.accent },
 	barLabels: { flexDirection: "row", gap: t.space.sm },
 	barLabel: { flex: 1, ...t.type.meta, fontSize: t.font.xs, color: t.color.muted, textAlign: "center" },
 	notes: { gap: t.space.sm },
-	note: { gap: 2, paddingStart: t.space.md, borderStartWidth: 2, borderColor: t.color.line },
+	note: { gap: t.space.xxs, paddingStart: t.space.md, borderStartWidth: 2, borderColor: t.color.line },
 	noteLabel: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.fg },
 	noteText: { ...t.type.meta, color: t.color.muted },
 	// the foot sits at the slide's bottom however little is on it
@@ -83,7 +84,7 @@ const styles = themed((t) => ({
 	pressed: { backgroundColor: t.color.hover },
 	kind: { width: 40, height: 40, borderRadius: t.corner.control, borderCurve: "continuous", alignItems: "center", justifyContent: "center" },
 	kindText: { ...t.type.meta, fontSize: t.font.xs, fontWeight: t.weight.bold },
-	cardText: { flex: 1, minWidth: 0, gap: 2 },
+	cardText: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	cardName: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.medium },
 	cardMeta: { ...t.type.meta, color: t.color.muted },
 	// viewer

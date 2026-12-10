@@ -47,7 +47,7 @@ const styles = themed((t) => ({
 	sm: { minHeight: 18, paddingHorizontal: 5, borderRadius: t.corner.tag - 2 },
 	pill: { borderRadius: t.corner.pill },
 	text: { fontSize: t.font.xs, fontWeight: t.weight.medium, letterSpacing: 0.05, fontVariant: ["tabular-nums"] },
-	dot: { width: 6, height: 6, borderRadius: 3 },
+	dot: { width: 6, height: 6, borderRadius: t.corner.pill },
 } as const))
 
 /** The wash, line and ink of one tone at one emphasis. */

@@ -51,7 +51,7 @@ const styles = themed((t) => ({
 	note: { ...t.type.meta, color: t.color.faint },
 	outcome: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
 	outcomeText: { ...t.type.meta, flex: 1, color: t.color.muted },
-	dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: t.color.faint },
+	dot: { width: 6, height: 6, borderRadius: t.corner.pill, backgroundColor: t.color.faint },
 	approved: { backgroundColor: t.color.success },
 	refusal: { ...t.type.meta, color: t.color.danger },
 	buttons: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },

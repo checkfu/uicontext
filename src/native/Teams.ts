@@ -48,7 +48,7 @@ const styles = themed((t) => ({
 	archived: { color: t.color.muted },
 	meta: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	faces: { flexDirection: "row", alignItems: "center" },
-	face: { marginStart: -4, borderRadius: t.corner.pill, borderWidth: 2, borderColor: t.color.panel },
+	face: { marginStart: -t.space.xs, borderRadius: t.corner.pill, borderWidth: 2, borderColor: t.color.panel },
 	firstFace: { marginStart: 0 },
 	panel: { gap: t.space.xs, paddingHorizontal: t.space.lg, paddingBottom: t.space.md },
 	actions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm, paddingTop: t.space.sm },

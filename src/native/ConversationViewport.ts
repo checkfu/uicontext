@@ -30,7 +30,7 @@ const styles = themed((t) => ({
 		gap: t.space.xs,
 		minHeight: t.density.control,
 		paddingHorizontal: t.space.lg,
-		borderRadius: 999,
+		borderRadius: t.corner.pill,
 		backgroundColor: t.color.overlay,
 		borderWidth: t.stroke.hairline,
 		borderColor: t.color.line,

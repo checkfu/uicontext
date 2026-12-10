@@ -56,7 +56,7 @@ const styles = themed((t) => ({
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
 	meta: { ...t.type.meta, color: t.color.muted },
 	list: { borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel, overflow: "hidden" },
-	row: { gap: 2, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm },
+	row: { gap: t.space.xxs, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm },
 	line: { flexDirection: "row", alignItems: "baseline", gap: t.space.sm },
 	name: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.medium, flexShrink: 1 },
 	body: { ...t.type.body, color: t.color.fg },

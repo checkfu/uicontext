@@ -80,7 +80,7 @@ const styles = themed((t) => ({
 	on: { backgroundColor: t.color.fg },
 	leave: { marginStart: "auto", width: 56, backgroundColor: t.color.danger },
 	pressed: { opacity: 0.6 },
-	count: { position: "absolute", top: -2, end: -2, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: t.corner.pill, backgroundColor: t.color.fg, alignItems: "center", justifyContent: "center" },
+	count: { position: "absolute", top: -2, end: -2, minWidth: 16, height: 16, paddingHorizontal: t.space.xs, borderRadius: t.corner.pill, backgroundColor: t.color.fg, alignItems: "center", justifyContent: "center" },
 	countText: { fontSize: t.font.xxs, fontWeight: t.weight.semibold, color: t.color.panel, fontVariant: ["tabular-nums"] },
 	stageArea: { flex: 1, backgroundColor: t.color.app },
 	stage: { flex: 1, gap: t.space.lg, padding: t.space.lg },
@@ -93,7 +93,7 @@ const styles = themed((t) => ({
 	camera: { position: "absolute", top: 0, start: 0, end: 0, bottom: 0 },
 	cameraTile: { overflow: "hidden", justifyContent: "flex-end", paddingBottom: t.space.sm },
 	cameraFace: { width: 32, height: 32, borderRadius: t.corner.pill, overflow: "hidden" },
-	cameraName: { position: "relative", zIndex: 1, color: "#ffffff", backgroundColor: "rgba(0,0,0,0.45)", borderRadius: t.corner.control, overflow: "hidden", paddingVertical: 2 },
+	cameraName: { position: "relative", zIndex: 1, color: "#ffffff", backgroundColor: "rgba(0,0,0,0.45)", borderRadius: t.corner.control, overflow: "hidden", paddingVertical: t.space.xxs },
 	stageControls: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: t.space.md },
 } as const))
 
