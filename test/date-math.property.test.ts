@@ -26,7 +26,8 @@ describe("date math", () => {
 		const iso = fromEpochDay(day)
 		if ((partsOf(iso)?.day ?? 99) > 28) return
 		const year = partsOf(iso)?.year ?? 0
-		if (year < 60 || year > 9940) return
+		// both steps can move up to 50 years each, and every month on the way must lie in years 1 to 9999
+		if (year < 101 || year > 9898) return
 		expect(addMonths(addMonths(iso, first), second)).toBe(addMonths(iso, first + second))
 	})
 })
