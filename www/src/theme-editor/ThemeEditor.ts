@@ -21,7 +21,7 @@ import { CodeBlock } from "../CodeBlock.ts"
 import { Icon } from "../icons.ts"
 import { formatRatio, level, normalizeHex } from "./color.ts"
 import { accentScale, type CheckResult, contrastReport, customProperties, deriveTokens, themeValuesOf, type Tokens, ownGrays, withGray } from "./derive.ts"
-import { changedGroups, cssVariables, installCommand, registryFileName, registryItem, sourceEntry, styleXFile, themeFileName } from "./exports.ts"
+import { changedGroups, cssVariables, installCommand, registryFileName, sharedFile, sharedFileName, sharedRegistryItem, sourceEntry, styleXFile, themeFileName } from "./exports.ts"
 import { languageOf, languagePresets } from "./languages.ts"
 import { ThemeSignature } from "../../../src/ThemeSignature.ts"
 import { ThemeSpec as SpecSheet } from "../../../src/ThemeSpec.ts"
@@ -78,7 +78,7 @@ const PreviewView = Schema.Literals(["both", "light", "dark"])
 const StageShow = Schema.Literals(["screens", "app", "sheet"])
 type StageShow = typeof StageShow.Type
 const ChoiceField = Schema.Literals(["serif", "elevation", "curve"])
-const ExportTab = Schema.Literals(["stylex", "css", "source", "install"])
+const ExportTab = Schema.Literals(["theme", "stylex", "css", "source", "install"])
 type ExportTab = typeof ExportTab.Type
 
 const Notice = Schema.Struct({ id: Schema.Number, text: Schema.String })
@@ -371,7 +371,7 @@ const initialModel: ThemeEditorModel = {
 	narrow: false,
 	sheet: false,
 	exporting: false,
-	exportTab: "stylex",
+	exportTab: "theme",
 	allChecks: false,
 	modes: false,
 	notice: null,
@@ -976,11 +976,20 @@ const ExportButtons = (h: H) => [
 	Button(h, { tone: "primary" }).attrs({ "aria-haspopup": "dialog" }).on("click", M.ClickedExport()).children("Export"),
 ]
 
+const applyShared = `import { theme } from "./ui/uicontext/components/theme.ts"
+
+// web
+h.div.attrs(themeAttrs(createAppTheme(theme))).children(app)
+
+// Native
+ThemeProvider(h, { props: { theme }, view: (t) => screens })`
+
 const ExportDialog = (h: H, model: ThemeEditorModel, tokens: Tokens) => {
 	const code = encodeSpec(model.spec)
 	const link = `https://uicontext.com/themes/editor?theme=${code}`
+	const shared = sharedFile(model.spec, tokens, link)
 	const file = styleXFile(model.spec, tokens, link)
-	const item = registryItem(file)
+	const item = sharedRegistryItem(shared)
 	const download = (name: string, text: string, kind: string, label: string) =>
 		Button(h, { size: "sm", emphasis: "outline" }).on("click", M.ClickedDownload({ name, text, kind })).children(Icon(h, "download", 14), label)
 	return Dialog(h, {
@@ -994,6 +1003,7 @@ const ExportDialog = (h: H, model: ThemeEditorModel, tokens: Tokens) => {
 				label: "Export as",
 				value: model.exportTab,
 				items: [
+					{ value: "theme", label: "Theme" },
 					{ value: "stylex", label: "StyleX theme" },
 					{ value: "css", label: "CSS variables" },
 					{ value: "source", label: "Token source" },
@@ -1002,13 +1012,25 @@ const ExportDialog = (h: H, model: ThemeEditorModel, tokens: Tokens) => {
 				onChange: (tab) => M.PickedExportTab({ tab }),
 				panel: (tab) =>
 					h.div.attrs(sx(styles.exportBody)).children(
-						tab === "stylex"
+						tab === "theme"
 							? [
 								h.div.attrs(sx(styles.between)).children(
 									changedGroups(tokens).length === 0
 										? h.p.attrs(sx(styles.exportLead)).children("This is the default theme, so there’s nothing to override yet. Change something and it shows here.")
 										: h.p.attrs(sx(styles.exportLead)).children(
-										"Save as ", h.code.attrs(sx(styles.code)).children(themeFileName), " beside ", h.code.attrs(sx(styles.code)).children("tokens.stylex.ts"), ", then apply ", h.code.attrs(sx(styles.code)).children("theme"), " to your app’s root.",
+											"One object for the web and Native. Save as ", h.code.attrs(sx(styles.code)).children(sharedFileName), " beside ", h.code.attrs(sx(styles.code)).children("tokens.stylex.ts"), ", then pass ", h.code.attrs(sx(styles.code)).children("theme"), " to ", h.code.attrs(sx(styles.code)).children("createAppTheme"), " or Native’s ", h.code.attrs(sx(styles.code)).children("ThemeProvider"), ".",
+										),
+									download(sharedFileName, shared, "text/typescript", "Download"),
+								),
+								CodeBlock(h, { key: "theme", props: { source: shared, label: sharedFileName, numbered: true, fold: 0 } }),
+							]
+							: tab === "stylex"
+							? [
+								h.div.attrs(sx(styles.between)).children(
+									changedGroups(tokens).length === 0
+										? h.p.attrs(sx(styles.exportLead)).children("This is the default theme, so there’s nothing to override yet. Change something and it shows here.")
+										: h.p.attrs(sx(styles.exportLead)).children(
+										"Web only, set when the app builds. Save as ", h.code.attrs(sx(styles.code)).children(themeFileName), " beside ", h.code.attrs(sx(styles.code)).children("tokens.stylex.ts"), ", then apply ", h.code.attrs(sx(styles.code)).children("theme"), " to your app’s root.",
 									),
 									download(themeFileName, file, "text/typescript", "Download"),
 								),
@@ -1034,8 +1056,8 @@ const ExportDialog = (h: H, model: ThemeEditorModel, tokens: Tokens) => {
 									CodeBlock(h, { key: "install", props: { source: installCommand, label: "install command", lang: "sh", fold: 0 } }),
 								),
 								h.li.attrs(sx(styles.step)).children(
-									h.span.children("Apply it to the element your app renders into."),
-									CodeBlock(h, { key: "apply", props: { source: `import { theme } from "./ui/uicontext/components/theme.stylex.ts"\n\nh.div.attrs(sx(...theme)).children(app)`, label: "apply the theme", fold: 0 } }),
+									h.span.children("Apply it where your app renders: the same object on the web and on Native."),
+									CodeBlock(h, { key: "apply", props: { source: applyShared, label: "apply the theme", fold: 0 } }),
 								),
 								h.li.attrs(sx(styles.step)).children(
 									h.span.children("Share or reopen it from this link."),
@@ -1188,7 +1210,7 @@ export const ThemeEditor = ThemeEditorDef.make({
 				h.div.attrs(sx(styles.intro)).children(
 					h.div.onMount(ReadSavedTheme({})).children(
 						h.h1.attrs(sx(styles.title)).children("Themes"),
-						h.p.attrs(sx(styles.lede)).children("Start from a design language, then set your brand’s colors, type, shape, density and motion. Every screen and the spec sheet follow, in light and dark. Export a StyleX theme when it looks right."),
+						h.p.attrs(sx(styles.lede)).children("Start from a design language, then set your brand’s colors, type, shape, density and motion. Every screen and the spec sheet follow, in light and dark. Export one theme for the web and Native when it looks right."),
 					),
 					SegmentedControl(h, {
 						key: "show",

@@ -8,7 +8,10 @@ import { color } from "../src/tokens.stylex.ts"
 import { contrast, toOklch } from "../www/src/theme-editor/color.ts"
 import { roleValues, semantic, themes } from "../tokens/source.ts"
 import { chartDefaults, contrastReport, customProperties, deriveTokens, ownGrays, themeValuesOf, withGray } from "../www/src/theme-editor/derive.ts"
-import { changedGroups, cssVariables, registryItem, sourceEntry, styleXFile } from "../www/src/theme-editor/exports.ts"
+import { changedGroups, cssVariables, registryItem, sharedFile, sourceEntry, styleXFile } from "../www/src/theme-editor/exports.ts"
+import { createAppTheme } from "../src/AppTheme.ts"
+import { themeFor } from "../src/native/Theme.ts"
+import { density } from "../src/tokens.stylex.ts"
 import { languageOf, languagePresets } from "../www/src/theme-editor/languages.ts"
 import { decodeSpec, defaultSpec, encodeSpec, presets, type ThemeSpec, withOverride } from "../www/src/theme-editor/spec.ts"
 
@@ -121,6 +124,27 @@ describe("theme editor", () => {
 		expect(sourceEntry(tokens)).toMatch(/accent: pair\("#b4492a", "#[0-9a-f]{6}"\)/u)
 		const item = JSON.parse(registryItem("// file")) as { files: ReadonlyArray<{ target: string; content: string }> }
 		expect(item.files[0]).toMatchObject({ target: "~/src/ui/uicontext/components/theme.stylex.ts", content: "// file" })
+	})
+})
+
+describe("theme editor: one theme for the web and Native", () => {
+	it("exports an object both hosts draw the same", () => {
+		const spec = { ...presets.find((p) => p.id === "warm")!.spec, language: "roomy" as const }
+		const tokens = deriveTokens(spec)
+		const file = sharedFile(spec, tokens, "")
+		const literal = file.slice(file.indexOf("defineTheme(") + "defineTheme(".length, file.lastIndexOf(")"))
+		const theme = new Function(`return ${literal}`)() as Parameters<typeof createAppTheme>[0]
+		const web = createAppTheme(theme).vars
+		expect(web[property(color.accent)]).toBe(customProperties(tokens)[property(color.accent)])
+		expect(web[property(density.header)]).toBe(tokens.density.header)
+		const native = themeFor({ name: "default", scheme: "light", reduceMotion: false, fonts: {}, custom: theme })
+		expect(native.color.accent).toBe(tokens.color.accent.light)
+		expect(native.density.header).toBe(Number.parseFloat(tokens.density.header))
+		expect(native.corner.card).toBe(Number.parseFloat(tokens.corner.card))
+	})
+
+	it("writes nothing for the default theme", () => {
+		expect(sharedFile(defaultSpec, deriveTokens(defaultSpec), "")).toContain("export const theme = defineTheme({})")
 	})
 })
 
