@@ -46,8 +46,12 @@ export interface TabsOptions<M, V extends string, R = never> {
 	readonly actions?: Native.NoTextInput<M, R>
 	/** Content between the tab row and the panels, such as a toolbar. */
 	readonly beforePanels?: Native.NoTextInput<M, R>
-	/** `segmented` by default on iOS: a lifted chip on a gray well. `underline` sets the tabs along a rule, for a page's sections, and is Android's default, as its tabs are. */
-	readonly variant?: "segmented" | "underline" | undefined
+	/**
+	 * `segmented` by default on iOS: a lifted chip on a gray well. `underline` sets the tabs along a
+	 * rule and is Android's default, as its tabs are. `pills` is the web's look for a page's views: a
+	 * row of pills, the current one filled.
+	 */
+	readonly variant?: "pills" | "segmented" | "underline" | undefined
 	/** names it for tests: `Locator.testId(...)` */
 	readonly testID?: string
 }
@@ -79,6 +83,10 @@ const styles = themed((t) => ({
 		borderRadius: t.corner.control - 2,
 	},
 	current: { backgroundColor: t.color.panel, borderColor: t.color.line, ...t.shadow.control },
+	pillList: { gap: t.space.xxs, padding: 0, borderWidth: 0, borderRadius: 0, backgroundColor: "transparent" },
+	pillTab: { minHeight: t.density.control, paddingHorizontal: t.space.md, borderWidth: 0, borderRadius: t.corner.pill },
+	pillCurrent: { backgroundColor: t.color.selected },
+	pillPressed: { backgroundColor: t.color.pressed },
 	underTab: { minHeight: t.density.control, paddingHorizontal: 0, borderWidth: 0, borderRadius: 0, borderBottomWidth: 2, borderBottomColor: "transparent" },
 	underCurrent: { borderBottomColor: t.color.fg },
 	pressed: { transform: [{ scale: t.motion.press }] },
@@ -118,17 +126,19 @@ export const TabRow = <M, V extends string, R = never>(h: Native.H<M>, options: 
 	const theme = themeOf(h)
 	const s = styles(theme)
 	const under = options.variant === "underline" || (options.variant === undefined && theme.os === "android")
+	const pills = options.variant === "pills"
+	const listStyle = { ...s.list, ...(under ? s.underList : pills ? s.pillList : {}) }
 	const tab = (item: TabItem<V>) => {
 		const current = item.value === options.value
 		const disabled = item.disabled === true
 		const counted = item.count !== undefined && item.count > 0
 		// a disabled Pressable would replace the state with its own, so an inert tab just has no press
-		return Pressable(h, disabled || current ? {} : { onPress: options.onChange(item.value), props: { ...pressFeedback(under ? s.underPressed : s.pressed) } })
+		return Pressable(h, disabled || current ? {} : { onPress: options.onChange(item.value), props: { ...pressFeedback(under ? s.underPressed : pills ? s.pillPressed : s.pressed) } })
 			.key(item.value)
 			.style({
 				...s.tab,
-				...(under ? s.underTab : {}),
-				...(current ? (under ? s.underCurrent : s.current) : {}),
+				...(under ? s.underTab : pills ? s.pillTab : {}),
+				...(current ? (under ? s.underCurrent : pills ? s.pillCurrent : s.current) : {}),
 				...(disabled ? s.disabled : {}),
 			})
 			.prop("role", tabRole(themeOf(h).os))
@@ -148,10 +158,10 @@ export const TabRow = <M, V extends string, R = never>(h: Native.H<M>, options: 
 			.horizontal()
 			.style(s.scroller)
 			.prop("showsHorizontalScrollIndicator", false)
-			.contentContainerStyle(options.inset === undefined ? { ...s.list, ...(under ? s.underList : {}) } : { paddingHorizontal: options.inset })
+			.contentContainerStyle(options.inset === undefined ? listStyle : { paddingHorizontal: options.inset })
 			.prop("role", "tablist")
 			.prop("accessibilityLabel", options.label)
-			.children(options.inset === undefined ? options.items.map(tab) : [h.view.key(":tabs").style({ ...s.list, ...(under ? s.underList : {}) }).children(options.items.map(tab))]),
+			.children(options.inset === undefined ? options.items.map(tab) : [h.view.key(":tabs").style(listStyle).children(options.items.map(tab))]),
 		options.actions !== undefined && h.view.style(s.actions).children(options.actions),
 	)
 }

@@ -28,6 +28,7 @@ import { SegmentedControl } from "./SegmentedControl.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, icon, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
+import { viewPill } from "./ViewPill.ts"
 import {
 	choicesOf,
 	kindGlyph,
@@ -345,34 +346,7 @@ const barFade = stylex.keyframes({ from: { maskPosition: "-24px 0" }, to: { mask
 
 const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", gap: space.sm, color: color.fg, fontSize: font.sm },
-	views: { display: "flex", alignItems: "center", gap: space.xs, flexWrap: "wrap" },
-	view: {
-		display: "inline-flex",
-		alignItems: "center",
-		gap: space.xs,
-		height: { default: 28, "@media (pointer: coarse)": density.control },
-		paddingInline: space.md,
-		borderRadius: corner.control,
-		borderWidth: stroke.hairline,
-		borderStyle: "solid",
-		borderColor: "transparent",
-		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
-		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
-		fontFamily: "inherit",
-		fontSize: font.sm,
-		fontWeight: weight.medium,
-		cursor: "pointer",
-		transitionProperty: "background-color, color, box-shadow",
-		transitionDuration: motion.fast,
-		transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-	},
-	viewActive: {
-		borderColor: color.line,
-		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.panel } },
-		boxShadow: elevation.control,
-		color: color.fg,
-	},
+	views: { display: "flex", alignItems: "center", gap: space.xxs, flexWrap: "wrap" },
 	shared: { color: color.faint, fontSize: font.xs },
 	dirty: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: color.info },
 	bar: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap", minHeight: 32 },
@@ -945,7 +919,7 @@ export const FilterBar = /* @__PURE__ */ Html.component({
 							.attrs({
 								type: "button",
 								"aria-current": v.id === props.view ? "true" : undefined,
-								...sx(styles.view, v.id === props.view && styles.viewActive),
+								...sx(viewPill.pill, v.id === props.view && viewPill.current),
 							})
 							.on("click", FilterBarMessage.ClickedView({ view: v.id }))
 							.children(
@@ -1331,37 +1305,8 @@ const bar = stylex.create({
 		padding: 2,
 		margin: -2,
 	},
-	tab: {
-		display: "inline-flex",
-		alignItems: "center",
-		gap: space.sm,
-		flexShrink: 0,
-		boxSizing: "border-box",
-		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
-		paddingInline: space.md,
-		borderRadius: corner.control,
-		borderWidth: stroke.hairline,
-		borderStyle: "solid",
-		borderColor: "transparent",
-		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
-		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
-		fontFamily: "inherit",
-		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
-		fontWeight: weight.medium,
-		whiteSpace: "nowrap",
-		cursor: "pointer",
-		transitionProperty: "background-color, color, border-color, box-shadow",
-		transitionDuration: { default: motion.fast, "@media (prefers-reduced-motion: reduce)": "0s" },
-		transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: stroke.focusGap,
-	},
-	tabActive: {
-		borderColor: color.line,
-		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.panel } },
-		boxShadow: elevation.control,
-		color: color.fg,
-	},
+	// a saved view's pill keeps its width in the scrolling row; renaming, its input reads at 16px on touch
+	tab: { flexShrink: 0, boxSizing: "border-box", gap: space.sm },
 	sharedMark: { flexShrink: 0, width: 14, height: 14, color: color.faint },
 	sharedStroke: { fill: "none", stroke: "currentColor", strokeWidth: `calc(${icon.stroke} * 1.3 / 1.5)`, strokeLinecap: "round" },
 	dirty: { width: 6, height: 6, flexShrink: 0, borderRadius: corner.pill, backgroundColor: color.info },
@@ -1440,6 +1385,7 @@ const bar = stylex.create({
 	saveAs: { display: "contents" },
 	renameInput: {
 		width: "14ch",
+		fontSize: { default: font.meta, "@media (pointer: coarse)": "1rem" },
 		cursor: "text",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
@@ -2092,7 +2038,7 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 												type: "text",
 												"aria-label": t(h, "filter.renameLabel", { label: v.label }),
 												enterkeyhint: "done",
-												...sx(bar.tab, bar.tabActive, bar.renameInput),
+												...sx(viewPill.pill, viewPill.current, bar.tab, bar.renameInput),
 											})
 											.value(model.rename ?? v.label)
 											.on("input", ({ value }) => ViewToolbarMessage.UpdatedRename({ name: value }))
@@ -2116,7 +2062,7 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 										type: "button",
 										"aria-current": v.id === props.active ? "true" : undefined,
 										title: v.id === props.active && editable ? t(h, "filter.doubleClickToRename") : undefined,
-										...sx(bar.tab, v.id === props.active && bar.tabActive),
+										...sx(viewPill.pill, bar.tab, v.id === props.active && viewPill.current),
 									})
 									.on("click", ViewToolbarMessage.ClickedView({ view: v.id }))
 									.on("dblclick", () => (v.id === props.active && editable ? ViewToolbarMessage.ClickedRenameView({ view: v.id }) : undefined))
