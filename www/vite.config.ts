@@ -57,6 +57,30 @@ const apiReference = (): Plugin => ({
 	},
 })
 
+/**
+ * StyleX compiles a module the same way for the client build and the server build that follows it, so
+ * the server build takes the client's output for the same file and code instead of compiling it again.
+ * The rules stay in StyleX's shared store from the first pass, where the CSS is collected. Vite loads
+ * this file again for the server build, so the compiled modules are kept on the global.
+ */
+const compiled: Map<string, unknown> = ((globalThis as { __uicontextStylex?: Map<string, unknown> }).__uicontextStylex ??= new Map())
+const compileOnce = (plugin: Plugin): Plugin => {
+	const transform = plugin.transform as (this: unknown, code: string, id: string) => unknown
+	return {
+		...plugin,
+		transform(this: { readonly environment?: { readonly config: { readonly command: string } } }, code: string, id: string) {
+			// the dev server compiles a file again on every edit, and its rules must follow
+			if (this.environment?.config.command !== "build") return transform.call(this, code, id)
+			const key = `${id}\0${code}`
+			const found = compiled.get(key)
+			if (found !== undefined) return found
+			const result = transform.call(this, code, id)
+			compiled.set(key, result)
+			return result
+		},
+	} as Plugin
+}
+
 /** CI's site build must carry CI's measurements of every piece: none or a few would publish too little. */
 const requireQuality = (): Plugin => ({
 	name: "uicontext-require-quality",
@@ -72,12 +96,12 @@ const requireQuality = (): Plugin => ({
 
 export default defineConfig({
 	plugins: [
-		stylex.vite({
+		compileOnce(stylex.vite({
 			devMode: "full",
 			useCSSLayers: true,
 			// Preserve light-dark() in tokens so they resolve in the element's color scheme.
 			lightningcssOptions: { targets: {} },
-		}),
+		})),
 		// typing in a prerendered editor before the page's code runs is kept for the editor
 		{ name: "editor-early-input", transformIndexHtml: () => [{ tag: "script", children: earlyInputScript, injectTo: "head" }] } satisfies Plugin,
 		prerender({ entry: "/src/entry.server.ts" }),
