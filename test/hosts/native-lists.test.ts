@@ -246,11 +246,11 @@ describe("native lists and records", () => {
 			Effect.gen(function* () {
 				const play = yield* Play.make(SettingList, {
 					label: "Notifications",
-					items: [{ id: "slack", label: "Slack", opens: true, summary: "#eng-alerts", status: "attention" as const }],
+					items: [{ id: "chat", label: "Team chat", opens: true, summary: "#eng-alerts", status: "attention" as const }],
 				})
 				yield* play.expect(Locator.testId("setting-slack-attention")).toExist()
-				yield* play.fire(role("button", { name: "Slack: #eng-alerts" }), "press", press)
-				expect(play.root.emitted).toEqual([SettingListEvents.RequestedOpen({ id: "slack" })])
+				yield* play.fire(role("button", { name: "Team chat: #eng-alerts" }), "press", press)
+				expect(play.root.emitted).toEqual([SettingListEvents.RequestedOpen({ id: "chat" })])
 			}),
 		))
 

@@ -18,7 +18,7 @@ const styles = stylex.create({
 })
 
 const channels: ReadonlyArray<SettingItem> = [
-	{ id: "slack", label: "Slack", description: "Alerts everyone on the team should see.", opens: true, summary: "#eng-alerts", status: "on" },
+	{ id: "chat", label: "Team chat", description: "Alerts everyone on the team should see.", opens: true, summary: "#eng-alerts", status: "on" },
 	{ id: "email", label: "Email", description: "A message for each failed run.", opens: true, summary: "Not set up", status: "off" },
 	{ id: "webhook", label: "Webhook", description: "Posts each run's result to your endpoint.", opens: true, summary: "3 failed deliveries", status: "attention" },
 	{ id: "schedule", label: "Delivery schedule", opens: true, summary: "Weekdays, 9:00 to 18:00" },
