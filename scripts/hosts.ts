@@ -236,6 +236,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	"plugin-menu": { title: "Plugin Menu", views: { native: ["src/native/PluginMenu.ts"] } },
 	"mode-picker": { title: "Mode Picker", views: { native: ["src/native/ModePicker.ts"] } },
 	"agent-picker": { title: "Agent Picker", views: { native: ["src/native/AgentPicker.ts"] } },
+	"environment-picker": { title: "Environment Picker", views: { native: ["src/native/EnvironmentPicker.ts"] } },
 	skeleton: { title: "Skeleton", views: { native: ["src/native/Skeleton.ts"] } },
 	progress: { title: "Progress", views: { native: ["src/native/Progress.ts"] } },
 	meter: { title: "Meter", views: { native: ["src/native/Meter.ts"] } },

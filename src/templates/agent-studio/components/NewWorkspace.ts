@@ -14,6 +14,7 @@ import { color, corner, elevation, font, space, stroke, family } from "../../../
 import { Effort, harnesses, Mode, Model, type ModelInfo, models } from "../domain/Workspace.ts"
 import { AgentChoice, type ChoiceSource, type DefaultAgent, startingChoice, tuned } from "../../../domain/AgentDefault.ts"
 import { AgentPicker } from "../../../AgentPicker.ts"
+import { EnvironmentPicker } from "../../../EnvironmentPicker.ts"
 import { GetSettings } from "../queries/GetSettings.ts"
 import { EmptyState } from "../../../States.ts"
 import { GetCapabilities } from "../queries/GetCapabilities.ts"
@@ -286,8 +287,13 @@ export const NewWorkspaceNoDeps = Html.component({
 		}
 		return h.form.attrs({ "aria-label": "New workspace", novalidate: "", ...sx(styles.card) }).on("submit", NewWorkspaceMessage.SubmittedTask(), { preventDefault: true }).children(
 			h.div.attrs(sx(styles.top)).children(
-				PillSelect(h, { label: "Repository", value: repo?.id ?? "", strong: true, disabled: busy,
-					options: repos.map((r) => ({ value: r.id, label: r.name })), picked: (repo) => NewWorkspaceMessage.PickedRepo({ repo }) }),
+				// each connected repository is an environment its worktrees are set up in
+				EnvironmentPicker(h, {
+					key: "environment", disabled: busy, value: repo?.id ?? null,
+					environments: repos.map((r) => ({ id: r.id, name: r.name, repo: r.name, location: "cloud" as const })),
+					// no "No environment" here, so an id always comes back
+					onChange: (id) => NewWorkspaceMessage.PickedRepo({ repo: id ?? repo?.id ?? "" }),
+				}),
 				h.span.attrs(sx(styles.branch)).children(BranchGlyph(h), branchSearch
 					? [
 						PopoverTrigger(h, { target: branchPopover, style: [...buttonStyle({ size: "sm", emphasis: "ghost" }), styles.branchButton] })
