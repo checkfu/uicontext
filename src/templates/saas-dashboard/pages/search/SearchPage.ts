@@ -46,11 +46,11 @@ const pages = [
 const styles = stylex.create({
 	body: { display: "grid", gap: space.xl, alignContent: "start", width: "100%", maxWidth: 720, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xl,
 		paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg } },
-	field: { width: "100%", minBlockSize: `calc(${density.control} + 12px)`, fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" } },
+	field: { width: "100%", minBlockSize: density.header, fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" } },
 	group: { display: "grid", gap: space.xs },
-	heading: { margin: 0, color: color.muted, fontSize: font.xs, fontWeight: weight.medium, paddingInline: space.md },
-	list: { display: "grid", gap: 2, margin: 0, padding: 0, listStyle: "none" },
-	hit: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: 44, paddingInline: space.md, borderRadius: corner.control, color: color.fg, textDecoration: "none",
+	heading: { margin: 0, color: color.faint, fontSize: font.meta, fontWeight: weight.medium, paddingInline: space.md },
+	list: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
+	hit: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: density.listRow, paddingInline: space.md, borderRadius: corner.control, color: color.fg, textDecoration: "none",
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut },
@@ -58,7 +58,7 @@ const styles = stylex.create({
 	text: { display: "grid", minWidth: 0 },
 	label: { fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	hint: { color: color.muted, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	mark: { backgroundColor: tint.accentStrong, color: "inherit", borderRadius: `calc(${corner.tag} - 4px)` },
+	mark: { backgroundColor: tint.accentStrong, color: "inherit", borderRadius: corner.tag },
 })
 
 /** The text with each match of the query marked. */

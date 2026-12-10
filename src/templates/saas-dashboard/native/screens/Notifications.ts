@@ -47,11 +47,11 @@ const styles = themed((t) => ({
 	row: { flexDirection: "row", alignItems: "flex-start", gap: t.space.md, minHeight: t.density.control, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel },
 	unread: { backgroundColor: alpha(t.color.accent, 0.05) },
 	rowPressed: { backgroundColor: t.color.hover },
-	text: { flex: 1, minWidth: 0, gap: 2 },
+	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	what: { ...t.type.body, color: t.color.fg },
 	excerpt: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted },
 	time: { ...t.type.meta, color: t.color.faint },
-	dot: { width: 8, height: 8, marginTop: 6, borderRadius: 4 },
+	dot: { width: 8, height: 8, marginTop: t.space.sm, borderRadius: t.corner.pill },
 } as const))
 
 export const Notifications = Native.component({
