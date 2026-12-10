@@ -688,6 +688,7 @@ export const IssuePageNoDeps = Html.component({
 				onEmit: {
 					RequestedOpen: ({ item }) => IssuePageMessage.RequestedOpen({ item }),
 					RequestedEdit: (e) => IssuePageMessage.RequestedEdit(e),
+					RequestedNewChoice: () => undefined,
 					// Archive, Unarchive and Remove duplicate are the command menu's own commands
 					RequestedAction: ({ action }) => (commandOf(action) === undefined ? IssuePageMessage.ClickedDetailAction({ action }) : IssuePageMessage.RequestedCommand({ id: action })),
 				},

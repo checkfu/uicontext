@@ -251,6 +251,8 @@ export const TablePageNoDeps = Html.component({
 		const editing = model.editingField === null || model.editingField === "" ? null : (fields.find((f) => f.key === model.editingField) ?? null)
 		const common = {
 			RequestedEdit: (e: Edit) => TablePageMessage.RequestedEdit(e),
+			// a picker's search adds no new options here
+			RequestedNewChoice: () => undefined,
 			RequestedOpen: ({ item }: { readonly item: string }) => TablePageMessage.RequestedOpen({ item }),
 			RequestedCreate: ({ group }: { readonly group?: string | undefined }) => TablePageMessage.RequestedCreate(group === undefined ? {} : { group }),
 			RequestedAction: ({ action, items }: { readonly action: string; readonly items: ReadonlyArray<string> }) => TablePageMessage.RequestedAction({ action, items }),
