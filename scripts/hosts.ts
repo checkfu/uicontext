@@ -166,7 +166,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	comments: {
 		title: "Comments",
 		core: "src/Comments.core.ts",
-		views: { native: ["src/native/Comments.ts"] },
+		views: { native: ["src/native/Comments.ts", "src/native/CommentEditor.ts"] },
 		props: "CommentsProps",
 		skips: {
 			native: {
@@ -728,8 +728,6 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			native: {
 				agentId: "agents reach the browser's editor; a phone has no WebMCP",
 				sync: "each edit comes back whole; acknowledged revisions are for the browser's typing",
-				density: "a phone's editor is a page body; a dense comment field is the Composer",
-				compact: "a phone's editor is a page body; a dense comment field is the Composer",
 				held: "a phone's field has no range to hold highlighted",
 				aside: "a phone's field has no range to hold an aside under",
 				handles: "a phone picks a block up with a long press, and turns or deletes it from the toolbar",
