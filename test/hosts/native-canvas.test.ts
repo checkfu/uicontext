@@ -4,7 +4,7 @@ import { Effect } from "effect"
 import { describe, expect, it } from "vitest"
 import { type Camera, toScreen } from "../../src/canvas/Camera.ts"
 import type { Shape } from "../../src/canvas/Scene.ts"
-import type { CanvasViewportProps } from "../../src/canvas/Viewport.core.ts"
+import { type CanvasViewportProps, defaultFont } from "../../src/canvas/Viewport.core.ts"
 import { CanvasViewport } from "../../src/native/canvas/Viewport.ts"
 import { themeFor, themeSource } from "../../src/native/Theme.ts"
 import { role, run } from "./native.ts"
@@ -49,7 +49,7 @@ describe("canvas on native", () => {
 		run(
 			Effect.gen(function* () {
 				const frame: Shape = { id: "f", kind: "frame", name: "Cover", parent: null, x: 0, y: 0, w: 300, h: 200 }
-				const words: Shape = { id: "t", kind: "text", name: "Title", parent: "f", x: 20, y: 20, w: 200, h: 40, text: "Habit app", font: { size: 32 } }
+				const words: Shape = { id: "t", kind: "text", name: "Title", parent: "f", x: 20, y: 20, w: 200, h: 40, text: "Habit app", font: { ...defaultFont, size: 32 } }
 				const note: Shape = { id: "n", kind: "sticky", name: "Note", parent: null, x: 400, y: 0, w: 160, h: 160, text: "Ship it" }
 				const { play } = yield* start({ ...props, shapes: [frame, words, note] })
 				for (const text of ["Habit app", "Ship it", "Cover"]) expect(play.root.get(Locator.text(text)).props?.["allowFontScaling"]).toBe(false)
