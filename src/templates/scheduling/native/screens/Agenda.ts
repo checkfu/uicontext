@@ -17,6 +17,8 @@ import { Switch } from "../../../../native/Switch.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { TimePicker } from "../../../../native/TimePicker.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
+import { GroupedRow, GroupedSection } from "../../../../native/GroupedList.ts"
+import type { IconName } from "../../../../native/Icon.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
@@ -80,11 +82,7 @@ const Asking = Schema.Struct({ _tag: Schema.Literals(["Save", "Remove"]), occurr
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	content: { paddingTop: t.space.md, paddingBottom: t.space.xxl },
-	details: { gap: t.space.md },
-	line: { gap: 2 },
-	label: { ...t.type.meta, color: t.color.muted },
-	value: { ...t.type.body, color: t.color.fg },
-	actions: { flexDirection: "row", gap: t.space.sm, paddingTop: t.space.sm },
+	details: { gap: t.space.lg },
 	form: { gap: t.space.md },
 	times: { flexDirection: "row", gap: t.space.sm },
 	half: { flex: 1, minWidth: 0 },
@@ -302,11 +300,8 @@ export const Agenda = Native.component({
 		const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? id
 		const records = occurrences.map(recordOf)
 		const opened = model.opened === null ? undefined : occurrences.find((o) => o.id === model.opened)
-		const line = (label: string, value: string) =>
-			h.view.key(label).style(s.line).prop("accessible", true).prop("accessibilityLabel", `${label}: ${value}`).children(
-				h.text.style(s.label).children(label),
-				h.text.style(s.value).children(value),
-			)
+		// a fact about the event, its icon naming what it is
+		const line = (label: string, value: string, icon: IconName) => GroupedRow(h, { key: label, label: value, icon, accessibilityLabel: `${label}: ${value}` })
 		const editing = model.editing
 		const problems = editing === null || !editing.tried ? {} : draftProblems(editing.draft)
 		const today = wallTime(millis(now), timeZone).date
@@ -379,17 +374,21 @@ export const Agenda = Native.component({
 				open: opened !== undefined,
 				title: opened?.title ?? "",
 				onOpenChange: (open) => (open ? undefined : AgendaMessage.OpenedEvent({ item: null })),
+				// inset groups, as the system's event sheets are: what and where, then what changes it
+				ground: "grouped",
 				children: opened === undefined ? h.view : h.view.style(s.details).prop("testID", "event-details").children(
-					line("When", opened.allDay === true ? `${dateOf(opened.start.slice(0, 10))}, all day` : `${dayOf(opened.start)}, ${spanOf(opened.start, opened.end)}`),
-					opened.location !== undefined && line("Where", opened.location),
-					opened.video !== undefined && line("Video", opened.video),
-					opened.repeats === true && line("Repeats", "Yes"),
-					opened.calendar !== undefined && opened.calendar !== me && line("Calendar", nameOf(opened.calendar)),
+					GroupedSection(h, { key: "about", icons: true, rows: [
+						line("When", opened.allDay === true ? `${dateOf(opened.start.slice(0, 10))}, all day` : `${dayOf(opened.start)}, ${spanOf(opened.start, opened.end)}`, "clock"),
+						opened.location !== undefined && line("Where", opened.location, "building"),
+						opened.video !== undefined && GroupedRow(h, { key: "video", label: "Video call", detail: opened.video, icon: "video" }),
+						opened.repeats === true && GroupedRow(h, { key: "repeats", label: "Repeats", icon: "calendar" }),
+						opened.calendar !== undefined && opened.calendar !== me && line("Calendar", nameOf(opened.calendar), "person"),
+					] }),
 					// someone else's events are theirs to change
-					opened.locked === undefined && opened.calendar === me && h.view.style(s.actions).children(
-						Button(h, { label: "Edit", onPress: AgendaMessage.PressedEdit(), testID: "edit-event" }),
-						Button(h, { label: "Delete", tone: "danger", emphasis: "ghost", onPress: AgendaMessage.PressedDelete(), testID: "delete-event" }),
-					),
+					opened.locked === undefined && opened.calendar === me && GroupedSection(h, { key: "change", rows: [
+						GroupedRow(h, { key: "edit", label: "Edit event", role: "button", tone: "accent", onPress: AgendaMessage.PressedEdit(), testID: "edit-event" }),
+						GroupedRow(h, { key: "delete", label: "Delete event", role: "button", tone: "danger", onPress: AgendaMessage.PressedDelete(), testID: "delete-event" }),
+					] }),
 				),
 			})),
 			h.view.children(Sheet(h, {
