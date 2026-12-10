@@ -212,8 +212,10 @@ describe("agent studio template: workspace", () => {
 		const search = await find<HTMLInputElement>(document.body, 'input[aria-label="Find a branch"]')
 		await userEvent.type(search, "zzz-none")
 		await until(() => document.body.textContent?.includes("No branch matches") === true, "an unmatched search says so")
-		const draft = await find<HTMLElement>(document.body, '[role="dialog"] [role="switch"]')
-		expect(draft.getAttribute("aria-checked")).toBe("true")
+		// the dialog also has Fast mode; pick the draft switch by its label
+		const draftSwitch = () => [...document.querySelectorAll('[role="dialog"] label')].find((l) => l.textContent?.includes("Draft pull request"))?.querySelector('[role="switch"]')
+		await until(() => draftSwitch() != null, "the draft switch shows")
+		expect(draftSwitch()!.getAttribute("aria-checked")).toBe("true")
 		await userEvent.keyboard("{Escape}")
 		await userEvent.type(task, "Add a health check for the queue")
 		await userEvent.keyboard("{Enter}")
