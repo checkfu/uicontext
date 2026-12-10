@@ -8,6 +8,9 @@ import { type Item, type SavedView, Value } from "../../../domain/Record.ts"
 import { RefetchChanged, trackerEvents } from "../queries/TrackerEvents.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
+import { ConfirmDialog, Dialog } from "../../../native/Dialog.ts"
+import { TextField } from "../../../native/TextField.ts"
+import { contextMenuClosed, ContextMenuState, type MenuEntry } from "../../../Menu.core.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
 import { headedPage, type Page, pageOf, pastPageTitle, withPage } from "../../../native/LargeTitle.ts"
 import { Icon } from "../../../native/Icon.ts"
@@ -30,7 +33,7 @@ import { ListNotifications } from "../queries/ListNotifications.ts"
 import { ListViews } from "../queries/ListViews.ts"
 import { askRoute, IssueTrackerRoute, MINE, searchRoute } from "../routes.ts"
 import { IssuesLive } from "../services/Issues.ts"
-import { ChangeAgentWork, ChangeCycle, ChangeInitiative, TrashProject, ChangeComment, ChangeFiles, DescribeIssue, ScheduleProject, SetBlockers, ChangeLinks, ChangeNotifications, ChangePullRequest, SummarizeDiscussion, CreateIssue, DecideSuggestion, EditIssue, SetIssueValues, TriageIssue } from "../writes.ts"
+import { ChangeFavorites, ChangeView, ChangeAgentWork, ChangeCycle, ChangeInitiative, TrashProject, ChangeComment, ChangeFiles, DescribeIssue, ScheduleProject, SetBlockers, ChangeLinks, ChangeNotifications, ChangePullRequest, SummarizeDiscussion, CreateIssue, DecideSuggestion, EditIssue, SetIssueValues, TriageIssue } from "../writes.ts"
 import { ListSuggestions } from "../queries/ListSuggestions.ts"
 import { SearchIssues } from "../queries/SearchIssues.ts"
 import { GetAgentWork } from "../queries/GetAgentWork.ts"
@@ -51,7 +54,7 @@ import { AskScreen } from "./screens/Ask.ts"
 import { DigestScreen } from "./screens/Digest.ts"
 import { type AskScope, scopeOf, workspaceScope } from "../domain/Ask.ts"
 import { FavoriteStar } from "./FavoriteStar.ts"
-import { favoriteKey } from "../../../domain/Favorites.ts"
+import { favoriteKey, isFavorite } from "../../../domain/Favorites.ts"
 import { type FavoriteKind, favoriteHref, favoriteIcon } from "../domain/Favorites.ts"
 import { ListFavorites } from "../queries/Favorites.ts"
 import { ListReleases } from "../queries/Releases.ts"
@@ -74,7 +77,8 @@ import { ChangeCredits, GetCredits } from "../queries/Credits.ts"
 // browser's. A list is the bottom screen and an issue pushes over it; the tab bar holds the Inbox,
 // All issues and My issues, and the drawer triage, cycles, projects, the saved views and the teams.
 // New issue is on every screen's bar. On a tablet the places sit in a sidebar, and held sideways an
-// issue, a cycle or a project opens beside the list it came from.
+// issue, a cycle or a project opens beside the list it came from. A long press on a view or a team in
+// the drawer stars it, renames or deletes a view, or opens a team's documents, insights or digest.
 
 const TrackerMessage = UiSchema.TaggedEnum({
 	Navigated: { navigation: RouterStack.Navigation(IssueTrackerRoute) },
@@ -94,6 +98,15 @@ const TrackerMessage = UiSchema.TaggedEnum({
 	PressedRestoreProject: { id: Schema.String },
 	/** an edit's toast's Undo: the value it had */
 	PressedUndoEdit: { item: Schema.String, key: Schema.String, value: Value },
+	ChangedLinkMenu: { menu: ContextMenuState },
+	/** an action from a drawer view's or team's long-press menu */
+	PickedLinkAction: { link: Schema.String, value: Schema.String },
+	TypedViewName: { name: Schema.String },
+	PressedSaveViewName: {},
+	ClosedRename: {},
+	ConfirmedDeleteView: {},
+	ClosedDeleteView: {},
+	Settled: {},
 })
 
 /** The routes that open in the detail pane on a split screen. */
@@ -106,7 +119,31 @@ const TrackerModel = Schema.Struct({
 	/** the new issue's starting values while its sheet is open, with a count that names each opening */
 	creating: Schema.NullOr(Schema.Struct({ values: Schema.Record(Schema.String, Value), n: Schema.Number })),
 	opened: Schema.Number,
+	/** a drawer view's or team's long-press menu */
+	linkMenu: ContextMenuState,
+	/** the view being renamed from that menu, and its name so far */
+	renaming: Schema.NullOr(Schema.Struct({ view: Schema.String, name: Schema.String })),
+	/** the view whose delete is being confirmed */
+	deleting: Schema.NullOr(Schema.String),
 })
+
+const VIEW = "view:"
+const TEAM = "team:"
+
+/** A drawer view's or team's actions: the star first, then what's only theirs. */
+const linkEntries = (link: string, starred: boolean): ReadonlyArray<MenuEntry> => {
+	const kind = link.startsWith(VIEW) ? "view" : link.startsWith(TEAM) ? "team" : undefined
+	if (kind === undefined) return []
+	const common: ReadonlyArray<MenuEntry> = [
+		{ _tag: "Item", value: "open", label: "Open" },
+		{ _tag: "Item", value: "star", label: starred ? "Remove from favorites" : "Add to favorites" },
+	]
+	return kind === "view"
+		? [...common, { _tag: "Item", value: "rename", label: "Rename…" }, { _tag: "Separator" }, { _tag: "Item", value: "delete", label: "Delete view…", tone: "danger" }]
+		: [...common, { _tag: "Separator" }, { _tag: "Item", value: "documents", label: "Documents" }, { _tag: "Item", value: "insights", label: "Insights" }, { _tag: "Item", value: "digest", label: "Weekly digest" }]
+}
+
+const settled = () => TrackerMessage.Settled()
 
 const push = pushTo(IssueTrackerRoute)
 
@@ -310,7 +347,7 @@ const TrackerShell = Native.component({
 		customers: { query: ListCustomers, args: () => ({}) },
 	},
 }).make({
-	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, creating: null, opened: 0 }),
+	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, creating: null, opened: 0, linkMenu: contextMenuClosed, renaming: null, deleting: null }),
 	update: {
 		// a link from the drawer closes it as the screen changes
 		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(IssueTrackerRoute, stack, navigation), drawer: false }),
@@ -338,6 +375,55 @@ const TrackerShell = Native.component({
 		PressedOpenIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id } }))),
 		PressedUndoEdit: ($, { item, key, value }) => $.run(SetIssueValues.make({ edits: [{ item, key, value }] }).pipe(Command.asNoop)),
 		PressedRestoreProject: ($, { id }) => $.run(TrashProject.make({ id, trashed: false }).pipe(Command.match({ onSuccess: () => Component.noop, onFailure: () => Component.noop }))),
+		ChangedLinkMenu: ($, { menu }) => $.evolve({ linkMenu: menu }),
+		PickedLinkAction: ($, { link, value }) => {
+			const closed = $.evolve({ linkMenu: contextMenuClosed })
+			const leave = (route: IssueTrackerRoute) => $.evolve({ linkMenu: contextMenuClosed, drawer: false }).run(switchTab(IssueTrackerRoute, route).pipe(Command.asNoop))
+			const favorites = AsyncResult.getOrElse($.queries.favorites, () => [])
+			const star = (kind: FavoriteKind, target: string, label: string) =>
+				closed.run(ChangeFavorites.make({ change: { _tag: "Set", kind, target, label, on: !isFavorite(favorites, kind, target) } }).pipe(Command.match({ onSuccess: settled, onFailure: settled })))
+			if (link.startsWith(VIEW)) {
+				const view = AsyncResult.getOrElse($.queries.views, () => []).find((v) => v.id === link.slice(VIEW.length))
+				if (view === undefined) return closed
+				switch (value) {
+					case "open": return leave(IssueTrackerRoute.View({ params: { view: view.id } }))
+					case "star": return star("view", view.id, view.label)
+					case "rename": return $.evolve({ linkMenu: contextMenuClosed, drawer: false, renaming: { view: view.id, name: view.label } })
+					case "delete": return $.evolve({ linkMenu: contextMenuClosed, drawer: false, deleting: view.id })
+					default: return closed
+				}
+			}
+			const team = teamIn(AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace), link.slice(TEAM.length))
+			if (!link.startsWith(TEAM) || team === undefined) return closed
+			switch (value) {
+				case "open": return leave(IssueTrackerRoute.Team({ params: { team: team.id } }))
+				case "star": return star("team", team.id, team.name)
+				case "documents": return leave(IssueTrackerRoute.Documents({ search: { team: team.id } }))
+				case "insights": return leave(IssueTrackerRoute.Insights({ search: { team: team.id } }))
+				case "digest": return leave(IssueTrackerRoute.Digest({ search: { team: team.id } }))
+				default: return closed
+			}
+		},
+		TypedViewName: ($, { name }) => $.evolve({ renaming: (r) => (r === null ? null : { ...r, name }) }),
+		PressedSaveViewName: ($) => {
+			const r = $.model.renaming
+			const label = r?.name.trim() ?? ""
+			if (r === null || label === "") return $.model
+			const closed = $.evolve({ renaming: null })
+			const before = AsyncResult.getOrElse($.queries.views, () => []).find((v) => v.id === r.view)?.label
+			return before === label ? closed : closed.run(ChangeView.make({ change: { _tag: "Rename", id: r.view, label } }).pipe(Command.match({ onSuccess: settled, onFailure: settled })))
+		},
+		ClosedRename: ($) => $.evolve({ renaming: null }),
+		// the view showing deleted, All issues shows
+		ConfirmedDeleteView: ($) => {
+			const id = $.model.deleting
+			if (id === null) return $.model
+			const top = topOf($.model.stack)
+			const deleted = $.evolve({ deleting: null }).run(ChangeView.make({ change: { _tag: "Delete", id } }).pipe(Command.match({ onSuccess: settled, onFailure: settled })))
+			return top._tag === "View" && top.params.view === id ? deleted.run(switchTab(IssueTrackerRoute, IssueTrackerRoute.Issues()).pipe(Command.asNoop)) : deleted
+		},
+		ClosedDeleteView: ($) => $.evolve({ deleting: null }),
+		Settled: ($) => $.model,
 	},
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(IssueTrackerRoute, model.stack, (navigation) => TrackerMessage.Navigated({ navigation })),
@@ -433,6 +519,13 @@ const TrackerShell = Native.component({
 				AppFrame(h, {
 					overlay: toasts,
 					app: { name: "Northstar", mark: "N", href: link(IssueTrackerRoute.Issues()) },
+					// a long press on a view or a team: its star, and what's only its own
+					linkMenu: {
+						state: model.linkMenu,
+						onStateChange: (menu) => TrackerMessage.ChangedLinkMenu({ menu }),
+						entries: (l) => linkEntries(l.id, l.id.startsWith(VIEW) ? isFavorite(favorites, "view", l.id.slice(VIEW.length)) : isFavorite(favorites, "team", l.id.slice(TEAM.length))),
+						onSelect: (event, l) => (event._tag === "RequestedPick" ? TrackerMessage.PickedLinkAction({ link: l, value: event.value }) : undefined),
+					},
 					sections,
 					tabBar: places.items,
 					current: currentLink(topOf(model.stack)),
@@ -453,6 +546,26 @@ const TrackerShell = Native.component({
 					),
 					main: panes.main,
 					...(panes.detail === undefined ? {} : { detail: panes.detail, detailTitle: panes.record === undefined ? undefined : nameOf(panes.record) }),
+				}),
+				Dialog(h, {
+					key: "rename-view",
+					open: model.renaming !== null,
+					title: "Rename view",
+					onOpenChange: (o) => (o ? undefined : TrackerMessage.ClosedRename()),
+					children: [TextField(h, { key: "name", label: "Name", value: model.renaming?.name ?? "", returnKey: "done", onChange: (name) => TrackerMessage.TypedViewName({ name }), onSubmit: TrackerMessage.PressedSaveViewName(), testID: "view-name" })],
+					footer: [
+						Button(h, { label: "Cancel", emphasis: "ghost", onPress: TrackerMessage.ClosedRename() }).key("cancel"),
+						Button(h, { label: "Save", tone: "accent", disabled: (model.renaming?.name ?? "").trim() === "", onPress: TrackerMessage.PressedSaveViewName(), testID: "view-name-save" }).key("save"),
+					],
+				}),
+				ConfirmDialog(h, {
+					key: "delete-view",
+					open: model.deleting !== null,
+					title: `Delete the view “${allViews.find((v) => v.id === model.deleting)?.label ?? ""}”?`,
+					description: "Its issues stay.",
+					confirmLabel: "Delete view",
+					onCancel: TrackerMessage.ClosedDeleteView(),
+					onConfirm: TrackerMessage.ConfirmedDeleteView(),
 				}),
 				model.creating !== null && NewIssue(h, {
 					key: `new:${model.creating.n}`,
@@ -486,7 +599,7 @@ const TrackerNoDeps = Native.component({
 const services = Layer.mergeAll(
 	SwitchTab.layer,
 	splitPush(isRecord),
-	ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, ListReleases.layer, ListDocuments.layer, ListCustomers.layer, GetAiActivity.layer, RevertAi.layer, AnswerHeld.layer, RateAi.layer, GetCredits.layer, ChangeCredits.layer,
+	ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, ChangeFavorites.layer, ChangeView.layer, ListReleases.layer, ListDocuments.layer, ListCustomers.layer, GetAiActivity.layer, RevertAi.layer, AnswerHeld.layer, RateAi.layer, GetCredits.layer, ChangeCredits.layer,
 	EditIssue.layer, CreateIssue.layer, TriageIssue.layer, ChangeNotifications.layer, ChangeComment.layer,
 	GetAgentWork.layer, ChangeAgentWork.layer, ChangeCycle.layer, ChangeInitiative.layer, TrashProject.layer, SetIssueValues.layer, SearchIssues.layer, ChangeLinks.layer, ChangeFiles.layer, DescribeIssue.layer, SetBlockers.layer, ScheduleProject.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer,
 	// the sample's photos and a recorder of short silent notes, for Create with AI; an app gives its own
