@@ -147,7 +147,7 @@ describe("issue tracker: sample workspace", () => {
 			const issues = yield* Issues
 			const issue = (yield* issues.list)[0]!
 			const more = issueMore(issue, "2026-12-10T12:00:00.000Z")
-			expect(more.map((e) => ("label" in e ? e.label : e._tag))).toEqual(["Make a copy", "Remind me", "Separator", "Delete issue"])
+			expect(more.map((e) => ("label" in e ? e.label : e._tag))).toEqual(["Make a copy", "Remind me", "Convert to project", "Show description history", "Separator", "Delete issue"])
 			expect(commandOf((more[0] as { value: string }).value)).toEqual({ _tag: "copy" })
 			expect(issueMore({ ...issue, values: { ...issue.values, deletedAt: "2026-12-10T12:00:00.000Z" } }, "2026-12-10T12:00:00.000Z")).toEqual([])
 			yield* issues.remind(issue.id, "2026-12-11T09:00:00.000Z")

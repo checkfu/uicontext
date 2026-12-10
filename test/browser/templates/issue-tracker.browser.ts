@@ -387,7 +387,8 @@ describe("issue tracker template: description history", () => {
 		const root = start(IssueTrackerRoute.Issue({ params: { id: "WEB-47" } }))
 		await userEvent.click(await find(root, 'button[aria-label="More actions"]'))
 		await userEvent.click(await found(() => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((m) => m.textContent?.includes("Show description history")), "the history item"))
-		const dialog = await find(document.body, 'dialog[open], [role="dialog"]')
+		// the page holds other dialogs, closed: take the one with the history
+		const dialog = await found(() => [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].find((d) => d.textContent?.startsWith("Description history")), "the history dialog")
 		await until(() => dialog.textContent?.includes("Current version") === true, "the versions show")
 		const older = await found(() => [...dialog.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")].find((b) => b.textContent?.includes("Autosave")), "an earlier version")
 		await userEvent.click(older)
