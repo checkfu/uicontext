@@ -24,6 +24,7 @@ import { color, corner, density, elevation, font, motion, space, stroke, weight 
 import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { Peek } from "./Peek.ts"
 import { SelectionBar } from "./SelectionBar.ts"
+import { ChoicePicker, type ChoicePickerItem, choicePickerStyle, digitPick } from "./ChoicePicker.ts"
 import { ContextMenu, type ContextMenuArea, contextMenuClosed, ContextMenuState } from "./ContextMenu.ts"
 import { MenuEvents } from "./Menu.core.ts"
 import { choiceEdits, recordMenuEntries, recordMenuPick } from "./RecordMenu.core.ts"
@@ -188,10 +189,11 @@ const boardShortcuts = (props: BoardProps) =>
  * The choices a field's picker offers for the focused card's value. Clearing it ("No priority")
  * comes last, and only for a field that names its empty value: a status always has one.
  */
-const pickerItems = (field: Property, value: Value) => {
+const pickerItems = (field: Property, value: Value): ReadonlyArray<ChoicePickerItem> => {
 	const items = choiceItems(field, value, NONE)
-	const choices = items.filter((i) => i.value !== NONE)
-	return field.empty === undefined ? choices : [...choices, ...items.filter((i) => i.value === NONE)]
+	const glyphs = new Map(choicesOf(field).map((o) => [o.value, o.glyph]))
+	// "No …" leads, as the digit 0, when the field names its empty value
+	return items.filter((i) => i.value !== NONE || field.empty !== undefined).map((i) => ({ ...i, glyph: glyphs.get(i.value) }))
 }
 
 // --- commands ----------------------------------------------------------------------------------------
@@ -714,17 +716,6 @@ const styles = stylex.create({
 	},
 	skeleton: { height: 72, borderRadius: corner.control, backgroundColor: color.hover, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
 	positioner: { margin: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", outline: { default: "none", ":focus": "2px solid transparent" } },
-	menu: {
-		width: 248,
-		overflow: "hidden",
-		borderRadius: corner.popover,
-		borderWidth: stroke.hairline,
-		borderStyle: "solid",
-		borderColor: color.line,
-		backgroundColor: color.overlay,
-		color: color.fg,
-		boxShadow: elevation.menu,
-	},
 	menuHead: {
 		display: "flex",
 		alignItems: "center",
@@ -736,37 +727,6 @@ const styles = stylex.create({
 		fontSize: font.xs,
 		fontWeight: weight.medium,
 	},
-	menuInput: {
-		boxSizing: "border-box",
-		width: "100%",
-		height: `calc(${density.control} + 4px)`,
-		paddingInline: space.lg,
-		borderWidth: 0,
-		borderBottomWidth: stroke.control,
-		borderBottomStyle: "solid",
-		borderBottomColor: color.line,
-		backgroundColor: "transparent",
-		color: color.fg,
-		fontFamily: "inherit",
-		fontSize: font.base,
-		outline: { default: "none", ":focus": "2px solid transparent" },
-	},
-	menuList: { maxHeight: 280, overflowY: "auto", overscrollBehavior: "contain", padding: space.xs },
-	menuItem: {
-		display: "flex",
-		alignItems: "center",
-		gap: space.md,
-		height: density.control,
-		paddingInline: space.md,
-		borderRadius: `calc(${corner.control} - 2px)`,
-		fontSize: font.sm,
-		cursor: "default",
-		outline: { default: "none", ":focus": "2px solid transparent" },
-		backgroundColor: { default: "transparent", ":is([data-highlighted])": color.hover },
-	},
-	menuItemText: { flexGrow: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	menuCheck: { width: 14, color: color.muted, fontSize: font.sm },
-	menuEmpty: { padding: space.md, color: color.faint, fontSize: font.sm },
 })
 
 // --- the component ---------------------------------------------------------------------------------------
@@ -1128,7 +1088,13 @@ export const Board = /* @__PURE__ */ Html.component({
 				model.picking === null
 					? $.model
 					: $.evolve({ picking: null, query: "" }).run(focusCard(model.picking.item)),
-			RequestedQueryShortcutMenu: ({ query }) => $.evolve({ query }),
+			RequestedQueryShortcutMenu: ({ query }) => {
+				// a digit typed into the empty search picks that choice: 1 is the first, 0 the empty one
+				const field = model.picking === null ? undefined : props.fields.find((f) => f.key === model.picking!.key)
+				const card = model.picking === null ? undefined : layout.byId.get(model.picking.item)
+				const value = field === undefined || card === undefined ? undefined : digitPick(pickerItems(field, shownValue(model, props, card, field.key)), NONE, model.query, query)
+				return value === undefined ? $.evolve({ query }) : applyPick(value, undefined)
+			},
 			ClosedPeek: () =>
 				model.peek === null
 					? $.model
@@ -1592,55 +1558,25 @@ export const Board = /* @__PURE__ */ Html.component({
 							.children(
 								menu
 									.popup(h.div)
-									.attrs(sx(motionStyles.popup, styles.menu))
+									.attrs(sx(motionStyles.popup, choicePickerStyle.popup))
 									.children(
-										menuOpen &&
+										// several cards: the head says how many the pick changes
+										menuOpen && pickingCount > 1 &&
 											h.div
 												.attrs(sx(styles.menuHead))
 												.children(
 													h.span.children(pickingField.label),
-													h.span.children(pickingCount > 1 ? t(h, "board.pickingcountCards", { pickingCount }) : (pickingItem.prefix ?? "")),
+													h.span.children(t(h, "board.pickingcountCards", { pickingCount })),
 												),
-										menu.input(h.input).attrs({
+										...ChoicePicker(h, menu, {
+											label: pickingField?.label ?? t(h, "board.filter"),
 											placeholder: pickingField === undefined ? "" : t(h, "board.changeLabel", { label: pickingField.label.toLowerCase() }),
-											"aria-label": pickingField === undefined ? t(h, "board.filter") : t(h, "board.filterLabel", { label: pickingField.label.toLowerCase() }),
-											...sx(styles.menuInput),
+											shortcut: props.shortcuts?.find((sc) => sc.field === pickingField?.key)?.key,
+											items: menuItems,
+											none: NONE,
+											multi: pickingField !== undefined && picksMany(pickingField),
+											empty: t(h, "board.noMatches"),
 										}),
-										menu
-											.list(h.div)
-											.attrs(sx(styles.menuList))
-											.children(
-												...menuItems.map((mi) => {
-													const option = pickingField?.options?.find((o) => o.value === mi.value)
-													const body = [
-														option?.glyph !== undefined && GlyphView(h, option.glyph).attr("aria-hidden", "true"),
-														h.span.attrs(sx(styles.menuItemText)).children(mi.label),
-													]
-													return pickingField !== undefined && picksMany(pickingField)
-														? menu
-																.checkboxItem({ element: h.div, value: mi.value })
-																.attrs(sx(styles.menuItem))
-																.children(
-																	h.span
-																		.attrs(sx(styles.menuCheck))
-																		.children(
-																			menu
-																				.checkboxItemIndicator({ element: h.span, value: mi.value, keepMounted: false })
-																				?.children("✓"),
-																		),
-																	...body,
-																)
-														: menu
-																.item({ element: h.div, value: mi.value })
-																.attrs({ ...sx(styles.menuItem), "aria-current": mi.checked === true ? "true" : undefined })
-																.children(
-																	...body,
-																	mi.checked === true &&
-																		h.span.attrs({ ...sx(styles.menuCheck), "aria-hidden": "true" }).children("✓"),
-																)
-												}),
-												menu.empty(h.div)?.attrs(sx(styles.menuEmpty)).children(t(h, "board.noMatches")),
-											),
 									),
 							),
 					)

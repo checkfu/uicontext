@@ -23,12 +23,13 @@ import "./Truncated.ts"
 import { motionStyles } from "./Motion.ts"
 import { ToastProvider } from "./Toast.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, icon, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, icon, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { collectionTouch } from "./collection.stylex.ts"
 import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { RestoreCollectionFocus } from "./CollectionFocus.ts"
 import { Peek } from "./Peek.ts"
 import { SelectionBar } from "./SelectionBar.ts"
+import { ChoicePicker, type ChoicePickerItem, choicePickerStyle, digitPick } from "./ChoicePicker.ts"
 import { ContextMenu, type ContextMenuArea, contextMenuClosed, ContextMenuState } from "./ContextMenu.ts"
 import { MenuEvents } from "./Menu.core.ts"
 import { choiceEdits, recordMenuEntries, recordMenuPick } from "./RecordMenu.core.ts"
@@ -245,6 +246,14 @@ const holds = (value: Value, choice: string) =>
 	Array.isArray(value) ? value.includes(choice) : value !== null && String(value) === choice
 
 // --- update helpers ----------------------------------------------------------------------------------
+
+/** A picker's choices for a field's value: "No …" first (the digit 0) when it can be emptied, the current one checked. */
+const pickerItems = (property: Property, value: Value, bulk: number, noLabel: string): ReadonlyArray<ChoicePickerItem> => [
+	...(!picksMany(property) && property.kind !== "rating" && property.empty !== undefined && (!isEmpty(value) || bulk > 1)
+		? [{ value: NONE, label: property.empty ?? noLabel }]
+		: []),
+	...choicesOf(property).map((o) => ({ value: o.value, label: o.label, checked: holds(value, o.value), glyph: o.glyph })),
+]
 
 const Cell = /* @__PURE__ */ Html.ref("RecordList.cell", "div")
 const Editor = /* @__PURE__ */ Html.ref("RecordList.editor", "input")
@@ -739,51 +748,6 @@ const styles = stylex.create({
 		backgroundColor: color.hover,
 	},
 	positioner: { margin: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", outline: { default: "none", ":focus": "2px solid transparent" } },
-	menu: {
-		width: 248,
-		overflow: "hidden",
-		borderRadius: corner.popover,
-		borderWidth: stroke.hairline,
-		borderStyle: "solid",
-		borderColor: color.line,
-		backgroundColor: color.overlay,
-		color: color.fg,
-		boxShadow: elevation.menu,
-	},
-	menuInput: {
-		boxSizing: "border-box",
-		width: "100%",
-		height: `calc(${density.control} + 4px)`,
-		paddingInline: space.lg,
-		borderWidth: 0,
-		borderBottomWidth: stroke.control,
-		borderBottomStyle: "solid",
-		borderBottomColor: color.line,
-		backgroundColor: "transparent",
-		color: color.fg,
-		fontFamily: "inherit",
-		fontSize: font.base,
-		outline: { default: "none", ":focus": "2px solid transparent" },
-	},
-	menuList: { maxHeight: 280, overflowY: "auto", overscrollBehavior: "contain", padding: space.xs },
-	menuItem: {
-		display: "flex",
-		alignItems: "center",
-		gap: space.md,
-		height: density.control,
-		paddingInline: space.md,
-		borderRadius: `calc(${corner.control} - 2px)`,
-		fontSize: font.sm,
-		cursor: "default",
-		outline: { default: "none", ":focus": "2px solid transparent" },
-		backgroundColor: {
-			default: "transparent",
-			":is([data-highlighted])": color.hover,
-		},
-	},
-	menuItemText: { flexGrow: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	menuCheck: { width: 14, color: color.muted, fontSize: font.sm },
-	menuEmpty: { padding: space.md, color: color.faint, fontSize: font.sm },
 })
 
 const depthStyles = [null, styles.depth1, styles.depth2, styles.depth3, styles.depth4, styles.depth5]
@@ -1127,6 +1091,34 @@ export const RecordList = /* @__PURE__ */ Html.component({
 			)
 		}
 
+		/** a choice picked in the open picker, for every row it edits */
+		const pickOption = (value: string, checked: boolean | undefined) => {
+			if (model.editing === null) return $.model
+			const { item: itemId, key } = model.editing
+			const property = propertyOf(props, key)
+			const focused = layout.byId.get(itemId)
+			if (focused === undefined || property === undefined) return $.evolve(closed)
+			const rows = editTargets()
+			if (picksMany(property)) {
+				// every row gains the choice, or every row loses it, as the focused row's box now says
+				const adding = checked ?? !holds(shownValue(model, props, focused, key), value)
+				const step = commitMany(
+					key,
+					rows,
+					(item) => {
+						const current = shownValue(model, props, item, key)
+						const list = Array.isArray(current) ? current.filter((v) => v !== value) : []
+						return adding ? [...list, value] : list
+					},
+					false,
+				)
+				// keep the menu open for more choices
+				return step.evolve({ editing: model.editing, targets: model.targets })
+			}
+			const next = value === NONE ? null : choiceValue(property, value)
+			return commitMany(key, rows, () => next, true)
+		}
+
 		return RecordListMessage.match(message, {
 			FocusedCell: ({ item, key }) => {
 				if (model.focus?.item === item && model.focus.key === key) return $.model
@@ -1292,33 +1284,15 @@ export const RecordList = /* @__PURE__ */ Html.component({
 				if (model.editing === null) return $.model
 				return $.evolve(closed).run(focusBack())
 			},
-			PickedEditorOption: ({ value, checked }) => {
-				if (model.editing === null) return $.model
-				const { item: itemId, key } = model.editing
-				const property = propertyOf(props, key)
-				const focused = layout.byId.get(itemId)
-				if (focused === undefined || property === undefined) return $.evolve(closed)
-				const rows = editTargets()
-				if (picksMany(property)) {
-					// every row gains the choice, or every row loses it, as the focused row's box now says
-					const adding = checked ?? !holds(shownValue(model, props, focused, key), value)
-					const step = commitMany(
-						key,
-						rows,
-						(item) => {
-							const current = shownValue(model, props, item, key)
-							const list = Array.isArray(current) ? current.filter((v) => v !== value) : []
-							return adding ? [...list, value] : list
-						},
-						false,
-					)
-					// keep the menu open for more choices
-					return step.evolve({ editing: model.editing, targets: model.targets })
-				}
-				const next = value === NONE ? null : choiceValue(property, value)
-				return commitMany(key, rows, () => next, true)
+			PickedEditorOption: ({ value, checked }) => pickOption(value, checked),
+			RequestedEditorQuery: ({ query }) => {
+				// a digit typed into the empty search picks that choice: 1 is the first, 0 the empty one
+				const property = model.editing === null ? undefined : propertyOf(props, model.editing.key)
+				const item = model.editing === null ? undefined : layout.byId.get(model.editing.item)
+				if (property === undefined || item === undefined || editorOf(property) !== "menu") return $.evolve({ query })
+				const value = digitPick(pickerItems(property, shownValue(model, props, item, property.key), model.targets.length, ""), NONE, model.query, query)
+				return value === undefined ? $.evolve({ query }) : pickOption(value, undefined)
 			},
-			RequestedEditorQuery: ({ query }) => $.evolve({ query }),
 			ClickedDismissRefusal: ({ request }) =>
 				$.evolve({
 					dismissed: [...model.dismissed.slice(-49), request],
@@ -1422,19 +1396,9 @@ export const RecordList = /* @__PURE__ */ Html.component({
 			editingItem === undefined || editingProperty === undefined
 				? null
 				: shownValue(model, props, editingItem, editingProperty.key)
-		const menuOptions = menuOpen ? choicesOf(editingProperty) : []
 		const multi = editingProperty !== undefined && picksMany(editingProperty)
 		const bulk = model.targets.length
-		const menuItems: ReadonlyArray<{ readonly value: string; readonly label: string; readonly checked?: boolean }> = [
-			...(menuOpen && !multi && editingProperty.kind !== "rating" && editingProperty.empty !== undefined && (!isEmpty(editingValue) || bulk > 1)
-				? [{ value: NONE, label: editingProperty.empty ?? t(h, "recordList.noLabel", { label: editingProperty.label.toLowerCase() }) }]
-				: []),
-			...menuOptions.map((o) => ({
-				value: o.value,
-				label: o.label,
-				checked: holds(editingValue, o.value),
-			})),
-		]
+		const menuItems = menuOpen ? pickerItems(editingProperty, editingValue, bulk, t(h, "recordList.noLabel", { label: editingProperty.label.toLowerCase() })) : []
 
 		// the right-click menu: each row's area is named by the row's id after this prefix
 		const rowMenuPrefix = `${h.id("row-menu")}-`
@@ -1854,51 +1818,18 @@ export const RecordList = /* @__PURE__ */ Html.component({
 											.children(
 												menu
 													.popup(h.div)
-													.attrs(sx(motionStyles.popup, styles.menu))
+													.attrs(sx(motionStyles.popup, choicePickerStyle.popup))
 													.children(
-														menu.input(h.input).attrs({
+														...ChoicePicker(h, menu, {
+															label: editingProperty?.label ?? t(h, "recordList.filter"),
 															placeholder:
-																editingProperty === undefined ? "" : (bulk > 1 ? t(h, "recordList.labelForFormatcount", { label: editingProperty.label, formatCount: (props.noun === undefined ? countLabel(h, bulk, "record") : `${bulk} ${props.noun.other}`) }) : `${editingProperty.label}…`),
-															"aria-label":
-																editingProperty === undefined ? t(h, "recordList.filter") : t(h, "recordList.filterLabel", { label: editingProperty.label.toLowerCase() }),
-															...sx(styles.menuInput),
+																editingProperty === undefined ? "" : (bulk > 1 ? t(h, "recordList.labelForFormatcount", { label: editingProperty.label, formatCount: (props.noun === undefined ? countLabel(h, bulk, "record") : `${bulk} ${props.noun.other}`) }) : t(h, "recordList.changeLabel", { label: editingProperty.label.toLowerCase() })),
+															shortcut: shortcuts.find((sc) => sc.field === editingProperty?.key)?.key,
+															items: menuItems,
+															none: NONE,
+															multi,
+															empty: t(h, "recordList.noMatches"),
 														}),
-														menu
-															.list(h.div)
-															.attrs(sx(styles.menuList))
-															.children(
-																...menuItems.map((mi) => {
-																	const option = menuOptions.find((o) => o.value === mi.value)
-																	const body = [
-																		option?.glyph !== undefined && GlyphView(h, option.glyph),
-																		h.span.attrs(sx(styles.menuItemText)).children(mi.label),
-																	]
-																	return multi
-																		? menu
-																				.checkboxItem({ element: h.div, value: mi.value })
-																				.attrs(sx(styles.menuItem))
-																				.children(
-																					h.span.attrs(sx(styles.menuCheck)).children(
-																						menu
-																							.checkboxItemIndicator({
-																								element: h.span,
-																								value: mi.value,
-																								keepMounted: false,
-																							})
-																							?.children("✓"),
-																					),
-																					...body,
-																				)
-																		: menu
-																				.item({ element: h.div, value: mi.value })
-																				.attrs(sx(styles.menuItem))
-																				.children(
-																					...body,
-																					mi.checked && h.span.attrs(sx(styles.menuCheck)).children("✓"),
-																				)
-																}),
-																menu.empty(h.div)?.attrs(sx(styles.menuEmpty)).children(t(h, "recordList.noMatches")),
-															),
 													),
 											),
 									),

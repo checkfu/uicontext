@@ -19621,6 +19621,11 @@
           "target": "~/src/ui/uicontext/components/CellHint.ts"
         },
         {
+          "path": "src/ChoicePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChoicePicker.ts"
+        },
+        {
           "path": "src/CollectionFocus.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CollectionFocus.ts"
@@ -19872,6 +19877,11 @@
           "path": "src/CellHint.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CellHint.ts"
+        },
+        {
+          "path": "src/ChoicePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChoicePicker.ts"
         },
         {
           "path": "src/Direction.ts",
@@ -21240,6 +21250,11 @@
           "path": "src/CellHint.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CellHint.ts"
+        },
+        {
+          "path": "src/ChoicePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChoicePicker.ts"
         },
         {
           "path": "src/Detail.core.ts",
@@ -43965,6 +43980,11 @@
           "path": "src/Chip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Chip.ts"
+        },
+        {
+          "path": "src/ChoicePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChoicePicker.ts"
         },
         {
           "path": "src/Cite.ts",
