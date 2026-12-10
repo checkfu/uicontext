@@ -1,6 +1,6 @@
 import { UiSchema } from "effect/ui"
 import { Html, HtmlServer } from "effect/ui/html"
-import { Story, TestHost } from "effect/ui/testing"
+import { Locator, Story, TestHost } from "effect/ui/testing"
 import { Effect, Layer, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import * as Agent from "../src/agent/Agent.ts"
@@ -579,6 +579,23 @@ describe("date quick picks and finding values", () => {
 		dated.emitted(FilterBarEvents.RequestedChangeFilter({ filter: { match: "all", conditions: [{ key: "due", op: "after", value: "2026-11-26" }] } }))
 		expect(dated.model.query).toBe("")
 	})
+})
+
+describe("the field menu", () => {
+	it("opens ready to type, and Enter adds the first match", () =>
+		run(
+			Effect.gen(function* () {
+				const root = yield* TestHost.mount(Page, { view: "mine" })
+				yield* TestHost.settle
+				const find = root.all(Locator.attr("aria-label", "Find a field"))[0]!
+				expect(find.attrs?.["autofocus"]).toBe("")
+				Locator.fire(find, "input", { value: "estim" })
+				yield* TestHost.settle
+				Locator.fire(root.all(Locator.attr("aria-label", "Find a field"))[0]!, "keydown", { key: "Enter" })
+				yield* TestHost.settle
+				expect(root.query(Locator.attr("aria-label", "Remove filter: Estimate"))).toBeDefined()
+			}),
+		))
 })
 
 describe("FilterBar on the server", () => {

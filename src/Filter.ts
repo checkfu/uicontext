@@ -542,7 +542,9 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.sm,
 		width: "100%",
-		height: 32,
+		// a row in a scrolling list keeps its height rather than shrinking to fit
+		flexShrink: 0,
+		blockSize: density.menuRow,
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
@@ -1027,6 +1029,16 @@ export const FilterBar = /* @__PURE__ */ Html.component({
 					h.option.attrs({ value: "any" }).children(group === undefined ? t(h, "filter.matchAny") : t(h, "filter.anyOf")),
 				)
 
+		/** what Enter in the field search adds: the first field listed, else the first found value, else a title search */
+		const firstPick = (group: number | undefined) => {
+			const inGroup = group === undefined ? {} : { group }
+			const field = addable[0]
+			if (field !== undefined) return FilterBarMessage.AddedCondition({ key: field.key, ...inGroup })
+			const value = found[0]
+			if (value !== undefined) return FilterBarMessage.AddedChoice({ key: value.property.key, choice: value.option.value, ...inGroup })
+			return query !== "" && titleSearch ? FilterBarMessage.AddedCondition({ key: TITLE_FIELD.key, op: "contains", value: model.query.trim(), ...inGroup }) : undefined
+		}
+
 		/** the list of fields to filter on: a new condition at the top, or in a group */
 		const propertyPicker = (group: number | undefined) =>
 			h.div.attrs(sx(styles.panel)).children(
@@ -1035,10 +1047,15 @@ export const FilterBar = /* @__PURE__ */ Html.component({
 						type: "search",
 						placeholder: t(h, "filter.filterBy"),
 						"aria-label": t(h, "filter.findAField"),
+						enterkeyhint: "done",
+						// the menu opens with its search field ready to type in
+						autofocus: "",
 						...sx(styles.field),
 					})
 					.value(model.query)
-					.on("input", ({ value }) => FilterBarMessage.UpdatedQuery({ query: value })),
+					.on("input", ({ value }) => FilterBarMessage.UpdatedQuery({ query: value }))
+					// Enter takes the first match: a field, then a found value, then "Title contains"
+					.on("keydown", ({ key, composing }) => (key === "Enter" && !composing ? firstPick(group) : undefined)),
 				h.div.attrs(sx(styles.choices)).children(
 					...addable.map((p) =>
 						h.button
