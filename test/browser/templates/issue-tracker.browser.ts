@@ -440,6 +440,14 @@ describe("issue tracker template: projects", () => {
 		await until(() => !(root.querySelector("main")?.textContent ?? "").includes("Self-serve signup"), "a project with no updates leaves")
 	})
 
+	it("lists every saved view, and a project view opens the projects in it", async () => {
+		const root = start(IssueTrackerRoute.Views())
+		await until(() => root.querySelector('[aria-label="Issue views"]')?.textContent?.includes("Urgent bugs") === true, "the issue views show")
+		await userEvent.click(await found(() => [...root.querySelectorAll<HTMLElement>('[role="tab"]')].find((t) => t.textContent?.trim() === "Projects"), "the Projects tab"))
+		const link = await found(() => [...root.querySelectorAll<HTMLAnchorElement>('[aria-label="Project views"] a')].find((a) => a.textContent?.includes("Needs attention")), "the Needs attention view")
+		expect(link.getAttribute("href")).toContain("/projects?view=projects-attention")
+	})
+
 	it("keeps the inbox off a phone's edges", async () => {
 		const mounted = mount(IssueTracker, { route: IssueTrackerRoute.Inbox() }, { width: 390, height: 800, layer: Layer.succeed(SampleLatency, 0) })
 		dispose = mounted.dispose

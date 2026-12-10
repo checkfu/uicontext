@@ -354,6 +354,11 @@ export const markView = (saved: SavedView, mark: ViewMark): SavedView => {
 	return { ...rest, ...(mark.icon === null ? {} : { icon: mark.icon }), ...(mark.tone === null ? {} : { tone: mark.tone }) }
 }
 
+/** A layout's own icon: what a view with no mark of its own wears in a list of views. */
+export const layoutIcon: Record<ViewLayout, ViewIcon> = {
+	table: "issues", list: "issues", board: "board", calendar: "calendar", gallery: "board", timeline: "timeline", form: "issues", chart: "chart",
+}
+
 /** The mark a view wears now. */
 export const markOf = (saved: SavedView): ViewMark => ({ icon: saved.icon ?? null, tone: saved.tone ?? null })
 

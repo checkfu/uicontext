@@ -92767,6 +92767,11 @@
           "target": "~/src/ui/uicontext/components/ViewMark.ts"
         },
         {
+          "path": "src/ViewToolbar.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ViewToolbar.core.ts"
+        },
+        {
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
@@ -93330,6 +93335,11 @@
           "path": "src/templates/issue-tracker/pages/triage/TriagePage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/triage/TriagePage.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/pages/views/ViewsPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/views/ViewsPage.ts"
         },
         {
           "path": "src/templates/issue-tracker/projectForm.ts",
@@ -102614,6 +102624,11 @@
           "path": "src/templates/issue-tracker/native/screens/UpdateTalk.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/UpdateTalk.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/native/screens/Views.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Views.ts"
         },
         {
           "path": "src/templates/issue-tracker/native/screens/Workflow.ts",

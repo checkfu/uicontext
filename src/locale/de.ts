@@ -4176,6 +4176,8 @@ export const de: Translation = {
 	"viewMark.color": "Farbe",
 	"viewMark.noIcon": "Kein Symbol",
 	"viewMark.noColor": "Keine Farbe",
+	"viewMark.shared": "Geteilt",
+	"viewMark.yours": "Nur du",
 	"viewMark.icon.issues": "Liste",
 	"viewMark.icon.board": "Board",
 	"viewMark.icon.timeline": "Zeitleiste",

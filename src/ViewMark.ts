@@ -1,7 +1,8 @@
 import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { type OptionTone, type ViewIcon, type ViewMark, OptionTone as Tones, ViewIcon as Icons } from "./domain/Record.ts"
+import { layoutIcon, type OptionTone, type SavedView, type ViewIcon, type ViewMark, OptionTone as Tones, ViewIcon as Icons } from "./domain/Record.ts"
+import { layoutNames } from "./ViewToolbar.core.ts"
 import { viewIconPaths } from "./icons/paths.ts"
 import { ColorDot } from "./ColorDot.ts"
 import { iconStroke } from "./IconStroke.ts"
@@ -16,8 +17,12 @@ import { touchArea } from "./touch.stylex.ts"
 // apart at a glance. `ViewMarkGlyph` draws one: the icon in the view's color, or a dot when it has
 // only a color. `ViewMarkPicker` changes one: the icons as a radio group, then the colors.
 //
+// `ViewList` lists saved views, each a link with its mark, who sees it and its layout: a page of
+// every view.
+//
 //   ViewMarkGlyph(h, view)
 //   ViewMarkPicker(h, { name: "mark", mark: markOf(view), onChange: (mark) => Msg.PickedMark({ view: view.id, mark }) })
+//   ViewList(h, { label: "Issue views", views, hrefOf: (id) => viewHref(id) })
 
 /** Each color as the theme draws it, so a mark follows the scheme and the theme. */
 export const toneColor: Record<OptionTone, string> = {
@@ -64,7 +69,23 @@ const styles = stylex.create({
 	chosen: { color: color.fg, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	input: { position: "absolute", inset: 0, margin: 0, opacity: 0, cursor: "pointer" },
 	none: { fontSize: font.sm, color: color.faint },
+	list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)" },
+	row: {
+		// no lines between rows: an inset band that arrives at once and lingers as it leaves
+		display: "flex", alignItems: "center", gap: space.md, minHeight: density.listRow, paddingInline: space.md, borderRadius: corner.control,
+		color: color.fg, textDecoration: "none",
+		backgroundColor: { default: "transparent", ":active": color.pressed, "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover, ":active": color.pressed } },
+		transitionProperty: "background-color",
+		transitionDuration: { default: motion.hover, "@media (hover: hover) and (pointer: fine)": { default: motion.hover, ":hover": "0s" } },
+		transitionTimingFunction: motion.ease,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
+		outlineOffset: `calc(-1 * ${stroke.focus})`,
+	},
+	lead: { display: "grid", placeItems: "center", inlineSize: space.xl, flexShrink: 0, color: color.muted },
+	name: { flexGrow: 1, minWidth: 0, fontSize: font.sm, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	meta: { flexShrink: 0, fontSize: font.meta, color: color.faint, whiteSpace: "nowrap" },
 })
+
 
 const iconSvg = <M>(h: Html.H<M>, name: ViewIcon, size: number) =>
 	h.svg
@@ -122,3 +143,25 @@ export const ViewMarkPicker = <M>(h: Html.H<M>, options: ViewMarkPickerOptions<M
 		}),
 	)
 }
+
+export interface ViewListOptions {
+	/** what the views are, for the list's accessible name: "Issue views" */
+	readonly label: string
+	readonly views: ReadonlyArray<SavedView>
+	/** each view's address */
+	readonly hrefOf: (id: string) => string
+}
+
+/** Saved views as links: each with its mark (its layout's icon when it has none), name, and who sees it and how. */
+export const ViewList = <M>(h: Html.H<M>, options: ViewListOptions): View.Content<M> =>
+	h.ul.attrs({ "aria-label": options.label, ...sx(styles.list) }).children(
+		...options.views.map((v) =>
+			h.li.key(v.id).children(
+				h.a.attrs({ href: options.hrefOf(v.id), ...sx(styles.row) }).children(
+					h.span.attrs(sx(styles.lead)).children(ViewMarkGlyph(h, { icon: v.icon ?? layoutIcon[v.view.layout], tone: v.tone ?? null }, 16)),
+					h.span.attrs(sx(styles.name)).children(v.label),
+					h.span.attrs(sx(styles.meta)).children(`${t(h, v.shared === true ? "viewMark.shared" : "viewMark.yours")} · ${layoutNames[v.view.layout]}`),
+				),
+			),
+		),
+	)
