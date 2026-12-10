@@ -26,7 +26,7 @@ import { Row, styles as shared } from "../parts.ts"
 // fill, and send. A big send runs the first ones and holds the rest on the workflow.
 
 const styles = themed((t) => ({
-	form: { gap: t.space.md, padding: t.space.lg, marginHorizontal: t.space.lg, marginTop: t.space.lg, borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
+	form: { gap: t.space.md, padding: t.space.lg, marginHorizontal: t.space.xl, marginTop: t.space.lg, borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	summary: { ...t.type.body, color: t.color.fg },
 } as const))
 

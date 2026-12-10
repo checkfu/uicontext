@@ -32,7 +32,8 @@ const ApprovalListMessage = UiSchema.TaggedEnum({
 })
 
 const styles = themed((t) => ({
-	cards: { gap: t.space.md, paddingHorizontal: t.space.lg },
+	// cards start at the screen's gutter, in line with the section heading and the large title
+	cards: { gap: t.space.md, paddingHorizontal: t.space.xl },
 } as const))
 
 export const ApprovalList = Native.component({

@@ -39,7 +39,7 @@ const TemplateListMessage = UiSchema.TaggedEnum({
 const noGlyph = { _tag: "Text", text: "" } as const
 
 const styles = themed((t) => ({
-	body: { gap: t.space.md, paddingHorizontal: t.space.lg, paddingTop: t.space.lg },
+	body: { gap: t.space.md, paddingHorizontal: t.space.xl, paddingTop: t.space.lg },
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: t.space.xs },
 	card: { gap: t.space.sm, padding: t.space.lg, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	title: { ...t.type.body, fontWeight: t.weight.semibold, color: t.color.fg },

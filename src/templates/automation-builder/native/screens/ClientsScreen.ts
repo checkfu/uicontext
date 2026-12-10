@@ -42,7 +42,7 @@ const settled = (request: string) => Command.match({
 	onFailure: ({ reason }: { readonly reason: string }) => ClientsMessage.Settled({ request, refusal: reason }),
 })
 
-const styles = themed((t) => ({ calls: { gap: t.space.md }, chips: { flexDirection: "row", flexWrap: "wrap", gap: t.space.xs, paddingHorizontal: t.space.lg } } as const))
+const styles = themed((t) => ({ calls: { gap: t.space.md }, chips: { flexDirection: "row", flexWrap: "wrap", gap: t.space.xs, paddingHorizontal: t.space.xl } } as const))
 
 export const ClientsScreen = Native.component({
 	name: "ClientsScreen",
