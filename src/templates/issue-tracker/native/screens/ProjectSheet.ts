@@ -11,7 +11,7 @@ import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { Label } from "../../../../domain/Labels.ts"
-import { blankProject, draftOf, people, Project, ProjectDraft, projectProblem, ProjectStatus, ProjectStatusDef, teams, activeTeams, emptyWorkspace, withPriority } from "../../domain/Workspace.ts"
+import { blankProject, draftOf, people, Project, ProjectDraft, projectProblem, ProjectStatus, ProjectStatusDef, teams, activeTeams, emptyWorkspace, addMilestone, changeMilestone, removeMilestone, withPriority } from "../../domain/Workspace.ts"
 import { priorityOptions } from "../../domain/Issue.ts"
 import { Adding, addedLabel, addedStatus, kindOptions, NEW_STATUS, pickStatus } from "../../projectForm.ts"
 import { IssuesLive } from "../../services/Issues.ts"
@@ -35,6 +35,10 @@ export const ProjectSheetMessage = UiSchema.TaggedEnum({
 	PickedTarget: { value: Schema.String, period: DatePeriod },
 	PickedTeams: { teams: Schema.Array(Schema.String) },
 	PickedLabels: { labels: Schema.Array(Schema.String) },
+	PressedAddMilestone: {},
+	EditedMilestone: { at: Schema.Number, name: Schema.String },
+	PickedMilestoneDate: { at: Schema.Number, target: Schema.String },
+	PressedRemoveMilestone: { at: Schema.Number },
 	PressedNewLabel: {},
 	EditedNewName: { name: Schema.String },
 	PickedNewKind: { category: Schema.String },
@@ -52,7 +56,10 @@ export const ProjectSheetMessage = UiSchema.TaggedEnum({
 
 const styles = themed((t) => ({
 	problem: { ...t.type.body, color: t.color.danger },
-	row: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
+	row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.sm },
+	milestones: { gap: t.space.sm },
+	milestone: { gap: t.space.xs },
+	heading: { ...t.type.control, color: t.color.fg },
 } as const))
 
 const noGlyph = { _tag: "Text", text: "" } as const
@@ -81,6 +88,10 @@ export const ProjectSheetNoDeps = Native.component({
 			return $.evolve({ draft: picked.draft, adding: picked.adding ?? $.model.adding, problem: null })
 		},
 		PickedLabels: ($, { labels }) => $.evolve({ draft: (d) => ({ ...d, labels }), problem: null }),
+		PressedAddMilestone: ($) => $.evolve({ draft: addMilestone, problem: null }),
+		EditedMilestone: ($, { at, name }) => $.evolve({ draft: (d) => changeMilestone(d, at, { name }), problem: null }),
+		PickedMilestoneDate: ($, { at, target }) => $.evolve({ draft: (d) => changeMilestone(d, at, { target }), problem: null }),
+		PressedRemoveMilestone: ($, { at }) => $.evolve({ draft: (d) => removeMilestone(d, at), problem: null }),
 		PressedNewLabel: ($) => $.evolve({ adding: { kind: "label", name: "", category: $.model.draft.status }, problem: null }),
 		PickedTarget: ($, { value, period }) => $.evolve({ draft: (d) => ({ ...d, target: value, targetPeriod: period }), problem: null }),
 		EditedNewName: ($, { name }) => ($.model.adding === null ? $.model : $.evolve({ adding: { ...$.model.adding, name }, problem: null })),
@@ -167,6 +178,17 @@ export const ProjectSheetNoDeps = Native.component({
 				}),
 				CheckboxGroup(h, { key: "teams", legend: "Teams", options: activeTeams(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)).map((t) => ({ value: t.id, label: t.name })), value: draft.teams, onChange: (picked) => ProjectSheetMessage.PickedTeams({ teams: picked }) }),
 				adding?.kind === "status" && naming("naming-status"),
+				h.view.key("milestones").style(s.milestones).children(
+					h.text.style(s.heading).prop("role", "heading").children("Milestones"),
+					...(draft.milestones ?? []).map((m, at) => h.view.key(m.id ?? `at-${at}`).style(s.milestone).children(
+						TextField(h, { label: `Milestone ${at + 1} name`, hideLabel: true, value: m.name, placeholder: "Beta", onChange: (name) => ProjectSheetMessage.EditedMilestone({ at, name }), testID: `milestone-${at}-name` }),
+						h.view.style(s.row).children(
+							DatePicker(h, { key: `milestone-${m.id ?? at}`, props: { label: `Milestone ${at + 1} date`, hideLabel: true, value: m.target, today, min: draft.start, clearable: false }, onEmit: only({ RequestedChange: ({ value }) => (value === null ? undefined : ProjectSheetMessage.PickedMilestoneDate({ at, target: value })) }) }),
+							Button(h, { label: "Remove", size: "sm", emphasis: "ghost", accessibilityLabel: m.name.trim() === "" ? `Remove milestone ${at + 1}` : `Remove ${m.name.trim()}`, onPress: ProjectSheetMessage.PressedRemoveMilestone({ at }), testID: `milestone-${at}-remove` }),
+						),
+					)),
+					h.view.style(s.row).children(Button(h, { label: "Add milestone", size: "sm", emphasis: "ghost", onPress: ProjectSheetMessage.PressedAddMilestone(), testID: "project-add-milestone" })),
+				),
 				CheckboxGroup(h, { key: "labels", legend: "Labels", options: workspace.projectLabels.labels.map((l) => ({ value: l.id, label: l.name })), value: draft.labels ?? [], onChange: (picked) => ProjectSheetMessage.PickedLabels({ labels: picked }) }),
 				adding?.kind === "label" ? naming("naming-label") : Button(h, { label: "New label", size: "sm", emphasis: "ghost", onPress: ProjectSheetMessage.PressedNewLabel(), testID: "project-new-label" }).key("new-label"),
 				problem !== null && h.text.key("problem").style(s.problem).prop("role", "alert").children(problem),

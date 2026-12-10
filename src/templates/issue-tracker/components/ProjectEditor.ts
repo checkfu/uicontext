@@ -12,7 +12,7 @@ import { only } from "../../../Emit.ts"
 import { liveRegion, sx } from "../../../Sx.ts"
 import { color, font, space } from "../../../tokens.stylex.ts"
 import { Label } from "../../../domain/Labels.ts"
-import { blankProject, draftOf, people, Project, ProjectDraft, projectProblem, ProjectStatus, ProjectStatusDef, projectStatusLabel, teams, activeTeams, emptyWorkspace, withPriority } from "../domain/Workspace.ts"
+import { blankProject, draftOf, people, Project, ProjectDraft, projectProblem, ProjectStatus, ProjectStatusDef, projectStatusLabel, teams, activeTeams, emptyWorkspace, addMilestone, changeMilestone, removeMilestone, withPriority } from "../domain/Workspace.ts"
 import { priorityOptions } from "../domain/Issue.ts"
 import { Adding, addedLabel, addedStatus, kindOptions, NEW_STATUS, pickStatus, toggleLabel } from "../projectForm.ts"
 import { IssuesLive } from "../services/Issues.ts"
@@ -44,6 +44,10 @@ export const ProjectEditorMessage = UiSchema.TaggedEnum({
 	ToggledTeam: { team: Schema.String, on: Schema.Boolean },
 	ToggledLabel: { label: Schema.String, on: Schema.Boolean },
 	ClickedNewLabel: {},
+	ClickedAddMilestone: {},
+	EditedMilestone: { at: Schema.Number, name: Schema.String },
+	PickedMilestoneDate: { at: Schema.Number, target: Schema.String },
+	ClickedRemoveMilestone: { at: Schema.Number },
 	EditedNewName: { name: Schema.String },
 	PickedNewKind: { category: ProjectStatus },
 	ClickedAdd: {},
@@ -65,6 +69,8 @@ const styles = stylex.create({
 	problem: { margin: 0, color: color.danger, fontSize: font.sm },
 	spacer: { flexGrow: 1 },
 	adding: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
+	milestones: { display: "grid", gap: space.sm, justifyItems: "start" },
+	milestone: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, width: "100%" },
 	grow: { flexGrow: 1, flexShrink: 1, flexBasis: "160px", minWidth: 0 },
 })
 
@@ -93,6 +99,10 @@ export const ProjectEditorNoDeps = Html.component({
 		},
 		PickedTarget: ($, { value, period }) => $.evolve({ draft: (d) => ({ ...d, target: value, targetPeriod: period }), problem: null }),
 		ToggledLabel: ($, { label, on }) => $.evolve({ draft: (d) => toggleLabel(d, label, on), problem: null }),
+		ClickedAddMilestone: ($) => $.evolve({ draft: addMilestone, problem: null }),
+		EditedMilestone: ($, { at, name }) => $.evolve({ draft: (d) => changeMilestone(d, at, { name }), problem: null }),
+		PickedMilestoneDate: ($, { at, target }) => $.evolve({ draft: (d) => changeMilestone(d, at, { target }), problem: null }),
+		ClickedRemoveMilestone: ($, { at }) => $.evolve({ draft: (d) => removeMilestone(d, at), problem: null }),
 		ClickedNewLabel: ($) => $.evolve({ adding: { kind: "label", name: "", category: $.model.draft.status }, problem: null }),
 		EditedNewName: ($, { name }) => ($.model.adding === null ? $.model : $.evolve({ adding: { ...$.model.adding, name }, problem: null })),
 		PickedNewKind: ($, { category }) => ($.model.adding === null ? $.model : $.evolve({ adding: { ...$.model.adding, category } })),
@@ -197,6 +207,21 @@ export const ProjectEditorNoDeps = Html.component({
 						adding?.kind !== "label" && Button(h, { size: "sm", emphasis: "ghost" }).attr("type", "button").on("click", ProjectEditorMessage.ClickedNewLabel()).children("New label"),
 					)),
 				adding?.kind === "label" && naming,
+				FormField(h, { id: "project-milestones", label: "Milestones", group: true, optional: true }, (field) =>
+					h.div.attrs({ role: "group", ...field, ...sx(styles.milestones) }).children(
+						...(draft.milestones ?? []).map((m, at) => h.div.key(m.id ?? `at-${at}`).attrs(sx(styles.milestone)).children(
+							Input(h, { size: "sm", style: styles.grow }).attrs({ type: "text", "aria-label": `Milestone ${at + 1} name`, placeholder: "Beta", maxlength: "40" })
+								.value(m.name).on("input", ({ value }) => ProjectEditorMessage.EditedMilestone({ at, name: value })),
+							DatePicker(h, {
+								key: `milestone-${m.id ?? at}`,
+								props: { label: `Milestone ${at + 1} date`, hideLabel: true, value: m.target, today: h.props.now.slice(0, 10), min: draft.start, clearable: false },
+								onEmit: only({ RequestedChange: ({ value }) => (value === null ? undefined : ProjectEditorMessage.PickedMilestoneDate({ at, target: value })) }),
+							}),
+							Button(h, { size: "sm", emphasis: "ghost", iconOnly: true }).attrs({ type: "button", "aria-label": m.name.trim() === "" ? `Remove milestone ${at + 1}` : `Remove ${m.name.trim()}` })
+								.on("click", ProjectEditorMessage.ClickedRemoveMilestone({ at })).children("×"),
+						)),
+						h.span.children(Button(h, { size: "sm", emphasis: "ghost" }).attr("type", "button").on("click", ProjectEditorMessage.ClickedAddMilestone()).children("Add milestone")),
+					)),
 				h.p.attrs({ role: "alert", ...sx(liveRegion.quiet, styles.problem) }).children(problem),
 			)])],
 			footer: [

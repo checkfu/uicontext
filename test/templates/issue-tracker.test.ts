@@ -7,7 +7,7 @@ import { sampleClock } from "../../src/templates/shared/clock.ts"
 import { scopeIssues, viewOrder } from "../../src/templates/issue-tracker/components/scope.ts"
 import { issueFieldsFor } from "../../src/templates/issue-tracker/domain/Issue.ts"
 import { issueValues } from "../../src/templates/issue-tracker/domain/IssueValues.ts"
-import { addDays, blankProject, withPriority, blockerChoices, burnUp, changeCycle, targetLabel, draftOf, projectProblem, projectStatusName, cycleName, cycleState, cycleTotals, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
+import { addDays, addMilestone, blankProject, changeMilestone, removeMilestone, withPriority, blockerChoices, burnUp, changeCycle, targetLabel, draftOf, projectProblem, projectStatusName, cycleName, cycleState, cycleTotals, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { IssueTrackerRoute, viewRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { projectBreakdowns } from "../../src/templates/issue-tracker/domain/CycleEntry.ts"
 import { isOverdue, nextMilestone, projectCompletion, projectFields, projectRecords } from "../../src/templates/issue-tracker/domain/ProjectBoard.ts"
@@ -618,6 +618,20 @@ describe("issue tracker: projects", () => {
 			const done = yield* issues.saveProject({ id: made.id, draft: { ...draftOf(moved), status: "completed", statusId: "completed" } })
 			expect(done.completedAt).toBeTypeOf("string")
 			expect((yield* issues.saveProject({ id: made.id, draft: { ...draftOf(done), status: "started", statusId: "started" } })).completedAt).toBeUndefined()
+			// milestones from the form: named and dated, saved in date order, a removed one's issues kept on none
+			const two = addMilestone(addMilestone({ ...draftOf(moved), target: "2027-02-01" }))
+			expect(projectProblem(two, projects, made.id)).toBe("Name each milestone, or remove it.")
+			const named = changeMilestone(changeMilestone(two, 0, { name: "Launch" }), 1, { name: " Beta ", target: "2027-01-10" })
+			const planned = yield* issues.saveProject({ id: made.id, draft: named })
+			expect(planned.milestones.map((m) => [m.name, m.target])).toEqual([["Beta", "2027-01-10"], ["Launch", "2027-02-01"]])
+			const beta = planned.milestones[0]!
+			const first = (yield* issues.list)[0]!
+			yield* issues.update({ id: first.id, key: "project", value: made.id })
+			yield* issues.update({ id: first.id, key: "milestone", value: beta.id })
+			const kept = yield* issues.saveProject({ id: made.id, draft: removeMilestone(draftOf(planned), 0) })
+			expect(kept.milestones.map((m) => m.name)).toEqual(["Launch"])
+			expect(kept.milestones[0]!.id).toBe(planned.milestones[1]!.id)
+			expect((yield* issues.list).find((i) => i.id === first.id)!.values).toMatchObject({ project: made.id, milestone: null })
 			// a target can stand for the end of a quarter, and reads as one
 			const quarter = yield* issues.saveProject({ id: made.id, draft: { ...draftOf(moved), target: "2027-03-31", targetPeriod: "quarter" } })
 			expect(draftOf(quarter)).toMatchObject({ target: "2027-03-31", targetPeriod: "quarter" })

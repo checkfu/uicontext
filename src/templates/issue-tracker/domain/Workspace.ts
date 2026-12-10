@@ -124,6 +124,10 @@ export type ProjectUpdate = typeof ProjectUpdate.Type
 export const Milestone = /* @__PURE__ */ Schema.Struct({ id: Schema.String, name: Schema.String, target: Schema.String })
 export type Milestone = typeof Milestone.Type
 
+/** A milestone as the project form edits it: a new one has no id until it's saved. Target is YYYY-MM-DD. */
+export const MilestoneDraft = /* @__PURE__ */ Schema.Struct({ id: Schema.optional(Schema.String), name: Schema.String, target: Schema.String })
+export type MilestoneDraft = typeof MilestoneDraft.Type
+
 export const ProjectStatus = /* @__PURE__ */ Schema.Literals(["planned", "started", "paused", "completed"])
 
 /** How much a project matters next to the others; the same words as an issue's priority. */
@@ -199,8 +203,26 @@ export const ProjectDraft = /* @__PURE__ */ Schema.Struct({
 	statusId: Schema.optional(Schema.String),
 	labels: Schema.optional(Schema.Array(Schema.String)),
 	priority: Schema.optional(ProjectPriority),
+	/** the project's milestones as the form leaves them; unset leaves them as they are */
+	milestones: Schema.optional(Schema.Array(MilestoneDraft)),
 })
 export type ProjectDraft = typeof ProjectDraft.Type
+
+/** A key for a milestone the form just added, unlike any other in it; the save gives it a real id. */
+export const newMilestoneId = (milestones: ReadonlyArray<MilestoneDraft>): string =>
+	`new-${1 + Math.max(-1, ...milestones.map((m) => Number(/^new-(\d+)$/u.exec(m.id ?? "")?.[1] ?? -1)))}`
+
+/** The form's milestone edits: a new row starts on the target, a row changes in place, one goes. */
+export const addMilestone = (draft: ProjectDraft): ProjectDraft =>
+	({ ...draft, milestones: [...(draft.milestones ?? []), { id: newMilestoneId(draft.milestones ?? []), name: "", target: draft.target }] })
+export const changeMilestone = (draft: ProjectDraft, at: number, change: Partial<MilestoneDraft>): ProjectDraft =>
+	({ ...draft, milestones: (draft.milestones ?? []).map((m, i) => (i === at ? { ...m, ...change } : m)) })
+export const removeMilestone = (draft: ProjectDraft, at: number): ProjectDraft =>
+	({ ...draft, milestones: (draft.milestones ?? []).filter((_, i) => i !== at) })
+
+/** The milestones in date order, the undated last: how the form and the project list them. */
+export const byTarget = <A extends { readonly target: string }>(milestones: ReadonlyArray<A>): ReadonlyArray<A> =>
+	[...milestones].sort((a, b) => (a.target === "" ? 1 : b.target === "" ? -1 : a.target.localeCompare(b.target)))
 
 /** The draft with a priority picked from a menu: "" takes it away. */
 export const withPriority = (draft: ProjectDraft, value: string): ProjectDraft => {
@@ -209,7 +231,7 @@ export const withPriority = (draft: ProjectDraft, value: string): ProjectDraft =
 	return picked === undefined ? rest : { ...rest, priority: picked }
 }
 
-export const draftOf = (p: Project): ProjectDraft => ({ name: p.name, summary: p.summary, status: p.status, statusId: p.statusId ?? p.status, labels: p.labels ?? [], lead: p.lead, teams: p.teams, start: p.start.slice(0, 10), target: p.target.slice(0, 10), ...(p.targetPeriod === undefined ? {} : { targetPeriod: p.targetPeriod }), ...(p.priority === undefined ? {} : { priority: p.priority }) })
+export const draftOf = (p: Project): ProjectDraft => ({ name: p.name, summary: p.summary, status: p.status, statusId: p.statusId ?? p.status, labels: p.labels ?? [], lead: p.lead, teams: p.teams, start: p.start.slice(0, 10), target: p.target.slice(0, 10), ...(p.targetPeriod === undefined ? {} : { targetPeriod: p.targetPeriod }), ...(p.priority === undefined ? {} : { priority: p.priority }), milestones: p.milestones.map((m) => ({ id: m.id, name: m.name, target: m.target.slice(0, 10) })) })
 
 /** A new project: planned, led by the reader, from today for six weeks. */
 export const blankProject = (lead: string, team: string, today: string): ProjectDraft =>
@@ -232,6 +254,10 @@ export const projectProblem = (draft: ProjectDraft, projects: ReadonlyArray<Proj
 	if (draft.teams.length === 0) return "Pick at least one team."
 	if (!/^\d{4}-\d{2}-\d{2}$/u.test(draft.start) || !/^\d{4}-\d{2}-\d{2}$/u.test(draft.target)) return "Pick a start and a target date."
 	if (draft.target < draft.start) return "The target comes after the start."
+	for (const m of draft.milestones ?? []) {
+		if (m.name.trim() === "") return "Name each milestone, or remove it."
+		if (!/^\d{4}-\d{2}-\d{2}$/u.test(m.target)) return `Pick a date for ${m.name.trim()}.`
+	}
 	return null
 }
 

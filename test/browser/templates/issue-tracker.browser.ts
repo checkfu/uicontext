@@ -269,6 +269,23 @@ describe("issue tracker template", () => {
 		expect((await find<HTMLTextAreaElement>(root, 'textarea[aria-label="What’s happening"]')).value).toBe("Invites are next.")
 	})
 
+	it("plans a new project's milestones in its dialog, and lists them in date order", async () => {
+		const root = start(IssueTrackerRoute.Projects())
+		await userEvent.click(await found(() => [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "New project"), "New project"))
+		await userEvent.type(await find<HTMLInputElement>(document.body, "#project-name"), "Search")
+		const add = await found(() => [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Add milestone"), "Add milestone")
+		await userEvent.click(add)
+		await userEvent.click(add)
+		await userEvent.click(await found(() => [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Create project"), "Create project"))
+		await until(() => (document.body.textContent ?? "").includes("Name each milestone, or remove it."), "an unnamed milestone is refused")
+		await userEvent.type(await find<HTMLInputElement>(document.body, 'input[aria-label="Milestone 1 name"]'), "Launch")
+		await userEvent.click(await find<HTMLButtonElement>(document.body, 'button[aria-label="Remove milestone 2"]'))
+		expect(document.querySelector('input[aria-label="Milestone 2 name"]')).toBeNull()
+		await userEvent.click([...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Create project")!)
+		await until(() => (root.querySelector("h1")?.textContent ?? "") === "Search", "the new project opens")
+		await until(() => (root.querySelector("main")?.textContent ?? "").includes("Launch"), "its milestone shows")
+	})
+
 	it("splits a project's issues by assignee, then by label", async () => {
 		const root = start(IssueTrackerRoute.Project({ params: { id: "checkout" } }))
 		const tab = await found(() => [...root.querySelectorAll<HTMLElement>('[role="tab"]')].find((t) => t.textContent === "Labels"), "the Labels tab")

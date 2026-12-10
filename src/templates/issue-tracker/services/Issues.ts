@@ -39,7 +39,7 @@ import {
 	type ViewDraft,
 } from "../domain/Issue.ts"
 import { changeTemplates, defaultTemplates, type TemplateChange } from "../domain/Team.ts"
-import { activeTeams, blockerChoices, changeCycle, people, type Cycle, type CycleChange, cycleName, defaultStates, inTriage, isArchived, isClosed, liveProjects, liveTeams, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, startingTeams, statusCategory, teamOf, defaultLabels, defaultProjectLabels, type ProjectStatus, type ProjectStatusDef, projectStatusProblem, seedProjectStatuses, type Workspace } from "../domain/Workspace.ts"
+import { activeTeams, blockerChoices, byTarget, changeCycle, people, type Cycle, type CycleChange, cycleName, defaultStates, inTriage, isArchived, isClosed, liveProjects, liveTeams, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, startingTeams, statusCategory, teamOf, defaultLabels, defaultProjectLabels, type ProjectStatus, type ProjectStatusDef, projectStatusProblem, seedProjectStatuses, type Workspace } from "../domain/Workspace.ts"
 import { changeLabels, keepLabels, type Label, labelChoices, type LabelChange, labelTones } from "../../../domain/Labels.ts"
 import { changeDrafts, type Draft, type DraftSave } from "../../../domain/Drafts.ts"
 import { changeFavorites, type Favorite, type FavoriteChange } from "../../../domain/Favorites.ts"
@@ -582,16 +582,26 @@ export class Issues extends Context.Service<Issues, {
 				const status = named !== undefined && named.category === draft.status ? named : projectStatuses.find((s) => s.id === draft.status)
 				if (status === undefined) return yield* new IssueRefused({ reason: "That status isn't available any more." })
 				if (draft.labels?.some((l) => !projectLabels.labels.some((x) => x.id === l)) === true) return yield* new IssueRefused({ reason: "That label isn't available any more." })
-				const fields = { ...draft, name: draft.name.trim(), summary: draft.summary.trim(), status: status.category, statusId: status.id, labels: draft.labels ?? [] }
+				const { milestones: asked, ...rest } = draft
+				const fields = { ...rest, name: draft.name.trim(), summary: draft.summary.trim(), status: status.category, statusId: status.id, labels: draft.labels ?? [] }
 				const existing = id === null ? undefined : projects.find((p) => p.id === id && p.trashed !== true)
 				if (id !== null && existing === undefined) return yield* new IssueRefused({ reason: "This project no longer exists." })
+				// the form's milestones in date order: a known one keeps its id, a new one gets one
+				const kept = existing?.milestones ?? []
+				const milestones = asked === undefined ? kept : yield* Effect.forEach(byTarget(asked), (m) => {
+					const known = m.id !== undefined && kept.some((k) => k.id === m.id) ? m.id : undefined
+					return Effect.map(known === undefined ? freshId("milestone") : Effect.succeed(known), (mid) => ({ id: mid, name: m.name.trim(), target: m.target }))
+				})
 				// a draft without a priority takes it away; completing stamps the day, reopening clears it
 				const was = existing?.status === "completed" ? existing.completedAt : undefined
 				const completedAt = status.category !== "completed" ? {} : { completedAt: was ?? (yield* now) }
 				const project: Project = existing === undefined
-					? { id: yield* freshId("project"), color: teamOf(draft.teams[0] ?? "")?.color ?? "#6366f1", members: [draft.lead], milestones: [], updates: [], ...fields, ...completedAt }
-					: { ...unsetOf(existing), ...fields, ...completedAt, members: existing.members.includes(draft.lead) ? existing.members : [...existing.members, draft.lead] }
+					? { id: yield* freshId("project"), color: teamOf(draft.teams[0] ?? "")?.color ?? "#6366f1", members: [draft.lead], updates: [], ...fields, milestones, ...completedAt }
+					: { ...unsetOf(existing), ...fields, milestones, ...completedAt, members: existing.members.includes(draft.lead) ? existing.members : [...existing.members, draft.lead] }
 				yield* Ref.update(workspace, (w) => ({ ...w, projects: existing === undefined ? [...w.projects, project] : w.projects.map((p) => (p.id === project.id ? project : p)) }))
+				// issues on a milestone that's gone stay in the project, on no milestone
+				const gone = kept.filter((k) => !milestones.some((m) => m.id === k.id)).map((k) => k.id)
+				if (gone.length > 0) yield* Ref.update(issues, (all) => all.map((i) => (typeof i.values["milestone"] === "string" && gone.includes(i.values["milestone"]) ? { ...i, values: { ...i.values, milestone: null } } : i)))
 				return project
 			})),
 			defineProjectStatus: ({ name, category }) => roundTrip(Effect.gen(function* () {
