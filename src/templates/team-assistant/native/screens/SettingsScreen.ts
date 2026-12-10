@@ -2,7 +2,7 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Button } from "../../../../native/Button.ts"
+import { BarButtons } from "../../../../native/BarActions.ts"
 import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { TextField } from "../../../../native/TextField.ts"
@@ -15,7 +15,7 @@ import { Loaded } from "../Loaded.ts"
 import { SaveSettings } from "../../writes.ts"
 
 // Scout's settings on a phone: what it's called, what it's told, and what it may do. A switch
-// saves at once; the name and instructions save together with Save.
+// saves at once; the name and instructions save together with Save, in the bar.
 
 const SettingsMessage = UiSchema.TaggedEnum({
 	ToggledSetting: { field: SettingSwitch, on: Schema.Boolean },
@@ -58,7 +58,6 @@ const styles = themed((t) => ({
 	heading: { ...t.type.cardTitle, color: t.color.fg },
 	note: { ...t.type.meta, color: t.color.muted },
 	error: { ...t.type.meta, color: t.color.danger },
-	actions: { flexDirection: "row", justifyContent: "flex-end", gap: t.space.sm },
 } as const))
 
 export const SettingsScreen = Native.component({
@@ -121,28 +120,33 @@ export const SettingsScreen = Native.component({
 					const unsaved = (model.name !== null && model.name !== saved.name) || (model.instructions !== null && model.instructions !== saved.instructions)
 					const toggle = (field: SettingSwitch, label: string) =>
 						Switch(h, { key: field, checked: settings[field], label, onToggle: (on) => SettingsMessage.ToggledSetting({ field, on }) })
-					return h.scroll.style(s.screen).contentContainerStyle({ ...s.content, ...(titled ? s.titled : {}) }).keyboardShouldPersistTaps("handled").pipe(pageScroll(h, page)).children(
-						LargeTitle(h, page),
-						h.view.style({ ...s.column, ...(titled ? s.titledColumn : {}) }).children(
-							h.view.style(s.section).children(
-								h.text.style(s.heading).prop("role", "heading").children("Identity"),
-								h.text.style(s.note).children(`Members ask it with @${settings.name || "its name"}.`),
-								TextField(h, { key: "name", label: "Name", value: settings.name, onChange: (text) => SettingsMessage.EditedName({ text }), autoCapitalize: "words", testID: "settings-name" }),
-								TextField(h, { key: "instructions", label: "Instructions", description: "What it does for this team, in plain words.", value: settings.instructions, onChange: (text) => SettingsMessage.EditedInstructions({ text }), multiline: true, testID: "settings-instructions" }),
-								model.error !== null && h.text.style(s.error).prop("accessibilityLiveRegion", "polite").children(model.error),
-								h.view.style(s.actions).children(
-									Button(h, { label: "Discard", emphasis: "ghost", disabled: !unsaved || model.saving !== null, onPress: SettingsMessage.PressedDiscard() }),
-									Button(h, { label: "Save", tone: "primary", disabled: !unsaved, busy: model.saving !== null, busyLabel: "Saving…", onPress: SettingsMessage.PressedSave(), testID: "settings-save" }),
+					// Discard and Save sit in the bar while the name or instructions differ from what's saved
+					return BarButtons(h, {
+						key: "bar",
+						props: { actions: [
+							{ id: "discard", label: "Discard", disabled: !unsaved || model.saving !== null },
+							{ id: "save", label: model.saving !== null ? "Saving…" : "Save", tone: "primary", disabled: !unsaved || model.saving !== null },
+						] },
+						onEmit: { Pressed: ({ action }) => (action === "save" ? SettingsMessage.PressedSave() : SettingsMessage.PressedDiscard()) },
+						view: () => h.scroll.style(s.screen).contentContainerStyle({ ...s.content, ...(titled ? s.titled : {}) }).keyboardShouldPersistTaps("handled").pipe(pageScroll(h, page)).children(
+							LargeTitle(h, page),
+							h.view.style({ ...s.column, ...(titled ? s.titledColumn : {}) }).children(
+								h.view.style(s.section).children(
+									h.text.style(s.heading).prop("role", "heading").children("Identity"),
+									h.text.style(s.note).children(`Members ask it with @${settings.name || "its name"}.`),
+									TextField(h, { key: "name", label: "Name", value: settings.name, onChange: (text) => SettingsMessage.EditedName({ text }), autoCapitalize: "words", testID: "settings-name" }),
+									TextField(h, { key: "instructions", label: "Instructions", description: "What it does for this team, in plain words.", value: settings.instructions, onChange: (text) => SettingsMessage.EditedInstructions({ text }), multiline: true, testID: "settings-instructions" }),
+									model.error !== null && h.text.style(s.error).prop("accessibilityLiveRegion", "polite").children(model.error),
+								),
+								h.view.style(s.section).children(
+									h.text.style(s.heading).prop("role", "heading").children("Behavior"),
+									toggle("mentionsOnly", "Only answer when mentioned"),
+									toggle("askBeforeChanges", "Ask before changing issues"),
+									toggle("privateReplies", "Reply privately when only one person needs to know"),
 								),
 							),
-							h.view.style(s.section).children(
-								h.text.style(s.heading).prop("role", "heading").children("Behavior"),
-								toggle("mentionsOnly", "Only answer when mentioned"),
-								toggle("askBeforeChanges", "Ask before changing issues"),
-								toggle("privateReplies", "Reply privately when only one person needs to know"),
-							),
 						),
-					)
+					})
 				},
 			}),
 		)

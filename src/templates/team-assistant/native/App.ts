@@ -5,6 +5,7 @@ import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameLink } from "../../../native/AppFrame.ts"
+import { screenActions } from "../../../native/BarActions.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
 import { type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
 import { LayoutProvider, type ServicesOf, screenTransition } from "../../../native/Layout.ts"
@@ -125,7 +126,8 @@ const AssistantShell = Native.component({
 				main: Stack(h, {
 					transition: screenTransition(h),
 					entries: model.stack,
-					screen: (s, entry): Native.NoTextInput<never, ScreenServices> => screen(s, entry.route, model.now, pageFor(entry)),
+					// each screen can put its own buttons in the bar, such as Settings' Save
+					screen: (s, entry): Native.NoTextInput<never, ScreenServices> => screenActions(s, { entry, top: entry.id === model.stack.at(-1)?.id, view: () => screen(s, entry.route, model.now, pageFor(entry)) }),
 				}),
 			}),
 		})

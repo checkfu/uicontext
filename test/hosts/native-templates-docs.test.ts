@@ -139,6 +139,24 @@ describe("work on a phone", () => {
 })
 
 describe("team assistant on a phone", () => {
+	it("saves a new name from Save in the bar, live only while there's a change", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/settings")
+				const play = yield* Play.make(TeamAssistantNative, RouterStack.props(TeamAssistantRoute))
+				yield* play.expect(Locator.testId("settings-name")).toExist()
+				expect(play.root.all(Locator.testId("bar-save"))[0]?.props?.["accessibilityState"]).toMatchObject({ disabled: true })
+				yield* play.fire(Locator.testId("settings-name"), "input", { value: "Wren" })
+				yield* play.expect(Locator.text("Members ask it with @Wren.")).toExist()
+				yield* play.fire(Locator.testId("bar-discard"), "press", press)
+				yield* play.expect(Locator.text("Members ask it with @Scout.")).toExist()
+				yield* play.fire(Locator.testId("settings-name"), "input", { value: "Wren" })
+				yield* play.fire(Locator.testId("bar-save"), "press", press)
+				yield* play.expect(Locator.text("The agent uses these from its next reply.")).toExist()
+			}),
+			{ routes: TeamAssistantRoute },
+		))
+
 	it("opens #triage, approves Scout's request, asks it for a summary, and replies in a thread", () =>
 		run(
 			Effect.gen(function* () {
