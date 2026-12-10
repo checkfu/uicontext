@@ -6,6 +6,7 @@ import { buttonStyle } from "./Button.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { Input } from "./FormControls.ts"
 import { liveRegion, sx } from "./Sx.ts"
+import { Typeahead, typeTo } from "./Typeahead.core.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { transferListLabels } from "./locale/en/transferList.ts"
@@ -64,6 +65,7 @@ const TransferListMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedQuery: { side: Side, query: Schema.String },
 	FocusedItem: { side: Side, id: Schema.String },
 	PressedKey: { side: Side, id: Schema.String, key: Schema.String, shift: Schema.Boolean, mod: Schema.Boolean },
+	PausedTyping: {},
 })
 
 const Ticks = /* @__PURE__ */ Schema.Struct({ available: Schema.Array(Schema.String), chosen: Schema.Array(Schema.String) })
@@ -189,12 +191,13 @@ export const TransferList = /* @__PURE__ */ Html.component({
 		focus: Schema.Struct({ available: Schema.NullOr(Schema.String), chosen: Schema.NullOr(Schema.String) }),
 		anchor: Schema.NullOr(Schema.String),
 		said: Schema.String,
+		typeahead: Typeahead.State,
 	}),
 	message: TransferListMessage,
 	events: TransferListEvents,
 	reads: { locale: localeSource },
 }).make({
-	init: () => ({ ticked: { available: [], chosen: [] }, queries: { available: "", chosen: "" }, focus: { available: null, chosen: null }, anchor: null, said: "" }),
+	init: () => ({ ticked: { available: [], chosen: [] }, queries: { available: "", chosen: "" }, focus: { available: null, chosen: null }, anchor: null, said: "", typeahead: Typeahead.initial }),
 	update: {
 		ClickedItem: ($, { side, id, shift }) => {
 			const item = $.props.items.find((i) => i.id === id)
@@ -227,6 +230,7 @@ export const TransferList = /* @__PURE__ */ Html.component({
 			return $.evolve({ ticked: move.ticked, said: move.said }).emit(TransferListEvents.RequestedChange({ chosen: move.chosen }))
 		},
 		UpdatedQuery: ($, { side, query }) => $.evolve({ queries: { ...$.model.queries, [side]: query } }),
+		PausedTyping: ($) => $.evolve({ typeahead: Typeahead.reset($.model.typeahead) }),
 		FocusedItem: ($, { side, id }) => ($.model.focus[side] === id ? $.model : $.evolve({ focus: { ...$.model.focus, [side]: id } })),
 		PressedKey: ($, { side, id, key, shift, mod }) => {
 			const shown = sideOf($.props.items, $.props.chosen, side, $.model.queries[side])
@@ -244,6 +248,12 @@ export const TransferList = /* @__PURE__ */ Html.component({
 			if (mod && key.toLowerCase() === "a") {
 				const all = shown.filter((i) => i.disabled !== true).map((i) => i.id)
 				return $.evolve({ ticked: { ...$.model.ticked, [side]: [...new Set([...$.model.ticked[side], ...all])] } })
+			}
+			// type to jump: the next item that starts with what's been typed; a space mid-word is part of it
+			if (!mod && key.length === 1 && (key !== " " || Typeahead.isTyping($.model.typeahead))) {
+				const { state, hit } = typeTo($.model.typeahead, key, shown, at, (i) => ({ label: i.label, disabled: i.disabled }))
+				const step = $.evolve({ typeahead: state }).run(Typeahead.waitReset(TransferListMessage.PausedTyping))
+				return hit === undefined || hit.id === id ? step : step.evolve({ focus: { ...$.model.focus, [side]: hit.id } }).run(HtmlCommand.focus(ItemRef.at(`${side}\u0001${hit.id}`), silent))
 			}
 			switch (key) {
 				case "ArrowDown":
@@ -334,8 +344,8 @@ export const TransferList = /* @__PURE__ */ Html.component({
 									.on("click", ({ shift }) => TransferListMessage.ClickedItem({ side, id: item.id, shift }))
 									.on("dblclick", TransferListMessage.DoubleClickedItem({ side, id: item.id }))
 									.on("focus", TransferListMessage.FocusedItem({ side, id: item.id }))
-									.on("keydown", ({ key, shift, ctrl, meta }) =>
-										key === "ArrowDown" || key === "ArrowUp" || key === "Home" || key === "End" || key === " " || key === "Enter" || ((ctrl || meta) && key.toLowerCase() === "a")
+									.on("keydown", ({ key, shift, ctrl, meta, alt }) =>
+										key === "ArrowDown" || key === "ArrowUp" || key === "Home" || key === "End" || key === "Enter" || (key.length === 1 && !alt && (!(ctrl || meta) || key.toLowerCase() === "a"))
 											? TransferListMessage.PressedKey({ side, id: item.id, key, shift, mod: ctrl || meta })
 											: undefined, { preventDefault: true })
 									.children(
