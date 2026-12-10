@@ -497,7 +497,7 @@ describe("bot console on a phone", () => {
 				yield* (yield* Router.Router).navigate("/bots")
 				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
 				yield* play.expect(Locator.text("Bookkeeping · shared by Tomás Lind")).toExist()
-				yield* play.fire(role("button", { name: "Add" }).pipe(Locator.inside(Locator.testId("shelf-tally"))), "press", press)
+				yield* play.fire(role("button", { name: "Add Tally" }).pipe(Locator.inside(Locator.testId("shelf-tally"))), "press", press)
 				yield* play.expect(Locator.testId("shelf-tally")).toBeAbsent()
 				yield* play.expect(Locator.testId("bot-row-tally")).toExist()
 			}),
@@ -510,7 +510,7 @@ describe("bot console on a phone", () => {
 				const router = yield* Router.Router
 				yield* router.navigate("/bots")
 				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
-				yield* play.fire(role("button", { name: "Add" }).pipe(Locator.inside(Locator.testId("shelf-tally"))), "press", press)
+				yield* play.fire(role("button", { name: "Add Tally" }).pipe(Locator.inside(Locator.testId("shelf-tally"))), "press", press)
 				yield* play.expect(Locator.testId("bot-row-tally")).toExist()
 				const reason = Locator.text("Only Tomás Lind and managers can change Tally.")
 				yield* router.navigate("/bots/tally/secrets")
