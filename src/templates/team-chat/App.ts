@@ -608,7 +608,7 @@ export const TeamChatNoDeps = Html.component({
 				// the conversation, with the assistant asked about it beside
 				Ask: (r) => conversationPage(r.params.id, r.search.t ?? null),
 				Dms: () => h.div.attrs(sx(styles.main)).children(
-					PageBar(h, { trail: [{ label: "Direct messages" }], actions: ButtonLink(h, newMessageHref(), { size: "sm" }).children("New message") }),
+					PageBar(h, { heading: false, trail: [{ label: "Direct messages" }], actions: ButtonLink(h, newMessageHref(), { size: "sm" }).children("New message") }),
 					h.div.attrs(sx(styles.page)).children(sidebarOf(dmSections, "dms", true, true)),
 				),
 				Activity: () => ActivityPage(h, { key: "activity", props: { now } }),
@@ -622,7 +622,7 @@ export const TeamChatNoDeps = Html.component({
 				NewMessage: () => NewMessagePage(h, { key: "new-message", props: { me: me.id, people, conversations } }),
 				Channels: (r) => ChannelsPage(h, { key: `channels:${r.search.new ?? ""}`, props: { me: me.id, conversations, loading: workspace === undefined, ...(r.search.new === undefined ? {} : { create: r.search.new }) } }),
 				You: () => h.div.attrs(sx(styles.main)).children(
-					PageBar(h, { trail: [{ label: "You" }] }),
+					PageBar(h, { heading: false, trail: [{ label: "You" }] }),
 					h.div.attrs(sx(styles.page)).children(
 						StatusPanel(h, { key: "you", props: { now, timeZone } }),
 						accountLinks("you"),
@@ -634,7 +634,7 @@ export const TeamChatNoDeps = Html.component({
 				SignIn: () => null,
 				Join: () => null,
 				Notifications: () => h.div.attrs(sx(styles.main)).children(
-					PageBar(h, { trail: [{ label: "Notifications" }] }),
+					PageBar(h, { heading: false, trail: [{ label: "Notifications" }] }),
 					h.div.attrs(sx(styles.page)).children(
 						NotificationSettings(h, { key: "notifications", props: { now }, fallback: loading("notification settings") }),
 					),

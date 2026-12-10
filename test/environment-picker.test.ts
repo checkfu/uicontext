@@ -12,8 +12,8 @@ const environments: ReadonlyArray<Environment> = [
 	{ id: "docs", name: "acme/docs", repo: "acme/docs", location: "cloud", state: "setting_up" },
 	{ id: "app", name: "acme/app", repo: "acme/app", location: "device", device: "laptop" },
 ]
-const say = (key: keyof typeof environmentPickerLabels, vars?: Readonly<Record<string, string>>) =>
-	Object.entries(vars ?? {}).reduce((text, [k, v]) => text.replace(`{${k}}`, v), environmentPickerLabels[key])
+const say = (key: keyof typeof environmentPickerLabels, vars?: Readonly<Record<string, string>>): string =>
+	Object.entries(vars ?? {}).reduce<string>((text, [k, v]) => text.replace(`{${k}}`, v), environmentPickerLabels[key])
 
 describe("environment picker", () => {
 	it("names the environment, or says there's none", () => {

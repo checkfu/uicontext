@@ -13,6 +13,6 @@ export default padded((h, s) => TurnFooter(h, {
 	copy: "Retries now back off from one second to five minutes.",
 	quoted: s.set("quoted")(true),
 	branched: s.set("branched")(true),
-	rating: s.get<"up" | "down" | undefined>("rating", undefined),
+	rating: ((r) => (r === "up" || r === "down" ? r : undefined))(s.get("rating", "")),
 	rated: (rating) => s.set("rating")(rating === "none" ? undefined : rating),
 }))
