@@ -1,7 +1,8 @@
+import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Button } from "./Button.ts"
-import type { Glyph } from "./domain/Glyph.ts"
+import type { DraftCard } from "./domain/Drafts.ts"
 import { GlyphView } from "./Glyph.ts"
 import { iconPaths } from "./icons/paths.ts"
 import { labels } from "./locale/labels.ts"
@@ -20,16 +21,7 @@ const { t } = labels(draftListLabels)
 //
 //   DraftList(h, { label: "Issue drafts", drafts: cards, onOpen: (id) => Msg.Opened({ id }), onDiscard: (id) => Msg.Discarded({ id }) })
 
-export interface DraftCard {
-	readonly id: string
-	/** the title, or the body's first words; null for "Untitled" */
-	readonly heading: string | null
-	readonly preview?: string | undefined
-	/** a short line at the end of the heading, such as "5m ago" */
-	readonly meta?: string | undefined
-	/** a status ring or a kind's mark before the heading */
-	readonly glyph?: Glyph | undefined
-}
+export type { DraftCard }
 
 export interface DraftListOptions<M> {
 	/** names the list for screen readers: "Issue drafts" */
@@ -38,7 +30,7 @@ export interface DraftListOptions<M> {
 	readonly onOpen: (id: string) => M
 	readonly onDiscard: (id: string) => M
 	/** shown in the list's place when there are none */
-	readonly empty?: Html.Child<M> | undefined
+	readonly empty?: View.Input<M> | undefined
 }
 
 const styles = stylex.create({

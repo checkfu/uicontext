@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import type { Glyph } from "./Glyph.ts"
 import { Value } from "./Record.ts"
 
 // Drafts: new records closed before they were created, kept so the person can pick up where they
@@ -71,4 +72,16 @@ export const draftHeading = (draft: Pick<Draft, "title" | "body">): string | nul
 export const draftPreview = (draft: Pick<Draft, "title" | "body">) => {
 	const lines = draft.body.split("\n").map(plain).filter((line) => line !== "")
 	return (draft.title.trim() === "" ? lines.slice(1) : lines).join(" ")
+}
+
+/** What a draft list's card shows. */
+export interface DraftCard {
+	readonly id: string
+	/** the title, or the body's first words; null for "Untitled" */
+	readonly heading: string | null
+	readonly preview?: string | undefined
+	/** a short line at the end of the heading, such as "5m ago" */
+	readonly meta?: string | undefined
+	/** a status ring or a kind's mark before the heading */
+	readonly glyph?: Glyph | undefined
 }

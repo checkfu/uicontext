@@ -357,6 +357,8 @@ export const IssueTrackerNoDeps = Html.component({
 		const unread = inbox.filter((n) => !n.read && (n.snoozedUntil === undefined || n.snoozedUntil <= now)).length
 		const triage = issues.filter((i) => inTriage(workspace.states, i)).length
 		const drafts = AsyncResult.getOrElse(h.queries.drafts, () => [])
+		// the draft a new issue reopens; read here, where the overlay is narrowed, not in the callbacks below
+		const draftId = model.overlay?._tag === "Creating" ? model.overlay.draft : undefined
 		const current = (() => {
 			switch (route._tag) {
 				case "Issues": return "issues"
@@ -534,8 +536,8 @@ export const IssueTrackerNoDeps = Html.component({
 				}),
 				model.overlay?._tag === "Creating" && NewIssueDialog(h, {
 					// a draft that arrives after the dialog opened starts it afresh, filled
-					key: `new:${model.overlay.opened}:${drafts.some((d) => d.id === model.overlay?.draft) ? "draft" : ""}`,
-					props: { initialValues: model.overlay.values, draft: drafts.find((d) => d.id === model.overlay?.draft) ?? null },
+					key: `new:${model.overlay.opened}:${drafts.some((d) => d.id === draftId) ? "draft" : ""}`,
+					props: { initialValues: model.overlay.values, draft: drafts.find((d) => d.id === draftId) ?? null },
 					onEmit: {
 						RequestedCreate: ({ id, more }) => IssueTrackerMessage.CreatedNewIssue({ id, more }),
 						RequestedClose: () => IssueTrackerMessage.RequestedCloseNewIssue(),

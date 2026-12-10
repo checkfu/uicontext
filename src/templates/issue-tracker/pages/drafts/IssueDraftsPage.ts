@@ -83,7 +83,7 @@ export const IssueDraftsPageNoDeps = Html.component({
 				label: "Loading your drafts",
 				loading: () => h.div.attrs(sx(styles.body)).children(SkeletonList(h, { label: "Loading your drafts", shape: "rows", count: 3 })),
 				isEmpty: () => drafts.length === 0,
-				empty: () => EmptyState(h, { headingLevel: 2, icon: FrameIcon(h, "pencil", 28), title: "Nothing to pick up", hint: "Close a new issue before you create it and it waits here, words and fields intact." }),
+				empty: () => EmptyState(h, { headingLevel: 2, icon: "✎", title: "Nothing to pick up", hint: "Close a new issue before you create it and it waits here, words and fields intact." }),
 				copy: { Unreachable: "Couldn’t load your drafts." },
 				retry: IssueDraftsPageMessage.ClickedRetry(),
 				ready: () => h.div.attrs(sx(styles.body)).children(DraftList(h, {
