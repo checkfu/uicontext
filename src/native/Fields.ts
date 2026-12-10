@@ -34,7 +34,7 @@ const styles = themed((t) => ({
 	starOn: { color: t.color.caution },
 	ring: { width: 20, height: 20, borderRadius: t.corner.pill, borderWidth: 1, borderStyle: "dashed", borderColor: t.color.lineStrong },
 	fields: { gap: t.space.xs, marginVertical: t.space.xs },
-	field: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: 28 },
+	field: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.chip + t.space.xs },
 	fieldName: { ...t.type.meta, color: t.color.muted, width: "36%", flexShrink: 0 },
 	fieldValue: { flex: 1, minWidth: 0, flexDirection: "row" },
 } as const))

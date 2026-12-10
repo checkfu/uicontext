@@ -141,7 +141,7 @@ const styles = themed((t) => ({
 		position: "absolute", width: REVIEW_WIDTH, flexDirection: "row", gap: t.space.xxs, padding: t.space.xxs,
 		borderRadius: t.corner.control, backgroundColor: t.color.panel, borderWidth: t.stroke.hairline, borderColor: t.color.line, ...t.shadow.raised,
 	},
-	reviewButton: { flex: 1, minHeight: 32, alignItems: "center", justifyContent: "center", borderRadius: t.corner.tag },
+	reviewButton: { flex: 1, minHeight: t.density.chip + t.space.md, alignItems: "center", justifyContent: "center", borderRadius: t.corner.tag },
 	reviewPressed: { opacity: 0.7 },
 	reviewText: { ...t.type.meta, color: t.color.fg, fontWeight: t.weight.medium },
 	pin: { position: "absolute", width: PIN, height: PIN, marginStart: -PIN / 2, marginTop: -PIN, alignItems: "center", justifyContent: "center" },

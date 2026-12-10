@@ -71,7 +71,7 @@ const styles = themed((t) => ({
 	stopped: { color: t.color.warning },
 	failed: { color: t.color.danger },
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: t.space.xs },
-	chip: { flexDirection: "row", alignItems: "center", gap: t.space.sm, minHeight: 32, maxWidth: "100%", paddingHorizontal: t.space.sm, borderRadius: t.corner.tag, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
+	chip: { flexDirection: "row", alignItems: "center", gap: t.space.sm, minHeight: t.density.chip + t.space.md, maxWidth: "100%", paddingHorizontal: t.space.sm, borderRadius: t.corner.tag, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	pressed: { backgroundColor: t.color.hover },
 	name: { ...t.type.code, fontSize: t.font.xs, flexShrink: 1, color: t.color.muted },
 	added: { ...t.type.meta, color: t.color.success, fontVariant: ["tabular-nums"] },

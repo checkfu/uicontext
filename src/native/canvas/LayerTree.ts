@@ -36,7 +36,7 @@ const styles = themed((t) => ({
 	frameName: { fontWeight: t.weight.semibold },
 	faded: { color: t.color.faint },
 	input: { ...t.type.body, flex: 1, color: t.color.fg, paddingVertical: t.space.xxs, paddingHorizontal: t.space.xs, borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderColor: t.color.info, backgroundColor: t.color.panel },
-	button: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: t.corner.control },
+	button: { width: t.density.chip + t.space.lg, height: t.density.chip + t.space.lg, alignItems: "center", justifyContent: "center", borderRadius: t.corner.control },
 	spacer: { width: 36 },
 	empty: { ...t.type.body, color: t.color.faint, padding: t.space.lg },
 	// a panel of its own inside a sheet that scrolls: bounded, so it scrolls itself

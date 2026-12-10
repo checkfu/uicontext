@@ -42,7 +42,7 @@ const styles = themed((t) => ({
 	pinned: { flexDirection: "row", alignItems: "center", gap: t.space.xxs, paddingHorizontal: t.space.xs, borderStartWidth: t.stroke.hairline, borderColor: t.color.line },
 	// the end pads past the fade, so the last control clears it once scrolled there
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.xxs, paddingStart: t.space.sm, paddingEnd: EDGE_FADE, paddingVertical: t.space.xs },
-	tool: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: t.corner.control },
+	tool: { width: t.density.control, height: t.density.control, alignItems: "center", justifyContent: "center", borderRadius: t.corner.control },
 	on: { backgroundColor: t.color.accent },
 	pressed: { backgroundColor: t.color.hover },
 	sep: { width: t.stroke.hairline, height: 24, marginHorizontal: t.space.xs, backgroundColor: t.color.line },

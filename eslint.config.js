@@ -404,6 +404,15 @@ const nativeShape = {
 				const step = v === undefined ? undefined : SPACE_STEPS.get(Math.abs(v))
 				if (step !== undefined && !excused(node)) context.report({ node: node.value, message: `Use the space scale: ${v < 0 ? "-" : ""}t.space.${step}, so the theme sets the spacing.` })
 			},
+			// a control's or a row's height, as on the web: from the density roles, so roomy and compact reach it
+			"Property[key.name=/^(height|minHeight)$/]"(node) {
+				const v = number(node.value)
+				const style = node.parent.parent?.type === "Property" ? node.parent.parent.key.name ?? String(node.parent.parent.key.value) : ""
+				const control = CONTROL_KEY.test(style)
+				const row = ROW_KEY.test(style)
+				if (v === undefined || excused(node) || !((row && v >= 28 && v <= 56) || (control && v >= 24 && v <= 44))) return
+				context.report({ node: node.value, message: "Use a density role (t.density.control, row, listRow, menuRow or chip), or arithmetic on one with t.space, so the theme sets the density." })
+			},
 		}
 	},
 }

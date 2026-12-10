@@ -26,7 +26,7 @@ const styles = themed((t) => ({
 	meta: { ...t.type.meta, color: t.color.muted },
 	label: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.muted, paddingTop: t.space.xs },
 	lines: { borderRadius: t.corner.control, backgroundColor: t.color.panel, paddingVertical: t.space.xxs },
-	line: { minHeight: 40, justifyContent: "center", paddingHorizontal: t.space.md, paddingVertical: t.space.xs },
+	line: { minHeight: t.density.row - t.space.xs, justifyContent: "center", paddingHorizontal: t.space.md, paddingVertical: t.space.xs },
 	pressed: { backgroundColor: t.color.hover },
 	lineText: { ...t.type.body, fontFamily: t.monospace, fontSize: t.font.sm, color: t.color.fg },
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: t.space.xs },
