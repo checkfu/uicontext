@@ -46,6 +46,7 @@ import { ListViews } from "./queries/ListViews.ts"
 import { GetSettings } from "./queries/Settings.ts"
 import { type IssueScope, IssueTrackerRoute, MINE, searchRoute, SIDEBAR, viewHref } from "./routes.ts"
 import { IssuesLive } from "./services/Issues.ts"
+import { isSnoozed } from "./components/triage.ts"
 import { pageKeys } from "../../PageKeys.ts"
 import { labels, localeOf, localeSource } from "../../Locale.ts"
 import { CreateIssue, SetIssueValues, TrashProject } from "./writes.ts"
@@ -333,7 +334,7 @@ export const IssueTrackerNoDeps = Html.component({
 		const teamViews = scopeViews(views, { _tag: "All" })
 		const first = teamViews[0]?.id
 		const unread = inbox.filter((n) => !n.read && (n.snoozedUntil === undefined || n.snoozedUntil <= now)).length
-		const triage = issues.filter((i) => inTriage(workspace.states, i)).length
+		const triage = issues.filter((i) => inTriage(workspace.states, i) && !isSnoozed(i, now)).length
 		const drafts = AsyncResult.getOrElse(h.queries.drafts, () => [])
 		// the draft a new issue reopens; read here, where the overlay is narrowed, not in the callbacks below
 		const draftId = model.overlay?._tag === "Creating" ? model.overlay.draft : undefined

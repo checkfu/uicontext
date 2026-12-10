@@ -31,6 +31,7 @@ import { ListNotifications } from "../queries/ListNotifications.ts"
 import { ListViews } from "../queries/ListViews.ts"
 import { IssueTrackerRoute, MINE, searchRoute } from "../routes.ts"
 import { IssuesLive } from "../services/Issues.ts"
+import { isSnoozed } from "../components/triage.ts"
 import { AddLabelTo, ArchiveIssues, ChangeFavorites, DiscardIssueDrafts, FavoriteIssues, SaveIssueDraft, ChangeView, ChangeCycle, TrashProject, ChangeComment, ChangeFiles, DescribeIssue, SetBlockers, ChangeLinks, ChangeNotifications, ChangePullRequest, SummarizeDiscussion, CreateIssue, DecideSuggestion, EditIssue, SetIssueValues, TriageIssue } from "../writes.ts"
 import { ListSuggestions } from "../queries/ListSuggestions.ts"
 import { SearchIssues } from "../queries/SearchIssues.ts"
@@ -224,7 +225,7 @@ const screen = (s: Native.H<never>, route: IssueTrackerRoute, now: string, page?
 		MyView: ({ params }) => IssueList(s, { key: "list", props: { scope: { _tag: "Mine" }, view: params.view, ...withPage(page) } }),
 		Issue: ({ params }) => IssueScreen(s, { key: `issue:${params.id}`, props: { id: params.id, now } }),
 		Inbox: () => InboxScreen(s, { key: "inbox", props: { now } }),
-		Triage: () => TriageScreen(s, { key: "triage", props: { ...withPage(page) } }),
+		Triage: () => TriageScreen(s, { key: "triage", props: { now, ...withPage(page) } }),
 		Cycles: () => CyclesScreen(s, { key: "cycles", props: { now, ...withPage(page) } }),
 		Cycle: ({ params }) => CycleScreen(s, { key: `cycle:${params.id}`, props: { id: params.id, now, ...withPage(page) } }),
 		Projects: () => ProjectsScreen(s, { key: "projects", props: { now, ...withPage(page) } }),
@@ -385,7 +386,7 @@ const TrackerShell = Native.component({
 		const link = (route: IssueTrackerRoute) => IssueTrackerRoute.print(route)
 		const unread = AsyncResult.getOrElse(h.queries.inbox, () => []).filter((n) => !n.read && (n.snoozedUntil === undefined || n.snoozedUntil <= model.now)).length
 		const states = workspace.states
-		const triage = AsyncResult.getOrElse(h.queries.issues, () => []).filter((i) => inTriage(states, i)).length
+		const triage = AsyncResult.getOrElse(h.queries.issues, () => []).filter((i) => inTriage(states, i) && !isSnoozed(i, model.now)).length
 		const drafts = AsyncResult.getOrElse(h.queries.drafts, () => [])
 		const current = currentLink(topOf(model.stack))
 		const places: FrameSection = { items: [

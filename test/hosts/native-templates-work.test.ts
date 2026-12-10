@@ -797,7 +797,8 @@ describe("issue tracker on native", () => {
 				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
 				yield* play.fire(role("link", { name: /^Triage/u }), "press", press)
 				yield* play.expect(Locator.testId(`triage-${triaged.issue.id}`)).toExist()
-				yield* play.fire(Locator.testId(`triage-accept-${triaged.issue.id}`), "press", press)
+				yield* play.fire(Locator.testId("triage-accept").pipe(Locator.inside(Locator.testId(`triage-actions-${triaged.issue.id}`))), "press", press)
+				yield* play.fire(Locator.testId("triage-confirm"), "press", press)
 				yield* play.expect(Locator.text(`Accepted ${triaged.issue.id}`)).toExist()
 				yield* play.expect(Locator.testId(`triage-${triaged.issue.id}`)).toBeAbsent()
 				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
@@ -805,6 +806,24 @@ describe("issue tracker on native", () => {
 				yield* play.fire(Locator.testId(`cycle-${triaged.cycle.id}`), "press", press)
 				yield* play.expect(role("heading", { name: `Cycle ${triaged.cycle.number}` })).toExist()
 				yield* play.expect(role("progressbar", { name: "Points done" })).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
+	it("snoozes an issue out of triage until the next cycle, and brings it back", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/triage")
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				const id = triaged.issue.id
+				yield* play.fire(Locator.testId("triage-snooze").pipe(Locator.inside(Locator.testId(`triage-actions-${id}`))), "press", press)
+				yield* play.fire(role("button", { name: /^Next cycle/u }), "press", press)
+				yield* play.expect(Locator.text(`Snoozed ${id}`)).toExist()
+				yield* play.expect(Locator.testId(`triage-${id}`)).toBeAbsent()
+				yield* play.fire(Locator.testId("triage-snoozed"), "press", press)
+				yield* play.fire(Locator.testId("triage-snooze").pipe(Locator.inside(Locator.testId(`triage-actions-${id}`))), "press", press)
+				yield* play.fire(Locator.testId("triage-unsnooze"), "press", press)
+				yield* play.expect(Locator.text(`${id} is back in triage`)).toExist()
 			}),
 			{ routes: IssueTrackerRoute },
 		))
