@@ -348,7 +348,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		messaging: ["Messaging", "Chat bubbles, time dividers and quiet event lines for a conversation with an agent.", "src/Messaging.ts"],
 		"read-receipts": ["Read Receipts", "Sent, Delivered and Read under your message, and who has seen it, with their faces.", "src/ReadReceipts.ts"],
 		"emoji-picker": ["Emoji Picker", "Find an emoji by name or browse by category, for reactions, statuses and messages.", "src/Emoji.ts"],
-		"model-picker": ["Model Picker", "Pick the model that answers. Each shows what it's good at and a cost hint.", "src/chat/ModelPicker.ts"],
+		"model-picker": ["Model Picker", "Pick or switch the model that answers. Each shows what it's good at and a cost hint.", "src/chat/ModelPicker.ts"],
 		"conversation-list": ["Conversation List", "Chats grouped by date (Today, Yesterday, Previous 7 days), with search, pinning and projects.", "src/chat/ConversationList.ts"],
 		"voice-input": ["Voice Input", "Talk instead of typing, with a live transcript to send or cancel.", "src/chat/VoiceInput.ts"],
 		"context-meter": ["Context Meter", "How full a chat's context window is and where the tokens go.", "src/chat/ContextMeter.ts"],
