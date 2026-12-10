@@ -16,7 +16,7 @@ const fields: ReadonlyArray<Property> = [{ key: "status", label: "Status", kind:
 const records: ReadonlyArray<Item> = [
 	{ id: "a", prefix: "OPS-1", title: "Rotate the backup keys", note: "The old keys expire on Friday.", values: { status: "todo" } },
 	{ id: "b", prefix: "OPS-2", title: "Trim the noisy alerts", values: { status: "todo" } },
-	{ id: "c", prefix: "OPS-3", title: "Move logs to cold storage", values: { status: "todo" } },
+	{ id: "c", prefix: "OPS-3", title: "Move logs to cold storage", summary: "Logs older than a month go to the archive.", values: { status: "todo" } },
 ]
 
 const empty = UiSchema.TaggedEnum({ Noop: {} })
@@ -51,6 +51,12 @@ it("shows a list's focused row in a card that follows focus and leaves the keys 
 	await userEvent.keyboard("j")
 	await until(() => card()?.getAttribute("aria-label") === "Trim the noisy alerts", "j moves the card with focus")
 	expect(card()!.textContent).toContain("No description")
+	// a summary shows in the card and stays out of the row
+	await userEvent.keyboard("j")
+	await until(() => card()?.textContent?.includes("Logs older than a month go to the archive.") === true, "the card shows the summary")
+	expect(grid.textContent).not.toContain("Logs older than a month")
+	await userEvent.keyboard("k")
+	await until(() => card()?.getAttribute("aria-label") === "Trim the noisy alerts", "k moves it back")
 	await userEvent.keyboard("{Escape}")
 	await until(() => card() === null, "Escape puts it away")
 	expect(document.activeElement?.closest("[role=row]")?.textContent).toContain("Trim the noisy alerts")
