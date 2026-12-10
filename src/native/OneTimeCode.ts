@@ -65,7 +65,7 @@ const styles = themed((t) => ({
 	dash: { width: t.space.md, height: t.stroke.control * 2, borderRadius: t.corner.pill, backgroundColor: t.color.lineStrong },
 	// the input lies over the boxes and draws nothing itself
 	input: { position: "absolute", top: 0, bottom: 0, start: 0, end: 0, color: "transparent", backgroundColor: "transparent", fontSize: 1 },
-	disabled: { opacity: 0.5 },
+	disabled: { opacity: t.state.disabled },
 	hint: { ...t.type.meta, fontWeight: t.weight.regular, color: t.color.muted },
 	error: { ...t.type.meta, color: t.color.danger },
 } as const))

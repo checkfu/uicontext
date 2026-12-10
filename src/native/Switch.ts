@@ -33,7 +33,7 @@ const styles = themed((t) => ({
 	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	label: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	description: { ...t.type.meta, fontWeight: t.weight.regular, color: t.color.muted },
-	disabled: { opacity: 0.5 },
+	disabled: { opacity: t.state.disabled },
 	// iOS's switch keeps its own size by aligning to the row's start, which on a row taller than the
 	// switch puts it above its label's middle
 	control: { alignSelf: "center" },

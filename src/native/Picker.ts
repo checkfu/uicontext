@@ -32,7 +32,7 @@ const styles = themed((t) => ({
 	},
 	iconOnly: { width: t.density.control, paddingHorizontal: 0, justifyContent: "center" },
 	pressed: { backgroundColor: t.color.hover },
-	disabled: { opacity: 0.5 },
+	disabled: { opacity: t.state.disabled },
 	value: { ...t.type.control, fontSize: t.font.base, color: t.color.fg, flexShrink: 1 },
 	input: {
 		...t.type.body,

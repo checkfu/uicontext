@@ -99,7 +99,7 @@ const styles = themed((t) => ({
 		...t.shadow.control,
 	},
 	pressed: { transform: [{ scale: t.motion.press }] },
-	disabled: { opacity: 0.5 },
+	disabled: { opacity: t.state.disabled },
 	text: { ...t.type.control, fontSize: t.font.sm, color: t.color.muted, flexShrink: 1 },
 	textSmall: { fontSize: t.font.xs },
 	textPicked: { color: t.color.fg },

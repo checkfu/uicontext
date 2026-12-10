@@ -91,7 +91,7 @@ const styles = themed((t) => ({
 	underCurrent: { borderBottomColor: t.color.fg },
 	pressed: { transform: [{ scale: t.motion.press }] },
 	underPressed: { opacity: 0.6 },
-	disabled: { opacity: 0.5 },
+	disabled: { opacity: t.state.disabled },
 	label: { ...t.type.control, fontSize: t.font.sm, color: t.color.muted },
 	labelCurrent: { color: t.color.fg },
 	glyph: { fontSize: t.font.sm, color: t.color.muted },

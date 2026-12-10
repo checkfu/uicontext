@@ -71,7 +71,7 @@ const styles = themed((t) => ({
 	iconOnly: { paddingHorizontal: 0 },
 	on: { backgroundColor: t.color.selected },
 	pressed: { backgroundColor: t.color.hover, transform: [{ scale: t.motion.press }] },
-	disabled: { opacity: 0.5 },
+	disabled: { opacity: t.state.disabled },
 	label: { ...t.type.control, fontSize: t.font.sm, color: t.color.muted },
 	labelOn: { color: t.color.fg },
 } as const))

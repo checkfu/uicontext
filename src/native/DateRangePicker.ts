@@ -56,7 +56,7 @@ const styles = themed((t) => ({
 	},
 	invalid: { borderColor: t.color.danger },
 	pressed: { backgroundColor: t.color.hover },
-	disabled: { opacity: 0.5 },
+	disabled: { opacity: t.state.disabled },
 	summary: { flex: 1, minWidth: 0 },
 	primary: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	secondary: { ...t.type.meta, color: t.color.muted },

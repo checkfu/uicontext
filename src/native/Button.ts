@@ -73,7 +73,7 @@ const base = themed((t) => ({
 	md: { paddingHorizontal: t.space.lg },
 	lg: { paddingHorizontal: t.space.xl, borderRadius: t.corner.control + 4 },
 	iconOnly: { paddingHorizontal: 0, width: t.density.control },
-	disabled: { opacity: 0.5 },
+	disabled: { opacity: t.state.disabled },
 	label: { ...t.type.control, fontSize: t.font.sm, letterSpacing: -0.07 },
 	labelLg: { fontSize: t.font.base },
 	// both labels stack in one column, so the button is as wide as the wider of the two

@@ -40,7 +40,7 @@ const styles = themed((t) => ({
 	item: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingVertical: t.space.sm, paddingHorizontal: t.space.md, borderRadius: t.corner.control, borderCurve: "continuous" },
 	pressed: { backgroundColor: t.color.hover },
 	selected: { backgroundColor: t.color.selected },
-	disabled: { opacity: 0.5 },
+	disabled: { opacity: t.state.disabled },
 	key: { ...t.type.body, color: t.color.faint, fontVariant: ["tabular-nums"] },
 	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	label: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },

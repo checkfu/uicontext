@@ -40,7 +40,7 @@ const styles = themed((t) => ({
 	},
 	mine: { borderColor: mix(t.color.info, t.color.line, 0.45), backgroundColor: mix(t.color.info, t.color.panel, 0.1) },
 	chipPressed: { backgroundColor: t.color.hover, transform: [{ scale: t.motion.press }] },
-	disabled: { opacity: 0.6 },
+	disabled: { opacity: t.state.disabled },
 	// fixed shape: an emoji drawn at one size
 	emoji: { fontSize: 14, lineHeight: 18 },
 	count: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.muted, fontVariant: ["tabular-nums"] },

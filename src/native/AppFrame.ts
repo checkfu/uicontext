@@ -292,7 +292,7 @@ const styles = themed((t) => ({
 	barActionLabel: { ...t.type.control, fontSize: t.font.base, color: t.color.accent },
 	barActionPrimary: { fontWeight: t.weight.semibold },
 	barActionDanger: { color: t.color.danger },
-	barActionDisabled: { opacity: 0.4 },
+	barActionDisabled: { opacity: t.state.disabled },
 } as const))
 
 const initials = (name: string) => name.split(/\s+/u).map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase()

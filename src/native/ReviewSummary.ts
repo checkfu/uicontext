@@ -36,7 +36,7 @@ const styles = themed((t) => ({
 	track: { flex: 1, height: 8, borderRadius: t.corner.pill, backgroundColor: t.color.selected, overflow: "hidden" },
 	fill: { height: 8, borderRadius: t.corner.pill, backgroundColor: t.color.caution },
 	barCount: { ...t.type.meta, color: t.color.muted, minWidth: 28, textAlign: "right", fontVariant: ["tabular-nums"] },
-	disabled: { opacity: 0.5 },
+	disabled: { opacity: t.state.disabled },
 	note: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.md },
 	noteText: { ...t.type.meta, color: t.color.muted, flex: 1 },
 	list: { minWidth: 0 },

@@ -28,7 +28,7 @@ const styles = themed((t) => ({
 		borderCurve: "continuous",
 	},
 	pressed: { backgroundColor: t.color.hover },
-	disabled: { opacity: 0.5 },
+	disabled: { opacity: t.state.disabled },
 	gutter: { width: 20, alignItems: "center" },
 	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	label: { ...t.type.control, fontSize: t.font.lg, color: t.color.fg },

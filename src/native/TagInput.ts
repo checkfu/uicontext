@@ -43,7 +43,7 @@ const styles = themed((t) => ({
 		backgroundColor: t.color.panel,
 	},
 	invalid: { borderColor: t.color.danger },
-	disabled: { opacity: 0.5 },
+	disabled: { opacity: t.state.disabled },
 	chip: { flexDirection: "row", alignItems: "center", maxWidth: "100%", paddingStart: t.space.md, borderRadius: t.corner.tag, backgroundColor: t.color.selected },
 	chipText: { ...t.type.control, color: t.color.fg, flexShrink: 1, paddingVertical: t.space.xs },
 	chipAlone: { paddingEnd: t.space.md },

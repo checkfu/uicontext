@@ -84,7 +84,7 @@ const styles = themed((t) => ({
 	small: { fontSize: t.font.base, paddingHorizontal: t.space.md },
 	multiline: { minHeight: t.density.control * 2, paddingVertical: t.space.md, textAlignVertical: "top" },
 	invalid: { borderColor: t.color.danger },
-	disabled: { opacity: 0.5 },
+	disabled: { opacity: t.state.disabled },
 	description: { ...t.type.meta, fontWeight: t.weight.regular, color: t.color.muted },
 	error: { ...t.type.meta, color: t.color.danger },
 } as const))

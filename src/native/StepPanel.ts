@@ -86,7 +86,7 @@ const styles = themed((t) => ({
 	composerLong: { minHeight: t.density.control * 2, alignItems: "flex-start" },
 	run: { ...t.type.body, color: t.color.fg, minWidth: 24, paddingVertical: t.space.xs },
 	runLast: { flexGrow: 1, minWidth: 80 },
-	disabled: { opacity: 0.5 },
+	disabled: { opacity: t.state.disabled },
 	rules: { gap: t.space.sm },
 	group: { gap: t.space.sm, padding: t.space.md, borderWidth: t.stroke.hairline, borderColor: t.color.line, borderRadius: t.corner.control, backgroundColor: t.color.raised },
 	rule: { gap: t.space.sm },
