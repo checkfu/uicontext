@@ -4,8 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
-import { Button, buttonStyle } from "../../Button.ts"
-import { Kbd } from "../../Kbd.ts"
+import { buttonStyle } from "../../Button.ts"
 import { Dialog, DialogBody } from "../../Dialog.ts"
 import { QueryView } from "../../QueryView.ts"
 import { EmptyState } from "../../States.ts"
@@ -16,9 +15,9 @@ import { arranged, emptyArrangement } from "../../domain/Arrangement.ts"
 import { Arrange, GetArrangement, Organize } from "./queries/GetArrangement.ts"
 import { OrganizePanel } from "./components/OrganizePanel.ts"
 import { sx, liveRegion } from "../../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight, typography } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, space, typography } from "../../tokens.stylex.ts"
 import { clock, sampleNow, timeZone } from "../shared/clock.ts"
-import { FrameIcon } from "../../AppFrame.ts"
+import { AppFrame, FrameIcon, frame } from "../../AppFrame.ts"
 import { followLinks, inMemory } from "../shared/links.ts"
 import { NewWorkspace } from "./components/NewWorkspace.ts"
 import { chosenWord, currentCall, diffSize, me, statusOf, watchedOf, usageOf, type Workspace, WorkspaceNotFound, WorkspaceRefused } from "./domain/Workspace.ts"
@@ -218,75 +217,9 @@ const AgentStudioAgent = Agent.contract({
 
 const push = (route: StudioRoute) => Router.push(StudioRoute, route).pipe(Command.asNoop)
 
-const phone = "@container (max-width: 700px)"
-const hover = "@media (hover: hover) and (pointer: fine)"
-
 const styles = stylex.create({
-	frame: { containerType: "inline-size", blockSize: "100%", minBlockSize: 0 },
-	root: {
-		display: "grid",
-		gridTemplateColumns: { default: `${density.sidebar} minmax(0, 1fr)`, [phone]: "minmax(0, 1fr)" },
-		gridTemplateRows: "minmax(0, 1fr)",
-		blockSize: "100%",
-		minBlockSize: 0,
-		color: color.fg,
-		fontFamily: typography.bodyFamily,
-		backgroundColor: color.app,
-		isolation: "isolate",
-		overflow: "hidden",
-		position: "relative",
-	},
-	// the sidebar sits on the app's canvas, and the page is an inset card beside it, as in every
-	// other template's frame; a phone shows one or the other, edge to edge
-	side: {
-		display: "flex",
-		flexDirection: "column",
-		minWidth: 0,
-		minBlockSize: 0,
-	},
-	sideHidden: { display: { default: "flex", [phone]: "none" } },
-	brand: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0, minBlockSize: density.header, paddingInlineStart: space.md, paddingInlineEnd: space.sm },
-	// the app's one create action, as every template's sidebar starts: outlined, full width, with its key
-	create: { flexShrink: 0, paddingInline: space.sm },
-	createButton: { display: "flex", alignItems: "center", justifyContent: "flex-start", gap: space.md, inlineSize: "100%", paddingInline: space.md, textAlign: "start" },
-	createKey: { marginInlineStart: "auto" },
-	brandLink: { display: "flex", alignItems: "center", alignSelf: { default: null, "@media (pointer: coarse)": "stretch" }, gap: space.md, flexGrow: 1, minWidth: 0, color: color.fg, textDecoration: "none", fontSize: font.base, fontWeight: weight.semibold, borderRadius: corner.control, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
-	mark: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 24, blockSize: 24, borderRadius: corner.tag, backgroundColor: color.accent, color: color.accentFg },
-	list: { flexGrow: 1, minBlockSize: 0, overflowY: "auto", overscrollBehavior: "contain", paddingInline: space.sm, paddingBlock: space.md },
-	footer: { display: "flex", flexDirection: "column", gap: space.xxs, flexShrink: 0, padding: space.sm },
-	footLink: {
-		display: "flex",
-		alignItems: "center",
-		gap: space.md,
-		minBlockSize: density.navRow,
-		paddingInline: space.md,
-		borderRadius: corner.control,
-		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
-		// a nav row's highlight arrives at once and lingers as it leaves; held, it fills
-		backgroundColor: { default: "transparent", ":active": color.pressed, [hover]: { default: "transparent", ":hover": color.hover, ":active": color.pressed } },
-		transitionProperty: "background-color, color",
-		transitionDuration: { default: motion.hover, [hover]: { default: motion.hover, ":hover": "0s" } },
-		transitionTimingFunction: motion.ease,
-		fontSize: font.sm,
-		fontWeight: weight.medium,
-		textDecoration: "none",
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
-	},
-	footCurrent: { color: color.fg, backgroundColor: color.selected },
-	footButton: { inlineSize: "100%", borderWidth: 0, fontFamily: "inherit", textAlign: "start", cursor: "pointer" },
-	footValue: { marginInlineStart: "auto", fontSize: font.meta, color: color.faint, fontVariantNumeric: "tabular-nums" },
-	who: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, paddingInline: space.md, paddingBlock: space.xs, fontSize: font.sm },
-	avatar: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 24, blockSize: 24, borderRadius: corner.pill, backgroundColor: color.selected, fontSize: font.xs, fontWeight: weight.semibold },
-	whoName: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: color.fg, fontWeight: weight.medium },
-	main: {
-		display: "flex", flexDirection: "column", minWidth: 0, minBlockSize: 0, overflow: "hidden", backgroundColor: color.panel,
-		marginBlock: { default: space.md, [phone]: 0 }, marginInlineEnd: { default: space.md, [phone]: 0 },
-		borderRadius: { default: corner.card, [phone]: 0 },
-		borderWidth: { default: stroke.hairline, [phone]: 0 }, borderStyle: "solid", borderColor: color.line,
-		boxShadow: { default: elevation.card, [phone]: "none" },
-	},
-	mainHidden: { display: { default: "flex", [phone]: "none" } },
+	// the notice sits over the frame, so the frame is its box; a shared page has no frame and fills it alone
+	frame: { position: "relative", containerType: "inline-size", blockSize: "100%", minBlockSize: 0, fontFamily: typography.bodyFamily },
 	notice: {
 		position: "absolute",
 		insetBlockEnd: space.lg,
@@ -499,59 +432,49 @@ export const AgentStudioNoDeps = Html.component({
 			NotFound: () => EmptyState(h, { headingLevel: 2, title: "Page not found", hint: "This link doesn’t match any workspace.", actions: [h.a.attrs({ href: homeHref() }).children("Back to your workspaces")] }),
 		})
 		if (route._tag === "Shared") return h.div.attrs(sx(styles.frame)).onMount(h.props.inApp === true ? FollowStudioLinks() : FollowLinks()).children(SharedPage(h, { key: `shared:${route.params.token}`, props: { token: route.params.token } }))
-		return h.div.attrs(sx(styles.frame)).onMount(h.props.inApp === true ? FollowStudioLinks() : FollowLinks()).children(h.div.attrs(sx(styles.root)).children(
-			h.aside.attrs({ "aria-label": "Workspaces", ...sx(styles.side, route._tag !== "Home" && styles.sideHidden) }).children(
-				h.div.attrs(sx(styles.brand)).children(
-					h.a.attrs({ href: homeHref(), ...sx(styles.brandLink) }).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children(FrameIcon(h, "terminal", 14)), h.props.brand ?? "Agent studio"),
-					AsyncResult.isSuccess(h.queries.capabilities) && h.queries.capabilities.value.arrange && h.button.attrs({ type: "button", "aria-label": "Organize", title: "Organize your workspaces", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
+		const capabilities = AsyncResult.isSuccess(h.queries.capabilities) ? h.queries.capabilities.value : null
+		const brand = h.props.brand ?? "Agent studio"
+		return h.div.attrs(sx(frame.root, styles.frame)).onMount(h.props.inApp === true ? FollowStudioLinks() : FollowLinks()).children(
+			AppFrame(h, {
+				app: { name: brand, mark: brand.slice(0, 1).toUpperCase(), href: homeHref() },
+				agentId: "agent-studio-shell",
+				mainLabel: "Workspace",
+				account: { name: account.name, meta: account.meta },
+				create: { label: "New workspace", key: "n", pressed: AgentStudioMessage.ClickedNew() },
+				sidebarActions: [
+					// until the browser has been asked, a bell asks it
+					model.notifications === "default" && h.button.key("notify").attrs({ type: "button", "aria-label": "Turn on notifications", title: "Get a notification when an agent needs you or finishes", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
+						.on("click", AgentStudioMessage.ClickedNotifications()).children(FrameIcon(h, "bell", 16)),
+					capabilities?.arrange === true && h.button.key("organize").attrs({ type: "button", "aria-label": "Organize", title: "Organize your workspaces", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
 						.on("click", AgentStudioMessage.ClickedOrganize()).children(FrameIcon(h, "filter", 16)),
 					WorkspaceDisplayMenu(h, { key: "display", display: model.display, onChange: (display) => AgentStudioMessage.ChangedDisplay({ display }) }),
-				),
-				h.div.attrs(sx(styles.create)).children(
-					Button(h, { emphasis: "outline", size: "sm", style: styles.createButton }).attrs({ "aria-keyshortcuts": "N" }).on("click", AgentStudioMessage.ClickedNew()).children(
-						FrameIcon(h, "plus"),
-						"New workspace",
-						h.span.attrs(sx(styles.createKey)).children(Kbd(h, "n", { size: "sm" })),
-					),
-				),
-				h.div.attrs(sx(styles.list)).children(
-					QueryView(h, AsyncResult.all({ workspaces: h.queries.workspaces, repos: h.queries.repos }), {
-						label: "Loading workspaces",
-						loading: () => SkeletonList(h, { label: "Loading workspaces", shape: "rows", count: 6 }),
-						copy: { Unreachable: "Couldn’t load your workspaces." },
-						retry,
-						ready: () => WorkspaceList(h, {
-							props: { label: "Workspaces", groups, can: ["done", "archive"], display: model.display, agentId: "agent-studio-workspaces", ...(current === undefined ? {} : { current }) },
-							onEmit: {
-								RequestedOpen: ({ workspace, href }) => AgentStudioMessage.RequestedOpenList({ workspace, href }),
-								RequestedArchive: ({ workspace }) => AgentStudioMessage.RequestedArchiveList({ workspace }),
-								RequestedDone: ({ workspace }) => AgentStudioMessage.RequestedDoneList({ workspace }),
-								RequestedNew: ({ group }) => AgentStudioMessage.RequestedNewList({ group }),
-								RequestedToggleGroup: ({ group, collapsed }) => AgentStudioMessage.RequestedToggleGroupList({ group, collapsed }),
-							},
-						}),
+				],
+				sidebar: QueryView(h, AsyncResult.all({ workspaces: h.queries.workspaces, repos: h.queries.repos }), {
+					label: "Loading workspaces",
+					loading: () => SkeletonList(h, { label: "Loading workspaces", shape: "rows", count: 6 }),
+					copy: { Unreachable: "Couldn’t load your workspaces." },
+					retry,
+					ready: () => WorkspaceList(h, {
+						props: { label: "Workspaces", groups, can: ["done", "archive"], display: model.display, agentId: "agent-studio-workspaces", ...(current === undefined ? {} : { current }) },
+						onEmit: {
+							RequestedOpen: ({ workspace, href }) => AgentStudioMessage.RequestedOpenList({ workspace, href }),
+							RequestedArchive: ({ workspace }) => AgentStudioMessage.RequestedArchiveList({ workspace }),
+							RequestedDone: ({ workspace }) => AgentStudioMessage.RequestedDoneList({ workspace }),
+							RequestedNew: ({ group }) => AgentStudioMessage.RequestedNewList({ group }),
+							RequestedToggleGroup: ({ group, collapsed }) => AgentStudioMessage.RequestedToggleGroupList({ group, collapsed }),
+						},
 					}),
-				),
-				h.div.attrs(sx(styles.footer)).children(
-					h.a.attrs({ href: usageHref(), "aria-current": route._tag === "Usage" ? "page" : undefined, ...sx(styles.footLink, route._tag === "Usage" && styles.footCurrent) })
-						.children(FrameIcon(h, "chart", 15), "Usage", h.span.attrs(sx(styles.footValue)).children(formatCost(spend))),
-					h.a.attrs({ href: artifactsHref(), "aria-current": route._tag === "Artifacts" ? "page" : undefined, ...sx(styles.footLink, route._tag === "Artifacts" && styles.footCurrent) })
-						.children(FrameIcon(h, "doc", 15), "Artifacts", pages > 0 && h.span.attrs(sx(styles.footValue)).children(String(pages))),
-					AsyncResult.isSuccess(h.queries.capabilities) && h.queries.capabilities.value.routines && h.a.attrs({ href: routinesHref(), "aria-current": route._tag === "Routines" ? "page" : undefined, ...sx(styles.footLink, route._tag === "Routines" && styles.footCurrent) })
-						.children(FrameIcon(h, "clock", 15), "Routines"),
-					model.notifications === "default" && h.button.attrs({ type: "button", title: "Get a notification when an agent needs you or finishes", ...sx(styles.footLink, styles.footButton) })
-						.on("click", AgentStudioMessage.ClickedNotifications()).children(FrameIcon(h, "bell", 15), "Turn on notifications"),
-					h.props.settingsHref !== undefined
-						? h.a.attrs({ href: h.props.settingsHref, ...sx(styles.footLink) }).children(FrameIcon(h, "settings", 15), "Settings")
-						: AsyncResult.isSuccess(h.queries.capabilities) && h.queries.capabilities.value.settings && h.a.attrs({ href: settingsHref(), "aria-current": route._tag === "Settings" ? "page" : undefined, ...sx(styles.footLink, route._tag === "Settings" && styles.footCurrent) })
-							.children(FrameIcon(h, "settings", 15), "Settings"),
-					h.div.attrs(sx(styles.who)).children(
-						h.span.attrs({ "aria-hidden": "true", ...sx(styles.avatar) }).children(account.name.split(/\s+/u).map((p) => p[0] ?? "").join("").slice(0, 2)),
-						h.span.attrs(sx(styles.whoName)).children(account.name),
-					),
-				),
-			),
-			h.main.attrs({ "aria-label": "Workspace", ...sx(styles.main, route._tag === "Home" && styles.mainHidden) }).children(main),
+				}),
+				sections: [{ end: true, items: [
+					{ id: "usage", label: "Usage", href: usageHref(), icon: "chart", value: formatCost(spend) },
+					{ id: "artifacts", label: "Artifacts", href: artifactsHref(), icon: "doc", ...(pages > 0 ? { count: pages } : {}) },
+					...(capabilities?.routines === true ? [{ id: "routines", label: "Routines", href: routinesHref(), icon: "clock" as const }] : []),
+					...(h.props.settingsHref !== undefined ? [{ id: "app-settings", label: "Settings", href: h.props.settingsHref, icon: "settings" as const }]
+						: capabilities?.settings === true ? [{ id: "settings", label: "Settings", href: settingsHref(), icon: "settings" as const }] : []),
+				] }],
+				current: route._tag === "Usage" ? "usage" : route._tag === "Artifacts" ? "artifacts" : route._tag === "Routines" ? "routines" : route._tag === "Settings" ? "settings" : undefined,
+				main,
+			}),
 			Dialog(h, {
 				key: "new-workspace",
 				open: model.newOpen,
@@ -591,7 +514,7 @@ export const AgentStudioNoDeps = Html.component({
 				h.button.attrs({ type: "button", "aria-label": "Dismiss", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.noticeButton })) })
 					.on("click", AgentStudioMessage.DismissedNotice()).children(FrameIcon(h, "close", 14))] : null,
 			),
-		))
+		)
 	},
 })
 

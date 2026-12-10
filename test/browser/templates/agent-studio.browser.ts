@@ -154,11 +154,12 @@ describe("agent studio template", () => {
 
 	it("shows one screen at a time on a phone", async () => {
 		const root = start(undefined, 390)
-		await until(() => text(root).includes("fieldwork/web"), "the list shows")
-		expect(getComputedStyle(root.querySelector("main")!).display).toBe("none")
-		await userEvent.click(await find(root, 'nav a[href="/w/dark-mode"]'))
+		await until(() => heading(root) === "What should an agent work on?", "home takes the screen")
+		// the sidebar is a drawer, shut until asked for
+		expect(getComputedStyle(root.querySelector('aside[data-shell-region="sidebar"]')!).display).toBe("none")
+		await userEvent.click(await find(root, 'main a[href="/w/dark-mode"]'))
 		await until(() => heading(root) === "Dark mode for settings", "the workspace takes the screen")
-		expect(getComputedStyle(root.querySelector('aside[aria-label="Workspaces"]')!).display).toBe("none")
+		expect(root.querySelector('main a[aria-label="All workspaces"]')?.getAttribute("href")).toBe("/")
 	})
 
 	it("gives a phone's workspace screen to the conversation", async () => {
@@ -405,7 +406,7 @@ describe("agent studio template: inside an app", () => {
 	it("takes the app's name and settings link, and leaves the app's own links to the app's Router", async () => {
 		const root = mountWith({ brand: "Code", settingsHref: "/settings/repositories", inApp: true }, Layer.empty)
 		await until(() => text(root).includes("fieldwork/api"), "the workspaces load")
-		expect(root.querySelector('aside a[href="/"]')?.textContent).toBe("Code")
+		expect(spokenName(root.querySelector('aside a[href="/"]')!)).toBe("Code")
 		const settings = await find<HTMLAnchorElement>(root, 'aside a[href="/settings/repositories"]')
 		expect(settings.textContent).toBe("Settings")
 		// the studio doesn't take the click: the app's Router (here, this listener) gets it
@@ -427,7 +428,7 @@ describe("agent studio template: inside an app", () => {
 	it("on its own, takes every link and shows its own Page not found", async () => {
 		const root = mountWith({ settingsHref: "/settings/repositories" }, Layer.empty)
 		await until(() => text(root).includes("fieldwork/api"), "the workspaces load")
-		expect(root.querySelector('aside a[href="/"]')?.textContent).toBe("Agent studio")
+		expect(spokenName(root.querySelector('aside a[href="/"]')!)).toBe("Agent studio")
 		await userEvent.click(await find(root, 'aside a[href="/settings/repositories"]'))
 		await until(() => text(root).includes("Page not found"), "the studio's not-found page shows")
 	})

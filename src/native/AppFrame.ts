@@ -362,7 +362,7 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 		// a long press opens its actions, and the row stays marked while they're open
 		const longPress = menu !== undefined && menu.entries(item).length > 0 ? { onLongPress: menu.onStateChange({ open: true, target: item.id, submenu: null }) } : {}
 		const style = { ...s.link, ...(here || (menu?.state.open === true && menu.state.target === item.id) ? s.linkCurrent : {}) }
-		const said = item.count === undefined ? item.label : `${item.label}, ${formatNumber(item.count)}`
+		const said = item.count !== undefined ? `${item.label}, ${formatNumber(item.count)}` : item.value !== undefined ? `${item.label}, ${item.value}` : item.label
 		const body = [
 			item.dot !== undefined
 				? h.view.style({ ...s.dot, backgroundColor: item.dot })
@@ -371,6 +371,7 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 			item.count !== undefined && (options.badge === "dot"
 				? item.count > 0 && h.view.style(s.countDot).prop("importantForAccessibility", "no")
 				: h.text.style(s.count).prop("importantForAccessibility", "no").children(formatNumber(item.count))),
+			item.count === undefined && item.value !== undefined && h.text.style(s.count).prop("importantForAccessibility", "no").children(item.value),
 		]
 		if (options.navigate !== undefined) {
 			return Pressable(h, { onPress: options.navigate(item.href), ...longPress, props: { ...pressFeedback(s.linkPressed) } })

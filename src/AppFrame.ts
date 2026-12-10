@@ -102,6 +102,12 @@ const side = stylex.create({
 		fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em", color: color.fg, textDecoration: "none", borderRadius: corner.control,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
 	brandName: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	// the brand with the sidebar's own buttons at its end: organize, display options
+	brandRow: { display: "flex", alignItems: "center", gap: space.xxs, minWidth: 0 },
+	brandGrow: { flexGrow: 1 },
+	brandActions: { display: "flex", alignItems: "center", gap: space.xxs, flexShrink: 0 },
+	// a list of records in place of the links scrolls on its own, so the end group stays in view
+	records: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", marginInline: `calc(-1 * ${space.md})`, paddingInline: space.md },
 	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: corner.tag,
 		color: color.accentFg, backgroundColor: color.accent, fontSize: font.xs, fontWeight: weight.semibold, boxShadow: elevation.card },
 	body: { display: "flex", flexDirection: "column", gap: space.lg, flexGrow: 1, minHeight: 0, paddingInline: space.md, paddingBlock: space.md },
@@ -165,7 +171,7 @@ export const SidebarCreate = <M>(h: Html.H<M>, create: FrameCreate<M>) =>
 			create.key !== undefined && h.span.attrs(sx(side.createKey)).children(Kbd(h, create.key, { size: "sm" })),
 		)
 
-export interface AppFrameOptions<M, Main, Panel, Top, Rail = never, Tabs = never, Status = never, Head = never, Side = never> {
+export interface AppFrameOptions<M, Main, Panel, Top, Rail = never, Tabs = never, Status = never, Head = never, Side = never, Acts = never> {
 	/** the brand at the top of the sidebar: its name, its mark and the link home */
 	readonly app: { readonly name: string; readonly mark: string; readonly href: string }
 	/** the shell's agent id, unique on the page */
@@ -188,8 +194,11 @@ export interface AppFrameOptions<M, Main, Panel, Top, Rail = never, Tabs = never
 	readonly sidebarTop?: Top
 	/** in place of the brand at the top of the sidebar: a workspace switcher */
 	readonly sidebarHeader?: Head
+	/** small buttons at the end of the brand's row: organize, display options */
+	readonly sidebarActions?: Acts
 	/**
-	 * in place of the route links: a list of records. false: no sidebar at all (no brand, links,
+	 * in place of the route links: a list of records, which scrolls on its own; groups with `end`
+	 * still sit under it. false: no sidebar at all (no brand, links,
 	 * account or button for it), for a page that draws its own navigation, such as a mounted app; the
 	 * rail, tabs, panel and status bar stay
 	 */
@@ -233,9 +242,18 @@ export const AppFrame = <
 	const Status extends View.Input<M, unknown> = never,
 	const Head extends View.Input<M, unknown> = never,
 	const Side extends View.Input<M, unknown> = never,
->(h: Html.H<M>, options: AppFrameOptions<M, Main, Panel, Top, Rail, Tabs, Status, Head, Side>) => {
+	const Acts extends View.Input<M, unknown> = never,
+>(h: Html.H<M>, options: AppFrameOptions<M, Main, Panel, Top, Rail, Tabs, Status, Head, Side, Acts>) => {
 	const { app, sections, current, account, panel } = options
 	const bare = options.sidebar === false
+	const list = options.sidebar === undefined || options.sidebar === false ? null : options.sidebar
+	const records = list !== null
+	// beside a list of records only the end groups show: the records take the links' place
+	const shownSections = records ? sections.filter((section) => section.end === true) : sections
+	const brand = h.a.attrs({ href: app.href, ...sx(side.brand, options.sidebarActions !== undefined && side.brandGrow) }).children(
+		h.span.attrs({ "aria-hidden": "true", ...sx(side.mark) }).children(app.mark),
+		h.span.attrs(sx(side.brandName)).children(app.name),
+	)
 	/** the account menu: at the foot of the sidebar, or its first row as the workspace menu */
 	const accountMenu = (at: "top" | "bottom") => account === undefined ? null : AccountMenu(h, {
 		key: "account",
@@ -264,50 +282,49 @@ export const AppFrame = <
 		onEmit: (event) => (event._tag === "RequestedClosePanel" ? panel?.closed : event._tag === "RequestedTogglePanel" ? panel?.toggled : undefined),
 		slots: {
 			rail: options.rail,
-			sidebarHeader: bare ? undefined : options.sidebarHeader !== undefined ? options.sidebarHeader : account?.workspace !== undefined ? accountMenu("bottom") : h.a.attrs({ href: app.href, ...sx(side.brand) }).children(
-				h.span.attrs({ "aria-hidden": "true", ...sx(side.mark) }).children(app.mark),
-				h.span.attrs(sx(side.brandName)).children(app.name),
-			),
+			sidebarHeader: bare ? undefined : options.sidebarHeader !== undefined ? options.sidebarHeader : account?.workspace !== undefined ? accountMenu("bottom")
+				: options.sidebarActions === undefined ? brand
+				: h.div.attrs(sx(side.brandRow)).children(brand, h.div.attrs(sx(side.brandActions)).children(options.sidebarActions)),
 			sidebar: bare ? undefined : h.div.attrs(sx(side.body)).children(
 				(options.create !== undefined || options.sidebarTop !== undefined) && h.div.attrs(sx(side.top)).children(
 					options.create !== undefined && SidebarCreate(h, options.create),
 					options.sidebarTop,
 				),
-				options.sidebar !== undefined && options.sidebar !== false
-					? options.sidebar
-					: h.nav.attrs({ "aria-label": app.name, ...sx(side.top, sections.some((section) => section.end === true) && side.fill) }).children(
-						sections.map((section, index) => {
-							const id = h.id(`nav-${index}`)
-							return h.div.key(section.label ?? `section-${index}`).attrs(sx(side.section, section.end === true && side.end)).children(
-								section.label !== undefined && h.span.attrs({ id, ...sx(side.label) }).children(section.label),
-								// a list per section: Up and Down move between its links
-								section.items.length === 0 && (section.loading ?? 0) > 0
-									? h.div.attrs({ "aria-hidden": "true", ...sx(side.section) }).children(
-										Array.from({ length: section.loading ?? 0 }, (_, i) => h.div.key(String(i)).attrs(sx(side.holding)).children(
-											h.span.attrs(sx(side.bar, side.barIcon)),
-											h.span.attrs(sx(side.bar, i % 2 === 0 ? side.barWide : side.barShort)),
+				list !== null && h.div.attrs(sx(side.records)).children(list),
+				shownSections.length > 0 && h.nav.attrs({ "aria-label": app.name, ...sx(side.top, !records && shownSections.some((section) => section.end === true) && side.fill) }).children(
+					shownSections.map((section, index) => {
+						const id = h.id(`nav-${index}`)
+						return h.div.key(section.label ?? `section-${index}`).attrs(sx(side.section, section.end === true && side.end)).children(
+							section.label !== undefined && h.span.attrs({ id, ...sx(side.label) }).children(section.label),
+							// a list per section: Up and Down move between its links
+							section.items.length === 0 && (section.loading ?? 0) > 0
+								? h.div.attrs({ "aria-hidden": "true", ...sx(side.section) }).children(
+									Array.from({ length: section.loading ?? 0 }, (_, i) => h.div.key(String(i)).attrs(sx(side.holding)).children(
+										h.span.attrs(sx(side.bar, side.barIcon)),
+										h.span.attrs(sx(side.bar, i % 2 === 0 ? side.barWide : side.barShort)),
+									)),
+								)
+								: NavigationLinks(h, {
+									key: `links-${index}`,
+									props: { orientation: "vertical" },
+									view: (links) => links.list(h.ul.attrs({ "aria-labelledby": section.label === undefined ? undefined : id, ...sx(side.section, side.list) })).children(
+										section.items.map((item) => links.item(h.li.key(item.id).attrs(sx(side.item))).children(
+											links.link({ element: h.a.attrs({ href: item.href, ...sx(side.link, item.id === current && side.current) }), active: item.id === current }).children(
+												item.dot !== undefined
+													? ColorDot(h, { color: item.dot })
+													: item.icon !== undefined && FrameIcon(h, item.icon),
+												h.span.attrs(sx(side.linkLabel)).children(item.label),
+												item.count !== undefined && (options.badge === "dot"
+													? item.count > 0 && h.span.attrs({ role: "img", "aria-label": `${countLabel(h, item.count, "item")}`, ...sx(side.countDot) })
+													: h.span.attrs({ "aria-label": `${countLabel(h, item.count, "item")}`, ...sx(side.count) }).children(formatNumber(item.count))),
+												item.count === undefined && item.value !== undefined && h.span.attrs(sx(side.count)).children(item.value),
+											),
 										)),
-									)
-									: NavigationLinks(h, {
-										key: `links-${index}`,
-										props: { orientation: "vertical" },
-										view: (links) => links.list(h.ul.attrs({ "aria-labelledby": section.label === undefined ? undefined : id, ...sx(side.section, side.list) })).children(
-											section.items.map((item) => links.item(h.li.key(item.id).attrs(sx(side.item))).children(
-												links.link({ element: h.a.attrs({ href: item.href, ...sx(side.link, item.id === current && side.current) }), active: item.id === current }).children(
-													item.dot !== undefined
-														? ColorDot(h, { color: item.dot })
-														: item.icon !== undefined && FrameIcon(h, item.icon),
-													h.span.attrs(sx(side.linkLabel)).children(item.label),
-													item.count !== undefined && (options.badge === "dot"
-														? item.count > 0 && h.span.attrs({ role: "img", "aria-label": `${countLabel(h, item.count, "item")}`, ...sx(side.countDot) })
-														: h.span.attrs({ "aria-label": `${countLabel(h, item.count, "item")}`, ...sx(side.count) }).children(formatNumber(item.count))),
-												),
-											)),
-										),
-									}),
-							)
-						}),
-					),
+									),
+								}),
+						)
+					}),
+				),
 				account !== undefined && account.workspace === undefined && (account.items !== undefined || account.signOut !== undefined) && h.div.attrs(sx(side.menuFooter)).children(accountMenu("top")),
 				account !== undefined && account.workspace === undefined && account.items === undefined && account.signOut === undefined && h.div.attrs(sx(side.footer)).children(
 					h.span.attrs({ "aria-hidden": "true", ...sx(side.avatar) }).children(initials(account.name)),
