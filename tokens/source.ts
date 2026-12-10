@@ -286,8 +286,8 @@ export const roles = {
 	/**
 	 * heights, smallest first: a chip (and a small control), a control (buttons, icon buttons, tab pills),
 	 * a field (inputs, selects), a menu or picker option, a sidebar link, a row (group headers, settings,
-	 * compact lists) and a record list's row; then the header row, the sidebar, and the content and
-	 * reading widths. On a coarse pointer control, field, menuRow, navRow and row grow to 44px.
+	 * compact lists) and a record list's row; then the header row, the sidebar, the peek card, and the
+	 * content and reading widths. On a coarse pointer control, field, menuRow, navRow and row grow to 44px.
 	 */
 	/** how a state looks beyond color: a disabled control's opacity */
 	state: { disabled: "0.5" },
@@ -301,6 +301,7 @@ export const roles = {
 		listRow: "44px",
 		header: "44px",
 		sidebar: "244px",
+		peek: "416px",
 		content: "1080px",
 		prose: "656px",
 	},
@@ -445,6 +446,8 @@ const density = (row: number, control: number, sidebar: number, header: number, 
 	listRow: `${row + 8}px`,
 	header: `${header}px`,
 	sidebar: `${sidebar}px`,
+	// a record's peek card: a reading column's worth beside the list
+	peek: "416px",
 	content: `${content}px`,
 	prose: `${prose}px`,
 })

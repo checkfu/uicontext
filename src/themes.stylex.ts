@@ -161,6 +161,7 @@ export const midnightDensity = stylex.createTheme(density, {
 	listRow: "44px",
 	header: "48px",
 	sidebar: "244px",
+	peek: "416px",
 	content: "1080px",
 	prose: "680px",
 })
@@ -369,6 +370,7 @@ export const inkDensity = stylex.createTheme(density, {
 	listRow: "48px",
 	header: "64px",
 	sidebar: "284px",
+	peek: "416px",
 	content: "1200px",
 	prose: "720px",
 })
@@ -590,6 +592,7 @@ export const slateDensity = stylex.createTheme(density, {
 	listRow: "48px",
 	header: "60px",
 	sidebar: "232px",
+	peek: "416px",
 	content: "1200px",
 	prose: "680px",
 })
@@ -824,6 +827,7 @@ export const paperDensity = stylex.createTheme(density, {
 	listRow: "38px",
 	header: "44px",
 	sidebar: "240px",
+	peek: "416px",
 	content: "900px",
 	prose: "708px",
 })
@@ -1045,6 +1049,7 @@ export const parchmentDensity = stylex.createTheme(density, {
 	listRow: "44px",
 	header: "52px",
 	sidebar: "260px",
+	peek: "416px",
 	content: "768px",
 	prose: "680px",
 })
@@ -1253,6 +1258,7 @@ export const carbonDensity = stylex.createTheme(density, {
 	listRow: "42px",
 	header: "48px",
 	sidebar: "256px",
+	peek: "416px",
 	content: "1280px",
 	prose: "720px",
 })
@@ -1474,6 +1480,7 @@ export const glassDensity = stylex.createTheme(density, {
 	listRow: "48px",
 	header: "52px",
 	sidebar: "220px",
+	peek: "416px",
 	content: "960px",
 	prose: "750px",
 })
@@ -1695,6 +1702,7 @@ export const sunburstDensity = stylex.createTheme(density, {
 	listRow: "48px",
 	header: "56px",
 	sidebar: "240px",
+	peek: "416px",
 	content: "1120px",
 	prose: "680px",
 })
@@ -1939,6 +1947,7 @@ export const roomyDensity = stylex.createTheme(density, {
 	listRow: "52px",
 	header: "56px",
 	sidebar: "268px",
+	peek: "416px",
 	content: "1120px",
 	prose: "700px",
 })

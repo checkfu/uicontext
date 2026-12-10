@@ -37,7 +37,7 @@ export interface ThemeValues {
 	readonly corner: { readonly [K in "tag" | "control" | "card" | "popover" | "modal" | "pill"]: string }
 	/** card, menu and modal as `x y blur [spread] rgb(r g b / a)` layers; blur and opacity make a material */
 	readonly elevation: { readonly control: ColorPair; readonly card: ColorPair; readonly raised: ColorPair; readonly menu: ColorPair; readonly modal: ColorPair; readonly blur: string; readonly opacity: string }
-	readonly density: { readonly [K in "chip" | "control" | "field" | "menuRow" | "navRow" | "row" | "listRow" | "header" | "sidebar" | "content" | "prose"]: string }
+	readonly density: { readonly [K in "chip" | "control" | "field" | "menuRow" | "navRow" | "row" | "listRow" | "header" | "sidebar" | "peek" | "content" | "prose"]: string }
 	readonly icon: { readonly [K in "size" | "stroke"]: string }
 	readonly state: { readonly [K in "disabled"]: string }
 	readonly motion: { readonly [K in "fast" | "hover" | "base" | "slow" | "enter" | "exit" | "menu" | "modal" | "peek" | "toast" | "toastLife" | "drawer" | "move" | "ease" | "easeOut" | "easeInOut" | "easeDrawer" | "spring" | "springSoft" | "spin" | "pulse" | "blink" | "sweep" | "press" | "pop" | "shift"]: string }
@@ -140,6 +140,7 @@ export const defaultTheme: ThemeValues = {
 		listRow: "44px",
 		header: "44px",
 		sidebar: "244px",
+		peek: "416px",
 		content: "1080px",
 		prose: "656px",
 	},
@@ -271,6 +272,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			listRow: "44px",
 			header: "48px",
 			sidebar: "244px",
+			peek: "416px",
 			content: "1080px",
 			prose: "680px",
 		},
@@ -397,6 +399,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			listRow: "48px",
 			header: "64px",
 			sidebar: "284px",
+			peek: "416px",
 			content: "1200px",
 			prose: "720px",
 		},
@@ -526,6 +529,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			listRow: "48px",
 			header: "60px",
 			sidebar: "232px",
+			peek: "416px",
 			content: "1200px",
 			prose: "680px",
 		},
@@ -655,6 +659,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			listRow: "38px",
 			header: "44px",
 			sidebar: "240px",
+			peek: "416px",
 			content: "900px",
 			prose: "708px",
 		},
@@ -784,6 +789,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			listRow: "44px",
 			header: "52px",
 			sidebar: "260px",
+			peek: "416px",
 			content: "768px",
 			prose: "680px",
 		},
@@ -910,6 +916,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			listRow: "42px",
 			header: "48px",
 			sidebar: "256px",
+			peek: "416px",
 			content: "1280px",
 			prose: "720px",
 		},
@@ -1039,6 +1046,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			listRow: "48px",
 			header: "52px",
 			sidebar: "220px",
+			peek: "416px",
 			content: "960px",
 			prose: "750px",
 		},
@@ -1168,6 +1176,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			listRow: "48px",
 			header: "56px",
 			sidebar: "240px",
+			peek: "416px",
 			content: "1120px",
 			prose: "680px",
 		},
@@ -1297,6 +1306,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			listRow: "52px",
 			header: "56px",
 			sidebar: "268px",
+			peek: "416px",
 			content: "1120px",
 			prose: "700px",
 		},
