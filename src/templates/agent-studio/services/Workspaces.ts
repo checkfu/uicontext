@@ -10,6 +10,8 @@ import { read, roundTrip, sampleFixture, sampleHuge, SampleLatency, sampleTime, 
 import {
 	AI_REVIEWER, type Attachment, type Budget, changedFiles, CHOSEN_STATUSES, type Chat, chatsOf, EDITED_MARK, chatRunning, harnesses, lockOf, planWaiting, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type PullRequest, type PullRequestLink, pullRequestUrl, type Relay, type Repo, running, sampleBudget, type Turn, type Workspace, type WorkspaceFile,
 	withLock, WorkspaceNotFound, WorkspaceRefused,
+	settingAsked,
+	type TurnSetting,
 } from "../domain/Workspace.ts"
 import type { ChangePolicy } from "../../../domain/ChangePolicy.ts"
 import { runScript } from "./runs.ts"
@@ -539,8 +541,16 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				{ _tag: "Do", apply: (x) => lastTurn(x, (turn) => ({ ...turn, plan: { summary: titleFor(task), steps, state: "proposed" } })) },
 			]
 		}
-		const stepsFor = (mode: Mode, w: Workspace, text: string, mentions: ReadonlyArray<string> = [], attachments: ReadonlyArray<Attachment> = []) =>
-			mode === "ask" ? askSteps(w, text, mentions, attachments) : mode === "plan" ? planSteps(w, text, mentions, attachments) : codeSteps(w, text, mentions, attachments)
+		/** Asked about a setting it can hand over, the agent answers with the setting itself, live. */
+		const settingSteps = (setting: TurnSetting): ReadonlyArray<Step> => [
+			say(setting === "autoFix" ? "I can. Turn it on here." : "It can. Turn it on here."),
+			{ _tag: "Do", apply: (x) => lastTurn(x, (turn) => ({ ...turn, setting })) },
+		]
+		const stepsFor = (mode: Mode, w: Workspace, text: string, mentions: ReadonlyArray<string> = [], attachments: ReadonlyArray<Attachment> = []) => {
+			const setting = settingAsked(text)
+			return setting !== null ? settingSteps(setting)
+				: mode === "ask" ? askSteps(w, text, mentions, attachments) : mode === "plan" ? planSteps(w, text, mentions, attachments) : codeSteps(w, text, mentions, attachments)
+		}
 
 		const codeSteps = (w: Workspace, task: string, mentions: ReadonlyArray<string> = [], attachments: ReadonlyArray<Attachment> = []): ReadonlyArray<Step> => {
 			const { file, test, read, web } = taskEdit(w.repo, task)

@@ -14,7 +14,8 @@ import { sx } from "../../../Sx.ts"
 import { tint } from "../../../tints.stylex.ts"
 import { color, corner, density, font, space, stroke, weight, family } from "../../../tokens.stylex.ts"
 import { formatBytes } from "../../../domain/Upload.ts"
-import { agentPrompt, type Chat, findPartsOf, MAIN_CHAT, modelName, pullRequestLinksIn, relayWords, type Turn, turnFiles, type Workspace } from "../domain/Workspace.ts"
+import { agentPrompt, type Chat, findPartsOf, MAIN_CHAT, modelName, pullRequestLinksIn, relayWords, SETTING_WORDS, settingOf, type Turn, turnFiles, type TurnSetting, type Workspace } from "../domain/Workspace.ts"
+import { SettingCard, type SettingSave } from "../../../SettingCard.ts"
 import { PullRequestChips } from "./PullRequestChips.ts"
 import { artifactHref } from "../routes.ts"
 import { formatCount } from "../../../domain/Format.ts"
@@ -126,6 +127,8 @@ export interface ConversationOptions<M> {
 	readonly openedTask?: (task: string) => M
 	/** a page the agent made was pressed: open it beside the chat; it links to the Pages screen where this is left out */
 	readonly openedPage?: (name: string) => M
+	/** a setting an answer carries: how saving it went, the person flipping it, and why they can't; none shows where this is left out */
+	readonly setting?: { readonly save: (setting: TurnSetting) => SettingSave; readonly changed: (setting: TurnSetting, on: boolean) => M; readonly locked?: string }
 	/** the person's thumb on a finished turn ("none" takes it back); no thumbs where this is left out */
 	readonly rated?: (turn: string, rating: "up" | "down" | "none") => M
 	/** Quote under a turn: its answer goes into the composer as a quote */
@@ -165,6 +168,17 @@ export const turnsFrom = (turns: ReadonlyArray<Turn>, pages: number) => {
 export const itemDomId = (workspace: string, item: string) => `turn-item-${workspace}-${item}`
 
 export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
+	const settingCard = (turn: string, setting: TurnSetting, live: NonNullable<ConversationOptions<M>["setting"]>) => {
+		const value = settingOf(o.workspace, setting)
+		const locked = live.locked ?? value.locked
+		return h.div.key(`setting:${setting}`).attrs({ "data-anchor": "" }).children(SettingCard(h, {
+			key: `${turn}:${setting}`, ...SETTING_WORDS[setting],
+			control: { _tag: "Switch", on: value.on },
+			save: live.save(setting),
+			...(locked === undefined ? {} : { locked }),
+			onChange: (on) => live.changed(setting, on === true),
+		}))
+	}
 	const w = o.workspace
 	const setupCalls: ReadonlyArray<ToolCall> = w.setup.map((s, i) => ({
 		id: `setup-${i}`, kind: "run", target: s.command,
@@ -231,6 +245,8 @@ export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 					...(o.openedPage === undefined ? {} : { onEmit: only({ RequestedOpen: () => o.openedPage?.(page.name) }) }),
 					fallback: () => h.a.attrs({ href: artifactHref(w.id, page.name), ...sx(styles.pageWaiting) }).children(page.title),
 				}))),
+				// a setting the answer hands over, live
+				turn.setting !== undefined && o.setting !== undefined && settingCard(turn.id, turn.setting, o.setting),
 				last && main && w.gate !== null && h.div.attrs({ "data-anchor": "", ...sx(styles.gate) }).children(Approval(h, {
 					key: `${w.id}:${w.gate.id}`,
 					props: {

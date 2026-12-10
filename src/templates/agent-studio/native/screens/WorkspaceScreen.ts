@@ -36,6 +36,7 @@ import { CatchUp, catchUpScope, mayCatchUp, newSince } from "../../domain/CatchU
 import { JumpToLatest } from "../../../../native/ConversationViewport.ts"
 import { Prose } from "../../../../native/Prose.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { SettingCard } from "../../../../native/SettingCard.ts"
 import { ArtifactTabs, closeArtifact, noArtifactTabs, openArtifact, showArtifact } from "../../../../native/ArtifactTabs.ts"
 import { pageTabs, pageText } from "../../domain/Artifact.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
@@ -47,7 +48,7 @@ import { startedByWords } from "../../domain/Routine.ts"
 import { Disclosure } from "../../../../native/Accordion.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
-import { agentPrompt, changedFiles, chatOf, chatRunning, chatsOf, Effort, harnesses, harnessOf, fileStats, modelName, models, MAIN_CHAT, planWaiting, pullRequestLinksIn, relayWords, running, statusOf, type Turn, turnFiles, type Workspace } from "../../domain/Workspace.ts"
+import { agentPrompt, SETTING_WORDS, settingOf, type TurnSetting, changedFiles, chatOf, chatRunning, chatsOf, Effort, harnesses, harnessOf, fileStats, modelName, models, MAIN_CHAT, planWaiting, pullRequestLinksIn, relayWords, running, statusOf, type Turn, turnFiles, type Workspace } from "../../domain/Workspace.ts"
 import { PullRequestChips } from "../PullRequestChips.ts"
 import { AgentPicker } from "../../../../native/AgentPicker.ts"
 import { tuned } from "../../../../domain/AgentDefault.ts"
@@ -467,6 +468,18 @@ export const WorkspaceScreen = Native.component({
 		}
 		// what people and the agent said opens Quote and Copy on a long press; the menu's area is set as the chat draws
 		const quotable: { area: ContextMenuArea } = { area: (element) => element }
+		// a setting an answer hands over, live
+		const settingCard = (turn: string, setting: TurnSetting) => {
+			const value = settingOf(w, setting)
+			const locked = mayChange && !w.archived ? value.locked : "Only people who can change this workspace flip it."
+			return SettingCard(h, {
+				key: `${turn}:${setting}`, ...SETTING_WORDS[setting],
+				control: { _tag: "Switch", on: value.on },
+				save: model.busy === (setting === "autoFix" ? "SetAutoFix" : "SetAutoMerge") ? { _tag: "Saving" } : { _tag: "Idle" },
+				...(locked === undefined ? {} : { locked }),
+				onChange: (on) => act(setting === "autoFix" ? { _tag: "SetAutoFix", on: on === true } : { _tag: "SetAutoMerge", on: on === true }),
+			})
+		}
 		const turnRows = (turn: Turn) => [
 			row(`${turn.id}:prompt`, () => [quotable.area(h.view.style(s.prompt).prop("testID", `said-${turn.id}:prompt`), `${turn.id}:prompt`).children(
 				turn.relay !== undefined && h.text.style({ ...s.relay, ...(turn.relay.source === "ci" ? s.relayCi : {}) }).children(relayWords(turn.relay)),
@@ -497,6 +510,8 @@ export const WorkspaceScreen = Native.component({
 				label: `${page.title} · v${page.version}`, size: "sm", emphasis: "outline", icon: Icon(h, "doc", 16),
 				onPress: WorkspaceScreenMessage.OpenedPage({ name: page.name }), testID: `page-${page.name}`,
 			})])),
+			// a setting the answer hands over, live
+			...(turn.setting === undefined ? [] : [((setting: TurnSetting) => row(`${turn.id}:setting`, () => [settingCard(turn.id, setting)]))(turn.setting)]),
 			...(turn.plan === undefined ? [] : [row(`${turn.id}:plan`, () => [turn.plan !== undefined && PlanReview(h, {
 				key: `${w.id}:${turn.id}:plan`,
 				props: {

@@ -8,7 +8,7 @@ import { toolCallSummary } from "../../src/ToolCallGroup.ts"
 import { rowOf } from "../../src/templates/agent-studio/App.ts"
 import { textFingerprint, viewedStates } from "../../src/domain/Diff.ts"
 import { actionOf, actionProblem, actionsProblem, freeTab, servedUrl, stageWords } from "../../src/templates/agent-studio/domain/Run.ts"
-import { agentPrompt, harnessOf, ownerOf, pullRequestLinksIn, pullRequestUrl, relayWords, turnFiles, watchedOf } from "../../src/templates/agent-studio/domain/Workspace.ts"
+import { agentPrompt, harnessOf, ownerOf, pullRequestLinksIn, pullRequestUrl, relayWords, settingAsked, settingOf, turnFiles, watchedOf } from "../../src/templates/agent-studio/domain/Workspace.ts"
 import { modelOptions } from "../../src/templates/agent-studio/components/Pickers.ts"
 import { AI_REVIEWER, Model, me, modelName, models, setModels, chatOf, chatsOf, diffSize, MAIN_CHAT, running, statusOf, type Workspace } from "../../src/templates/agent-studio/domain/Workspace.ts"
 import { branchFor, titleFor } from "../../src/templates/agent-studio/services/seed.ts"
@@ -111,6 +111,22 @@ describe("agent studio: sample Workspaces service", () => {
 			expect(done.files).toEqual([])
 			expect(done.turns.at(-1)?.items.some((i) => i._tag === "Tools" && i.calls.every((c) => c.kind === "read" || c.kind === "search"))).toBe(true)
 		})))
+
+	it("asked about a setting it can hand over, the agent answers with the setting, and flipping it saves", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const sent = yield* ws.send({ id: "webhook-retries", text: "Can you fix failing checks on your own?", mode: "ask", model: "quill-4", effort: "low" })
+			const done = (yield* until("webhook-retries", (w) => w.turns.length === sent.turns.length && idle(w)))!
+			expect(done.turns.at(-1)?.setting).toBe("autoFix")
+			expect(done.turns.at(-1)?.items.every((i) => i._tag === "Text")).toBe(true)
+			expect(settingOf(done, "autoFix").locked).toBeUndefined()
+			const flipped = yield* ws.setAutoFix({ id: "webhook-retries", on: !settingOf(done, "autoFix").on })
+			expect(settingOf(flipped, "autoFix").on).toBe(!settingOf(done, "autoFix").on)
+		})))
+
+	it("finds the setting a question names", () => {
+		expect(["Turn on auto-merge", "merge this by itself", "Please autofix", "fix failing checks for me", "Why is the build red?"].map(settingAsked)).toEqual(["autoMerge", "autoMerge", "autoFix", "autoFix", null])
+	})
 
 	it("sends review comments: the agent edits each line and answers each thread, then the checks run again", () =>
 		run(Effect.gen(function* () {
