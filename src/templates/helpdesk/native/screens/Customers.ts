@@ -88,7 +88,7 @@ const CustomerMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PressedTicket: {
 
 export const CustomerScreen = Native.component({
 	name: "CustomerScreen",
-	props: Schema.Struct({ id: Schema.String }),
+	props: Schema.Struct({ id: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({}),
 	message: CustomerMessage,
 	reads: { theme: themeSource },
@@ -123,7 +123,8 @@ export const CustomerScreen = Native.component({
 					!last && RowSeparator(h, { inset: 16 + theme.space.md }),
 				)
 		}
-		return h.scroll.style(s.screen).contentContainerStyle(s.page).children(
+		// the bar's title, this name, fades in once the heading is under the bar
+		return h.scroll.style(s.screen).contentContainerStyle(s.page).pipe(pageScroll(h, h.props.page)).children(
 			h.view.style(s.head).children(
 				Avatar(h, { id: customer.id, name: customer.name, size: "lg", decorative: true }),
 				h.view.style(s.text).children(

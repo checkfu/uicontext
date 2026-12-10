@@ -93,7 +93,7 @@ const OrgMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PressedTicket: { id: 
 
 export const OrgScreen = Native.component({
 	name: "OrgScreen",
-	props: Schema.Struct({ id: Schema.String }),
+	props: Schema.Struct({ id: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({}),
 	message: OrgMessage,
 	reads: { theme: themeSource },
@@ -143,7 +143,8 @@ export const OrgScreen = Native.component({
 					!last && RowSeparator(h, { inset: 16 + theme.space.md }),
 				)
 		}
-		return h.scroll.style(s.screen).contentContainerStyle(s.page).children(
+		// the bar's title, this name, fades in once the heading is under the bar
+		return h.scroll.style(s.screen).contentContainerStyle(s.page).pipe(pageScroll(h, h.props.page)).children(
 			h.view.style(s.head).children(
 				Avatar(h, { id: org.id, name: org.name, size: "lg", decorative: true }),
 				h.view.style(s.text).children(
