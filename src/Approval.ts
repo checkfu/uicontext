@@ -70,7 +70,7 @@ const styles = stylex.create({
 		// is 0, so a grid or flex parent that runs out of room squeezes it to its borders
 		overflow: "clip",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	pending: { borderColor: color.lineStrong, boxShadow: elevation.raised },
 	header: { display: "flex", alignItems: "flex-start", gap: space.lg, padding: `${space.lg} ${space.xl}` },

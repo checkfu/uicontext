@@ -106,7 +106,7 @@ const styles = stylex.create({
 		textDecoration: "none",
 		borderRadius: { default: `calc(${corner.control} - 2px)`, "@container (min-width: 1024px)": 0 },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	tocSub: { paddingInlineStart: space.xxl },
 	tocRail: { borderInlineStartWidth: { default: 0, "@container (min-width: 1024px)": 1 }, borderInlineStartStyle: "solid", borderInlineStartColor: color.line },

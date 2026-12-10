@@ -46,7 +46,7 @@ const styles = stylex.create({
 		lineHeight: 1,
 		cursor: "pointer",
 		outline: { default: null, ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 1,
+		outlineOffset: stroke.focusGap,
 	},
 })
 

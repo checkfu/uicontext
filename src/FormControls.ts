@@ -117,7 +117,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" },
 		outline: { default: null, ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 		"::placeholder": { color: color.faint },
 	},
 	plainError: { margin: 0, fontSize: font.sm, color: color.danger },

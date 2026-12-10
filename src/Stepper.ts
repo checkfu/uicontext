@@ -66,7 +66,7 @@ const styles = stylex.create({
 		minInlineSize: 0,
 		borderRadius: corner.control,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	// a finger gets 44px around a step it can go back to
 	headButton: { cursor: "pointer", position: { default: null, "@media (pointer: coarse)": "relative" }, "::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach }, },

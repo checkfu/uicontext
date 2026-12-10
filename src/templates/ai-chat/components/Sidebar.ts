@@ -75,7 +75,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	newLabel: { flexGrow: 1 },
 	footer: {

@@ -55,7 +55,7 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.easeOut,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 1,
+		outlineOffset: stroke.focusGap,
 	},
 	mine: {
 		borderColor: { default: tint.infoEdge, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.info } },

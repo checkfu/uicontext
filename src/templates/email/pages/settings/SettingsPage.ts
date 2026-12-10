@@ -68,7 +68,7 @@ const styles = stylex.create({
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, overflowX: "auto" },
 	tab: { display: "inline-flex", alignItems: "center", height: `calc(${density.control} + 4px)`, paddingInline: space.md, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontSize: font.sm, fontWeight: weight.medium,
 		textDecoration: "none", whiteSpace: "nowrap", borderBottomWidth: 2, borderBottomStyle: "solid", borderBottomColor: "transparent", marginBottom: -1,
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2 },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})` },
 	tabOn: { color: color.fg, borderBottomColor: color.fg },
 	list: { display: "grid", gap: space.lg },
 	item: { display: "grid", gap: space.md, padding: space.lg, borderRadius: corner.control, backgroundColor: color.raised, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },

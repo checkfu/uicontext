@@ -123,7 +123,7 @@ const gridOf = (props: HeatmapProps, width: number): Grid => {
 
 const styles = stylex.create({
 	scroller: { minWidth: 0, inlineSize: "100%" },
-	grid: { position: "relative", inlineSize: "fit-content", maxInlineSize: "100%", outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 4, borderRadius: `calc(${corner.tag} - 2px)`, touchAction: "manipulation" },
+	grid: { position: "relative", inlineSize: "fit-content", maxInlineSize: "100%", outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap, borderRadius: `calc(${corner.tag} - 2px)`, touchAction: "manipulation" },
 	svg: { display: "block", overflow: "visible" },
 	cell: { shapeRendering: "geometricPrecision", cursor: "default" },
 	l0: { fill: chart.q0 },

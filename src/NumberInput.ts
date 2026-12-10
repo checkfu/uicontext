@@ -3,7 +3,7 @@ import { NumberField } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { given, labels, localeOf, localeSource } from "./Locale.ts"
 import { numberInputLabels } from "./locale/en/numberInput.ts"
@@ -85,7 +85,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":is([data-disabled])": color.faint },
 		WebkitTapHighlightColor: "transparent",
 		cursor: { default: "pointer", ":is([data-disabled])": "not-allowed" },
-		opacity: { default: 1, ":is([data-disabled])": 0.5 },
+		opacity: { default: 1, ":is([data-disabled])": state.disabled },
 	},
 	description: { margin: 0, fontSize: font.sm, color: color.muted },
 	error: { margin: 0, fontSize: font.sm, color: color.danger },

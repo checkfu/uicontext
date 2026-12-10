@@ -241,7 +241,7 @@ const styles = stylex.create({
 		userSelect: "none",
 		textAlign: "start",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 		transitionProperty: "background-color, border-color",
 		transitionDuration: motion.fast,
 	},

@@ -96,7 +96,7 @@ const styles = stylex.create({
 		display: "flex", alignItems: "center", gap: space.lg, minWidth: 0, paddingBlock: space.md, paddingInline: space.md, borderRadius: corner.control,
 		color: color.fg, textDecoration: "none",
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	empty: { margin: 0, paddingBlock: 40, paddingInline: space.xl, color: color.muted, fontSize: font.sm, textAlign: "center", lineHeight: 1.5 },
 })

@@ -1,7 +1,7 @@
 import { Command } from "effect/ui"
 import * as stylex from "@stylexjs/stylex"
 import { DateTime, Effect, Schema } from "effect"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, state } from "../tokens.stylex.ts"
 import type { Style } from "../Sx.ts"
 import type { IsoDate } from "./DateMath.ts"
 import { safeArea } from "../safeArea.stylex.ts"
@@ -126,7 +126,7 @@ export const pickerStyles = stylex.create({
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover:not(:disabled)": color.hover } },
 		color: { default: color.muted, ":disabled": color.faint },
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
-		opacity: { default: 1, ":disabled": 0.4 },
+		opacity: { default: 1, ":disabled": state.disabled },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		transform: { default: null, ":active:not(:disabled)": `scale(${motion.press})` },
 		transitionProperty: "transform, background-color",
@@ -173,9 +173,9 @@ export const pickerStyles = stylex.create({
 		textDecorationLine: { default: "none", ":is([data-unavailable])": "line-through" },
 		textDecorationColor: color.faint,
 		cursor: { default: "pointer", ":is(:disabled, [aria-disabled])": "not-allowed" },
-		opacity: { default: 1, ":disabled": 0.45 },
+		opacity: { default: 1, ":disabled": state.disabled },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: { default: 0, ":focus-visible": 1 },
+		outlineOffset: { default: 0, ":focus-visible": stroke.focusGap },
 		// keyboard moves through days a hundred times a day: no motion, only a press on a pointer
 		transform: { default: null, ":active:not(:disabled, [aria-disabled])": `scale(${motion.press})` },
 		transitionProperty: "transform",
@@ -287,7 +287,7 @@ export const pickerStyles = stylex.create({
 		color: { default: color.muted, ":disabled": color.faint },
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		transform: { default: null, ":active:not(:disabled)": `scale(${motion.press})` },
 		transitionProperty: "transform, background-color",
 		transitionDuration: motion.fast,

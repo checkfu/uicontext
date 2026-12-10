@@ -5,7 +5,7 @@ import type { FieldControlAttrs } from "./FormControls.ts"
 import { type Style, sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, icon, motion, space, stroke, state } from "./tokens.stylex.ts"
 
 // Checkbox: a box that is ticked, unticked, or mixed (some of the things it stands for are ticked).
 // It's a real button with role="checkbox", so Space toggles it and Tab reaches it; Enter does
@@ -59,12 +59,12 @@ const styles = stylex.create({
 		// a press just beside the small box still lands on it
 		position: "relative",
 		"::after": { content: '""', position: "absolute", inset: `min(-8px, ${touchArea.reach})` },
-		opacity: { default: 1, ":disabled": 0.5 },
+		opacity: { default: 1, ":disabled": state.disabled },
 		transitionProperty: "background-color, border-color, box-shadow",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	// a soft halo on hover, so the small box reads as pressable
 	hover: {

@@ -156,7 +156,7 @@ const styles = stylex.create({
 		userSelect: "none",
 		backgroundColor: { default: "transparent", ":active": color.hover, "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	selected: { backgroundColor: { default: color.selected, "@media (hover: hover) and (pointer: fine)": { default: color.selected, ":hover": color.selected } } },
 	inSelected: { backgroundColor: { default: "light-dark(rgb(11 132 243 / 0.06), rgb(61 156 255 / 0.1))", "@media (hover: hover) and (pointer: fine)": { default: "light-dark(rgb(11 132 243 / 0.06), rgb(61 156 255 / 0.1))", ":hover": color.hover } } },

@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import type { FieldControlAttrs } from "./FormControls.ts"
 import { type Style, sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, state } from "./tokens.stylex.ts"
 
 // Switch: turns a setting on or off at once, with no Save to press (use a Checkbox for a choice a form
 // submits later). A real button with role="switch": Space and Enter flip it, Tab reaches it, and a
@@ -49,13 +49,13 @@ const styles = stylex.create({
 		backgroundColor: { default: color.selected, ":is([data-checked])": color.accent },
 		cursor: { default: "pointer", ":disabled": "not-allowed", ":is([data-readonly])": "default" },
 		"::after": { content: '""', position: "absolute", insetBlock: `min(-8px, ${touchArea.reach})`, insetInline: `min(-4px, ${touchArea.reach})` },
-		opacity: { default: 1, ":disabled": 0.5 },
+		opacity: { default: 1, ":disabled": state.disabled },
 		transitionProperty: "background-color, border-color, transform",
 		transitionDuration: motion.base,
 		transitionTimingFunction: motion.easeOut,
 		transform: { default: null, ":active:not(:disabled, [data-readonly])": `scale(${motion.press})` },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	md: { width: 34, height: 20 },
 	sm: { width: 28, height: 16 },

@@ -5,7 +5,7 @@ import type { FieldControlAttrs } from "./FormControls.ts"
 import { type Style, sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 
 // Radio Group: pick exactly one of a few options that all stay in view (use a Select for a long list,
 // a Segmented Control for a compact switch between views). The group is one Tab stop; the arrow keys
@@ -66,7 +66,7 @@ const styles = stylex.create({
 		// a finger gets 44px around the small circle
 		position: { default: null, "@media (pointer: coarse)": "relative" },
 		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
-		opacity: { default: 1, ":disabled": 0.5 },
+		opacity: { default: 1, ":disabled": state.disabled },
 		boxShadow: {
 			default: "none",
 			":hover:not(:disabled, [data-readonly])": { default: null, "@media (hover: hover) and (pointer: fine)": `0 0 0 3px ${tint.fgWash}` },
@@ -75,7 +75,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	invalid: { borderColor: { default: color.danger, ":is([data-checked])": color.accent } },
 	dot: {

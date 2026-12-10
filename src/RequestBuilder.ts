@@ -10,7 +10,7 @@ import { Input, Select } from "./FormControls.ts"
 import { ShowText } from "./ShowText.ts"
 import { sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, family, state } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
 import { requestBuilderLabels } from "./locale/en/requestBuilder.ts"
@@ -185,7 +185,7 @@ const styles = stylex.create({
 		fontWeight: weight.semibold,
 		cursor: { default: "pointer", ":disabled": "progress" },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 		transform: { default: "none", ":active:not(:disabled)": `scale(${motion.press})` },
 		transitionProperty: "transform, background-color",
 		transitionDuration: motion.fast,
@@ -216,7 +216,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		whiteSpace: "nowrap",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	tabCount: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	panel: { display: "grid", gap: space.sm, minInlineSize: 0 },
@@ -275,7 +275,7 @@ const styles = stylex.create({
 		fontSize: font.xs,
 		fontWeight: weight.medium,
 		cursor: { default: "pointer", ":disabled": "default" },
-		opacity: { default: 1, ":disabled": 0.55 },
+		opacity: { default: 1, ":disabled": state.disabled },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	response: { display: "grid", gap: space.sm, padding: space.md, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel, minInlineSize: 0 },

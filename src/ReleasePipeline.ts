@@ -66,7 +66,7 @@ const styles = stylex.create({
 	open: {
 		justifySelf: "start", maxWidth: "100%", margin: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", cursor: "pointer", textAlign: "start",
 		color: color.fg, fontFamily: "inherit", fontWeight: weight.medium, fontSize: font.sm, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-		outline: "none", "::after": { content: '""', position: "absolute", inset: 0 }, ":focus-visible::after": { outline: `${stroke.focus} solid ${color.focusRing}`, outlineOffset: -2, borderRadius: corner.control },
+		outline: "none", "::after": { content: '""', position: "absolute", inset: 0 }, ":focus-visible::after": { outline: `${stroke.focus} solid ${color.focusRing}`, outlineOffset: `calc(-1 * ${stroke.focusGap})`, borderRadius: corner.control },
 	},
 	meta: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
 	folded: { display: { default: "none", [narrow]: "inline" } },

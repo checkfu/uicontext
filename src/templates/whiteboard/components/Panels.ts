@@ -83,7 +83,7 @@ const styles = stylex.create({
 		borderRadius: corner.pill,
 		backgroundColor: color.agent,
 		animationName: stylex.keyframes({ "0%": { opacity: 0.35 }, "50%": { opacity: 1 }, "100%": { opacity: 0.35 } }),
-		animationDuration: { default: "1.1s", "@media (prefers-reduced-motion: reduce)": "0s" },
+		animationDuration: { default: motion.pulse, "@media (prefers-reduced-motion: reduce)": "0s" },
 		animationIterationCount: "infinite",
 	},
 	meta: { color: color.faint, fontSize: font.xs },

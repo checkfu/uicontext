@@ -52,7 +52,7 @@ const styles = stylex.create({
 	list: { display: "grid", gap: 2, margin: 0, padding: 0, listStyle: "none" },
 	hit: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: 44, paddingInline: space.md, borderRadius: corner.control, color: color.fg, textDecoration: "none",
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut },
 	icon: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, color: color.muted },
 	text: { display: "grid", minWidth: 0 },

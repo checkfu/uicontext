@@ -5,7 +5,7 @@ import { Effect, Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { AgentAvatar } from "./AgentEditor.ts"
 import { StepPickerApp, StepPickerEvent, StepPickerEventKind } from "./domain/StepCatalog.ts"
 import { SkeletonList } from "./Skeleton.ts"
@@ -287,7 +287,7 @@ const styles = stylex.create({
 		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	chips: {
 		flexShrink: 0,
@@ -316,7 +316,7 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 1,
+		outlineOffset: stroke.focusGap,
 	},
 	chipOn: { backgroundColor: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, borderColor: color.fg, color: color.accentFg },
 	appHead: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, flexShrink: 0 },
@@ -355,7 +355,7 @@ const styles = stylex.create({
 		scrollMarginBlock: space.lg,
 	},
 	optionActive: { backgroundColor: color.hover, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
-	optionDisabled: { cursor: "not-allowed", opacity: 0.6 },
+	optionDisabled: { cursor: "not-allowed", opacity: state.disabled },
 	optionText: { display: "flex", flexDirection: "column", minWidth: 0 },
 	optionName: { fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	optionHint: { fontSize: font.sm, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },

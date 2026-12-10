@@ -180,7 +180,7 @@ const styles = stylex.create({
 	minimized: { width: { default: 280, [narrow]: "100%" }, height: "auto", borderRadius: { default: `${corner.card} ${corner.card} 0 0`, [narrow]: 0 } },
 	title: { flexGrow: 1, minWidth: 0, height: "100%", padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.semibold,
 		textAlign: "start", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2 },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})` },
 	form: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0 },
 	row: { display: "flex", alignItems: "start", gap: space.sm, minHeight: `calc(${density.row} + 4px)`, paddingInline: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	rowLabel: { flexShrink: 0, width: 32, paddingTop: 11, fontSize: font.sm, color: color.muted },

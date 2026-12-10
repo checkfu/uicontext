@@ -33,7 +33,7 @@ const styles = stylex.create({
 		borderRadius: corner.card,
 		backgroundColor: color.panel,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	height: (height: string) => ({ blockSize: height }),
 	grid: { paddingBlock: space.sm },

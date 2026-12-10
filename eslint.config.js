@@ -56,6 +56,26 @@ const FOCUS_WIDTH = {
 	message: "Draw the focus ring `${stroke.focus} solid ${color.focusRing}`, so the theme sets its width.",
 }
 
+// The gap between a focus ring and its control comes from the theme (stroke.focusGap); inside a row
+// or cell, `calc(-1 * ${stroke.focusGap})` draws it inward.
+const FOCUS_GAP = {
+	selector: "Property[key.name='outlineOffset'] Literal[raw=/^[\"']?-?(\\d*\\.)?\\d*[1-9]\\d*(px)?[\"']?$/]",
+	message: "Use stroke.focusGap for a focus ring's offset, or `calc(-1 * ${stroke.focusGap})` to draw it inward.",
+}
+
+// A disabled control fades to the theme's state.disabled, so every disabled thing looks alike.
+const DISABLED = [
+	"Property[key.value=/disabled/] > ObjectExpression > Property[key.name='opacity'] > Literal[raw=/^0?\\.\\d+$/]",
+	"Property[key.name='opacity'] > ObjectExpression > Property[key.value=/disabled/] > Literal[raw=/^0?\\.\\d+$/]",
+	"Property[key.name=/[Dd]isabled/] > ObjectExpression > Property[key.name='opacity'] > Literal[raw=/^0?\\.\\d+$/]",
+].map((selector) => ({ selector, message: "Fade a disabled control to state.disabled." }))
+
+// A loop runs at one of the theme's loop speeds (motion.spin, pulse, blink, sweep), or a multiple of one.
+const LOOP_SPEED = {
+	selector: "ObjectExpression:has(> Property[key.name='animationIterationCount'] > Literal[value='infinite']) > Property[key.name='animationDuration'] Literal[value=/^\\d*\\.?\\d+m?s$/]",
+	message: "Run a loop at motion.spin, motion.pulse, motion.blink or motion.sweep (or a calc() multiple), so the theme sets its pace.",
+}
+
 // Text hidden for screen readers comes from one style, visuallyHidden in src/Sx.ts.
 const HIDDEN = {
 	selector: "CallExpression[callee.object.name='stylex'][callee.property.name='create'] Property[key.name='clipPath'] > Literal[value='inset(50%)']",
@@ -678,11 +698,11 @@ export default [
 	},
 	{
 		files: ["src/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL, FOCUS_WIDTH] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL, FOCUS_WIDTH, FOCUS_GAP, ...DISABLED, LOOP_SPEED] },
 	},
 	{
 		files: ["src/templates/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL, FOCUS_WIDTH] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL, FOCUS_WIDTH, FOCUS_GAP, ...DISABLED, LOOP_SPEED] },
 	},
 	{
 		files: ["src/**/*.ts"],

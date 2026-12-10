@@ -212,7 +212,7 @@ const styles = stylex.create({
 		textDecorationLine: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		textUnderlineOffset: 3,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 		borderRadius: corner.tag,
 	},
 	colNum: { width: { default: 48, [tiny]: 34 } },
@@ -294,7 +294,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		opacity: { default: 0, ":focus-visible": 1, [coarse]: 0.7 },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 1,
+		outlineOffset: stroke.focusGap,
 	},
 	markers: { display: "inline-flex", gap: space.xs, marginInlineStart: space.sm, verticalAlign: "top" },
 	marker: {
@@ -1419,7 +1419,7 @@ const fileStyles = stylex.create({
 		textAlign: "start",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	fileOn: { backgroundColor: color.selected },
 	// a viewed file steps back in the tree, so what's left to read stands out

@@ -173,7 +173,7 @@ const styles = stylex.create({
 		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "background-color, color, transform",
 		transitionDuration: motion.fast,
@@ -242,7 +242,7 @@ const styles = stylex.create({
 		color: color.fg,
 		cursor: "pointer",
 		outline: { default: "none", ":has(input:focus-visible)": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	radio: { margin: 0, accentColor: color.fg },
 	clear: {

@@ -34,7 +34,7 @@ const styles = stylex.create({
 		appearance: "none", backgroundColor: "transparent", borderWidth: 0, padding: 0, margin: 0, font: "inherit", color: "inherit", textAlign: "start", cursor: "pointer", display: "grid", gap: 2, minWidth: 0, borderRadius: corner.control,
 		transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 4,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap,
 	},
 	title: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	body: { margin: 0, fontSize: font.sm, color: color.muted, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" },

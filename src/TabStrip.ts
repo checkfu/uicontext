@@ -253,7 +253,7 @@ const styles = stylex.create({
 		fontWeight: weight.medium,
 		cursor: "default",
 		userSelect: "none",
-		outline: { default: "none", ":focus-visible": "2px solid transparent" }, outlineOffset: -2,
+		outline: { default: "none", ":focus-visible": "2px solid transparent" }, outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		boxShadow: { default: "none", ":focus-visible": `inset 0 0 0 ${stroke.focus} ${color.focusRing}` },
 	},
 	// a tab with no × keeps the same room at its end

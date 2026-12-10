@@ -51,7 +51,7 @@ const styles = stylex.create({
 	row: { borderTopWidth: { default: 1, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line },
 	link: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) 72px", gridTemplateRows: "auto auto", columnGap: space.md, padding: space.md, color: color.fg, textDecoration: "none",
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2 },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})` },
 	current: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	name: { fontFamily: family.mono, fontSize: font.xs, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	meta: { display: "flex", gap: space.sm, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },

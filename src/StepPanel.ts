@@ -627,7 +627,7 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 1,
+		outlineOffset: stroke.focusGap,
 	},
 	insertIcon: { fontFamily: family.mono, color: color.muted },
 	linkButton: {
@@ -759,7 +759,7 @@ const styles = stylex.create({
 		borderWidth: 0, borderBottomWidth: 2, borderBottomStyle: "solid", borderBottomColor: "transparent", marginBottom: -1,
 		backgroundColor: "transparent", color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.semibold,
 		cursor: "pointer", whiteSpace: "nowrap", borderStartStartRadius: corner.tag, borderStartEndRadius: corner.tag,
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		transitionProperty: "color, border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 	},
 	stageCurrent: { color: color.fg, borderBottomColor: color.fg },

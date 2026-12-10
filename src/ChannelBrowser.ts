@@ -53,7 +53,7 @@ const styles = stylex.create({
 		padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit",
 		fontSize: font.sm, fontWeight: weight.semibold, cursor: "pointer", textAlign: "start", borderRadius: corner.tag,
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap,
 		// the name is one short line: a tap anywhere on the channel's text, to the row's edges, opens it
 		"::before": { content: '""', position: "absolute", insetInline: 0, insetBlock: `calc(-1 * ${space.sm})` },
 	},

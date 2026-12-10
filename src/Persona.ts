@@ -28,6 +28,7 @@ const glance = stylex.keyframes({ "0%, 20%": { transform: "translateX(-1.6px)" }
 const bob = stylex.keyframes({ from: { transform: "translateY(1px)" }, to: { transform: "translateY(-2px)" } })
 const breathe = stylex.keyframes({ "0%, 100%": { opacity: 1 }, "50%": { opacity: 0.6 } })
 
+// paced from the theme's pulse, so a calmer theme slows the face with everything else
 const still = "@media (prefers-reduced-motion: reduce)"
 
 const styles = stylex.create({
@@ -41,19 +42,19 @@ const styles = stylex.create({
 	eyes: { fill: personaColor.eye, transformBox: "fill-box", transformOrigin: "center" },
 	idle: {
 		animationName: { default: blink, [still]: "none" },
-		animationDuration: "5.2s",
+		animationDuration: `calc(${motion.pulse} * 3.25)`,
 		animationIterationCount: "infinite",
 		animationTimingFunction: "linear",
 	},
 	thinking: {
 		animationName: { default: glance, [still]: "none" },
-		animationDuration: "2.4s",
+		animationDuration: `calc(${motion.pulse} * 1.5)`,
 		animationIterationCount: "infinite",
 		animationTimingFunction: motion.easeInOut,
 	},
 	working: {
 		animationName: { default: bob, [still]: "none" },
-		animationDuration: "0.6s",
+		animationDuration: `calc(${motion.pulse} * 0.375)`,
 		animationDirection: "alternate",
 		animationIterationCount: "infinite",
 		animationTimingFunction: motion.easeInOut,
@@ -64,7 +65,7 @@ const styles = stylex.create({
 		fill: personaColor.orange,
 		// eslint-disable-next-line no-restricted-syntax -- the one motion reduced motion keeps: a slow fade, so a waiting persona still reads as waiting
 		animationName: breathe,
-		animationDuration: "2s",
+		animationDuration: `calc(${motion.pulse} * 1.25)`,
 		animationIterationCount: "infinite",
 		animationTimingFunction: motion.easeInOut,
 	},

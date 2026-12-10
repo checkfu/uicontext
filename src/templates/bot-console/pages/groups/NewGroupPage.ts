@@ -7,7 +7,7 @@ import { FormField, Input } from "../../../../FormControls.ts"
 import { SidebarButton } from "../../../../AppShell.ts"
 import { PersonaAvatar } from "../../../../Persona.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, state } from "../../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
 import { Bot, groupNameOf } from "../../domain/Bot.ts"
 import { BotsRoute } from "../../routes.ts"
@@ -54,7 +54,7 @@ const styles = stylex.create({
 	member: {
 		display: "flex", alignItems: "center", gap: space.md, width: "100%", minWidth: 0, padding: space.md, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
 		backgroundColor: { default: color.panel, [fine]: { default: color.panel, ":hover": color.hover } }, color: color.fg, fontFamily: "inherit", textAlign: "start", cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap,
 		transitionProperty: "background-color, border-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 	},
@@ -68,7 +68,7 @@ const styles = stylex.create({
 	button: {
 		display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 44 }, paddingInline: space.lg, borderRadius: corner.pill, borderWidth: 0,
 		backgroundColor: color.fg, color: color.panel, fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2, opacity: { default: 1, ":disabled": 0.5 },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap, opacity: { default: 1, ":disabled": state.disabled },
 		transitionProperty: "transform", transitionDuration: motion.fast, transform: { default: "none", ":active": `scale(${motion.press})` },
 	},
 	error: { margin: 0, color: color.danger, fontSize: font.sm },

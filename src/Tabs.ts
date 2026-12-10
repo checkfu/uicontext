@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import { formatNumber } from "./domain/Format.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 
 export interface TabItem<V extends string> {
 	readonly value: V
@@ -72,12 +72,12 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		backgroundColor: "transparent",
 		cursor: { default: "pointer", ':is([aria-disabled="true"])': "not-allowed" },
-		opacity: { default: 1, ':is([aria-disabled="true"])': 0.5 },
+		opacity: { default: 1, ':is([aria-disabled="true"])': state.disabled },
 		transitionProperty: "background-color, color, box-shadow",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 		outline: { default: null, ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 1,
+		outlineOffset: stroke.focusGap,
 	},
 	current: {
 		color: color.fg,
@@ -93,7 +93,7 @@ const styles = stylex.create({
 		paddingInline: 0,
 		borderRadius: 0,
 		boxShadow: { default: "inset 0 -2px 0 transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `inset 0 -2px 0 ${color.line}` } },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	underCurrent: { color: color.fg, boxShadow: `inset 0 -2px 0 ${color.fg}` },
 	count: {

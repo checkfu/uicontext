@@ -5,7 +5,7 @@ import { formatNumber } from "./domain/Format.ts"
 import { touchArea } from "./touch.stylex.ts"
 import type { FieldControlAttrs } from "./FormControls.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 
 // Segmented Control: a compact row of two to eight mutually exclusive choices, such as List and
 // Board, or Day, Week and Month, with a raised indicator that slides to the picked one. It is a
@@ -87,13 +87,13 @@ const styles = stylex.create({
 		lineHeight: 1,
 		whiteSpace: "nowrap",
 		cursor: { default: "pointer", ":disabled": "not-allowed", ":is([data-readonly])": "default" },
-		opacity: { default: 1, ":disabled": 0.5 },
+		opacity: { default: 1, ":disabled": state.disabled },
 		transitionProperty: "color, transform",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,
 		transform: { default: null, ":active:not(:disabled, [data-readonly])": `scale(${motion.press})` },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -1,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		// on a touch screen a segment takes taps out to the control's edge, past the inset and border
 		position: { default: null, "@media (pointer: coarse)": "relative" },
 		"::after": { content: touchArea.content, position: "absolute", insetInline: 0, insetBlock: -3 },

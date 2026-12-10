@@ -111,7 +111,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color, color",
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 1,
+		outlineOffset: stroke.focusGap,
 		position: "relative",
 		// a fingertip needs more than an 18px chip: the hit area grows, the chip doesn't
 		"::before": {
@@ -324,7 +324,7 @@ const sourceStyles = stylex.create({
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	gone: { opacity: 0.6 },
 	number: { gridRowStart: "1", gridRowEnd: "span 3", alignSelf: "start", paddingTop: 1, color: color.faint, fontSize: font.xs, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", textAlign: "end" },

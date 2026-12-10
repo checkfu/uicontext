@@ -36,7 +36,7 @@ const styles = stylex.create({
 		borderRadius: corner.card,
 		backgroundColor: color.raised,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	square: { aspectRatio: "1" },
 	layer: { position: "absolute", inset: 0, display: "grid" },
@@ -105,7 +105,7 @@ const styles = stylex.create({
 		transitionDuration: motion.base,
 		transitionTimingFunction: motion.easeOut,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	// an add that's under way stays in view, so its "Adding…" can be seen
 	busy: { opacity: 1, transform: "none" },

@@ -10,7 +10,7 @@ import { ConfirmDialog, DialogBody } from "./Dialog.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { initials } from "./domain/Format.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { Tone } from "./variants.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
@@ -246,7 +246,7 @@ const cardStyles = stylex.create({
 		textDecoration: "none",
 		outline: { default: "none", ":focus": "2px solid transparent" },
 		"::after": { content: '""', position: "absolute", inset: 0, borderRadius: `calc(${corner.control} + 4px)` },
-		":focus-visible::after": { outline: `${stroke.focus} solid ${color.focusRing}`, outlineOffset: 2 },
+		":focus-visible::after": { outline: `${stroke.focus} solid ${color.focusRing}`, outlineOffset: stroke.focusGap },
 	},
 	description: {
 		margin: 0,
@@ -583,7 +583,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},
-	optionDisabled: { cursor: "not-allowed", opacity: 0.6, backgroundColor: "transparent" },
+	optionDisabled: { cursor: "not-allowed", opacity: state.disabled, backgroundColor: "transparent" },
 	control: { width: 16, height: 16, marginTop: 1, marginInline: 0, accentColor: color.accent },
 	optionText: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0 },
 	optionLabel: { fontWeight: weight.medium, color: color.fg },

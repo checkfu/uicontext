@@ -90,7 +90,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		// a keyboard focus on the hidden picker rings the whole zone
 		outline: { default: "none", ":has(> input:focus-visible)": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 		transitionProperty: "border-color, background-color, box-shadow",
 		transitionDuration: motion.base,
 		transitionTimingFunction: motion.ease,

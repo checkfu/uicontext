@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx } from "../Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, state } from "../tokens.stylex.ts"
 import { dragMount } from "./Drag.ts"
 import { labels, localeSource } from "../Locale.ts"
 import { numberScrubberLabels } from "../locale/en/numberScrubber.ts"
@@ -149,7 +149,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},
-	disabled: { opacity: 0.5 },
+	disabled: { opacity: state.disabled },
 	label: {
 		display: "grid",
 		placeItems: "center",

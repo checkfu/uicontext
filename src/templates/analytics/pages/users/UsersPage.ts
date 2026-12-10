@@ -58,7 +58,7 @@ const styles = stylex.create({
 	link: { display: "grid", gridTemplateColumns: { default: "minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1fr) 6rem 7rem", [narrow]: "minmax(0, 1fr) auto" },
 		alignItems: "center", gap: space.md, minHeight: 52, paddingInline: space.lg, paddingBlock: space.sm, color: color.fg, textDecoration: "none",
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2 },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})` },
 	current: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	who: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
 	whoText: { display: "grid", minWidth: 0, lineHeight: 1.35 },

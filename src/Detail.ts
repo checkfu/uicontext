@@ -10,7 +10,7 @@ import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
 import { showToast, ToastProvider } from "./Toast.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import {
 	BusyMark,
 	CellMarks,
@@ -229,7 +229,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":disabled": color.faint },
 		fontSize: font.sm,
 		cursor: { default: "pointer", ":disabled": "default" },
-		opacity: { default: 1, ":disabled": 0.5 },
+		opacity: { default: 1, ":disabled": state.disabled },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	activity: { display: { default: "flex", ":empty": "none" }, flexDirection: "column", gap: space.md },
@@ -347,7 +347,7 @@ const styles = stylex.create({
 		textAlign: "start",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	asideChevron: {
 		color: color.faint,

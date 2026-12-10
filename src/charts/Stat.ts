@@ -67,7 +67,7 @@ const styles = stylex.create({
 		outline: "none",
 		// the whole card opens the report
 		"::after": { content: "''", position: "absolute", inset: 0, borderRadius: `calc(${corner.control} + 4px)` },
-		":focus-visible::after": { outline: `${stroke.focus} solid ${color.focusRing}`, outlineOffset: 2 },
+		":focus-visible::after": { outline: `${stroke.focus} solid ${color.focusRing}`, outlineOffset: stroke.focusGap },
 	},
 	// the trend sits beside the value; in a narrow card it moves under it, full width, rather than hiding
 	row: { display: "flex", flexWrap: { default: "nowrap", [narrow]: "wrap" }, alignItems: "flex-end", justifyContent: "space-between", columnGap: space.lg, rowGap: space.sm, minWidth: 0 },

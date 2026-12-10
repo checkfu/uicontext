@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Popover, PopoverTrigger } from "../Popover.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { type Style, sx } from "../Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, state } from "../tokens.stylex.ts"
 import { ColorPicker, type ColorSwatch } from "./ColorPicker.ts"
 import { parseHex, toCss, toHex6 } from "./Color.ts"
 import { NumberScrubber } from "./NumberScrubber.ts"
@@ -52,9 +52,9 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover:not(:disabled)": color.hover } },
 		color: { default: color.muted, ":disabled": color.faint },
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
-		opacity: { default: 1, ":disabled": 0.5 },
+		opacity: { default: 1, ":disabled": state.disabled },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		scale: { default: 1, ":active:not(:disabled)": 0.94 },
 		transitionProperty: "scale, background-color",
 		transitionDuration: motion.fast,
@@ -175,7 +175,7 @@ const styles = stylex.create({
 		transform: { default: "translate(-50%, -50%)", ":dir(rtl)": "translate(50%, -50%)" },
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	stopOn: { boxShadow: `0 0 0 2px ${color.fg}` },
 	stopRow: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) auto auto", alignItems: "center", gap: space.xs },

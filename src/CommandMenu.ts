@@ -188,7 +188,7 @@ const pseudo = stylex.create({
 			backgroundImage: `linear-gradient(90deg, transparent, ${color.focusRing}, transparent)`,
 			transform: "translateX(-100%)",
 			animationName: { default: sweep, "@media (prefers-reduced-motion: reduce)": "none" },
-			animationDuration: "1.1s",
+			animationDuration: motion.sweep,
 			animationIterationCount: "infinite",
 			animationTimingFunction: motion.easeInOut,
 		},

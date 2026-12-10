@@ -62,7 +62,7 @@ const styles = stylex.create({
 	keys: { display: { default: "flex", "@media (pointer: coarse)": "none", "@container (max-width: 560px)": "none" }, alignItems: "center", gap: space.xs, color: color.faint, fontSize: font.xs },
 	group: {
 		marginInline: space.lg, marginBlockStart: space.lg, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, overflow: "hidden",
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap,
 	},
 	groupHead: { display: "flex", alignItems: "center", gap: space.sm, paddingInline: space.md, paddingBlock: space.sm, backgroundColor: color.raised, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	where: { fontWeight: `calc(${weight.semibold} + 50)`, fontSize: font.sm, color: color.fg, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },

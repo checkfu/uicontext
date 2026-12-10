@@ -6,7 +6,7 @@ import { type Outcome, pendingOf, refusalOf } from "../../../domain/Outcome.ts"
 import { ComputerPreview } from "../../../Computer.ts"
 import { PersonaAvatar } from "../../../Persona.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, state } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { InlineNotice } from "../../../InlineNotice.ts"
 import { BotSettings } from "./BotSettings.ts"
@@ -37,10 +37,10 @@ const styles = stylex.create({
 		display: "inline-flex", alignItems: "center", justifyContent: "center", gap: space.xs, minHeight: density.control, paddingInline: space.lg,
 		borderRadius: corner.pill, borderWidth: stroke.control, borderStyle: "solid", borderColor: color.line, backgroundColor: { default: color.panel, [fine]: { default: color.panel, ":hover": color.hover } },
 		color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, cursor: "pointer", textDecoration: "none",
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap,
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
-		opacity: { default: 1, ":disabled": 0.5 },
+		opacity: { default: 1, ":disabled": state.disabled },
 	},
 	primary: { borderColor: color.fg, backgroundColor: { default: color.fg, [fine]: { default: color.fg, ":hover": color.fg } }, color: color.panel },
 	danger: { color: color.danger },
@@ -52,7 +52,7 @@ const styles = stylex.create({
 	rows: { display: "flex", flexDirection: "column", gap: 1, margin: 0, padding: 0, listStyle: "none" },
 	row: { display: "flex", alignItems: "flex-start", gap: space.md, paddingBlock: space.sm, paddingInline: space.sm, borderRadius: corner.control,
 		color: color.fg, textDecoration: "none", backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2 },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})` },
 	rowIcon: { display: "grid", placeItems: "center", flexShrink: 0, width: 18, height: 20, color: color.success },
 	rowIconOff: { color: color.faint },
 	rowText: { display: "flex", flexDirection: "column", gap: 1, minWidth: 0, flexGrow: 1 },

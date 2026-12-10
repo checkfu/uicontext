@@ -486,7 +486,7 @@ const styles = stylex.create({
 	meta: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, fontSize: font.xs, color: color.faint, whiteSpace: "nowrap" },
 	metaBranch: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", fontFamily: family.mono },
 	metaOwner: { flexShrink: 0 },
-	metaRoutine: { display: "inline-flex", alignItems: "center", gap: space.xs, minWidth: 0, color: color.muted, textDecoration: "none", outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2 },
+	metaRoutine: { display: "inline-flex", alignItems: "center", gap: space.xs, minWidth: 0, color: color.muted, textDecoration: "none", outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap },
 	metaRoutineName: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", fontWeight: weight.medium },
 	hideSmall: { display: { default: "inline", "@container (max-width: 560px)": "none" } },
 	status: { display: "inline-flex", alignItems: "center", gap: space.xs, flexShrink: 0, fontSize: font.xs, fontWeight: weight.medium, color: color.muted },

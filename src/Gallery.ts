@@ -153,7 +153,7 @@ const styles = stylex.create({
 		color: color.fg,
 		boxShadow: { default: elevation.card, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": elevation.raised } },
 		outline: { default: "none", ":has(:focus-visible)": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 		transitionProperty: "box-shadow, border-color, transform",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,

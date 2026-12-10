@@ -97,7 +97,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	chevron: {
 		display: "inline-flex",
@@ -141,7 +141,7 @@ const styles = stylex.create({
 			":is([aria-current=page])": color.selected,
 		},
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	linkLabel: { fontSize: font.sm, fontWeight: weight.medium, lineHeight: 1.35 },
 	linkText: { fontSize: font.sm, lineHeight: 1.4, color: color.muted },

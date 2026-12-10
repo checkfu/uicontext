@@ -63,7 +63,7 @@ const styles = stylex.create({
 		insetInlineStart: 0,
 		inlineSize: { default: "40%", "@media (prefers-reduced-motion: reduce)": "100%" },
 		animationName: { default: slide, ":dir(rtl)": slideRtl, "@media (prefers-reduced-motion: reduce)": breathe },
-		animationDuration: { default: "1.2s", "@media (prefers-reduced-motion: reduce)": "2s" },
+		animationDuration: { default: motion.sweep, "@media (prefers-reduced-motion: reduce)": `calc(${motion.pulse} * 1.25)` },
 		animationTimingFunction: motion.easeInOut,
 		animationIterationCount: "infinite",
 	},

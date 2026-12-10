@@ -24,7 +24,7 @@ const styles = stylex.create({
 		overscrollBehavior: "contain",
 		borderRadius: "inherit",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		"::-webkit-scrollbar": { display: "none" },
 	},
 	// the edges fade over as much as is hidden there, up to 24px

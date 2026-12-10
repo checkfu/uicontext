@@ -7,7 +7,7 @@ import * as Agent from "../agent/Agent.ts"
 import { capabilityLabel, ChatModel, costTier, formatTokens, type ModelCapability, priceText } from "../domain/Chat.ts"
 import { motionStyles } from "../Motion.ts"
 import { sx, visuallyHidden } from "../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, state } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
 import { labels, localeSource } from "../Locale.ts"
@@ -112,7 +112,7 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
-	disabled: { opacity: 0.5, cursor: "not-allowed" },
+	disabled: { opacity: state.disabled, cursor: "not-allowed" },
 	// the name keeps its width; a crowded toolbar wraps instead, and only a name wider than the row ends in an ellipsis
 	wrap: { display: "flex", flexShrink: 0, maxWidth: "100%" },
 	triggerName: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },

@@ -356,7 +356,7 @@ const styles = stylex.create({
 		borderRadius: corner.pill,
 		backgroundColor: color.fg,
 		animationName: { default: stylex.keyframes({ "0%, 100%": { opacity: 0.25, transform: `scale(${motion.pop})` }, "50%": { opacity: 1, transform: "none" } }), "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "1s",
+		animationDuration: motion.blink,
 		animationIterationCount: "infinite",
 	},
 	ended: { margin: 0, color: color.faint, fontSize: font.sm },
@@ -370,7 +370,7 @@ const styles = stylex.create({
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		backgroundColor: color.raised,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	image: { display: "block", width: "100%", height: "100%", objectFit: "cover" },
 	// "What went wrong?" under a reply rated down

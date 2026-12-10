@@ -39,7 +39,7 @@ const styles = stylex.create({
 		scrollBehavior: "auto",
 		paddingInlineEnd: space.xxs,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	limit: (height: number) => ({ maxHeight: `${height}px` }),
 	// keyboard focus and find-in-page keep rows out from under a sticky header too
@@ -85,7 +85,7 @@ const styles = stylex.create({
 		transitionProperty: "transform",
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 		animationName: { default: stylex.keyframes({ from: { opacity: 0, transform: `translateY(calc(-1 * ${motion.shift})) scale(${motion.pop})` } }), "@media (prefers-reduced-motion: reduce)": stylex.keyframes({ from: { opacity: 0 } }) },
 		animationDuration: motion.base,
 		animationTimingFunction: motion.easeOut,

@@ -448,7 +448,7 @@ const styles = stylex.create({
 		overscrollBehavior: "none",
 		// a ring inside the edge when the keyboard brings focus here; none for a click
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		fontFamily: family.sans,
 		color: color.fg,
 	},
@@ -516,7 +516,7 @@ const styles = stylex.create({
 	labelAgent: { color: { default: canvasColor.agent, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": canvasColor.agent } }, fontWeight: weight.medium },
 	generating: {
 		animationName: { default: pulse, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "1.6s",
+		animationDuration: motion.pulse,
 		animationIterationCount: "infinite",
 		animationTimingFunction: motion.easeInOut,
 	},
@@ -624,7 +624,7 @@ const styles = stylex.create({
 		scale: { default: 1, ":active": 0.94 },
 		transformOrigin: "0 100%",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 		"::before": { content: "''", position: "absolute", inset: `min(-6px, ${touchArea.reach})` },
 	},
 	pinActive: { scale: 1.15 },

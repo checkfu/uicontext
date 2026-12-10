@@ -7,7 +7,7 @@ import { formatKeys } from "./Kbd.ts"
 import { type Glyph, GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
-import { color, corner, density, elevation, font, icon, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, icon, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { type FlatEntry, type MenuEntry, MenuLogic, MenuMessage, type MenuSubmenu, radioValue, searchEntries, searchFound } from "./Menu.core.ts"
 
 export { eventOf, searchEntries, searchFound, searchMatches, MenuAction, MenuCheckbox, MenuEntry, MenuEvents, MenuLabel, MenuLogic, MenuMessage, MenuProps, MenuRadio, MenuSeparator, MenuSubmenu } from "./Menu.core.ts"
@@ -122,7 +122,7 @@ const styles = stylex.create({
 		fontSize: font.base,
 		textAlign: "start",
 		cursor: { default: "pointer", ":is([data-disabled])": "not-allowed" },
-		opacity: { default: 1, ":is([data-disabled])": 0.5 },
+		opacity: { default: 1, ":is([data-disabled])": state.disabled },
 		outline: { default: "none", ":focus": "2px solid transparent" },
 		userSelect: "none",
 	},

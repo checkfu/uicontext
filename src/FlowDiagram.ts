@@ -8,7 +8,7 @@ import { Button } from "./Button.ts"
 import { Menu, type MenuEntry } from "./Menu.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { Tone } from "./variants.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
@@ -478,7 +478,7 @@ const styles = stylex.create({
 		fontVariantNumeric: "tabular-nums",
 		cursor: { default: "pointer", ":disabled": "default" },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	// the board: a dotted surface that scrolls both ways when a workflow is wider than the pane
 	board: {
@@ -547,7 +547,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		outline: { default: "none", ":focus": "2px solid transparent" },
 		"::after": { content: '""', position: "absolute", inset: 0, borderRadius: `calc(${corner.control} + 4px)` },
-		":focus-visible::after": { outline: `${stroke.focus} solid ${color.focusRing}`, outlineOffset: 2 },
+		":focus-visible::after": { outline: `${stroke.focus} solid ${color.focusRing}`, outlineOffset: stroke.focusGap },
 	},
 	kind: { fontSize: font.xs, color: color.muted, fontWeight: weight.medium, overflowWrap: "anywhere" },
 	title: { fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
@@ -611,9 +611,9 @@ const styles = stylex.create({
 		fontSize: font.base,
 		lineHeight: 1,
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
-		opacity: { default: 1, ":disabled": 0.5 },
+		opacity: { default: 1, ":disabled": state.disabled },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 		// a touch target of 40px around the 22px circle
 		"::before": { content: '""', position: "absolute", inset: `min(-9px, ${touchArea.reach})` },
 	},
@@ -683,7 +683,7 @@ const styles = stylex.create({
 		textAlign: "center",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	pathLabelSelected: { borderColor: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } } },
 	pathLabelAttention: { borderColor: { default: color.warning, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.warning } } },
@@ -706,7 +706,7 @@ const styles = stylex.create({
 		fontWeight: weight.medium,
 		whiteSpace: "nowrap",
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
-		opacity: { default: 1, ":disabled": 0.5 },
+		opacity: { default: 1, ":disabled": state.disabled },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	folded: {

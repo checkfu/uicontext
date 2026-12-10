@@ -171,7 +171,7 @@ export const frameStyles = stylex.create({
 		minWidth: 0,
 		borderRadius: corner.tag,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 4,
+		outlineOffset: stroke.focusGap,
 		// a horizontal drag reads the chart; a vertical one still scrolls the page
 		touchAction: "pan-y",
 		userSelect: "none",
@@ -326,7 +326,7 @@ export const frameStyles = stylex.create({
 		backgroundImage: `linear-gradient(to top, ${chart.grid} 1px, transparent 1px)`,
 		backgroundSize: "100% 25%",
 		animationName: { default: pulse, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "1.6s",
+		animationDuration: motion.pulse,
 		animationIterationCount: "infinite",
 		animationTimingFunction: motion.easeInOut,
 	},

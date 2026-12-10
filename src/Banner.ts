@@ -72,7 +72,7 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.easeOut,
 		transform: { default: null, ":active": `scale(${motion.press})` },
 		outline: { default: "none", ":focus-visible": "2px solid currentColor" },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	dismiss: {
 		position: "relative",

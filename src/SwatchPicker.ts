@@ -56,7 +56,7 @@ const styles = stylex.create({
 			default: "none",
 			":has(input:focus-visible)": `${stroke.focus} solid ${color.focusRing}`,
 		},
-		outlineOffset: 5,
+		outlineOffset: stroke.focusGap,
 	},
 	input: { position: "absolute", inset: 0, margin: 0, opacity: 0, cursor: "pointer" },
 	check: { pointerEvents: "none" },

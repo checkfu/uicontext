@@ -29,7 +29,7 @@ const { t } = labels(recordFilesLabels)
 //   })
 
 const styles = stylex.create({
-	root: { display: "grid", gap: space.sm, minWidth: 0, borderRadius: corner.card, outlineWidth: 2, outlineStyle: "dashed", outlineColor: "transparent", outlineOffset: 4, transitionProperty: "outline-color", transitionDuration: motion.fast },
+	root: { display: "grid", gap: space.sm, minWidth: 0, borderRadius: corner.card, outlineWidth: 2, outlineStyle: "dashed", outlineColor: "transparent", outlineOffset: stroke.focusGap, transitionProperty: "outline-color", transitionDuration: motion.fast },
 	over: { outlineColor: color.accent },
 	list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: space.xxs },
 	row: {
@@ -41,7 +41,7 @@ const styles = stylex.create({
 	open: {
 		display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, minBlockSize: { default: density.row, "@media (pointer: coarse)": 44 }, paddingInline: space.xs,
 		color: color.fg, textDecoration: "none", borderRadius: corner.control,
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	thumb: { flexShrink: 0, inlineSize: 32, blockSize: 32, borderRadius: `calc(${corner.control} - 2px)`, objectFit: "cover", backgroundColor: color.raised, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, boxSizing: "border-box" },
 	tile: { inlineSize: 32, blockSize: 32 },
@@ -59,7 +59,7 @@ const styles = stylex.create({
 	},
 	bar: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 	// the file input sits inside the button-styled label, so the label takes its focus ring
-	picker: { outline: { default: null, ":has(:focus-visible)": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2, cursor: "pointer" },
+	picker: { outline: { default: null, ":has(:focus-visible)": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap, cursor: "pointer" },
 	off: { opacity: 0.5, cursor: "not-allowed" },
 	hint: { margin: 0, fontSize: font.sm, color: color.faint },
 	problem: { display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: space.sm, margin: 0, fontSize: font.sm, color: color.danger },

@@ -117,7 +117,7 @@ const pressable = {
 	transitionDuration: motion.fast,
 	transitionTimingFunction: motion.easeOut,
 	outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-	outlineOffset: 1,
+	outlineOffset: stroke.focusGap,
 } as const
 
 const styles = stylex.create({

@@ -573,7 +573,7 @@ const styles = stylex.create({
 		boxShadow: elevation.card,
 		cursor: "default",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 1,
+		outlineOffset: stroke.focusGap,
 		// hover colors arrive at once and linger as they leave, like every highlight; a drag's fade and
 		// lift keep their own pace
 		transitionProperty: "border-color, background-color, opacity, box-shadow",

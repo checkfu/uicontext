@@ -82,7 +82,7 @@ const styles = stylex.create({
 		color: color.fg,
 		borderRadius: corner.tag,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	lead: { margin: 0, fontSize: font.sm, color: color.muted, maxInlineSize: "65ch" },
 	foot: {

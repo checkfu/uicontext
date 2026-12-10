@@ -27,7 +27,7 @@ import { Popover, PopoverTrigger } from "./Popover.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, icon, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, icon, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import {
 	choicesOf,
 	kindGlyph,
@@ -426,7 +426,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		whiteSpace: "nowrap",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	chipKey: { color: color.muted },
 	chipOp: { color: color.faint },
@@ -442,7 +442,7 @@ const styles = stylex.create({
 		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	count: { marginInlineStart: "auto", color: color.faint, fontVariantNumeric: "tabular-nums" },
 	panel: { display: "flex", flexDirection: "column", gap: space.md, padding: space.md, minWidth: 240 },
@@ -1354,7 +1354,7 @@ const bar = stylex.create({
 		transitionDuration: { default: motion.fast, "@media (prefers-reduced-motion: reduce)": "0s" },
 		transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 1,
+		outlineOffset: stroke.focusGap,
 	},
 	tabActive: {
 		borderColor: color.line,
@@ -1456,7 +1456,7 @@ const bar = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, cursor: "pointer",
 		transitionProperty: "background-color, color, border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 1,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap,
 	},
 	layoutTileOn: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } }, color: color.fg, borderColor: color.controlLine },
 	layoutTileGlyph: { fontSize: font.base, lineHeight: 1 },
@@ -1470,7 +1470,7 @@ const bar = stylex.create({
 		height: `calc(${density.control} - 6px)`, paddingInline: space.md, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control,
 		backgroundColor: "transparent", color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontFamily: "inherit", fontSize: font.xs, fontWeight: weight.medium, cursor: "pointer",
 		transitionProperty: "background-color, color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 1,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap,
 	},
 	displayChipOn: { backgroundColor: color.selected, color: color.fg, borderColor: color.controlLine },
 	sortList: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
@@ -1500,7 +1500,7 @@ const bar = stylex.create({
 		fontFamily: "inherit",
 		fontSize: font.sm,
 		cursor: { default: "pointer", ":is([aria-disabled])": "default" },
-		opacity: { default: 1, ":is([aria-disabled])": 0.35 },
+		opacity: { default: 1, ":is([aria-disabled])": state.disabled },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 })

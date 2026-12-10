@@ -234,7 +234,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus": "2px solid transparent" },
 		// the whole row is the link's target
 		"::after": { content: '""', position: "absolute", inset: 0, borderRadius: corner.control },
-		":focus-visible::after": { outline: `${stroke.focus} solid ${color.focusRing}`, outlineOffset: -2 },
+		":focus-visible::after": { outline: `${stroke.focus} solid ${color.focusRing}`, outlineOffset: `calc(-1 * ${stroke.focusGap})` },
 	},
 	linkCompact: { gap: 0, paddingBlock: space.xs },
 	line: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },

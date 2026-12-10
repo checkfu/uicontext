@@ -54,7 +54,7 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.easeOut,
 		transform: { default: null, ":is(:active > *)": `scale(${motion.press})` },
 		outline: { default: "none", ":is(:has(:focus-visible) > *)": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	words: { fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums", minInlineSize: "6ch" },
 	// display

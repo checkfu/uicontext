@@ -6,7 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
-import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, space, stroke, state } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
 import { labels } from "./Locale.ts"
 import { pickerLabels } from "./locale/en/picker.ts"
@@ -63,7 +63,7 @@ const styles = stylex.create({
 	},
 	compact: { height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control }, width: "auto", minWidth: { default: null, "@media (pointer: coarse)": density.control }, paddingInline: space.sm },
 	label: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	disabled: { opacity: 0.5, cursor: "not-allowed", backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "transparent" } } },
+	disabled: { opacity: state.disabled, cursor: "not-allowed", backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "transparent" } } },
 	content: {
 		width: 240,
 		margin: 0,

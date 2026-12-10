@@ -89,7 +89,7 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.easeOut,
 		transform: { default: null, ":active:not(:disabled, [aria-current=page])": `scale(${motion.press})` },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 1,
+		outlineOffset: stroke.focusGap,
 	},
 	step: { paddingInline: space.sm },
 	stepLabel: { display: { default: "inline", "@container (max-width: 600px)": "none" } },

@@ -140,7 +140,7 @@ const styles = stylex.create({
 		color: color.fg,
 		cursor: "default",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 1,
+		outlineOffset: stroke.focusGap,
 	},
 	none: { backgroundColor: "transparent", color: color.faint },
 	picked: { boxShadow: `inset 0 0 0 2px ${color.fg}` },

@@ -132,7 +132,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		textAlign: "start",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		transitionProperty: "filter, transform",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,

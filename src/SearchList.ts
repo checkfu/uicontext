@@ -9,7 +9,7 @@ import { SearchListLogic, SearchListMessage as Message, type SearchListProps, sh
 import { countLabel, labels } from "./Locale.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, state } from "./tokens.stylex.ts"
 import { searchLabels } from "./locale/en/search.ts"
 
 const { t } = labels(searchLabels)
@@ -109,7 +109,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		color: color.fg,
 		cursor: { default: "pointer", ":is([aria-disabled=true])": "not-allowed" },
-		opacity: { default: 1, ":is([aria-disabled=true])": 0.5 },
+		opacity: { default: 1, ":is([aria-disabled=true])": state.disabled },
 		// no fade: the highlight keeps up with the arrow keys
 		backgroundColor: { default: "transparent", ":is([data-highlighted])": color.selected },
 	},

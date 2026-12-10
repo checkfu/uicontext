@@ -202,7 +202,7 @@ const styles = stylex.create({
 	paused: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap", padding: space.md, borderRadius: corner.card, backgroundColor: color.raised, color: color.muted, fontSize: font.sm },
 	pausedText: { flexGrow: 1, minWidth: "12rem" },
 	resume: { minHeight: { default: 32, "@media (pointer: coarse)": density.control }, paddingInline: space.lg, borderWidth: 0, borderRadius: corner.pill, backgroundColor: color.fg, color: color.panel,
-		fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, cursor: "pointer", outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2,
+		fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, cursor: "pointer", outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap,
 		transitionProperty: "transform", transitionDuration: motion.fast, transform: { default: "none", ":active": `scale(${motion.press})` } },
 	hello: { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: space.md, height: "100%", padding: space.xl, textAlign: "center" },
 	helloTitle: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, color: color.fg },

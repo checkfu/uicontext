@@ -94,7 +94,7 @@ const styles = stylex.create({
 		textDecorationThickness: 1,
 		borderRadius: corner.tag,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	text: { margin: 0, fontSize: font.lg, lineHeight: 1.6, color: color.muted, maxInlineSize: "65ch" },
 	changes: { display: "grid", gap: space.md, margin: 0, padding: 0, listStyle: "none", fontSize: font.base, lineHeight: 1.55 },
@@ -125,7 +125,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		minInlineSize: 0,
 		outline: { default: "none", ":has(a:focus-visible)": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	lead: {
 		gridColumn: { default: "auto", "@container (min-width: 768px)": "1 / -1" },

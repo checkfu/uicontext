@@ -154,7 +154,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.fg, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer",
 		transform: { default: null, ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	suggestionIcon: { color: color.muted, display: "inline-flex", flexShrink: 0 },
 	turn: { display: "grid", gap: space.lg, minWidth: 0 },
@@ -164,7 +164,7 @@ const styles = stylex.create({
 	thinking: { display: "flex", alignItems: "center", gap: space.md, color: color.muted, fontSize: font.sm },
 	dot: { width: 8, height: 8, borderRadius: corner.pill, backgroundColor: color.agent,
 		animationName: { default: stylex.keyframes({ "0%": { opacity: 0.3 }, "50%": { opacity: 1 }, "100%": { opacity: 0.3 } }), "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "1.2s", animationIterationCount: "infinite", animationTimingFunction: motion.easeInOut },
+		animationDuration: motion.pulse, animationIterationCount: "infinite", animationTimingFunction: motion.easeInOut },
 	sourcesHead: { margin: 0, color: color.muted, fontSize: font.xs, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },
 	sources: { display: "grid", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
 	source: {
@@ -204,13 +204,13 @@ const styles = stylex.create({
 		backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" }, lineHeight: 1.5, outline: "none", fieldSizing: "content" },
 	composerRow: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0 },
 	grow: { flexGrow: 1 },
-	pickFile: { position: "relative", cursor: "pointer", outline: { default: "none", ":focus-within": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2 },
+	pickFile: { position: "relative", cursor: "pointer", outline: { default: "none", ":focus-within": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap },
 	attachError: { margin: 0, color: color.danger, fontSize: font.sm },
 	send: { width: `calc(${density.control} - 2px)`, height: `calc(${density.control} - 2px)`, borderWidth: 0, borderRadius: corner.pill, display: "grid", placeItems: "center", flexShrink: 0,
 		backgroundColor: { default: color.accent, ":disabled": color.selected }, color: { default: color.accentFg, ":disabled": color.faint },
 		cursor: { default: "pointer", ":disabled": "default" },
 		transform: { default: null, ":active:not(:disabled)": `scale(${motion.press})` }, transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2 },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap },
 })
 
 /** A quoted passage's inline Markdown: code, bold and italics drawn, the marks gone. */

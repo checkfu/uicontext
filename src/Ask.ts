@@ -7,7 +7,7 @@ import { buttonStyle, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels } from "./Locale.ts"
 import { askLabels } from "./locale/en/ask.ts"
@@ -137,11 +137,11 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		textAlign: "start",
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
-		opacity: { default: 1, ":disabled": 0.6 },
+		opacity: { default: 1, ":disabled": state.disabled },
 		transitionProperty: "background-color, border-color",
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 1,
+		outlineOffset: stroke.focusGap,
 	},
 	optionOn: { borderColor: color.accent, backgroundColor: color.selected },
 	optionText: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 },

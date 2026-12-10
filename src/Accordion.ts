@@ -55,7 +55,7 @@ const styles = stylex.create({
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
 		borderRadius: `calc(${corner.control} - 2px)`,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	title: { flexGrow: 1, minInlineSize: 0, overflowWrap: "anywhere" },
 	meta: { flexShrink: 0, fontSize: font.sm, fontWeight: weight.regular, color: color.muted, fontVariantNumeric: "tabular-nums" },

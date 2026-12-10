@@ -9,7 +9,7 @@ import { PersonaAvatar } from "../../../../Persona.ts"
 import { nextRun } from "../../../../ScheduledTasks.ts"
 import { Switch } from "../../../../Switch.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, font, motion, space, stroke, density, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, density, weight, state } from "../../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
 import { fill } from "../../components/tint.ts"
 import { Bot, nextRunOf, Routine, routineLine, type Run, timeZone } from "../../domain/Bot.ts"
@@ -64,7 +64,7 @@ const styles = stylex.create({
 	agenda: { display: "flex", flexDirection: "column", gap: 1, margin: 0, padding: 0, listStyle: "none" },
 	slot: { display: "flex", alignItems: "center", gap: space.lg, minWidth: 0, paddingBlock: space.sm, paddingInline: space.md, borderRadius: corner.card, color: color.fg, textDecoration: "none",
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2 },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})` },
 	time: { flexShrink: 0, width: 72, fontSize: font.sm, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },
 	slotText: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0, flexGrow: 1 },
 	slotTitle: { fontSize: font.base, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
@@ -93,7 +93,7 @@ const styles = stylex.create({
 		display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: { default: 30, "@media (pointer: coarse)": density.control }, paddingInline: space.md, borderRadius: corner.pill,
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: { default: color.panel, [fine]: { default: color.panel, ":hover": color.hover } },
 		color: color.fg, fontFamily: "inherit", fontSize: font.xs, fontWeight: weight.medium, cursor: "pointer", whiteSpace: "nowrap",
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, opacity: { default: 1, ":disabled": 0.5 },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, opacity: { default: 1, ":disabled": state.disabled },
 		transitionProperty: "transform", transitionDuration: motion.fast, transform: { default: "none", ":active": `scale(${motion.press})` },
 	},
 	error: { margin: 0, gridColumnStart: "1", gridColumnEnd: "-1", color: color.danger, fontSize: font.sm },

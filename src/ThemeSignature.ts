@@ -8,7 +8,7 @@ import { sx, liveRegion } from "./Sx.ts"
 import { signatureRow } from "./themeSpec.stylex.ts"
 import { SpecIcon, type SpecIcon as SpecIconName, typeStyle } from "./ThemeSpec.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, family, motion, signal, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, family, motion, signal, space, stroke, state } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { themeSignatureLabels } from "./locale/en/themeSignature.ts"
 
@@ -216,8 +216,8 @@ const styles = stylex.create({
 		filter: { default: null, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "brightness(1.06)" } },
 		transform: { default: null, ":active": `scale(${motion.press})` },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: "2px",
-		":disabled": { opacity: 0.5, cursor: "not-allowed", transform: "none" },
+		outlineOffset: stroke.focusGap,
+		":disabled": { opacity: state.disabled, cursor: "not-allowed", transform: "none" },
 	},
 	quiet: {
 		backgroundColor: "transparent",

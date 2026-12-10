@@ -142,7 +142,7 @@ const styles = stylex.create({
 		// the whole row opens the message
 		"::after": { content: "''", position: "absolute", inset: 0 },
 	},
-	linkFocus: { outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2 },
+	linkFocus: { outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})` },
 	what: { fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	whatUnread: { color: color.fg, fontWeight: weight.semibold },
 	snippet: { fontSize: font.sm, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflowWrap: "anywhere" },

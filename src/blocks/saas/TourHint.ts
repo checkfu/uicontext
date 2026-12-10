@@ -47,7 +47,7 @@ const ShowTarget = /* @__PURE__ */ Mount.make("TourHint.ShowTarget", { args: { t
 )
 
 const ring = stylex.create({
-	target: { outlineWidth: 2, outlineStyle: "solid", outlineColor: color.fg, outlineOffset: 3 },
+	target: { outlineWidth: 2, outlineStyle: "solid", outlineColor: color.fg, outlineOffset: stroke.focusGap },
 })
 
 /**
