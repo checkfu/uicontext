@@ -1338,6 +1338,7 @@ export const WorkspacePageNoDeps = Html.component({
 							RequestedSend: () => WorkspacePageMessage.RequestedSendReview(),
 							RequestedViewed: ({ path, viewed }) => WorkspacePageMessage.RequestedViewedReview({ path, viewed }),
 							RequestedOpen: ({ path, line }) => WorkspacePageMessage.RequestedOpenReview({ path, line }),
+							RequestedVerdict: () => undefined,
 						},
 					})]
 				case "checks": return pr === null

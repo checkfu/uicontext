@@ -64,6 +64,7 @@ export const CodeReviewWorstCase = Html.component({
 			RequestedLayout: ({ layout }) => Message.RequestedLayout({ layout }),
 			RequestedViewed: () => undefined,
 			RequestedOpen: () => undefined,
+			RequestedVerdict: () => undefined,
 		},
 	})),
 })

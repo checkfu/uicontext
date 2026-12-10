@@ -19,13 +19,21 @@ export const ReviewFile = /* @__PURE__ */ Schema.Struct({
 })
 export type ReviewFile = typeof ReviewFile.Type
 
+/** How a review ends: the change is good, it needs changes, or only notes. */
+export const ReviewVerdict = /* @__PURE__ */ Schema.Literals(["approve", "changes", "comment"])
+export type ReviewVerdict = typeof ReviewVerdict.Type
+
 export const DiffReviewProps = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	files: Schema.Array(ReviewFile),
 	comments: Schema.Array(ReviewComment),
 	layout: Schema.optional(Schema.Literals(["unified", "split"])),
-	/** "comment" lets the person write on lines; "send" sends the drafts; "view" lets them mark a file viewed; "open" opens a file at its first change; "copy" copies a file's path; "download" saves a file as it reads after */
-	can: Schema.Array(Schema.Literals(["comment", "send", "view", "open", "copy", "download"])),
+	/** "comment" lets the person write on lines; "send" sends the drafts; "verdict" ends the review with Approve, Request changes or Comment and a summary; "view" lets them mark a file viewed; "open" opens a file at its first change; "copy" copies a file's path; "download" saves a file as it reads after */
+	can: Schema.Array(Schema.Literals(["comment", "send", "verdict", "view", "open", "copy", "download"])),
+	/** the person's last verdict on this change, shown on the review bar ("verdict") */
+	verdict: Schema.optional(ReviewVerdict),
+	/** the change is the person's own: they can comment but not approve or request changes */
+	own: Schema.optional(Schema.Boolean),
 	/** the files the person marked, by path: viewed folds away, changed says it reads differently now (see `viewedStates`) */
 	viewed: Schema.optional(Schema.Record(Schema.String, ViewedState)),
 	/** "Send to agent" by default */
@@ -47,6 +55,8 @@ export const DiffReviewModel = /* @__PURE__ */ Schema.Struct({
 	/** the line whose thread is open */
 	open: Schema.NullOr(ReviewLineRef),
 	draft: Schema.String,
+	/** the review's summary, sent with the verdict */
+	summary: Schema.String,
 })
 export type DiffReviewModel = typeof DiffReviewModel.Type
 
@@ -60,6 +70,8 @@ export const DiffReviewMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedClose: {},
 	ClickedDelete: { comment: Schema.String },
 	ClickedSend: {},
+	UpdatedSummary: { text: Schema.String },
+	ClickedVerdict: { verdict: ReviewVerdict },
 	/** the person marked a file viewed, or took the mark off */
 	ToggledViewed: { path: Schema.String, viewed: Schema.Boolean },
 	/** the person pressed a file's path, to open it where its change starts */
@@ -76,6 +88,8 @@ export const DiffReviewEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedDeleteComment: { id: Schema.String, comment: Schema.String },
 	/** send every draft to the agent as one review; answer with outcome "send" */
 	RequestedSend: { id: Schema.String, comments: Schema.Array(Schema.String) },
+	/** end the review: the verdict, its summary and every draft comment; answer with outcome */
+	RequestedVerdict: { id: Schema.String, verdict: ReviewVerdict, summary: Schema.String, comments: Schema.Array(Schema.String) },
 	/** mark a file viewed as it reads now, or take the mark off */
 	RequestedViewed: { id: Schema.String, path: Schema.String, viewed: Schema.Boolean },
 	/** open a file at `line` (1-based, in the after text), where its change starts */
@@ -88,6 +102,15 @@ export const drafts = (props: DiffReviewProps) => props.comments.filter((c) => c
 export const sending = (props: DiffReviewProps) => props.outcome?._tag === "Pending"
 /** Why the app refused the last send, if it did. */
 export const refusalOf = (props: DiffReviewProps) => (props.outcome?._tag === "Refused" ? props.outcome.reason : null)
+/**
+ * Why a verdict can't go now, or null: your own change can't be approved or sent back, and a
+ * request for changes or a plain comment needs a summary or a comment to say what.
+ */
+export const verdictProblem = (props: Pick<DiffReviewProps, "own" | "comments">, verdict: ReviewVerdict, summary: string): "own" | "empty" | null =>
+	verdict !== "comment" && props.own === true ? "own"
+		: verdict !== "approve" && summary.trim() === "" && !props.comments.some((c) => c.state === "draft") ? "empty"
+			: null
+
 /** A line's key among a file's threads: "after:12". */
 export const lineKey = (c: { readonly side: string; readonly line: number }) => `${c.side}:${c.line}`
 /** The comments on the open line. */
@@ -106,7 +129,7 @@ const DiffReviewDefinition = /* @__PURE__ */ Component.define({
 
 /** The review with no view: hosts finish it with `Html.component(DiffReviewLogic)` or `Native.component(DiffReviewLogic)`. */
 export const DiffReviewLogic = /* @__PURE__ */ DiffReviewDefinition.logic({
-	init: () => ({ open: null, draft: "" }),
+	init: () => ({ open: null, draft: "", summary: "" }),
 	update: ($, message) =>
 		DiffReviewMessage.match(message, {
 			RequestedLayoutFiles: ({ layout }) => $.emit(DiffReviewEvents.RequestedLayout({ id: $.props.id, layout })),
@@ -135,6 +158,10 @@ export const DiffReviewLogic = /* @__PURE__ */ DiffReviewDefinition.logic({
 				$.props.can.includes("open") && $.props.files.some((f) => f.path === path) ? $.emit(DiffReviewEvents.RequestedOpen({ id: $.props.id, path, line })) : $.model,
 			ClickedDelete: ({ comment }) =>
 				$.props.comments.some((c) => c.id === comment && c.state === "draft") ? $.emit(DiffReviewEvents.RequestedDeleteComment({ id: $.props.id, comment })) : $.model,
+			UpdatedSummary: ({ text }) => $.evolve({ summary: text }),
+			ClickedVerdict: ({ verdict }) =>
+				!$.props.can.includes("verdict") || sending($.props) || verdictProblem($.props, verdict, $.model.summary) !== null ? $.model
+					: $.evolve({ open: null, summary: "" }).emit(DiffReviewEvents.RequestedVerdict({ id: $.props.id, verdict, summary: $.model.summary.trim(), comments: drafts($.props).map((c) => c.id) })),
 			ClickedSend: () => {
 				const ids = drafts($.props).map((c) => c.id)
 				return ids.length === 0 || !$.props.can.includes("send") || sending($.props) ? $.model : $.evolve({ open: null }).emit(DiffReviewEvents.RequestedSend({ id: $.props.id, comments: ids }))

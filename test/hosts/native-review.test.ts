@@ -34,6 +34,21 @@ describe("code review on native", () => {
 			expect(play.root.emitted.at(-1)).toEqual(DiffReviewEvents.RequestedSend({ id: "ws-1", comments: ["c1"] }))
 		})))
 
+	it("requests changes with the summary and the drafts, and won't let a person approve their own change", () =>
+		run(Effect.gen(function* () {
+			const play = yield* Play.make(DiffReview, { ...props, can: ["comment", "verdict"] })
+			yield* play.expect(role("button", { name: "Send to agent" })).toBeAbsent()
+			yield* play.fire(Locator.testId("review-summary"), "input", { value: "Fewer retries, please." })
+			yield* play.fire(Locator.testId("verdict-changes"), "press", press)
+			expect(play.root.emitted.at(-1)).toEqual(DiffReviewEvents.RequestedVerdict({ id: "ws-1", verdict: "changes", summary: "Fewer retries, please.", comments: ["c1"] }))
+			const own = yield* Play.make(DiffReview, { ...props, can: ["verdict"], own: true })
+			yield* own.expect(Locator.text("It’s your change: you can only comment.")).toExist()
+			// Approve and Request changes are disabled: a press reaches nothing
+			const pressed = yield* Effect.exit(own.fire(Locator.testId("verdict-approve"), "press", press))
+			expect(pressed._tag).toBe("Failure")
+			expect(own.root.emitted).toEqual([])
+		})))
+
 	it("folds a file marked viewed, and shows one that changed since", () =>
 		run(Effect.gen(function* () {
 			const play = yield* Play.make(DiffReview, { ...props, can: ["comment", "view"], viewed: { "src/retry.ts": "viewed", "test/retry.test.ts": "changed" } })

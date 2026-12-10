@@ -3,6 +3,7 @@ import { HtmlLocator, HtmlScene } from "effect/ui/html/testing"
 import { Story } from "effect/ui/testing"
 import { DiffReview, DiffReviewEvents, DiffReviewMessage, type DiffReviewProps } from "../src/DiffReview.ts"
 import { textFingerprint, viewedStates } from "../src/domain/Diff.ts"
+import { type ReviewComment, verdictProblem } from "../src/DiffReview.core.ts"
 
 const props: DiffReviewProps = {
 	id: "ws-1",
@@ -29,5 +30,20 @@ describe("code review in the browser", () => {
 		const viewing = { ...props, can: ["comment", "send", "view"] as const }
 		Story.start(DiffReview, viewing).send(DiffReviewMessage.ToggledViewed({ path: "src/retry.ts", viewed: true }))
 			.emitted(DiffReviewEvents.RequestedViewed({ id: "ws-1", path: "src/retry.ts", viewed: true }))
+	})
+})
+
+describe("code review verdict", () => {
+	const base: { readonly comments: ReadonlyArray<ReviewComment> } = { comments: [] }
+	it("approves with nothing written, but asks for a summary or a comment to request changes or comment", () => {
+		expect(verdictProblem(base, "approve", "")).toBeNull()
+		expect(verdictProblem(base, "changes", "  ")).toBe("empty")
+		expect(verdictProblem(base, "changes", "Round the fee down")).toBeNull()
+		expect(verdictProblem({ comments: [{ id: "c", path: "a.ts", side: "after", line: 1, body: "x", author: "You", state: "draft" }] }, "comment", "")).toBeNull()
+	})
+	it("never lets a person approve or send back their own change", () => {
+		expect(verdictProblem({ ...base, own: true }, "approve", "Looks good")).toBe("own")
+		expect(verdictProblem({ ...base, own: true }, "changes", "Fix it")).toBe("own")
+		expect(verdictProblem({ ...base, own: true }, "comment", "Note")).toBeNull()
 	})
 })
