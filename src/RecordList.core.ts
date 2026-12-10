@@ -6,6 +6,7 @@ import { FieldShortcut, Item, NewChoice, Property, RecordViewEvents, type Value,
 import { filterItems, type Group, groupItems, groupValue, isEmptyFilter, ItemAction, sameValue, sortItems, TITLE } from "./domain/RecordQuery.ts"
 import { nestRecords } from "./domain/RecordTree.ts"
 import { Completion, completedByRecency, withinCompleted } from "./domain/Completion.ts"
+import { EmptyArtName } from "./EmptyArt.core.ts"
 
 // What a record list is, on any host: its props, the events it asks the app for, and how records
 // become rows: filtered, sorted, grouped and sub-grouped by the view. The browser's view is
@@ -64,6 +65,8 @@ export const RecordListProps = /* @__PURE__ */ Schema.Struct({
 			title: Schema.String,
 			hint: Schema.optional(Schema.String),
 			create: Schema.optional(Schema.String),
+			/** one of the kit's drawings over the words: "statuses" for issues, "views" for a saved view */
+			art: Schema.optional(EmptyArtName),
 		}),
 	),
 	/** the app's answers to edit requests */

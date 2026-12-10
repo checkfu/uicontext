@@ -223,7 +223,7 @@ export const CyclePageNoDeps = Html.component({
 					props: {
 						label: `${cycleName(cycle)} issues`, agentId: `issue-tracker-cycle:${id}`, records, fields, view: cycleView, shortcuts: issueShortcuts, outcomes: model.outcomes,
 						columns: IssueListColumns, create: "New issue", locale: localeOf(h, undefined) ?? "en-US",
-						empty: { title: "Nothing is planned into this cycle", hint: "Set an issue’s cycle, or create one here.", create: "New issue" },
+						empty: { title: "Nothing is planned into this cycle", hint: "Set an issue’s cycle, or create one here.", create: "New issue", art: "statuses" },
 					},
 					onEmit: only({
 						RequestedEdit: (e) => CyclePageMessage.RequestedEdit(e),

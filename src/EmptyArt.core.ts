@@ -1,3 +1,5 @@
+import { Schema } from "effect"
+
 // The kit's empty-state drawings, on any host: quiet line art on a 120 by 80 grid, each shape in a
 // tone the theme colors: `outline` strokes, `surface` fills, the accent's fill or stroke, and a mark
 // drawn on the accent. The browser draws them in EmptyArt.ts, the phone in native/EmptyArt.ts.
@@ -61,3 +63,6 @@ export const emptyArt = {
 } as const satisfies Record<string, ReadonlyArray<EmptyArtShape>>
 
 export type EmptyArtName = keyof typeof emptyArt
+
+/** The drawings by name, for a piece's props: `art: Schema.optional(EmptyArtName)`. */
+export const EmptyArtName = /* @__PURE__ */ Schema.Literals(["tray", "views", "statuses", "drafts", "docs"] as const satisfies ReadonlyArray<keyof typeof emptyArt>)

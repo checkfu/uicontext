@@ -1532,6 +1532,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 						title,
 						density: "compact",
 						...(props.empty?.hint === undefined ? {} : { hint: props.empty.hint }),
+						...(props.empty?.art === undefined ? {} : { art: props.empty.art }),
 						...(create === undefined ? {} : { actions: create }),
 					}),
 				),
