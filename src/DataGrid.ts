@@ -24,7 +24,7 @@ import {
 import { GlyphView } from "./Glyph.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { slot } from "./Slot.ts"
-import { EmptyState } from "./States.ts"
+import { EmptyState } from "./EmptyState.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import "./Truncated.ts"
 import { motionStyles } from "./Motion.ts"

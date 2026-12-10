@@ -22,7 +22,7 @@ import {
 import { titleOf } from "./Gallery.ts"
 import { recordName, RefusalToasts, refusalToasts, untoasted } from "./RecordKeys.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
-import { EmptyState } from "./States.ts"
+import { EmptyState } from "./EmptyState.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { labels, localeOf, localeSource, withLocale } from "./Locale.ts"
 import { calendarLabels } from "./locale/en/calendar.ts"
