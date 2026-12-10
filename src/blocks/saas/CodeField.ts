@@ -4,7 +4,6 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx } from "../../Sx.ts"
-import { tint } from "../../tints.stylex.ts"
 import { color, corner, motion, space, stroke, weight, family, font } from "../../tokens.stylex.ts"
 import { localeSource } from "../../Locale.ts"
 
@@ -64,13 +63,15 @@ const styles = stylex.create({
 		fontWeight: weight.medium,
 		fontVariantNumeric: "tabular-nums",
 		color: color.fg,
-		transitionProperty: "border-color, box-shadow",
+		transitionProperty: "border-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},
+	// the box the next digit goes in, while the field has focus: the shared ring on its border
 	active: {
-		borderColor: color.fg,
-		boxShadow: `0 0 0 3px ${tint.focusRingStrong}`,
+		borderColor: color.focusRing,
+		outline: `${stroke.focus} solid ${color.focusRing}`,
+		outlineOffset: 0,
 	},
 	invalid: { borderColor: color.danger },
 	disabled: { backgroundColor: color.raised, color: color.muted },

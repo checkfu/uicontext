@@ -4,7 +4,6 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
-import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
 import { phoneInputLabels } from "./locale/en/phoneInput.ts"
@@ -229,18 +228,18 @@ const styles = stylex.create({
 		paddingInlineEnd: space.sm,
 		borderWidth: stroke.control,
 		borderStyle: "solid",
-		borderColor: { default: color.controlLine, ":focus-within": color.fg },
+		borderColor: { default: color.controlLine, ":has(:focus-visible)": color.focusRing },
 		borderStartStartRadius: corner.control,
 		borderEndStartRadius: corner.control,
 		backgroundColor: { default: color.raised, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" },
 		fontVariantNumeric: "tabular-nums",
-		boxShadow: { default: "none", ":focus-within": `0 0 0 3px ${tint.focusRingStrong}` },
 		zIndex: { default: null, ":focus-within": 1 },
-		transitionProperty: "border-color, box-shadow, background-color",
+		transitionProperty: "border-color, background-color",
 		transitionDuration: motion.fast,
-		outline: { default: "none", ":focus-within": "2px solid transparent" },
+		outline: { default: "none", ":has(:focus-visible)": `${stroke.focus} solid ${color.focusRing}` },
+		outlineOffset: 0,
 	},
 	pickerInvalid: { borderColor: color.danger },
 	pickerDisabled: { cursor: "not-allowed" },

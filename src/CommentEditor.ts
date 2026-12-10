@@ -6,7 +6,6 @@ import { CommentEditorLogic, CommentEditorMessage, commentBlockTypes, mentionOpt
 import { Editor } from "./Editor.ts"
 import { only } from "./Emit.ts"
 import { sx } from "./Sx.ts"
-import { tint } from "./tints.stylex.ts"
 import { color, corner, density, motion, space, stroke } from "./tokens.stylex.ts"
 
 // The box a comment is written in, in a browser: the kit's Editor, compact, inside a field's frame.
@@ -28,14 +27,15 @@ const styles = stylex.create({
 		paddingInline: space.md,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
-		borderColor: { default: color.controlLine, ":focus-within": color.fg },
+		borderColor: { default: color.controlLine, ":has(:focus-visible)": color.focusRing },
 		borderRadius: corner.control,
 		backgroundColor: color.panel,
 		color: color.fg,
 		lineHeight: 1.5,
 		cursor: "text",
-		boxShadow: { default: "none", ":focus-within": `0 0 0 3px ${tint.fgWash}` },
-		transitionProperty: "border-color, box-shadow",
+		outline: { default: "none", ":has(:focus-visible)": `${stroke.focus} solid ${color.focusRing}` },
+		outlineOffset: 0,
+		transitionProperty: "border-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},

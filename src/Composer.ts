@@ -129,15 +129,13 @@ const styles = stylex.create({
 		borderRadius: `calc(${corner.card} + 4px)`,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
-		borderColor: { default: color.lineStrong, ":focus-within": color.controlLine },
+		borderColor: { default: color.lineStrong, ":has(textarea:focus-visible)": color.focusRing },
 		backgroundColor: color.panel,
-		boxShadow: {
-			default: elevation.card,
-			":focus-within": `0 0 0 3px ${tint.fgWash}`,
-		},
-		transitionProperty: "border-color, box-shadow",
+		boxShadow: elevation.card,
+		transitionProperty: "border-color",
 		transitionDuration: motion.base,
-		outline: { default: "none", ":focus-within": "2px solid transparent" },
+		outline: { default: "none", ":has(textarea:focus-visible)": `${stroke.focus} solid ${color.focusRing}` },
+		outlineOffset: 0,
 	},
 	// files dragged over the composer: the surface says it will take them
 	dropping: {

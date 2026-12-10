@@ -9,7 +9,6 @@ import { Popover, PopoverTrigger } from "./Popover.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { relativeTime } from "./domain/Time.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
-import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight, family, state } from "./tokens.stylex.ts"
 import { Attribution, AttributionData } from "./Attribution.ts"
 import { safeHref } from "./Blocks.ts"
@@ -254,13 +253,13 @@ const styles = stylex.create({
 		borderRadius: corner.control,
 		borderWidth: stroke.control,
 		borderStyle: "solid",
-		borderColor: { default: color.controlLine, ":focus-visible": color.fg },
+		borderColor: { default: color.controlLine, ":focus-visible": color.focusRing },
 		backgroundColor: color.panel,
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
-		outline: { default: "none", ":focus": "2px solid transparent" },
-		boxShadow: { default: "none", ":focus-visible": `0 0 0 3px ${tint.fgWash}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
+		outlineOffset: 0,
 	},
 	notice: {
 		display: "flex",

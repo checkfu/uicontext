@@ -7,7 +7,6 @@ import { allows } from "./domain/Permission.ts"
 import { Button } from "./Button.ts"
 import { GlyphView } from "./Glyph.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { CitedProse, CiteList } from "./Cite.ts"
 import { EmptyState } from "./States.ts"
@@ -157,14 +156,15 @@ const styles = stylex.create({
 		paddingInline: space.lg,
 		borderWidth: stroke.control,
 		borderStyle: "solid",
-		borderColor: { default: color.controlLine, ":focus-visible": color.fg },
+		borderColor: { default: color.controlLine, ":focus-visible": color.focusRing },
 		borderRadius: corner.control,
 		backgroundColor: color.panel,
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" },
-		outline: { default: "none", ":focus": "2px solid transparent" },
-		boxShadow: { default: elevation.control, ":focus-visible": `0 0 0 3px ${tint.fgWash}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
+		outlineOffset: 0,
+		boxShadow: elevation.control,
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,

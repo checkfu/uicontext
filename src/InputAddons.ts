@@ -5,7 +5,6 @@ import { iconStroke } from "./IconStroke.ts"
 import { formatKeys } from "./Kbd.ts"
 import { type Style, sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 
 // InputAddons: an input with things inside its frame, at its start or end: a search icon, a
@@ -51,21 +50,21 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: {
 			default: color.controlLine,
-			":has(input:focus-visible, textarea:focus-visible, select:focus-visible)": color.fg,
+			":has(input:focus-visible, textarea:focus-visible, select:focus-visible)": color.focusRing,
 			":has([aria-invalid='true'])": color.danger,
 		},
 		borderRadius: corner.control,
 		backgroundColor: { default: color.panel, ":has(input:disabled)": color.raised },
 		overflow: "hidden",
-		boxShadow: {
-			default: "none",
-			":has(input:focus-visible, textarea:focus-visible, select:focus-visible)": `0 0 0 3px ${tint.focusRingStrong}`,
-			":has([aria-invalid='true']):has(input:focus-visible)": `0 0 0 3px ${tint.dangerStrong}`,
-		},
-		transitionProperty: "border-color, box-shadow",
+		transitionProperty: "border-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-within": "2px solid transparent" },
+		outline: {
+			default: "none",
+			":has(input:focus-visible, textarea:focus-visible, select:focus-visible)": `${stroke.focus} solid ${color.focusRing}`,
+			":has([aria-invalid='true']):has(input:focus-visible, textarea:focus-visible, select:focus-visible)": `${stroke.focus} solid ${color.danger}`,
+		},
+		outlineOffset: 0,
 	},
 	// the field reaches over the frame's border, so its hit area is the whole control height
 	input: { flexGrow: 1, alignSelf: "stretch", blockSize: "auto", marginBlock: `calc(-1 * ${stroke.control})`, minInlineSize: 0, paddingInline: space.md, borderWidth: 0, borderRadius: 0, boxShadow: "none", backgroundColor: "transparent", outline: "none" },

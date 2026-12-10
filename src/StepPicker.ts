@@ -4,7 +4,6 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
-import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { AgentAvatar } from "./AgentEditor.ts"
 import { StepPickerApp, StepPickerEvent, StepPickerEventKind } from "./domain/StepCatalog.ts"
@@ -247,12 +246,12 @@ const styles = stylex.create({
 		borderRadius: corner.control,
 		borderWidth: stroke.control,
 		borderStyle: "solid",
-		borderColor: { default: color.controlLine, ":focus-within": color.fg },
+		borderColor: { default: color.controlLine, ":has(:focus-visible)": color.focusRing },
 		backgroundColor: color.panel,
-		boxShadow: { default: "none", ":focus-within": `0 0 0 3px ${tint.fgWash}` },
-		transitionProperty: "border-color, box-shadow",
+		transitionProperty: "border-color",
 		transitionDuration: motion.fast,
-		outline: { default: "none", ":focus-within": "2px solid transparent" },
+		outline: { default: "none", ":has(:focus-visible)": `${stroke.focus} solid ${color.focusRing}` },
+		outlineOffset: 0,
 	},
 	searchIcon: { flexShrink: 0, color: color.faint },
 	input: {

@@ -2,7 +2,6 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { FieldMessage } from "./FieldMessage.ts"
 import { labels, localeSource } from "./Locale.ts"
@@ -65,7 +64,7 @@ const styles = stylex.create({
 		borderColor: {
 			default: color.controlLine,
 			':hover:not(:focus-visible, :disabled, [readonly], [aria-invalid="true"])': { default: null, "@media (hover: hover) and (pointer: fine)": controlHover },
-			":focus-visible": color.fg,
+			":focus-visible": color.focusRing,
 			":is(:disabled, [readonly]):not(:focus-visible)": color.lineStrong,
 			':is([aria-invalid="true"])': color.danger,
 		},
@@ -78,18 +77,18 @@ const styles = stylex.create({
 		lineHeight: 1.5,
 		paddingBlock: space.xs,
 		paddingInline: { default: space.lg, [stylex.when.ancestor("[data-control-frame]")]: space.md },
-		outline: { default: "none", ":focus": { default: "2px solid transparent", [stylex.when.ancestor("[data-control-frame]")]: "none" } },
+		// focus is the shared ring, on the field's border; an error draws it in red
+		outline: {
+			default: "none",
+			":focus-visible": { default: `${stroke.focus} solid ${color.focusRing}`, [stylex.when.ancestor("[data-control-frame]")]: "none" },
+			':is([aria-invalid="true"]):focus-visible': { default: `${stroke.focus} solid ${color.danger}`, [stylex.when.ancestor("[data-control-frame]")]: "none" },
+		},
+		outlineOffset: 0,
 		// a value the browser filled in keeps the field's own colors, not the browser's tint: a fill drawn
 		// inside the field covers the tint, which nothing else can override
-		boxShadow: {
-			default: "none",
-			":autofill": autofilled,
-			":focus-visible": { default: `0 0 0 3px ${tint.focusRingStrong}`, [stylex.when.ancestor("[data-control-frame]")]: "none" },
-			":autofill:focus-visible": { default: `${autofilled}, 0 0 0 3px ${tint.focusRingStrong}`, [stylex.when.ancestor("[data-control-frame]")]: autofilled },
-			':is([aria-invalid="true"]):focus-visible': { default: `0 0 0 3px ${tint.dangerStrong}`, [stylex.when.ancestor("[data-control-frame]")]: "none" },
-		},
+		boxShadow: { default: "none", ":autofill": autofilled },
 		WebkitTextFillColor: { default: null, ":autofill": color.fg },
-		transitionProperty: "border-color, box-shadow, background-color",
+		transitionProperty: "border-color, background-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 		appearance: { default: null, ":is(select)": "none" },
@@ -136,21 +135,21 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: {
 			default: color.controlLine,
-			":focus-within": color.fg,
+			":has(:focus-visible)": color.focusRing,
 			":has([aria-invalid='true'])": color.danger,
 		},
 		borderRadius: `calc(${corner.card} - 4px)`,
 		backgroundColor: color.panel,
 		overflow: "hidden",
-		boxShadow: {
-			default: "none",
-			":focus-within": `0 0 0 3px ${tint.focusRingStrong}`,
-			":has([aria-invalid='true']):focus-within": `0 0 0 3px ${tint.dangerStrong}`,
-		},
-		transitionProperty: "border-color, box-shadow",
+		transitionProperty: "border-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-within": "2px solid transparent" },
+		outline: {
+			default: "none",
+			":has(:focus-visible)": `${stroke.focus} solid ${color.focusRing}`,
+			":has([aria-invalid='true']):has(:focus-visible)": `${stroke.focus} solid ${color.danger}`,
+		},
+		outlineOffset: 0,
 	},
 	inGroup: {
 		flexGrow: 1,

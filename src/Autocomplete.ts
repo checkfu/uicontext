@@ -5,7 +5,6 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { motionStyles } from "./Motion.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
-import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
@@ -70,14 +69,14 @@ const styles = stylex.create({
 		blockSize: density.control,
 		borderWidth: stroke.control,
 		borderStyle: "solid",
-		borderColor: { default: color.controlLine, ":has(input:focus-visible)": color.fg },
+		borderColor: { default: color.controlLine, ":has(input:focus-visible)": color.focusRing },
 		borderRadius: corner.control,
 		backgroundColor: { default: color.panel, ":has(input:disabled)": color.raised },
-		boxShadow: { default: "none", ":has(input:focus-visible)": `0 0 0 3px ${tint.focusRingStrong}` },
-		transitionProperty: "border-color, box-shadow",
+		transitionProperty: "border-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-within": "2px solid transparent" },
+		outline: { default: "none", ":has(input:focus-visible)": `${stroke.focus} solid ${color.focusRing}` },
+		outlineOffset: 0,
 	},
 	input: {
 		flexGrow: 1,

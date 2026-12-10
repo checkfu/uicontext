@@ -8,7 +8,6 @@ import { GlyphView } from "./Glyph.ts"
 import { SearchListLogic, SearchListMessage as Message, type SearchListProps, shownOf } from "./SearchList.core.ts"
 import { countLabel, labels } from "./Locale.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
-import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, state } from "./tokens.stylex.ts"
 import { searchLabels } from "./locale/en/search.ts"
 
@@ -62,15 +61,15 @@ const styles = stylex.create({
 		paddingInline: space.md,
 		borderWidth: stroke.control,
 		borderStyle: "solid",
-		borderColor: { default: color.controlLine, ":has(input:focus-visible)": color.fg },
+		borderColor: { default: color.controlLine, ":has(input:focus-visible)": color.focusRing },
 		borderRadius: corner.control,
 		backgroundColor: color.panel,
 		color: color.muted,
-		boxShadow: { default: "none", ":has(input:focus-visible)": `0 0 0 3px ${tint.focusRingStrong}` },
-		transitionProperty: "border-color, box-shadow",
+		transitionProperty: "border-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-within": "2px solid transparent" },
+		outline: { default: "none", ":has(input:focus-visible)": `${stroke.focus} solid ${color.focusRing}` },
+		outlineOffset: 0,
 	},
 	input: {
 		flexGrow: 1,

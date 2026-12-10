@@ -7,7 +7,6 @@ import { Kbd } from "./Kbd.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { signatureRow } from "./themeSpec.stylex.ts"
 import { SpecIcon, type SpecIcon as SpecIconName, typeStyle } from "./ThemeSpec.ts"
-import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, family, motion, signal, space, stroke, state } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { themeSignatureLabels } from "./locale/en/themeSignature.ts"
@@ -273,7 +272,9 @@ const styles = stylex.create({
 		minBlockSize: density.control,
 		paddingInline: space.md,
 		borderRadius: corner.control,
-		boxShadow: { default: `inset 0 0 0 ${stroke.control} ${color.line}`, ":focus-within": `inset 0 0 0 ${stroke.control} ${color.focusRing}, 0 0 0 4px ${tint.focusRingStrong}` },
+		boxShadow: { default: `inset 0 0 0 ${stroke.control} ${color.line}`, ":has(:focus-visible)": `inset 0 0 0 ${stroke.control} ${color.focusRing}` },
+		outline: { default: "none", ":has(:focus-visible)": `${stroke.focus} solid ${color.focusRing}` },
+		outlineOffset: 0,
 		transitionProperty: "box-shadow",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,

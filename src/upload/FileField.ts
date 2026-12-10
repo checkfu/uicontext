@@ -7,7 +7,6 @@ import { FileName } from "../FileList.ts"
 import { KeepFocus } from "../KeepFocus.ts"
 import { sx } from "../Sx.ts"
 import { touchArea } from "../touch.stylex.ts"
-import { tint } from "../tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { CloseGlyph, FileThumb, ProgressTrack, uploadWords } from "./parts.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
@@ -86,15 +85,15 @@ const styles = stylex.create({
 		borderColor: {
 			default: color.controlLine,
 			":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.controlLine} 50%, ${color.fg})` },
-			":has(> input:focus-visible)": color.fg,
+			":has(> input:focus-visible)": color.focusRing,
 		},
 		borderRadius: corner.control,
 		backgroundColor: color.panel,
-		boxShadow: { default: "none", ":has(> input:focus-visible)": `0 0 0 3px ${tint.focusRingStrong}` },
-		transitionProperty: "border-color, box-shadow, background-color",
+		transitionProperty: "border-color, background-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-within": "2px solid transparent" },
+		outline: { default: "none", ":has(> input:focus-visible)": `${stroke.focus} solid ${color.focusRing}` },
+		outlineOffset: 0,
 	},
 	invalid: { borderColor: color.danger },
 	over: { borderColor: color.fg, borderStyle: "dashed", backgroundColor: `color-mix(in srgb, ${color.fg} 4%, ${color.panel})` },
