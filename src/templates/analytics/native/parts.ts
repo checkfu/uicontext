@@ -17,7 +17,7 @@ export const styles = themed((t) => ({
 	change: { ...t.type.meta, fontVariant: ["tabular-nums"] },
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control, paddingVertical: t.space.sm },
 	rowPressed: { opacity: 0.6 },
-	rowText: { flex: 1, minWidth: 0, gap: 2 },
+	rowText: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	rowTitle: { ...t.type.body, color: t.color.fg },
 	rowMeta: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	rowValue: { ...t.type.body, color: t.color.fg, fontVariant: ["tabular-nums"] },
