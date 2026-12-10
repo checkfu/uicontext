@@ -34,7 +34,7 @@ const styles = themed((t) => ({
 	limit: { paddingBottom: t.space.sm },
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold, paddingBottom: t.space.xs },
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row },
-	name: { ...t.type.body, color: t.color.fg, flex: 1, minWidth: 0 },
+	name: { ...t.type.body, color: t.color.fg },
 	figure: { ...t.type.body, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	strong: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.semibold, fontVariant: ["tabular-nums"], minWidth: 64, textAlign: "right" },
 } as const))
