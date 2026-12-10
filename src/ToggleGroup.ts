@@ -57,7 +57,7 @@ const styles = stylex.create({
 		margin: 0,
 		paddingInline: space.md,
 		borderWidth: 0,
-		borderRadius: `calc(${corner.control} - 2px)`,
+		borderRadius: `calc(${corner.control} - ${space.xxs})`,
 		backgroundColor: {
 			default: "transparent",
 			":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover },

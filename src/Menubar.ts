@@ -58,7 +58,7 @@ const styles = stylex.create({
 		minInlineSize: { default: 0, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		borderWidth: 0,
-		borderRadius: `calc(${corner.control} - 2px)`,
+		borderRadius: corner.tag,
 		backgroundColor: {
 			default: "transparent",
 			":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover },

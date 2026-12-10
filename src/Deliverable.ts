@@ -456,7 +456,7 @@ const viewer = stylex.create({
 	tabs: { display: "flex", alignItems: "center", gap: space.xxs, flexShrink: 0, minHeight: `calc(${density.control} + 8px)`, paddingInline: space.sm, overflowX: "auto",
 		borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, backgroundColor: color.raised },
 	tab: {
-		display: "inline-flex", alignItems: "center", flexShrink: 0, height: { default: `calc(${density.control} - 4px)`, [coarse]: density.control }, paddingInline: space.md, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`,
+		display: "inline-flex", alignItems: "center", flexShrink: 0, height: { default: `calc(${density.control} - 4px)`, [coarse]: density.control }, paddingInline: space.md, borderWidth: 0, borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } }, color: color.muted,
 		fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, cursor: "pointer", whiteSpace: "nowrap",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },

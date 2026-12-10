@@ -287,7 +287,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		height: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
-		borderRadius: `calc(${corner.control} - 2px)`,
+		borderRadius: corner.tag,
 		transitionProperty: "background-color, box-shadow, color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,

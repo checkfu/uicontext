@@ -686,7 +686,7 @@ const styles = stylex.create({
 	barCutStart: { borderStartStartRadius: 0, borderEndStartRadius: 0, marginInlineStart: 0 },
 	barCutEnd: { borderStartEndRadius: 0, borderEndEndRadius: 0, marginInlineEnd: 0 },
 	more: {
-		position: "relative", zIndex: 1, blockSize: 20, marginInline: space.xxs, paddingInline: space.sm, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`,
+		position: "relative", zIndex: 1, blockSize: 20, marginInline: space.xxs, paddingInline: space.sm, borderWidth: 0, borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.muted, fontFamily: "inherit", fontSize: font.xs, fontWeight: weight.medium, textAlign: "start", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},

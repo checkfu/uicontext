@@ -221,7 +221,7 @@ const styles = stylex.create({
 	slotsTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, outline: "none" },
 	clock: { display: "inline-flex", padding: space.xxs, borderRadius: corner.control, backgroundColor: color.raised, gap: space.xxs },
 	clockButton: {
-		minBlockSize: { default: `calc(${density.control} - 8px)`, [COARSE]: density.control }, paddingInline: space.sm, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`, backgroundColor: "transparent", color: color.muted,
+		minBlockSize: { default: `calc(${density.control} - 8px)`, [COARSE]: density.control }, paddingInline: space.sm, borderWidth: 0, borderRadius: corner.tag, backgroundColor: "transparent", color: color.muted,
 		fontFamily: "inherit", fontSize: font.xs, fontWeight: weight.medium, cursor: "pointer", outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	clockOn: { backgroundColor: color.panel, color: color.fg, boxShadow: elevation.control },

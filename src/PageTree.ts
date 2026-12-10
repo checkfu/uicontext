@@ -409,7 +409,7 @@ const styles = stylex.create({
 		flexShrink: 0,
 		width: { default: 20, "@media (pointer: coarse)": 28 },
 		height: { default: 20, "@media (pointer: coarse)": 28 },
-		borderRadius: `calc(${corner.control} - 2px)`,
+		borderRadius: corner.tag,
 		color: color.faint,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 		// turns at once: trees open and close from the keyboard many times a day
@@ -465,7 +465,7 @@ const styles = stylex.create({
 		height: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: `calc(${corner.control} - 2px)`,
+		borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		cursor: "pointer",

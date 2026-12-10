@@ -189,7 +189,7 @@ const styles = stylex.create({
 		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 36 },
 		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: `calc(${corner.control} - 2px)`,
+		borderRadius: corner.tag,
 		backgroundColor: color.raised,
 		color: color.fg,
 		fontFamily: "inherit",

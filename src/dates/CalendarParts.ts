@@ -278,7 +278,7 @@ export const pickerStyles = stylex.create({
 		blockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: `calc(${corner.control} - 2px)`,
+		borderRadius: corner.tag,
 		backgroundColor: {
 			default: "transparent",
 			":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover },
