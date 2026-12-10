@@ -162,6 +162,7 @@ const draws = {
 		MeterBreakdown(h, { label: "Storage", max: 50, unit: "GB", parts: [{ label: "Videos", value: 22 }, { label: "Photos", value: 8.5 }], testID: "meter" }),
 	callout: (h: Native.H<Message>) => Callout(h, { tone: "danger", title: "Payment failed", href: "/billing", linkLabel: "Update payment", testID: "callout" }, "The card was declined."),
 	note: (h: Native.H<Message>) => Callout(h, {}, "Only admins can change this."),
+	drawn: (h: Native.H<Message>) => EmptyState(h, { art: "tray", title: "You're all caught up" }),
 	empty: (h: Native.H<Message>) =>
 		EmptyState(h, { title: "No connectors yet", hint: "Connected apps show here.", icon: "∅", headingLevel: 2, actions: Button(h, { label: "Connect an app" }) }),
 	avatar: (h: Native.H<Message>) => Avatar(h, { id: "ada", name: "Ada Lovelace", image: "https://example.com/ada.jpg", presence: "away", testID: "avatar" }),
@@ -325,6 +326,13 @@ describe("native feedback pieces", () => {
 		s.expect(Locator.text("Connected apps show here.")).toExist()
 		s.expect(role("button", { name: "Connect an app" })).toExist()
 		expect(styleOf(s.get(Locator.text("∅"))).importantForAccessibility).toBe("no")
+	})
+
+	it("EmptyState: the kit's drawing over the title, hidden from screen readers", () => {
+		const s = start("drawn")
+		s.expect(Locator.tag("svgIcon")).toExist()
+		s.expect(Locator.tag("svgPath")).toExist()
+		s.expect(Locator.text("You're all caught up")).toExist()
 	})
 
 	it("Avatar: one image named with presence; initials under the picture; an agent shows its mark", () => {
