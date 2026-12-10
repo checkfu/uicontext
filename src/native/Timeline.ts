@@ -77,6 +77,9 @@ const ROW = 60
 const PREV = "M10 3 5 8l5 5"
 const NEXT = "m6 3 5 5-5 5"
 
+/** the width of the day a moving edge lands on, on the axis */
+const EDGE_LABEL = 64
+
 const styles = themed((t) => ({
 	root: { flex: 1, minHeight: 0 },
 	toolbar: { gap: t.space.sm, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
@@ -84,6 +87,19 @@ const styles = themed((t) => ({
 	range: { ...t.type.control, flex: 1, color: t.color.fg, fontVariant: ["tabular-nums"] },
 	axis: { height: 28, marginHorizontal: t.space.lg, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	tick: { position: "absolute", top: 6, ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
+	edgeDay: {
+		position: "absolute",
+		top: 3,
+		width: EDGE_LABEL,
+		...t.type.meta,
+		lineHeight: 20,
+		textAlign: "center",
+		overflow: "hidden",
+		borderRadius: t.corner.pill,
+		backgroundColor: t.color.accent,
+		color: t.color.accentFg,
+		fontVariant: ["tabular-nums"],
+	},
 	tickStrong: { color: t.color.fg, fontWeight: t.weight.semibold },
 	list: { flex: 1 },
 	row: { height: ROW, justifyContent: "center", gap: t.space.xs, paddingHorizontal: t.space.lg, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
@@ -320,6 +336,15 @@ export const Timeline = Native.component({
 				}),
 			)
 
+		const carried = model.drag === null || model.drag.days === 0 ? undefined : props.records.find((i) => i.id === model.drag?.item)
+		const carriedSpan = carried === undefined ? null : spanOf(model, props, carried)
+		const edges =
+			carriedSpan === null
+				? []
+				: [
+						{ side: "start", day: carriedSpan.start, x: x(carriedSpan.start) },
+						{ side: "end", day: carriedSpan.end, x: x(carriedSpan.end) + dayWidth },
+					]
 		const ticks = timelineTicks(props, locale)
 		// as many tick labels as fit: about one per 56 points
 		const every = dayWidth === 0 ? 1 : Math.max(1, Math.ceil(ticks.length / Math.max(1, Math.floor(model.width / 56))))
@@ -333,6 +358,16 @@ export const Timeline = Native.component({
 					ticks
 						.filter((_, i) => i % every === 0)
 						.map((tick) => h.text.key(String(tick.day)).style({ ...s.tick, ...(tick.strong ? s.tickStrong : {}), left: x(tick.day) }).prop("numberOfLines", 1).children(tick.label)),
+				// while a bar moves, the axis names the days it would start and end on
+				dayWidth > 0 &&
+					edges.map((edge) =>
+						h.text
+							.key(`edge-${edge.side}`)
+							.style({ ...s.edgeDay, left: edge.x - EDGE_LABEL / 2 })
+							.prop("testID", `edge-${edge.side}`)
+							.prop("numberOfLines", 1)
+							.children(fmt(edge.day)),
+					),
 			)
 
 		return h.view.style(s.root).children(

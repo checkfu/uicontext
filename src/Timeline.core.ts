@@ -66,8 +66,31 @@ export const TimelineDrag = /* @__PURE__ */ Schema.Struct({
 	mode: Schema.Literals(["move", "start", "end"]),
 	x: Schema.Number,
 	days: Schema.Number,
+	/** the records that wait on it move along by the same days: a drag with Shift held */
+	chain: Schema.optional(Schema.Boolean),
 })
 export type TimelineDrag = typeof TimelineDrag.Type
+
+/** The records that wait on `item` through `dependencies`, and those that wait on them, without `item`. */
+export const dependentsOf = (props: Pick<TimelineProps, "dependencies">, item: string): ReadonlyArray<string> => {
+	const found = new Set<string>([item])
+	const queue = [item]
+	while (queue.length > 0) {
+		const from = queue.shift()!
+		for (const d of props.dependencies ?? []) {
+			if (d.from === from && !found.has(d.to)) {
+				found.add(d.to)
+				queue.push(d.to)
+			}
+		}
+	}
+	found.delete(item)
+	return [...found]
+}
+
+/** The records a drag moves: the bar, and with `chain` the ones that wait on it. */
+export const draggedIds = (props: Pick<TimelineProps, "dependencies">, drag: TimelineDrag): ReadonlyArray<string> =>
+	drag.chain === true && drag.mode !== "start" ? [drag.item, ...dependentsOf(props, drag.item)] : [drag.item]
 
 /** What a timeline asks of its host: date edits (one per changed date), to open a record, or other days. */
 export const TimelineEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
@@ -126,6 +149,10 @@ export const spanOf = (model: { readonly pending: ReadonlyArray<Edit>; readonly 
 	let start = validDay(s) ? dayOf(String(s)) : dayOf(String(e))
 	let end = validDay(e) ? dayOf(String(e)) : start
 	const drag = model.drag
+	// a chained drag carries the records that wait on the bar along, whole
+	if (drag !== null && drag.item !== item.id && drag.days !== 0 && drag.chain === true && drag.mode !== "start" && dependentsOf(props, drag.item).includes(item.id)) {
+		return { start: start + drag.days, end: end + drag.days }
+	}
 	if (drag !== null && drag.item === item.id && drag.days !== 0) {
 		if (drag.mode !== "end") start += drag.days
 		if (drag.mode !== "start") end += drag.days

@@ -3937,6 +3937,7 @@ export const fr: Translation = {
 	"timeZonePicker.yourTimeZone": "Votre fuseau horaire",
 	"timeline.bar": "barre",
 	"timeline.dismiss": "Ignorer",
+	"timeline.movedWithWaiting": "{name}, du {start} au {end}, et {count} qui en dépendent",
 	"timeline.earlier": "Plus tôt",
 	"timeline.fmtToFmt": "{fmt} au {fmt2}",
 	"timeline.labelDates": "Dates de {label}",

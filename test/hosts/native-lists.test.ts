@@ -685,7 +685,11 @@ describe("native lists and records", () => {
 				const launch = role("button", { name: /^Launch: / })
 				yield* play.fire(launch, "panStart", gesture(0))
 				yield* play.fire(launch, "pan", gesture(-21))
+				// the axis names the days the bar would start and end on
+				yield* play.expect(Locator.text("Feb 28").pipe(Locator.inside(Locator.testId("timeline-axis")))).toExist()
+				yield* play.expect(Locator.text("Mar 6").pipe(Locator.inside(Locator.testId("timeline-axis")))).toExist()
 				yield* play.fire(launch, "panEnd", gesture(-21))
+				yield* play.expect(Locator.testId("edge-start")).toBeAbsent()
 				yield* play.fire(role("button", { name: "Earlier" }), "press", press)
 				yield* play.fire(role("button", { name: /^Docs: no dates/ }), "press", press)
 				yield* play.fire(role("button", { name: /^Launch: / }), "accessibilityAction", { actionName: "later" })

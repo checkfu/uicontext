@@ -1,6 +1,7 @@
 export const timelineLabels = {
 	"timeline.bar": "bar",
 	"timeline.dismiss": "Dismiss",
+	"timeline.movedWithWaiting": "{name}, {start} to {end}, and {count} waiting on it",
 	"timeline.earlier": "Earlier",
 	"timeline.fmtToFmt": "{fmt} to {fmt2}",
 	"timeline.labelDates": "{label} dates",

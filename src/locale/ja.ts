@@ -3937,6 +3937,7 @@ export const ja: Translation = {
 	"timeZonePicker.yourTimeZone": "現在のタイムゾーン",
 	"timeline.bar": "バー",
 	"timeline.dismiss": "閉じる",
+	"timeline.movedWithWaiting": "{name}、{start}〜{end}、待機中の{count}件も移動",
 	"timeline.earlier": "前へ",
 	"timeline.fmtToFmt": "{fmt}〜{fmt2}",
 	"timeline.labelDates": "{label}の日付",
