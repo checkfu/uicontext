@@ -128,7 +128,6 @@ export const SettingsScreen = Native.component({
 							{ id: "save", label: model.saving !== null ? "Saving…" : "Save", tone: "primary", disabled: !unsaved || model.saving !== null },
 						] },
 						onEmit: { Pressed: ({ action }) => (action === "save" ? SettingsMessage.PressedSave() : SettingsMessage.PressedDiscard()) },
-						fill: true,
 						view: () => h.scroll.style(s.screen).contentContainerStyle({ ...s.content, ...(titled ? s.titled : {}) }).keyboardShouldPersistTaps("handled").pipe(pageScroll(h, page)).children(
 							LargeTitle(h, page),
 							h.view.style({ ...s.column, ...(titled ? s.titledColumn : {}) }).children(

@@ -185,7 +185,7 @@ describe("native lists and records", () => {
 			const row = s.get(role("link", { name: "Notifications, On" }))
 			const value = Locator.elements(row).find((n) => n.tag === "text" && Locator.textOf(n) === "On")
 			expect(value).toBeDefined()
-			return (row.children ?? []).includes(value)
+			return value !== undefined && (row.children ?? []).includes(value)
 		}
 		expect(valueBeside(1)).toBe(true)
 		expect(valueBeside(1.65)).toBe(false)
