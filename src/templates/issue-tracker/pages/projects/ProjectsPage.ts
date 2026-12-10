@@ -50,6 +50,7 @@ export const ProjectsPageMessage = UiSchema.TaggedEnum({
 	SettledSave: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
 	ClickedNewProject: {},
 	ClosedNewProject: {},
+	KeptNewProject: { id: Schema.String },
 	CreatedProject: { id: Schema.String, name: Schema.String },
 	RequestedOpen: { item: Schema.String },
 	RequestedCommand: { id: Schema.String },
@@ -124,6 +125,7 @@ export const ProjectsPageNoDeps = Html.component({
 		SettledSave: ($, { request, reason }) => $.evolve({ outcomes: [...$.model.outcomes.filter((o) => o.request !== request).slice(-20), reason === null ? accepted(request) : refused(request, reason)] }),
 		ClickedNewProject: ($) => $.evolve({ creating: true }),
 		ClosedNewProject: ($) => $.evolve({ creating: false }),
+		KeptNewProject: ($, { id }) => $.evolve({ creating: false }).send(ToastProvider, showToast({ id: `project-draft:${id}`, title: "Kept in Drafts", variant: "success" })),
 		CreatedProject: ($, { id, name }) => $.evolve({ creating: false })
 			.send(ToastProvider, showToast({ id: `project:${id}`, title: `Created ${name}`, variant: "success" }))
 			.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Project({ params: { id } })).pipe(Command.asNoop)),
@@ -201,7 +203,7 @@ export const ProjectsPageNoDeps = Html.component({
 			model.creating && ProjectEditor(h, {
 				key: "new-project",
 				props: { project: null, projects, me: "kwame", now },
-				onEmit: { Saved: ({ id, name }) => ProjectsPageMessage.CreatedProject({ id, name }), Trashed: () => ProjectsPageMessage.ClosedNewProject(), Closed: () => ProjectsPageMessage.ClosedNewProject() },
+				onEmit: { Saved: ({ id, name }) => ProjectsPageMessage.CreatedProject({ id, name }), Kept: ({ id }) => ProjectsPageMessage.KeptNewProject({ id }), Trashed: () => ProjectsPageMessage.ClosedNewProject(), Closed: () => ProjectsPageMessage.ClosedNewProject() },
 			}),
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Projects" }], actions: [Button(h, { emphasis: "ghost" }).attr("type", "button").on("click", ProjectsPageMessage.ClickedNewProject()).children("New project")] }),
 			projects.length > 0 && h.div.attrs(sx(styles.bar)).children(ViewToolbar(h, {

@@ -1,6 +1,7 @@
 import { Schema } from "effect"
 import { type Label } from "../../domain/Labels.ts"
-import { type ProjectDraft, ProjectStatus, type ProjectStatusDef, projectStatusLabel, withStatus } from "./domain/Workspace.ts"
+import { draftPreview, type DraftCard } from "../../domain/Drafts.ts"
+import { type KeptProjectDraft, type ProjectDraft, ProjectStatus, type ProjectStatusDef, projectStatusLabel, projectStatusName, withStatus } from "./domain/Workspace.ts"
 
 // What the project form does beside its fields, on both hosts: a status from the workspace's, and a
 // new status or label made in place, picked as soon as it exists.
@@ -18,6 +19,10 @@ export const kindOptions = ProjectStatus.literals.map((v) => ({ value: v, label:
 export const pickStatus = (draft: ProjectDraft, statuses: ReadonlyArray<ProjectStatusDef>, value: string): { readonly draft: ProjectDraft; readonly adding: Adding } =>
 	value === NEW_STATUS ? { draft, adding: { kind: "status", name: "", category: draft.status } } : { draft: withStatus(draft, statuses, value), adding: null }
 
+/** A list of ids with one on or off: on adds it at the end once. */
+export const toggleIn = (ids: ReadonlyArray<string>, id: string, on: boolean): ReadonlyArray<string> =>
+	on ? [...ids.filter((x) => x !== id), id] : ids.filter((x) => x !== id)
+
 /** The draft with a label on or off. */
 export const toggleLabel = (draft: ProjectDraft, label: string, on: boolean): ProjectDraft =>
 	({ ...draft, labels: on ? [...(draft.labels ?? []).filter((l) => l !== label), label] : (draft.labels ?? []).filter((l) => l !== label) })
@@ -27,3 +32,11 @@ export const addedStatus = (draft: ProjectDraft, status: ProjectStatusDef): Proj
 
 /** The draft once a new label exists: carrying it. */
 export const addedLabel = (draft: ProjectDraft, label: Label): ProjectDraft => toggleLabel(draft, label.id, true)
+
+/** A kept project's card in Drafts: its name, then its status and first words. */
+export const projectDraftCard = ({ id, draft }: KeptProjectDraft, statuses: ReadonlyArray<ProjectStatusDef>, meta: string): DraftCard => {
+	const name = draft.name.trim()
+	// a title keeps the body's first line in the preview
+	const words = draftPreview({ title: name === "" ? "Untitled" : name, body: [draft.summary, draft.description ?? ""].join("\n") })
+	return { id, heading: name === "" ? null : name, meta, preview: [projectStatusName(draft, statuses), words].filter((x) => x !== "").join(" · ") }
+}

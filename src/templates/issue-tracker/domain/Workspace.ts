@@ -206,6 +206,8 @@ export const Project = /* @__PURE__ */ Schema.Struct({
 	completedAt: Schema.optional(Schema.String),
 	/** the spec, designs and docs it works from */
 	resources: Schema.optional(Schema.Array(RecordLink)),
+	/** the longer write-up under the summary, Markdown */
+	description: Schema.optional(Schema.String),
 })
 export type Project = typeof Project.Type
 
@@ -226,8 +228,28 @@ export const ProjectDraft = /* @__PURE__ */ Schema.Struct({
 	priority: Schema.optional(ProjectPriority),
 	/** the project's milestones as the form leaves them; unset leaves them as they are */
 	milestones: Schema.optional(Schema.Array(MilestoneDraft)),
+	/** who works on it beside the lead; unset leaves them as they are */
+	members: Schema.optional(Schema.Array(Schema.String)),
+	/** the projects that finish first; unset leaves them as they are */
+	blockedBy: Schema.optional(Schema.Array(Schema.String)),
+	/** Markdown; unset leaves it as it is */
+	description: Schema.optional(Schema.String),
 })
 export type ProjectDraft = typeof ProjectDraft.Type
+
+/** A new project put aside before it was created, to finish later. */
+export const KeptProjectDraft = /* @__PURE__ */ Schema.Struct({ id: Schema.String, draft: ProjectDraft, /** when it was last kept, ISO */ at: Schema.String })
+export type KeptProjectDraft = typeof KeptProjectDraft.Type
+
+/** Worth keeping as a draft: some words in it. Fields alone don't make one. */
+export const projectDraftWorthKeeping = (draft: ProjectDraft) =>
+	draft.name.trim() !== "" || draft.summary.trim() !== "" || (draft.description ?? "").trim() !== ""
+
+/** The project drafts after one is kept (replacing the one with its id, newest first) or some are thrown away (null: all). */
+export const keepProjectDraft = (drafts: ReadonlyArray<KeptProjectDraft>, kept: KeptProjectDraft): ReadonlyArray<KeptProjectDraft> =>
+	[kept, ...drafts.filter((d) => d.id !== kept.id)]
+export const discardProjectDrafts = (drafts: ReadonlyArray<KeptProjectDraft>, ids: ReadonlyArray<string> | null): ReadonlyArray<KeptProjectDraft> =>
+	ids === null ? [] : drafts.filter((d) => !ids.includes(d.id))
 
 /** A key for a milestone the form just added, unlike any other in it; the save gives it a real id. */
 export const newMilestoneId = (milestones: ReadonlyArray<MilestoneDraft>): string =>
@@ -252,11 +274,11 @@ export const withPriority = (draft: ProjectDraft, value: string): ProjectDraft =
 	return picked === undefined ? rest : { ...rest, priority: picked }
 }
 
-export const draftOf = (p: Project): ProjectDraft => ({ name: p.name, summary: p.summary, status: p.status, statusId: p.statusId ?? p.status, labels: p.labels ?? [], lead: p.lead, teams: p.teams, start: p.start.slice(0, 10), target: p.target.slice(0, 10), ...(p.targetPeriod === undefined ? {} : { targetPeriod: p.targetPeriod }), ...(p.priority === undefined ? {} : { priority: p.priority }), milestones: p.milestones.map((m) => ({ id: m.id, name: m.name, target: m.target.slice(0, 10) })) })
+export const draftOf = (p: Project): ProjectDraft => ({ name: p.name, summary: p.summary, status: p.status, statusId: p.statusId ?? p.status, labels: p.labels ?? [], lead: p.lead, teams: p.teams, start: p.start.slice(0, 10), target: p.target.slice(0, 10), ...(p.targetPeriod === undefined ? {} : { targetPeriod: p.targetPeriod }), ...(p.priority === undefined ? {} : { priority: p.priority }), milestones: p.milestones.map((m) => ({ id: m.id, name: m.name, target: m.target.slice(0, 10) })), members: p.members.filter((m) => m !== p.lead), blockedBy: p.blockedBy ?? [], description: p.description ?? "" })
 
 /** A new project: planned, led by the reader, from today for six weeks. */
 export const blankProject = (lead: string, team: string, today: string): ProjectDraft =>
-	({ name: "", summary: "", status: "planned", statusId: "planned", labels: [], lead, teams: [team], start: today.slice(0, 10), target: addDays(today, 42) })
+	({ name: "", summary: "", status: "planned", statusId: "planned", labels: [], lead, teams: [team], start: today.slice(0, 10), target: addDays(today, 42), members: [], blockedBy: [], description: "" })
 
 /** The draft in workspace status `id`, its kind following. */
 export const withStatus = (draft: ProjectDraft, statuses: ReadonlyArray<ProjectStatusDef>, id: string): ProjectDraft => {
@@ -272,6 +294,7 @@ export const projectProblem = (draft: ProjectDraft, projects: ReadonlyArray<Proj
 	const twin = projects.find((p) => p.id !== id && p.trashed !== true && p.name.trim().toLowerCase() === name.toLowerCase())
 	if (twin !== undefined) return `There's already a project called ${twin.name}.`
 	if (!people.some((p) => p.id === draft.lead)) return "Pick who leads it."
+	if (draft.members?.some((m) => !people.some((p) => p.id === m)) === true) return "Pick members from the workspace."
 	if (draft.teams.length === 0) return "Pick at least one team."
 	if (!/^\d{4}-\d{2}-\d{2}$/u.test(draft.start) || !/^\d{4}-\d{2}-\d{2}$/u.test(draft.target)) return "Pick a start and a target date."
 	if (draft.target < draft.start) return "The target comes after the start."
@@ -290,6 +313,24 @@ export const blockerChoices = (projects: ReadonlyArray<Project>, project: string
 	const dependencies = projects.flatMap((p) => (p.blockedBy ?? []).map((from) => ({ from, to: p.id })))
 	const blocking = projects.find((p) => p.id === project)?.blockedBy ?? []
 	return projects.filter((p) => !closesLoop(dependencies, p.id, project) && !blocking.includes(p.id) && p.status !== "completed" && p.trashed !== true)
+}
+
+/**
+ * A project's members once the form saves: those it had and still has, in their order, then the new
+ * ones and the lead. A lead handing over stays on as a member.
+ */
+export const membersAfter = (before: ReadonlyArray<string>, oldLead: string | null, draft: ProjectDraft): ReadonlyArray<string> => {
+	const asked = draft.members ?? before
+	const keep = new Set([...asked, draft.lead, ...(oldLead === null ? [] : [oldLead])])
+	const kept = before.filter((m) => keep.has(m))
+	return [...kept, ...[draft.lead, ...asked].filter((m, i, all) => !kept.includes(m) && all.indexOf(m) === i)]
+}
+
+/** What the form's "Blocked by" offers: for a new project, any open one; for an existing one, `blockerChoices` and the ones already blocking it. */
+export const formBlockerChoices = (projects: ReadonlyArray<Project>, id: string | null): ReadonlyArray<Project> => {
+	if (id === null) return projects.filter((p) => p.status !== "completed" && p.trashed !== true)
+	const current = projects.find((p) => p.id === id)?.blockedBy ?? []
+	return projects.filter((p) => current.includes(p.id) || blockerChoices(projects, id).includes(p))
 }
 
 /** The workflow a new workspace starts with. Triage comes first: new requests wait there until someone accepts them. */

@@ -814,6 +814,30 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("puts a new project aside with its members and the project it waits on, then finishes it from Drafts", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/projects")
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.fire(Locator.testId("new-project"), "press", press)
+				// nothing to keep until it has words
+				yield* play.expect(Locator.testId("project-save-draft")).toBeAbsent()
+				yield* play.fire(Locator.testId("project-name"), "input", { value: "Offline sync" })
+				yield* play.fire(role("checkbox", { name: "Noor Patel" }), "press", press)
+				yield* play.fire(role("checkbox", { name: "Checkout redesign" }), "press", press)
+				yield* play.fire(Locator.testId("project-save-draft"), "press", press)
+				yield* play.expect(Locator.text("Kept in Drafts")).toExist()
+				yield* (yield* Router.Router).navigate("/drafts")
+				yield* play.expect(Locator.text("Offline sync").pipe(Locator.inside(Locator.testId("project-drafts")))).toExist()
+				yield* play.fire(role("button", { name: /^Open Offline sync/ }).pipe(Locator.inside(Locator.testId("project-drafts"))), "press", press)
+				yield* play.expect(role("checkbox", { name: "Noor Patel", checked: true })).toExist()
+				yield* play.fire(Locator.testId("save-project"), "press", press)
+				yield* play.expect(role("heading", { name: "Offline sync" })).toExist()
+				yield* play.expect(Locator.testId("blocker-checkout")).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("lays projects on a board by status from Display, and a move changes the status", () =>
 		run(
 			Effect.gen(function* () {
