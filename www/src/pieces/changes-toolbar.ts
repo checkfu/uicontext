@@ -2,8 +2,8 @@ import type { Piece } from "./Piece.ts"
 
 export const piece: Piece = {
 	keyboard: [
-		{ keys: ["tab"], does: "Move between Files, Commits and your controls" },
-		{ keys: ["enter", "space"], does: "Show the files or the commits" },
+		{ keys: ["tab"], does: "Move between Files, Commits and your controls", native: true },
+		{ keys: ["enter", "space"], does: "Show the files or the commits", native: true },
 	],
 	accessibility: [
 		"The bar is a toolbar; Files and Commits are a tab list, each with its count in its name.",

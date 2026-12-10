@@ -29,7 +29,7 @@ export interface ChangesToolbarOptions<M> {
 	readonly deletions?: number
 	readonly onView: (view: ChangesView) => M
 	/** the app's controls at the bar's end */
-	readonly end?: View.Input<M, unknown>
+	readonly end?: View.Input<M>
 }
 
 const styles = stylex.create({

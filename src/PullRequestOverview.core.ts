@@ -9,7 +9,7 @@ import { checksSummary, type ChecksState, type PullRequestCheck } from "./domain
 /** Someone asked to review it: a person by default, or a review agent. */
 export interface OverviewReviewer {
 	readonly name: string
-	readonly kind?: "person" | "agent"
+	readonly kind?: "person" | "agent" | undefined
 	readonly state: "requested" | "approved" | "changes" | "commented"
 }
 
@@ -19,7 +19,7 @@ export interface LinkedIssue {
 	readonly key: string
 	readonly title: string
 	readonly href?: string
-	readonly state?: "open" | "done" | "closed"
+	readonly state?: "open" | "done" | "closed" | undefined
 }
 
 /** Whether the branch joins its base cleanly: `conflicts` in `files` files, or `behind` by `commits`. */

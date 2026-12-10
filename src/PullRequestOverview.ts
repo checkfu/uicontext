@@ -41,7 +41,7 @@ export interface PullRequestOverviewOptions<M> {
 	/** the title's heading level; 2 by default */
 	readonly headingLevel?: 1 | 2 | 3
 	/** buttons at the title's end: Edit, a link to the code host */
-	readonly actions?: View.Input<M, unknown>
+	readonly actions?: View.Input<M>
 	/** with no linked issue: link the one picked from `issues` */
 	readonly onLinkIssue?: (key: string) => M
 	/** the issues Link issue offers, in a menu that searches them */
