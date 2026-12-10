@@ -237,7 +237,7 @@ const styles = stylex.create({
 	planRow: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md },
 	planName: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.02em" },
 	stepRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
-	stepLabel: { display: "grid", gap: 2 },
+	stepLabel: { display: "grid", gap: space.xxs },
 	stepHint: { fontSize: font.sm, color: color.muted },
 	stepper: { display: "inline-flex", alignItems: "center", gap: 0 },
 	stepButton: { borderRadius: 0, ":first-child": { borderStartStartRadius: corner.control, borderEndStartRadius: corner.control }, ":last-child": { borderStartEndRadius: corner.control, borderEndEndRadius: corner.control } },

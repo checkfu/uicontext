@@ -54,7 +54,7 @@ const styles = stylex.create({
 	actions: { display: "flex", gap: space.sm, flexWrap: "wrap", justifyContent: "center" },
 	search: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: space.sm, inlineSize: "100%" },
 	ref: { display: "flex", alignItems: "center", justifyContent: "center", gap: space.sm, flexWrap: "wrap", fontSize: font.sm, color: color.muted },
-	refCode: { fontFamily: family.mono, fontSize: font.xs, color: color.fg, paddingBlock: 2, paddingInline: space.sm, borderRadius: corner.tag, backgroundColor: color.raised },
+	refCode: { fontFamily: family.mono, fontSize: font.xs, color: color.fg, paddingBlock: space.xxs, paddingInline: space.sm, borderRadius: corner.tag, backgroundColor: color.raised },
 	note: { margin: 0, fontSize: font.sm, color: color.muted },
 	form: { display: "grid", gap: space.lg, inlineSize: "100%", textAlign: "start" },
 })

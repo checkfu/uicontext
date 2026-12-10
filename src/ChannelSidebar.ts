@@ -288,7 +288,7 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		minInlineSize: 20,
 		blockSize: 18,
-		paddingInline: 6,
+		paddingInline: space.sm,
 		borderRadius: corner.pill,
 		backgroundColor: color.danger,
 		color: color.panel,
@@ -300,11 +300,11 @@ const styles = stylex.create({
 	},
 	glyph: { flexShrink: 0, color: color.faint },
 	// a call going on: a headphones glyph and the count, in the color of something live
-	live: { display: "inline-flex", alignItems: "center", gap: 2, paddingInline: 5, blockSize: 18, borderRadius: corner.pill, backgroundColor: tint.successSoft, color: color.success, fontSize: font.xs, fontWeight: weight.bold, fontVariantNumeric: "tabular-nums" },
+	live: { display: "inline-flex", alignItems: "center", gap: space.xxs, paddingInline: 5, blockSize: 18, borderRadius: corner.pill, backgroundColor: tint.successSoft, color: color.success, fontSize: font.xs, fontWeight: weight.bold, fontVariantNumeric: "tabular-nums" },
 	liveGlyph: { color: color.success },
 	empty: { margin: 0, paddingInline: space.md, paddingBlock: space.lg, fontSize: font.sm, color: color.muted },
 	// a row with its last message: two lines beside a bigger face
-	lines: { display: "grid", gap: 2, flexGrow: 1, minWidth: 0 },
+	lines: { display: "grid", gap: space.xxs, flexGrow: 1, minWidth: 0 },
 	line: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
 	when: { flexShrink: 0, marginInlineStart: "auto", fontSize: font.xs, fontWeight: weight.regular, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	preview: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.sm, fontWeight: weight.regular, color: color.muted },

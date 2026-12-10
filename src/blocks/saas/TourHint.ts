@@ -101,7 +101,7 @@ const styles = stylex.create({
 	body: { margin: 0, fontSize: font.sm, lineHeight: 1.55, color: color.muted },
 	foot: { display: "flex", alignItems: "center", gap: space.sm, marginTop: space.xs },
 	skip: { marginInlineEnd: "auto" },
-	close: { marginInlineEnd: -6, marginTop: -6 },
+	close: { marginInlineEnd: `calc(-1 * ${space.sm})`, marginTop: -6 },
 })
 
 export const TourHint = /* @__PURE__ */ Html.component({

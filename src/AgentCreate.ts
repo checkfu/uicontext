@@ -130,7 +130,7 @@ const styles = stylex.create({
 		transform: { default: "none", ":active": `scale(calc((1 + ${motion.press}) / 2))` },
 	},
 	cardOn: { borderColor: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } } },
-	cardText: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 },
+	cardText: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0 },
 	cardName: { fontSize: font.base, fontWeight: weight.semibold, overflowWrap: "anywhere" },
 	cardJob: { color: color.muted, fontSize: font.sm, lineHeight: 1.4 },
 	brown: { backgroundColor: personaColor.brown }, red: { backgroundColor: personaColor.red }, orange: { backgroundColor: personaColor.orange },

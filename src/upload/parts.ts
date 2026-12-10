@@ -79,7 +79,7 @@ const styles = stylex.create({
 		flexShrink: 0,
 		width: { default: 24, "@media (pointer: coarse)": density.control },
 		height: { default: 24, "@media (pointer: coarse)": density.control },
-		marginBlock: { default: -2, "@media (pointer: coarse)": -10 },
+		marginBlock: { default: `calc(-1 * ${space.xxs})`, "@media (pointer: coarse)": -10 },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: corner.tag,

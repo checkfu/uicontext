@@ -497,9 +497,9 @@ const styles = stylex.create({
 	wideOnly: { display: { default: "inline", [phone]: "none" } },
 	narrowOnly: { display: { default: "none", [phone]: "block" }, inlineSize: 16, blockSize: 16, flexShrink: 0 },
 	// the Color button's "A", in the selection's color, over its highlight when it has one
-	colorGlyph: { fontWeight: weight.semibold, paddingInline: 2, borderRadius: `calc(${corner.tag} / 2)`, lineHeight: 1.3 },
+	colorGlyph: { fontWeight: weight.semibold, paddingInline: space.xxs, borderRadius: `calc(${corner.tag} / 2)`, lineHeight: 1.3 },
 	colorBehind: { backgroundColor: tint.fgSoft },
-	colorChevron: { width: 10, height: 10, color: color.faint, marginInlineStart: -2 },
+	colorChevron: { width: 10, height: 10, color: color.faint, marginInlineStart: `calc(-1 * ${space.xxs})` },
 	toolAgent: { color: color.agent, fontWeight: weight.medium },
 	b: { fontWeight: weight.bold },
 	i: { fontStyle: "italic" },
@@ -638,7 +638,7 @@ const styles = stylex.create({
 		zIndex: 2,
 		display: "flex",
 		alignItems: "center",
-		gap: 2,
+		gap: space.xxs,
 		// with no margin to sit in (a narrow page), it sits on the block's right end, raised off the text
 		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":is([data-inside])": color.overlay },

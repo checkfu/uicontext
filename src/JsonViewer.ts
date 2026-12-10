@@ -188,7 +188,7 @@ const styles = stylex.create({
 	row: {
 		display: "flex",
 		alignItems: "center",
-		gap: 2,
+		gap: space.xxs,
 		minBlockSize: { default: 24, "@media (pointer: coarse)": 44 },
 		paddingInlineEnd: space.md,
 		whiteSpace: "nowrap",
@@ -210,7 +210,7 @@ const styles = stylex.create({
 	},
 	key: { color: color.fg },
 	index: { color: color.muted },
-	colon: { color: color.muted, marginInlineStart: -2, marginInlineEnd: space.xs },
+	colon: { color: color.muted, marginInlineStart: `calc(-1 * ${space.xxs})`, marginInlineEnd: space.xs },
 	string: { color: color.success },
 	number: { color: color.info },
 	boolean: { color: color.warning },

@@ -36,7 +36,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		flexShrink: 0,
 		margin: 0,
-		padding: 2,
+		padding: space.xxs,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		// off: a hairline at control contrast around a quiet fill; on: the accent

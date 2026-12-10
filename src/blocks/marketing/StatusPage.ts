@@ -111,7 +111,7 @@ const styles = stylex.create({
 		display: "grid",
 		gridAutoFlow: "column",
 		gridAutoColumns: "minmax(0, 1fr)",
-		gap: { default: 3, "@container (min-width: 768px)": 2 },
+		gap: { default: 3, "@container (min-width: 768px)": space.xxs },
 		blockSize: 32,
 		margin: 0,
 		padding: 0,

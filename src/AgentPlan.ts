@@ -121,7 +121,7 @@ const styles = stylex.create({
 	chevron: {
 		width: 12,
 		height: 12,
-		marginBlockStart: 4,
+		marginBlockStart: space.xs,
 		flexShrink: 0,
 		color: color.faint,
 		transitionProperty: "transform",

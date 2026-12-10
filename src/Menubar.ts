@@ -39,8 +39,8 @@ const styles = stylex.create({
 	bar: {
 		display: "flex",
 		alignItems: "center",
-		gap: 2,
-		padding: 2,
+		gap: space.xxs,
+		padding: space.xxs,
 		minInlineSize: 0,
 		overflowX: "auto",
 		scrollbarWidth: "none",

@@ -39,7 +39,7 @@ const styles = stylex.create({
 	},
 	end: { justifyContent: "flex-end" },
 	hint: { display: "inline-flex", alignItems: "center", gap: space.xs, whiteSpace: "nowrap" },
-	keys: { display: "inline-flex", alignItems: "center", gap: 2 },
+	keys: { display: "inline-flex", alignItems: "center", gap: space.xxs },
 })
 
 export interface KeyHint {

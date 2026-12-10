@@ -107,7 +107,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 	},
 	wide: { gridColumn: { default: "auto", "@container (min-width: 900px)": "1 / -1" } },
-	cardHead: { display: "grid", gap: 2 },
+	cardHead: { display: "grid", gap: space.xxs },
 	cardTitle: { margin: 0, fontSize: font.base, fontFamily: typography.cardTitleFamily, fontWeight: typography.cardTitleWeight, letterSpacing: typography.cardTitleTracking },
 	cardNote: { margin: 0, fontSize: font.sm, color: color.muted },
 })

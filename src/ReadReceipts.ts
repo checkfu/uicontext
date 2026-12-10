@@ -18,7 +18,7 @@ const { t } = labels(readReceiptsLabels)
 
 const styles = stylex.create({
 	receipt: {
-		display: "flex", alignItems: "center", justifyContent: "flex-end", gap: space.xs, marginBlockStart: 2,
+		display: "flex", alignItems: "center", justifyContent: "flex-end", gap: space.xs, marginBlockStart: space.xxs,
 		color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums",
 	},
 	receiptStart: { justifyContent: "flex-start" },
@@ -31,7 +31,7 @@ const styles = stylex.create({
 		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 	},
 	faces: { display: "inline-flex", flexShrink: 0 },
-	face: { display: "inline-flex", marginInlineStart: { default: -4, ":first-child": 0 }, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.panel}` },
+	face: { display: "inline-flex", marginInlineStart: { default: `calc(-1 * ${space.xs})`, ":first-child": 0 }, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.panel}` },
 	seenText: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	icon: { flexShrink: 0 },
 })

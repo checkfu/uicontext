@@ -57,6 +57,7 @@ const styles = stylex.create({
 		backgroundColor: series.color,
 		boxShadow: `0 0 0 1.5px ${color.panel}`,
 	},
+	// fixed shape: half the dot, so it centers on its point
 	// eslint-disable-next-line no-restricted-syntax -- a point on the chart's x axis, which runs left to right
 	extreme: { inlineSize: 4, blockSize: 4, marginLeft: -2, marginBlockStart: -2, backgroundColor: color.muted },
 	// eslint-disable-next-line no-restricted-syntax -- a point on the chart's x axis, which runs left to right

@@ -177,8 +177,8 @@ const groupStyles = stylex.create({
 		boxShadow: `0 0 0 2px ${avatarVars.ring}`,
 	},
 	overlapXs: { marginInlineStart: { default: -5, ":first-child": 0 } },
-	overlapSm: { marginInlineStart: { default: -6, ":first-child": 0 } },
-	overlapMd: { marginInlineStart: { default: -8, ":first-child": 0 } },
+	overlapSm: { marginInlineStart: { default: `calc(-1 * ${space.sm})`, ":first-child": 0 } },
+	overlapMd: { marginInlineStart: { default: `calc(-1 * ${space.md})`, ":first-child": 0 } },
 	overlapLg: { marginInlineStart: { default: -10, ":first-child": 0 } },
 	overlapXl: { marginInlineStart: { default: -14, ":first-child": 0 } },
 	more: {

@@ -64,7 +64,7 @@ const ChecksAgent = Agent.contract({
 const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0 },
 	counts: { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: space.xs, margin: 0, padding: 0 },
-	count: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0, paddingInline: space.md, paddingBlock: space.sm, borderRadius: corner.control, backgroundColor: color.raised },
+	count: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0, paddingInline: space.md, paddingBlock: space.sm, borderRadius: corner.control, backgroundColor: color.raised },
 	countLabel: { margin: 0, display: "flex", alignItems: "center", gap: space.xs, color: color.muted, fontSize: font.xs, whiteSpace: "nowrap" },
 	countValue: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", color: color.fg },
 	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },

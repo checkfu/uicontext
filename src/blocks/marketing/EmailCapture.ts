@@ -81,7 +81,7 @@ const styles = stylex.create({
 		transitionDuration: motion.enter,
 		transitionTimingFunction: motion.easeOut,
 	},
-	doneIcon: { color: color.success, marginBlockStart: 2 },
+	doneIcon: { color: color.success, marginBlockStart: space.xxs },
 	change: {
 		padding: 0,
 		borderWidth: 0,

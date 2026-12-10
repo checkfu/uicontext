@@ -117,7 +117,7 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		display: "grid",
 		alignContent: "start",
-		gap: 2,
+		gap: space.xxs,
 		inlineSize: "100%",
 		blockSize: "100%",
 		margin: 0,

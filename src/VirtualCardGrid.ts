@@ -37,7 +37,7 @@ const styles = stylex.create({
 	},
 	height: (height: string) => ({ blockSize: height }),
 	grid: { paddingBlock: space.sm },
-	cell: { paddingInline: 6, paddingBlock: 6, boxSizing: "border-box", minInlineSize: 0 },
+	cell: { paddingInline: space.sm, paddingBlock: space.sm, boxSizing: "border-box", minInlineSize: 0 },
 	measure: { inlineSize: "100%", minInlineSize: 0 },
 })
 

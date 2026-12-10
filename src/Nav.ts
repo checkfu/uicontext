@@ -433,7 +433,7 @@ const styles = stylex.create({
 		flexShrink: 0,
 		width: 16,
 		height: 16,
-		marginInlineStart: -4,
+		marginInlineStart: `calc(-1 * ${space.xs})`,
 		borderRadius: `calc(${corner.control} - 2px)`,
 		color: color.faint,
 		fontSize: font.base,
@@ -441,7 +441,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 	},
 	chevronOpen: { rotate: "90deg" },
-	chevronSpace: { display: "inline-block", flexShrink: 0, width: 16, marginInlineStart: -4 },
+	chevronSpace: { display: "inline-block", flexShrink: 0, width: 16, marginInlineStart: `calc(-1 * ${space.xs})` },
 	label: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" },
 	dot: { flexShrink: 0, width: 6, height: 6, borderRadius: corner.pill, backgroundColor: color.accent },
 	badge: {

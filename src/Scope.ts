@@ -275,7 +275,7 @@ const styles = stylex.create({
 		flexShrink: 0,
 		width: 14,
 		height: 14,
-		marginBlock: 2,
+		marginBlock: space.xxs,
 		marginInline: 0,
 		accentColor: color.accent,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },

@@ -140,7 +140,7 @@ const styles = stylex.create({
 	name: { fontSize: font.sm, fontWeight: weight.medium, color: color.fg, overflowWrap: "anywhere" },
 	key: { marginInlineStart: space.sm, whiteSpace: "nowrap", fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums", letterSpacing: "0.02em" },
 	faces: { display: "inline-flex", alignItems: "center" },
-	face: { display: "inline-flex", marginInlineStart: { default: -4, ":first-child": 0 }, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.panel}` },
+	face: { display: "inline-flex", marginInlineStart: { default: `calc(-1 * ${space.xs})`, ":first-child": 0 }, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.panel}` },
 	people: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	controls: { display: "flex", alignItems: "center", gap: space.xs, marginInlineStart: "auto" },
 	form: { display: "flex", alignItems: "flex-start", gap: space.sm, flexWrap: "wrap", flexGrow: 1, minWidth: 0 },

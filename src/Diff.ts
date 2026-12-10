@@ -82,7 +82,7 @@ const styles = stylex.create({
 		flexShrink: 0,
 		width: { default: 24, [coarse]: density.control },
 		height: { default: 24, [coarse]: density.control },
-		marginInlineStart: { default: -4, [coarse]: -12 },
+		marginInlineStart: { default: `calc(-1 * ${space.xs})`, [coarse]: `calc(-1 * ${space.lg})` },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: corner.tag,
@@ -1448,7 +1448,7 @@ const fileStyles = stylex.create({
 		// too narrow for side by side: every file shows one column, so there is nothing to choose
 		display: { default: "inline-flex", "@container files (max-width: 639px)": "none" },
 		marginInlineStart: "auto",
-		padding: 2,
+		padding: space.xxs,
 		borderRadius: corner.control,
 		backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,

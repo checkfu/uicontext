@@ -363,8 +363,8 @@ const styles = stylex.create({
 		animationFillMode: "both",
 		animationTimeline: "scroll(self inline)",
 		// room for the focus ring inside the scroller
-		padding: { default: 0, "@container (max-width: 559px)": 2 },
-		margin: { default: 0, "@container (max-width: 559px)": -2 },
+		padding: { default: 0, "@container (max-width: 559px)": space.xxs },
+		margin: { default: 0, "@container (max-width: 559px)": `calc(-1 * ${space.xxs})` },
 	},
 	unshrunk: { flexShrink: 0 },
 	// on a narrow bar Filter leads, so it stays in sight while the chips scroll
@@ -507,7 +507,7 @@ const styles = stylex.create({
 		minHeight: 32,
 		boxSizing: "border-box",
 		paddingInline: space.xs,
-		paddingBlock: 2,
+		paddingBlock: space.xxs,
 		borderRadius: `calc(${corner.control} + 4px)`,
 		borderWidth: stroke.hairline,
 		borderStyle: "dashed",
@@ -1283,7 +1283,7 @@ const bar = stylex.create({
 	tabs: {
 		display: "flex",
 		alignItems: "center",
-		gap: 2,
+		gap: space.xxs,
 		minWidth: 0,
 		flexGrow: 1,
 		flexShrink: 1,
@@ -1301,8 +1301,8 @@ const bar = stylex.create({
 		animationFillMode: "both",
 		animationTimeline: "scroll(self inline)",
 		// room for the focus ring inside the scroller
-		padding: 2,
-		margin: -2,
+		padding: space.xxs,
+		margin: `calc(-1 * ${space.xxs})`,
 	},
 	// a saved view's pill keeps its width in the scrolling row; renaming, its input reads at 16px on touch
 	tab: { flexShrink: 0, boxSizing: "border-box", gap: space.sm },

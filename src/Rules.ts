@@ -275,8 +275,8 @@ const styles = stylex.create({
 	segmented: {
 		display: "inline-flex",
 		flexShrink: 0,
-		padding: 2,
-		gap: 2,
+		padding: space.xxs,
+		gap: space.xxs,
 		borderRadius: corner.control,
 		backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,

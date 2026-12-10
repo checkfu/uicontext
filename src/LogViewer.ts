@@ -114,7 +114,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
-	levels: { display: "flex", flexWrap: "wrap", gap: 2 },
+	levels: { display: "flex", flexWrap: "wrap", gap: space.xxs },
 	toggle: {
 		display: "inline-flex",
 		alignItems: "center",

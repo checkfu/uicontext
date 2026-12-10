@@ -47,7 +47,7 @@ const styles = stylex.create({
 		display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden" },
 	foot: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md, marginTop: space.sm, paddingTop: space.md,
 		borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, color: color.faint, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
-	when: { display: "flex", flexDirection: "column", gap: 2, flexGrow: 1, minWidth: 0 },
+	when: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
 	sentence: { color: color.fg },
 	actions: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0 },
 	danger: { color: { default: color.danger, [fine]: { default: color.danger, ":hover": color.danger } } },

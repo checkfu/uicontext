@@ -312,7 +312,7 @@ const pseudo = stylex.create({
 			bottom: 5,
 			inlineSize: 4,
 			blockSize: 4,
-			marginInlineStart: -2,
+			marginInlineStart: `calc(-1 * ${space.xxs})`,
 			borderRadius: corner.pill,
 			backgroundColor: { default: "transparent", ":is([data-today]:not([data-selected]))": color.info, ":is([data-today][data-selected])": color.accentFg },
 		},

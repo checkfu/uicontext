@@ -64,10 +64,10 @@ const styles = stylex.create({
 	note: { margin: 0, fontSize: font.sm, color: color.muted },
 	// the product sits on the page's tint from its middle down, so it reads as set on a stage
 	stage: { position: "relative" },
-	stageCenter: { marginBlockStart: { default: 8, "@container (min-width: 768px)": 16 } },
+	stageCenter: { marginBlockStart: { default: space.md, "@container (min-width: 768px)": space.xl } },
 	// in a split hero the shot runs past the column on wide screens, as if the app goes on
 	bleed: { marginInlineEnd: { default: 0, "@container (min-width: 1024px)": -96 } },
-	logos: { marginBlockStart: { default: 8, "@container (min-width: 768px)": 24 } },
+	logos: { marginBlockStart: { default: space.md, "@container (min-width: 768px)": space.xxl } },
 })
 
 export const Hero = <M>(h: Html.H<M>, options: HeroOptions<M>) => {

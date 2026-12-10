@@ -86,7 +86,7 @@ const styles = stylex.create({
 	figures: { gridArea: "figures", display: "flex", alignItems: "baseline", justifyContent: "flex-end", gap: space.sm, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	value: { fontWeight: weight.semibold },
 	share: { color: color.muted, minInlineSize: "4ch", textAlign: "end" },
-	drop: { display: "block", paddingInlineStart: space.sm, paddingBlock: 2, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
+	drop: { display: "block", paddingInlineStart: space.sm, paddingBlock: space.xxs, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
 })
 
 

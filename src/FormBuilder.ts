@@ -32,7 +32,7 @@ const styles = stylex.create({
 		borderBlockStartWidth: { default: stroke.hairline, ":first-child": 0 }, borderBlockStartStyle: "solid", borderBlockStartColor: color.line,
 	},
 	line: { display: "flex", alignItems: "center", gap: space.sm, minInlineSize: 0 },
-	name: { flexGrow: 1, minInlineSize: 0, display: "grid", gap: 2 },
+	name: { flexGrow: 1, minInlineSize: 0, display: "grid", gap: space.xxs },
 	question: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.sm, color: color.fg },
 	unasked: { color: color.muted },
 	meta: { fontSize: font.xs, color: color.muted },

@@ -36,7 +36,7 @@ const styles = stylex.create({
 		gridAutoFlow: "column",
 		gridAutoColumns: "minmax(0, 1fr)",
 		alignItems: "stretch",
-		padding: 2,
+		padding: space.xxs,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,

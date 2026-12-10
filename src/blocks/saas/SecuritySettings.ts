@@ -97,7 +97,7 @@ const styles = stylex.create({
 	row: { display: "flex", alignItems: "center", gap: space.lg, paddingBlock: space.lg, flexWrap: "wrap" },
 	rowBorder: { borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	icon: { display: "grid", placeItems: "center", width: 36, height: 36, flexShrink: 0, borderRadius: corner.control, backgroundColor: color.raised, color: color.muted },
-	text: { display: "grid", gap: 2, flexGrow: 1, flexBasis: 200, minWidth: 0 },
+	text: { display: "grid", gap: space.xxs, flexGrow: 1, flexBasis: 200, minWidth: 0 },
 	main: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap", fontWeight: weight.medium, overflowWrap: "anywhere" },
 	sub: { fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	actions: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap", marginInlineStart: "auto" },

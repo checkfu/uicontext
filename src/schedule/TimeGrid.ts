@@ -642,7 +642,7 @@ const styles = stylex.create({
 		blockSize: { default: 44, [COARSE]: 48 }, paddingInline: space.xxs, borderWidth: 0, backgroundColor: "transparent",
 		color: color.muted, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer", whiteSpace: "nowrap", overflow: "hidden",
 		borderInlineStartWidth: stroke.hairline, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, alignContent: "center", alignSelf: "stretch",
-		paddingBlockStart: 12,
+		paddingBlockStart: space.lg,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	weekdayName: { fontSize: font.xs, textTransform: "uppercase", letterSpacing: "0.04em" },
@@ -655,7 +655,7 @@ const styles = stylex.create({
 	// on a touch screen the week runs edge to edge, so each day is a whole target
 	strip: { gridColumnStart: "1", gridColumnEnd: "-1", paddingBlock: space.xs, paddingInline: { default: space.sm, [COARSE]: 0 } },
 	stripDay: {
-		display: "flex", flexDirection: "column", alignItems: "center", gap: 2, minBlockSize: 56, paddingBlock: space.xs, borderWidth: 0, borderRadius: corner.control,
+		display: "flex", flexDirection: "column", alignItems: "center", gap: space.xxs, minBlockSize: 56, paddingBlock: space.xs, borderWidth: 0, borderRadius: corner.control,
 		backgroundColor: "transparent", color: color.muted, fontFamily: "inherit", cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform", transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})`,
@@ -679,14 +679,14 @@ const styles = stylex.create({
 	allDayCellStatic: { cursor: "default" },
 	bar: {
 		position: "relative", zIndex: 1, display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, blockSize: { default: 22, [COARSE]: density.control },
-		marginInline: 2, paddingInline: space.sm, borderWidth: 0, borderRadius: corner.tag, fontFamily: "inherit", fontSize: font.xs, fontWeight: weight.medium,
+		marginInline: space.xxs, paddingInline: space.sm, borderWidth: 0, borderRadius: corner.tag, fontFamily: "inherit", fontSize: font.xs, fontWeight: weight.medium,
 		textAlign: "start", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap,
 	},
 	barCutStart: { borderStartStartRadius: 0, borderEndStartRadius: 0, marginInlineStart: 0 },
 	barCutEnd: { borderStartEndRadius: 0, borderEndEndRadius: 0, marginInlineEnd: 0 },
 	more: {
-		position: "relative", zIndex: 1, blockSize: 20, marginInline: 2, paddingInline: space.sm, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`,
+		position: "relative", zIndex: 1, blockSize: 20, marginInline: space.xxs, paddingInline: space.sm, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.muted, fontFamily: "inherit", fontSize: font.xs, fontWeight: weight.medium, textAlign: "start", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
@@ -724,7 +724,7 @@ const styles = stylex.create({
 	pastTint: { position: "absolute", insetInline: 0, insetBlockStart: 0, backgroundColor: `color-mix(in srgb, ${color.app} 30%, transparent)`, pointerEvents: "none" },
 	event: {
 		position: "absolute", zIndex: 1, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "stretch", gap: 1, minWidth: 0, overflow: "hidden",
-		margin: 0, paddingBlock: 2, paddingInlineStart: space.sm, paddingInlineEnd: space.xs, borderWidth: 0, borderRadius: corner.tag,
+		margin: 0, paddingBlock: space.xxs, paddingInlineStart: space.sm, paddingInlineEnd: space.xs, borderWidth: 0, borderRadius: corner.tag,
 		borderInlineStartWidth: 3, borderInlineStartStyle: "solid",
 		fontFamily: "inherit", textAlign: "start", color: color.fg, cursor: "pointer",
 		boxShadow: `0 0 0 ${stroke.hairline} ${color.panel}`,
@@ -761,7 +761,7 @@ const styles = stylex.create({
 	handleEnd: { insetBlockEnd: -2 },
 	repeatMark: { display: "inline-block", marginInlineStart: space.xxs, color: color.muted },
 	ghost: {
-		position: "absolute", zIndex: 4, boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 1, overflow: "hidden", paddingBlock: 2, paddingInline: space.sm,
+		position: "absolute", zIndex: 4, boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 1, overflow: "hidden", paddingBlock: space.xxs, paddingInline: space.sm,
 		borderWidth: stroke.hairline, borderStyle: "solid", borderRadius: corner.tag, pointerEvents: "none", boxShadow: elevation.raised,
 		fontSize: font.xs, lineHeight: "14px", fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums",
 	},
@@ -772,7 +772,7 @@ const styles = stylex.create({
 	cursor: {
 		position: "absolute", zIndex: 2, boxSizing: "border-box", borderRadius: corner.tag, pointerEvents: "none", opacity: { default: 0, ":focus-visible": 1 },
 		backgroundColor: tint.focusRingSoft, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})`,
-		display: "flex", alignItems: "start", paddingInline: space.sm, paddingBlock: 2, fontSize: font.xs, color: color.fg, fontVariantNumeric: "tabular-nums",
+		display: "flex", alignItems: "start", paddingInline: space.sm, paddingBlock: space.xxs, fontSize: font.xs, color: color.fg, fontVariantNumeric: "tabular-nums",
 	},
 	// both layouts before the grid has measured: the container picks
 	both: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, minWidth: 0, containerType: "inline-size", containerName: "time-grid-both" },

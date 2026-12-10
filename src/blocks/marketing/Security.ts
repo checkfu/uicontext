@@ -95,7 +95,7 @@ const styles = stylex.create({
 	email: { justifySelf: "start", fontSize: font.lg, fontWeight: weight.semibold, color: color.brand, textUnderlineOffset: 4, overflowWrap: "anywhere" },
 	promises: { display: "grid", gap: space.lg, margin: 0, padding: 0, listStyle: "none", alignContent: "start" },
 	promise: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: space.md, fontSize: font.base, lineHeight: 1.5 },
-	check: { display: "inline-flex", color: color.success, marginBlockStart: 2 },
+	check: { display: "inline-flex", color: color.success, marginBlockStart: space.xxs },
 })
 
 export const Security = <M>(h: Html.H<M>, options: SecurityOptions) =>

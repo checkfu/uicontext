@@ -192,7 +192,7 @@ const styles = stylex.create({
 		justifyContent: "center",
 		inlineSize: `calc(${density.row} - 4px)`,
 		blockSize: `calc(${density.row} - 4px)`,
-		marginBlockStart: -16,
+		marginBlockStart: `calc(-1 * ${space.xl})`,
 		padding: 0,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",

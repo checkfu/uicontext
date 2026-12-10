@@ -280,7 +280,7 @@ const styles = stylex.create({
 	fullValue: { margin: 0, maxBlockSize: "12rem", overflow: "auto", overscrollBehavior: "contain", whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 	more: { margin: 0, fontSize: font.sm, color: color.faint },
 	remember: { display: "flex", alignItems: "flex-start", gap: space.sm, fontSize: font.sm, color: color.muted },
-	checkbox: { marginBlock: 2, accentColor: color.accent },
+	checkbox: { marginBlock: space.xxs, accentColor: color.accent },
 	footer: {
 		display: "flex",
 		flexWrap: "wrap",

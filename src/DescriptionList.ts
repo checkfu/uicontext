@@ -70,7 +70,7 @@ const styles = stylex.create({
 	ruledValue: { borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: { default: "solid", "@container (max-width: 480px)": "none" }, borderBlockStartColor: color.line },
 	columnTerm: { paddingBlock: 0, paddingInlineEnd: 0 },
 	columnValue: { paddingBlock: 0 },
-	valueText: { display: "grid", gap: 2, flexGrow: 1, minInlineSize: 0 },
+	valueText: { display: "grid", gap: space.xxs, flexGrow: 1, minInlineSize: 0 },
 	hint: { fontSize: font.sm, color: color.muted },
 	// the button hangs on the first line of text, so the value lines up with its label
 	copy: { flexShrink: 0, marginBlock: { default: `calc((1.4em - (${density.control} - 4px)) / 2)`, "@media (pointer: coarse)": `calc((1.4em - ${density.control}) / 2)` } },

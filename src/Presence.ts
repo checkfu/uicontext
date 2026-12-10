@@ -267,7 +267,7 @@ const styles = stylex.create({
 	cardHead: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
 	face: { position: "relative", flexShrink: 0 },
 	cardDot: { inlineSize: 14, blockSize: 14, insetInlineEnd: 0, insetBlockEnd: 0, boxShadow: `0 0 0 3px ${color.overlay}` },
-	who: { display: "grid", gap: 2, minWidth: 0 },
+	who: { display: "grid", gap: space.xxs, minWidth: 0 },
 	name: { margin: 0, fontSize: font.lg, fontWeight: `calc(${weight.semibold} + 50)`, color: color.fg, overflowWrap: "anywhere" },
 	meta: { fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	statusLine: { display: "flex", alignItems: "baseline", gap: space.sm, margin: 0, fontSize: font.sm, color: color.fg },

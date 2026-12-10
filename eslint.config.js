@@ -405,6 +405,48 @@ const nativeShape = {
 	},
 }
 
+// Web spacing comes from the space scale too: a literal padding, margin or gap that is a step of it
+// (2, 4, 6, 8, 12, 16, 24) reads the token. Optical nudges off the scale (1, 3, 5px) are left alone.
+const spaceScale = {
+	meta: { type: "problem", fixable: "code", schema: [] },
+	create(context) {
+		const source = context.sourceCode
+		const fixed = (c) => /fixed shape: \S/u.test(c.value)
+		const excused = (node) => {
+			for (let n = node; n !== null && n !== undefined; n = n.parent) {
+				if (n.type !== "Property") continue
+				const line = n.loc.start.line
+				if (source.getCommentsBefore(n).some(fixed) || source.getAllComments().some((c) => c.loc.end.line === line - 1 && fixed(c))) return true
+			}
+			return false
+		}
+		const number = (v) => {
+			if (v.type === "Literal" && typeof v.value === "number") return v.value
+			if (v.type === "UnaryExpression" && v.operator === "-" && v.argument.type === "Literal" && typeof v.argument.value === "number") return -v.argument.value
+			if (v.type === "Literal" && typeof v.value === "string") { const m = /^(-?\d+)px$/u.exec(v.value); return m === null ? undefined : Number(m[1]) }
+			return undefined
+		}
+		const check = (value) => {
+			const v = number(value)
+			const step = v === undefined ? undefined : SPACE_STEPS.get(Math.abs(v))
+			if (step === undefined || excused(value)) return
+			context.report({
+				node: value,
+				message: `Use the space scale: ${v < 0 ? `calc(-1 * \${space.${step}})` : `space.${step}`}, so the theme sets the spacing.`,
+				fix: (fixer) => fixer.replaceText(value, v < 0 ? `\`calc(-1 * \${space.${step}})\`` : `space.${step}`),
+			})
+		}
+		return {
+			"CallExpression[callee.object.name='stylex'][callee.property.name='create'] Property[key.name=/^(padding|margin|gap|rowGap|columnGap)(Inline|Block)?(Start|End)?$/]"(node) {
+				// a style named "gap" is a name, not a value
+				if (node.parent.parent.type === "CallExpression") return
+				if (node.value.type === "ObjectExpression") node.value.properties.forEach((p) => p.type === "Property" && check(p.value))
+				else check(node.value)
+			},
+		}
+	},
+}
+
 // The kit's loops live in src/Loop.ts, so every spinner turns at one speed and behaves the same
 // under reduced motion. A keyframe that turns a full circle is a spinner of its own.
 const oneSpinner = {
@@ -765,6 +807,13 @@ export default [
 		ignores: ["src/templates/**", "src/native/**", "src/tui/**", "src/*.stylex.ts", "src/ThemeSpec.ts", "src/ThemeSignature.ts"],
 		plugins: { type: { rules: { scale: typeScale } } },
 		rules: { "type/scale": "error" },
+	},
+	{
+		// the kit's web pieces; the theme specimens draw a theme's sizes as they are
+		files: ["src/**/*.ts"],
+		ignores: ["src/templates/**", "src/native/**", "src/tui/**", "src/*.stylex.ts", "src/ThemeSpec.ts", "src/ThemeSignature.ts"],
+		plugins: { space: { rules: { scale: spaceScale } } },
+		rules: { "space/scale": "error" },
 	},
 	{
 		// the kit's Native pieces

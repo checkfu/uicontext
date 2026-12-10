@@ -452,7 +452,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		flexWrap: { default: "nowrap", [NARROW]: "wrap" },
 		columnGap: space.xs,
-		rowGap: 2,
+		rowGap: space.xxs,
 		minHeight: `calc(${density.row} + 4px)`,
 		boxSizing: "border-box",
 		// no lines between rows: a row's hover, focus and selection are a rounded band, inset from the
@@ -552,7 +552,7 @@ const styles = stylex.create({
 	chip: {
 		maxWidth: "100%",
 		height: `calc(${density.control} - 8px)`,
-		paddingInline: 6,
+		paddingInline: space.sm,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.line }, ":focus-visible": "transparent" },
@@ -631,8 +631,8 @@ const styles = stylex.create({
 		color: "inherit",
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		// the link reaches the cell's edges for a finger, without making the line any taller
-		paddingBlock: { default: null, "@media (pointer: coarse)": 12 },
-		marginBlock: { default: null, "@media (pointer: coarse)": -12 },
+		paddingBlock: { default: null, "@media (pointer: coarse)": space.lg },
+		marginBlock: { default: null, "@media (pointer: coarse)": `calc(-1 * ${space.lg})` },
 	},
 	// the note takes only the room the title leaves: it starts from nothing and grows into the rest,
 	// so the title keeps its words and the note is what ends in an ellipsis
@@ -730,7 +730,7 @@ const styles = stylex.create({
 		placeItems: "center",
 		width: 20,
 		height: 20,
-		marginInlineStart: -4,
+		marginInlineStart: `calc(-1 * ${space.xs})`,
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: corner.control,

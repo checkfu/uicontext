@@ -68,7 +68,7 @@ const styles = stylex.create({
 		color: color.accentFg,
 	},
 	// on a touch screen the flyout is a whole target beside its tool, not tucked under it
-	flyout: { marginInlineStart: { default: -4, "@media (pointer: coarse)": 0 }, width: { default: 16, "@media (pointer: coarse)": "auto" } },
+	flyout: { marginInlineStart: { default: `calc(-1 * ${space.xs})`, "@media (pointer: coarse)": 0 }, width: { default: 16, "@media (pointer: coarse)": "auto" } },
 	sep: { flexShrink: 0, width: 1, height: 20, marginInline: space.xs, backgroundColor: color.line },
 	modes: { flexShrink: 0, marginInlineStart: space.xs },
 })

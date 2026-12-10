@@ -157,7 +157,7 @@ const styles = stylex.create({
 	ramp: {
 		position: "relative",
 		height: 16,
-		marginInline: 8,
+		marginInline: space.md,
 		borderRadius: corner.tag,
 		boxShadow: "inset 0 0 0 1px rgb(0 0 0 / 0.12)",
 	},

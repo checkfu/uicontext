@@ -145,7 +145,7 @@ const styles = stylex.create({
 	},
 	key: { fontFamily: family.mono, gridColumnStart: { default: null, "@container (max-width: 520px)": "1" }, gridColumnEnd: { default: null, "@container (max-width: 520px)": "-1" } },
 	value: { fontFamily: family.mono },
-	actions: { display: "flex", justifyContent: "flex-end", gap: 2 },
+	actions: { display: "flex", justifyContent: "flex-end", gap: space.xxs },
 	icon: {
 		position: "relative",
 		display: "inline-grid",
