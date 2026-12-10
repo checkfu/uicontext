@@ -62,9 +62,10 @@ const styles = stylex.create({
 	},
 	title: { margin: 0, flexGrow: 1, minWidth: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	copy: { margin: 0, fontSize: font.sm, color: color.muted, maxInlineSize: "62ch" },
-	list: { display: "flex", flexDirection: "column", gap: space.lg, margin: 0, padding: 0, listStyle: "none" },
-	item: { display: "flex", flexDirection: "column", gap: space.sm, minWidth: 0 },
-	more: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm, paddingInline: space.xs },
+	// rows divided by hairlines, not cards
+	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
+	item: { display: "flex", flexDirection: "column", gap: space.sm, minWidth: 0, paddingBlockEnd: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
+	more: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm },
 	meta: { margin: 0, fontSize: font.xs, color: color.muted, minWidth: 0, overflowWrap: "anywhere" },
 	grow: { flexGrow: 1, flexBasis: { default: "auto", "@container (max-width: 559px)": "100%" } },
 	form: { display: "flex", flexDirection: "column", gap: space.lg, padding: { default: space.xl, "@container (max-width: 639px)": space.lg }, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.raised },
@@ -206,6 +207,7 @@ const RoutinesPageNoDeps = Html.component({
 									id: r.id,
 									agentId: `agent-studio-routine:${r.id}`,
 									title: r.name,
+									look: "row",
 									trigger: r.trigger._tag === "Schedule"
 										? { kind: "schedule", text: triggerWords(r.trigger), ...(triggerWords(r.trigger) === r.trigger.cron ? {} : { parsed: r.trigger.cron }) }
 										: { kind: "event", text: triggerWords(r.trigger) },

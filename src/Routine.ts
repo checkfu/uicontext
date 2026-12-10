@@ -74,6 +74,8 @@ export const RoutineCardProps = /* @__PURE__ */ Schema.Struct({
 	),
 	/** why this person can't change it: "Only the owner changes this routine" */
 	readOnly: Schema.optional(Schema.String),
+	/** "row": a row in a list of routines, divided from the next, with no card around it */
+	look: Schema.optional(Schema.Literals(["card", "row"])),
 	/** the app's answer to the last request; its request is the action ("pause", "reschedule") */
 	outcome: Schema.optional(Schema.NullOr(Outcome)),
 	/** the app's reading of the schedule being typed: its next runs, or why it can't be saved */
@@ -291,6 +293,8 @@ const styles = stylex.create({
 	// a proposed routine is lifted like an approval; its badge carries the color
 	proposed: { backgroundColor: color.overlay, boxShadow: elevation.raised },
 	ended: { opacity: 0.75, boxShadow: "none" },
+	// a row in a list: the list draws the dividers
+	listRow: { paddingInline: 0, paddingBlock: space.lg, borderWidth: 0, borderRadius: 0, backgroundColor: "transparent", boxShadow: "none" },
 	head: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
 	title: {
 		margin: 0,
@@ -482,7 +486,7 @@ export const RoutineCard = /* @__PURE__ */ Html.component({
 			.attrs({
 				"aria-labelledby": titleId,
 				"aria-busy": pending !== null ? "true" : undefined,
-				...sx(styles.card, p.state === "proposed" && styles.proposed, p.state === "ended" && styles.ended),
+				...sx(styles.card, p.state === "proposed" && styles.proposed, p.state === "ended" && styles.ended, p.look === "row" && styles.listRow),
 			})
 			.children(
 				h.header
