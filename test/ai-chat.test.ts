@@ -5,7 +5,7 @@ import { dateGroupOf, groupByDate, matchesQuery } from "../src/chat/Conversation
 import { groupModels } from "../src/chat/ModelPicker.ts"
 import { promptOf } from "../src/chat/PromptSuggestions.ts"
 import { speakable } from "../src/chat/ReadAloud.ts"
-import { contextShare, costTier, estimateTokens, formatTokens, priceText } from "../src/domain/Chat.ts"
+import { answerPieces, chatTitle, contextShare, costTier, estimateTokens, formatTokens, priceText } from "../src/domain/Chat.ts"
 import { pathOf, siblingOf, titleFrom, type ChatNode } from "../src/templates/ai-chat/domain/Chat.ts"
 import { Chats, ChatsFixture } from "../src/templates/ai-chat/services/Chats.ts"
 import { answerTo, kindOf } from "../src/templates/ai-chat/services/answers.ts"
@@ -32,6 +32,18 @@ describe("chat domain words", () => {
 		expect(percentText(0.996)).toBe("99%")
 		expect(percentText(1)).toBe("100%")
 		expect(contextShare({ limit: 100, system: 60, files: 60, conversation: 0 })).toBe(1)
+	})
+
+	it("names a chat from its first question, cut at a word", () => {
+		expect(chatTitle("  Who has   the most open issues?\nand why")).toBe("Who has the most open issues?")
+		expect(chatTitle("Which of the export issues still need a reviewer before Friday's release goes out", 40)).toBe("Which of the export issues still need a…")
+	})
+
+	it("streams an answer a few words at a time, losing nothing", () => {
+		const answer = "Three issues are open, two of them urgent.\n\n- WEB-12"
+		expect(answerPieces(answer, 3)).toEqual(["Three issues are ", "open, two of ", "them urgent.\n\n- ", "WEB-12"])
+		expect(answerPieces(answer).join("")).toBe(answer)
+		expect(answerPieces("")).toEqual([])
 	})
 
 	it("groups models by family in the order they come", () => {

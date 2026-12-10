@@ -32,7 +32,6 @@ export const IssueTrackerRoute = Route.union({
 	Documents: Route.make("/documents", { search: { team: Schema.optional(Schema.String) } }),
 	Document: Route.make("/documents/:id", { params: { id: Schema.String } }),
 	/** questions about the workspace, or one issue, cycle or project (`scope` and `ref`); `chat` opens a past one */
-	Ask: Route.make("/ask", { search: { scope: Schema.optional(Schema.String), ref: Schema.optional(Schema.String), chat: Schema.optional(Schema.String) } }),
 	/** issues whose words match `q`, narrowed by is:, team: and assignee: */
 	Search: Route.make("/search", { search: { q: Schema.optional(Schema.String) } }),
 	/** members and invitations; the other tabs are `/settings/notifications`, `/settings/keys` and `/settings/import` */
@@ -69,10 +68,6 @@ export const viewRoute = (scope: IssueScope, view: string, first: string | undef
 export const viewHref = (view: string, first: string | undefined, scope: IssueScope = { _tag: "All" }) => IssueTrackerRoute.print(viewRoute(scope, view, first))
 export const documentHref = (id: string) => IssueTrackerRoute.print(IssueTrackerRoute.Document({ params: { id } }))
 export const issueHref = (id: string) => IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id } }))
-/** Ask about the workspace, or one issue, cycle or project; with `chat`, that chat. */
-export const askRoute = (scope: { readonly kind: string; readonly ref: string }, chat: string | null = null) =>
-	IssueTrackerRoute.Ask({ search: { ...(scope.kind === "workspace" ? {} : { scope: scope.kind, ref: scope.ref }), ...(chat === null ? {} : { chat }) } })
-export const askHref = (scope: { readonly kind: string; readonly ref: string }, chat: string | null = null) => IssueTrackerRoute.print(askRoute(scope, chat))
 export const searchRoute = (q: string) => IssueTrackerRoute.Search({ search: q.trim() === "" ? {} : { q } })
 
 /** The sidebar's id: on a phone it is a drawer, opened from the button that leads each page's header */
