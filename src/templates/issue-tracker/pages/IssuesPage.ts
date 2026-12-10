@@ -7,7 +7,8 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../agent/Agent.ts"
 import { Button } from "../../../Button.ts"
 import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
-import { type Item, type Property, type SavedView, Value, View } from "../../../domain/Record.ts"
+import { type Item, type SavedView, Value, View } from "../../../domain/Record.ts"
+import { CopyText } from "../../../Clipboard.ts"
 import { Input } from "../../../FormControls.ts"
 import { Kbd } from "../../../Kbd.ts"
 import { Board } from "../../../Board.ts"
@@ -29,7 +30,9 @@ import { changeToast, PageEvents, scopeIssues } from "../components/scope.ts"
 import { boardFields, issueCard as card } from "../components/board.ts"
 import { TrackerCommands } from "../components/TrackerCommands.ts"
 import { issueFieldsFor, IssuesTag, issueShortcuts, ViewsTag } from "../domain/Issue.ts"
-import { addDays, type Workspace, emptyWorkspace, teamIn } from "../domain/Workspace.ts"
+import { addDays, emptyWorkspace, teamIn } from "../domain/Workspace.ts"
+import { AddLabelTo, ArchiveIssues, FavoriteIssues } from "../writes.ts"
+import { copiedToast, rowAction, rowMenu, withColumn } from "../components/rowMenu.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListIssues } from "../queries/ListIssues.ts"
 import { ListViews } from "../queries/ListViews.ts"
@@ -72,6 +75,15 @@ export const IssuesPageMessage = UiSchema.TaggedEnum({
 	ClickedRetry: {},
 	/** the edits one gesture asked for have all arrived */
 	GatheredChange: {},
+	/** a row's or card's menu, or the selection's "…": one of `rowMenu`'s entries for these issues */
+	RequestedRowAction: { action: Schema.String, items: Schema.Array(Schema.String) },
+	Copied: { copied: Schema.Boolean, what: Schema.String },
+	/** a name typed into the labels picker that no label has */
+	RequestedNewLabel: { label: Schema.String, items: Schema.Array(Schema.String) },
+	Refused: { reason: Schema.String },
+	Settled: {},
+	/** a board column's menu hid it, or the hidden-columns rail showed it again */
+	RequestedColumnVisibility: { group: Schema.String, hidden: Schema.Boolean },
 })
 type IssuesPageMessage = typeof IssuesPageMessage.Type
 
@@ -198,6 +210,7 @@ const listColumns = [
 ] as const
 const compactHidden: ReadonlyArray<string> = ["labels", "project", "milestone", "cycle", "estimate", "due", "start", "created", "creator", "team"]
 
+
 const IssuesPageProps = Schema.Struct({
 	scope: IssueScope,
 	/** the saved view's id; null for the scope's first */
@@ -222,6 +235,8 @@ const IssuesPageModel = Schema.Struct({
 	/** the change still gathering from one gesture, for the root's Undo, and its first request */
 	gathering: Change,
 	gatheredFrom: Schema.String,
+	/** the board columns put away, by the field the board groups by */
+	hiddenColumns: Schema.Record(Schema.String, Schema.Array(Schema.String)),
 })
 type IssuesPageModel = typeof IssuesPageModel.Type
 
@@ -269,7 +284,7 @@ export const IssuesPageNoDeps = Html.component({
 	},
 	restore: (model) => ({ ...model, outcomes: [] }),
 }).make({
-	init: () => ({ config: null, query: "", outcomes: [], compact: false, range: null, scale: "week" as const, focusAsked: 0, gathering: [], gatheredFrom: "" }),
+	init: () => ({ config: null, query: "", outcomes: [], compact: false, range: null, scale: "week" as const, focusAsked: 0, gathering: [], gatheredFrom: "", hiddenColumns: {} }),
 	subscriptions: ($) => [
 		IssuesAgent($),
 		// j and k work from anywhere on the page, as in the list itself
@@ -335,6 +350,30 @@ export const IssuesPageNoDeps = Html.component({
 		ClickedRetry: ($) => $.run(ReloadIssues.make()),
 		RequestedTimelineRange: ($, { from, to }) => $.evolve({ range: { from, to } }),
 		RequestedTimelineScale: ($, { scale }) => $.evolve({ scale }),
+		RequestedRowAction: ($, { action, items }) => {
+			const all = AsyncResult.getOrElse($.queries.issues, () => [])
+			const picked = rowAction(action, items.flatMap((id) => all.filter((i) => i.id === id)), AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace), typeof location === "undefined" ? "" : location.origin)
+			switch (picked?._tag) {
+				case "Copy": return $.run(CopyText.make({ text: picked.text }).pipe(Command.map((ok) => IssuesPageMessage.Copied({ copied: ok, what: picked.what }))))
+				case "Favorite": return $.run(FavoriteIssues.make({ issues: picked.issues })).send(ToastProvider, showToast({ id: "favorited", title: picked.toast }))
+				case "Archive": return $.run(ArchiveIssues.make({ ids: picked.ids })).send(ToastProvider, showToast({ id: "archived", title: picked.toast }))
+				case "Refuse": return $.send(ToastProvider, showToast({ id: "archived", title: picked.toast }))
+				default: return $.model
+			}
+		},
+		Copied: ($, { copied, what }) => $.send(ToastProvider, showToast({ id: "copied", title: copiedToast(copied, what) })),
+		RequestedNewLabel: ($, { label, items }) => $.run(AddLabelTo.make({ name: label, items }).pipe(Command.match({
+			onSuccess: () => IssuesPageMessage.Settled(),
+			onFailure: ({ reason }) => IssuesPageMessage.Refused({ reason }),
+		}))),
+		Refused: ($, { reason }) => $.send(ToastProvider, showToast({ id: "refused", title: reason })),
+		Settled: ($) => $.model,
+		RequestedColumnVisibility: ($, { group, hidden }) => {
+			const views = inScope(AsyncResult.getOrElse($.queries.views, () => []), $.props.scope)
+			const by = (draftOf($.model, $.props) ?? savedView(views, $.props.view)?.view)?.groupBy
+			if (by == null) return $.model
+			return $.evolve({ hiddenColumns: (all) => withColumn(all, by, group, hidden) })
+		},
 		RequestedCommand: ($, { id }) => {
 			const command = commandOf(id)
 			switch (command?._tag) {
@@ -367,13 +406,14 @@ export const IssuesPageNoDeps = Html.component({
 		const scopeHref = IssueTrackerRoute.print(scope._tag === "Team" ? IssueTrackerRoute.Team({ params: { team: scope.team } }) : scope._tag === "Mine" ? IssueTrackerRoute.MyIssues() : IssueTrackerRoute.Issues())
 		const common = {
 			RequestedEdit: (e: Edit) => IssuesPageMessage.RequestedEdit(e),
-			// a picker's search adds no new options here
-			RequestedNewChoice: () => undefined,
-			RequestedColumnVisibility: () => undefined,
+			// "New label …" from the labels picker; no other field makes new choices
+			RequestedNewChoice: ({ key, label, items }: { readonly key: string; readonly label: string; readonly items: ReadonlyArray<string> }) =>
+				key === "labels" ? IssuesPageMessage.RequestedNewLabel({ label, items }) : undefined,
+			RequestedColumnVisibility: ({ group, hidden }: { readonly group: string; readonly hidden: boolean }) => IssuesPageMessage.RequestedColumnVisibility({ group, hidden }),
 			RequestedOpen: ({ item }: { readonly item: string }) => IssuesPageMessage.RequestedOpen({ item }),
 			RequestedCreate: ({ group, values }: { readonly group?: string | undefined; readonly values?: Readonly<Record<string, Value>> | undefined }) =>
 				IssuesPageMessage.RequestedCreate({ ...(group === undefined ? {} : { group }), ...(values === undefined ? {} : { values }) }),
-			RequestedAction: () => undefined,
+			RequestedAction: ({ action, items }: { readonly action: string; readonly items: ReadonlyArray<string> }) => IssuesPageMessage.RequestedRowAction({ action, items }),
 			RequestedReorder: ({ item, before }: { readonly item: string; readonly before: string | null }) => IssuesPageMessage.RequestedReorder({ item, before }),
 			RequestedView: ({ view }: { readonly view: View }) => IssuesPageMessage.RequestedView({ view }),
 			Selected: () => undefined,
@@ -403,10 +443,11 @@ export const IssuesPageNoDeps = Html.component({
 				}))
 			}
 			return view.layout === "board"
-				? Board(h, { key, props: { label: "Issues", agentId: `issue-tracker-board:${key}`, records, fields: boardFields(fields, view, workspace.states), view: shown, shortcuts: issueShortcuts, outcomes, card, create: "New issue", reorderable: true, locale: localeOf(h, undefined) ?? "en-US" },
+				? Board(h, { key, props: { label: "Issues", agentId: `issue-tracker-board:${key}`, records, fields: boardFields(fields, view, workspace.states), view: shown, shortcuts: issueShortcuts, outcomes, card, create: "New issue", reorderable: true, menu: rowMenu,
+					hiddenColumns: view.groupBy == null ? [] : (model.hiddenColumns[view.groupBy] ?? []), locale: localeOf(h, undefined) ?? "en-US" },
 					onEmit: common })
 				// a narrow list gives its width to titles: no checkboxes (j/k and x still select) and no keys
-				: RecordList(h, { key, props: { label: "Issues", agentId: `issue-tracker-list:${key}`, records: compact ? records.map(({ prefix: _, ...item }) => item) : records, fields, selectable: !compact, reorderable: true, view: shown, shortcuts: issueShortcuts, outcomes, columns: listColumns, fresh: h.props.fresh === null ? [] : [h.props.fresh],
+				: RecordList(h, { key, props: { label: "Issues", agentId: `issue-tracker-list:${key}`, records: compact ? records.map(({ prefix: _, ...item }) => item) : records, fields, selectable: !compact, reorderable: true, view: shown, shortcuts: issueShortcuts, outcomes, columns: listColumns, menu: rowMenu, fresh: h.props.fresh === null ? [] : [h.props.fresh],
 					create: "New issue", noun: { one: "issue", other: "issues" }, locale: localeOf(h, undefined) ?? "en-US",
 					empty: { title: needle === "" ? "No issues match this view" : `No issues match “${query.trim()}”`, hint: "Change the filter or clear the search.", create: "New issue" } },
 				onEmit: common })
@@ -474,5 +515,5 @@ export const IssuesPageNoDeps = Html.component({
 
 /** The page with its queries and Commands, over the root's `Issues`. */
 export const IssuesPage = IssuesPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, UpdateIssue.layer, ReorderIssue.layer, SaveView.layer, DeleteView.layer, ShareView.layer).pipe(Layer.provide(IssuesLive)),
+	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, UpdateIssue.layer, ReorderIssue.layer, SaveView.layer, DeleteView.layer, ShareView.layer, FavoriteIssues.layer, ArchiveIssues.layer, AddLabelTo.layer).pipe(Layer.provide(IssuesLive)),
 ))

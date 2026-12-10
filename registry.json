@@ -85502,6 +85502,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/board.ts"
         },
         {
+          "path": "src/templates/issue-tracker/components/rowMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/rowMenu.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/components/scope.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/scope.ts"
@@ -94423,6 +94428,11 @@
           "path": "src/templates/issue-tracker/components/board.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/board.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/components/rowMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/rowMenu.ts"
         },
         {
           "path": "src/templates/issue-tracker/components/scope.ts",

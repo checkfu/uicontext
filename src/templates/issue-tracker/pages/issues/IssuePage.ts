@@ -45,7 +45,7 @@ import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { ChangeComment, ChangeFiles, ChangeLinks, ChangePullRequest, SummarizeDiscussion, DecideSuggestion, EditIssue } from "../../writes.ts"
+import { AddLabelTo, ChangeComment, ChangeFiles, ChangeLinks, ChangePullRequest, SummarizeDiscussion, DecideSuggestion, EditIssue } from "../../writes.ts"
 import { RecordLinks } from "../../../../RecordLinks.ts"
 import { PullRequestCard } from "../../../../PullRequest.ts"
 import { Summary } from "../../../../Summary.ts"
@@ -69,6 +69,10 @@ const mentionable = members.filter((m) => m.id !== meActor.id)
 
 export const IssuePageMessage = UiSchema.TaggedEnum({
 	ChangedPresence: { viewers: Schema.Array(Viewer) },
+	/** a name typed into the labels picker that no label has */
+	RequestedNewLabel: { label: Schema.String },
+	FailedNewLabel: { reason: Schema.String },
+	AddedLabel: {},
 	RequestedEdit: Edit.fields,
 	SucceededEditIssue: { request: Schema.String },
 	FailedEditIssue: { request: Schema.String, reason: Schema.String },
@@ -329,6 +333,12 @@ export const IssuePageNoDeps = Html.component({
 		SucceededComment: ($, { request }) => $.evolve({ reacting: (all) => all.filter((r) => r.request !== request), commentOutcomes: (o) => [...o.slice(-40).filter((x) => x.request !== request), accepted(request)] }),
 		FailedComment: ($, { request, reason }) => $.evolve({ reacting: (all) => all.filter((r) => r.request !== request), commentOutcomes: (o) => [...o.slice(-40).filter((x) => x.request !== request), refused(request, reason)] }),
 		RequestedOpen: ($, { item }) => $.run(push(IssueTrackerRoute.Issue({ params: { id: item } }))),
+		RequestedNewLabel: ($, { label }) => $.run(AddLabelTo.make({ name: label, items: [$.props.id] }).pipe(Command.match({
+			onSuccess: () => IssuePageMessage.AddedLabel(),
+			onFailure: ({ reason }) => IssuePageMessage.FailedNewLabel({ reason }),
+		}))),
+		AddedLabel: ($) => $.model,
+		FailedNewLabel: ($, { reason }) => $.send(ToastProvider, showToast({ id: "new-label", title: reason })),
 		Copied: ($, { id }) => (id === "branch" ? $.send(ToastProvider, showToast({ id: `copied:${$.props.id}`, title: "Copied branch name" })) : $.model),
 		ClickedDetailAction: ($, { action }) => (action === "accept"
 			? $.run(TriageFromPage.make({ id: $.props.id, decision: { _tag: "Accept" } }).pipe(Command.afterRefetch("3 seconds")))
@@ -637,7 +647,7 @@ export const IssuePageNoDeps = Html.component({
 				onEmit: {
 					RequestedOpen: ({ item }) => IssuePageMessage.RequestedOpen({ item }),
 					RequestedEdit: (e) => IssuePageMessage.RequestedEdit(e),
-					RequestedNewChoice: () => undefined,
+					RequestedNewChoice: ({ key, label }) => (key === "labels" ? IssuePageMessage.RequestedNewLabel({ label }) : undefined),
 					// Archive, Unarchive and Remove duplicate are the command menu's own commands
 					RequestedAction: ({ action }) => (commandOf(action) === undefined ? IssuePageMessage.ClickedDetailAction({ action }) : IssuePageMessage.RequestedCommand({ id: action })),
 				},
@@ -688,5 +698,5 @@ const SubIssueRow = (h: Html.H<IssuePageMessage>, issue: Item, states: ReadonlyA
 }
 
 export const IssuePage = IssuePageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(GetIssue.layer, ListIssues.layer, ListViews.layer, GetWorkspace.layer, EditIssue.layer, CreateSubIssue.layer, TriageFromPage.layer, SaveDescription.layer, ChangeComment.layer, ChangeLinks.layer, ChangeFiles.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer).pipe(Layer.provideMerge(IssuesLive)),
+	Layer.mergeAll(GetIssue.layer, ListIssues.layer, ListViews.layer, GetWorkspace.layer, EditIssue.layer, CreateSubIssue.layer, TriageFromPage.layer, SaveDescription.layer, ChangeComment.layer, ChangeLinks.layer, ChangeFiles.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer, AddLabelTo.layer).pipe(Layer.provideMerge(IssuesLive)),
 ))

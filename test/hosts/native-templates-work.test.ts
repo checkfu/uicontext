@@ -531,6 +531,20 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("hides a board column from its menu and shows it again from the rail", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/views/board")
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.fire(role("button", { name: "In Review options" }), "press", press)
+				yield* play.fire(role("menuitem", { name: "Hide column" }), "press", press)
+				yield* play.expect(Locator.testId("column-review")).toBeAbsent()
+				yield* play.fire(role("button", { name: /^Show In Review/u }), "press", press)
+				yield* play.expect(Locator.testId("column-review")).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("searches issues from the bar, opens a hit, and goes back to the search", () =>
 		run(
 			Effect.gen(function* () {

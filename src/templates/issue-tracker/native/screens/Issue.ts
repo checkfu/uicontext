@@ -28,7 +28,7 @@ import { Issues } from "../../services/Issues.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
-import { ChangeComment, ChangeFiles, DescribeIssue, ChangeLinks, ChangePullRequest, SummarizeDiscussion, DecideSuggestion, EditIssue } from "../../writes.ts"
+import { AddLabelTo, ChangeComment, ChangeFiles, DescribeIssue, ChangeLinks, ChangePullRequest, SummarizeDiscussion, DecideSuggestion, EditIssue } from "../../writes.ts"
 import { RecordLinks } from "../../../../native/RecordLinks.ts"
 import { Open } from "@effect/ui-native/kit/Linking"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
@@ -47,6 +47,10 @@ import { SimilarList } from "../../../../native/SimilarList.ts"
 
 const IssueMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
+	/** a name typed into the labels sheet that no label has */
+	RequestedNewLabel: { label: Schema.String },
+	FailedNewLabel: { reason: Schema.String },
+	AddedLabel: {},
 	RequestedEdit: Edit.fields,
 	SucceededEdit: { request: Schema.String },
 	FailedEdit: { request: Schema.String, reason: Schema.String },
@@ -233,6 +237,12 @@ export const IssueScreen = Native.component({
 		AnsweredSummary: ($, { reason }) => $.evolve({ summarizing: false, summaryError: reason }),
 		AnsweredMerge: ($, { reason }) => $.evolve({ merging: null, mergeError: reason }),
 		PressedLink: ($, { url }) => $.run(Open.make({ url }).pipe(Command.asNoop)),
+		RequestedNewLabel: ($, { label }) => $.run(AddLabelTo.make({ name: label, items: [$.props.id] }).pipe(Command.match({
+			onSuccess: () => IssueMessage.AddedLabel(),
+			onFailure: ({ reason }) => IssueMessage.FailedNewLabel({ reason }),
+		}))),
+		AddedLabel: ($) => $.model,
+		FailedNewLabel: ($, { reason }) => $.send(ToastProvider, showToast({ id: "new-label", title: reason, variant: "danger" })),
 		Copied: ($, { id }) => (id === "branch" ? $.send(ToastProvider, showToast({ id: `copied:${$.props.id}`, title: "Copied branch name" })) : $.model),
 		EditedDescription: ($, { blocks }) => $.evolve({ description: blocks, unsaved: true, saveError: null, edits: (n) => n + 1 }),
 		PausedDescription: ($) => ($.model.unsaved && $.model.description !== null
@@ -289,7 +299,7 @@ export const IssueScreen = Native.component({
 					...(canArchive(workspace.states, issue) ? { actions: [{ id: "archive", label: "Archive" }] } : {}),
 				},
 				// the screen shows no previous and next
-				onEmit: { RequestedNewChoice: () => undefined, RequestedEdit: (e) => IssueMessage.RequestedEdit(e), RequestedAction: ({ action }) => acted(action), RequestedOpen: () => undefined },
+				onEmit: { RequestedNewChoice: ({ key, label }) => (key === "labels" ? IssueMessage.RequestedNewLabel({ label }) : undefined), RequestedEdit: (e) => IssueMessage.RequestedEdit(e), RequestedAction: ({ action }) => acted(action), RequestedOpen: () => undefined },
 				slots: {
 					body: h.view.style(s.section).onMount(SaveDescriptionOnLeave({ id: issue.id, blocks: model.unsaved ? model.description : null })).children(
 						h.text.style(s.heading).prop("role", "heading").children("Description"),
