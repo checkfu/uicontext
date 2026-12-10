@@ -1300,6 +1300,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/pullRequest.ts"
         },
         {
+          "path": "src/locale/en/pullRequestOverview.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/pullRequestOverview.ts"
+        },
+        {
           "path": "src/locale/en/qrCode.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/qrCode.ts"
@@ -2793,6 +2798,11 @@
           "path": "src/locale/en/pullRequest.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pullRequest.ts"
+        },
+        {
+          "path": "src/locale/en/pullRequestOverview.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/pullRequestOverview.ts"
         },
         {
           "path": "src/locale/en/qrCode.ts",
@@ -4295,6 +4305,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/pullRequest.ts"
         },
         {
+          "path": "src/locale/en/pullRequestOverview.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/pullRequestOverview.ts"
+        },
+        {
           "path": "src/locale/en/qrCode.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/qrCode.ts"
@@ -5793,6 +5808,11 @@
           "path": "src/locale/en/pullRequest.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pullRequest.ts"
+        },
+        {
+          "path": "src/locale/en/pullRequestOverview.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/pullRequestOverview.ts"
         },
         {
           "path": "src/locale/en/qrCode.ts",
@@ -7298,6 +7318,11 @@
           "path": "src/locale/en/pullRequest.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pullRequest.ts"
+        },
+        {
+          "path": "src/locale/en/pullRequestOverview.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/pullRequestOverview.ts"
         },
         {
           "path": "src/locale/en/qrCode.ts",
@@ -40347,6 +40372,145 @@
       ]
     },
     {
+      "name": "pull-request-overview",
+      "type": "registry:item",
+      "title": "Pull Request Overview",
+      "description": "The top of a pull request's review page: title, branches, the issue it closes, and where it stands, who reviews it and what blocks the merge.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/avatar",
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/diff-stat",
+        "checkfu/uicontext/progress",
+        "checkfu/uicontext/status"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/PullRequestOverview.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PullRequestOverview.core.ts"
+        },
+        {
+          "path": "src/PullRequestOverview.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PullRequestOverview.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/AiFill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
+        },
+        {
+          "path": "src/domain/Checks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Checks.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/pullRequestOverview.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/pullRequestOverview.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "flow-diagram",
       "type": "registry:item",
       "title": "Flow Diagram",
@@ -48664,6 +48828,16 @@
           "target": "~/src/ui/uicontext/components/PullRequest.ts"
         },
         {
+          "path": "src/PullRequestOverview.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PullRequestOverview.core.ts"
+        },
+        {
+          "path": "src/PullRequestOverview.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PullRequestOverview.ts"
+        },
+        {
           "path": "src/QrCode.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/QrCode.ts"
@@ -51567,6 +51741,11 @@
           "path": "src/locale/en/pullRequest.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pullRequest.ts"
+        },
+        {
+          "path": "src/locale/en/pullRequestOverview.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/pullRequestOverview.ts"
         },
         {
           "path": "src/locale/en/qrCode.ts",
@@ -65091,6 +65270,164 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "pull-request-overview-native",
+      "type": "registry:item",
+      "title": "Pull Request Overview for Effect UI Native",
+      "description": "The pull request overview for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/PullRequestOverview.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PullRequestOverview.core.ts"
+        },
+        {
+          "path": "src/domain/AiFill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
+        },
+        {
+          "path": "src/domain/Checks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Checks.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/pullRequestOverview.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/pullRequestOverview.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Avatar.ts"
+        },
+        {
+          "path": "src/native/Badge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Badge.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Progress.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Progress.ts"
+        },
+        {
+          "path": "src/native/PullRequestOverview.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/PullRequestOverview.ts"
+        },
+        {
+          "path": "src/native/Skeleton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
+        },
+        {
+          "path": "src/native/StatusBadge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/StatusBadge.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/custom.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/custom.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
     },
@@ -96833,6 +97170,7 @@
         "checkfu/uicontext/plan-review",
         "checkfu/uicontext/popover",
         "checkfu/uicontext/public-link",
+        "checkfu/uicontext/pull-request-overview",
         "checkfu/uicontext/query-view",
         "checkfu/uicontext/radio-group",
         "checkfu/uicontext/resizable-panels",
@@ -96892,6 +97230,11 @@
           "path": "src/Notifications.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Notifications.ts"
+        },
+        {
+          "path": "src/PullRequestOverview.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PullRequestOverview.core.ts"
         },
         {
           "path": "src/ReviewQueue.core.ts",
@@ -108839,6 +109182,11 @@
           "target": "~/src/ui/uicontext/components/PublicLink.core.ts"
         },
         {
+          "path": "src/PullRequestOverview.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PullRequestOverview.core.ts"
+        },
+        {
           "path": "src/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
@@ -109209,6 +109557,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/publicLink.ts"
         },
         {
+          "path": "src/locale/en/pullRequestOverview.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/pullRequestOverview.ts"
+        },
+        {
           "path": "src/locale/en/queryView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
@@ -109459,6 +109812,11 @@
           "target": "~/src/ui/uicontext/components/native/PlanReview.ts"
         },
         {
+          "path": "src/native/Progress.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Progress.ts"
+        },
+        {
           "path": "src/native/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Prose.ts"
@@ -109467,6 +109825,11 @@
           "path": "src/native/PublicLink.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/PublicLink.ts"
+        },
+        {
+          "path": "src/native/PullRequestOverview.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/PullRequestOverview.ts"
         },
         {
           "path": "src/native/QueryView.ts",

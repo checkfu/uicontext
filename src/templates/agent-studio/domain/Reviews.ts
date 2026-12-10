@@ -1,12 +1,13 @@
 import { checksSummary } from "../../../domain/Checks.ts"
 import type { QueueItem } from "../../../ReviewQueue.core.ts"
-import { ownerOf, type Reviewer, type Workspace } from "./Workspace.ts"
+import type { PullRequestOverviewData } from "../../../PullRequestOverview.core.ts"
+import { diffSize, ownerOf, type PullRequest, type Reviewer, type Workspace } from "./Workspace.ts"
 
 // The studio's pull requests as the kit's Review Queue lists them: one per workspace that opened one,
 // by the workspace's id, so opening a row opens the workspace's changes.
 
 /** Where people's reviews stand on the whole: a change asked wins over an approval. An agent's review informs; it doesn't decide. */
-export const reviewOf = (reviewers: ReadonlyArray<Reviewer>): QueueItem["review"] => {
+export const reviewOf = (reviewers: ReadonlyArray<Reviewer>): NonNullable<QueueItem["review"]> => {
 	const people = reviewers.filter((r) => r.kind !== "agent")
 	return people.some((r) => r.state === "changes") ? "changes" : people.some((r) => r.state === "approved") ? "approved" : "none"
 }
@@ -31,3 +32,14 @@ export const queueItemsOf = (workspaces: ReadonlyArray<Workspace>, you: string):
 			...(w.unread ? { unread: true } : {}),
 		}]
 	})
+
+/** A workspace's pull request as the kit's Pull Request Overview reads it. */
+export const overviewOf = (w: Workspace, pr: PullRequest, you: string): PullRequestOverviewData => {
+	const size = diffSize(w)
+	return {
+		title: pr.title, number: pr.number, repository: w.repo, author: ownerOf(w, you), head: w.branch, base: w.base, state: pr.state,
+		additions: size.additions, deletions: size.deletions,
+		reviewers: pr.reviewers ?? [], checks: pr.checks,
+		sync: w.conflicts.length > 0 ? { state: "conflicts", files: w.conflicts.length } : w.behind > 0 ? { state: "behind", commits: w.behind } : { state: "clean" },
+	}
+}
