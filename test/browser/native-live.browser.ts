@@ -90,14 +90,14 @@ it("opens Compose over the mail list's day headings", async () => {
 	await until(() => screen.textContent?.includes("New message") === true, "the compose sheet")
 }, 90_000)
 
-it("goes back from a deal to the list", async () => {
-	const screen = await surface("crm", true)
-	await userEvent.click(await find<HTMLElement>(screen, "[role=tab][aria-label^=Deals]"))
+it("goes back from a record to the list", async () => {
+	const screen = await surface("tables", true)
 	const row = await find<HTMLElement>(screen, "[data-testid^=record-]")
-	await userEvent.click(row)
+	// the row's name, clear of the owner cell, which opens its picker
+	await userEvent.click(row, { position: { x: 16, y: 12 } })
 	const back = await find<HTMLElement>(screen, "[role=button][aria-label^=Back]")
 	await userEvent.click(back)
-	await until(() => screen.querySelector("[role=button][aria-label^=Back]") === null && screen.querySelector("[data-testid^=record-]") !== null, "the deals list again")
+	await until(() => screen.querySelector("[role=button][aria-label^=Back]") === null && screen.querySelector("[data-testid^=record-]") !== null, "the records again")
 }, 90_000)
 
 it("pads a sheet that slides in by the screen's bottom inset only, so its contents show", async () => {

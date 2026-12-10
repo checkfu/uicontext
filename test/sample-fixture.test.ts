@@ -43,7 +43,7 @@ describe("sample fixtures", () => {
 		expect(sampleFixture()).toBe("huge")
 		expect(launchFromLink("issue-tracker?fixture=")).toBe("issue-tracker")
 		expect(sampleFixture()).toBeUndefined()
-		expect(launchFromLink("uicapture://crm/deals#top")).toBe("crm")
+		expect(launchFromLink("uicapture://email/mail#top")).toBe("email")
 	})
 
 	it("bots: the edge cases have long, emoji and right-to-left names; the empty team is the primary bot alone", () => {
