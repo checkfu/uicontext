@@ -1,13 +1,17 @@
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { View, viewOf } from "../../../../src/domain/Record.ts"
 import { filterItems, ViewToolbar } from "../../../../src/Filter.ts"
 import { dealFields, deals } from "./deals.ts"
 import { only } from "../../../../src/Emit.ts"
+import { sx } from "../../../../src/Sx.ts"
 
 // Pass the records as `items` and each value list counts them: open Stage to see how many of Ana's
 // deals sit in each stage. Picked stages lead the list; stages none of her deals are in fold away.
+
+const styles = stylex.create({ frame: { inlineSize: "100%" } })
 
 const Message = UiSchema.TaggedEnum({ ChangedView: { view: View } })
 
@@ -32,7 +36,7 @@ export const CountedDeals = Html.component({
 	}),
 	update: { ChangedView: ($, { view }) => $.evolve({ view }) },
 	view: (h, { view }) =>
-		ViewToolbar(h, {
+		h.div.attrs(sx(styles.frame)).children(ViewToolbar(h, {
 			props: {
 				label: "Deals",
 				agentId: "deals-counted",
@@ -44,11 +48,12 @@ export const CountedDeals = Html.component({
 				locale: "en-US",
 			},
 			onEmit: only({ RequestedView: ({ view }) => Message.ChangedView({ view }) }),
-		}),
+		})),
 })
 
 export const example = {
 	title: "Value counts",
 	description: "With `items`, each choice shows how many records hold it under the rest of the filter. Picked choices lead; choices with none fold away.",
 	order: 5,
+	stage: "fill",
 }
