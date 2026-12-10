@@ -28,6 +28,7 @@ const Frame = Html.component({
 			],
 			current: "inbox",
 			account: { name: "Ada Park", meta: "Owner" },
+			create: { label: "New note", key: "n", pressed: Message.Heard({ event: "create" }) },
 			...(h.props.bare ? { sidebar: false as const } : {}),
 			rail: h.nav.attrs({ "aria-label": "Places" }).children(h.a.attrs({ href: "#home" }).children("Home")),
 			main: h.p.children("the page"),
@@ -41,6 +42,12 @@ describe("AppFrame with sidebar: false", () => {
 		expect(html).toMatch(/<nav[^>]*aria-label="Northwind"/u)
 		expect(html).toContain("Ada Park")
 		expect(html).toMatch(/aria-label="Hide [^"]*"/u)
+	})
+
+	it("draws the one create button at the top of the sidebar, with its key", async () => {
+		const html = await ssr(Frame, { bare: false, pinned: false })
+		expect(html).toMatch(/<button[^>]*aria-keyshortcuts="N"[^>]*>[\s\S]*?New note/u)
+		expect(html.indexOf("New note")).toBeLessThan(html.indexOf(">Inbox<"))
 	})
 
 	it("lists each group's links, named by its label, with the current page marked", async () => {

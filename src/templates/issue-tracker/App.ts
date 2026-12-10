@@ -170,8 +170,6 @@ const push = (route: IssueTrackerRoute) => Router.push(IssueTrackerRoute, route)
 
 const styles = stylex.create({
 	signIn: { display: "grid", placeItems: "center", minBlockSize: "100dvh", padding: space.xl },
-	compose: { display: "flex", alignItems: "center", gap: space.sm, width: "100%", justifyContent: "flex-start" },
-	composeKey: { marginInlineStart: "auto" },
 	sheet: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: space.xl },
 	sheetGroup: { display: "grid", gap: space.sm, alignContent: "start", margin: 0 },
 	sheetHeading: { margin: 0, fontSize: font.xs, fontWeight: weight.semibold, color: color.faint, textTransform: "uppercase", letterSpacing: "0.04em" },
@@ -497,10 +495,7 @@ export const IssueTrackerNoDeps = Html.component({
 							signOut: IssueTrackerMessage.FollowedLink({ href: IssueTrackerRoute.print(IssueTrackerRoute.SignIn({ search: { out: "1" } })) }),
 						},
 						current,
-						sidebarTop: Button(h, { emphasis: "outline", size: "sm", style: styles.compose })
-							.attrs({ "aria-keyshortcuts": "C" })
-							.on("click", IssueTrackerMessage.RequestedCreate({ values: {} }))
-							.children(FrameIcon(h, "plus"), "New issue", h.span.attrs(sx(styles.composeKey)).children(Kbd(h, "c", { size: "sm" }))),
+						create: { label: "New issue", key: "c", pressed: IssueTrackerMessage.RequestedCreate({ values: {} }) },
 						sections: [top, favoriteLinks, screens, viewLinks, ownLinks, teamLinks].filter((section) => section.items.length > 0),
 						main: page,
 					}),

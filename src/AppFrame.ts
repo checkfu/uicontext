@@ -8,10 +8,12 @@ import { formatNumber } from "./domain/Format.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { appFrameLabels } from "./locale/en/appFrame.ts"
 import { iconPaths, type IconName } from "./icons/paths.ts"
-import type { FrameAccount, FrameLink, FrameSection } from "./frame.ts"
+import type { FrameAccount, FrameCreate, FrameLink, FrameSection } from "./frame.ts"
 import { ColorDot } from "./ColorDot.ts"
 import { NavigationLinks } from "effect/ui/kit"
 import { AccountMenu } from "./AccountMenu.ts"
+import { Button } from "./Button.ts"
+import { Kbd } from "./Kbd.ts"
 
 const { t } = labels(appFrameLabels)
 
@@ -110,6 +112,8 @@ const side = stylex.create({
 	// the links fill the sidebar's height, so a group pinned to its end sits above the account
 	fill: { flexGrow: 1 },
 	end: { marginTop: "auto" },
+	create: { display: "flex", alignItems: "center", justifyContent: "flex-start", gap: space.md, width: "100%", paddingInline: space.md },
+	createKey: { marginInlineStart: "auto" },
 	label: { color: color.faint, fontSize: font.xs, fontWeight: weight.medium, paddingInline: space.md, paddingBlock: space.xs },
 	link: {
 		display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: density.navRow, paddingInline: space.md, borderRadius: corner.control,
@@ -146,7 +150,7 @@ export const FrameIcon = <M>(h: Html.H<M>, name: FrameIconName, size = 15) => h.
 	"stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true",
 }).children(h.path.attr("d", iconPaths[name]))
 
-export type { FrameAccount, FrameLink, FrameSection }
+export type { FrameAccount, FrameCreate, FrameLink, FrameSection }
 
 export interface AppFrameOptions<M, Main, Panel, Top, Rail = never, Tabs = never, Status = never, Head = never, Side = never> {
 	/** the brand at the top of the sidebar: its name, its mark and the link home */
@@ -159,7 +163,12 @@ export interface AppFrameOptions<M, Main, Panel, Top, Rail = never, Tabs = never
 	readonly current: string | undefined
 	/** who's signed in, at the foot of the sidebar; leave it out when the rail shows them */
 	readonly account?: FrameAccount<M> | undefined
-	/** a control above the links: a "New issue" button, a search */
+	/**
+	 * the app's one create action, at the top of the sidebar: an outlined, full-width button with a
+	 * plus, its label and its key. The app listens for the key itself.
+	 */
+	readonly create?: FrameCreate<M> | undefined
+	/** a control above the links: a search, a filter */
 	readonly sidebarTop?: Top
 	/** in place of the brand at the top of the sidebar: a workspace switcher */
 	readonly sidebarHeader?: Head
@@ -228,7 +237,17 @@ export const AppFrame = <
 				h.span.attrs(sx(side.brandName)).children(app.name),
 			),
 			sidebar: bare ? undefined : h.div.attrs(sx(side.body)).children(
-				options.sidebarTop !== undefined && h.div.attrs(sx(side.top)).children(options.sidebarTop),
+				(options.create !== undefined || options.sidebarTop !== undefined) && h.div.attrs(sx(side.top)).children(
+					options.create !== undefined && Button(h, { emphasis: "outline", size: "sm", style: side.create })
+						.attrs({ "aria-keyshortcuts": options.create.key?.toUpperCase() })
+						.on("click", options.create.pressed)
+						.children(
+							FrameIcon(h, "plus"),
+							h.span.attrs(sx(side.linkLabel)).children(options.create.label),
+							options.create.key !== undefined && h.span.attrs(sx(side.createKey)).children(Kbd(h, options.create.key, { size: "sm" })),
+						),
+					options.sidebarTop,
+				),
 				options.sidebar !== undefined && options.sidebar !== false
 					? options.sidebar
 					: h.nav.attrs({ "aria-label": app.name, ...sx(side.top, sections.some((section) => section.end === true) && side.fill) }).children(

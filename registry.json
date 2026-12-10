@@ -16550,7 +16550,9 @@
       "registryDependencies": [
         "checkfu/uicontext/account-menu",
         "checkfu/uicontext/app-shell",
-        "checkfu/uicontext/color-dot"
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/color-dot",
+        "checkfu/uicontext/kbd"
       ],
       "files": [
         {
