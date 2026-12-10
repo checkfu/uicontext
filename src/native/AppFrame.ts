@@ -3,7 +3,7 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
 import type { View } from "effect/ui"
 import { formatNumber } from "../domain/Format.ts"
-import type { FrameAccount, FrameLink, FrameSection } from "../frame.ts"
+import type { FrameAccount, FrameCreate, FrameLink, FrameSection } from "../frame.ts"
 import { labels } from "../locale/labels.ts"
 import { appFrameLabels } from "../locale/en/appFrame.ts"
 import { pageHeaderLabels } from "../locale/en/pageHeader.ts"
@@ -119,6 +119,8 @@ export interface AppFrameOptions<M, Main = never, Panel = never, Top = never, St
 	 * heads itself (a document): the bar's title fades in past its own, on a pushed screen too
 	 */
 	readonly page?: Page | undefined
+	/** the app's one create action: a "+" at the end of a first screen's bar, named by its label */
+	readonly create?: FrameCreate<M> | undefined
 	/** buttons at the end of the bar; a screen that reports its own (BarActions.ts) shows them here instead */
 	readonly actions?: Native.NoTextInput<M, Actions>
 	/** the page's views, under the bar: a SegmentedControl or a TabRow, where the browser has a TabStrip */
@@ -331,7 +333,16 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 				.children(h.text.style({ ...s.barActionLabel, ...(action.tone === "primary" ? s.barActionPrimary : action.tone === "danger" ? s.barActionDanger : {}) }).prop("numberOfLines", 1).prop("maxFontSizeMultiplier", BAR_TEXT_MAX).children(action.label)),
 		)
 	// the top screen's buttons take the app's place while it shows them
-	const actions = screenBar.main !== undefined ? screenActions(screenBar.main) : options.actions
+	const create = options.create === undefined || options.back !== undefined
+		? null
+		: Pressable(h, { onPress: options.create.pressed, props: { ...pressFeedback(s.barPressed), hitSlop: 4 } })
+				.key("create")
+				.style(s.barButton)
+				.prop("role", "button")
+				.prop("accessibilityLabel", options.create.label)
+				.prop("testID", "bar-create")
+				.children(Icon(h, "plus", { size: 22, color: theme.color.accent }))
+	const actions = screenBar.main !== undefined ? screenActions(screenBar.main) : create === null ? options.actions : [options.actions, create]
 	const { app, current, drawer, account } = options
 	// `sidebar: false` leaves the drawer out, and its button
 	const nav = options.sidebar === false ? undefined : drawer

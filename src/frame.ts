@@ -42,3 +42,11 @@ export interface FrameAccount<M> {
 	/** what choosing an item sends, links included */
 	readonly picked?: ((id: string) => M | undefined) | undefined
 }
+
+/** The sidebar's create button: "New issue", the message it sends and the key that does the same. */
+export interface FrameCreate<M> {
+	readonly label: string
+	readonly pressed: M
+	/** one key, as `Kbd` writes it: "c" */
+	readonly key?: string | undefined
+}
