@@ -89,7 +89,7 @@ export const BranchRules = /* @__PURE__ */ Native.component(BranchRulesLogic).ma
 			const editing = draft !== null && draft.id === rule.id
 			const removing = model.removing === rule.id
 			const refused = refusedOf(props, rule.id)
-			return h.view.key(rule.id).style(s.row, i === 0 && s.first).prop("testID", `branch-rule-${rule.id}`).children(
+			return h.view.key(rule.id).style({ ...s.row, ...(i === 0 ? s.first : {}) }).prop("testID", `branch-rule-${rule.id}`).children(
 				editing ? form(draft) : h.view.style(s.line).children(
 					h.view.style(s.text).prop("accessible", true).prop("accessibilityLabel", `${rule.pattern}, ${ruleSummary(h, rule)}`).children(
 						h.text.style(s.pattern).children(rule.pattern),
@@ -114,7 +114,7 @@ export const BranchRules = /* @__PURE__ */ Native.component(BranchRulesLogic).ma
 				? EmptyState(h, { title: t(h, "branchRules.empty"), hint: t(h, "branchRules.emptyHint"), density: "compact" })
 				: h.view.style(s.card).children(
 					props.rules.map(row),
-					isNew && h.view.key(draft.id).style(s.row, props.rules.length === 0 && s.first).children(form(draft)),
+					isNew && h.view.key(draft.id).style({ ...s.row, ...(props.rules.length === 0 ? s.first : {}) }).children(form(draft)),
 				),
 			editable && draft === null && Button(h, { label: t(h, "branchRules.add"), size: "sm", emphasis: "outline", onPress: BranchRulesMessage.ClickedAdd(), testID: "branch-rule-add" }),
 			props.readOnly !== undefined && h.text.style(s.note).children(props.readOnly),
