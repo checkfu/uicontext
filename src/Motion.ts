@@ -51,7 +51,7 @@ export const motionStyles = stylex.create({
 	 */
 	hoverFade: {
 		transitionProperty: "background-color, border-color",
-		transitionDuration: { default: motion.hover, ":hover": "0s" },
+		transitionDuration: { default: motion.hover, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "0s" } },
 		transitionTimingFunction: motion.ease,
 	},
 	/** The same for a menu or listbox item, whose highlight follows the pointer and the arrow keys. */

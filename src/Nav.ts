@@ -406,7 +406,7 @@ const styles = stylex.create({
 		userSelect: "none",
 		transitionProperty: "background-color, color",
 		// the hover fill arrives at once and lingers as the pointer leaves
-		transitionDuration: { default: motion.hover, ":hover": "0s" },
+		transitionDuration: { default: motion.hover, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "0s" } },
 		transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,

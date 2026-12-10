@@ -99,7 +99,7 @@ export const DefaultAgentsNoDeps = Html.component({
 		})
 	}),
 	view: (h, model) => {
-		if (!AsyncResult.isSuccess(h.queries.settings)) return null
+		if (!AsyncResult.isSuccess(h.queries.settings)) return h.section.attrs({ hidden: "" })
 		const settings = h.queries.settings.value
 		const list = AsyncResult.getOrElse(h.queries.models, () => models)
 		const names = AsyncResult.getOrElse(h.queries.repos, () => [])
