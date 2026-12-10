@@ -1,7 +1,7 @@
 import * as Animation from "@effect/ui-native/kit/Animation"
 import type * as Native from "@effect/ui-native/Native"
 import { Schema } from "effect"
-import { themed, themeOf } from "./Theme.ts"
+import { type Theme, themed, themeOf } from "./Theme.ts"
 
 // A first screen's large title that scrolls away with its list, as iOS lists do: the screen draws
 // it at the top of what it scrolls, and the bar's small title fades in as it passes under the bar.
@@ -32,6 +32,12 @@ export const pageOf = (entry: { readonly id: number }, title: string, ground?: "
 
 /** A page for a screen that draws its own title, `past` points down what it scrolls. */
 export const headedPage = (entry: { readonly id: number }, title: string, past: number): Page => ({ title, scroll: `page:${entry.id}`, past })
+
+/**
+ * How far a record screen scrolls before its own title, in the page-title type, is under the bar:
+ * `above` is what sits over the title, its padding included. For `headedPage`.
+ */
+export const pastPageTitle = (t: Theme, above: number): number => above + t.type.pageTitle.lineHeight
 
 /** How far the list scrolls before the bar's title shows: the large title's height. */
 export const LARGE_TITLE = 49

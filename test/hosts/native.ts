@@ -50,3 +50,15 @@ export type Accepts<Native, Web> =
 
 /** Holds at compile time: `parity<Accepts<NativeOptions, WebOptions>>(true)`. */
 export const parity = <T extends true>(_: T) => _
+
+/**
+ * The bar's title on a screen that heads itself (LargeTitle.ts `headedPage`): its text, and how far
+ * the screen scrolls before it shows. Undefined when the bar's title doesn't follow the screen.
+ */
+export const headedBar = (root: { readonly all: (locator: Locator.Locator) => ReadonlyArray<Locator.Node> }): { readonly title: string; readonly past: number } | undefined => {
+	const nodes = root.all(Locator.make("every element", (node) => Locator.elements(node)))
+	const sources = new Set(nodes.map((n) => String(n.props?.["animationSource"] ?? "")).filter((source) => source.startsWith("page:")))
+	const faded = nodes.find((n) => n.props?.["pointerEvents"] === "none" && Locator.textOf(n) !== "" && [...sources].some((source) => JSON.stringify(n.props?.["animation"] ?? null).includes(`"${source}"`)))
+	const range = JSON.stringify(faded?.props?.["animation"] ?? null).match(/"inputRange":\[(-?[\d.]+),(-?[\d.]+)\]/u)
+	return faded === undefined || range === null ? undefined : { title: Locator.textOf(faded), past: Number(range[2]) }
+}

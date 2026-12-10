@@ -129,7 +129,7 @@ export const ArtifactsScreen = Native.component({
 		const problem = publishProblem(a, canWrite)
 		const behind = a.link !== null && a.link.live !== latest.version
 		const commenting = model.pending === "Comment"
-		return h.scroll.style(s.screen).contentContainerStyle(s.page).prop("keyboardShouldPersistTaps", "handled").children(
+		return h.scroll.style(s.screen).contentContainerStyle(s.page).prop("keyboardShouldPersistTaps", "handled").pipe(pageScroll(h, h.props.page)).children(
 			h.text.style(s.title).prop("role", "heading").children(shown.title),
 			h.text.style(s.meta).children(`@${a.name} · ${w.title} · ${STATUS_WORDS[status]}`),
 			h.text.style(s.meta).children(shareWords(a)),

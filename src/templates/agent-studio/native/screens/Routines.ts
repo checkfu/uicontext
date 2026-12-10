@@ -76,7 +76,7 @@ const stateWords = (r: Routine) => (runningOf(r) !== undefined ? "Running" : r.o
 
 export const RoutinesScreen = Native.component({
 	name: "RoutinesScreen",
-	// `routine`: the one shown, or null for the list; `page`: the list as a first screen
+	// `routine`: the one shown, or null for the list; `page`: the list as a first screen, or the routine heading itself
 	props: Schema.Struct({ routine: Schema.NullOr(Schema.String), now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({
 		draft: Schema.NullOr(RoutineDraft), saving: Schema.Boolean, problem: Schema.NullOr(Schema.String), busy: Schema.NullOr(RoutineAct), deleting: Schema.Boolean, notice: Schema.NullOr(Schema.String),
@@ -186,7 +186,8 @@ export const RoutinesScreen = Native.component({
 				: next !== null ? `Runs next ${relativeTime(next, h.props.now)}.` : `Runs when: ${triggerWords(r.trigger).toLowerCase()}.`
 		const canToggle = r.on ? stopper : owner
 		return h.view.style(s.screen).children(
-			h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+			// the bar's title, the routine's name, fades in once this one is under the bar
+			h.scroll.style(s.screen).contentContainerStyle(s.content).pipe(pageScroll(h, h.props.page)).children(
 				h.view.style(s.head).children(
 					h.text.style(s.title).prop("role", "heading").children(r.name),
 					h.text.style(s.meta).children(`${repoName(r.repo)} · runs as ${r.owner === me.id ? "you" : r.ownerName}`),
