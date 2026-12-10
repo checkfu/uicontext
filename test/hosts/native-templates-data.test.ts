@@ -752,6 +752,21 @@ describe("analytics on a phone", () => {
 			{ routes: AnalyticsRoute },
 		))
 
+	it("names a person or an event in the bar once their own heading scrolls under it", () =>
+		clocked(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate(`/users/${someone.id}`)
+				const play = yield* Play.make(AnalyticsNative, RouterStack.props(AnalyticsRoute))
+				yield* play.expect(role("heading", { name: someone.name })).toExist()
+				expect(headedBar(play.root)?.title).toBe(someone.name)
+				expect(headedBar(play.root)?.past).toBeGreaterThan(30)
+				yield* (yield* Router.Router).navigate("/events/signed_up")
+				yield* play.expect(role("heading", { name: "signed_up" })).toExist()
+				expect(headedBar(play.root)?.title).toBe("signed_up")
+			}),
+			{ routes: AnalyticsRoute },
+		))
+
 	it("draws only the people in view", () =>
 		clocked(
 			Effect.gen(function* () {

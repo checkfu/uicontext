@@ -4,7 +4,8 @@ import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { localeRead } from "../../../../locale/labels.ts"
-import { Avatar } from "../../../../native/Avatar.ts"
+import { Avatar, avatarBox } from "../../../../native/Avatar.ts"
+import { PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { Badge } from "../../../../native/Badge.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Chip } from "../../../../native/Chip.ts"
@@ -12,7 +13,7 @@ import { Chart } from "../../../../native/Chart.ts"
 import { DescriptionList } from "../../../../native/DescriptionList.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { type Theme, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
 import { addDays } from "../../../../dates/DateMath.ts"
@@ -136,9 +137,16 @@ const UserMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 })
 
+/** How far a person's page scrolls before their name is under the bar: the padding, then the name, centered on the avatar beside it. */
+export const userTitlePast = (t: Theme) => {
+	const lines = t.type.control.lineHeight + 2 + t.type.meta.lineHeight
+	const row = Math.max(t.density.control, avatarBox("lg"), lines) + t.space.sm * 2
+	return t.space.lg + (row - lines) / 2 + t.type.control.lineHeight
+}
+
 export const UserScreen = Native.component({
 	name: "AnalyticsUser",
-	props: Schema.Struct({ id: Schema.String }),
+	props: Schema.Struct({ id: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ day: Schema.NullOr(Schema.String) }),
 	message: UserMessage,
 	reads: { theme: themeSource, report: reportSource },
@@ -160,7 +168,7 @@ export const UserScreen = Native.component({
 		const today = localDate(h.reads.report.now)
 		const days = activity.map((sessions, i) => ({ x: addDays(today, i - activity.length + 1), y: sessions }))
 		return h.view.style(s.screen).children(
-			h.scroll.style(s.scroll).contentContainerStyle(s.content).children(
+			h.scroll.style(s.scroll).contentContainerStyle(s.content).pipe(pageScroll(h, h.props.page)).children(
 				h.view.key("who").style(s.row).children(
 					Avatar(h, { id: user.id, name: user.name, size: "lg", decorative: true }),
 					h.view.style(s.rowText).children(

@@ -2,12 +2,13 @@ import { Stack } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
 import { addDays, DateRange, formatRange } from "../../../dates/DateMath.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { Chip, ChipList } from "../../../native/Chip.ts"
-import { type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
+import { headedPage, type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, pageWidth, screenTransition } from "../../../native/Layout.ts"
 import { Button } from "../../../native/Button.ts"
 import { CheckboxGroup } from "../../../native/CheckboxGroup.ts"
@@ -28,11 +29,11 @@ import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { AnalyticsRoute } from "../routes.ts"
 import { AnalyticsLive } from "../services/Analytics.ts"
 import { narrowing, ReportKey, ReportMessage, reportSource, ReportValue } from "./report.ts"
-import { EventScreen, EventsScreen } from "./screens/Events.ts"
+import { EventScreen, EventsScreen, eventTitlePast } from "./screens/Events.ts"
 import { FunnelsScreen } from "./screens/Funnels.ts"
 import { OverviewScreen } from "./screens/Overview.ts"
 import { SettingsScreen } from "./screens/Settings.ts"
-import { UserScreen, UsersScreen } from "./screens/Users.ts"
+import { UserScreen, UsersScreen, userTitlePast } from "./screens/Users.ts"
 import { ChangeWorkspace } from "../writes.ts"
 
 // The analytics app on a phone: Overview, Funnels, Users and Events in the tab bar, a person or an
@@ -138,9 +139,9 @@ const screen = (s: Native.H<never>, route: AnalyticsRoute, page?: Page) =>
 		Overview: () => OverviewScreen(s, { key: "overview", props: {} }),
 		Funnels: () => FunnelsScreen(s, { key: "funnels", props: {} }),
 		Users: () => UsersScreen(s, { key: "users", props: {} }),
-		User: ({ params }) => UserScreen(s, { key: `user:${params.id}`, props: { id: params.id } }),
+		User: ({ params }) => UserScreen(s, { key: `user:${params.id}`, props: { id: params.id, ...withPage(page) } }),
 		Events: () => EventsScreen(s, { key: "events", props: {} }),
-		Event: ({ params }) => EventScreen(s, { key: `event:${params.name}`, props: { name: params.name } }),
+		Event: ({ params }) => EventScreen(s, { key: `event:${params.name}`, props: { name: params.name, ...withPage(page) } }),
 		// settings stay in the browser: a phone reads the reports
 		Settings: () => SettingsScreen(s, { key: "settings", props: { tab: null, ...withPage(page) } }),
 		SettingsTab: ({ params }) => SettingsScreen(s, { key: "settings", props: { tab: params.tab, ...withPage(page) } }),
@@ -180,6 +181,11 @@ const AnalyticsShell = Native.component({
 	model: AnalyticsModel,
 	message: AnalyticsMessage,
 	reads: { theme: themeSource, locale: localeSource, report: reportSource, layout: layoutSource },
+	// the person on top heads their own page; the bar names them as that name scrolls under
+	queries: { person: { query: GetUser, args: ({ model }) => {
+		const route = model.stack.at(-1)?.route
+		return route?._tag === "User" ? { id: route.params.id } : undefined
+	} } },
 }).make({
 	init: ($) => ({ stack: $.props.stack, drawer: false, segmenting: false }),
 	update: {
@@ -207,9 +213,17 @@ const AnalyticsShell = Native.component({
 			{ id: "events", label: "Events", href: link(AnalyticsRoute.Events()), icon: "activity" },
 		] }
 		const report = h.reads.report
+		// a person or an event heads its own page: the bar's title waits until that title is under the bar
+		const t = themeOf(h)
+		const person = AsyncResult.isSuccess(h.queries.person) ? h.queries.person.value.user.name : undefined
+		const nameOf = (route: AnalyticsRoute) => (route._tag === "User" ? (person ?? titleOf(route)) : titleOf(route))
+		const headed = (entry: RouterStack.Entry<AnalyticsRoute>): Page | undefined =>
+			entry.route._tag === "User" ? headedPage(entry, nameOf(entry.route), userTitlePast(t))
+			: entry.route._tag === "Event" ? headedPage(entry, nameOf(entry.route), eventTitlePast(t))
+			: undefined
 		// a place at the bottom of the stack draws its large title and scrolls it away
 		const pageFor = (entry: RouterStack.Entry<AnalyticsRoute>): Page | undefined =>
-			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route), entry.route._tag === "Settings" || entry.route._tag === "SettingsTab" ? "grouped" : undefined) : undefined
+			headed(entry) ?? (entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route), entry.route._tag === "Settings" || entry.route._tag === "SettingsTab" ? "grouped" : undefined) : undefined)
 		const first = model.stack.length === 1 ? model.stack[0] : undefined
 		const { range } = report
 		const today = localDate(report.now)
@@ -240,8 +254,8 @@ const AnalyticsShell = Native.component({
 			sections: [places],
 			tabBar: places.items,
 			current: currentLink(top),
-			title: titleOf(top),
-			page: first === undefined ? undefined : pageFor(first),
+			title: nameOf(top),
+			page: first !== undefined ? pageFor(first) : model.stack.length === 0 ? undefined : headed(model.stack.at(-1)!),
 			account: { name: me.name, meta: me.meta },
 			navigate: (href) => AnalyticsMessage.Opened({ href }),
 			drawer: { open: model.drawer, onOpenChange: (open) => AnalyticsMessage.ChangedDrawer({ open }) },
