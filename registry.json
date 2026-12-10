@@ -78897,6 +78897,7 @@
         "checkfu/uicontext/burn-chart",
         "checkfu/uicontext/button",
         "checkfu/uicontext/checkbox",
+        "checkfu/uicontext/citations",
         "checkfu/uicontext/color-dot",
         "checkfu/uicontext/command-menu",
         "checkfu/uicontext/comments",
@@ -78942,6 +78943,7 @@
         "checkfu/uicontext/secrets",
         "checkfu/uicontext/segmented-control",
         "checkfu/uicontext/settings",
+        "checkfu/uicontext/sheet",
         "checkfu/uicontext/similar-list",
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/sla-badge",
@@ -78979,9 +78981,19 @@
           "target": "~/src/ui/uicontext/components/Approval.core.ts"
         },
         {
+          "path": "src/BrowserClipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
+        },
+        {
           "path": "src/Channel.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Channel.core.ts"
+        },
+        {
+          "path": "src/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Clipboard.ts"
         },
         {
           "path": "src/CommandMenu.core.ts",
@@ -79467,6 +79479,11 @@
           "path": "src/templates/issue-tracker/components/HandoffPanel.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/HandoffPanel.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/components/IssueAutomations.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/IssueAutomations.ts"
         },
         {
           "path": "src/templates/issue-tracker/components/LabelSettings.ts",
@@ -89085,6 +89102,7 @@
         "@formatjs/intl-locale@5.5.3",
         "@formatjs/intl-pluralrules@7.2.1",
         "@formatjs/intl-relativetimeformat@13.0.6",
+        "@react-native-clipboard/clipboard",
         "effect@4.2.1",
         "react-native-svg"
       ],
@@ -89135,9 +89153,19 @@
           "target": "~/src/ui/uicontext/components/Board.core.ts"
         },
         {
+          "path": "src/BrowserClipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
+        },
+        {
           "path": "src/Channel.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Channel.core.ts"
+        },
+        {
+          "path": "src/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Clipboard.ts"
         },
         {
           "path": "src/CommandMenu.core.ts",
@@ -89630,6 +89658,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
         },
         {
+          "path": "src/locale/en/cite.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/cite.ts"
+        },
+        {
           "path": "src/locale/en/commandMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/commandMenu.ts"
@@ -89963,6 +89996,16 @@
           "path": "src/native/Chip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Chip.ts"
+        },
+        {
+          "path": "src/native/Cite.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Cite.ts"
+        },
+        {
+          "path": "src/native/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Clipboard.ts"
         },
         {
           "path": "src/native/ColorDot.ts",
@@ -90518,6 +90561,11 @@
           "path": "src/templates/issue-tracker/native/HandoffPanel.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/HandoffPanel.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/native/IssueAutomations.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/IssueAutomations.ts"
         },
         {
           "path": "src/templates/issue-tracker/native/RichEditor.ts",
@@ -93331,6 +93379,11 @@
           "path": "src/native/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Glyph.ts"
+        },
+        {
+          "path": "src/native/GroupedList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/GroupedList.ts"
         },
         {
           "path": "src/native/HeldRuns.ts",

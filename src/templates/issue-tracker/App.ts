@@ -66,6 +66,7 @@ import { favoriteHref, favoriteIcon } from "./domain/Favorites.ts"
 import { AssistLive } from "./services/Assist.ts"
 import { ThemesLive } from "./services/Themes.ts"
 import { CreditsLive } from "./services/Credits.ts"
+import { LoopsLive } from "./services/Loops.ts"
 import { ThemesPage } from "./pages/customers/ThemesPage.ts"
 
 // The issue tracker's root: it holds the route and the clock, draws the app frame (Inbox, My issues
@@ -547,7 +548,7 @@ export const IssueTrackerNoDeps = Html.component({
 	},
 })
 
-const rootLayers = Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, CreateIssue.layer, TrashProject.layer, SetIssueValues.layer).pipe(Layer.provideMerge(Layer.mergeAll(AssistLive, ThemesLive, IssuesLive, CreditsLive)))
+const rootLayers = Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, CreateIssue.layer, TrashProject.layer, SetIssueValues.layer).pipe(Layer.provideMerge(Layer.mergeAll(AssistLive, ThemesLive, IssuesLive, CreditsLive, LoopsLive)))
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const IssueTrackerApp = IssueTrackerNoDeps.pipe(Component.provide(rootLayers))

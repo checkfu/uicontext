@@ -13,6 +13,7 @@ import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { Comments } from "../../../../native/Comments.ts"
 import { Delegation } from "../../../../native/Delegation.ts"
 import { HandoffPanel } from "../HandoffPanel.ts"
+import { IssueAutomations } from "../IssueAutomations.ts"
 import { working } from "../../../../Delegation.core.ts"
 import { agent } from "../../domain/Agent.ts"
 import { GetAgentWork, RefreshAgentWork } from "../../queries/GetAgentWork.ts"
@@ -375,6 +376,7 @@ export const IssueScreen = Native.component({
 							},
 						}),
 						HandoffPanel(h, { key: `handoff:${issue.id}`, props: { issue: issue.id } }),
+						IssueAutomations(h, { key: `automations:${issue.id}`, props: { issue: issue.id, title: issue.title, now: h.props.now } }),
 						activity.length > 0 && h.text.style(s.heading).prop("role", "heading").children("Activity"),
 						...activity.slice(-6).map((entry) =>
 							h.text.key(entry.id).style(s.entry).children(

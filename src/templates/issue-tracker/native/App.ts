@@ -66,6 +66,7 @@ import { TriageScreen } from "./screens/Triage.ts"
 import { AssistLive } from "../services/Assist.ts"
 import { ThemesLive } from "../services/Themes.ts"
 import { CreditsLive } from "../services/Credits.ts"
+import { LoopsLive } from "../services/Loops.ts"
 import { ChangeCredits, GetCredits } from "../queries/Credits.ts"
 
 // The issue tracker on a phone: a stack of screens over the same routes, queries and service as the
@@ -466,4 +467,4 @@ const services = Layer.mergeAll(
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
-export const IssueTrackerNative = TrackerNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(Layer.mergeAll(AssistLive, ThemesLive, IssuesLive, CreditsLive)))))
+export const IssueTrackerNative = TrackerNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(Layer.mergeAll(AssistLive, ThemesLive, IssuesLive, CreditsLive, LoopsLive)))))
