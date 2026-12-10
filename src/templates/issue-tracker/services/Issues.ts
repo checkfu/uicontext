@@ -41,7 +41,7 @@ import {
 } from "../domain/Issue.ts"
 import { changeTemplates, defaultTemplates, type TemplateChange } from "../domain/Team.ts"
 import { newlyMentioned } from "../rich-text.ts"
-import { activeTeams, blockerChoices, healthLabel, projectProgress, projectStatusName, type ResourceChange, type UpdateChange, byTarget, changeCycle, people, type Cycle, type CycleChange, cycleName, defaultStates, inTriage, isArchived, isClosed, isDeleted, liveProjects, liveTeams, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, startingTeams, statusCategory, teamOf, defaultLabels, defaultProjectLabels, type ProjectStatus, type ProjectStatusDef, projectStatusProblem, type PutAway, seedProjectStatuses, type Workspace } from "../domain/Workspace.ts"
+import { activeTeams, blockerChoices, discardProjectDrafts, formBlockerChoices, keepProjectDraft, type KeptProjectDraft, membersAfter, healthLabel, projectProgress, projectStatusName, type ResourceChange, type UpdateChange, byTarget, changeCycle, people, type Cycle, type CycleChange, cycleName, defaultStates, inTriage, isArchived, isClosed, isDeleted, liveProjects, liveTeams, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, startingTeams, statusCategory, teamOf, defaultLabels, defaultProjectLabels, type ProjectStatus, type ProjectStatusDef, projectStatusProblem, type PutAway, seedProjectStatuses, type Workspace } from "../domain/Workspace.ts"
 import { changeLabels, keepLabels, type Label, labelChoices, type LabelChange, labelTones } from "../../../domain/Labels.ts"
 import { changeDrafts, type Draft, type DraftSave } from "../../../domain/Drafts.ts"
 import { changeFavorites, type Favorite, type FavoriteChange } from "../../../domain/Favorites.ts"
@@ -104,6 +104,9 @@ const projectChanges = (before: Project, after: Project, statuses: ReadonlyArray
 	if (before.lead !== after.lead) out.push({ action: "changed the lead", from: label(personActor(before.lead).name), to: label(personActor(after.lead).name) })
 	if (before.priority !== after.priority) out.push({ action: "changed the priority", from: label(before.priority), to: label(after.priority) })
 	if (before.target !== after.target) out.push({ action: "moved the target", from: label(before.target), to: label(after.target) })
+	if ((before.description ?? "") !== (after.description ?? "")) out.push({ action: "edited the description" })
+	for (const m of after.members.filter((x) => !before.members.includes(x))) out.push({ action: "added a member", to: label(personActor(m).name) })
+	for (const m of before.members.filter((x) => !after.members.includes(x))) out.push({ action: "removed a member", from: label(personActor(m).name) })
 	return out
 }
 
@@ -132,7 +135,8 @@ export const withVersion = (history: ReadonlyArray<DescriptionVersion>, next: De
 		: [...history, next]
 }
 
-const unsetOf = ({ priority: _p, completedAt: _c, ...rest }: Project): Omit<Project, "priority" | "completedAt"> => rest
+/** A project without the fields the form sets by leaving them out. */
+const unsetOf = ({ priority: _p, completedAt: _c, blockedBy: _b, description: _d, ...rest }: Project): Omit<Project, "priority" | "completedAt" | "blockedBy" | "description"> => rest
 
 /** Which sample the in-memory service starts from; tests provide `Layer.succeed(IssuesFixture, "huge")`. */
 export const IssuesFixture: Context.Reference<"sample" | "huge"> = Context.Reference<"sample" | "huge">("issue-tracker/IssuesFixture", {
@@ -204,8 +208,8 @@ export class Issues extends Context.Service<Issues, {
 	readonly changeResources: (project: string, change: ResourceChange) => Effect.Effect<void, IssueRefused>
 	/** renames a cycle, moves its dates or capacity, or starts or ends it today, by `changeCycle`'s rules */
 	readonly changeCycle: (id: string, change: CycleChange) => Effect.Effect<Cycle, IssueRefused>
-	/** creates a project (`id` null) or changes one, by `projectProblem`'s rules */
-	readonly saveProject: (save: { readonly id: string | null; readonly draft: ProjectDraft }) => Effect.Effect<Project, IssueRefused>
+	/** creates a project (`id` null) or changes one, by `projectProblem`'s rules; a project made from a kept draft (`kept`) ends it */
+	readonly saveProject: (save: { readonly id: string | null; readonly draft: ProjectDraft; readonly kept?: string | undefined }) => Effect.Effect<Project, IssueRefused>
 	/** makes a project of an issue: its title, description and lead; its sub-issues join the project, and the issue goes to the trash */
 	readonly convertToProject: (id: string) => Effect.Effect<Project, IssueRefused | IssueNotFound>
 	/** names a new project status, a kind of planned, in progress, paused or completed */
@@ -239,6 +243,12 @@ export class Issues extends Context.Service<Issues, {
 	readonly saveIssueDraft: (save: DraftSave) => Effect.Effect<Draft>
 	/** throws drafts away: these, or (null) every one */
 	readonly discardIssueDrafts: (ids: ReadonlyArray<string> | null) => Effect.Effect<void>
+	/** the new projects the signed-in person put aside, newest first */
+	readonly projectDrafts: Effect.Effect<ReadonlyArray<KeptProjectDraft>, Unreachable>
+	/** keeps a new project's form as a draft, or replaces the one `id` names */
+	readonly keepProjectDraft: (keep: { readonly id: string | null; readonly draft: ProjectDraft }) => Effect.Effect<KeptProjectDraft>
+	/** throws project drafts away: these, or (null) every one */
+	readonly discardProjectDrafts: (ids: ReadonlyArray<string> | null) => Effect.Effect<void>
 	/** what the signed-in person starred, in the order they chose */
 	readonly favorites: Effect.Effect<ReadonlyArray<Favorite>, Unreachable>
 	/** stars, unstars or moves one, by `changeFavorites`'s rules */
@@ -295,6 +305,7 @@ export class Issues extends Context.Service<Issues, {
 		const ids = yield* Ref.make(0)
 		const favorites = yield* Ref.make<ReadonlyArray<Favorite>>(seedFavorites)
 		const issueDrafts = yield* Ref.make<ReadonlyArray<Draft>>([])
+		const projectDrafts = yield* Ref.make<ReadonlyArray<KeptProjectDraft>>([])
 		const settings = yield* Ref.make(seedSettings)
 		// the suggestions people answered, as they were answered; the rest are worked out afresh
 		const decided = yield* Ref.make<ReadonlyArray<TriageSuggestion>>([])
@@ -741,7 +752,7 @@ export class Issues extends Context.Service<Issues, {
 				yield* Ref.update(workspace, (w) => ({ ...w, cycles: w.cycles.map((c) => (c.id === id ? result.cycle : c)) }))
 				return result.cycle
 			})),
-			saveProject: ({ id, draft }) => roundTrip(Effect.gen(function* () {
+			saveProject: ({ id, draft, kept: keptDraft }) => roundTrip(Effect.gen(function* () {
 				const { projects, projectStatuses, projectLabels } = yield* Ref.get(workspace)
 				const problem = projectProblem(draft, projects, id)
 				if (problem !== null) return yield* new IssueRefused({ reason: problem })
@@ -750,10 +761,18 @@ export class Issues extends Context.Service<Issues, {
 				const status = named !== undefined && named.category === draft.status ? named : projectStatuses.find((s) => s.id === draft.status)
 				if (status === undefined) return yield* new IssueRefused({ reason: "That status isn't available any more." })
 				if (draft.labels?.some((l) => !projectLabels.labels.some((x) => x.id === l)) === true) return yield* new IssueRefused({ reason: "That label isn't available any more." })
-				const { milestones: asked, ...rest } = draft
-				const fields = { ...rest, name: draft.name.trim(), summary: draft.summary.trim(), status: status.category, statusId: status.id, labels: draft.labels ?? [] }
+				const { milestones: asked, members: _members, blockedBy: askedBlockers, description, ...rest } = draft
 				const existing = id === null ? undefined : projects.find((p) => p.id === id && p.trashed !== true)
 				if (id !== null && existing === undefined) return yield* new IssueRefused({ reason: "This project no longer exists." })
+				const choices = formBlockerChoices(projects, id)
+				if (askedBlockers?.some((b) => !choices.some((p) => p.id === b)) === true) return yield* new IssueRefused({ reason: "A project it waits on can't block it: it's finished, gone, or waits on this one." })
+				const blockedBy = askedBlockers ?? existing?.blockedBy ?? []
+				const words = (description ?? existing?.description ?? "").trim()
+				const fields = {
+					...rest, name: draft.name.trim(), summary: draft.summary.trim(), status: status.category, statusId: status.id, labels: draft.labels ?? [],
+					members: membersAfter(existing?.members ?? [], existing?.lead ?? null, draft),
+					...(blockedBy.length === 0 ? {} : { blockedBy }), ...(words === "" ? {} : { description: words }),
+				}
 				// the form's milestones in date order: a known one keeps its id, a new one gets one
 				const kept = existing?.milestones ?? []
 				const milestones = asked === undefined ? kept : yield* Effect.forEach(byTarget(asked), (m) => {
@@ -764,9 +783,10 @@ export class Issues extends Context.Service<Issues, {
 				const was = existing?.status === "completed" ? existing.completedAt : undefined
 				const completedAt = status.category !== "completed" ? {} : { completedAt: was ?? (yield* now) }
 				const project: Project = existing === undefined
-					? { id: yield* freshId("project"), color: teamOf(draft.teams[0] ?? "")?.color ?? "#6366f1", members: [draft.lead], updates: [], ...fields, milestones, ...completedAt }
-					: { ...unsetOf(existing), ...fields, milestones, ...completedAt, members: existing.members.includes(draft.lead) ? existing.members : [...existing.members, draft.lead] }
+					? { id: yield* freshId("project"), color: teamOf(draft.teams[0] ?? "")?.color ?? "#6366f1", updates: [], ...fields, milestones, ...completedAt }
+					: { ...unsetOf(existing), ...fields, milestones, ...completedAt }
 				yield* Ref.update(workspace, (w) => ({ ...w, projects: existing === undefined ? [...w.projects, project] : w.projects.map((p) => (p.id === project.id ? project : p)) }))
+				if (existing === undefined && keptDraft !== undefined) yield* Ref.update(projectDrafts, (all) => discardProjectDrafts(all, [keptDraft]))
 				for (const entry of existing === undefined ? [{ action: "created the project" }] : projectChanges(existing, project, projectStatuses)) yield* logProject(project.id, entry)
 				// issues on a milestone that's gone stay in the project, on no milestone
 				const gone = kept.filter((k) => !milestones.some((m) => m.id === k.id)).map((k) => k.id)
@@ -870,6 +890,13 @@ export class Issues extends Context.Service<Issues, {
 				return kept[0]!
 			})),
 			discardIssueDrafts: (ids) => roundTrip(Ref.update(issueDrafts, (all) => changeDrafts(all, { _tag: "Discard", ids }))),
+			projectDrafts: read(Ref.get(projectDrafts)),
+			keepProjectDraft: ({ id, draft }) => roundTrip(Effect.gen(function* () {
+				const kept: KeptProjectDraft = { id: id ?? (yield* freshId("project-draft")), draft, at: yield* now }
+				yield* Ref.update(projectDrafts, (all) => keepProjectDraft(all, kept))
+				return kept
+			})),
+			discardProjectDrafts: (ids) => roundTrip(Ref.update(projectDrafts, (all) => discardProjectDrafts(all, ids))),
 			favorites: read(Ref.get(favorites)),
 			changeFavorites: (change) => roundTrip(Ref.update(favorites, (all) => changeFavorites(all, change))),
 			settings: read(Ref.get(settings)),

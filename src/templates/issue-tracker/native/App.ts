@@ -46,6 +46,7 @@ import { NewIssue } from "./screens/NewIssue.ts"
 import { CycleScreen, CyclesScreen, ProjectScreen, ProjectsScreen } from "./screens/Plans.ts"
 import { IssueDraftsScreen } from "./screens/IssueDrafts.ts"
 import { ListIssueDrafts } from "../queries/IssueDrafts.ts"
+import { ListProjectDrafts } from "../queries/ProjectDrafts.ts"
 import { FavoritesScreen } from "./screens/Favorites.ts"
 import { ArchiveScreen } from "./screens/Archive.ts"
 import { ViewsScreen } from "./screens/Views.ts"
@@ -297,6 +298,7 @@ const TrackerShell = Native.component({
 		workspace: { query: GetWorkspace, args: () => ({}) },
 		favorites: { query: ListFavorites, args: () => ({}) },
 		drafts: { query: ListIssueDrafts, args: () => ({}) },
+		projectDrafts: { query: ListProjectDrafts, args: () => ({}) },
 	},
 }).make({
 	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, creating: null, opened: 0, linkMenu: contextMenuClosed, lift: noLift, renaming: null, deleting: null, sidebar: {}, customizing: false, preferring: false }),
@@ -425,6 +427,7 @@ const TrackerShell = Native.component({
 		const states = workspace.states
 		const triage = AsyncResult.getOrElse(h.queries.issues, () => []).filter((i) => inTriage(states, i) && !isSnoozed(i, model.now)).length
 		const drafts = AsyncResult.getOrElse(h.queries.drafts, () => [])
+		const draftCount = drafts.length + AsyncResult.getOrElse(h.queries.projectDrafts, () => []).length
 		const current = currentLink(topOf(model.stack))
 		const places: FrameSection = { id: "top", items: [
 			{ id: "inbox", label: "Inbox", href: link(IssueTrackerRoute.Inbox()), icon: "inbox", ...(unread > 0 ? { count: unread } : {}) },
@@ -451,7 +454,7 @@ const TrackerShell = Native.component({
 			{ id: "plan", label: "Plan", reorderable: true, items: [
 				{ id: "triage", label: "Triage", href: link(IssueTrackerRoute.Triage()), icon: "funnel", ...(triage > 0 ? { count: triage } : {}) },
 				// shown while there are drafts, or on their screen
-				...(drafts.length > 0 || current === "issue-drafts" ? [{ id: "issue-drafts", label: "Drafts", href: link(IssueTrackerRoute.IssueDrafts()), icon: "pencil" as const, ...(drafts.length > 0 ? { count: drafts.length } : {}) }] : []),
+				...(draftCount > 0 || current === "issue-drafts" ? [{ id: "issue-drafts", label: "Drafts", href: link(IssueTrackerRoute.IssueDrafts()), icon: "pencil" as const, ...(draftCount > 0 ? { count: draftCount } : {}) }] : []),
 				{ id: "cycles", label: "Cycles", href: link(IssueTrackerRoute.Cycles()), icon: "clock" },
 				{ id: "projects", label: "Projects", href: link(IssueTrackerRoute.Projects()), icon: "target" },
 				{ id: "views", label: "Views", href: link(IssueTrackerRoute.Views()), icon: "grid" },
@@ -576,7 +579,7 @@ const TrackerNoDeps = Native.component({
 const services = Layer.mergeAll(
 	SwitchTab.layer,
 	splitPush(isRecord),
-	ListIssues.layer, ListViews.layer, ListProjectViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, ChangeFavorites.layer, ListIssueDrafts.layer, SaveIssueDraft.layer, DiscardIssueDrafts.layer, ChangeView.layer,
+	ListIssues.layer, ListViews.layer, ListProjectViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, ChangeFavorites.layer, ListIssueDrafts.layer, ListProjectDrafts.layer, SaveIssueDraft.layer, DiscardIssueDrafts.layer, ChangeView.layer,
 	EditIssue.layer, CreateIssue.layer, CopyIssue.layer, ConvertToProject.layer, GetProjectActivity.layer, RemindAbout.layer, ChangeUpdate.layer, ChangeResources.layer, PostProjectUpdate.layer, TriageIssue.layer, ChangeNotifications.layer, ChangeComment.layer, AddLabelTo.layer, ArchiveIssues.layer, DeleteIssues.layer, FavoriteIssues.layer,
 	ChangeCycle.layer, SaveProject.layer, TrashProject.layer, SetIssueValues.layer, SearchIssues.layer, ChangeLinks.layer, ChangeFiles.layer, DescribeIssue.layer, SetBlockers.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer,
 	// the sample's files to attach; an app gives its own picker with `filePickerLayer`

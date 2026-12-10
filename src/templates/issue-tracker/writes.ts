@@ -8,7 +8,7 @@ import { Draft, DraftSave } from "../../domain/Drafts.ts"
 import { Block, toMarkdown } from "../../Blocks.ts"
 import { RecordFile } from "../../RecordFiles.core.ts"
 import { SuggestionsTag } from "./domain/Suggestions.ts"
-import { Cycle, CycleChange, Project, ProjectDraft, ProjectStatus, ProjectStatusDef, Health, ResourceChange, UpdateChange, WorkspaceTag } from "./domain/Workspace.ts"
+import { Cycle, CycleChange, KeptProjectDraft, Project, ProjectDraft, ProjectStatus, ProjectStatusDef, Health, ResourceChange, UpdateChange, WorkspaceTag } from "./domain/Workspace.ts"
 import { Issues } from "./services/Issues.ts"
 import { Item, Value, View, ViewMark } from "../../domain/Record.ts"
 import { IssueDraftsTag, IssueNotFound, IssueRefused, IssuesTag, NewIssue, TriageDecision, ViewsTag } from "./domain/Issue.ts"
@@ -201,12 +201,30 @@ export class ChangeCycle extends Command.Service<ChangeCycle>()("issue-tracker/C
 }
 
 export class SaveProject extends Command.Service<SaveProject>()("issue-tracker/SaveProject", {
-	args: { id: Schema.NullOr(Schema.String), draft: ProjectDraft },
+	/** `kept`: the draft a new project was finished from, which ends with it */
+	args: { id: Schema.NullOr(Schema.String), draft: ProjectDraft, kept: Schema.optional(Schema.String) },
 	success: Project,
 	error: IssueRefused,
-	invalidates: () => [WorkspaceTag],
+	invalidates: () => [WorkspaceTag, IssueDraftsTag],
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => (save) => issues.saveProject(save)))
+}
+
+/** Puts a new project aside as a draft, or updates the draft it was reopened from. */
+export class KeepProjectDraft extends Command.Service<KeepProjectDraft>()("issue-tracker/KeepProjectDraft", {
+	args: { id: Schema.NullOr(Schema.String), draft: ProjectDraft },
+	success: KeptProjectDraft,
+	invalidates: () => [IssueDraftsTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => (keep) => issues.keepProjectDraft(keep)))
+}
+
+/** Throws project drafts away: these, or (null) every one. */
+export class DiscardProjectDrafts extends Command.Service<DiscardProjectDrafts>()("issue-tracker/DiscardProjectDrafts", {
+	args: { ids: Schema.NullOr(Schema.Array(Schema.String)) },
+	invalidates: () => [IssueDraftsTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ ids }) => issues.discardProjectDrafts(ids)))
 }
 
 /** Makes a project of an issue; the issue goes to the trash. */

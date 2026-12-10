@@ -44,8 +44,9 @@ import { only } from "../../../../Emit.ts"
 import { Menu } from "../../../../Menu.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { ColorDot } from "../../../../ColorDot.ts"
+import { Prose } from "../../../../Prose.ts"
 
-// `/projects/:id`: one project. Its summary and properties (status, priority, lead, members, dates,
+// `/projects/:id`: one project. Its summary, description and properties (status, priority, lead, members, dates,
 // teams), the latest update with its health, what changed, reactions and replies, a composer for
 // the next one, its resources, its milestones, how
 // its issues split by assignee, label and priority, and below, its issues by milestone, edited in
@@ -120,6 +121,7 @@ const styles = stylex.create({
 	icon: { width: 36, height: 36, borderRadius: corner.control, display: "grid", placeItems: "center", color: color.accentFg, fontWeight: weight.bold, fontSize: font.base },
 	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: tracking.title, lineHeight: leading.title },
 	summary: { margin: 0, color: color.muted, fontSize: font.base, lineHeight: leading.body, maxWidth: "70ch" },
+	description: { maxWidth: "70ch", minWidth: 0 },
 	props: { display: "grid", gridTemplateColumns: { default: "110px minmax(0, 1fr)", [narrow]: "minmax(0, 1fr)" }, gap: space.md, alignItems: "center", margin: 0 },
 	propLabel: { color: color.muted, fontSize: font.sm, margin: 0 },
 	propValue: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, margin: 0, fontSize: font.sm, minWidth: 0 },
@@ -309,7 +311,7 @@ export const ProjectPageNoDeps = Html.component({
 				model.editing && ProjectEditor(h, {
 					key: `edit:${project.id}`,
 					props: { project, projects: workspace.projects, me: "kwame", now },
-					onEmit: { Saved: () => ProjectPageMessage.SavedProject(), Trashed: ({ name }) => ProjectPageMessage.TrashedProject({ name }), Closed: () => ProjectPageMessage.ClosedEdit() },
+					onEmit: { Saved: () => ProjectPageMessage.SavedProject(), Kept: () => ProjectPageMessage.ClosedEdit(), Trashed: ({ name }) => ProjectPageMessage.TrashedProject({ name }), Closed: () => ProjectPageMessage.ClosedEdit() },
 				}),
 				h.header.attrs(sx(styles.section)).children(
 					h.div.attrs(sx(styles.headRow)).children(
@@ -318,6 +320,7 @@ export const ProjectPageNoDeps = Html.component({
 					),
 					h.h1.attrs(sx(styles.title)).children(project.name),
 					h.p.attrs(sx(styles.summary)).children(project.summary),
+					project.description !== undefined && h.div.attrs(sx(styles.description)).children(Prose(h, project.description)),
 				),
 				h.dl.attrs(sx(styles.props)).children(
 					...prop("Status", h.span.attrs(sx(styles.chip)).children(projectStatusName(project, workspace.projectStatuses), ` · ${Math.round(progress.share * 100)}%`)),

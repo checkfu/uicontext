@@ -47,6 +47,7 @@ import { pageKeys } from "../../PageKeys.ts"
 import { labels, localeOf, localeSource } from "../../Locale.ts"
 import { ChangeFavorites, CreateIssue, SetIssueValues, TrashProject } from "./writes.ts"
 import { ListIssueDrafts } from "./queries/IssueDrafts.ts"
+import { ListProjectDrafts } from "./queries/ProjectDrafts.ts"
 import { ListFavorites } from "./queries/Favorites.ts"
 import { favoriteLinkId, favoriteMove } from "./favorites.ts"
 import { favoriteHref, favoriteIcon } from "./domain/Favorites.ts"
@@ -254,6 +255,7 @@ export const IssueTrackerNoDeps = Html.component({
 		settings: { query: GetSettings, args: () => ({}) },
 		favorites: { query: ListFavorites, args: () => ({}) },
 		drafts: { query: ListIssueDrafts, args: () => ({}) },
+		projectDrafts: { query: ListProjectDrafts, args: () => ({}) },
 	},
 	restore: (model) => ({ ...model, overlay: null, fresh: null, customizing: false, preferring: false }),
 }).make({
@@ -362,6 +364,7 @@ export const IssueTrackerNoDeps = Html.component({
 		const unread = inbox.filter((n) => !n.read && (n.snoozedUntil === undefined || n.snoozedUntil <= now)).length
 		const triage = issues.filter((i) => inTriage(workspace.states, i) && !isSnoozed(i, now)).length
 		const drafts = AsyncResult.getOrElse(h.queries.drafts, () => [])
+		const draftCount = drafts.length + AsyncResult.getOrElse(h.queries.projectDrafts, () => []).length
 		// the draft a new issue reopens; read here, where the overlay is narrowed, not in the callbacks below
 		const draftId = model.overlay?._tag === "Creating" ? model.overlay.draft : undefined
 		const current = (() => {
@@ -439,7 +442,7 @@ export const IssueTrackerNoDeps = Html.component({
 			{ id: "mine", label: "My issues", href: IssueTrackerRoute.print(IssueTrackerRoute.MyIssues()), icon: "person" },
 			{ id: "triage", label: "Triage", href: IssueTrackerRoute.print(IssueTrackerRoute.Triage()), icon: "funnel", count: loaded && triage > 0 ? triage : undefined },
 			// shown while there are drafts, or on their page
-			...(drafts.length > 0 || current === "issue-drafts" ? [{ id: "issue-drafts", label: "Drafts", href: IssueTrackerRoute.print(IssueTrackerRoute.IssueDrafts()), icon: "pencil" as const, count: drafts.length > 0 ? drafts.length : undefined }] : []),
+			...(draftCount > 0 || current === "issue-drafts" ? [{ id: "issue-drafts", label: "Drafts", href: IssueTrackerRoute.print(IssueTrackerRoute.IssueDrafts()), icon: "pencil" as const, count: draftCount > 0 ? draftCount : undefined }] : []),
 		] }
 		// dragged into the person's order, as Favorites are
 		const screens: FrameSection = { id: "workspace", label: "Workspace", reorderable: true, items: [
@@ -564,7 +567,7 @@ export const IssueTrackerNoDeps = Html.component({
 	},
 })
 
-const rootLayers = Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, ChangeFavorites.layer, ListIssueDrafts.layer, CreateIssue.layer, TrashProject.layer, SetIssueValues.layer).pipe(Layer.provideMerge(IssuesLive))
+const rootLayers = Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, ChangeFavorites.layer, ListIssueDrafts.layer, ListProjectDrafts.layer, CreateIssue.layer, TrashProject.layer, SetIssueValues.layer).pipe(Layer.provideMerge(IssuesLive))
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const IssueTrackerApp = IssueTrackerNoDeps.pipe(Component.provide(rootLayers))

@@ -40,6 +40,7 @@ import { ListProjectViews } from "../../queries/ListViews.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { ChangeCycle, ChangeView, SaveProject, SetBlockers, ViewChange } from "../../writes.ts"
 import { ProjectSheet } from "./ProjectSheet.ts"
+import { Prose } from "../../../../native/Prose.ts"
 import { IssueRow } from "./rows.ts"
 import { Breakdown, CyclePanel, CycleTimeline, timelineOrder } from "../../../../native/Cycles.ts"
 import { cycleBreakdowns, cycleEntry, projectBreakdowns } from "../../domain/CycleEntry.ts"
@@ -62,6 +63,7 @@ const ProjectsMessage = UiSchema.TaggedEnum({
 	PressedNewProject: {},
 	PressedEditProject: {},
 	ClosedProjectSheet: {},
+	KeptProject: { id: Schema.String },
 	SavedProject: { id: Schema.String, name: Schema.String, created: Schema.Boolean },
 	TrashedProject: { id: Schema.String, name: Schema.String },
 	/** a project checked or unchecked under Blocked by */
@@ -390,6 +392,7 @@ export const ProjectsScreen = Native.component({
 		PressedNewProject: ($) => $.evolve({ editing: true }),
 		PressedEditProject: ($) => $.model,
 		ClosedProjectSheet: ($) => $.evolve({ editing: false }),
+		KeptProject: ($, { id }) => $.evolve({ editing: false }).send(ToastProvider, showToast({ id: `project-draft:${id}`, title: "Kept in Drafts", variant: "success" })),
 		SavedProject: ($, { id, name }) => $.evolve({ editing: false })
 			.send(ToastProvider, showToast({ id: `project:${id}`, title: `Created ${name}`, variant: "success" }))
 			.run(push(IssueTrackerRoute.Project({ params: { id } }))),
@@ -475,7 +478,7 @@ export const ProjectsScreen = Native.component({
 			model.editing && ProjectSheet(h, {
 				key: "new-project",
 				props: { project: null, projects, me: "kwame", now },
-				onEmit: { Saved: (e) => ProjectsMessage.SavedProject(e), Trashed: (e) => ProjectsMessage.TrashedProject(e), Closed: () => ProjectsMessage.ClosedProjectSheet() },
+				onEmit: { Saved: (e) => ProjectsMessage.SavedProject(e), Kept: (e) => ProjectsMessage.KeptProject(e), Trashed: (e) => ProjectsMessage.TrashedProject(e), Closed: () => ProjectsMessage.ClosedProjectSheet() },
 			}),
 		)
 	},
@@ -502,6 +505,7 @@ export const ProjectScreen = Native.component({
 		PressedNewProject: ($) => $.model,
 		PressedEditProject: ($) => $.evolve({ editing: true }),
 		ClosedProjectSheet: ($) => $.evolve({ editing: false }),
+		KeptProject: ($) => $.evolve({ editing: false }),
 		SavedProject: ($) => $.evolve({ editing: false }).send(ToastProvider, showToast({ id: `project:${$.props.id}`, title: "Saved the project", variant: "success" })),
 		// the app's toast offers Undo, by the id
 		TrashedProject: ($, { id, name }) => $.evolve({ editing: false })
@@ -545,6 +549,7 @@ export const ProjectScreen = Native.component({
 					(project.labels?.length ?? 0) > 0 && h.view.style(s.pills).prop("testID", "project-labels").children(...projectLabelsOf(project, workspace.projectLabels).map((l) => h.view.key(l.value).children(Pill(h, l)))),
 					h.view.style(s.actions).children(Button(h, { label: "Edit project", emphasis: "outline", size: "sm", onPress: ProjectsMessage.PressedEditProject(), testID: "edit-project" })),
 					project.summary !== "" && h.text.style(s.summary).children(project.summary),
+					project.description !== undefined && Prose(h, { key: `description:${project.id}`, props: { text: project.description, size: "body" } }),
 					(blockers.length > 0 || choices.length > 0) && h.view.style(s.blockers).children(
 						h.text.style(s.meta).children(blockers.length === 0 ? "Blocked by nothing" : "Blocked by"),
 						...blockers.map((b) => Pressable(h, { onPress: ProjectsMessage.PressedProject({ id: b.id }), props: { ...pressFeedback(s.pressed) } })
@@ -587,7 +592,7 @@ export const ProjectScreen = Native.component({
 			model.editing && ProjectSheet(h, {
 				key: `edit:${project.id}`,
 				props: { project, projects: workspace.projects, me: "kwame", now },
-				onEmit: { Saved: (e) => ProjectsMessage.SavedProject(e), Trashed: (e) => ProjectsMessage.TrashedProject(e), Closed: () => ProjectsMessage.ClosedProjectSheet() },
+				onEmit: { Saved: (e) => ProjectsMessage.SavedProject(e), Kept: (e) => ProjectsMessage.KeptProject(e), Trashed: (e) => ProjectsMessage.TrashedProject(e), Closed: () => ProjectsMessage.ClosedProjectSheet() },
 			}),
 		)
 	},

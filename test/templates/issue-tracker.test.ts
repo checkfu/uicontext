@@ -8,7 +8,7 @@ import { sampleClock } from "../../src/templates/shared/clock.ts"
 import { scopeIssues, viewOrder } from "../../src/templates/issue-tracker/components/scope.ts"
 import { issueFieldsFor } from "../../src/templates/issue-tracker/domain/Issue.ts"
 import { issueValues } from "../../src/templates/issue-tracker/domain/IssueValues.ts"
-import { updateChanges, addDays, addMilestone, blankProject, changeMilestone, removeMilestone, withPriority, blockerChoices, burnUp, changeCycle, targetLabel, draftOf, projectProblem, projectStatusName, cycleName, cycleState, cycleTotals, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
+import { updateChanges, addDays, addMilestone, blankProject, changeMilestone, removeMilestone, withPriority, projectDraftWorthKeeping, blockerChoices, burnUp, changeCycle, targetLabel, draftOf, projectProblem, projectStatusName, cycleName, cycleState, cycleTotals, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { IssueTrackerRoute, viewRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { projectBreakdowns } from "../../src/templates/issue-tracker/domain/CycleEntry.ts"
 import { isOverdue, nextMilestone, projectCompletion, projectFields, projectRecords } from "../../src/templates/issue-tracker/domain/ProjectBoard.ts"
@@ -21,6 +21,7 @@ import { autoAddItems, importedIssue, teamCycles, withAutoAdd } from "../../src/
 import { defaultStates as S, emptyWorkspace } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { changeTemplates, defaultTemplates, templatesFor } from "../../src/templates/issue-tracker/domain/Team.ts"
 import { applyTemplate } from "../../src/templates/issue-tracker/issueTemplates.ts"
+import { projectDraftCard } from "../../src/templates/issue-tracker/projectForm.ts"
 import { issueRefsIn, newlyMentioned } from "../../src/templates/issue-tracker/rich-text.ts"
 import { issueMore, commandId, commandOf, issueCommands, joinCommands, navigationCommands, relatedValue } from "../../src/templates/issue-tracker/commands.ts"
 import { branchName, editSaid, subIssueStart, unrelatedValue } from "../../src/templates/issue-tracker/domain/Issue.ts"
@@ -757,6 +758,39 @@ describe("issue tracker: projects", () => {
 			// a kind picked without a named status takes the kind's own
 			expect(yield* issues.saveProject({ id: api.id, draft: { ...draftOf(saved), status: "completed" } })).toMatchObject({ status: "completed", statusId: "completed" })
 			expect((yield* Effect.flip(issues.saveProject({ id: api.id, draft: { ...draftOf(saved), labels: ["gone"] } }))).reason).toBe("That label isn't available any more.")
+		})))
+
+	it("takes members, the projects it waits on and a description from the form, and keeps drafts", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const { projects } = yield* issues.workspace
+			const open = projects.find((p) => p.status !== "completed" && p.trashed !== true)!
+			const done = projects.find((p) => p.status === "completed")
+			const draft = { ...blankProject("kwame", "web", "2026-12-01"), name: "Offline sync", members: ["noor", "sam"], blockedBy: [open.id], description: "## Scope\n\nRead first, write later." }
+			expect(projectProblem({ ...draft, members: ["nobody"] }, projects, null)).toBe("Pick members from the workspace.")
+			if (done !== undefined) expect((yield* Effect.flip(issues.saveProject({ id: null, draft: { ...draft, blockedBy: [done.id] } }))).reason).toMatch(/can't block it/u)
+			// the form puts the lead first; a new lead keeps the old one on as a member
+			const made = yield* issues.saveProject({ id: null, draft })
+			expect(made).toMatchObject({ members: ["kwame", "noor", "sam"], blockedBy: [open.id], description: "## Scope\n\nRead first, write later." })
+			expect(draftOf(made)).toMatchObject({ members: ["noor", "sam"], blockedBy: [open.id] })
+			const handed = yield* issues.saveProject({ id: made.id, draft: { ...draftOf(made), lead: "ada", members: ["noor"], blockedBy: [], description: "" } })
+			expect(handed.members).toEqual(["kwame", "noor", "ada"])
+			expect(handed.blockedBy).toBeUndefined()
+			expect(handed.description).toBeUndefined()
+			const log = yield* issues.projectActivity(made.id)
+			expect(log.map((e) => e.action)).toEqual(expect.arrayContaining(["edited the description", "removed a member", "added a member"]))
+			// drafts: words make one worth keeping; keeping again replaces it; finishing it ends it
+			expect(projectDraftWorthKeeping(blankProject("kwame", "web", "2026-12-01"))).toBe(false)
+			const kept = yield* issues.keepProjectDraft({ id: null, draft: { ...draft, name: "Search v2" } })
+			const again = yield* issues.keepProjectDraft({ id: kept.id, draft: { ...draft, name: "Search v3" } })
+			expect(again.id).toBe(kept.id)
+			expect((yield* issues.projectDrafts).map((d) => d.draft.name)).toEqual(["Search v3"])
+			expect(projectDraftCard(again, (yield* issues.workspace).projectStatuses, "now")).toMatchObject({ heading: "Search v3", preview: "Planned · Scope Read first, write later." })
+			yield* issues.saveProject({ id: null, draft: again.draft, kept: again.id })
+			expect(yield* issues.projectDrafts).toEqual([])
+			yield* issues.keepProjectDraft({ id: null, draft })
+			yield* issues.discardProjectDrafts(null)
+			expect(yield* issues.projectDrafts).toEqual([])
 		})))
 })
 

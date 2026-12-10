@@ -93925,6 +93925,7 @@
         "checkfu/uicontext/input",
         "checkfu/uicontext/kbd",
         "checkfu/uicontext/locale",
+        "checkfu/uicontext/markdown",
         "checkfu/uicontext/members",
         "checkfu/uicontext/menu",
         "checkfu/uicontext/notification-matrix",
@@ -94755,6 +94756,11 @@
           "path": "src/templates/issue-tracker/queries/ListViews.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ListViews.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/ProjectDrafts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ProjectDrafts.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/ReloadIssues.ts",
@@ -104189,6 +104195,11 @@
           "path": "src/templates/issue-tracker/queries/ListViews.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ListViews.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/ProjectDrafts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ProjectDrafts.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/ReloadIssues.ts",
