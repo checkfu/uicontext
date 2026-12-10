@@ -147,6 +147,7 @@ export const IssueComments = Html.component({
 					RequestedResolve: (e) => Message.RequestedResolve(e),
 					RequestedReaction: (e) => Message.RequestedReaction(e),
 					RequestedStop: (e) => Message.RequestedStop(e),
+					RequestedAction: () => undefined,
 				},
 			}),
 		),

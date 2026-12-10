@@ -718,6 +718,7 @@ export const ja: Translation = {
 	"comments.dismiss": "閉じる",
 	"comments.edit": "編集",
 	"comments.editAgain": "再編集",
+	"comments.actionsFor": "{name}のコメントの操作",
 	"comments.editComment": "コメントを編集",
 	"comments.edited": "（編集済み）",
 	"comments.escToCancel": "Esc でキャンセル",

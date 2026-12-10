@@ -314,6 +314,7 @@ export const BoardScreen = Native.component({
 								RequestedReaction: () => undefined,
 								RequestedResolve: () => undefined,
 								RequestedStop: () => undefined,
+								RequestedAction: () => undefined,
 							},
 						}),
 					),

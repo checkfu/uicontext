@@ -731,6 +731,7 @@ export const PageScreen = Native.component({
 							RequestedResolve: ({ thread, resolved }) => PageMessage.RequestedResolve({ thread, resolved }),
 							RequestedReaction: () => undefined,
 							RequestedStop: () => undefined,
+							RequestedAction: () => undefined,
 						},
 					}),
 				],

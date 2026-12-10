@@ -217,6 +217,21 @@ describe("issue tracker template", () => {
 		expect(mine()).not.toBeNull()
 	})
 
+	it("starts a new issue from a comment's menu, quoting it, and copies a link to the comment", async () => {
+		const root = start(IssueTrackerRoute.Issue({ params: { id: "WEB-40" } }))
+		const more = () => found(() => root.querySelector<HTMLButtonElement>('button[aria-label="Actions for Leo Martins\'s comment"]') ?? undefined, "the comment's menu")
+		const pick = async (item: string) => {
+			await userEvent.click(await more())
+			await userEvent.click(await found(() => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((m) => m.textContent?.startsWith(item)), item))
+		}
+		await pick("Copy link")
+		await until(() => /link to the comment/u.test(document.body.textContent ?? ""), "the copy is announced")
+		await pick("New issue from comment")
+		const title = await find<HTMLInputElement>(document.body, "#new-issue-title")
+		expect(title.value).toBe("The disabled state comes from the old submit handler.")
+		await until(() => (title.closest('dialog, [role="dialog"]')?.textContent ?? "").includes("comment on WEB-40."), "the comment is quoted")
+	})
+
 	it("stars a project into the sidebar's Favorites, and takes it off from the Favorites page", async () => {
 		const root = start(IssueTrackerRoute.Project({ params: { id: "offline" } }))
 		const pinned = () => root.querySelector('nav a[href="/projects/offline"]')

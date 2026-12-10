@@ -12,9 +12,13 @@ import { inTriage } from "../domain/Workspace.ts"
 // shortcut sheet) and the issues a list page shows, in the order it shows them.
 
 /** What a page asks of the root. Every page that runs the command menu emits these. */
+/** What a new issue starts with besides its values: a title, and a description in Markdown. */
+export const NewIssueText = Schema.Struct({ title: Schema.String, description: Schema.String })
+export type NewIssueText = typeof NewIssueText.Type
+
 export const PageEvents = UiSchema.TaggedEnum({
 	/** start a new issue with these values: the group a + was in, the cycle or project on screen */
-	RequestedCreate: { values: Schema.Record(Schema.String, Value) },
+	RequestedCreate: { values: Schema.Record(Schema.String, Value), text: Schema.optional(NewIssueText) },
 	/** show the keyboard shortcuts */
 	RequestedShortcuts: {},
 	/** issues changed by one gesture, read before the change landed, and the toast that says so: the root keeps them for Undo */

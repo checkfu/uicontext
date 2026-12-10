@@ -17,6 +17,8 @@ import { Prose } from "./Prose.ts"
 import { Reactions } from "./Reactions.ts"
 import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
+import { Menu } from "./Menu.ts"
+import { only } from "../Emit.ts"
 
 export { CommentsEvents, CommentsProps } from "../Comments.core.ts"
 
@@ -200,6 +202,13 @@ export const Comments = Native.component(CommentsLogic).make({
 								}),
 								ownTools && Button(h, { label: t(h, "comments.edit"), size: "sm", emphasis: "ghost", onPress: CommentsMessage.ClickedEdit({ comment: comment.id }), testID: `edit-${comment.id}` }),
 								ownTools && Button(h, { label: t(h, "comments.delete"), size: "sm", emphasis: "ghost", onPress: CommentsMessage.ClickedDelete({ comment: comment.id }), testID: `delete-${comment.id}` }),
+								// the app's actions on any comment, behind "…"
+								(props.more ?? []).length > 0 && !saving &&
+									Menu(h, {
+										key: `more:${comment.id}`,
+										props: { label: t(h, "comments.actionsFor", { name: comment.actor.name }), iconOnly: true, emphasis: "ghost", size: "sm", entries: props.more ?? [] },
+										onEmit: only({ RequestedPick: ({ value }) => CommentsMessage.PickedMore({ comment: comment.id, action: value }) }),
+									}),
 								comment.streaming === true && Button(h, { label: t(h, "comments.stop"), size: "sm", onPress: CommentsMessage.ClickedStop({ comment: comment.id }) }),
 							),
 					),

@@ -1,7 +1,7 @@
 import * as Native from "@effect/ui-native/Native"
 import { RecordFile } from "../../../../RecordFiles.core.ts"
 import { RecordFiles } from "../../../../native/RecordFiles.ts"
-import { Command, Router, Subscription, UiSchema } from "effect/ui"
+import { Command, Component, Router, Subscription, UiSchema } from "effect/ui"
 import { Effect, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Block, toMarkdown } from "../../../../Blocks.ts"
@@ -12,6 +12,12 @@ import { changeOf, describeChange } from "../../../../domain/EditHistory.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { Comments } from "../../../../native/Comments.ts"
 import { CopyActions } from "../../../../native/CopyActions.ts"
+import { CopyText } from "../../../../Clipboard.ts"
+import { deviceClipboard } from "../../../../native/Clipboard.ts"
+import { commentLink, commentMenu, findComment, issueFromComment } from "../../components/commentMenu.ts"
+import { copiedToast } from "../../components/rowMenu.ts"
+import { NewIssueText } from "../../components/scope.ts"
+import { NewIssue } from "./NewIssue.ts"
 import { Detail } from "../../../../native/Detail.ts"
 import { Prose } from "../../../../native/Prose.ts"
 import { RichEditor } from "../RichEditor.ts"
@@ -79,6 +85,10 @@ const IssueMessage = UiSchema.TaggedEnum({
 	PressedLink: { url: Schema.String },
 	/** a copy action `id` put its value on the clipboard */
 	Copied: { id: Schema.String },
+	/** an item of a comment's "…" menu */
+	PickedCommentAction: { action: Schema.String, comment: Schema.String },
+	CopiedCommentLink: { copied: Schema.Boolean },
+	ClosedNewIssue: {},
 	PressedIssue: { id: Schema.String },
 	EditedDescription: { blocks: Schema.Array(Block) },
 	/** a second after the last keystroke: time to save */
@@ -182,7 +192,9 @@ export const IssueScreen = Native.component({
 		/** the description's history is open; `restored` counts versions put back, each drawing the editor again */
 		history: Schema.Boolean, restored: Schema.Number,
 		/** sub-issues on their way, and the answers to each */
-		subPending: Schema.Array(Schema.Struct({ request: Schema.String, title: Schema.String })), subOutcomes: Schema.Array(Outcome) }),
+		subPending: Schema.Array(Schema.Struct({ request: Schema.String, title: Schema.String })), subOutcomes: Schema.Array(Outcome),
+		/** a new issue started from a comment, open in its sheet; `n` starts each one afresh */
+		fromComment: Schema.NullOr(Schema.Struct({ n: Schema.Number, text: NewIssueText, values: Schema.Record(Schema.String, Value) })) }),
 	message: IssueMessage,
 	reads: { theme: themeSource },
 	queries: {
@@ -192,7 +204,7 @@ export const IssueScreen = Native.component({
 		suggestions: { query: ListSuggestions, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ outcomes: [], reacting: [], linksOutcome: null, filesOutcome: null, merging: null, mergeError: null, summarizing: false, summaryError: null, notices: {}, description: null, unsaved: false, edits: 0, saveError: null, history: false, restored: 0, subPending: [], subOutcomes: [] }),
+	init: () => ({ outcomes: [], reacting: [], linksOutcome: null, filesOutcome: null, merging: null, mergeError: null, summarizing: false, summaryError: null, notices: {}, description: null, unsaved: false, edits: 0, saveError: null, history: false, restored: 0, subPending: [], subOutcomes: [], fromComment: null }),
 	subscriptions: ({ model }) => [
 		model.unsaved && Subscription.make("IssueScreen/autosave", model.edits, () =>
 			Stream.fromEffect(Effect.as(Effect.sleep("1 second"), IssueMessage.PausedDescription()))),
@@ -287,6 +299,16 @@ export const IssueScreen = Native.component({
 		AddedLabel: ($) => $.model,
 		FailedNewLabel: ($, { reason }) => $.send(ToastProvider, showToast({ id: "new-label", title: reason, variant: "danger" })),
 		Copied: ($, { id }) => (id === "branch" ? $.send(ToastProvider, showToast({ id: `copied:${$.props.id}`, title: "Copied branch name" })) : $.model),
+		PickedCommentAction: ($, { action, comment }) => {
+			if (action === "copy-link") return $.run(CopyText.make({ text: commentLink("", $.props.id, comment) }).pipe(Command.map((copied) => IssueMessage.CopiedCommentLink({ copied }))))
+			const detail = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value : undefined
+			const said = detail === undefined ? undefined : findComment(detail.threads, comment)
+			if (action !== "new-issue" || detail === undefined || said === undefined) return $.model
+			const { title, description, values } = issueFromComment(detail.issue, said)
+			return $.evolve({ fromComment: { n: ($.model.fromComment?.n ?? 0) + 1, text: { title, description }, values } })
+		},
+		CopiedCommentLink: ($, { copied }) => $.send(ToastProvider, showToast({ id: "comment-link", title: copiedToast(copied, "link to the comment") })),
+		ClosedNewIssue: ($) => $.evolve({ fromComment: null }),
 		EditedDescription: ($, { blocks }) => $.evolve({ description: blocks, unsaved: true, saveError: null, edits: (n) => n + 1 }),
 		PausedDescription: ($) => ($.model.unsaved && $.model.description !== null
 			? $.evolve({ unsaved: false }).run(DescribeIssue.make({ id: $.props.id, blocks: $.model.description }).pipe(Command.match({
@@ -493,7 +515,7 @@ export const IssueScreen = Native.component({
 						h.text.style(s.heading).prop("role", "heading").children("Comments"),
 						Comments(h, {
 							key: `comments:${issue.id}`,
-							props: { label: `Comments on ${issue.id}`, threads: withReacting(threads, model.reacting, meActor.name), me: meActor, mentionables: members.filter((m) => m.id !== meActor.id), can: ["comment", "react"], outcomes: model.outcomes, now: h.props.now, empty: "" },
+							props: { label: `Comments on ${issue.id}`, threads: withReacting(threads, model.reacting, meActor.name), me: meActor, mentionables: members.filter((m) => m.id !== meActor.id), can: ["comment", "react"], outcomes: model.outcomes, now: h.props.now, empty: "", more: commentMenu },
 							onEmit: {
 								RequestedPost: ({ request, thread, body, mentions }) => IssueMessage.RequestedComment({ request, thread, body, mentions }),
 								RequestedEdit: ({ request, comment, body }) => IssueMessage.RequestedEditComment({ request, comment, body }),
@@ -501,6 +523,7 @@ export const IssueScreen = Native.component({
 								RequestedResolve: () => undefined,
 								RequestedReaction: ({ comment, emoji, on }) => IssueMessage.RequestedReaction({ comment, emoji, on }),
 								RequestedStop: () => undefined,
+								RequestedAction: ({ action, comment }) => IssueMessage.PickedCommentAction({ action, comment }),
 							},
 						}),
 					),
@@ -511,6 +534,12 @@ export const IssueScreen = Native.component({
 				props: { issue: issue.id, now: h.props.now },
 				onEmit: { RequestedClose: () => IssueMessage.ClosedHistory(), RequestedRestore: ({ blocks }) => IssueMessage.RestoredDescription({ blocks }) },
 			}),
+			// a new issue from a comment: its words quoted, related back to this issue
+			model.fromComment !== null && NewIssue(h, {
+				key: `from-comment:${model.fromComment.n}`,
+				props: { values: model.fromComment.values, text: model.fromComment.text },
+				onEmit: { Created: () => IssueMessage.ClosedNewIssue(), Closed: () => IssueMessage.ClosedNewIssue() },
+			}),
 		)
 	},
-})
+}).pipe(Component.provide(deviceClipboard))

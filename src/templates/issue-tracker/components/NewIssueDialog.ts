@@ -26,6 +26,7 @@ import { applyTemplate } from "../issueTemplates.ts"
 import { categoryOf, type WorkflowState } from "../../../domain/Workflow.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListIssues } from "../queries/ListIssues.ts"
+import { NewIssueText } from "./scope.ts"
 import { Issues, IssuesLive } from "../services/Issues.ts"
 import { Draft, isBlankDraft } from "../../../domain/Drafts.ts"
 import { DiscardIssueDrafts, SaveIssueDraft } from "../writes.ts"
@@ -128,7 +129,7 @@ const NewIssueDialogModel = Schema.Struct({
 
 export const NewIssueDialogNoDeps = Html.component({
 	name: "NewIssueDialog",
-	props: Schema.Struct({ initialValues: Schema.Record(Schema.String, Value), draft: Schema.optional(Schema.NullOr(Draft)) }),
+	props: Schema.Struct({ initialValues: Schema.Record(Schema.String, Value), draft: Schema.optional(Schema.NullOr(Draft)), text: Schema.optional(NewIssueText) }),
 	model: NewIssueDialogModel,
 	message: NewIssueDialogMessage,
 	events: NewIssueDialogEvents,
@@ -142,7 +143,7 @@ export const NewIssueDialogNoDeps = Html.component({
 	init: ($) => {
 		const draft = $.props.draft ?? null
 		return {
-			title: draft?.title ?? "", description: draft?.body ?? "", body: null, fresh: 0,
+			title: draft?.title ?? $.props.text?.title ?? "", description: draft?.body ?? $.props.text?.description ?? "", body: null, fresh: 0,
 			values: draft === null ? $.props.initialValues : { ...$.props.initialValues, ...draft.values },
 			template: draft?.template ?? null, createMore: false, expanded: false, status: { _tag: "Editing" as const }, draft: draft?.id ?? null,
 		}

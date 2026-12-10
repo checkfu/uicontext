@@ -13,6 +13,7 @@ export const commentsLabels = {
 	"comments.dismiss": "Dismiss",
 	"comments.edit": "Edit",
 	"comments.editAgain": "Edit again",
+	"comments.actionsFor": "Actions for {name}'s comment",
 	"comments.editComment": "Edit comment",
 	"comments.edited": "(edited)",
 	"comments.escToCancel": "Esc to cancel",

@@ -19,6 +19,7 @@ const handlers = {
 	RequestedResolve: () => undefined,
 	RequestedReaction: () => undefined,
 	RequestedStop: () => undefined,
+	RequestedAction: () => undefined,
 }
 
 export const GuestComments = <M>(h: Html.H<M>) =>
