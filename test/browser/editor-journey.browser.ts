@@ -161,7 +161,7 @@ describe("moving between the title and the body", () => {
 		dispose = mounted.dispose
 		const editor = await find(mounted.root, '[role="textbox"][contenteditable="true"]')
 		const title = await find<HTMLTextAreaElement>(mounted.root, 'textarea[data-page-title="plan"]')
-		const second = editor.querySelector('[data-block="b2"] [data-text]')!
+		const second = await find(editor, '[data-block="b2"] [data-text]')
 		editor.focus()
 		caretAtEnd(second)
 		// from the second block, ArrowUp only moves up a line
