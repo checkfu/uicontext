@@ -496,6 +496,7 @@ export const IssueTrackerNoDeps = Html.component({
 					onCommand: (id) => IssueTrackerMessage.RequestedCommand({ id }),
 				}),
 				SidebarCustomizer(h, {
+					key: "customize-sidebar",
 					open: model.customizing,
 					onOpenChange: (open) => IssueTrackerMessage.ToggledCustomize({ open }),
 					sections,
@@ -511,7 +512,7 @@ export const IssueTrackerNoDeps = Html.component({
 						RequestedClose: () => IssueTrackerMessage.RequestedCloseNewIssue(),
 					},
 				}),
-				Dialog(h, { open: model.overlay?._tag === "Shortcuts", title: "Keyboard shortcuts", size: "lg", onOpenChange: () => IssueTrackerMessage.ClosedShortcuts(), children: [
+				Dialog(h, { key: "shortcuts", open: model.overlay?._tag === "Shortcuts", title: "Keyboard shortcuts", size: "lg", onOpenChange: () => IssueTrackerMessage.ClosedShortcuts(), children: [
 					DialogBody(h, [h.div.attrs(sx(styles.sheet)).children(...sheet.map(([group, rows]) =>
 						h.section.key(group).attrs({ "aria-label": group, ...sx(styles.sheetGroup) }).children(
 							h.h3.attrs(sx(styles.sheetHeading)).children(group),
