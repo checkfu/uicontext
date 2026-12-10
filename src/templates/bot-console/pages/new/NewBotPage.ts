@@ -10,7 +10,7 @@ import { SidebarButton } from "../../../../AppShell.ts"
 import { Persona, PersonaAvatar, personaColors, personaShapes } from "../../../../Persona.ts"
 import { scheduleSentence } from "../../../../ScheduledTasks.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight, state } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight, state } from "../../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
 import { BotDraft, connections, draftFrom, parseSchedule, tools } from "../../domain/Bot.ts"
 import { BotsRoute } from "../../routes.ts"
@@ -62,8 +62,8 @@ const styles = stylex.create({
 		paddingInline: { default: space.xxl, [phone]: space.lg }, paddingBlock: { default: 40, [phone]: space.lg } },
 	lead: { display: "flex", flexDirection: "column", gap: space.xs },
 	h2: { margin: 0, fontSize: { default: font.xxl, [phone]: font.xl }, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.02em" },
-	hint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
-	sentence: { minHeight: 120, fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" }, lineHeight: 1.5 },
+	hint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
+	sentence: { minHeight: 120, fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" }, lineHeight: leading.body },
 	suggestions: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
 	suggestion: {
 		display: "flex", flexDirection: "column", gap: space.xxs, width: "100%", padding: space.md, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
@@ -73,7 +73,7 @@ const styles = stylex.create({
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 	},
 	suggestionLabel: { fontSize: font.sm, fontWeight: weight.semibold },
-	suggestionText: { fontSize: font.sm, color: color.muted, lineHeight: 1.45 },
+	suggestionText: { fontSize: font.sm, color: color.muted, lineHeight: leading.body },
 	label: { margin: 0, color: color.muted, fontSize: font.sm, fontWeight: weight.medium },
 	actions: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: space.sm, flexWrap: "wrap" },
 	button: {

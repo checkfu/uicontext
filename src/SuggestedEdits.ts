@@ -7,7 +7,7 @@ import { labels } from "./Locale.ts"
 import { suggestedEditsLabels } from "./locale/en/suggestedEdits.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import {
 	blockLine,
 	canReview,
@@ -74,7 +74,7 @@ const styles = stylex.create({
 	conflict: { boxShadow: `inset 0 0 0 1px ${color.warning}` },
 	body: { display: "grid", gap: space.xxs, minWidth: 0 },
 	kind: { fontSize: font.xs, fontWeight: weight.medium, color: color.muted },
-	line: { margin: 0, fontSize: font.base, lineHeight: 1.5, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
+	line: { margin: 0, fontSize: font.base, lineHeight: leading.body, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 	added: { backgroundColor: tint.successSoft, borderRadius: corner.tag },
 	removed: { color: color.muted, textDecorationLine: "line-through" },
 	note: { margin: 0, fontSize: font.sm, color: color.warning },

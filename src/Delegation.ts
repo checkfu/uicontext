@@ -19,7 +19,7 @@ import { Textarea } from "./FormControls.ts"
 import { labels } from "./Locale.ts"
 import { delegationLabels } from "./locale/en/delegation.ts"
 import { sx } from "./Sx.ts"
-import { color, font, space, weight } from "./tokens.stylex.ts"
+import { color, font, leading, space, weight } from "./tokens.stylex.ts"
 
 const { t } = labels(delegationLabels)
 
@@ -52,7 +52,7 @@ const styles = stylex.create({
 	heading: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg, overflowWrap: "anywhere" },
 	status: { margin: 0, fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	live: { color: color.fg },
-	answer: { margin: 0, fontSize: font.base, lineHeight: 1.55, color: color.fg, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
+	answer: { margin: 0, fontSize: font.base, lineHeight: leading.body, color: color.fg, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 	alert: { margin: 0, fontSize: font.sm, color: color.danger, overflowWrap: "anywhere" },
 	refused: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 	prompt: { display: "grid", gap: space.xs },

@@ -5,7 +5,7 @@ import { Effect, Stream } from "effect"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { reactionsLabels } from "./locale/en/reactions.ts"
 import type { Reaction } from "./domain/Comment.ts"
@@ -62,7 +62,7 @@ const styles = stylex.create({
 		backgroundColor: { default: `color-mix(in srgb, ${color.info} 10%, ${color.panel})`, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.info} 16%, ${color.panel})` } },
 		color: color.info,
 	},
-	emoji: { fontSize: font.base, lineHeight: 1 },
+	emoji: { fontSize: font.base, lineHeight: leading.solid },
 	add: {
 		display: "inline-grid",
 		placeItems: "center",

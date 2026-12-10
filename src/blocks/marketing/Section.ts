@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import { buttonStyle } from "../../Button.ts"
 import { type Style, sx, visuallyHidden } from "../../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, typography, weight, family } from "../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, typography, weight, family } from "../../tokens.stylex.ts"
 import { PathIcon, arrowRightIcon } from "../saas/Icons.ts"
 import { Brand, brandLetter } from "../Brand.ts"
 import { rhythm, type } from "./marketing.stylex.ts"
@@ -50,7 +50,7 @@ export const sectionStyles = stylex.create({
 		margin: 0,
 		fontFamily: typography.displayFamily,
 		fontSize: type.title,
-		lineHeight: 1.12,
+		lineHeight: leading.title,
 		fontWeight: typography.displayWeight,
 		letterSpacing: type.tight,
 		textWrap: "balance",
@@ -59,7 +59,7 @@ export const sectionStyles = stylex.create({
 		margin: 0,
 		fontFamily: typography.displayFamily,
 		fontSize: type.display,
-		lineHeight: 1.04,
+		lineHeight: leading.title,
 		fontWeight: typography.displayWeight,
 		letterSpacing: "-0.035em",
 		textWrap: "balance",
@@ -68,12 +68,12 @@ export const sectionStyles = stylex.create({
 		margin: 0,
 		maxInlineSize: "38rem",
 		fontSize: type.lede,
-		lineHeight: 1.55,
+		lineHeight: leading.body,
 		color: color.muted,
 		textWrap: "pretty",
 	},
-	heading: { margin: 0, fontSize: type.heading, lineHeight: 1.3, fontWeight: weight.semibold, letterSpacing: "-0.015em", textWrap: "balance" },
-	body: { margin: 0, fontSize: font.base, lineHeight: 1.6, color: color.muted, textWrap: "pretty" },
+	heading: { margin: 0, fontSize: type.heading, lineHeight: leading.label, fontWeight: weight.semibold, letterSpacing: "-0.015em", textWrap: "balance" },
+	body: { margin: 0, fontSize: font.base, lineHeight: leading.prose, color: color.muted, textWrap: "pretty" },
 	actions: { display: "flex", flexWrap: "wrap", gap: space.lg, alignItems: "center" },
 	actionsCenter: { justifyContent: "center" },
 	// marketing buttons sit a step above the app's largest, and stretch to the width on a phone

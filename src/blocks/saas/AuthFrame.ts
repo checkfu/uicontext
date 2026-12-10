@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Mark } from "../../Glyph.ts"
 import { type Style, sx } from "../../Sx.ts"
-import { color, corner, elevation, font, motion, space, stroke, density, weight, family } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, leading, motion, space, stroke, density, weight, family } from "../../tokens.stylex.ts"
 import { PathIcon, alertIcon, checkIcon, infoIcon, type IconPaths } from "./Icons.ts"
 import { type Brand, brandLetter } from "../Brand.ts"
 
@@ -106,8 +106,8 @@ export const authStyles = stylex.create({
 		backgroundColor: color.raised,
 		color: color.fg,
 	},
-	title: { margin: 0, fontSize: font.xl, lineHeight: 1.25, fontWeight: weight.semibold, letterSpacing: "-0.02em", textWrap: "balance" },
-	lede: { margin: 0, maxWidth: "40ch", fontSize: font.base, lineHeight: 1.55, color: color.muted, textWrap: "pretty", overflowWrap: "anywhere" },
+	title: { margin: 0, fontSize: font.xl, lineHeight: leading.title, fontWeight: weight.semibold, letterSpacing: "-0.02em", textWrap: "balance" },
+	lede: { margin: 0, maxWidth: "40ch", fontSize: font.base, lineHeight: leading.body, color: color.muted, textWrap: "pretty", overflowWrap: "anywhere" },
 	strong: { color: color.fg, fontWeight: weight.medium },
 	form: { display: "flex", flexDirection: "column", gap: space.xl, margin: 0 },
 	stack: { display: "flex", flexDirection: "column", gap: space.md },
@@ -123,7 +123,7 @@ export const authStyles = stylex.create({
 	},
 	full: { inlineSize: "100%" },
 	foot: { margin: 0, textAlign: "center", fontSize: font.sm, color: color.muted },
-	legal: { margin: 0, maxWidth: 320, textAlign: "center", fontSize: font.xs, lineHeight: 1.6, color: color.muted, textWrap: "balance" },
+	legal: { margin: 0, maxWidth: 320, textAlign: "center", fontSize: font.xs, lineHeight: leading.prose, color: color.muted, textWrap: "balance" },
 	link: {
 		padding: 0,
 		borderWidth: 0,
@@ -155,7 +155,7 @@ export const authStyles = stylex.create({
 		paddingInline: space.lg,
 		borderRadius: `calc(${corner.card} - 4px)`,
 		fontSize: font.sm,
-		lineHeight: 1.5,
+		lineHeight: leading.body,
 		overflowWrap: "anywhere",
 	},
 	alertDanger: { color: color.danger, backgroundColor: `color-mix(in srgb, ${color.danger} 8%, ${color.panel})` },
@@ -196,7 +196,7 @@ export const authStyles = stylex.create({
 	asideMark: { display: "inline-flex", alignItems: "center", gap: space.md, fontSize: font.lg, fontWeight: weight.semibold },
 	asidePicture: { flexGrow: 1, display: "grid", alignContent: "center" },
 	quote: { margin: 0, display: "flex", flexDirection: "column", gap: space.xl },
-	quoteText: { margin: 0, fontSize: 22, lineHeight: 1.45, fontWeight: weight.medium, letterSpacing: "-0.015em", textWrap: "pretty", maxWidth: "34ch" },
+	quoteText: { margin: 0, fontSize: 22, lineHeight: leading.body, fontWeight: weight.medium, letterSpacing: "-0.015em", textWrap: "pretty", maxWidth: "34ch" },
 	quoteWho: { display: "flex", flexDirection: "column", gap: space.xxs, fontSize: font.sm, fontStyle: "normal" },
 	quoteName: { fontWeight: weight.semibold },
 	quoteRole: { opacity: 0.7 },

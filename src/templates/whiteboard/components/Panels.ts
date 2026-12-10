@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Button } from "../../../Button.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight, family } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight, family } from "../../../tokens.stylex.ts"
 import { chrome } from "./chrome.ts"
 import { sceneToSvg, svgDataUrl } from "../../../canvas/Export.ts"
 import { Icon } from "./icons.ts"
@@ -52,7 +52,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: family.mono,
 		fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" },
-		lineHeight: 1.5,
+		lineHeight: leading.body,
 		resize: "vertical",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},

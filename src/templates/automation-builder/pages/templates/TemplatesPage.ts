@@ -11,7 +11,7 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Chip, ChipList } from "../../../../Chip.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { apps } from "../../domain/Apps.ts"
 import type { Folder, WorkflowTemplate } from "../../domain/Workflow.ts"
@@ -59,7 +59,7 @@ const styles = stylex.create({
 	mark: { display: "grid", placeItems: "center", width: density.control, height: density.control, borderRadius: corner.control, backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, overflowWrap: "anywhere" },
-	desc: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5, flexGrow: 1 },
+	desc: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: leading.body, flexGrow: 1 },
 	team: { justifySelf: "start", marginBlockStart: `calc(-1 * ${space.sm})`, fontSize: font.xs, fontWeight: weight.medium, color: color.muted },
 	confirm: { display: "inline-flex", gap: space.xs, marginInlineStart: "auto" },
 	notice: { fontSize: font.sm, color: color.muted, minHeight: 0, ":empty": { display: "none" } },

@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { motionStyles } from "./Motion.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, elevation, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, leading, space, stroke, weight } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
 
 // HoverCard: a preview of what a link leads to, shown while the pointer rests on it or keyboard focus
@@ -50,7 +50,7 @@ const styles = stylex.create({
 		color: color.fg,
 		boxShadow: elevation.menu,
 		fontSize: font.base,
-		lineHeight: 1.45,
+		lineHeight: leading.body,
 		outline: "none",
 	},
 	link: {

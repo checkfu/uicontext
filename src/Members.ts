@@ -32,7 +32,7 @@ import { Avatar } from "./Glyph.ts"
 import { KeepFocus } from "./KeepFocus.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { formatNumber } from "./domain/Format.ts"
-import { color, corner, density, elevation, font, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { EmptyState } from "./EmptyState.ts"
 import { SkeletonList } from "./Skeleton.ts"
 import { countLabel, labels } from "./Locale.ts"
@@ -251,7 +251,7 @@ const styles = stylex.create({
 	form: { display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: space.md, padding: space.xl },
 	fieldBox: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0, flexBasis: 200, flexGrow: 1 },
 	label: { fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
-	note: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
+	note: { margin: 0, fontSize: font.sm, lineHeight: leading.body, color: color.muted },
 	more: { display: "flex", justifyContent: "center", paddingBlock: space.sm },
 	link: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, paddingInline: space.xl, paddingBottom: space.xl },
 	linkText: {

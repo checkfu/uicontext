@@ -270,6 +270,17 @@ export const roles = {
 	/** regular is a step past 400: small UI text on a variable sans reads firmer */
 	weight: { regular: "450", medium: "500", semibold: "600", bold: "700" },
 	/**
+	 * line height as a multiple of the text's size, by what the text is: `solid` for one line sized to
+	 * its glyphs (a badge, a count, a key), `title` for headings, `label` for controls, meta and short
+	 * lines, `body` for UI text that wraps, `prose` for reading
+	 */
+	leading: { solid: "1", title: "1.25", label: "1.35", body: "1.5", prose: "1.6" },
+	/**
+	 * letter-spacing by what the text is: `display` for big numbers and hero titles, `title` for
+	 * headings, `label` for small text, `caps` for small capitals and key boxes
+	 */
+	tracking: { display: "-0.02em", title: "-0.01em", label: "0.02em", caps: "0.04em" },
+	/**
 	 * `focus` is the focus ring's width; `focusGap` how far it sits outside a control (a row or a cell
 	 * draws it inside, at minus the gap)
 	 */
@@ -960,6 +971,7 @@ export const themes = {
 			code: typeRole("mono", 13, 450, 20),
 		},
 		weight: { regular: "450", medium: "500", semibold: "600", bold: "680" },
+		leading: { solid: "1", title: "1.25", label: "1.4", body: "1.55", prose: "1.65" },
 		stroke: { hairline: "1px", control: "1px", focus: "2px", focusGap: "2px" },
 		corner: corner(8, 12, 18, 16, 20),
 		elevation: {

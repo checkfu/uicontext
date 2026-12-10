@@ -5,7 +5,7 @@ import type { FieldControlAttrs } from "./FormControls.ts"
 import { type Style, sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 
 // Radio Group: pick exactly one of a few options that all stay in view (use a Select for a long list,
 // a Segmented Control for a compact switch between views). The group is one Tab stop; the arrow keys
@@ -41,14 +41,14 @@ const styles = stylex.create({
 		paddingBlock: space.xxs,
 		color: color.fg,
 		fontSize: font.base,
-		lineHeight: 1.4,
+		lineHeight: leading.label,
 		cursor: "pointer",
 		userSelect: "none",
 	},
 	optionDisabled: { color: color.muted, cursor: "not-allowed" },
 	optionReadOnly: { cursor: "default" },
 	contents: { display: "contents", cursor: "inherit" },
-	description: { gridColumn: "2", color: color.muted, fontSize: font.sm, lineHeight: 1.45 },
+	description: { gridColumn: "2", color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	radio: {
 		boxSizing: "border-box",
 		display: "inline-grid",

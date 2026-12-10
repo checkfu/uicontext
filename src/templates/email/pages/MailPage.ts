@@ -16,7 +16,7 @@ import { SkeletonList } from "../../../Skeleton.ts"
 import { sx, liveRegion } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
 import { tint } from "../../../tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "../../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, family } from "../../../tokens.stylex.ts"
 import { timeZone } from "../../shared/clock.ts"
 import { frame } from "../../../AppFrame.ts"
 import {
@@ -634,7 +634,7 @@ const styles = stylex.create({
 		transform: { default: "none", "@starting-style": `scale(${motion.pop})` }, opacity: { default: 1, "@starting-style": 0 },
 		transitionProperty: "transform, opacity", transitionDuration: motion.slow, transitionTimingFunction: motion.easeOut },
 	caughtTitle: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
-	caughtHint: { margin: 0, fontSize: font.sm, color: color.muted, maxWidth: "34ch", lineHeight: 1.5 },
+	caughtHint: { margin: 0, fontSize: font.sm, color: color.muted, maxWidth: "34ch", lineHeight: leading.body },
 	textLink: { padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: "inherit", textDecoration: "underline", textUnderlineOffset: 3,
 		textDecorationColor: color.lineStrong, cursor: "pointer", borderRadius: corner.control, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
 	plainRows: { margin: 0, padding: 0, listStyle: "none" },

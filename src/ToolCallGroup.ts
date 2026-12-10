@@ -8,7 +8,7 @@ import { callWords, isOpen, live, shortTarget, ToolCallGroupLogic, ToolCallGroup
 import { formatElapsed } from "./domain/Time.ts"
 import { spinning } from "./Loop.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, font, motion, space, stroke, density, weight, family } from "./tokens.stylex.ts"
+import { color, corner, font, leading, motion, space, stroke, density, weight, family } from "./tokens.stylex.ts"
 import { DiffStat } from "./DiffStat.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { given, labels, localeOf } from "./Locale.ts"
@@ -120,7 +120,7 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 		fontFamily: family.mono,
 		fontSize: font.xs,
-		lineHeight: 1.5,
+		lineHeight: leading.body,
 		whiteSpace: "pre-wrap",
 		overflowWrap: "anywhere",
 		color: color.fg,

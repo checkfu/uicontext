@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { acceptAttribute, checkFiles, describeAccept, UploadAccept, UploadRefusal } from "../domain/Upload.ts"
 import { sx } from "../Sx.ts"
 import { tint } from "../tints.stylex.ts"
-import { color, corner, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, leading, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { UploadGlyph, RefusalList, uploadWords } from "./parts.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
 import { labels, localeOf, localeSource } from "../Locale.ts"
@@ -147,13 +147,13 @@ const styles = stylex.create({
 	badgeSmall: { width: 32, height: 32 },
 	badgeOver: { transform: `translateY(calc(-1 * ${motion.shift}))`, color: color.fg },
 	text: { display: "grid", gap: space.xxs, minWidth: 0, pointerEvents: "none" },
-	prompt: { margin: 0, fontSize: font.base, fontWeight: weight.medium, lineHeight: 1.4, overflowWrap: "anywhere", textWrap: "balance" },
+	prompt: { margin: 0, fontSize: font.base, fontWeight: weight.medium, lineHeight: leading.label, overflowWrap: "anywhere", textWrap: "balance" },
 	choose: { textDecoration: "underline", textDecorationColor: color.controlLine, textUnderlineOffset: 3 },
 	// "drop" means nothing on a phone, so a touch screen offers the picker alone
 	pointerOnly: { display: { default: "inline", "@media (pointer: coarse)": "none" } },
 	touchOnly: { display: { default: "none", "@media (pointer: coarse)": "inline" } },
-	hint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.4, overflowWrap: "anywhere", textWrap: "balance" },
-	reason: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.4 },
+	hint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.label, overflowWrap: "anywhere", textWrap: "balance" },
+	reason: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.label },
 	// the whole page while files are dragged over it: a frame, and where they'll go
 	cover: {
 		position: "fixed",

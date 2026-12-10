@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Menu } from "./Menu.ts"
 import { type MenuConnector, type Plugin, type PluginCommand, pluginMenuEntries, pluginMenuPicked, pluginMenuToggled } from "./PluginMenu.core.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, leading, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
 import { labels, localeSource } from "./Locale.ts"
@@ -73,7 +73,7 @@ const styles = stylex.create({
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, color: color.muted },
 	text: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0 },
 	name: { fontSize: font.sm, fontWeight: weight.medium, fontFamily: family.mono, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	description: { color: color.muted, fontSize: font.sm, lineHeight: 1.4 },
+	description: { color: color.muted, fontSize: font.sm, lineHeight: leading.label },
 	plugin: { color: color.faint, fontSize: font.xs },
 })
 

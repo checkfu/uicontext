@@ -14,7 +14,7 @@ import { sx, liveRegion } from "../Sx.ts"
 import { TagInput } from "../TagInput.ts"
 import { localZoneOf, TimeZonePicker } from "../TimeZonePicker.ts"
 import { tint } from "../tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { Availability, computeSlots, Slot, slotsByDay } from "./Availability.ts"
 import { millis } from "./Events.ts"
 import { BookingDetails, BookingHost, BookingType } from "./BookingType.ts"
@@ -166,12 +166,12 @@ const styles = stylex.create({
 		borderBlockEndWidth: { default: 0, [NARROW]: 1 }, borderBlockEndStyle: "solid", borderBlockEndColor: color.line,
 	},
 	hostName: { margin: 0, fontSize: font.sm, color: color.muted, fontWeight: weight.medium },
-	typeTitle: { margin: 0, fontSize: font.xl, lineHeight: 1.25, fontWeight: weight.semibold, letterSpacing: "-0.015em", overflowWrap: "anywhere" },
+	typeTitle: { margin: 0, fontSize: font.xl, lineHeight: leading.title, fontWeight: weight.semibold, letterSpacing: "-0.015em", overflowWrap: "anywhere" },
 	facts: { display: "grid", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
-	fact: { display: "grid", gridTemplateColumns: "16px minmax(0, 1fr)", gap: space.sm, alignItems: "start", fontSize: font.sm, color: color.muted, lineHeight: 1.45 },
+	fact: { display: "grid", gridTemplateColumns: "16px minmax(0, 1fr)", gap: space.sm, alignItems: "start", fontSize: font.sm, color: color.muted, lineHeight: leading.body },
 	factStrong: { color: color.fg, fontWeight: weight.medium },
 	icon: { inlineSize: 16, blockSize: 16, marginBlockStart: space.xxs, flexShrink: 0 },
-	description: { margin: 0, fontSize: font.sm, lineHeight: 1.55, color: color.muted, whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxInlineSize: "65ch" },
+	description: { margin: 0, fontSize: font.sm, lineHeight: leading.body, color: color.muted, whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxInlineSize: "65ch" },
 	durations: { display: "flex", flexWrap: "wrap", gap: space.xs },
 	duration: {
 		minBlockSize: { default: 30, [COARSE]: density.control }, paddingInline: space.md, borderRadius: corner.pill, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
@@ -236,7 +236,7 @@ const styles = stylex.create({
 		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform, border-color", transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap,
 	},
-	noDay: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5 },
+	noDay: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: leading.body },
 	form: { display: "grid", gap: space.lg, padding: { default: space.xxl, [NARROW]: space.lg }, maxInlineSize: 520 },
 	formTitle: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold },
 	actions: { display: "flex", flexWrap: "wrap", gap: space.sm, alignItems: "center" },

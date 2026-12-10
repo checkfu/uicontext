@@ -6,7 +6,7 @@ import { formatPercent } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { choice, color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { choice, color, corner, density, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { transcriptPlayerLabels } from "./locale/en/transcriptPlayer.ts"
@@ -304,7 +304,7 @@ const styles = stylex.create({
 	},
 	body: { display: "grid", gap: space.xxs, minInlineSize: 0 },
 	speaker: { display: "inline-flex", alignItems: "center", gap: space.xs, fontSize: font.xs, fontWeight: weight.semibold, color: color.fg },
-	text: { margin: 0, fontSize: font.sm, lineHeight: 1.55, color: color.fg, overflowWrap: "anywhere" },
+	text: { margin: 0, fontSize: font.sm, lineHeight: leading.body, color: color.fg, overflowWrap: "anywhere" },
 	mark: { backgroundColor: tint.warningEdge, color: "inherit", borderRadius: `calc(${corner.tag} / 2)` },
 	audio: { display: "none" },
 })

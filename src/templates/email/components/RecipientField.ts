@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Avatar } from "../../../Avatar.ts"
 import { sx, visuallyHidden } from "../../../Sx.ts"
 import { tint } from "../../../tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { Address, Contact, parseAddresses, validEmail } from "../domain/Mail.ts"
 import { MailIcon } from "./parts.ts"
 import { localeSource } from "../../../Locale.ts"
@@ -60,7 +60,7 @@ const styles = stylex.create({
 	option: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", alignItems: "center", gap: space.md, minHeight: density.menuRow, paddingInline: space.md,
 		borderRadius: corner.control, cursor: "pointer", transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },
 	optionOn: { backgroundColor: color.hover },
-	optionText: { display: "grid", minWidth: 0, lineHeight: 1.3 },
+	optionText: { display: "grid", minWidth: 0, lineHeight: leading.label },
 	optionName: { fontSize: font.sm, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	optionEmail: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	mark: { backgroundColor: "transparent", color: "inherit", fontWeight: weight.bold },

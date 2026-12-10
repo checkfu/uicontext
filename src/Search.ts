@@ -7,7 +7,7 @@ import { allows } from "./domain/Permission.ts"
 import { Button } from "./Button.ts"
 import { GlyphView } from "./Glyph.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { CitedProse, CiteList } from "./Cite.ts"
 import { EmptyState } from "./EmptyState.ts"
 import { SkeletonList } from "./Skeleton.ts"
@@ -255,7 +255,7 @@ const styles = stylex.create({
 		margin: 0,
 		color: color.muted,
 		fontSize: font.sm,
-		lineHeight: 1.5,
+		lineHeight: leading.body,
 		overflow: "hidden",
 		display: "-webkit-box",
 		WebkitLineClamp: 2,

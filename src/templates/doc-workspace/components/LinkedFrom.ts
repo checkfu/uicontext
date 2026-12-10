@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import type { Backlink } from "../domain/Doc.ts"
 import { pageHref } from "../routes.ts"
 import { formatNumber } from "../../../domain/Format.ts"
@@ -23,7 +23,7 @@ const styles = stylex.create({
 	},
 	icon: { flexShrink: 0, width: "1.25em", textAlign: "center" },
 	title: { minWidth: 0, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	excerpt: { gridColumn: "2", minWidth: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5, overflowWrap: "anywhere" },
+	excerpt: { gridColumn: "2", minWidth: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body, overflowWrap: "anywhere" },
 })
 
 /** The pages that link here; nothing when there are none. */

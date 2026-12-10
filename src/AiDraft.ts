@@ -7,7 +7,7 @@ import { labels } from "./Locale.ts"
 import { aiDraftLabels } from "./locale/en/aiDraft.ts"
 import { Stream } from "./Stream.ts"
 import { liveRegion, sx } from "./Sx.ts"
-import { color, corner, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { iconPaths } from "./icons/paths.ts"
 import { AiDraftLogic, AiDraftMessage, type AiDraftRating, choiceOf, destinationOf, draftText, rates, writing } from "./AiDraft.core.ts"
 
@@ -36,7 +36,7 @@ const styles = stylex.create({
 	head: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
 	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, color: color.fg, minWidth: 0, overflowWrap: "anywhere" },
 	source: { margin: 0, fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
-	box: { minBlockSize: 160, fontFamily: "inherit", lineHeight: 1.5 },
+	box: { minBlockSize: 160, fontFamily: "inherit", lineHeight: leading.body },
 	row: { display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: space.md },
 	actions: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 	problem: { margin: 0, fontSize: font.sm, color: color.danger },

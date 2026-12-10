@@ -11,7 +11,7 @@ import { FactGrid } from "../../../FactGrid.ts"
 import { QueryView } from "../../../QueryView.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, font, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
 import { nameOf, type PageVersion } from "../domain/Doc.ts"
 import { GetAnalytics } from "../queries/GetAnalytics.ts"
@@ -46,7 +46,7 @@ const styles = stylex.create({
 	previewHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
 	previewTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, minWidth: 0, overflowWrap: "anywhere" },
 	previewBody: { maxHeight: 360, overflowY: "auto", overscrollBehavior: "contain", minWidth: 0 },
-	note: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
+	note: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	axis: { display: "flex", justifyContent: "space-between", color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	heading: { margin: 0, color: color.muted, fontSize: font.xs, fontWeight: weight.medium },
 	viewer: { display: "flex", alignItems: "center", gap: space.md, minHeight: density.row, minWidth: 0 },

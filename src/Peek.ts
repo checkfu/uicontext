@@ -5,7 +5,7 @@ import { type Item, type Property, type Value } from "./domain/Record.ts"
 import { Kbd, KeyHint } from "./Kbd.ts"
 import { Sheet } from "./Sheet.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, typography } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, typography } from "./tokens.stylex.ts"
 import { CellMarks, isEmpty, readValue, ValueView } from "./Property.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
 import { peekLabels } from "./locale/en/peek.ts"
@@ -58,7 +58,7 @@ export interface PeekOptions<M> {
 const CARD_VALUES = 4
 
 const styles = stylex.create({
-	note: { margin: 0, marginBottom: space.lg, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
+	note: { margin: 0, marginBottom: space.lg, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	fields: {
 		display: "grid",
 		gridTemplateColumns: "minmax(96px, 34%) minmax(0, 1fr)",

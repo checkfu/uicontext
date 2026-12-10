@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { type CustomEmoji, EMOJI_CATEGORIES, EmojiCategory, customEmojiShown, emojiShown, splitCustomEmoji } from "./Emoji.core.ts"
 import type { ButtonBuilder } from "./Reactions.ts"
 
@@ -74,7 +74,7 @@ const styles = stylex.create({
 		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		fontSize: font.lg,
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		cursor: "pointer",
 		filter: { default: "grayscale(1)", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "none" } },
 		opacity: { default: 0.7, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": 1 } },
@@ -102,7 +102,7 @@ const styles = stylex.create({
 		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":focus-visible": color.hover },
 		fontSize: 22,
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		cursor: "pointer",
 		transitionProperty: "transform, background-color",
 		transitionDuration: motion.fast,

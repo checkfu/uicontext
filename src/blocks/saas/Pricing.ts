@@ -6,7 +6,7 @@ import { Badge } from "../../Badge.ts"
 import { Button } from "../../Button.ts"
 import { SegmentedControl } from "../../SegmentedControl.ts"
 import { sx, visuallyHidden } from "../../Sx.ts"
-import { color, corner, elevation, font, space, stroke, typography, weight, family } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, leading, space, stroke, typography, weight, family } from "../../tokens.stylex.ts"
 import { type as marketingType } from "../marketing/marketing.stylex.ts"
 import { formatMoney } from "./form.ts"
 import { PathIcon, checkIcon } from "./Icons.ts"
@@ -99,8 +99,8 @@ const styles = stylex.create({
 	columnBare: { gap: space.xl, paddingInline: 0, paddingBlock: 0 },
 	head: { display: "grid", justifyItems: "center", gap: space.lg, textAlign: "center" },
 	// every marketing section's headline: one size, the theme's display face and weight
-	title: { margin: 0, fontFamily: typography.displayFamily, fontSize: marketingType.title, lineHeight: 1.12, fontWeight: typography.displayWeight, letterSpacing: marketingType.tight, textWrap: "balance" },
-	lede: { margin: 0, maxWidth: "52ch", fontSize: font.lg, lineHeight: 1.5, color: color.muted, textWrap: "pretty" },
+	title: { margin: 0, fontFamily: typography.displayFamily, fontSize: marketingType.title, lineHeight: leading.title, fontWeight: typography.displayWeight, letterSpacing: marketingType.tight, textWrap: "balance" },
+	lede: { margin: 0, maxWidth: "52ch", fontSize: font.lg, lineHeight: leading.body, color: color.muted, textWrap: "pretty" },
 	period: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap", justifyContent: "center", marginTop: space.sm },
 	periodControl: { width: 220 },
 	plans: {
@@ -141,13 +141,13 @@ const styles = stylex.create({
 	planHighlight: { borderColor: color.brand, boxShadow: `0 0 0 1px ${color.brand}, ${elevation.menu}` },
 	planHead: { display: "grid", gap: space.sm },
 	planName: { margin: 0, display: "flex", alignItems: "center", gap: space.sm, fontSize: font.lg, fontWeight: weight.semibold },
-	planDescription: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5, minHeight: "3em" },
+	planDescription: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: leading.body, minHeight: "3em" },
 	price: { display: "flex", alignItems: "baseline", alignSelf: "end", gap: space.sm, flexWrap: "wrap" },
-	amount: { fontSize: 40, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.03em", lineHeight: 1, fontVariantNumeric: "tabular-nums" },
-	custom: { fontSize: 28, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.02em", lineHeight: 1.2 },
-	per: { fontSize: font.sm, color: color.muted, lineHeight: 1.35 },
+	amount: { fontSize: 40, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.03em", lineHeight: leading.solid, fontVariantNumeric: "tabular-nums" },
+	custom: { fontSize: 28, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.02em", lineHeight: leading.title },
+	per: { fontSize: font.sm, color: color.muted, lineHeight: leading.label },
 	was: { fontSize: font.sm, color: color.muted, textDecoration: "line-through", fontVariantNumeric: "tabular-nums" },
-	features: { display: "grid", alignContent: "start", gap: space.md, margin: 0, padding: 0, listStyle: "none", fontSize: font.sm, lineHeight: 1.45 },
+	features: { display: "grid", alignContent: "start", gap: space.md, margin: 0, padding: 0, listStyle: "none", fontSize: font.sm, lineHeight: leading.body },
 	feature: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: space.sm, alignItems: "start" },
 	check: { color: color.success, marginTop: 1 },
 	featureLead: { gridColumnStart: "1", gridColumnEnd: "-1", color: color.muted, fontWeight: weight.medium },

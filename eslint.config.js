@@ -91,6 +91,12 @@ const LOOP_SPEED = {
 	message: "Run a loop at motion.spin, motion.pulse, motion.blink or motion.sweep (or a calc() multiple), so the theme sets its pace.",
 }
 
+// A line height is the theme's for what the text is (leading.solid, title, label, body, prose).
+const LEADING = {
+	selector: "CallExpression[callee.object.name='stylex'][callee.property.name='create'] Property[key.name='lineHeight'] Literal[raw=/^(?!0$)(\\d*\\.)?\\d+$/]",
+	message: "Set lineHeight from leading.* (solid, title, label, body, prose), so the theme sets it.",
+}
+
 // Text hidden for screen readers comes from one style, visuallyHidden in src/Sx.ts.
 const HIDDEN = {
 	selector: "CallExpression[callee.object.name='stylex'][callee.property.name='create'] Property[key.name='clipPath'] > Literal[value='inset(50%)']",
@@ -843,11 +849,11 @@ export default [
 	},
 	{
 		files: ["src/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL, FOCUS_WIDTH, FOCUS_GAP, FOCUS_HALO, ...DISABLED, LOOP_SPEED] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL, FOCUS_WIDTH, FOCUS_GAP, FOCUS_HALO, ...DISABLED, LOOP_SPEED, LEADING] },
 	},
 	{
 		files: ["src/templates/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL, FOCUS_WIDTH, FOCUS_GAP, FOCUS_HALO, ...DISABLED, LOOP_SPEED] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL, FOCUS_WIDTH, FOCUS_GAP, FOCUS_HALO, ...DISABLED, LOOP_SPEED, LEADING] },
 	},
 	{
 		files: ["src/**/*.ts"],

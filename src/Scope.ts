@@ -9,7 +9,7 @@ import { field } from "./FormControls.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { scopeLabels } from "./locale/en/scope.ts"
@@ -227,7 +227,7 @@ const styles = stylex.create({
 	},
 	head: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap", padding: 0 },
 	label: { fontWeight: weight.medium, fontSize: font.sm },
-	description: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
+	description: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	source: {
 		display: "inline-flex",
 	// a finger gets 44px around it
@@ -282,8 +282,8 @@ const styles = stylex.create({
 		outlineOffset: stroke.focusGap,
 	},
 	optionText: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0 },
-	optionLabel: { fontSize: font.sm, fontWeight: weight.medium, lineHeight: 1.4 },
-	optionHint: { color: color.muted, fontSize: font.sm, lineHeight: 1.45 },
+	optionLabel: { fontSize: font.sm, fontWeight: weight.medium, lineHeight: leading.label },
+	optionHint: { color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	optionLocked: { color: color.faint, fontSize: font.sm },
 	inheritLabel: { color: color.muted },
 	strong: { color: color.fg, fontWeight: weight.medium },
@@ -293,7 +293,7 @@ const styles = stylex.create({
 		outlineOffset: stroke.focusGap,
 	},
 	select: { alignSelf: "flex-start", minWidth: 220, height: density.control, borderRadius: corner.control },
-	note: { margin: 0, color: color.faint, fontSize: font.sm, lineHeight: 1.45 },
+	note: { margin: 0, color: color.faint, fontSize: font.sm, lineHeight: leading.body },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
 	// tree
 	tree: { margin: 0, paddingInlineStart: 0, listStyle: "none", fontSize: font.sm },

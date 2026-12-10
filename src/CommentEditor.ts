@@ -6,7 +6,7 @@ import { CommentEditorLogic, CommentEditorMessage, commentBlockTypes, mentionOpt
 import { Editor } from "./Editor.ts"
 import { only } from "./Emit.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, leading, motion, space, stroke } from "./tokens.stylex.ts"
 
 // The box a comment is written in, in a browser: the kit's Editor, compact, inside a field's frame.
 // Mod+Enter posts. Comments loads this module with its first box (Component.lazy), so a page with
@@ -31,7 +31,7 @@ const styles = stylex.create({
 		borderRadius: corner.control,
 		backgroundColor: color.panel,
 		color: color.fg,
-		lineHeight: 1.5,
+		lineHeight: leading.body,
 		cursor: "text",
 		outline: { default: "none", ":has(:focus-visible)": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 0,

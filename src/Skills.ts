@@ -8,7 +8,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Button, buttonStyle, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight, family, state } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, family, state } from "./tokens.stylex.ts"
 import { PaneSwitcher } from "./Shell.ts"
 import { EmptyState } from "./EmptyState.ts"
 import { SkeletonList } from "./Skeleton.ts"
@@ -179,7 +179,7 @@ const styles = stylex.create({
 		textUnderlineOffset: 2,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
-	description: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.45 },
+	description: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: leading.body },
 	meta: { margin: 0, fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	body: { margin: 0, fontSize: font.sm },
 	// one line, as tall as a finger needs on a touch screen
@@ -194,7 +194,7 @@ const styles = stylex.create({
 		fontFamily: family.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.xs,
-		lineHeight: 1.55,
+		lineHeight: leading.body,
 		whiteSpace: "pre-wrap",
 		overflowWrap: "anywhere",
 		maxHeight: 240,
@@ -243,7 +243,7 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 	},
-	textarea: { height: "auto", minHeight: 140, paddingBlock: space.sm, lineHeight: 1.5, resize: "vertical", fontFamily: family.mono, fontVariantLigatures: "none", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
+	textarea: { height: "auto", minHeight: 140, paddingBlock: space.sm, lineHeight: leading.body, resize: "vertical", fontFamily: family.mono, fontVariantLigatures: "none", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
 	error: { margin: 0, fontSize: font.sm, color: color.danger },
 	invalid: { borderColor: color.danger },
 	row: { display: "flex", gap: space.sm, alignItems: "center" },

@@ -38,7 +38,7 @@ import { SortableList as KitSortableList } from "effect/ui/kit"
 import { moveItem } from "../../../SortableList.ts"
 import { spinning } from "../../../Loop.ts"
 import { sx, liveRegion, visuallyHidden } from "../../../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "../../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, family } from "../../../tokens.stylex.ts"
 import { touchArea } from "../../../touch.stylex.ts"
 import { Outcome } from "../../../domain/Outcome.ts"
 import { DesignInspector, type NumberField, type PaintListName } from "../components/DesignInspector.ts"
@@ -981,7 +981,7 @@ const styles = stylex.create({
 		boxShadow: elevation.modal,
 	},
 	rightHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm, paddingInline: space.md, paddingBlock: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	empty: { margin: 0, padding: space.lg, color: color.faint, fontSize: font.meta, lineHeight: 1.5 },
+	empty: { margin: 0, padding: space.lg, color: color.faint, fontSize: font.meta, lineHeight: leading.body },
 	group: { display: "grid", gap: space.sm, padding: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, fontSize: font.meta },
 	groupTitle: { margin: 0, fontSize: font.meta, fontWeight: weight.medium },
 	select: {
@@ -1000,7 +1000,7 @@ const styles = stylex.create({
 	player: { position: "absolute", inset: 0, zIndex: 5, display: "grid", gridTemplateRows: `${density.header} minmax(0, 1fr)`, backgroundColor: color.panel },
 	playerBar: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingInline: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, fontSize: font.sm, fontWeight: weight.medium },
 	hint: { color: color.faint, fontSize: font.meta },
-	panelHint: { margin: 0, paddingInline: space.md, paddingBottom: space.xs, color: color.faint, fontSize: font.meta, lineHeight: 1.5 },
+	panelHint: { margin: 0, paddingInline: space.md, paddingBottom: space.xs, color: color.faint, fontSize: font.meta, lineHeight: leading.body },
 	sectionHead: { display: "flex", alignItems: "center", justifyContent: "space-between", paddingInlineEnd: space.xs },
 	iconButton: {
 		display: "grid",
@@ -2363,7 +2363,7 @@ const agentStyles = stylex.create({
 		outlineOffset: stroke.focusGap,
 	},
 	panel: { display: "grid", alignContent: "start", gap: space.md, padding: space.md, overflowY: "auto", overscrollBehavior: "contain", minHeight: 0, flexGrow: 1, fontSize: font.meta },
-	intro: { margin: 0, color: color.muted, lineHeight: 1.5 },
+	intro: { margin: 0, color: color.muted, lineHeight: leading.body },
 	suggestions: { display: "flex", flexWrap: "wrap", gap: space.xs },
 	suggestion: {
 		minHeight: { default: 28, "@media (pointer: coarse)": density.control },
@@ -2385,8 +2385,8 @@ const agentStyles = stylex.create({
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	run: { display: "grid", gap: space.xs, paddingTop: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
-	ask: { justifySelf: "end", maxWidth: "90%", margin: 0, paddingBlock: space.xs, paddingInline: space.sm, borderRadius: corner.card, backgroundColor: color.raised, overflowWrap: "anywhere", lineHeight: 1.45 },
-	steps: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none", color: color.muted, lineHeight: 1.45 },
+	ask: { justifySelf: "end", maxWidth: "90%", margin: 0, paddingBlock: space.xs, paddingInline: space.sm, borderRadius: corner.card, backgroundColor: color.raised, overflowWrap: "anywhere", lineHeight: leading.body },
+	steps: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none", color: color.muted, lineHeight: leading.body },
 	latest: { color: color.fg, fontWeight: weight.medium },
 	plan: { display: "grid", gap: space.xxs, padding: space.sm, borderRadius: corner.control, backgroundColor: color.raised },
 	planHead: { display: "flex", justifyContent: "space-between", margin: 0, fontWeight: weight.semibold },

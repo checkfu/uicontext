@@ -19,7 +19,7 @@ import { ContextMenu, contextMenuClosed, ContextMenuState } from "../../../Conte
 import { Menu } from "../../../Menu.ts"
 import { sx, liveRegion } from "../../../Sx.ts"
 import { touchArea } from "../../../touch.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "../../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, family } from "../../../tokens.stylex.ts"
 import { chrome } from "../components/chrome.ts"
 import { diagramExamples, diagramShapes, diagramSummary, parseDiagram } from "../components/diagram.ts"
 import { type ExportFormat, ExportDialog, HelpDialog, ShareDialog } from "../components/Dialogs.ts"
@@ -523,7 +523,7 @@ const styles = stylex.create({
 	emptyLine: { margin: 0, fontSize: 20 },
 	emptyActions: { display: "grid", gap: space.xxs, marginTop: space.md, pointerEvents: "auto", fontFamily: family.sans },
 	// fixed shape: hand lettering on the canvas, sized as a drawing is
-	emptyHint: { position: "absolute", display: "grid", gap: space.xxs, fontSize: 17, lineHeight: 1.2 },
+	emptyHint: { position: "absolute", display: "grid", gap: space.xxs, fontSize: 17, lineHeight: leading.title },
 	hiddenInput: { position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" },
 })
 

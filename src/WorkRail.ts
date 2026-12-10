@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { spinning } from "./Loop.ts"
 import { type Style, sx } from "./Sx.ts"
-import { choice, color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { choice, color, corner, density, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import type { SiteTone } from "./Browser.ts"
 import { FileName, KindTile } from "./FileList.ts"
 import type { ChecklistItem } from "./AgentPlan.ts"
@@ -121,7 +121,7 @@ const styles = stylex.create({
 	folderIcon: { display: "grid", flexShrink: 0, color: color.faint },
 	file: { fontSize: font.sm, fontWeight: weight.regular, color: color.muted },
 	contents: { display: "contents" },
-	empty: { margin: 0, color: color.faint, fontSize: font.sm, lineHeight: 1.5 },
+	empty: { margin: 0, color: color.faint, fontSize: font.sm, lineHeight: leading.body },
 })
 
 const tones = stylex.create({

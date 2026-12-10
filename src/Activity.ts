@@ -7,7 +7,7 @@ import { buttonStyle } from "./Button.ts"
 import { Avatar, GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { EmptyState } from "./EmptyState.ts"
-import { color, corner, density, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import type { Actor } from "./domain/Actor.ts"
 import type { ActivityEntry, ActivityValue } from "./domain/Activity.ts"
@@ -148,7 +148,7 @@ const styles = stylex.create({
 		columnGap: space.xs,
 		rowGap: space.xxs,
 		color: color.muted,
-		lineHeight: 1.5,
+		lineHeight: leading.body,
 	},
 	name: { color: color.fg, fontWeight: weight.medium, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
 	agentName: { color: color.agent },
@@ -164,7 +164,7 @@ const styles = stylex.create({
 		borderInlineStartStyle: "solid",
 		borderInlineStartColor: color.line,
 		color: color.muted,
-		lineHeight: 1.5,
+		lineHeight: leading.body,
 		overflowWrap: "anywhere",
 	},
 	link: {

@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Button, buttonStyle } from "./Button.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, elevation, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, leading, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { gateLabels } from "./locale/en/gate.ts"
 
@@ -193,9 +193,9 @@ const styles = stylex.create({
 	},
 	inlineIcon: { display: "inline-flex", flexShrink: 0, color: color.faint },
 	text: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
-	sentence: { margin: 0, fontWeight: weight.semibold, letterSpacing: "-0.01em", lineHeight: 1.4 },
+	sentence: { margin: 0, fontWeight: weight.semibold, letterSpacing: "-0.01em", lineHeight: leading.label },
 	inlineSentence: { margin: 0 },
-	detail: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
+	detail: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	actions: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 	link: { textDecoration: "none" },
 	textLink: {

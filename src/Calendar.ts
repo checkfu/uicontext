@@ -9,7 +9,7 @@ import { slot } from "./Slot.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { ToastProvider } from "./Toast.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import {
 	Edit,
 	formatValue,
@@ -245,7 +245,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: font.sm,
 		fontWeight: weight.medium,
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		textDecoration: "none",
 		cursor: { default: "pointer", ":disabled": "default" },
 		backgroundColor: { default: "transparent", ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
@@ -253,7 +253,7 @@ const styles = stylex.create({
 		outlineOffset: stroke.focusGap,
 	},
 	navToday: { borderColor: color.line, color: color.fg, paddingInline: space.md },
-	arrow: { fontSize: font.lg, lineHeight: 1, marginTop: -2 },
+	arrow: { fontSize: font.lg, lineHeight: leading.solid, marginTop: -2 },
 	refusal: {
 		display: "flex",
 		alignItems: "center",
@@ -340,7 +340,7 @@ const styles = stylex.create({
 		paddingInline: space.xs,
 		color: color.muted,
 		fontSize: font.sm,
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		// shows on the day's hover or focus, always on a touch screen; a phone's days are too narrow
 		opacity: { default: 0, ":is(td:hover *)": { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, ":is(button:focus-visible *)": 1, [COARSE]: 1 },
 		display: { default: "inline", [NARROW]: "none" },

@@ -11,7 +11,7 @@ import { EmptyState } from "./EmptyState.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { showToast, ToastProvider } from "./Toast.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, icon, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, icon, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { pageRow } from "./pageTree.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { iconStroke } from "./IconStroke.ts"
@@ -363,7 +363,7 @@ const styles = stylex.create({
 	},
 	caret: {
 		display: "inline-block",
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		// "›" mirrors itself in right-to-left text, so it turns the other way to point down
 		rotate: { default: "90deg", ":dir(rtl)": "-90deg" },
 		opacity: { default: 0, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, [stylex.when.ancestor(":focus-within")]: 1 },
@@ -419,7 +419,7 @@ const styles = stylex.create({
 	},
 	chevronOpen: { rotate: "90deg" },
 	chevronIcon: { width: 12, height: 12 },
-	icon: { display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, width: 20, fontSize: font.prose, lineHeight: 1 },
+	icon: { display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, width: 20, fontSize: font.prose, lineHeight: leading.solid },
 	glyph: { width: icon.size, height: icon.size, color: color.faint },
 	label: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", color: "inherit", textDecoration: "none" },
 	untitled: { color: color.faint },

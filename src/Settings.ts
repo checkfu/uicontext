@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Stream } from "effect"
 import { Button } from "./Button.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { settingsLabels } from "./locale/en/settings.ts"
 
@@ -32,12 +32,12 @@ export const settingsStyles = stylex.create({
 	nestedTitle: { fontSize: font.xl },
 	intro: { display: "flex", flexDirection: "column", gap: space.sm },
 	title: { margin: 0, fontSize: font.xxl, fontWeight: weight.semibold, letterSpacing: "-0.01em", color: color.fg },
-	lead: { margin: 0, maxWidth: "65ch", fontSize: font.base, lineHeight: 1.6, color: color.muted },
+	lead: { margin: 0, maxWidth: "65ch", fontSize: font.base, lineHeight: leading.prose, color: color.muted },
 	section: { display: "flex", flexDirection: "column", gap: space.lg, minWidth: 0 },
 	head: { display: "flex", alignItems: "flex-end", gap: space.lg, flexWrap: "wrap" },
 	headText: { display: "flex", flexDirection: "column", gap: space.xs, flexGrow: 1, minWidth: 0 },
 	heading: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em", color: color.fg },
-	description: { margin: 0, maxWidth: "65ch", fontSize: font.sm, lineHeight: 1.55, color: color.muted },
+	description: { margin: 0, maxWidth: "65ch", fontSize: font.sm, lineHeight: leading.body, color: color.muted },
 	card: {
 		display: "flex",
 		flexDirection: "column",

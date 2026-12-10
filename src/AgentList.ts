@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
-import { color, corner, font, motion, space, weight, stroke } from "./tokens.stylex.ts"
+import { color, corner, font, leading, motion, space, weight, stroke } from "./tokens.stylex.ts"
 import { type Persona, PersonaAvatar, type PersonaState } from "./Persona.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { agentListLabels } from "./locale/en/agentList.ts"
@@ -65,7 +65,7 @@ const styles = stylex.create({
 	stamp: { flexShrink: 0, marginInlineStart: "auto", paddingInlineStart: space.xs, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	bottom: { display: "flex", alignItems: "flex-start", gap: space.md, minWidth: 0 },
 	preview: {
-		flexGrow: 1, minWidth: 0, margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.4, overflowWrap: "anywhere",
+		flexGrow: 1, minWidth: 0, margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.label, overflowWrap: "anywhere",
 		display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden",
 	},
 	previewOne: { WebkitLineClamp: 1 },

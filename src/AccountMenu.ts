@@ -6,7 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Avatar, GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
-import { color, corner, density, elevation, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, space, stroke, weight } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
 import { labels } from "./Locale.ts"
 import { AccountMenuLogic, AccountMenuMessage, type AccountMenuModel, type AccountMenuProps, entriesOf, markOf, SIGN_OUT, WORKSPACE, workspacesOf } from "./AccountMenu.core.ts"
@@ -91,11 +91,11 @@ const styles = stylex.create({
 	triggerOpen: { backgroundColor: color.hover },
 	// the person and a line about them, filling the sidebar's foot
 	footTrigger: { width: "100%", height: "auto", minHeight: `calc(${density.control} + 12px)`, paddingBlock: space.xs, fontSize: font.sm, fontWeight: weight.medium, letterSpacing: "normal" },
-	footText: { display: "grid", flexGrow: 1, minWidth: 0, lineHeight: 1.3 },
+	footText: { display: "grid", flexGrow: 1, minWidth: 0, lineHeight: leading.label },
 	footName: { color: color.fg },
 	footMeta: { color: color.faint, fontSize: font.xs, fontWeight: weight.regular, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	name: { flexShrink: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	chevron: { flexShrink: 0, color: color.faint, fontSize: font.sm, fontWeight: weight.regular, lineHeight: 1 },
+	chevron: { flexShrink: 0, color: color.faint, fontSize: font.sm, fontWeight: weight.regular, lineHeight: leading.solid },
 	mark: {
 		display: "inline-flex",
 		flexShrink: 0,

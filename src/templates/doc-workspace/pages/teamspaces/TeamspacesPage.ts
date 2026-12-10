@@ -8,7 +8,7 @@ import { Button } from "../../../../Button.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { browsable, me, membersLine } from "../../domain/Doc.ts"
 import { formatCount } from "../../../../domain/Format.ts"
@@ -30,18 +30,18 @@ const TeamspacesMessage = UiSchema.TaggedEnum({
 
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 760, marginInline: "auto", boxSizing: "border-box", paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, paddingBlock: space.xl, display: "grid", gap: space.lg },
-	hint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
+	hint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: space.sm },
 	item: {
 		display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", alignItems: "center", columnGap: space.md, padding: space.md,
 		borderRadius: corner.control, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 	},
-	icon: { fontSize: 28, lineHeight: 1 },
+	icon: { fontSize: 28, lineHeight: leading.solid },
 	text: { display: "grid", gap: space.xxs, minWidth: 0 },
 	nameRow: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" },
 	name: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 	link: { color: "inherit", textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
-	description: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
+	description: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	members: { margin: 0, color: color.faint, fontSize: font.xs },
 })
 

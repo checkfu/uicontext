@@ -8,7 +8,7 @@ import { Button, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import type { Style } from "./Sx.ts"
-import { color, corner, font, space, weight } from "./tokens.stylex.ts"
+import { color, corner, font, leading, space, weight } from "./tokens.stylex.ts"
 import { labels } from "./Locale.ts"
 import { usageLabels } from "./locale/en/usage.ts"
 
@@ -62,7 +62,7 @@ const styles = stylex.create({
 	status: { fontWeight: weight.medium },
 	statusNear: { color: color.warning },
 	statusAt: { color: color.danger },
-	consequence: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
+	consequence: { margin: 0, fontSize: font.sm, lineHeight: leading.body, color: color.muted },
 	consequenceAt: { color: color.fg },
 	editor: { display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: space.md, marginTop: space.sm },
 	input: { width: 140 },

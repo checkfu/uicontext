@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
-import { color, corner, elevation, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, elevation, font, leading, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { visuallyHidden } from "../../../Sx.ts"
 
 // The board's floating chrome: islands that sit over the canvas in its corners, and the square icon
@@ -66,5 +66,5 @@ export const chrome = stylex.create({
 		overscrollBehavior: "contain",
 	},
 	heading: { margin: 0, color: color.muted, fontSize: font.xs, fontWeight: weight.medium },
-	text: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.45 },
+	text: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 })

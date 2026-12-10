@@ -4,7 +4,7 @@ import { formatCount, formatNumber } from "../domain/Format.ts"
 import { formatTime } from "../domain/Time.ts"
 import { type Style, sx } from "../Sx.ts"
 import { tint } from "../tints.stylex.ts"
-import { color, corner, font, space, weight } from "../tokens.stylex.ts"
+import { color, corner, font, leading, space, weight } from "../tokens.stylex.ts"
 import { Chart } from "./Chart.ts"
 import { chart } from "./chart.stylex.ts"
 import type { BurnDay, ChartSeries } from "./Data.ts"
@@ -154,7 +154,7 @@ const styles = stylex.create({
 	scope: { backgroundColor: chart.quiet },
 	completed: { backgroundColor: chart.s1 },
 	verdict: { margin: 0, display: "flex", alignItems: "baseline", gap: space.sm, fontSize: font.sm, color: color.fg },
-	tag: { flexShrink: 0, paddingInline: space.sm, borderRadius: corner.pill, fontSize: font.xs, fontWeight: weight.semibold, lineHeight: 1.7 },
+	tag: { flexShrink: 0, paddingInline: space.sm, borderRadius: corner.pill, fontSize: font.xs, fontWeight: weight.semibold, lineHeight: leading.prose },
 	good: { color: color.success, backgroundColor: tint.successSoft },
 	bad: { color: color.danger, backgroundColor: tint.dangerSoft },
 	plain: { color: color.muted, backgroundColor: color.hover },

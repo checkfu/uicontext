@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { FieldMessage } from "./FieldMessage.ts"
 import { touch } from "./Touch.ts"
 import { labels, localeSource } from "./Locale.ts"
@@ -44,7 +44,7 @@ const styles = stylex.create({
 	hintOver: { color: color.danger },
 	mark: { marginInlineStart: space.xxs, color: color.danger, fontWeight: weight.medium },
 	optional: { marginInlineStart: space.xs, color: color.muted, fontWeight: weight.regular },
-	inlineLabel: { gridRow: "1", fontWeight: weight.regular, fontSize: font.base, lineHeight: 1.4, cursor: "pointer" },
+	inlineLabel: { gridRow: "1", fontWeight: weight.regular, fontSize: font.base, lineHeight: leading.label, cursor: "pointer" },
 	description: { margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
 	// inside InputAddons or InputGroup (marked `data-control-frame` with StyleX's default marker) the
 	// group draws the frame and focus ring, so the field drops its own and fills the group
@@ -75,7 +75,7 @@ const styles = stylex.create({
 		color: { default: color.fg, ":disabled": color.muted },
 		fontFamily: "inherit",
 		fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" },
-		lineHeight: 1.5,
+		lineHeight: leading.body,
 		paddingBlock: space.xs,
 		paddingInline: { default: space.lg, [stylex.when.ancestor("[data-control-frame]")]: space.md },
 		// focus is the shared ring, on the field's border; an error draws it in red

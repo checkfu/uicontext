@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { splitMentions } from "./Mention.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, font, motion, space, weight, stroke } from "./tokens.stylex.ts"
+import { color, corner, font, leading, motion, space, weight, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 
 // Messaging: the pieces of a one-to-one conversation with an agent, as a messaging app draws it.
@@ -34,7 +34,7 @@ const styles = stylex.create({
 		paddingInline: 14,
 		borderRadius: `calc(${corner.card} + 6px)`,
 		fontSize: font.prose,
-		lineHeight: 1.45,
+		lineHeight: leading.body,
 		// break-word, not anywhere: anywhere shrinks a short bubble to one letter per line
 		overflowWrap: "break-word",
 		minWidth: 0,

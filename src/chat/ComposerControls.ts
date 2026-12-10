@@ -7,7 +7,7 @@ import * as Agent from "../agent/Agent.ts"
 import { motionStyles } from "../Motion.ts"
 import { sx } from "../Sx.ts"
 import { tint } from "../tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
 import { labels, localeSource } from "../Locale.ts"
@@ -121,7 +121,7 @@ const styles = stylex.create({
 	},
 	itemText: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0 },
 	itemName: { fontSize: font.sm, fontWeight: weight.medium },
-	itemHint: { color: color.muted, fontSize: font.xs, lineHeight: 1.4 },
+	itemHint: { color: color.muted, fontSize: font.xs, lineHeight: leading.label },
 	check: { width: 14, height: 14, color: color.fg },
 })
 

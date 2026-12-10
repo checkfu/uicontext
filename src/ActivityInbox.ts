@@ -17,7 +17,7 @@ import { relativeTime } from "./domain/Time.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, font, motion, space, stroke, density, weight } from "./tokens.stylex.ts"
+import { color, corner, font, leading, motion, space, stroke, density, weight } from "./tokens.stylex.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { labels } from "./Locale.ts"
 import { activityInboxLabels } from "./locale/en/activityInbox.ts"
@@ -127,7 +127,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 		boxShadow: `0 0 0 ${stroke.hairline} ${color.line}`,
 		fontSize: font.xs,
-		lineHeight: 1,
+		lineHeight: leading.solid,
 	},
 	link: {
 		display: "grid",

@@ -7,7 +7,7 @@ import { AgentGroup, AgentList, AgentRow } from "../../../AgentList.ts"
 import { PersonaAvatar } from "../../../Persona.ts"
 import { Spoken } from "../../../Spoken.ts"
 import { sx, liveRegion } from "../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { type FrameCreate, FrameIcon, SidebarCreate } from "../../../AppFrame.ts"
 import { type Bot, type Group, me, type Routine, sectionOf, sections, timeZone } from "../domain/Bot.ts"
 import { botHref, connectionsHref, directoryHref, groupHref, newGroupHref, pagesHref, scheduleHref, searchHref, todayHref, usageHref, membersHref, activityHref, reviewHref, policyHref } from "../routes.ts"
@@ -42,7 +42,7 @@ const styles = stylex.create({
 	input: { width: "100%", minWidth: 0, paddingInlineStart: 32, borderColor: { default: "transparent", ":focus-visible": color.fg },
 		backgroundColor: { default: color.selected, ":focus-visible": color.panel } },
 	scroll: { display: "flex", flexDirection: "column", gap: space.md, flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", paddingInline: space.sm },
-	empty: { margin: 0, paddingBlock: space.xl, paddingInline: space.lg, color: color.muted, fontSize: font.sm, textAlign: "center", lineHeight: 1.5, overflowWrap: "anywhere" },
+	empty: { margin: 0, paddingBlock: space.xl, paddingInline: space.lg, color: color.muted, fontSize: font.sm, textAlign: "center", lineHeight: leading.body, overflowWrap: "anywhere" },
 	heading: { display: "flex", alignItems: "center", justifyContent: "space-between", margin: 0, paddingInline: space.md, paddingBlock: space.xs, color: color.faint, fontSize: font.meta, fontWeight: weight.medium },
 	groups: { display: "flex", flexDirection: "column", gap: 1, margin: 0, padding: 0, listStyle: "none" },
 	group: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, paddingBlock: space.sm, paddingInline: space.md, borderRadius: corner.control, color: color.fg, textDecoration: "none",

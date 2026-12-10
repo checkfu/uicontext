@@ -11,7 +11,7 @@ import { formatNumber } from "../domain/Format.ts"
 import { motionStyles } from "../Motion.ts"
 import { sx, liveRegion, visuallyHidden } from "../Sx.ts"
 import { EmptyState } from "../EmptyState.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
 import { countLabel, labels, localeSource, timeZoneOf } from "../Locale.ts"
@@ -239,7 +239,7 @@ const styles = stylex.create({
 	},
 	caretOpen: { transform: "rotate(90deg)" },
 	nested: { paddingInlineStart: space.lg },
-	empty: { margin: 0, paddingInline: space.md, paddingBlock: space.lg, color: color.faint, fontSize: font.sm, lineHeight: 1.5 },
+	empty: { margin: 0, paddingInline: space.md, paddingBlock: space.lg, color: color.faint, fontSize: font.sm, lineHeight: leading.body },
 	positioner: { margin: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", outline: "none" },
 	popup: {
 		boxSizing: "border-box",

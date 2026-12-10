@@ -9,7 +9,7 @@ import { SidebarButton } from "../../../../AppShell.ts"
 import { ScheduleDraft, ScheduledTask, ScheduledTaskCard, ScheduleForm } from "../../../../ScheduledTasks.ts"
 import { EmptyState } from "../../../../States.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, density, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, density, font, leading, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
 import { WorkRoute } from "../../routes.ts"
@@ -76,7 +76,7 @@ const styles = stylex.create({
 	list: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 22rem), 1fr))", gap: space.lg, boxSizing: "border-box", maxWidth: 1080,
 		margin: 0, marginInline: "auto", padding: { default: space.xxl, "@container (max-width: 639px)": space.lg }, listStyle: "none" },
 	intro: { margin: 0, maxWidth: 1080, marginInline: "auto", boxSizing: "border-box", paddingTop: space.xl, paddingInline: { default: space.xxl, "@container (max-width: 639px)": space.lg },
-		color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
+		color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	notice: { margin: 0, paddingBlock: space.sm, paddingInline: space.xl, color: color.danger, fontSize: font.sm },
 })
 

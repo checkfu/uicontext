@@ -14,7 +14,7 @@ import { StatusBadge } from "../../../StatusBadge.ts"
 import { Switch } from "../../../Switch.ts"
 import { InlineNotice } from "../../../InlineNotice.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, space, stroke, weight, family } from "../../../tokens.stylex.ts"
+import { color, font, leading, space, stroke, weight, family } from "../../../tokens.stylex.ts"
 import { Bot, type BotSecret, timeZone } from "../domain/Bot.ts"
 import { ListAccounts } from "../queries/ListAccounts.ts"
 import { ListSecrets, ReloadSecrets } from "../queries/ListSecrets.ts"
@@ -31,7 +31,7 @@ import { ChangeSecret, SecretChange, ShareAccount } from "../writes.ts"
 const styles = stylex.create({
 	frame: { display: "contents" },
 	root: { display: "flex", flexDirection: "column", gap: space.lg, padding: space.lg },
-	hint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.45 },
+	hint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	code: { fontFamily: family.mono, fontSize: font.xs, color: color.fg },
 	heading: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
 	logins: { display: "flex", flexDirection: "column", gap: 0, margin: 0, padding: 0, listStyle: "none" },

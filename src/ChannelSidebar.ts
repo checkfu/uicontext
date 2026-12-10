@@ -7,7 +7,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { inCallMark } from "./icons/paths.ts"
 import { Spoken } from "./Spoken.ts"
@@ -260,7 +260,7 @@ const styles = stylex.create({
 	// a finger resting on a row picks it up rather than opening the link's preview
 	rowMovable: { WebkitTouchCallout: "none", userSelect: "none" },
 	hash: { "::before": { content: "'#'" } },
-	icon: { position: "relative", display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 20, blockSize: 20, color: "inherit", fontSize: font.prose, lineHeight: 1 },
+	icon: { position: "relative", display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 20, blockSize: 20, color: "inherit", fontSize: font.prose, lineHeight: leading.solid },
 	// two faces offset on the diagonal, the front one ringed in the sidebar's background; one initial each, so both read
 	faces: { position: "relative", flexShrink: 0, inlineSize: 24, blockSize: 24 },
 	faceBack: { position: "absolute", insetBlockStart: 0, insetInlineStart: 0, display: "grid" },
@@ -283,7 +283,7 @@ const styles = stylex.create({
 	inCall: { display: "grid", placeItems: "center", inlineSize: 13, blockSize: 13, insetInlineEnd: -4, insetBlockEnd: -4, backgroundColor: color.success, color: color.accentFg },
 	inCallGlyph: { display: "block", inlineSize: 9, blockSize: 9 },
 	name: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	status: { flexShrink: 0, fontSize: font.sm, lineHeight: 1 },
+	status: { flexShrink: 0, fontSize: font.sm, lineHeight: leading.solid },
 	trailing: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0, marginInlineStart: "auto" },
 	// mentions: a plain count, as every nav count is, in the row's ink
 	count: { color: color.fg, fontSize: font.meta, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },

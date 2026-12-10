@@ -6,7 +6,7 @@ import { inlineKey, readingDirection } from "./direction/key.ts"
 import { InlineDatabaseEvents, InlineDatabaseLogic, InlineDatabaseMessage, InlineDatabaseProps, createEntries, may, viewAfterKey } from "./InlineDatabase.core.ts"
 import { Menu } from "./Menu.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
@@ -140,7 +140,7 @@ const styles = stylex.create({
 	tabOn: { color: color.fg, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	icon: { width: 14, height: 14, flexShrink: 0 },
 	actions: { display: "flex", flexShrink: 0, alignItems: "center", gap: space.xs },
-	plus: { display: { default: "none", [narrow]: "inline" }, fontSize: font.lg, lineHeight: 1 },
+	plus: { display: { default: "none", [narrow]: "inline" }, fontSize: font.lg, lineHeight: leading.solid },
 	createLabel: {
 		position: { default: null, [narrow]: "absolute" },
 		width: { default: null, [narrow]: 1 },

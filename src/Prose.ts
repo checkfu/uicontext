@@ -4,7 +4,7 @@ import { Markdown, MarkdownParser } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Option } from "effect"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, font, leading, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { proseLabels } from "./locale/en/prose.ts"
 
@@ -15,7 +15,7 @@ const { t } = labels(proseLabels)
 // inject markup.
 
 const styles = stylex.create({
-	prose: { color: color.fg, fontSize: font.base, lineHeight: 1.6, overflowWrap: "anywhere" },
+	prose: { color: color.fg, fontSize: font.base, lineHeight: leading.prose, overflowWrap: "anywhere" },
 	plain: { whiteSpace: "pre-wrap" },
 	// the rhythm between blocks is a gap, not margins, so a page's own margin reset can't erase it
 	flow: { display: "flex", flexDirection: "column", gap: "0.7em" },
@@ -27,7 +27,7 @@ const styles = stylex.create({
 		fontSize: font.lg,
 		fontWeight: weight.semibold,
 		letterSpacing: "-0.01em",
-		lineHeight: 1.35,
+		lineHeight: leading.label,
 	},
 	// inline code: a quiet gray chip, no border
 	code: {
@@ -51,7 +51,7 @@ const styles = stylex.create({
 		fontFamily: family.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.sm,
-		lineHeight: 1.6,
+		lineHeight: leading.prose,
 	},
 	link: {
 		color: color.fg,

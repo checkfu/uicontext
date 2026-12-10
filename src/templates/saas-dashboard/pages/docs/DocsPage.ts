@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Kbd } from "../../../../Kbd.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, density, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame } from "../../../../AppFrame.ts"
 import { articles } from "../../domain/Help.ts"
 
@@ -15,7 +15,7 @@ const styles = stylex.create({
 	article: { borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
 	summary: { display: "flex", alignItems: "center", minHeight: density.listRow, paddingInline: space.xl, fontWeight: weight.semibold, cursor: "pointer", borderRadius: corner.card,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
-	text: { display: "grid", gap: space.md, paddingInline: space.xl, paddingBlockEnd: space.xl, color: color.muted, fontSize: font.sm, lineHeight: 1.6 },
+	text: { display: "grid", gap: space.md, paddingInline: space.xl, paddingBlockEnd: space.xl, color: color.muted, fontSize: font.sm, lineHeight: leading.prose },
 	para: { margin: 0 },
 	keys: { display: "flex", flexWrap: "wrap", gap: space.md, alignItems: "center", color: color.muted, fontSize: font.sm },
 })

@@ -22,7 +22,7 @@ import { Avatar } from "./Glyph.ts"
 import { Kbd } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { labels } from "./Locale.ts"
 import { approvalLabels } from "./locale/en/approval.ts"
 
@@ -86,7 +86,7 @@ const styles = stylex.create({
 		color: color.fg,
 	},
 	heading: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0 },
-	title: { margin: 0, fontSize: font.base, lineHeight: 1.4, fontWeight: weight.semibold, color: color.fg, letterSpacing: "-0.01em" },
+	title: { margin: 0, fontSize: font.base, lineHeight: leading.label, fontWeight: weight.semibold, color: color.fg, letterSpacing: "-0.01em" },
 	asker: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: space.sm, rowGap: space.xxs, minWidth: 0, fontSize: font.sm, color: color.muted },
 	tool: { fontFamily: family.mono, fontVariantLigatures: "none", fontSize: font.xs, color: color.faint, overflowWrap: "anywhere" },
 	// the arguments: labels and values side by side, no well around them
@@ -101,8 +101,8 @@ const styles = stylex.create({
 		paddingInlineEnd: space.xl,
 		paddingInlineStart: { default: `calc(${space.xl} + 32px + ${space.lg})`, [narrow]: space.xl },
 	},
-	dt: { fontSize: font.sm, lineHeight: 1.5, color: color.faint },
-	dd: { margin: 0, marginBlockEnd: { default: 0, [narrow]: { default: space.sm, ":last-child": 0 } }, fontSize: font.sm, lineHeight: 1.5, color: color.fg, overflowWrap: "anywhere", minWidth: 0 },
+	dt: { fontSize: font.sm, lineHeight: leading.body, color: color.faint },
+	dd: { margin: 0, marginBlockEnd: { default: 0, [narrow]: { default: space.sm, ":last-child": 0 } }, fontSize: font.sm, lineHeight: leading.body, color: color.fg, overflowWrap: "anywhere", minWidth: 0 },
 	code: {
 		margin: 0,
 		paddingBlock: space.sm,
@@ -112,7 +112,7 @@ const styles = stylex.create({
 		fontFamily: family.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.xs,
-		lineHeight: 1.55,
+		lineHeight: leading.body,
 		whiteSpace: "pre-wrap",
 		maxHeight: 200,
 		overflow: "auto",
@@ -134,7 +134,7 @@ const styles = stylex.create({
 		borderRadius: corner.control,
 		backgroundColor: tint.warningWash,
 	},
-	warning: { display: "flex", alignItems: "flex-start", gap: space.sm, fontSize: font.sm, lineHeight: 1.5, color: color.fg, overflowWrap: "anywhere", minWidth: 0 },
+	warning: { display: "flex", alignItems: "flex-start", gap: space.sm, fontSize: font.sm, lineHeight: leading.body, color: color.fg, overflowWrap: "anywhere", minWidth: 0 },
 	warningIcon: { flexShrink: 0, marginBlockStart: 3, color: color.warning },
 	footer: {
 		display: "flex",

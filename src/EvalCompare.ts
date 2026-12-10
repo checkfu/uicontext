@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { formatNumber } from "./domain/Format.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { evalCompareLabels } from "./locale/en/evalCompare.ts"
 import { EnterNew } from "./EnterNew.ts"
@@ -221,7 +221,7 @@ const styles = stylex.create({
 	pass: { color: color.success, backgroundColor: tint.successSoft },
 	fail: { color: color.danger, backgroundColor: tint.dangerWash },
 	metric: { fontVariantNumeric: "tabular-nums" },
-	text: { margin: 0, fontSize: font.sm, lineHeight: 1.55, color: color.fg, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
+	text: { margin: 0, fontSize: font.sm, lineHeight: leading.body, color: color.fg, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 	reason: { margin: 0, fontSize: font.xs, color: color.danger },
 	missing: { margin: 0, fontSize: font.sm, color: color.muted, fontStyle: "italic" },
 	judge: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, margin: 0, padding: 0, borderWidth: 0, minInlineSize: 0 },

@@ -30,7 +30,7 @@ import "./Truncated.ts"
 import { motionStyles } from "./Motion.ts"
 import { showToast, ToastProvider } from "./Toast.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, icon, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, icon, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { collectionTouch, tableLead } from "./collection.stylex.ts"
 import { gridEdge, gridVars } from "./grid.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
@@ -1345,7 +1345,7 @@ const styles = stylex.create({
 		boxShadow: elevation.raised,
 		fontSize: font.xs,
 		fontWeight: weight.medium,
-		lineHeight: 1.4,
+		lineHeight: leading.label,
 		whiteSpace: "normal",
 		pointerEvents: "none",
 	},

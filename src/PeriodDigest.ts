@@ -8,7 +8,7 @@ import { iconPaths } from "./icons/paths.ts"
 import { countLabel, labels, localeOf } from "./Locale.ts"
 import { periodDigestLabels } from "./locale/en/periodDigest.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, weight } from "./tokens.stylex.ts"
 
 export {
 	type AttentionReason, type DigestRecord, type DigestState, digestOf, isLatest, type PeriodDigest as PeriodDigestData, shiftPeriod, weekOf,
@@ -57,7 +57,7 @@ const styles = stylex.create({
 	count: { display: "grid", gap: space.xxs, minWidth: 0, padding: space.md, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line },
 	countName: { gridRow: "2", color: color.muted, fontSize: font.xs, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	countValue: { gridRow: "1", margin: 0, color: color.fg, fontSize: font.lg, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums" },
-	summary: { margin: 0, color: color.fg, fontSize: font.sm, lineHeight: 1.55, whiteSpace: "pre-line", overflowWrap: "anywhere" },
+	summary: { margin: 0, color: color.fg, fontSize: font.sm, lineHeight: leading.body, whiteSpace: "pre-line", overflowWrap: "anywhere" },
 	section: { display: "grid", gap: space.xs, minWidth: 0 },
 	title: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	list: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },

@@ -8,7 +8,7 @@ import { KeepFocus } from "../KeepFocus.ts"
 import { sx } from "../Sx.ts"
 import { touch } from "../Touch.ts"
 import { touchArea } from "../touch.stylex.ts"
-import { color, corner, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, font, leading, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { CloseGlyph, FileThumb, ProgressTrack, uploadWords } from "./parts.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
@@ -174,7 +174,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 	},
 	track: { display: "block", marginBlockStart: space.xxs },
-	refusal: { margin: 0, color: color.danger, fontSize: font.sm, lineHeight: 1.4, overflowWrap: "anywhere" },
+	refusal: { margin: 0, color: color.danger, fontSize: font.sm, lineHeight: leading.label, overflowWrap: "anywhere" },
 })
 
 const fromReceived = (received: Received): FileFieldMessage =>

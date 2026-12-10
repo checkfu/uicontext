@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import type { UploadRefusal, UploadWords } from "../domain/Upload.ts"
 import { KindTile } from "../FileList.ts"
 import { type Style, sx } from "../Sx.ts"
-import { color, corner, font, motion, space, density, stroke } from "../tokens.stylex.ts"
+import { color, corner, font, leading, motion, space, density, stroke } from "../tokens.stylex.ts"
 import { ShowThumbnail } from "./Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { countLabel, labels, localeSource } from "../Locale.ts"
@@ -54,7 +54,7 @@ const styles = stylex.create({
 		backgroundColor: `color-mix(in srgb, ${color.danger} 8%, ${color.panel})`,
 		color: color.fg,
 		fontSize: font.sm,
-		lineHeight: 1.45,
+		lineHeight: leading.body,
 	},
 	refusalHead: { display: "flex", alignItems: "flex-start", gap: space.sm, minWidth: 0 },
 	refusalList: { display: "grid", gap: space.xxs, flexGrow: 1, minWidth: 0, margin: 0, padding: 0, listStyle: "none" },

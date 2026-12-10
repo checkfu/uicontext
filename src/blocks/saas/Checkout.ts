@@ -8,7 +8,7 @@ import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input, Select } from "../../FormControls.ts"
 import { SegmentedControl } from "../../SegmentedControl.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, elevation, font, space, stroke, weight, family } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, leading, space, stroke, weight, family } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { emailProblem, errorOf, formatMoney, isPending, outcomeOf, refusal, requiredProblem } from "./form.ts"
 import { PathIcon, minusIcon, plusIcon, tagIcon } from "./Icons.ts"
@@ -249,13 +249,13 @@ const styles = stylex.create({
 	total: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: space.md, paddingTop: space.lg, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	totalLabel: { fontWeight: weight.semibold },
 	totalValue: { fontSize: font.xl, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" },
-	renew: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5 },
+	renew: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: leading.body },
 	promoRow: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: space.sm },
 	promoApplied: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, fontSize: font.sm },
 	promoTag: { display: "inline-flex", alignItems: "center", gap: space.xs, color: color.success, fontWeight: weight.medium, minWidth: 0, overflowWrap: "anywhere" },
 	linkish: { justifySelf: "start", paddingInline: 0 },
 	pay: { inlineSize: "100%" },
-	fine: { margin: 0, fontSize: font.xs, lineHeight: 1.6, color: color.muted, textAlign: "center" },
+	fine: { margin: 0, fontSize: font.xs, lineHeight: leading.prose, color: color.muted, textAlign: "center" },
 })
 
 export const Checkout = /* @__PURE__ */ Html.component({

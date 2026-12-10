@@ -12,7 +12,7 @@ import { motionStyles } from "./Motion.ts"
 import { type Style, sx, varName } from "./Sx.ts"
 import { toolbarFade } from "./editor.stylex.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import {
 	Block,
 	BlockColor,
@@ -497,7 +497,7 @@ const styles = stylex.create({
 	wideOnly: { display: { default: "inline", [phone]: "none" } },
 	narrowOnly: { display: { default: "none", [phone]: "block" }, inlineSize: 16, blockSize: 16, flexShrink: 0 },
 	// the Color button's "A", in the selection's color, over its highlight when it has one
-	colorGlyph: { fontWeight: weight.semibold, paddingInline: space.xxs, borderRadius: `calc(${corner.tag} / 2)`, lineHeight: 1.3 },
+	colorGlyph: { fontWeight: weight.semibold, paddingInline: space.xxs, borderRadius: `calc(${corner.tag} / 2)`, lineHeight: leading.label },
 	colorBehind: { backgroundColor: tint.fgSoft },
 	colorChevron: { width: 10, height: 10, color: color.faint, marginInlineStart: `calc(-1 * ${space.xxs})` },
 	toolAgent: { color: color.agent, fontWeight: weight.medium },
@@ -592,13 +592,13 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		fontSize: font.meta,
-		lineHeight: 1.45,
+		lineHeight: leading.body,
 		pointerEvents: "none",
 		overflow: "hidden",
 		maxHeight: 150,
 	},
 	previewLabel: { fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
-	previewText: { margin: 0, fontSize: font.xs, color: color.muted, lineHeight: 1.5 },
+	previewText: { margin: 0, fontSize: font.xs, color: color.muted, lineHeight: leading.body },
 	menuFooter: {
 		display: "flex",
 		flexWrap: "wrap",

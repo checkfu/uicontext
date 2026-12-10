@@ -8,7 +8,8 @@ import { accentRoles, accentSignals, type ColorValue, pairOf } from "./theme/cus
 import { colorValues, tintValues } from "./tokenValues.ts"
 import { tint } from "./tints.stylex.ts"
 import {
-	choice, color, corner, density, elevation, family, font, icon, motion, priority, signal, space, state, status, stroke, typography, weight,
+	choice, color, corner, density, elevation, family, font, icon, leading, motion, priority, signal, space, state, status, stroke, tracking, typography,
+	weight,
 } from "./tokens.stylex.ts"
 
 export { defineTheme, ThemeOptions } from "./theme/custom.ts"
@@ -59,6 +60,10 @@ export interface AppThemeOptions {
 	/** a type role's parts: `bodySize`, `controlWeight`, `pageTitleLineHeight`... */
 	readonly typography?: Group<typeof typography>
 	readonly weight?: Group<typeof weight>
+	/** line height as a multiple of the size, by role: `solid`, `title`, `label`, `body`, `prose` */
+	readonly leading?: Group<typeof leading>
+	/** letter-spacing in em, by role: `display`, `title`, `label`, `caps` */
+	readonly tracking?: Group<typeof tracking>
 	readonly space?: Group<typeof space>
 	readonly stroke?: Group<typeof stroke>
 	readonly corner?: Group<typeof corner>
@@ -137,6 +142,8 @@ export const createAppTheme = (options: AppThemeOptions): AppTheme => {
 	write(family, { ...options.family, sans: options.font?.sans ?? options.family?.["sans"], mono: options.font?.mono ?? options.family?.["mono"] })
 	write(typography, options.typography)
 	write(weight, options.weight)
+	write(leading, options.leading)
+	write(tracking, options.tracking)
 	write(space, options.space)
 	write(stroke, options.stroke)
 	write(corner, options.corner)

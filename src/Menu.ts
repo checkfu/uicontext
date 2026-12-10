@@ -8,7 +8,7 @@ import { type Glyph, GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { slidersMark } from "./icons/paths.ts"
 import { motionStyles } from "./Motion.ts"
-import { color, corner, density, elevation, font, icon, space, stroke, weight, state } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, icon, leading, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { type FlatEntry, type MenuEntry, MenuLogic, MenuMessage, type MenuSubmenu, radioValue, searchEntries, searchFound } from "./Menu.core.ts"
 
 export { eventOf, searchEntries, searchFound, searchMatches, MenuAction, MenuCheckbox, MenuEntry, MenuEvents, MenuLabel, MenuLogic, MenuMessage, MenuProps, MenuRadio, MenuSeparator, MenuSubmenu } from "./Menu.core.ts"
@@ -136,9 +136,9 @@ const styles = stylex.create({
 	// a row with a description grows to two lines
 	entryTall: { height: "auto", minHeight: density.control, alignItems: "flex-start", paddingBlock: space.sm },
 	entryText: { display: "flex", flexDirection: "column", gap: 1, flexGrow: 1, minWidth: 0 },
-	description: { color: color.muted, fontSize: font.sm, lineHeight: 1.35, whiteSpace: "normal" },
+	description: { color: color.muted, fontSize: font.sm, lineHeight: leading.label, whiteSpace: "normal" },
 	shortcut: { flexShrink: 0, color: color.faint, fontFamily: "inherit", fontSize: font.xs, letterSpacing: "0.04em" },
-	more: { flexShrink: 0, color: color.faint, fontSize: font.base, lineHeight: 1 },
+	more: { flexShrink: 0, color: color.faint, fontSize: font.base, lineHeight: leading.solid },
 	mark: { width: 12, height: 12 },
 	stroke: { fill: "none", stroke: "currentColor", strokeWidth: `calc(${icon.stroke} * 1.75 / 1.5)`, strokeLinecap: "round", strokeLinejoin: "round" },
 	dot: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: "currentColor" },

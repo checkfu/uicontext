@@ -6,7 +6,7 @@ import { buttonStyle } from "./Button.ts"
 import { GlyphView } from "./Glyph.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, elevation, font, space, stroke, typography } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, space, stroke, typography } from "./tokens.stylex.ts"
 import { AiMark } from "./Attribution.ts"
 import { labels } from "./Locale.ts"
 import { suggestLabels } from "./locale/en/suggest.ts"
@@ -141,7 +141,7 @@ const styles = stylex.create({
 	notice: { fontSize: font.sm, color: color.danger },
 	why: { display: "flex", flexDirection: "column", gap: space.sm, padding: space.md, maxWidth: 320, fontSize: font.sm },
 	whyHead: { display: "flex", alignItems: "center", gap: space.sm, color: color.muted },
-	whyText: { margin: 0, lineHeight: 1.5, color: color.fg, whiteSpace: "pre-wrap" },
+	whyText: { margin: 0, lineHeight: leading.body, color: color.fg, whiteSpace: "pre-wrap" },
 	alternatives: { display: "flex", flexWrap: "wrap", gap: space.xs },
 	card: {
 		display: "flex",
@@ -158,7 +158,7 @@ const styles = stylex.create({
 	cardDone: { boxShadow: "none", backgroundColor: color.panel },
 	cardHead: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" },
 	cardTitle: { margin: 0, fontSize: font.base, fontFamily: typography.cardTitleFamily, fontWeight: typography.cardTitleWeight, letterSpacing: typography.cardTitleTracking },
-	cardReason: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5 },
+	cardReason: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: leading.body },
 	footer: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 })
 

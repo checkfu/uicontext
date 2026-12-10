@@ -8,7 +8,7 @@ import { only } from "../../../../Emit.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, font, space, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, font, leading, space, weight } from "../../../../tokens.stylex.ts"
 import { Database } from "../../components/DatabaseLazy.ts"
 import { company } from "../../domain/Doc.ts"
 import { GetPublicPage } from "../../queries/GetPublicPage.ts"
@@ -40,8 +40,8 @@ const styles = stylex.create({
 	readOnly: { flexShrink: 0, marginInlineStart: "auto", paddingInline: space.sm, paddingBlock: space.xxs, borderRadius: corner.pill, backgroundColor: color.raised, fontSize: font.xs },
 	scroll: { flexGrow: 1, minBlockSize: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	body: { inlineSize: "100%", maxInlineSize: 760, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xxl, paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg } },
-	icon: { fontSize: 44, lineHeight: 1.2 },
-	title: { margin: 0, marginBlockEnd: space.lg, fontSize: "2.1em", fontWeight: weight.bold, letterSpacing: "-0.02em", lineHeight: 1.15, overflowWrap: "anywhere" },
+	icon: { fontSize: 44, lineHeight: leading.title },
+	title: { margin: 0, marginBlockEnd: space.lg, fontSize: "2.1em", fontWeight: weight.bold, letterSpacing: "-0.02em", lineHeight: leading.title, overflowWrap: "anywhere" },
 	section: { marginBlockStart: space.xxl, display: "grid", gap: space.sm },
 	heading: { margin: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.muted },
 	list: { margin: 0, padding: 0, listStyle: "none", display: "grid", gap: space.xxs },

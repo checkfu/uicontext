@@ -271,6 +271,10 @@ export interface ThemeValues {
 	readonly family: { readonly [K in ${Object.keys(roles.family).map(lit).join(" | ")}]: string }
 	readonly typography: { readonly [K in TypeRoleName]: TypeRoleValue }
 	readonly weight: { readonly [K in ${Object.keys(roles.weight).map(lit).join(" | ")}]: string }
+	/** line height as a multiple of the text's size, by role */
+	readonly leading: { readonly [K in ${Object.keys(roles.leading).map(lit).join(" | ")}]: string }
+	/** letter-spacing in em, by role */
+	readonly tracking: { readonly [K in ${Object.keys(roles.tracking).map(lit).join(" | ")}]: string }
 	readonly stroke: { readonly [K in ${Object.keys(roles.stroke).map(lit).join(" | ")}]: string }
 	readonly corner: { readonly [K in ${Object.keys(roles.corner).map(lit).join(" | ")}]: string }
 	/** card, menu and modal as \`x y blur [spread] rgb(r g b / a)\` layers; blur and opacity make a material */
@@ -438,7 +442,10 @@ const token = (group: string, key: string, value: string) => {
 		case "weight":
 			return { $type: "fontWeight", $value: Number(value) }
 		case "state":
+		case "leading":
 			return { $type: "number", $value: Number(value) }
+		case "tracking":
+			return { $type: "dimension", $value: { value: Number.parseFloat(value), unit: "em" } }
 		case "motion": {
 			if (key === "press" || key === "pop") return { $type: "number", $value: Number(value) }
 			if (key === "shift") return { $type: "dimension", $value: dimensionValue(value) }
@@ -591,6 +598,8 @@ const nativeLanguage = (name: (typeof themeNames)[number] | "default") => {
 			}),
 		),
 		weight: Object.fromEntries(Object.entries(values.weight).map(([k, v]) => [k, nativeWeight(v)])),
+		leading: Object.fromEntries(Object.entries(values.leading).map(([k, v]) => [k, Number(v)])),
+		tracking: Object.fromEntries(Object.entries(values.tracking).map(([k, v]) => [k, Number.parseFloat(v)])),
 		stroke: numbers(values.stroke),
 		corner: numbers(values.corner),
 		elevation: {
@@ -652,6 +661,10 @@ export interface NativeLanguage {
 	readonly space: Of<${Object.keys(semantic.space).map(lit).join(" | ")}, number>
 	readonly typography: Of<TypeRoleName, TypeRole>
 	readonly weight: Of<${Object.keys(roles.weight).map(lit).join(" | ")}, TypeRole["weight"]>
+	/** line height as a multiple of the text's size */
+	readonly leading: Of<${Object.keys(roles.leading).map(lit).join(" | ")}, number>
+	/** letter-spacing as a multiple of the text's size (em) */
+	readonly tracking: Of<${Object.keys(roles.tracking).map(lit).join(" | ")}, number>
 	readonly stroke: Of<${Object.keys(roles.stroke).map(lit).join(" | ")}, number>
 	readonly corner: Of<${Object.keys(roles.corner).map(lit).join(" | ")}, number>
 	readonly elevation: Of<${Object.keys(roles.elevation).filter((k) => k !== "blur" && k !== "opacity").map(lit).join(" | ")}, readonly [Shadow, Shadow]> & { readonly opacity: number }

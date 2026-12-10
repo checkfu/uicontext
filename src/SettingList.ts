@@ -14,7 +14,7 @@ import {
 	valueOf,
 } from "./SettingList.core.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
@@ -119,10 +119,10 @@ const styles = stylex.create({
 		flexShrink: 0,
 		color: { default: color.faint, ":is(button:hover > *)": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontSize: font.lg,
-		lineHeight: 1,
+		lineHeight: leading.solid,
 	},
-	description: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
-	whenOff: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.faint },
+	description: { margin: 0, fontSize: font.sm, lineHeight: leading.body, color: color.muted },
+	whenOff: { margin: 0, fontSize: font.sm, lineHeight: leading.body, color: color.faint },
 	readOnly: { margin: 0, fontSize: font.sm, color: color.faint },
 	listNote: {
 		margin: 0,

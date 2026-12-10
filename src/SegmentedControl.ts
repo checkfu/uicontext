@@ -5,7 +5,7 @@ import { formatNumber } from "./domain/Format.ts"
 import { touchArea } from "./touch.stylex.ts"
 import type { FieldControlAttrs } from "./FormControls.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 
 // Segmented Control: a compact row of two to eight mutually exclusive choices, such as List and
 // Board, or Day, Week and Month, with a raised indicator that slides to the picked one. It is a
@@ -84,7 +84,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: font.sm,
 		fontWeight: weight.medium,
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		whiteSpace: "nowrap",
 		cursor: { default: "pointer", ":disabled": "not-allowed", ":is([data-readonly])": "default" },
 		opacity: { default: 1, ":disabled": state.disabled },
@@ -100,7 +100,7 @@ const styles = stylex.create({
 	},
 	segmentSm: { paddingInline: space.md, fontSize: font.xs },
 	text: { overflow: "hidden", textOverflow: "ellipsis" },
-	icon: { flexShrink: 0, fontSize: font.sm, lineHeight: 1 },
+	icon: { flexShrink: 0, fontSize: font.sm, lineHeight: leading.solid },
 	count: { flexShrink: 0, color: color.muted, fontVariantNumeric: "tabular-nums" },
 })
 

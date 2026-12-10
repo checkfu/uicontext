@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx, visuallyHidden } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
-import { color, corner, font, motion, space, weight, family, stroke } from "../tokens.stylex.ts"
+import { color, corner, font, leading, motion, space, weight, family, stroke } from "../tokens.stylex.ts"
 import { chart, series } from "./chart.stylex.ts"
 import type { ChartColor, ChartDatum, ChartFormat } from "./Data.ts"
 import { formatValue } from "./Format.ts"
@@ -67,7 +67,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	pressed: { backgroundColor: { default: color.selected, "@media (hover: hover) and (pointer: fine)": { default: color.selected, ":hover": color.selected } } },
-	name: { gridArea: "name", minWidth: 0, overflowWrap: "anywhere", lineHeight: 1.35 },
+	name: { gridArea: "name", minWidth: 0, overflowWrap: "anywhere", lineHeight: leading.label },
 	track: { gridArea: "bar", position: "relative", blockSize: 20, borderRadius: `calc(${corner.tag} - 2px)`, backgroundColor: chart.grid, overflow: "hidden" },
 	bar: {
 		position: "absolute",

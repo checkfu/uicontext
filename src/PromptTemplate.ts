@@ -6,7 +6,7 @@ import { ShowText } from "./ShowText.ts"
 import { Input } from "./FormControls.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { promptTemplateLabels } from "./locale/en/promptTemplate.ts"
 
@@ -146,7 +146,7 @@ const styles = stylex.create({
 		padding: `calc(${space.md} + ${stroke.control})`,
 		fontFamily: family.mono,
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
-		lineHeight: 1.6,
+		lineHeight: leading.prose,
 		whiteSpace: "pre-wrap",
 		overflowWrap: "anywhere",
 		tabSize: 2,
@@ -162,7 +162,7 @@ const styles = stylex.create({
 		padding: `calc(${space.md} + ${stroke.control})`,
 		fontFamily: family.mono,
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
-		lineHeight: 1.6,
+		lineHeight: leading.prose,
 		whiteSpace: "pre-wrap",
 		overflowWrap: "anywhere",
 		tabSize: 2,
@@ -230,7 +230,7 @@ const styles = stylex.create({
 		backgroundColor: color.app,
 		fontFamily: family.mono,
 		fontSize: font.sm,
-		lineHeight: 1.6,
+		lineHeight: leading.prose,
 		whiteSpace: "pre-wrap",
 		overflowWrap: "anywhere",
 		color: color.fg,

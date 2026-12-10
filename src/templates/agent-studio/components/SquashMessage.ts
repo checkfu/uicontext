@@ -4,7 +4,7 @@ import { Effect } from "effect"
 import * as stylex from "@stylexjs/stylex"
 import { buttonStyle } from "../../../Button.ts"
 import { liveRegion, sx } from "../../../Sx.ts"
-import { color, corner, density, family, font, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, family, font, leading, space, stroke, weight } from "../../../tokens.stylex.ts"
 import type { CommitMessage } from "../domain/Workspace.ts"
 
 // The message the pull request's squash commit will carry. The agent writes it from the change and
@@ -15,7 +15,7 @@ const styles = stylex.create({
 	head: { display: "flex", alignItems: "center", gap: space.sm, minBlockSize: density.control },
 	title: { margin: 0, flexGrow: 1, fontSize: font.sm, fontWeight: weight.semibold },
 	by: { fontSize: font.xs, color: color.muted },
-	text: { margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontFamily: family.mono, fontSize: font.xs, lineHeight: 1.6, color: color.fg },
+	text: { margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontFamily: family.mono, fontSize: font.xs, lineHeight: leading.prose, color: color.fg },
 	summary: { fontWeight: weight.semibold },
 	writing: { margin: 0, fontSize: font.sm, color: color.muted },
 	failed: { margin: 0, fontSize: font.sm, color: color.danger },
@@ -23,7 +23,7 @@ const styles = stylex.create({
 	field: {
 		inlineSize: "100%", boxSizing: "border-box", minBlockSize: 120, resize: "vertical", paddingInline: space.md, paddingBlock: space.sm,
 		borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.lineStrong, backgroundColor: color.app, color: color.fg,
-		fontFamily: family.mono, fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" }, lineHeight: 1.6,
+		fontFamily: family.mono, fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" }, lineHeight: leading.prose,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	actions: { display: "flex", gap: space.xs, justifyContent: "flex-end" },

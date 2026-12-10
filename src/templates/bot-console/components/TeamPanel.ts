@@ -11,7 +11,7 @@ import { Switch } from "../../../Switch.ts"
 import { SettingList } from "../../../SettingList.ts"
 import { isChangePolicy } from "../../../domain/ChangePolicy.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { only } from "../../../Emit.ts"
 import { localeSource } from "../../../Locale.ts"
 import { Bot } from "../domain/Bot.ts"
@@ -29,7 +29,7 @@ import { ChangeTeam, TeamChange } from "../writes.ts"
 const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", gap: space.lg, padding: space.lg },
 	share: { display: "flex", flexDirection: "column", gap: space.xs, paddingBottom: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	hint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.45 },
+	hint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	waiting: {
 		display: "flex", flexDirection: "column", gap: space.xxs, padding: space.md, borderRadius: corner.card, textDecoration: "none", color: color.fg,
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.raised,

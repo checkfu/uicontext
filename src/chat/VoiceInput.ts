@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Context, Data, Effect, Queue, Schema, Stream } from "effect"
 import { pulsing } from "../Loop.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, elevation, font, motion, space, stroke, density, state } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, leading, motion, space, stroke, density, state } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { labels, localeSource } from "../Locale.ts"
 import { voiceInputLabels } from "../locale/en/voiceInput.ts"
@@ -268,7 +268,7 @@ const styles = stylex.create({
 	},
 	heardText: { direction: "ltr", unicodeBidi: "plaintext" },
 	waiting: { color: color.faint },
-	error: { flexGrow: 1, minWidth: 0, margin: 0, color: color.fg, fontSize: font.sm, lineHeight: 1.4 },
+	error: { flexGrow: 1, minWidth: 0, margin: 0, color: color.fg, fontSize: font.sm, lineHeight: leading.label },
 	dot: {
 		width: 8,
 		height: 8,

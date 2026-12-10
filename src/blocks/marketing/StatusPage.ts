@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
 import { tint } from "../../tints.stylex.ts"
-import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, weight } from "../../tokens.stylex.ts"
 import { PathIcon, alertIcon, checkIcon } from "../saas/Icons.ts"
 import { longDate } from "./Content.ts"
 import { Section, SectionHeader, sectionStyles } from "./Section.ts"
@@ -137,7 +137,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 	},
 	incidentHead: { display: "grid", gap: space.xs },
-	incidentTitle: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, lineHeight: 1.35, textWrap: "balance" },
+	incidentTitle: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, lineHeight: leading.label, textWrap: "balance" },
 	incidentMeta: { margin: 0, fontSize: font.sm, color: color.muted },
 	updates: { display: "grid", gap: space.lg, margin: 0, padding: 0, listStyle: "none" },
 	update: {
@@ -145,7 +145,7 @@ const styles = stylex.create({
 		gap: { default: space.xxs, "@container (min-width: 768px)": space.xl },
 		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 768px)": "11rem minmax(0, 1fr)" },
 		fontSize: font.base,
-		lineHeight: 1.6,
+		lineHeight: leading.prose,
 	},
 	stage: { display: "flex", gap: space.sm, alignItems: "baseline", fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums" },
 	time: { fontWeight: weight.regular, color: color.muted, fontSize: font.sm, whiteSpace: "nowrap" },

@@ -9,7 +9,7 @@ import { Popover, PopoverTrigger } from "../../Popover.ts"
 import { SegmentedControl } from "../../SegmentedControl.ts"
 import { sx, liveRegion, visuallyHidden } from "../../Sx.ts"
 import { tint } from "../../tints.stylex.ts"
-import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, weight } from "../../tokens.stylex.ts"
 import { PathIcon, atIcon, bellIcon, checkIcon } from "./Icons.ts"
 import { given, localeOf, localeSource, timeZoneOf } from "../../Locale.ts"
 import { Notice } from "../../domain/Saas.ts"
@@ -143,7 +143,7 @@ const styles = stylex.create({
 		color: color.fg,
 		textDecoration: "none",
 		fontSize: font.sm,
-		lineHeight: 1.45,
+		lineHeight: leading.body,
 		outline: "none",
 		// the whole row is the link's target
 		"::after": { content: '""', position: "absolute", inset: 0 },

@@ -5,7 +5,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { Select } from "./FormControls.ts"
 import { spinning } from "./Loop.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, font, motion, space, weight, stroke } from "./tokens.stylex.ts"
+import { color, corner, font, leading, motion, space, weight, stroke } from "./tokens.stylex.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { videoPlayerLabels } from "./locale/en/videoPlayer.ts"
 
@@ -323,7 +323,7 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.easeOut,
 	},
 	cueUp: { transform: "translateY(-64px)" },
-	cueText: { maxInlineSize: "40ch", paddingBlock: space.xxs, paddingInline: space.sm, borderRadius: corner.tag, backgroundColor: color.mediaScrimStrong, fontSize: { default: font.base, "@container (min-width: 720px)": font.lg }, lineHeight: 1.4, textAlign: "center", unicodeBidi: "plaintext" },
+	cueText: { maxInlineSize: "40ch", paddingBlock: space.xxs, paddingInline: space.sm, borderRadius: corner.tag, backgroundColor: color.mediaScrimStrong, fontSize: { default: font.base, "@container (min-width: 720px)": font.lg }, lineHeight: leading.label, textAlign: "center", unicodeBidi: "plaintext" },
 	bar: {
 		position: "absolute",
 		insetInline: 0,

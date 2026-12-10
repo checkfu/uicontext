@@ -44,6 +44,10 @@ export interface NativeLanguage {
 	readonly space: Of<"px" | "xxs" | "xs" | "sm" | "md" | "lg" | "xl" | "xxl", number>
 	readonly typography: Of<TypeRoleName, TypeRole>
 	readonly weight: Of<"regular" | "medium" | "semibold" | "bold", TypeRole["weight"]>
+	/** line height as a multiple of the text's size */
+	readonly leading: Of<"solid" | "title" | "label" | "body" | "prose", number>
+	/** letter-spacing as a multiple of the text's size (em) */
+	readonly tracking: Of<"display" | "title" | "label" | "caps", number>
 	readonly stroke: Of<"hairline" | "control" | "focus" | "focusGap", number>
 	readonly corner: Of<"tag" | "control" | "card" | "popover" | "modal" | "pill", number>
 	readonly elevation: Of<"control" | "card" | "raised" | "menu" | "modal", readonly [Shadow, Shadow]> & { readonly opacity: number }
@@ -146,6 +150,8 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			code: { family: "mono", size: 12, weight: "500", lineHeight: 18, tracking: 0 },
 		},
 		weight: { regular: "500", medium: "500", semibold: "600", bold: "700" },
+		leading: { solid: 1, title: 1.25, label: 1.35, body: 1.5, prose: 1.6 },
+		tracking: { display: -0.02, title: -0.01, label: 0.02, caps: 0.04 },
 		stroke: { hairline: 1, control: 1, focus: 2, focusGap: 2 },
 		corner: { tag: 6, control: 8, card: 12, popover: 12, modal: 12, pill: 9999 },
 		elevation: {
@@ -303,6 +309,8 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			code: { family: "mono", size: 12, weight: "500", lineHeight: 18, tracking: 0 },
 		},
 		weight: { regular: "500", medium: "500", semibold: "600", bold: "700" },
+		leading: { solid: 1, title: 1.25, label: 1.35, body: 1.5, prose: 1.6 },
+		tracking: { display: -0.02, title: -0.01, label: 0.02, caps: 0.04 },
 		stroke: { hairline: 0.5, control: 1, focus: 2, focusGap: 2 },
 		corner: { tag: 4, control: 6, card: 8, popover: 10, modal: 12, pill: 9999 },
 		elevation: {
@@ -460,6 +468,8 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			code: { family: "mono", size: 13, weight: "400", lineHeight: 20, tracking: 0 },
 		},
 		weight: { regular: "500", medium: "500", semibold: "600", bold: "700" },
+		leading: { solid: 1, title: 1.25, label: 1.35, body: 1.5, prose: 1.6 },
+		tracking: { display: -0.02, title: -0.01, label: 0.02, caps: 0.04 },
 		stroke: { hairline: 1, control: 1, focus: 2, focusGap: 2 },
 		corner: { tag: 4, control: 6, card: 8, popover: 12, modal: 12, pill: 9999 },
 		elevation: {
@@ -617,6 +627,8 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			code: { family: "mono", size: 13, weight: "400", lineHeight: 20, tracking: 0 },
 		},
 		weight: { regular: "500", medium: "500", semibold: "600", bold: "700" },
+		leading: { solid: 1, title: 1.25, label: 1.35, body: 1.5, prose: 1.6 },
+		tracking: { display: -0.02, title: -0.01, label: 0.02, caps: 0.04 },
 		stroke: { hairline: 1, control: 1, focus: 2, focusGap: 2 },
 		corner: { tag: 4, control: 6, card: 10, popover: 10, modal: 12, pill: 9999 },
 		elevation: {
@@ -774,6 +786,8 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			code: { family: "mono", size: 13, weight: "400", lineHeight: 20, tracking: 0 },
 		},
 		weight: { regular: "500", medium: "500", semibold: "600", bold: "700" },
+		leading: { solid: 1, title: 1.25, label: 1.35, body: 1.5, prose: 1.6 },
+		tracking: { display: -0.02, title: -0.01, label: 0.02, caps: 0.04 },
 		stroke: { hairline: 1, control: 1, focus: 2, focusGap: 2 },
 		corner: { tag: 4, control: 6, card: 8, popover: 10, modal: 12, pill: 9999 },
 		elevation: {
@@ -931,6 +945,8 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			code: { family: "mono", size: 13, weight: "400", lineHeight: 20, tracking: 0 },
 		},
 		weight: { regular: "500", medium: "500", semibold: "600", bold: "700" },
+		leading: { solid: 1, title: 1.25, label: 1.35, body: 1.5, prose: 1.6 },
+		tracking: { display: -0.02, title: -0.01, label: 0.02, caps: 0.04 },
 		stroke: { hairline: 1, control: 1, focus: 2, focusGap: 2 },
 		corner: { tag: 8, control: 10, card: 16, popover: 18, modal: 24, pill: 9999 },
 		elevation: {
@@ -1088,6 +1104,8 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			code: { family: "mono", size: 13, weight: "400", lineHeight: 20, tracking: 0 },
 		},
 		weight: { regular: "500", medium: "500", semibold: "600", bold: "700" },
+		leading: { solid: 1, title: 1.25, label: 1.35, body: 1.5, prose: 1.6 },
+		tracking: { display: -0.02, title: -0.01, label: 0.02, caps: 0.04 },
 		stroke: { hairline: 1, control: 1, focus: 2, focusGap: 2 },
 		corner: { tag: 4, control: 6, card: 8, popover: 8, modal: 10, pill: 9999 },
 		elevation: {
@@ -1245,6 +1263,8 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			code: { family: "mono", size: 12, weight: "400", lineHeight: 18, tracking: 0 },
 		},
 		weight: { regular: "500", medium: "500", semibold: "600", bold: "700" },
+		leading: { solid: 1, title: 1.25, label: 1.35, body: 1.5, prose: 1.6 },
+		tracking: { display: -0.02, title: -0.01, label: 0.02, caps: 0.04 },
 		stroke: { hairline: 1, control: 1, focus: 2, focusGap: 2 },
 		corner: { tag: 4, control: 8, card: 10, popover: 12, modal: 16, pill: 9999 },
 		elevation: {
@@ -1402,6 +1422,8 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			code: { family: "mono", size: 13, weight: "400", lineHeight: 20, tracking: 0 },
 		},
 		weight: { regular: "500", medium: "500", semibold: "600", bold: "700" },
+		leading: { solid: 1, title: 1.25, label: 1.35, body: 1.5, prose: 1.6 },
+		tracking: { display: -0.02, title: -0.01, label: 0.02, caps: 0.04 },
 		stroke: { hairline: 2, control: 2, focus: 2, focusGap: 2 },
 		corner: { tag: 4, control: 8, card: 10, popover: 12, modal: 12, pill: 9999 },
 		elevation: {
@@ -1559,6 +1581,8 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			code: { family: "mono", size: 13, weight: "500", lineHeight: 20, tracking: 0 },
 		},
 		weight: { regular: "500", medium: "500", semibold: "600", bold: "700" },
+		leading: { solid: 1, title: 1.25, label: 1.4, body: 1.55, prose: 1.65 },
+		tracking: { display: -0.02, title: -0.01, label: 0.02, caps: 0.04 },
 		stroke: { hairline: 1, control: 1, focus: 2, focusGap: 2 },
 		corner: { tag: 8, control: 12, card: 18, popover: 16, modal: 20, pill: 9999 },
 		elevation: {

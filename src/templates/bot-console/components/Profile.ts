@@ -7,7 +7,7 @@ import { type Outcome, pendingOf, refusalOf } from "../../../domain/Outcome.ts"
 import { ComputerPreview } from "../../../Computer.ts"
 import { PersonaAvatar } from "../../../Persona.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight, state } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight, state } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { InlineNotice } from "../../../InlineNotice.ts"
 import { BotSettings } from "./BotSettings.ts"
@@ -49,7 +49,7 @@ const styles = stylex.create({
 	section: { display: "flex", flexDirection: "column", gap: space.sm },
 	sectionHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm, minHeight: 28 },
 	sectionTitle: { margin: 0, color: color.muted, fontSize: font.sm, fontWeight: weight.medium },
-	text: { margin: 0, fontSize: font.sm, lineHeight: 1.55, overflowWrap: "anywhere" },
+	text: { margin: 0, fontSize: font.sm, lineHeight: leading.body, overflowWrap: "anywhere" },
 	rows: { display: "flex", flexDirection: "column", gap: 1, margin: 0, padding: 0, listStyle: "none" },
 	row: { display: "flex", alignItems: "flex-start", gap: space.md, paddingBlock: space.sm, paddingInline: space.sm, borderRadius: corner.control,
 		color: color.fg, textDecoration: "none", backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
@@ -73,7 +73,7 @@ const styles = stylex.create({
 	confirm: { display: "flex", flexDirection: "column", gap: space.md, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.danger },
 	/** leaving loses only your conversation: a quieter frame than deleting */
 	confirmQuiet: { borderColor: color.line },
-	confirmText: { margin: 0, fontSize: font.sm, lineHeight: 1.5 },
+	confirmText: { margin: 0, fontSize: font.sm, lineHeight: leading.body },
 	confirmActions: { display: "flex", gap: space.sm, flexWrap: "wrap" },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
 })

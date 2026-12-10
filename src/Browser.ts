@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { spinning } from "./Loop.ts"
 import { type Style, sx } from "./Sx.ts"
-import { choice, color, corner, density, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
+import { choice, color, corner, density, font, leading, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { browserLabels } from "./locale/en/browser.ts"
 
@@ -80,7 +80,7 @@ const styles = stylex.create({
 		"::after": { content: '""', position: "absolute", inset: 0 },
 	},
 	tabTitle: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 14, height: 14, borderRadius: `calc(${corner.tag} - 3px)`, color: color.accentFg, fontSize: font.xxs, fontWeight: weight.bold, lineHeight: 1 },
+	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 14, height: 14, borderRadius: `calc(${corner.tag} - 3px)`, color: color.accentFg, fontSize: font.xxs, fontWeight: weight.bold, lineHeight: leading.solid },
 	markLoading: { borderRadius: corner.pill, backgroundColor: "transparent", borderWidth: 2, borderStyle: "solid", borderColor: color.lineStrong,
 		borderTopColor: color.fg, boxSizing: "border-box" },
 	iconButton: {

@@ -102,7 +102,7 @@ export const sharedFileName = "theme.ts"
 export const sharedTarget = `~/src/ui/uicontext/components/${sharedFileName}`
 
 const colorGroups = ["color", "status", "priority", "choice", "signal", "elevation"] as const
-const valueGroups = ["font", "family", "typography", "weight", "space", "stroke", "corner", "density", "icon", "state", "motion"] as const
+const valueGroups = ["font", "family", "typography", "weight", "leading", "tracking", "space", "stroke", "corner", "density", "icon", "state", "motion"] as const
 
 const colorLit = (v: Pair) => (v.light === v.dark ? lit(v.light) : `{ light: ${lit(v.light)}, dark: ${lit(v.dark)} }`)
 const key = (k: string) => (/^[a-zA-Z_]\w*$/u.test(k) ? k : lit(k))
@@ -249,6 +249,8 @@ export const cssVariables = (values: ThemeValues, selector = ":root"): string =>
 	lines.push("\t/* type */")
 	for (const [key, value] of Object.entries(flatTypography(values.typography, values.family))) lines.push(`\t--type-${kebab(key)}: ${value};`)
 	group("weight", values.weight)
+	group("leading", values.leading)
+	group("tracking", values.tracking)
 	group("stroke", values.stroke)
 	group("corner", values.corner)
 	group("elevation", values.elevation, true)
@@ -278,6 +280,8 @@ export const tokensJson = (values: ThemeValues): string =>
 			family: values.family,
 			typography: Object.fromEntries(typeRoles.map((role) => [role, values.typography[role]])),
 			weight: values.weight,
+			leading: values.leading,
+			tracking: values.tracking,
 			stroke: values.stroke,
 			corner: values.corner,
 			elevation: values.elevation,

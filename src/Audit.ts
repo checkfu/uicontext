@@ -8,7 +8,7 @@ import { Button, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, space, stroke, weight } from "./tokens.stylex.ts"
 import { LoadMore } from "./QueryView.ts"
 import { EmptyState } from "./EmptyState.ts"
 import { StatusBadge, VisuallyHidden } from "./StatusBadge.ts"
@@ -300,7 +300,7 @@ const styles = stylex.create({
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 		verticalAlign: "top",
-		lineHeight: 1.45,
+		lineHeight: leading.body,
 		minWidth: 0,
 	},
 	// in a card: who and the outcome share the first line, what follows, then when and where

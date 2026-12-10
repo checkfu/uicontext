@@ -9,7 +9,7 @@ import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, font, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { ProjectsTag } from "../domain/Chat.ts"
 import { GetProject } from "../queries/GetProject.ts"
@@ -88,9 +88,9 @@ const styles = stylex.create({
 		paddingInline: { default: "40px", [narrow]: space.lg },
 	},
 	main: { display: "flex", flexDirection: "column", gap: space.xl, minWidth: 0 },
-	title: { display: "flex", alignItems: "center", gap: space.md, margin: 0, fontSize: { default: 32, [narrow]: 26 }, fontWeight: weight.medium, letterSpacing: "-0.02em", lineHeight: 1.15, overflowWrap: "anywhere" },
+	title: { display: "flex", alignItems: "center", gap: space.md, margin: 0, fontSize: { default: 32, [narrow]: 26 }, fontWeight: weight.medium, letterSpacing: "-0.02em", lineHeight: leading.title, overflowWrap: "anywhere" },
 	mark: { display: "grid", placeItems: "center", flexShrink: 0, color: color.muted },
-	description: { margin: 0, marginTop: `calc(-1 * ${space.md})`, color: color.muted, fontSize: font.lg, lineHeight: 1.5 },
+	description: { margin: 0, marginTop: `calc(-1 * ${space.md})`, color: color.muted, fontSize: font.lg, lineHeight: leading.body },
 	sectionTitle: { margin: 0, color: color.muted, fontSize: font.sm, fontWeight: weight.semibold },
 	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	chat: {
@@ -111,7 +111,7 @@ const styles = stylex.create({
 	},
 	chatTitle: { flexGrow: 1, minWidth: 0, fontSize: font.base, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	chatAge: { flexShrink: 0, color: color.faint, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
-	empty: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
+	empty: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	notice: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, margin: 0, paddingBlock: space.sm, paddingInline: space.lg, borderRadius: corner.control, backgroundColor: color.raised, color: color.danger, fontSize: font.sm },
 	dismiss: { borderWidth: 0, backgroundColor: "transparent", color: color.muted, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer", textDecoration: "underline" },
 	aside: { position: { default: "sticky", [narrow]: "static" }, top: space.xl, minWidth: 0 },

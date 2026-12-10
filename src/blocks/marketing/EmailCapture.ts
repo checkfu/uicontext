@@ -6,7 +6,7 @@ import { Button } from "../../Button.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { Input } from "../../FormControls.ts"
 import { sx, visuallyHidden } from "../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke } from "../../tokens.stylex.ts"
 import { emailProblem, isPending, outcomeOf } from "../saas/form.ts"
 import { PathIcon, alertIcon, checkIcon } from "../saas/Icons.ts"
 import { localeSource } from "../../Locale.ts"
@@ -61,7 +61,7 @@ const styles = stylex.create({
 	button: { blockSize: `calc(${density.control} + 12px)`, paddingInline: 20, fontSize: font.prose },
 	error: { margin: 0, display: "flex", alignItems: "center", gap: space.xs, fontSize: font.sm, color: color.danger, textAlign: "start" },
 	errorCenter: { justifyContent: "center" },
-	note: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5 },
+	note: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: leading.body },
 	done: {
 		display: "flex",
 		alignItems: "flex-start",
@@ -73,7 +73,7 @@ const styles = stylex.create({
 		backgroundColor: `color-mix(in srgb, ${color.success} 10%, ${color.panel})`,
 		color: color.fg,
 		fontSize: font.base,
-		lineHeight: 1.5,
+		lineHeight: leading.body,
 		textAlign: "start",
 		overflowWrap: "anywhere",
 		opacity: { default: 1, "@starting-style": 0 },

@@ -28,7 +28,7 @@ import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { Menu } from "../../../../Menu.ts"
 import { sx } from "../../../../Sx.ts"
 import { tint } from "../../../../tints.stylex.ts"
-import { color, corner, density, elevation, family, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, elevation, family, font, leading, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { editor } from "../../../../editor.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { frame, FrameIcon } from "../../../../AppFrame.ts"
@@ -464,7 +464,7 @@ const styles = stylex.create({
 	tocTitle: { margin: 0, marginBottom: space.sm, color: color.faint, fontSize: font.xs, fontWeight: weight.medium },
 	tocList: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	tocLink: {
-		display: "block", paddingBlock: space.xxs, borderRadius: corner.control, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontSize: font.sm, lineHeight: 1.4,
+		display: "block", paddingBlock: space.xxs, borderRadius: corner.control, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontSize: font.sm, lineHeight: leading.label,
 		textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
@@ -483,7 +483,7 @@ const styles = stylex.create({
 	panelTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 	quote: {
 		margin: 0, paddingInlineStart: space.md, borderInlineStartWidth: 2, borderInlineStartStyle: "solid", borderInlineStartColor: color.caution,
-		color: color.muted, fontSize: font.sm, lineHeight: 1.5,
+		color: color.muted, fontSize: font.sm, lineHeight: leading.body,
 	},
 	link: {
 		alignSelf: "flex-start", padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.muted, fontFamily: "inherit", fontSize: font.sm,

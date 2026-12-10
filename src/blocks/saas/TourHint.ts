@@ -5,7 +5,7 @@ import { Effect, Schema } from "effect"
 import { Button } from "../../Button.ts"
 import { sx } from "../../Sx.ts"
 import { anchoredTo, anchorName, followAnchor, withAttr } from "../../Anchor.ts"
-import { color, corner, elevation, font, motion, space, stroke, weight, family } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, leading, motion, space, stroke, weight, family } from "../../tokens.stylex.ts"
 import { PathIcon, xIcon } from "./Icons.ts"
 import { localeSource } from "../../Locale.ts"
 
@@ -98,7 +98,7 @@ const styles = stylex.create({
 	dot: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: color.lineStrong },
 	dotOn: { backgroundColor: color.fg },
 	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
-	body: { margin: 0, fontSize: font.sm, lineHeight: 1.55, color: color.muted },
+	body: { margin: 0, fontSize: font.sm, lineHeight: leading.body, color: color.muted },
 	foot: { display: "flex", alignItems: "center", gap: space.sm, marginTop: space.xs },
 	skip: { marginInlineEnd: "auto" },
 	close: { marginInlineEnd: `calc(-1 * ${space.sm})`, marginTop: -6 },

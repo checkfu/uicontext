@@ -8,7 +8,7 @@ import { contract } from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { type Style, sx, liveRegion } from "./Sx.ts"
-import { choice, color, corner, density, elevation, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
+import { choice, color, corner, density, elevation, font, leading, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { FileName, KindTile } from "./FileList.ts"
 import { Spoken } from "./Spoken.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
@@ -55,14 +55,14 @@ const paper = stylex.create({
 	slide: {
 		containerType: "inline-size", position: "relative", boxSizing: "border-box", aspectRatio: "16 / 9", overflow: "hidden",
 		display: "flex", flexDirection: "column", gap: "2.2cqw", paddingBlock: "4.6cqw", paddingInline: "5.4cqw",
-		backgroundColor: color.panel, color: color.fg, fontSize: "1.7cqw", lineHeight: 1.4, textAlign: "start",
+		backgroundColor: color.panel, color: color.fg, fontSize: "1.7cqw", lineHeight: leading.label, textAlign: "start",
 	},
 	cover: { justifyContent: "flex-end", backgroundColor: choice.indigo, color: color.panel, gap: "1.6cqw" },
 	coverMark: { position: "absolute", top: "5cqw", insetInlineStart: "5.4cqw", width: "6cqw", height: "0.7cqw", backgroundColor: "currentColor", opacity: 0.6 },
 	eyebrow: { display: "flex", alignItems: "center", gap: "1.4cqw", margin: 0, color: choice.indigo, fontSize: "1.35cqw", fontWeight: weight.semibold, letterSpacing: "0.02em" },
 	eyebrowCover: { color: "inherit", opacity: 0.75 },
 	rule: { flexGrow: 1, height: "0.12cqw", backgroundColor: "currentColor", opacity: 0.35 },
-	title: { margin: 0, fontSize: "3.3cqw", lineHeight: 1.15, fontWeight: weight.semibold, letterSpacing: "-0.02em", textWrap: "balance" },
+	title: { margin: 0, fontSize: "3.3cqw", lineHeight: leading.title, fontWeight: weight.semibold, letterSpacing: "-0.02em", textWrap: "balance" },
 	coverTitle: { fontSize: "5.4cqw", maxWidth: "70cqw" },
 	subtitle: { margin: 0, color: color.muted, fontSize: "1.6cqw", maxWidth: "75cqw" },
 	coverSubtitle: { color: "inherit", opacity: 0.8 },
@@ -93,10 +93,10 @@ const paper = stylex.create({
 	doc: {
 		containerType: "inline-size", boxSizing: "border-box", aspectRatio: "8.5 / 11", overflow: "hidden",
 		display: "flex", flexDirection: "column", gap: "2.4cqw", paddingBlock: "9cqw", paddingInline: "9.5cqw",
-		backgroundColor: color.panel, color: color.fg, fontSize: "1.95cqw", lineHeight: 1.55, textAlign: "start",
+		backgroundColor: color.panel, color: color.fg, fontSize: "1.95cqw", lineHeight: leading.body, textAlign: "start",
 	},
-	h1: { margin: 0, fontSize: "4.2cqw", lineHeight: 1.2, fontWeight: weight.semibold, letterSpacing: "-0.02em" },
-	h2: { margin: 0, marginTop: "1.2cqw", fontSize: "2.6cqw", lineHeight: 1.3, fontWeight: weight.semibold },
+	h1: { margin: 0, fontSize: "4.2cqw", lineHeight: leading.title, fontWeight: weight.semibold, letterSpacing: "-0.02em" },
+	h2: { margin: 0, marginTop: "1.2cqw", fontSize: "2.6cqw", lineHeight: leading.label, fontWeight: weight.semibold },
 	p: { margin: 0 },
 	list: { display: "flex", flexDirection: "column", gap: "0.8cqw", margin: 0, paddingInlineStart: "3.4cqw" },
 	callout: { margin: 0, paddingBlock: "1.8cqw", paddingInline: "2.4cqw", borderRadius: "0.8cqw", borderInlineStartWidth: "0.6cqw", borderInlineStartStyle: "solid",

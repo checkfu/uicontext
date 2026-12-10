@@ -9,7 +9,7 @@ import * as Agent from "./agent/Agent.ts"
 import { GlyphView } from "./Glyph.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { inlineKey, readingDirection } from "./direction/key.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { only } from "./Emit.ts"
@@ -377,7 +377,7 @@ const styles = stylex.create({
 	caret: {
 		display: "inline-block",
 		fontSize: font.base,
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		// turns at once: trees open and close from the keyboard many times a day
 		transitionProperty: "opacity",
 		transitionDuration: motion.fast,
@@ -439,7 +439,7 @@ const styles = stylex.create({
 		borderRadius: `calc(${corner.control} - 2px)`,
 		color: color.faint,
 		fontSize: font.base,
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 	},
 	chevronOpen: { rotate: "90deg" },
@@ -473,7 +473,7 @@ const styles = stylex.create({
 		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.base,
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},

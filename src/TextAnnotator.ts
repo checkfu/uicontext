@@ -194,6 +194,7 @@ const styles = stylex.create({
 		borderRadius: corner.card,
 		backgroundColor: color.panel,
 		fontSize: font.base,
+		// eslint-disable-next-line no-restricted-syntax -- two lines' room per line, so a mark's underline and label clear the next line
 		lineHeight: 2,
 		color: color.fg,
 		whiteSpace: "pre-wrap",

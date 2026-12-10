@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, weight } from "./tokens.stylex.ts"
 
 // FactGrid: a few numbers about one thing, as small tiles in a grid: a customer's plan, seats and
 // lifetime value; a user's sessions and last seen; an agent's runs and cost. Smaller than a
@@ -45,7 +45,7 @@ const styles = stylex.create({
 		margin: 0,
 		fontSize: font.base,
 		fontWeight: weight.semibold,
-		lineHeight: 1.3,
+		lineHeight: leading.label,
 		color: color.fg,
 		fontVariantNumeric: "tabular-nums",
 		overflow: "hidden",

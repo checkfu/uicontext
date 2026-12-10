@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, weight } from "../../tokens.stylex.ts"
 import { longDate } from "./Content.ts"
 import { rhythm, type as marketingType } from "./marketing.stylex.ts"
 import { sectionStyles } from "./Section.ts"
@@ -88,12 +88,12 @@ const styles = stylex.create({
 		display: "block",
 		paddingBlock: { default: space.xs, "@media (pointer: coarse)": space.md },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
-		lineHeight: 1.45,
+		lineHeight: leading.body,
 		textDecoration: "none",
 	},
 	body: { display: "grid", gap: 40, gridColumn: { default: "auto", "@container (min-width: 1024px)": "2" }, minInlineSize: 0, counterReset: "clause" },
 	section: { display: "grid", gap: space.lg, scrollMarginBlockStart: 96 },
-	h2: { margin: 0, fontSize: "1.375rem", lineHeight: 1.3, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" },
+	h2: { margin: 0, fontSize: "1.375rem", lineHeight: leading.label, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" },
 	number: { color: color.muted, marginInlineEnd: "0.5em" },
 	summary: {
 		margin: 0,
@@ -105,10 +105,10 @@ const styles = stylex.create({
 		borderStartEndRadius: corner.control,
 		borderEndEndRadius: corner.control,
 		fontSize: font.base,
-		lineHeight: 1.6,
+		lineHeight: leading.prose,
 	},
 	summaryLabel: { display: "block", marginBlockEnd: space.xxs, fontSize: font.xs, fontWeight: weight.semibold, letterSpacing: "0.04em", textTransform: "uppercase", color: color.muted },
-	p: { margin: 0, fontSize: marketingType.prose, lineHeight: 1.75, color: color.fg, textWrap: "pretty" },
+	p: { margin: 0, fontSize: marketingType.prose, lineHeight: leading.prose, color: color.fg, textWrap: "pretty" },
 	contact: { margin: 0, paddingBlockStart: space.xxl, borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line, fontSize: font.base, color: color.muted },
 	email: { color: color.brand, fontWeight: `calc(${weight.medium} + 50)`, textUnderlineOffset: 3 },
 })

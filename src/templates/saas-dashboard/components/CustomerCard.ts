@@ -14,7 +14,7 @@ import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, space, weight, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, font, leading, space, weight, stroke } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { type Activity, activityIcon as kindIcon, statusLabel, statusTone } from "../domain/Dashboard.ts"
@@ -72,10 +72,10 @@ const styles = stylex.create({
 	event: { display: "grid", gridTemplateColumns: "24px minmax(0, 1fr)", gap: space.md, paddingBlock: space.sm, alignItems: "start" },
 	eventIcon: { display: "grid", placeItems: "center", width: 24, height: 24, borderRadius: corner.pill, backgroundColor: color.raised, color: color.muted },
 	failed: { color: color.danger },
-	eventText: { margin: 0, fontSize: font.sm, lineHeight: 1.45, overflowWrap: "anywhere" },
+	eventText: { margin: 0, fontSize: font.sm, lineHeight: leading.body, overflowWrap: "anywhere" },
 	eventTime: { display: "block", color: color.faint, fontSize: font.xs },
 	note: { display: "grid", gap: space.xs, padding: space.md, borderRadius: corner.control, backgroundColor: color.raised, fontSize: font.sm },
-	noteBody: { margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.5 },
+	noteBody: { margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: leading.body },
 	noteMeta: { margin: 0, color: color.faint, fontSize: font.xs },
 	form: { display: "grid", gap: space.sm },
 	formRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },

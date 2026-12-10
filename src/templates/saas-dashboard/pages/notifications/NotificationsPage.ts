@@ -13,7 +13,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
 import { tint } from "../../../../tints.stylex.ts"
-import { color, corner, font, motion, space, weight, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, font, leading, motion, space, weight, stroke } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { company, type Notice } from "../../domain/Dashboard.ts"
@@ -61,7 +61,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut },
 	unread: { backgroundColor: tint.accentWash },
-	link: { display: "grid", gap: space.xxs, flexGrow: 1, minWidth: 0, color: color.fg, textDecoration: "none", fontSize: font.sm, lineHeight: 1.45, outline: "none",
+	link: { display: "grid", gap: space.xxs, flexGrow: 1, minWidth: 0, color: color.fg, textDecoration: "none", fontSize: font.sm, lineHeight: leading.body, outline: "none",
 		"::after": { content: "''", position: "absolute", inset: 0, borderRadius: corner.control },
 		":focus-visible::after": { outline: `${stroke.focus} solid ${color.focusRing}`, outlineOffset: `calc(-1 * ${stroke.focusGap})` } },
 	what: { overflowWrap: "anywhere" },

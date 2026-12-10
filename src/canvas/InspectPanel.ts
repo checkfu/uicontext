@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { CopyButton } from "../CopyButton.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, font, space, stroke, weight, family } from "../tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, weight, family } from "../tokens.stylex.ts"
 import { parseHex, toCss, toHex6 } from "./Color.ts"
 import type { Paint, Shape } from "./Scene.ts"
 import { labels, localeSource } from "../Locale.ts"
@@ -62,12 +62,12 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 		fontFamily: family.mono,
 		fontSize: font.xs,
-		lineHeight: 1.6,
+		lineHeight: leading.prose,
 		whiteSpace: "pre",
 		tabSize: 2,
 	},
 	codeHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm },
-	empty: { margin: 0, color: color.faint, padding: space.lg, fontSize: font.xs, lineHeight: 1.5 },
+	empty: { margin: 0, color: color.faint, padding: space.lg, fontSize: font.xs, lineHeight: leading.body },
 })
 
 const dyn = stylex.create({ fill: (backgroundColor: string) => ({ backgroundColor }) })

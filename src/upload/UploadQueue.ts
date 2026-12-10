@@ -7,7 +7,7 @@ import { formatBytes, formatTimeLeft, uploadFraction, UploadItem, uploadStatus, 
 import { FileName } from "../FileList.ts"
 import { KeepFocus } from "../KeepFocus.ts"
 import { sx, visuallyHidden } from "../Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { CloseGlyph, FileThumb, ProgressTrack, uploadWords } from "./parts.ts"
 import { labels, localeOf, localeSource } from "../Locale.ts"
 import { uploadQueueLabels } from "../locale/en/uploadQueue.ts"
@@ -140,7 +140,7 @@ const styles = stylex.create({
 		minWidth: 0,
 		color: color.muted,
 		fontSize: font.xs,
-		lineHeight: 1.4,
+		lineHeight: leading.label,
 		fontVariantNumeric: "tabular-nums",
 		overflow: "hidden",
 		textOverflow: "ellipsis",

@@ -9,7 +9,7 @@ import { formatBytes } from "../domain/Upload.ts"
 import { FileName } from "../FileList.ts"
 import { relativeTime } from "../domain/Time.ts"
 import { sx, liveRegion } from "../Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { type Received, ReceiveFiles } from "../upload/Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { countLabel, labels, localeSource } from "../Locale.ts"
@@ -159,7 +159,7 @@ const styles = stylex.create({
 	instructionsText: {
 		margin: 0,
 		fontSize: font.sm,
-		lineHeight: 1.5,
+		lineHeight: leading.body,
 		color: color.fg,
 		whiteSpace: "pre-wrap",
 		overflowWrap: "anywhere",
@@ -185,7 +185,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
-		lineHeight: 1.5,
+		lineHeight: leading.body,
 		outline: { default: "none", ":focus": "2px solid transparent" },
 		"::placeholder": { color: color.faint },
 	},
@@ -241,7 +241,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
-	empty: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
+	empty: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	status: { margin: 0, color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	// files dragged over the card: the card says what a drop does
 	drop: {

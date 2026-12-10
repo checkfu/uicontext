@@ -23,7 +23,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { WorkspaceGlyph, statusWords } from "../../../../WorkspaceList.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
 import { tint } from "../../../../tints.stylex.ts"
-import { color, corner, density, font, motion, space, state, stroke, weight, family } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, state, stroke, weight, family } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
@@ -495,7 +495,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	titleBox: { display: "flex", flexDirection: "column", flexGrow: 1, flexBasis: 0, minWidth: 0 },
-	title: { margin: 0, fontSize: font.sm, fontWeight: weight.medium, lineHeight: 1.3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	title: { margin: 0, fontSize: font.sm, fontWeight: weight.medium, lineHeight: leading.label, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	meta: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, fontSize: font.meta, color: color.faint, whiteSpace: "nowrap" },
 	metaBranch: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", fontFamily: family.mono },
 	metaOwner: { flexShrink: 0 },
@@ -636,7 +636,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	prTitleField: { fontWeight: weight.semibold, fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" } },
-	prBodyField: { minBlockSize: 160, resize: "vertical", fontFamily: family.mono, lineHeight: 1.5 },
+	prBodyField: { minBlockSize: 160, resize: "vertical", fontFamily: family.mono, lineHeight: leading.body },
 	prFormActions: { display: "flex", gap: space.xs, justifyContent: "flex-end" },
 	review: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap", fontSize: font.sm, color: color.muted },
 	reviewText: { flexGrow: 1, flexBasis: 0, minWidth: "12rem", margin: 0 },

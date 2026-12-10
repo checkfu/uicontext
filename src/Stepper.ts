@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { touchArea } from "./touch.stylex.ts"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, font, motion, space, weight, stroke } from "./tokens.stylex.ts"
+import { color, corner, font, leading, motion, space, weight, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { stepperLabels } from "./locale/en/stepper.ts"
@@ -95,13 +95,13 @@ const styles = stylex.create({
 	complete: { borderColor: color.accent, backgroundColor: color.accent, color: color.accentFg },
 	error: { borderColor: color.danger, backgroundColor: color.danger, color: color.accentFg },
 	text: { display: "grid", gap: space.xxs, minInlineSize: 0, paddingBlockStart: space.xs },
-	title: { fontSize: font.sm, fontWeight: weight.medium, lineHeight: 1.4, color: color.fg, overflowWrap: "anywhere" },
+	title: { fontSize: font.sm, fontWeight: weight.medium, lineHeight: leading.label, color: color.fg, overflowWrap: "anywhere" },
 	titleMuted: { color: color.muted },
 	titleError: { color: color.danger },
 	// a narrow row keeps only the current step's words
 	textNarrow: { display: { default: "grid", "@container (max-width: 520px)": "none" } },
 	optional: { fontSize: font.xs, color: color.faint, fontWeight: weight.regular },
-	description: { margin: 0, fontSize: font.sm, lineHeight: 1.4, color: color.muted, overflowWrap: "anywhere" },
+	description: { margin: 0, fontSize: font.sm, lineHeight: leading.label, color: color.muted, overflowWrap: "anywhere" },
 	descriptionError: { color: color.danger },
 	body: { display: "grid", gap: space.md, minInlineSize: 0, flexGrow: 1 },
 	// under the title, past the marker's column so the line runs clear of it

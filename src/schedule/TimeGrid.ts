@@ -11,7 +11,7 @@ import { direction, inlineKey } from "../Direction.ts"
 import { Spoken } from "../Spoken.ts"
 import { sx, visuallyHidden } from "../Sx.ts"
 import { tint } from "../tints.stylex.ts"
-import { choice, color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
+import { choice, color, corner, density, elevation, font, leading, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { HoursRange } from "./Availability.ts"
 import { daysOf, periodDays, periodTitle, TimeGridView } from "./Period.ts"
 import { durationMinutes, eventAnchor, type EventColor, millis, Occurrence } from "./Events.ts"
@@ -698,7 +698,7 @@ const styles = stylex.create({
 	gutter: { position: "relative", gridColumn: "1" },
 	hourLabel: {
 		position: "absolute", insetInlineEnd: space.sm, transform: "translateY(-50%)", display: "flex", gap: space.xs,
-		fontSize: font.xxs, color: color.faint, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", lineHeight: 1,
+		fontSize: font.xxs, color: color.faint, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", lineHeight: leading.solid,
 	},
 	secondLabel: { color: color.faint },
 	columns: {

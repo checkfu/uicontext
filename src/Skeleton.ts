@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
-import { color, corner, density, font, motion, space } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space } from "./tokens.stylex.ts"
 import { localeSource } from "./Locale.ts"
 
 // Skeleton: grey shapes in the place of content that's loading. Build one from the real layout: the
@@ -42,12 +42,12 @@ const styles = stylex.create({
 	circle: { inlineSize: 32, blockSize: 32, borderRadius: corner.pill },
 	// a bar where the letters sit, centred in a line box of the same font size and line height
 	text: { inlineSize: "100%", blockSize: "0.72em", marginBlock: "calc((1lh - 0.72em) / 2)", borderRadius: corner.tag },
-	xs: { fontSize: font.xs, lineHeight: 1.4 },
-	sm: { fontSize: font.sm, lineHeight: 1.4 },
-	base: { fontSize: font.base, lineHeight: 1.5 },
-	lg: { fontSize: font.lg, lineHeight: 1.4 },
-	xl: { fontSize: font.xl, lineHeight: 1.3 },
-	xxl: { fontSize: font.xxl, lineHeight: 1.2 },
+	xs: { fontSize: font.xs, lineHeight: leading.label },
+	sm: { fontSize: font.sm, lineHeight: leading.label },
+	base: { fontSize: font.base, lineHeight: leading.body },
+	lg: { fontSize: font.lg, lineHeight: leading.label },
+	xl: { fontSize: font.xl, lineHeight: leading.label },
+	xxl: { fontSize: font.xxl, lineHeight: leading.title },
 	lines: { display: "grid", minInlineSize: 0, inlineSize: "100%" },
 	// the last line of a paragraph stops short, so the block reads as text and not a grid
 	last: { inlineSize: "62%" },

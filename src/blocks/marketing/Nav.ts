@@ -7,7 +7,7 @@ import { buttonStyle } from "../../Button.ts"
 import { motionStyles } from "../../Motion.ts"
 import { Sheet } from "../../Sheet.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, family } from "../../tokens.stylex.ts"
 import { PathIcon, arrowRightIcon, chevronDownIcon, menuIcon } from "../saas/Icons.ts"
 import { rhythm } from "./marketing.stylex.ts"
 import { Action, Brand, BrandLink, sectionStyles } from "./Section.ts"
@@ -196,8 +196,8 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 		color: color.fg,
 	},
-	panelLabel: { fontSize: font.base, fontWeight: `calc(${weight.medium} + 50)`, lineHeight: 1.3 },
-	panelText: { fontSize: font.sm, lineHeight: 1.45, color: color.muted },
+	panelLabel: { fontSize: font.base, fontWeight: `calc(${weight.medium} + 50)`, lineHeight: leading.label },
+	panelText: { fontSize: font.sm, lineHeight: leading.body, color: color.muted },
 	feature: {
 		display: "grid",
 		alignContent: "end",
@@ -208,8 +208,8 @@ const styles = stylex.create({
 		borderInlineStartStyle: "solid",
 		borderInlineStartColor: color.line,
 	},
-	featureTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, lineHeight: 1.35 },
-	featureText: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
+	featureTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, lineHeight: leading.label },
+	featureText: { margin: 0, fontSize: font.sm, lineHeight: leading.body, color: color.muted },
 	featureLink: { fontSize: font.sm, marginBlockStart: space.sm },
 	// the phone menu
 	sheetGroups: { display: "grid", gap: space.xxl },

@@ -11,7 +11,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Button, buttonStyle, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
-import { color, corner, elevation, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, leading, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { EmptyState } from "./EmptyState.ts"
 import { SkeletonList } from "./Skeleton.ts"
@@ -182,14 +182,14 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 	},
-	text: { margin: 0, lineHeight: 1.5, overflowWrap: "anywhere" },
+	text: { margin: 0, lineHeight: leading.body, overflowWrap: "anywhere" },
 	row: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" },
 	actions: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, marginInlineStart: "auto" },
 	meta: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	link: { color: color.muted, textUnderlineOffset: 2, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
 	readOnly: { fontSize: font.xs, color: color.faint, fontStyle: "italic" },
 	error: { margin: 0, fontSize: font.sm, color: color.danger },
-	textarea: { height: "auto", minHeight: 64, paddingBlock: space.sm, lineHeight: 1.5, resize: "vertical", fieldSizing: "content" },
+	textarea: { height: "auto", minHeight: 64, paddingBlock: space.sm, lineHeight: leading.body, resize: "vertical", fieldSizing: "content" },
 	danger: {
 		display: "flex",
 		alignItems: "center",

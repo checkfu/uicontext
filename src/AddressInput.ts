@@ -6,7 +6,7 @@ import { Autocomplete } from "./Autocomplete.ts"
 import { Input, Select } from "./FormControls.ts"
 import { flagOf } from "./PhoneInput.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
 import { addressInputLabels } from "./locale/en/addressInput.ts"
 
@@ -187,7 +187,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		color: color.fg,
 	},
-	printed: { fontStyle: "normal", lineHeight: 1.45 },
+	printed: { fontStyle: "normal", lineHeight: leading.body },
 	previewHead: { fontSize: font.xs, fontWeight: weight.medium, color: color.muted },
 })
 

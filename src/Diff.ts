@@ -12,7 +12,7 @@ import { type CodeToken, type CodeTokenKind, languageOfPath, paintLine, tokenLin
 import { CopyButton } from "./CopyButton.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { tint } from "./tints.stylex.ts"
-import { choice, color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { choice, color, corner, density, elevation, font, leading, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
@@ -152,8 +152,8 @@ const styles = stylex.create({
 	// a tap on a line shows its comment button, on touch where there's no hover
 	tappable: { cursor: { default: null, [coarse]: "pointer" } },
 	// code reads character by character here: `===` must not become one glyph
-	mono: { fontFamily: family.mono, fontSize: { default: font.sm, [tiny]: font.xs }, lineHeight: 1.6, fontVariantLigatures: "none" },
-	prose: { fontFamily: family.sans, fontSize: font.base, lineHeight: 1.6 },
+	mono: { fontFamily: family.mono, fontSize: { default: font.sm, [tiny]: font.xs }, lineHeight: leading.prose, fontVariantLigatures: "none" },
+	prose: { fontFamily: family.sans, fontSize: font.base, lineHeight: leading.prose },
 	num: {
 		position: "relative",
 		paddingInline: { default: space.sm, [tiny]: space.xs },
@@ -274,7 +274,7 @@ const styles = stylex.create({
 	gapCount: { fontVariantNumeric: "tabular-nums" },
 	same: { margin: 0, padding: space.lg, color: color.faint },
 	large: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md, margin: 0, padding: space.lg, color: color.muted },
-	inline: { whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.6 },
+	inline: { whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: leading.prose },
 	empty: { backgroundColor: color.raised },
 	// a line's comment button: shown on the row's hover or focus, always on touch
 	addComment: {
