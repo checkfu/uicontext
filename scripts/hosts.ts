@@ -372,7 +372,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "RecordChartProps",
 	},
 	"description-list": { title: "Description List", views: { native: ["src/native/DescriptionList.ts"] } },
-	settings: { title: "Settings", views: { native: ["src/native/Settings.ts"] } },
+	settings: { title: "Settings", views: { native: ["src/native/Settings.ts", "src/native/SettingsDialog.ts"] } },
 	"setting-list": {
 		title: "Setting List",
 		core: "src/SettingList.core.ts",
