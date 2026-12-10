@@ -2,8 +2,8 @@ import type { Piece } from "./Piece.ts"
 
 export const piece: Piece = {
 	keyboard: [
-		{ keys: ["tab"], does: "Move to the title's actions, the issue's buttons and its link" },
-		{ keys: ["enter", "space"], does: "Link, write or unlink the issue" },
+		{ keys: ["tab"], does: "Move to the title's actions, the issue's buttons and its link", native: true },
+		{ keys: ["enter", "space"], does: "Link, write or unlink the issue", native: true },
 	],
 	accessibility: [
 		"The overview is a region named by its number; the title is a heading at the level you give.",

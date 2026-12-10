@@ -271,7 +271,8 @@ describe("agent studio template: workspace", () => {
 		await userEvent.click([...root.querySelectorAll('[role="tab"]')].find((t) => t.textContent === "Chat 2")!)
 		await until(() => text(root).includes("Where is the retry delay set?"), "the second chat kept its turn")
 		await userEvent.click(button(root, "Close Chat 2")!)
-		await until(() => root.querySelectorAll('[role="tab"]').length === 1, "the chat closes")
+		// the changes pane's Files and Commits are tabs too; count the chats
+		await until(() => [...root.querySelectorAll('[role="tab"]')].filter((t) => t.textContent?.startsWith("Chat") === true).length === 1, "the chat closes")
 		expect(root.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Chat")
 	})
 

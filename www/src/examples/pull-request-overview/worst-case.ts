@@ -26,7 +26,7 @@ export const Worst = Html.component({ name: "PullRequestOverviewWorst", model: S
 				additions: 48_210, deletions: 12_004,
 				issue: { key: "FW-100431", title: longTitle, state: "done" },
 				reviewers: [
-					...Array.from({ length: 10 }, (_, i) => ({ name: `${germanLabel} ${i + 1}`, state: (["requested", "approved", "changes", "commented"] as const)[i % 4] })),
+					...Array.from({ length: 10 }, (_, i) => ({ name: `${germanLabel} ${i + 1}`, state: (["requested", "approved", "changes", "commented"] as const)[i % 4] ?? "requested" })),
 					{ name: "Review agent", kind: "agent" as const, state: "changes" as const },
 					{ name: "Security agent", kind: "agent" as const, state: "requested" as const },
 				],

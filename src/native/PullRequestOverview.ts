@@ -13,7 +13,7 @@ import { Menu } from "./Menu.ts"
 import { PathIcon } from "./Icon.ts"
 import { Progress } from "./Progress.ts"
 import { StatusBadge } from "./StatusBadge.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { lineOf, themed, themeOf } from "./Theme.ts"
 
 export {
 	type BranchSync, checksProgress, issueActions, type LinkedIssue, type OverviewReviewer, type PullRequestOverviewData, reviewerGroups,
@@ -48,7 +48,7 @@ const styles = themed((t) => ({
 	head: { flexDirection: "row", alignItems: "flex-start", gap: t.space.md },
 	headText: { flex: 1, minWidth: 0, gap: t.space.xs },
 	title: { ...t.type.section, color: t.color.fg },
-	titleLarge: { ...t.type.page, color: t.color.fg },
+	titleLarge: { ...t.type.section, fontSize: 22, lineHeight: lineOf(t, "title", 22), color: t.color.fg },
 	number: { color: t.color.faint, fontWeight: t.weight.regular },
 	byline: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.sm },
 	meta: { ...t.type.meta, color: t.color.muted },
