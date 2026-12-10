@@ -4702,4 +4702,13 @@ export const ar: Translation = {
 	"sidebarCustomizer.top": "الأعلى",
 	"sidebarCustomizer.moveUp": "نقل {label} لأعلى",
 	"sidebarCustomizer.moveDown": "نقل {label} لأسفل",
+	"snoozePicker.label": "تأجيل حتى",
+	"snoozePicker.placeholder": "جرّب 4 pm أو in 2 days أو next fri",
+	"snoozePicker.inHour": "بعد ساعة",
+	"snoozePicker.inHours": "بعد 3 ساعات",
+	"snoozePicker.tomorrow": "غدًا",
+	"snoozePicker.nextWeek": "الأسبوع القادم",
+	"snoozePicker.inMonth": "بعد شهر",
+	"snoozePicker.unread": "ليس وقتًا بعد",
+	"snoozePicker.choices": "متى يعود",
 }
