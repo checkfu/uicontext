@@ -65857,6 +65857,11 @@
           "target": "~/src/ui/uicontext/components/native/StatusBadge.ts"
         },
         {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
+        },
+        {
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"

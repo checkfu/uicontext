@@ -31,6 +31,13 @@ describe("pull request overview", () => {
 		expect(checksProgress([])).toEqual({ done: 0, total: 0, state: "none" })
 	})
 
+	it("links its number to the host and the issue to the tracker, when it knows where they are", async () => {
+		const html = await serverHtml((h) => PullRequestOverview(h, { pullRequest: { ...pr, href: "https://host.example/pull/512", issue: { key: "FW-431", title: "Totals are slow", href: "https://tracker.example/FW-431" } } }))
+		expect(html).toMatch(/<a [^>]*href="https:\/\/host\.example\/pull\/512"[^>]*>#512<\/a>/u)
+		expect(html).toMatch(/<a [^>]*href="https:\/\/tracker\.example\/FW-431"[^>]*>Totals are slow<\/a>/u)
+		expect(await serverHtml((h) => PullRequestOverview(h, { pullRequest: pr }))).not.toContain("<a ")
+	})
+
 	it("offers write and link with no issue, unlink with one, and nothing when the app has no issues", () => {
 		const all = { link: true, write: true, unlink: true }
 		expect(issueActions(null, all)).toEqual(["write", "link"])

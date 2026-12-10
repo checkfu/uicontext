@@ -32,6 +32,8 @@ export type BranchSync =
 export interface PullRequestOverviewData {
 	readonly title: string
 	readonly number: number
+	/** where it lives on the code host; the number links there */
+	readonly href?: string
 	/** "fieldwork/web" */
 	readonly repository?: string
 	/** who opened it */

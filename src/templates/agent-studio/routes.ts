@@ -41,3 +41,16 @@ export const settingsHref = () => StudioRoute.print(StudioRoute.Settings())
 export const sharedHref = (token: string) => StudioRoute.print(StudioRoute.Shared({ params: { token } }))
 export const workspaceRoute = (id: string, pane?: Pane) => StudioRoute.Workspace({ params: { id }, search: pane === undefined ? {} : { pane } })
 export const workspaceHref = (id: string, pane?: Pane) => StudioRoute.print(workspaceRoute(id, pane))
+
+/** Where the studio lives on the web; a link there, or with the app's own scheme, opens the app at its path. */
+export const STUDIO_ORIGIN = "https://studio.example"
+export const STUDIO_SCHEME = "studio:"
+
+/**
+ * The path a link opens in the studio, or null when it isn't the studio's: `studio://w/w1?pane=changes`
+ * and `https://studio.example/w/w1?pane=changes` both open "/w/w1?pane=changes".
+ */
+export const linkPath = (url: string): string | null => {
+	const rest = url.startsWith(`${STUDIO_SCHEME}//`) ? url.slice(STUDIO_SCHEME.length + 2) : url.startsWith(`${STUDIO_ORIGIN}/`) || url === STUDIO_ORIGIN ? url.slice(STUDIO_ORIGIN.length + 1) : null
+	return rest === null ? null : `/${rest.split("#")[0]!}`
+}

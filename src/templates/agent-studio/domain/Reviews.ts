@@ -1,7 +1,7 @@
 import { checksSummary } from "../../../domain/Checks.ts"
 import type { QueueItem } from "../../../ReviewQueue.core.ts"
 import type { PullRequestOverviewData } from "../../../PullRequestOverview.core.ts"
-import { diffSize, ownerOf, type PullRequest, type Reviewer, type Workspace } from "./Workspace.ts"
+import { diffSize, issueUrl, ownerOf, type PullRequest, pullRequestUrl, type Reviewer, type Workspace } from "./Workspace.ts"
 
 // The studio's pull requests as the kit's Review Queue lists them: one per workspace that opened one,
 // by the workspace's id, so opening a row opens the workspace's changes.
@@ -37,11 +37,11 @@ export const queueItemsOf = (workspaces: ReadonlyArray<Workspace>, you: string):
 export const overviewOf = (w: Workspace, pr: PullRequest, you: string, issues: boolean): PullRequestOverviewData => {
 	const size = diffSize(w)
 	return {
-		title: pr.title, number: pr.number, repository: w.repo, author: ownerOf(w, you), head: w.branch, base: w.base, state: pr.state,
+		title: pr.title, number: pr.number, href: pullRequestUrl(w.repo, pr.number), repository: w.repo, author: ownerOf(w, you), head: w.branch, base: w.base, state: pr.state,
 		additions: size.additions, deletions: size.deletions,
 		reviewers: pr.reviewers ?? [], checks: pr.checks,
 		// with no issue tracker connected there's no bar
-		...(issues ? { issue: pr.issue ?? null } : {}),
+		...(issues ? { issue: pr.issue == null ? null : { ...pr.issue, href: issueUrl(pr.issue.key) } } : {}),
 		sync: w.conflicts.length > 0 ? { state: "conflicts", files: w.conflicts.length } : w.behind > 0 ? { state: "behind", commits: w.behind } : { state: "clean" },
 	}
 }
