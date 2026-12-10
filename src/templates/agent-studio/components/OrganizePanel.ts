@@ -58,7 +58,7 @@ const styles = stylex.create({
 	text: { display: "flex", flexDirection: "column", minWidth: 0 },
 	name: { fontSize: font.sm, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	sub: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	sectionRow: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, minBlockSize: `calc(${density.row} - 4px)` },
+	sectionRow: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, minBlockSize: density.menuRow },
 	sectionName: { flexGrow: 1, minWidth: 0, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	form: { display: "flex", alignItems: "center", gap: space.sm },
 	field: {

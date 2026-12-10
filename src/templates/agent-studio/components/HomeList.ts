@@ -10,6 +10,7 @@ import { EmptyState } from "../../../States.ts"
 import { statusWords, WorkspaceGlyph } from "../../../WorkspaceList.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { tint } from "../../../tints.stylex.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
 import { emptyArrangement } from "../../../domain/Arrangement.ts"
 import { since } from "../../shared/clock.ts"
@@ -41,32 +42,38 @@ export const HomeListMessage = UiSchema.TaggedEnum({
 const bulkOf = (word: "archive" | "restore" | "read"): BulkAction =>
 	word === "archive" ? { _tag: "Archive" } : word === "restore" ? { _tag: "Restore" } : { _tag: "MarkRead" }
 
+const hover = "@media (hover: hover) and (pointer: fine)"
+
 const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", gap: space.lg, minWidth: 0, containerType: "inline-size" },
 	head: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: space.sm, rowGap: space.xs, justifyContent: "space-between" },
-	title: { margin: 0, fontSize: font.xs, fontWeight: weight.semibold, color: color.faint, letterSpacing: "0.04em", textTransform: "uppercase" },
-	filters: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xxs, marginInlineStart: -6 },
-	toolbar: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, minBlockSize: density.control, paddingInlineStart: space.lg },
-	count: { fontSize: font.sm, color: color.muted, marginInlineEnd: "auto", fontVariantNumeric: "tabular-nums" },
+	title: { margin: 0, fontSize: font.meta, fontWeight: weight.medium, color: color.faint },
+	filters: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xxs, marginInlineStart: `calc(-1 * ${space.sm})` },
+	toolbar: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, minBlockSize: density.control, paddingInlineStart: space.md },
+	count: { fontSize: font.meta, color: color.muted, marginInlineEnd: "auto", fontVariantNumeric: "tabular-nums" },
 	section: { display: "flex", flexDirection: "column", gap: space.xs },
-	group: { margin: 0, display: "flex", alignItems: "baseline", gap: space.sm, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
-	groupCount: { fontWeight: weight.regular, color: color.faint, fontVariantNumeric: "tabular-nums" },
-	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, overflow: "hidden", backgroundColor: color.panel },
+	// a group sits under a filled band, as the tracker groups its rows
+	group: { margin: 0, display: "flex", alignItems: "center", gap: space.sm, minBlockSize: density.row, paddingInline: space.md, borderRadius: corner.control, backgroundColor: color.raised, fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
+	groupCount: { fontSize: font.meta, fontWeight: weight.regular, color: color.faint, fontVariantNumeric: "tabular-nums" },
+	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
 	row: {
 		position: "relative",
 		display: "grid",
 		gridTemplateColumns: "auto minmax(0, 1fr) auto",
 		alignItems: "center",
 		columnGap: space.md,
-		paddingInline: space.lg,
-		paddingBlock: space.sm,
-		minBlockSize: `calc(${density.row} + 16px)`,
-		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
+		paddingInline: space.md,
+		paddingBlock: space.xs,
+		minBlockSize: density.listRow,
+		borderRadius: corner.control,
+		// no lines between rows: an inset band, held with a fill; it arrives at once and lingers as it leaves
+		backgroundColor: { default: "transparent", ":active": color.pressed, [hover]: { default: "transparent", ":hover": color.hover, ":active": color.pressed } },
 		transitionProperty: "background-color",
-		transitionDuration: motion.fast,
+		transitionDuration: { default: motion.hover, [hover]: { default: motion.hover, ":hover": "0s" } },
+		transitionTimingFunction: motion.ease,
 	},
-	rowOn: { backgroundColor: color.selected },
-	divider: { borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
+	// ticked rows wear the accent wash, a touch stronger under the pointer
+	rowOn: { backgroundColor: { default: tint.accentWash, [hover]: { default: tint.accentWash, ":hover": tint.accentSoft } } },
 	// the link fills the row, so a click anywhere but the box opens it
 	link: {
 		display: "grid", gridTemplateColumns: "16px minmax(0, 1fr)", alignItems: "center", columnGap: space.md, minWidth: 0,
@@ -80,11 +87,11 @@ const styles = stylex.create({
 	text: { display: "flex", flexDirection: "column", minWidth: 0 },
 	name: { fontSize: font.sm, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	unread: { fontWeight: weight.semibold },
-	sub: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	end: { display: "flex", alignItems: "center", gap: space.md, fontSize: font.xs, color: color.faint, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
+	sub: { fontSize: font.meta, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	end: { display: "flex", alignItems: "center", gap: space.md, fontSize: font.meta, color: color.faint, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
 	// on a narrow list the row keeps its title and age; the rest is in the line under it
 	wide: { display: { default: "inline-flex", "@container (max-width: 519px)": "none" } },
-	notice: { margin: 0, fontSize: font.sm, color: color.muted, minBlockSize: "1lh" },
+	notice: { margin: 0, fontSize: font.meta, color: color.muted, minBlockSize: "1lh" },
 })
 
 
@@ -155,7 +162,7 @@ export const HomeList = Html.component({
 				.attrs({ type: "button", "aria-disabled": !offered || model.busy ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
 				.on("click", HomeListMessage.ClickedBulk({ action: word }))
 				.children(label)
-		const row = (w: Workspace, i: number) => {
+		const row = (w: Workspace) => {
 			const status = statusOf(w)
 			const facts = homeRowFacts(w)
 			const on = model.selected.includes(w.id)
@@ -164,7 +171,7 @@ export const HomeList = Html.component({
 				.filter((p) => p !== undefined && p !== "").join(" · ")
 			// a change the sample clock hasn't reached yet reads as just now
 			const at = Date.parse(w.updatedAt) > Date.parse(h.props.now) ? h.props.now : w.updatedAt
-			return h.li.key(w.id).attrs(sx(styles.row, i > 0 && styles.divider, on && styles.rowOn)).children(
+			return h.li.key(w.id).attrs(sx(styles.row, on && styles.rowOn)).children(
 				h.span.attrs(sx(styles.box)).children(Checkbox(h, { key: `pick:${w.id}`, checked: on, ariaLabel: `Select ${w.title}`, onToggle: (selected) => HomeListMessage.ToggledRow({ id: w.id, selected }) })),
 				h.a.attrs({ href: workspaceHref(w.id), "aria-label": `${w.title}, ${sub}${w.unread && !w.archived ? ", unread" : ""}`, ...sx(styles.link) }).children(
 					WorkspaceGlyph(h, status),

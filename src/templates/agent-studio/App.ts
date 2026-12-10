@@ -4,7 +4,8 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
-import { buttonStyle } from "../../Button.ts"
+import { Button, buttonStyle } from "../../Button.ts"
+import { Kbd } from "../../Kbd.ts"
 import { Dialog, DialogBody } from "../../Dialog.ts"
 import { QueryView } from "../../QueryView.ts"
 import { EmptyState } from "../../States.ts"
@@ -15,7 +16,7 @@ import { arranged, emptyArrangement } from "../../domain/Arrangement.ts"
 import { Arrange, GetArrangement, Organize } from "./queries/GetArrangement.ts"
 import { OrganizePanel } from "./components/OrganizePanel.ts"
 import { sx, liveRegion } from "../../Sx.ts"
-import { color, corner, density, elevation, font, space, stroke, weight, typography } from "../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, typography } from "../../tokens.stylex.ts"
 import { clock, sampleNow, timeZone } from "../shared/clock.ts"
 import { FrameIcon } from "../../AppFrame.ts"
 import { followLinks, inMemory } from "../shared/links.ts"
@@ -218,12 +219,13 @@ const AgentStudioAgent = Agent.contract({
 const push = (route: StudioRoute) => Router.push(StudioRoute, route).pipe(Command.asNoop)
 
 const phone = "@container (max-width: 700px)"
+const hover = "@media (hover: hover) and (pointer: fine)"
 
 const styles = stylex.create({
 	frame: { containerType: "inline-size", blockSize: "100%", minBlockSize: 0 },
 	root: {
 		display: "grid",
-		gridTemplateColumns: { default: `calc(${density.sidebar} + 4px) minmax(0, 1fr)`, "@container (max-width: 1000px)": `min(calc(${density.sidebar} + 4px), 248px) minmax(0, 1fr)`, [phone]: "minmax(0, 1fr)" },
+		gridTemplateColumns: { default: `${density.sidebar} minmax(0, 1fr)`, [phone]: "minmax(0, 1fr)" },
 		gridTemplateRows: "minmax(0, 1fr)",
 		blockSize: "100%",
 		minBlockSize: 0,
@@ -243,20 +245,28 @@ const styles = stylex.create({
 		minBlockSize: 0,
 	},
 	sideHidden: { display: { default: "flex", [phone]: "none" } },
-	brand: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minBlockSize: 52, paddingInline: space.lg },
-	brandLink: { display: "flex", alignItems: "center", alignSelf: { default: null, "@media (pointer: coarse)": "stretch" }, gap: space.md, flexGrow: 1, minWidth: 0, color: color.fg, textDecoration: "none", fontSize: font.base, fontWeight: weight.semibold, borderRadius: `calc(${corner.control} - 2px)`, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
-	mark: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 24, blockSize: 24, borderRadius: corner.tag, backgroundColor: color.fg, color: color.panel },
+	brand: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0, minBlockSize: density.header, paddingInlineStart: space.md, paddingInlineEnd: space.sm },
+	// the app's one create action, as every template's sidebar starts: outlined, full width, with its key
+	create: { flexShrink: 0, paddingInline: space.sm },
+	createButton: { display: "flex", alignItems: "center", justifyContent: "flex-start", gap: space.md, inlineSize: "100%", paddingInline: space.md, textAlign: "start" },
+	createKey: { marginInlineStart: "auto" },
+	brandLink: { display: "flex", alignItems: "center", alignSelf: { default: null, "@media (pointer: coarse)": "stretch" }, gap: space.md, flexGrow: 1, minWidth: 0, color: color.fg, textDecoration: "none", fontSize: font.base, fontWeight: weight.semibold, borderRadius: corner.control, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
+	mark: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 24, blockSize: 24, borderRadius: corner.tag, backgroundColor: color.accent, color: color.accentFg },
 	list: { flexGrow: 1, minBlockSize: 0, overflowY: "auto", overscrollBehavior: "contain", paddingInline: space.sm, paddingBlock: space.md },
 	footer: { display: "flex", flexDirection: "column", gap: space.xxs, flexShrink: 0, padding: space.sm },
 	footLink: {
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
-		minBlockSize: { default: density.control, "@media (pointer: coarse)": 44 },
+		minBlockSize: density.navRow,
 		paddingInline: space.md,
 		borderRadius: corner.control,
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
-		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
+		// a nav row's highlight arrives at once and lingers as it leaves; held, it fills
+		backgroundColor: { default: "transparent", ":active": color.pressed, [hover]: { default: "transparent", ":hover": color.hover, ":active": color.pressed } },
+		transitionProperty: "background-color, color",
+		transitionDuration: { default: motion.hover, [hover]: { default: motion.hover, ":hover": "0s" } },
+		transitionTimingFunction: motion.ease,
 		fontSize: font.sm,
 		fontWeight: weight.medium,
 		textDecoration: "none",
@@ -265,14 +275,14 @@ const styles = stylex.create({
 	},
 	footCurrent: { color: color.fg, backgroundColor: color.selected },
 	footButton: { inlineSize: "100%", borderWidth: 0, fontFamily: "inherit", textAlign: "start", cursor: "pointer" },
-	footValue: { marginInlineStart: "auto", fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
+	footValue: { marginInlineStart: "auto", fontSize: font.meta, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	who: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, paddingInline: space.md, paddingBlock: space.xs, fontSize: font.sm },
 	avatar: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 24, blockSize: 24, borderRadius: corner.pill, backgroundColor: color.selected, fontSize: font.xs, fontWeight: weight.semibold },
 	whoName: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: color.fg, fontWeight: weight.medium },
 	main: {
 		display: "flex", flexDirection: "column", minWidth: 0, minBlockSize: 0, overflow: "hidden", backgroundColor: color.panel,
 		marginBlock: { default: space.md, [phone]: 0 }, marginInlineEnd: { default: space.md, [phone]: 0 },
-		borderRadius: { default: `calc(${corner.card} + 4px)`, [phone]: 0 },
+		borderRadius: { default: corner.card, [phone]: 0 },
 		borderWidth: { default: stroke.hairline, [phone]: 0 }, borderStyle: "solid", borderColor: color.line,
 		boxShadow: { default: elevation.card, [phone]: "none" },
 	},
@@ -496,8 +506,13 @@ export const AgentStudioNoDeps = Html.component({
 					AsyncResult.isSuccess(h.queries.capabilities) && h.queries.capabilities.value.arrange && h.button.attrs({ type: "button", "aria-label": "Organize", title: "Organize your workspaces", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
 						.on("click", AgentStudioMessage.ClickedOrganize()).children(FrameIcon(h, "filter", 16)),
 					WorkspaceDisplayMenu(h, { key: "display", display: model.display, onChange: (display) => AgentStudioMessage.ChangedDisplay({ display }) }),
-					h.button.attrs({ type: "button", "aria-label": "New workspace", title: "New workspace (N)", "aria-keyshortcuts": "N", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
-						.on("click", AgentStudioMessage.ClickedNew()).children(FrameIcon(h, "plus", 16)),
+				),
+				h.div.attrs(sx(styles.create)).children(
+					Button(h, { emphasis: "outline", size: "sm", style: styles.createButton }).attrs({ "aria-keyshortcuts": "N" }).on("click", AgentStudioMessage.ClickedNew()).children(
+						FrameIcon(h, "plus"),
+						"New workspace",
+						h.span.attrs(sx(styles.createKey)).children(Kbd(h, "n", { size: "sm" })),
+					),
 				),
 				h.div.attrs(sx(styles.list)).children(
 					QueryView(h, AsyncResult.all({ workspaces: h.queries.workspaces, repos: h.queries.repos }), {
@@ -506,7 +521,7 @@ export const AgentStudioNoDeps = Html.component({
 						copy: { Unreachable: "Couldn’t load your workspaces." },
 						retry,
 						ready: () => WorkspaceList(h, {
-							props: { label: "Workspaces", groups, can: ["done", "archive"], display: model.display, newShortcut: "n", agentId: "agent-studio-workspaces", ...(current === undefined ? {} : { current }) },
+							props: { label: "Workspaces", groups, can: ["done", "archive"], display: model.display, agentId: "agent-studio-workspaces", ...(current === undefined ? {} : { current }) },
 							onEmit: {
 								RequestedOpen: ({ workspace, href }) => AgentStudioMessage.RequestedOpenList({ workspace, href }),
 								RequestedArchive: ({ workspace }) => AgentStudioMessage.RequestedArchiveList({ workspace }),

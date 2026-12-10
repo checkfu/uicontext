@@ -14,7 +14,7 @@ const styles = stylex.create({
 	select: {
 		appearance: "none",
 		maxInlineSize: "100%",
-		minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 36 },
+		minBlockSize: { default: density.chip, "@media (pointer: coarse)": density.control },
 		paddingInlineStart: space.md,
 		paddingInlineEnd: 22,
 		borderWidth: 0,

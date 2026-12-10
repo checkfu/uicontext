@@ -33,7 +33,7 @@ export const MergeDetailsEvents = UiSchema.TaggedEnum({
 const styles = themed((t) => ({
 	root: { gap: t.space.md },
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md },
-	text: { flex: 1, minWidth: 0, gap: 2 },
+	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	label: { ...t.type.meta, color: t.color.muted },
 	branch: { ...t.type.code, color: t.color.fg },
 	moving: { ...t.type.meta, color: t.color.muted },

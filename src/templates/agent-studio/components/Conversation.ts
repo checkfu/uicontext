@@ -12,7 +12,7 @@ import { TurnFooter } from "../../../TurnFooter.ts"
 import { only } from "../../../Emit.ts"
 import { sx } from "../../../Sx.ts"
 import { tint } from "../../../tints.stylex.ts"
-import { color, corner, font, space, stroke, weight, family } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke, weight, family } from "../../../tokens.stylex.ts"
 import { formatBytes } from "../../../domain/Upload.ts"
 import { agentPrompt, type Chat, findPartsOf, MAIN_CHAT, modelName, pullRequestLinksIn, relayWords, type Turn, turnFiles, type Workspace } from "../domain/Workspace.ts"
 import { PullRequestChips } from "./PullRequestChips.ts"
@@ -56,7 +56,7 @@ const styles = stylex.create({
 	reviewPath: { fontFamily: family.mono, fontSize: font.xs, color: color.muted },
 	text: { fontSize: font.base, lineHeight: 1.6, color: color.fg, minWidth: 0 },
 	setup: { display: "flex", flexDirection: "column", gap: space.xs },
-	setupTitle: { margin: 0, fontSize: font.xs, fontWeight: weight.semibold, color: color.faint, textTransform: "uppercase", letterSpacing: "0.04em" },
+	setupTitle: { margin: 0, fontSize: font.meta, fontWeight: weight.medium, color: color.faint },
 	gate: { minWidth: 0 },
 	refs: { display: "flex", flexWrap: "wrap", gap: space.xs, marginBlockStart: space.sm, padding: 0, listStyle: "none" },
 	ref: {
@@ -64,7 +64,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.xs,
 		maxInlineSize: "100%",
-		minBlockSize: 24,
+		minBlockSize: density.chip,
 		paddingInline: space.sm,
 		borderRadius: corner.control,
 		borderWidth: stroke.hairline,
@@ -82,7 +82,7 @@ const styles = stylex.create({
 	},
 	refPath: { fontFamily: family.mono },
 	refSize: { color: color.faint },
-	pageWaiting: { display: "flex", alignItems: "center", minBlockSize: 44, paddingInline: space.md, fontSize: font.sm, color: color.fg },
+	pageWaiting: { display: "flex", alignItems: "center", minBlockSize: density.listRow, paddingInline: space.md, fontSize: font.sm, color: color.fg },
 	asRead: { marginBlockStart: space.sm, fontSize: font.xs, color: color.muted },
 	asReadSummary: {
 		inlineSize: "fit-content",

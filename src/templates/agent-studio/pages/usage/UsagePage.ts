@@ -10,7 +10,7 @@ import { BarList } from "../../../../BarList.ts"
 import { FactGrid } from "../../../../FactGrid.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, density, font, space, stroke, weight, family } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { chatsOf, me, models, ownerOf, Repo, usageOf, Workspace } from "../../domain/Workspace.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { GetBudget } from "../../queries/GetBudget.ts"
@@ -33,34 +33,38 @@ const UsagePageMessage = UiSchema.TaggedEnum({ ClickedSort: { by: Schema.Literal
 const styles = stylex.create({
 	page: { position: "relative", containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	body: { display: "flex", flexDirection: "column", gap: space.xxl, inlineSize: "100%", maxInlineSize: 960, marginInline: "auto", padding: { default: space.xxl, "@container (max-width: 639px)": space.lg } },
-	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
+	// the page's header row over its scrolling body, as every page in the app heads itself
+	bar: {
+		position: "sticky", insetBlockStart: 0, zIndex: 1, display: "flex", alignItems: "center", gap: space.md, flexShrink: 0, minBlockSize: density.header, boxSizing: "border-box",
+		paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, paddingBlock: space.xs, backgroundColor: color.panel,
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
+	},
+	title: { margin: 0, flexGrow: 1, minWidth: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	section: { display: "flex", flexDirection: "column", gap: space.md },
 	head: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
-	label: { margin: 0, fontSize: font.xs, fontWeight: weight.semibold, color: color.faint, fontFamily: family.mono, textTransform: "uppercase", letterSpacing: "0.06em" },
-	rows: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: `calc(${corner.control} + 4px)`, backgroundColor: color.panel, overflow: "hidden" },
+	label: { margin: 0, fontSize: font.meta, fontWeight: weight.medium, color: color.faint },
+	rows: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
 	row: {
 		display: "grid",
 		gridTemplateColumns: { default: "minmax(0, 1fr) 9rem 6rem minmax(0, 8rem) 5.5rem", "@container (max-width: 639px)": "minmax(0, 1fr) 5.5rem" },
 		alignItems: "center",
 		columnGap: space.lg,
-		minBlockSize: `calc(${density.row} + 8px)`,
-		paddingInline: space.lg,
-		borderTopWidth: stroke.hairline,
-		borderTopStyle: "solid",
-		borderTopColor: color.line,
+		// no lines between rows, as every list in the app
+		minBlockSize: density.row,
+		paddingInline: space.md,
+		borderRadius: corner.control,
 		fontSize: font.sm,
 	},
-	first: { borderTopWidth: 0 },
 	name: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: color.fg, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
 	archived: { color: color.faint },
 	muted: { color: color.muted, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: { default: "block", "@container (max-width: 639px)": "none" } },
 	num: { textAlign: "end", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	numWide: { display: { default: "block", "@container (max-width: 639px)": "none" } },
-	bar: { blockSize: 6, borderRadius: corner.pill, backgroundColor: color.raised, overflow: "hidden", display: { default: "block", "@container (max-width: 639px)": "none" } },
+	meter: { blockSize: 6, borderRadius: corner.pill, backgroundColor: color.raised, overflow: "hidden", display: { default: "block", "@container (max-width: 639px)": "none" } },
 	fill: { display: "block", blockSize: "100%", borderRadius: corner.pill, backgroundColor: color.agent },
 	share: (inlineSize: string) => ({ inlineSize }),
 	groups: { display: "grid", gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (max-width: 720px)": "minmax(0, 1fr)" }, gap: space.xxl },
-	empty: { margin: 0, padding: space.lg, fontSize: font.sm, color: color.muted },
+	empty: { margin: 0, paddingInline: space.md, paddingBlock: space.lg, fontSize: font.sm, color: color.muted },
 })
 
 /** Tokens and spend for one model or repository, with its share of all tokens. */
@@ -116,8 +120,7 @@ export const UsagePageNoDeps = Html.component({
 						items: list.map((m) => ({ id: m.name, label: m.name, value: m.cost, columns: [formatTokenCount(m.tokens)] })),
 					}),
 			)
-		return h.div.attrs(sx(styles.page)).children(h.div.attrs(sx(styles.body)).children(
-			h.h1.attrs(sx(styles.title)).children("Usage"),
+		return h.div.attrs(sx(styles.page)).children(h.header.attrs(sx(styles.bar)).children(h.h1.attrs(sx(styles.title)).children("Usage")), h.div.attrs(sx(styles.body)).children(
 			FactGrid(h, {
 				label: "This month",
 				columns: 3,
@@ -158,13 +161,13 @@ export const UsagePageNoDeps = Html.component({
 				),
 				rows.length === 0
 					? h.p.attrs(sx(styles.empty)).children("No agent has run yet this month.")
-					: h.ul.attrs({ "aria-label": `Workspaces by ${model.by}`, ...sx(styles.rows) }).children(rows.map((r, i) => {
+					: h.ul.attrs({ "aria-label": `Workspaces by ${model.by}`, ...sx(styles.rows) }).children(rows.map((r) => {
 						const value = model.by === "cost" ? r.cost : r.tokens
-						return h.li.key(r.w.id).attrs(sx(styles.row, i === 0 && styles.first)).children(
+						return h.li.key(r.w.id).attrs(sx(styles.row)).children(
 							h.a.attrs({ href: workspaceHref(r.w.id), ...sx(styles.name, r.w.archived && styles.archived) }).children(r.w.title),
 							h.span.attrs(sx(styles.muted)).children(repoName(r.w.repo)),
 							h.span.attrs({ title: formatCount(r.tokens, "token"), ...sx(styles.num, styles.numWide) }).children(formatTokenCount(r.tokens)),
-							h.span.attrs({ "aria-hidden": "true", ...sx(styles.bar) }).children(h.span.attrs(sx(styles.fill, styles.share(`${Math.max(2, Math.round((value / top) * 100))}%`)))),
+							h.span.attrs({ "aria-hidden": "true", ...sx(styles.meter) }).children(h.span.attrs(sx(styles.fill, styles.share(`${Math.max(2, Math.round((value / top) * 100))}%`)))),
 							h.span.attrs(sx(styles.num)).children(formatCost(r.cost)),
 						)
 					})),
