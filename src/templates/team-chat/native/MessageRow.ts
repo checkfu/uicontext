@@ -21,7 +21,7 @@ const styles = themed((t) => ({
 	time: { ...t.type.meta, color: t.color.faint },
 	muted: { ...t.type.body, color: t.color.muted, fontStyle: "italic" },
 	replies: { flexDirection: "row", alignSelf: "flex-start", alignItems: "center", minHeight: t.density.control, gap: t.space.sm },
-	repliesPressed: { opacity: 0.6 },
+	repliesPressed: { opacity: t.state.pressed },
 	repliesText: { ...t.type.control, color: t.color.accent },
 	repliesMeta: { ...t.type.meta, color: t.color.faint },
 } as const))

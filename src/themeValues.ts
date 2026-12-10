@@ -43,7 +43,7 @@ export interface ThemeValues {
 	readonly elevation: { readonly control: ColorPair; readonly card: ColorPair; readonly raised: ColorPair; readonly menu: ColorPair; readonly modal: ColorPair; readonly blur: string; readonly opacity: string }
 	readonly density: { readonly [K in "chip" | "control" | "field" | "menuRow" | "navRow" | "row" | "listRow" | "header" | "sidebar" | "peek" | "content" | "prose"]: string }
 	readonly icon: { readonly [K in "size" | "stroke"]: string }
-	readonly state: { readonly [K in "disabled"]: string }
+	readonly state: { readonly [K in "disabled" | "pressed" | "dragged"]: string }
 	readonly motion: { readonly [K in "fast" | "hover" | "base" | "slow" | "enter" | "exit" | "menu" | "modal" | "peek" | "toast" | "toastLife" | "drawer" | "move" | "ease" | "easeOut" | "easeInOut" | "easeDrawer" | "spring" | "springSoft" | "spin" | "pulse" | "blink" | "sweep" | "press" | "pop" | "shift"]: string }
 }
 
@@ -141,7 +141,7 @@ export const defaultTheme: ThemeValues = {
 		blur: "0px",
 		opacity: "1",
 	},
-	state: { disabled: "0.5" },
+	state: { disabled: "0.5", pressed: "0.6", dragged: "0.4" },
 	density: {
 		chip: "24px",
 		control: "28px",
@@ -281,7 +281,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			blur: "16px",
 			opacity: "0.86",
 		},
-		state: { disabled: "0.5" },
+		state: { disabled: "0.5", pressed: "0.6", dragged: "0.4" },
 		density: {
 			chip: "26px",
 			control: "30px",
@@ -416,7 +416,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			blur: "0px",
 			opacity: "1",
 		},
-		state: { disabled: "0.5" },
+		state: { disabled: "0.5", pressed: "0.6", dragged: "0.4" },
 		density: {
 			chip: "28px",
 			control: "32px",
@@ -554,7 +554,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			blur: "0px",
 			opacity: "1",
 		},
-		state: { disabled: "0.5" },
+		state: { disabled: "0.5", pressed: "0.6", dragged: "0.4" },
 		density: {
 			chip: "32px",
 			control: "36px",
@@ -692,7 +692,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			blur: "0px",
 			opacity: "1",
 		},
-		state: { disabled: "0.5" },
+		state: { disabled: "0.5", pressed: "0.6", dragged: "0.4" },
 		density: {
 			chip: "24px",
 			control: "28px",
@@ -830,7 +830,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			blur: "0px",
 			opacity: "1",
 		},
-		state: { disabled: "0.5" },
+		state: { disabled: "0.5", pressed: "0.6", dragged: "0.4" },
 		density: {
 			chip: "32px",
 			control: "36px",
@@ -965,7 +965,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			blur: "0px",
 			opacity: "1",
 		},
-		state: { disabled: "0.5" },
+		state: { disabled: "0.5", pressed: "0.6", dragged: "0.4" },
 		density: {
 			chip: "26px",
 			control: "30px",
@@ -1103,7 +1103,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			blur: "40px",
 			opacity: "0.74",
 		},
-		state: { disabled: "0.5" },
+		state: { disabled: "0.5", pressed: "0.6", dragged: "0.4" },
 		density: {
 			chip: "28px",
 			control: "32px",
@@ -1241,7 +1241,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			blur: "0px",
 			opacity: "1",
 		},
-		state: { disabled: "0.5" },
+		state: { disabled: "0.5", pressed: "0.6", dragged: "0.4" },
 		density: {
 			chip: "32px",
 			control: "36px",
@@ -1379,7 +1379,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			blur: "0px",
 			opacity: "1",
 		},
-		state: { disabled: "0.5" },
+		state: { disabled: "0.5", pressed: "0.6", dragged: "0.4" },
 		density: {
 			chip: "30px",
 			control: "34px",

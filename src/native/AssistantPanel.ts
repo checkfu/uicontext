@@ -48,7 +48,7 @@ const styles = themed((t) => ({
 	actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.xs },
 	target: { alignSelf: "flex-start", minHeight: 32, justifyContent: "center" },
 	targetText: { ...t.type.meta, color: t.color.accent },
-	pressed: { opacity: 0.6 },
+	pressed: { opacity: t.state.pressed },
 	composer: { paddingHorizontal: t.space.md, paddingVertical: t.space.sm, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 } as const))
 

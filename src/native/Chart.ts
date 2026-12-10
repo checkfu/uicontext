@@ -82,7 +82,7 @@ const styles = themed((t) => ({
 	legend: { flexDirection: "row", flexWrap: "wrap", columnGap: t.space.lg, rowGap: t.space.xs },
 	key: { flexDirection: "row", alignItems: "center", gap: t.space.xs, minHeight: 24 },
 	keyPressable: { minHeight: t.density.control },
-	keyPressed: { opacity: 0.6 },
+	keyPressed: { opacity: t.state.pressed },
 	keyOff: { opacity: 0.45 },
 	keyLabel: { ...t.type.body, fontSize: t.font.sm, color: t.color.fg },
 	// fixed shape: a legend key, the shape of the chart's mark

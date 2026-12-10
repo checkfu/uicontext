@@ -47,7 +47,7 @@ const styles = themed((t) => ({
 	message: { ...t.type.body, color: t.color.fg },
 	link: { alignSelf: "flex-start", minHeight: t.density.control, justifyContent: "center", marginVertical: -t.space.md },
 	linkText: { ...t.type.body, color: t.color.accent, textDecorationLine: "underline" },
-	pressed: { opacity: 0.6 },
+	pressed: { opacity: t.state.pressed },
 } as const))
 
 export const Callout = <M, R = never>(h: Native.H<M>, options: CalloutOptions, content: string | Native.NoTextInput<M, R>) => {

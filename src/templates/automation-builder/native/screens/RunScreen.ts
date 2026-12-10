@@ -59,7 +59,7 @@ const styles = themed((t) => ({
 	offer: { ...t.type.meta, color: t.color.muted },
 	link: { minHeight: t.density.listRow, justifyContent: "center", gap: t.space.xxs },
 	linkText: { ...t.type.body, color: t.color.accent, fontWeight: t.weight.medium },
-	pressed: { opacity: 0.6 },
+	pressed: { opacity: t.state.pressed },
 } as const))
 
 export const RunScreen = Native.component({

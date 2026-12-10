@@ -1,6 +1,7 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
 import type { View } from "effect/ui"
+import { themed, themeOf } from "./Theme.ts"
 
 // A link inside a run of text: a page mention in a doc, a URL in prose, a citation marker.
 //
@@ -17,11 +18,11 @@ import type { View } from "effect/ui"
 // past any screen: the run's own box is empty, so how far the finger moves can't be told
 const ANYWHERE = 100_000
 
-const held = { opacity: 0.5 }
+const styles = themed((t) => ({ held: { opacity: t.state.pressed } }))
 
 export const TextLink = <M>(
 	h: Native.H<M>,
 	run: Native.TextElement<M, never, Native.TextEvents, "text">,
 	onPress: View.Handler<M, Native.PressPayload>,
 	onLongPress?: View.Handler<M, Native.PressPayload>,
-) => Pressable(h, { element: run.prop("role", "link"), onPress, ...(onLongPress === undefined ? {} : { onLongPress }), props: { pressRetentionOffset: ANYWHERE, pressedStyle: held } })
+) => Pressable(h, { element: run.prop("role", "link"), onPress, ...(onLongPress === undefined ? {} : { onLongPress }), props: { pressRetentionOffset: ANYWHERE, pressedStyle: styles(themeOf(h)).held } })

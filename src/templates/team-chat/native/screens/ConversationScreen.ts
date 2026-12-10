@@ -265,7 +265,7 @@ const styles = themed((t) => ({
 	detailsRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, borderBottomWidth: 1, borderColor: t.color.line },
 	detailsTopic: { ...t.type.meta, color: t.color.muted, flex: 1 },
 	detailsCount: { ...t.type.meta, color: t.color.muted },
-	pressed: { opacity: 0.6 },
+	pressed: { opacity: t.state.pressed },
 	joinBar: { gap: t.space.sm, alignItems: "center", padding: t.space.lg, borderTopWidth: 1, borderColor: t.color.line },
 	joinText: { ...t.type.meta, color: t.color.muted, textAlign: "center" },
 	error: { ...t.type.meta, color: t.color.danger },

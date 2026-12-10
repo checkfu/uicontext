@@ -35,7 +35,7 @@ const styles = themed((t) => ({
 	fresh: { ...t.type.meta, color: t.color.accent, fontWeight: t.weight.semibold },
 	spacer: { flex: 1 },
 	earlier: { ...t.type.meta, color: t.color.muted, paddingStart: t.space.lg + 32 + t.space.md, paddingTop: t.space.sm },
-	pressed: { opacity: 0.6 },
+	pressed: { opacity: t.state.pressed },
 	empty: { flex: 1, justifyContent: "center" },
 } as const))
 

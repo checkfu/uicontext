@@ -5,7 +5,7 @@ import { iconPaths } from "./icons/paths.ts"
 import { labels } from "./Locale.ts"
 import { thumbsLabels } from "./locale/en/thumbs.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, motion, space, stroke, state } from "./tokens.stylex.ts"
 
 export { pressThumb, Thumb } from "./domain/Thumb.ts"
 
@@ -30,7 +30,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	on: { color: color.fg, backgroundColor: color.selected },
-	off: { opacity: 0.5, cursor: "not-allowed" },
+	off: { opacity: state.disabled, cursor: "not-allowed" },
 })
 
 export interface ThumbsOptions<M> {

@@ -29,7 +29,7 @@ const styles = themed((t) => ({
 	cell: { width: "33.333%", height: "33.333%", borderWidth: t.stroke.hairline, borderStyle: "dashed", borderColor: t.color.onMediaMuted },
 	cellKept: { backgroundColor: t.color.scrim },
 	cellOn: { borderStyle: "solid", borderWidth: 2, borderColor: t.color.onMedia },
-	cellPressed: { opacity: 0.7 },
+	cellPressed: { opacity: t.state.pressed },
 	areaRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
 	areaNote: { ...t.type.meta, color: t.color.muted, flex: 1 },
 } as const))

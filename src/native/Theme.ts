@@ -80,7 +80,7 @@ export interface Theme {
 	readonly shadow: Of<Exclude<keyof NativeLanguage["elevation"], "opacity">, ShadowStyle>
 	readonly density: NativeLanguage["density"]
 	readonly icon: NativeLanguage["icon"]
-	/** how a state looks beyond color: `disabled` is a disabled control's opacity */
+	/** how a state looks beyond color: `disabled` is a disabled control's opacity, `pressed` a held icon, link or text button's, `dragged` the place an item leaves while it's dragged */
 	readonly state: NativeLanguage["state"]
 	readonly motion: NativeLanguage["motion"]
 }

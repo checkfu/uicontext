@@ -32,7 +32,7 @@ import { Avatar } from "./Glyph.ts"
 import { KeepFocus } from "./KeepFocus.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { formatNumber } from "./domain/Format.ts"
-import { color, corner, density, elevation, font, leading, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, space, stroke, weight, family, state } from "./tokens.stylex.ts"
 import { EmptyState } from "./EmptyState.ts"
 import { SkeletonList } from "./Skeleton.ts"
 import { countLabel, labels } from "./Locale.ts"
@@ -172,7 +172,7 @@ const MembersAgent = Agent.contract({
 
 const styles = stylex.create({
 	// a control whose change is saving: still focusable, visibly on hold
-	held: { opacity: 0.5, cursor: "default" },
+	held: { opacity: state.disabled, cursor: "default" },
 	root: { display: "flex", flexDirection: "column", gap: space.xl, minWidth: 0 },
 	section: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0 },
 	sectionHead: { display: "flex", alignItems: "baseline", gap: space.md, flexWrap: "wrap" },

@@ -43,7 +43,7 @@ const styles = themed((t) => ({
 	},
 	header: { flexDirection: "row", alignItems: "center", gap: t.space.sm, minHeight: t.density.control },
 	title: { flexShrink: 1, flexDirection: "row", alignItems: "center", gap: t.space.sm, minHeight: t.density.control, borderRadius: t.corner.control },
-	titlePressed: { opacity: 0.6 },
+	titlePressed: { opacity: t.state.pressed },
 	titleText: { ...t.type.cardTitle, fontSize: t.font.lg, color: t.color.fg, flexShrink: 1 },
 	count: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	linked: { ...t.type.body, fontSize: t.font.lg, color: t.color.muted },

@@ -72,7 +72,7 @@ const styles = themed((t) => ({
 	count: { ...t.type.meta, color: t.color.muted },
 	card: { gap: t.space.sm, padding: t.space.xl, backgroundColor: t.color.panel },
 	head: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
-	pressed: { opacity: 0.7 },
+	pressed: { opacity: t.state.pressed },
 	key: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	title: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	source: { ...t.type.meta, color: t.color.muted },

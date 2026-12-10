@@ -99,7 +99,7 @@ const styles = themed((t) => ({
 	slot: { position: "absolute", start: 0, end: 0, height: HOUR },
 	slotPressed: { backgroundColor: t.color.hover },
 	event: { position: "absolute", borderRadius: t.corner.tag, borderStartWidth: 3, paddingHorizontal: t.space.xs, paddingVertical: t.space.xxs, overflow: "hidden" },
-	eventPressed: { opacity: 0.8 },
+	eventPressed: { opacity: t.state.pressed },
 	eventTitle: { fontSize: t.font.meta, lineHeight: lineOf(t, "title", t.font.meta), fontWeight: t.weight.semibold, color: t.color.fg },
 	eventTime: { fontSize: t.font.xs, lineHeight: lineOf(t, "label", t.font.xs), color: t.color.muted, fontVariant: ["tabular-nums"] },
 	now: { position: "absolute", start: -4, end: 0, height: 2, backgroundColor: t.color.danger, flexDirection: "row", alignItems: "center" },

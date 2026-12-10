@@ -90,7 +90,7 @@ const styles = themed((t) => ({
 	underTab: { minHeight: t.density.control, paddingHorizontal: 0, borderWidth: 0, borderRadius: 0, borderBottomWidth: 2, borderBottomColor: "transparent" },
 	underCurrent: { borderBottomColor: t.color.fg },
 	pressed: { transform: [{ scale: t.motion.press }] },
-	underPressed: { opacity: 0.6 },
+	underPressed: { opacity: t.state.pressed },
 	disabled: { opacity: t.state.disabled },
 	label: { ...t.type.control, fontSize: t.font.sm, color: t.color.muted },
 	labelCurrent: { color: t.color.fg },

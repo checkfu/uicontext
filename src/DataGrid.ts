@@ -30,7 +30,7 @@ import "./Truncated.ts"
 import { motionStyles } from "./Motion.ts"
 import { showToast, ToastProvider } from "./Toast.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, icon, leading, motion, space, stroke, tracking, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, icon, leading, motion, space, stroke, tracking, weight, state } from "./tokens.stylex.ts"
 import { collectionTouch, tableLead } from "./collection.stylex.ts"
 import { gridEdge, gridVars } from "./grid.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
@@ -1104,7 +1104,7 @@ const styles = stylex.create({
 			"@container (max-width: 559px)": "none",
 		},
 	},
-	thDragging: { opacity: 0.5 },
+	thDragging: { opacity: state.dragged },
 	tdInRange: { backgroundColor: `color-mix(in srgb, ${color.info} 14%, ${color.panel})` },
 	stretching: { userSelect: "none" },
 	/** keeps a focused cell clear of the sticky header and frozen columns as it scrolls into view */

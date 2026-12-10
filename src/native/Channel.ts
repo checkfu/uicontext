@@ -176,7 +176,7 @@ const styles = themed((t) => ({
 	fieldLabel: { ...t.type.meta, color: t.color.faint, minWidth: 72 },
 	fieldValue: { ...t.type.meta, color: t.color.fg, flex: 1 },
 	actions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
-	linkPressed: { opacity: 0.7 },
+	linkPressed: { opacity: t.state.pressed },
 	file: { ...t.type.meta, color: t.color.muted },
 	media: { maxWidth: "100%", overflow: "hidden", borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised, alignItems: "center", justifyContent: "center" },
 	mediaPicture: { position: "absolute", top: 0, start: 0, end: 0, bottom: 0 },

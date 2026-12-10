@@ -21,7 +21,7 @@ const styles = themed((t) => ({
 	inner: { padding: t.space.sm, gap: t.space.sm },
 	inline: { gap: t.space.sm, padding: t.space.md, marginHorizontal: t.space.xl, marginVertical: t.space.sm, borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised },
 	push: { flexDirection: "row", alignItems: "flex-start", gap: t.space.sm, padding: t.space.md, borderRadius: t.corner.card, borderCurve: "continuous", backgroundColor: t.color.raised, ...t.shadow.raised },
-	pressed: { opacity: 0.85, transform: [{ scale: t.motion.press }] },
+	pressed: { opacity: t.state.pressed, transform: [{ scale: t.motion.press }] },
 	text: { flex: 1, gap: t.space.xxs },
 	title: { ...t.type.body, fontWeight: t.weight.semibold, color: t.color.fg },
 	body: { ...t.type.meta, color: t.color.muted },

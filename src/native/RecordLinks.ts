@@ -19,7 +19,7 @@ const styles = themed((t) => ({
 	section: { gap: t.space.xs },
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.sm, minHeight: t.density.row },
 	pressable: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingVertical: t.space.sm },
-	pressed: { opacity: 0.6 },
+	pressed: { opacity: t.state.pressed },
 	pending: { opacity: 0.55 },
 	text: { flex: 1, minWidth: 0 },
 	title: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.medium },

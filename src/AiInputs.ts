@@ -14,7 +14,7 @@ import { labels, localeOf } from "./Locale.ts"
 import { aiInputsLabels } from "./locale/en/aiInputs.ts"
 import { pulsing } from "./Loop.ts"
 import { liveRegion, sx, visuallyHidden } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke, tracking, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, tracking, weight, state } from "./tokens.stylex.ts"
 import { type Received, ReceiveFiles } from "./upload/Receive.ts"
 
 export { AiInputsEvents, AiInputsProps, RecordVoiceNote, sampleVoiceNotes, StopVoiceNote, type VoiceSource, voiceNotesLayer } from "./AiInputs.core.ts"
@@ -34,7 +34,7 @@ const styles = stylex.create({
 	bar: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 	// the file input sits inside the button-styled label, so the label takes its focus ring
 	picker: { outline: { default: null, ":has(:focus-visible)": `2px solid ${color.accent}` }, outlineOffset: stroke.focusGap, cursor: "pointer" },
-	off: { opacity: 0.5, cursor: "not-allowed" },
+	off: { opacity: state.disabled, cursor: "not-allowed" },
 	hint: { margin: 0, fontSize: font.sm, color: color.muted },
 	recording: { display: "inline-flex", alignItems: "center", gap: space.xs, fontSize: font.sm, color: color.fg, fontVariantNumeric: "tabular-nums" },
 	clock: { color: color.muted, minInlineSize: "4ch" },

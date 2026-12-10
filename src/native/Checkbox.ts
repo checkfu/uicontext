@@ -56,7 +56,7 @@ const styles = themed((t) => ({
 	},
 	on: { borderColor: t.color.accent, backgroundColor: t.color.accent },
 	invalid: { borderColor: t.color.danger },
-	pressed: { opacity: 0.7 },
+	pressed: { opacity: t.state.pressed },
 	disabled: { opacity: t.state.disabled },
 	text: { flexShrink: 1, gap: t.space.xxs },
 	label: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },

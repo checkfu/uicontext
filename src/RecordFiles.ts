@@ -11,7 +11,7 @@ import { labels, localeOf } from "./Locale.ts"
 import { recordFilesLabels } from "./locale/en/recordFiles.ts"
 import { inFlight, isPicture, type RecordFile, RecordFilesLogic, RecordFilesMessage, refusal, shownFiles } from "./RecordFiles.core.ts"
 import { liveRegion, sx, visuallyHidden } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, state } from "./tokens.stylex.ts"
 import { type Received, ReceiveFiles } from "./upload/Receive.ts"
 
 export { isPicture, RECORD_FILE_MAX_BYTES, RecordFile, RecordFilesEvents, RecordFilesProps } from "./RecordFiles.core.ts"
@@ -60,7 +60,7 @@ const styles = stylex.create({
 	bar: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 	// the file input sits inside the button-styled label, so the label takes its focus ring
 	picker: { outline: { default: null, ":has(:focus-visible)": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap, cursor: "pointer" },
-	off: { opacity: 0.5, cursor: "not-allowed" },
+	off: { opacity: state.disabled, cursor: "not-allowed" },
 	hint: { margin: 0, fontSize: font.sm, color: color.faint },
 	problem: { display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: space.sm, margin: 0, fontSize: font.sm, color: color.danger },
 	dismiss: { padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.muted, fontSize: font.sm, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 2 },

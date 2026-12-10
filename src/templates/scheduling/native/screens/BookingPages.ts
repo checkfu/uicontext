@@ -56,7 +56,7 @@ const styles = themed((t) => ({
 	list: { borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.lg, paddingStart: t.space.xl, paddingEnd: t.space.md, paddingVertical: t.space.sm, backgroundColor: t.color.panel },
 	open: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: t.space.md, alignSelf: "stretch" },
-	pressed: { opacity: 0.6 },
+	pressed: { opacity: t.state.pressed },
 	dot: { width: 10, height: 10, borderRadius: t.corner.pill },
 	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	title: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },

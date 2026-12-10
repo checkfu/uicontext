@@ -38,7 +38,7 @@ const styles = themed((t) => ({
 	eventText: { ...t.type.meta, color: t.color.faint, textAlign: "center" },
 	subject: { flexDirection: "row", alignItems: "center", gap: t.space.xs, minHeight: 28 },
 	subjectText: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.medium },
-	pressed: { opacity: 0.6 },
+	pressed: { opacity: t.state.pressed },
 	divider: { ...t.type.meta, fontWeight: t.weight.medium, color: t.color.faint, textAlign: "center", marginVertical: t.space.lg, fontVariant: ["tabular-nums"] },
 } as const))
 
