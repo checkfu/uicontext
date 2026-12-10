@@ -1,6 +1,7 @@
 import { Component, UiSchema } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import { Menu } from "effect/ui/kit"
+import { Menu as MenuButton } from "./Menu.ts"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
@@ -98,6 +99,8 @@ export const DetailMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedEditorQuery: { query: Schema.String },
 	ClickedDismissRefusal: { request: Schema.String },
 	ClickedAction: { action: Schema.String },
+	/** an item of the "…" menu */
+	PickedMore: { action: Schema.String },
 	ClickedBannerAction: {},
 	ClickedStep: { by: Schema.Literals([1, -1]) },
 	PressedKey: { key: Schema.String },
@@ -597,6 +600,7 @@ export const Detail = /* @__PURE__ */ Html.component({
 				(props.actions ?? []).some((a) => a.id === action)
 					? $.emit(DetailEvents.RequestedAction({ action, items: [props.record.id] }))
 					: $.model,
+			PickedMore: ({ action }) => $.emit(DetailEvents.RequestedAction({ action, items: [props.record.id] })),
 			ClickedStep: ({ by }) => {
 				const to = by === 1 ? props.position?.next : props.position?.previous
 				return to === null || to === undefined ? $.model : $.emit(DetailEvents.RequestedOpen({ item: to }))
@@ -786,7 +790,7 @@ export const Detail = /* @__PURE__ */ Html.component({
 					title,
 					item.busy !== undefined && BusyMark(h, item.busy),
 					stepper,
-					(props.actions ?? []).length > 0 &&
+					((props.actions ?? []).length > 0 || (props.more ?? []).length > 0) &&
 						h.div.attrs(sx(styles.actions)).children(
 							...(props.actions ?? []).map((a) =>
 								h.button
@@ -804,6 +808,11 @@ export const Detail = /* @__PURE__ */ Html.component({
 									.on("click", DetailMessage.ClickedAction({ action: a.id }))
 									.children(a.label),
 							),
+							(props.more ?? []).length > 0 && MenuButton(h, {
+								key: "more",
+								props: { label: t(h, "detail.moreActions"), iconOnly: true, emphasis: "ghost", size: "sm", align: "end", entries: props.more ?? [] },
+								onEmit: only({ RequestedPick: ({ value }) => DetailMessage.PickedMore({ action: value }) }),
+							}),
 						),
 				),
 				titleShown._tag === "Refused" &&

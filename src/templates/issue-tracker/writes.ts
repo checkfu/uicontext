@@ -5,7 +5,7 @@ import { FavoriteChange } from "../../domain/Favorites.ts"
 import { FavoritesTag } from "./domain/Favorites.ts"
 import { InboxTag } from "./domain/Inbox.ts"
 import { Draft, DraftSave } from "../../domain/Drafts.ts"
-import { Block } from "../../Blocks.ts"
+import { Block, toMarkdown } from "../../Blocks.ts"
 import { RecordFile } from "../../RecordFiles.core.ts"
 import { SuggestionsTag } from "./domain/Suggestions.ts"
 import { Cycle, CycleChange, Project, ProjectDraft, ProjectStatus, ProjectStatusDef, WorkspaceTag } from "./domain/Workspace.ts"
@@ -344,6 +344,29 @@ export class ArchiveIssues extends Command.Service<ArchiveIssues>()("issue-track
 		const at = new Date(yield* Clock.currentTimeMillis).toISOString()
 		yield* Effect.forEach(ids, (id) => Effect.ignore(issues.update({ id, key: "archivedAt", value: at })), { discard: true })
 	})))
+}
+
+/** A new issue like this one: its title marked as a copy, its words and its fields, but a fresh status and no relations. */
+export class CopyIssue extends Command.Service<CopyIssue>()("issue-tracker/CopyIssue", {
+	args: { id: Schema.String },
+	success: Item,
+	error: Schema.Union([IssueRefused, IssueNotFound, Unreachable]),
+	invalidates: () => [IssuesTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id }) => Effect.gen(function* () {
+		const { issue, description } = yield* issues.get(id)
+		const kept = ["team", "priority", "assignee", "estimate", "labels", "cycle", "project", "milestone", "parent", "due", "start"]
+		return yield* issues.create({ title: `${issue.title} (copy)`, values: Object.fromEntries(kept.map((key) => [key, issue.values[key] ?? null])), description: toMarkdown(description) })
+	})))
+}
+
+/** Brings an issue back to the signed-in person's inbox at a time they picked. */
+export class RemindAbout extends Command.Service<RemindAbout>()("issue-tracker/RemindAbout", {
+	args: { issue: Schema.String, until: Schema.String },
+	error: IssueNotFound,
+	invalidates: () => [InboxTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ issue, until }) => issues.remind(issue, until)))
 }
 
 /** Deletes issues: out of every list and the search, restorable from Recently deleted for 30 days. */

@@ -1,5 +1,6 @@
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
+import { MenuEntry } from "./Menu.core.ts"
 import { Outcome } from "./domain/Outcome.ts"
 import { FieldShortcut, Item, NewChoice, Property, RecordViewEvents, type Value } from "./domain/Record.ts"
 import { choicesOf, choiceValue, type Edit, editorOf, fieldLocked, isEmpty, ItemAction, picksMany, readValue, shownEdit, TITLE } from "./domain/RecordQuery.ts"
@@ -45,6 +46,11 @@ export const DetailProps = /* @__PURE__ */ Schema.Struct({
 	banner: Schema.optional(Schema.NullOr(DetailBanner)),
 	/** buttons in the header: "Archive", "Delete" (consequential) */
 	actions: Schema.optional(Schema.Array(ItemAction)),
+	/**
+	 * the record's "…" menu after the header's buttons: "Make a copy", a "Remind me" submenu,
+	 * "Delete". Picking an item asks for `RequestedAction` with its value.
+	 */
+	more: Schema.optional(Schema.Array(MenuEntry)),
 	/** why nothing here can be edited: "This issue is in the trash" */
 	readOnly: Schema.optional(Schema.String),
 	/** shows placeholders while the record loads */

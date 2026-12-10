@@ -1228,6 +1228,7 @@ export const ja: Translation = {
 	"detail.title": "タイトル",
 	"detail.titleTitletextEdit": "タイトル：{titleText}。編集",
 	"detail.trail": "履歴",
+	"detail.moreActions": "その他の操作",
 	"dialog.cancel": "キャンセル",
 	"dialog.expand": "拡大",
 	"dialog.shrink": "縮小",

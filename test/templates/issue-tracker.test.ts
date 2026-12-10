@@ -21,7 +21,7 @@ import { defaultStates as S, emptyWorkspace } from "../../src/templates/issue-tr
 import { changeTemplates, defaultTemplates, templatesFor } from "../../src/templates/issue-tracker/domain/Team.ts"
 import { applyTemplate } from "../../src/templates/issue-tracker/issueTemplates.ts"
 import { issueRefsIn, newlyMentioned } from "../../src/templates/issue-tracker/rich-text.ts"
-import { commandId, commandOf, issueCommands, joinCommands, navigationCommands, relatedValue } from "../../src/templates/issue-tracker/commands.ts"
+import { issueMore, commandId, commandOf, issueCommands, joinCommands, navigationCommands, relatedValue } from "../../src/templates/issue-tracker/commands.ts"
 import { branchName, editSaid, subIssueStart, unrelatedValue } from "../../src/templates/issue-tracker/domain/Issue.ts"
 import { changeDrafts, draftHeading, draftPreview, isBlankDraft } from "../../src/domain/Drafts.ts"
 import { undoOf, undoToastId } from "../../src/templates/issue-tracker/native/screens/Issue.ts"
@@ -139,6 +139,20 @@ describe("issue tracker: sample workspace", () => {
 			yield* issues.update({ id: a!.id, key: "related", value: [b!.id] })
 			yield* issues.describe(a!.id, [{ id: "p", type: "paragraph", content: [{ text: `Blocked on ${c!.id} too, still.` }] }])
 			expect(yield* related(a!.id)).toEqual([b!.id])
+		})))
+
+	it("offers a copy, a reminder and Delete behind an issue's More actions, and a reminder waits in the inbox", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const issue = (yield* issues.list)[0]!
+			const more = issueMore(issue, "2026-12-10T12:00:00.000Z")
+			expect(more.map((e) => ("label" in e ? e.label : e._tag))).toEqual(["Make a copy", "Remind me", "Separator", "Delete issue"])
+			expect(commandOf((more[0] as { value: string }).value)).toEqual({ _tag: "copy" })
+			expect(issueMore({ ...issue, values: { ...issue.values, deletedAt: "2026-12-10T12:00:00.000Z" } }, "2026-12-10T12:00:00.000Z")).toEqual([])
+			yield* issues.remind(issue.id, "2026-12-11T09:00:00.000Z")
+			yield* issues.remind(issue.id, "2026-12-14T09:00:00.000Z")
+			const reminders = (yield* issues.notifications).filter((n) => n.kind === "reminder")
+			expect(reminders).toEqual([expect.objectContaining({ issue: issue.id, snoozedUntil: "2026-12-14T09:00:00.000Z", read: false })])
 		})))
 
 	it("finds issue keys in text, not inside words or addresses", () => {

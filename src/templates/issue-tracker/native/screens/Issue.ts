@@ -34,7 +34,7 @@ import { Issues } from "../../services/Issues.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
-import { AddLabelTo, CreateIssue, ChangeComment, ChangeFiles, DescribeIssue, ChangeLinks, ChangePullRequest, SummarizeDiscussion, DecideSuggestion, EditIssue } from "../../writes.ts"
+import { CopyIssue, RemindAbout, AddLabelTo, CreateIssue, ChangeComment, ChangeFiles, DescribeIssue, ChangeLinks, ChangePullRequest, SummarizeDiscussion, DecideSuggestion, EditIssue } from "../../writes.ts"
 import { RecordLinks } from "../../../../native/RecordLinks.ts"
 import { Open } from "@effect/ui-native/kit/Linking"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
@@ -43,6 +43,7 @@ import { Reacting, withReacting } from "../../domain/Reacting.ts"
 import { ListSuggestions } from "../../queries/ListSuggestions.ts"
 import { TriageSuggestions } from "../suggestions.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
+import { commandOf, issueMore } from "../../commands.ts"
 import { similarIssues } from "../../domain/Similar.ts"
 import { SimilarList } from "../../../../native/SimilarList.ts"
 
@@ -90,6 +91,11 @@ const IssueMessage = UiSchema.TaggedEnum({
 	DecidedSuggestion: { id: Schema.String, accept: Schema.Boolean, value: Schema.String },
 	RequestedSubIssue: { request: Schema.String, title: Schema.String, description: Schema.String, values: Schema.Record(Schema.String, Schema.NullOr(Schema.String)) },
 	AnsweredSubIssue: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
+	PressedCopy: {},
+	SucceededCopy: { id: Schema.String },
+	PressedRemind: { until: Schema.String, label: Schema.String },
+	SucceededRemind: { label: Schema.String },
+	FailedWrite: { reason: Schema.String },
 	SucceededSuggestion: {},
 	FailedSuggestion: { id: Schema.String, reason: Schema.String },
 })
@@ -282,6 +288,18 @@ export const IssueScreen = Native.component({
 			: $.model),
 		SavedDescription: ($) => $.model,
 		FailedDescription: ($, { reason }) => $.evolve({ saveError: reason }),
+		PressedCopy: ($) => $.run(CopyIssue.make({ id: $.props.id }).pipe(Command.match({
+			onSuccess: (copy) => IssueMessage.SucceededCopy({ id: copy.id }),
+			onFailure: (e) => IssueMessage.FailedWrite({ reason: reasonOf(e) }),
+		}))),
+		SucceededCopy: ($, { id }) => $.send(ToastProvider, showToast({ id: `copied-issue:${id}`, title: `Made a copy: ${id}` }))
+			.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id } })).pipe(Command.asNoop)),
+		PressedRemind: ($, { until, label }) => $.run(RemindAbout.make({ issue: $.props.id, until }).pipe(Command.match({
+			onSuccess: () => IssueMessage.SucceededRemind({ label }),
+			onFailure: (e) => IssueMessage.FailedWrite({ reason: reasonOf(e) }),
+		}))),
+		SucceededRemind: ($, { label }) => $.send(ToastProvider, showToast({ id: `remind:${$.props.id}`, title: `Back in your inbox ${label.toLowerCase()}` })),
+		FailedWrite: ($, { reason }) => $.send(ToastProvider, showToast({ id: "issue-write", title: reason, variant: "danger" })),
 		PressedIssue: ($, { id }) => $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id } })).pipe(Command.asNoop)),
 		RequestedDeleteComment: ($, { request, comment }) => $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(answer(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "Delete", comment } }))),
 	},
@@ -311,7 +329,11 @@ export const IssueScreen = Native.component({
 			: typeof duplicate === "string" ? { tone: "neutral" as const, text: `Closed as a duplicate of ${duplicate}.`, action: { id: "unmark", label: "Remove duplicate" } }
 			: null
 		// the header's and banner's buttons are edits: Archive, Unarchive, Remove duplicate
-		const acted = (action: string) => {
+		const acted = (picked: string) => {
+			const command = commandOf(picked)
+			if (command?._tag === "copy") return IssueMessage.PressedCopy()
+			if (command?._tag === "remind") return IssueMessage.PressedRemind({ until: command.until, label: command.label })
+			const action = command?._tag === "delete" ? (command.on ? "delete" : "restore") : picked
 			const request = `action:${action}:${model.outcomes.length}`
 			return action === "archive" || action === "unarchive" ? IssueMessage.RequestedEdit({ request, item: issue.id, key: "archivedAt", value: action === "archive" ? h.props.now : null })
 				: action === "delete" || action === "restore" ? IssueMessage.RequestedEdit({ request, item: issue.id, key: "deletedAt", value: action === "delete" ? h.props.now : null })
@@ -330,10 +352,9 @@ export const IssueScreen = Native.component({
 					// the bar's title is already the issue's id: the trail names its team alone
 					...(team === undefined ? {} : { trail: [team.name] }),
 					banner,
-					actions: [
-						...(canArchive(workspace.states, issue) ? [{ id: "archive", label: "Archive" }] : []),
-						...(isDeleted(issue) ? [] : [{ id: "delete", label: "Delete", tone: "danger" as const }]),
-					],
+					actions: canArchive(workspace.states, issue) ? [{ id: "archive", label: "Archive" }] : [],
+					// a copy, a reminder and Delete wait behind "…", away from a stray tap
+					more: issueMore(issue, h.props.now),
 				},
 				// the screen shows no previous and next
 				onEmit: { RequestedNewChoice: ({ key, label }) => (key === "labels" ? IssueMessage.RequestedNewLabel({ label }) : undefined), RequestedEdit: (e) => IssueMessage.RequestedEdit(e), RequestedAction: ({ action }) => acted(action), RequestedOpen: () => undefined },

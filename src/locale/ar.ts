@@ -1529,6 +1529,7 @@ export const ar: Translation = {
 	"detail.title": "العنوان",
 	"detail.titleTitletextEdit": "العنوان: {titleText}. تعديل",
 	"detail.trail": "المسار",
+	"detail.moreActions": "إجراءات أخرى",
 	"dialog.cancel": "إلغاء",
 	"dialog.expand": "توسيع",
 	"dialog.shrink": "تصغير",

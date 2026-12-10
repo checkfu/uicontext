@@ -5,6 +5,8 @@ import { Schema } from "effect"
 import { NEW_CHOICE, newChoiceItem } from "../ChoicePicker.core.ts"
 import { choiceItems, DetailEvents, DetailProps, lockedReason, menuKind, NONE, panelOf, pickedValue, propertyOf, shownValue } from "../Detail.core.ts"
 import { type Property, Value } from "../domain/Record.ts"
+import { only } from "../Emit.ts"
+import { Menu } from "./Menu.ts"
 import {
 	Edit,
 	editorOf,
@@ -62,6 +64,8 @@ const DetailMessage = UiSchema.TaggedEnum({
 	PickedOption: { value: Schema.String },
 	DismissedRefusal: { request: Schema.String },
 	PressedAction: { action: Schema.String },
+	/** an item of the "…" menu */
+	PickedMore: { action: Schema.String },
 	PressedBannerAction: {},
 	PressedStep: { by: Schema.Literals([1, -1]) },
 })
@@ -183,6 +187,7 @@ export const Detail = Native.component({
 				$.evolve({ dismissed: [...model.dismissed.slice(-49), request], pending: pending.filter((e) => e.request !== request) }),
 			PressedAction: ({ action }) =>
 				(props.actions ?? []).some((a) => a.id === action) ? $.emit(DetailEvents.RequestedAction({ action, items: [props.record.id] })) : $.model,
+			PickedMore: ({ action }) => $.emit(DetailEvents.RequestedAction({ action, items: [props.record.id] })),
 			PressedBannerAction: () =>
 				props.banner?.action === undefined ? $.model : $.emit(DetailEvents.RequestedAction({ action: props.banner.action.id, items: [props.record.id] })),
 			PressedStep: ({ by }) => {
@@ -357,7 +362,7 @@ export const Detail = Native.component({
 		})()
 
 		return h.view.style(s.root).children(
-			(props.trail !== undefined || position !== undefined || (props.actions ?? []).length > 0) &&
+			(props.trail !== undefined || position !== undefined || (props.actions ?? []).length > 0 || (props.more ?? []).length > 0) &&
 				h.view.style(s.head).children(
 					h.text.style(s.trail).prop("numberOfLines", 1).prop("accessibilityLabel", props.trail === undefined ? undefined : `${t(h, "detail.trail")}: ${props.trail.join(", ")}`).children((props.trail ?? []).join(" / ")),
 					position !== undefined &&
@@ -367,9 +372,14 @@ export const Detail = Native.component({
 							Button(h, { label: t(h, "detail.nextRecord"), iconOnly: true, size: "sm", emphasis: "ghost", icon: Icon(h, "forward", { size: 16 }), ...(position.next === null ? { disabled: true } : { onPress: DetailMessage.PressedStep({ by: 1 }) }) }),
 						),
 					// the record's own actions end the row, quiet until pressed, as the browser's header has them
-					(props.actions ?? []).length > 0 &&
+					((props.actions ?? []).length > 0 || (props.more ?? []).length > 0) &&
 						h.view.style(s.actions).children(
 							(props.actions ?? []).map((a) => Button(h, { label: a.label, size: "sm", emphasis: "outline", tone: a.tone ?? "neutral", onPress: DetailMessage.PressedAction({ action: a.id }) }).key(a.id)),
+							(props.more ?? []).length > 0 && Menu(h, {
+								key: "more",
+								props: { label: t(h, "detail.moreActions"), iconOnly: true, emphasis: "ghost", size: "sm", entries: props.more ?? [] },
+								onEmit: only({ RequestedPick: ({ value }) => DetailMessage.PickedMore({ action: value }) }),
+							}),
 						),
 				),
 			props.banner !== undefined && props.banner !== null &&

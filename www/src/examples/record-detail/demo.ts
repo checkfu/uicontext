@@ -63,6 +63,12 @@ export const IssueDetail = Html.component({
 							titleEditable: true,
 							trail: ["Engineering", record.prefix ?? record.id],
 							actions: [{ id: "archive", label: "Archive" }],
+							more: [
+								{ _tag: "Item", value: "copy", label: "Make a copy" },
+								{ _tag: "Submenu", value: "remind", label: "Remind me", entries: [{ _tag: "Item", value: "remind:tomorrow", label: "Tomorrow" }, { _tag: "Item", value: "remind:monday", label: "Next week" }] },
+								{ _tag: "Separator" },
+								{ _tag: "Item", value: "delete", label: "Delete", tone: "danger" },
+							],
 							outcomes,
 							undoToast: true,
 						},

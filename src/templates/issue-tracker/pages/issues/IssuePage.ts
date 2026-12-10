@@ -30,7 +30,7 @@ import { changeOf, describeChange } from "../../../../domain/EditHistory.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { SaveOnLeave } from "../../../shared/leave.ts"
-import { commandId, commandOf, issueCommands, joinCommands, navigationCommands, relatedValue } from "../../commands.ts"
+import { issueMore, commandId, commandOf, issueCommands, joinCommands, navigationCommands, relatedValue } from "../../commands.ts"
 import { changeToast, PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { subIssueStart, commentCount, editSaid, unrelatedValue, type IssueDetail, issueCopyActions, issueFieldsFor, type IssueNotFound, issuePanel, type IssueRefused, IssuesTag, issueShortcuts, me, meActor, members, statusGlyph, TriageDecision } from "../../domain/Issue.ts"
@@ -46,7 +46,7 @@ import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { AddLabelTo, ChangeComment, ChangeFiles, ChangeLinks, ChangePullRequest, SummarizeDiscussion, DecideSuggestion, EditIssue } from "../../writes.ts"
+import { CopyIssue, RemindAbout, AddLabelTo, ChangeComment, ChangeFiles, ChangeLinks, ChangePullRequest, SummarizeDiscussion, DecideSuggestion, EditIssue } from "../../writes.ts"
 import { RecordLinks } from "../../../../RecordLinks.ts"
 import { PullRequestCard } from "../../../../PullRequest.ts"
 import { Summary } from "../../../../Summary.ts"
@@ -92,6 +92,11 @@ export const IssuePageMessage = UiSchema.TaggedEnum({
 	RequestedCommand: { id: Schema.String },
 	RequestedOpen: { item: Schema.String },
 	ClickedDetailAction: { action: Schema.String },
+	/** the copy Make a copy made, to open */
+	SucceededCopy: { id: Schema.String },
+	FailedWrite: { reason: Schema.String },
+	/** a reminder is set: back in the inbox at `label` */
+	SucceededRemind: { label: Schema.String },
 	RequestedSubIssue: { request: Schema.String, title: Schema.String, description: Schema.String, values: Schema.Record(Schema.String, Schema.NullOr(Schema.String)) },
 	SucceededCreateSubIssue: { request: Schema.String },
 	FailedCreateSubIssue: { request: Schema.String, reason: Schema.String },
@@ -336,6 +341,10 @@ export const IssuePageNoDeps = Html.component({
 			? $.run(TriageFromPage.make({ id: $.props.id, decision: { _tag: "Accept" } }).pipe(Command.afterRefetch("3 seconds")))
 			: $.model),
 		SucceededTriageIssue: ($) => $.model,
+		SucceededCopy: ($, { id }) => $.send(ToastProvider, showToast({ id: `copied-issue:${id}`, title: `Made a copy: ${id}` }))
+			.run(push(IssueTrackerRoute.Issue({ params: { id } }))),
+		FailedWrite: ($, { reason }) => $.send(ToastProvider, showToast({ id: "issue-write", title: reason })),
+		SucceededRemind: ($, { label }) => $.send(ToastProvider, showToast({ id: `remind:${$.props.id}`, title: `Back in your inbox ${label.toLowerCase()}` })),
 		FailedTriageIssue: ($, { reason }) => $.evolve({ saveError: reason }),
 		// the row shows at once, and settles when the list comes back
 		RequestedSubIssue: ($, { request, title, description, values }) =>
@@ -435,6 +444,14 @@ export const IssuePageNoDeps = Html.component({
 					: write(command.key, unrelatedValue(issue, command.key, command.target))
 				case "archive": return issue === undefined ? $.model : write("archivedAt", command.on ? $.props.now : null)
 				case "delete": return issue === undefined ? $.model : write("deletedAt", command.on ? $.props.now : null)
+				case "copy": return issue === undefined ? $.model : $.run(CopyIssue.make({ id: issue.id }).pipe(Command.match({
+					onSuccess: (copy) => IssuePageMessage.SucceededCopy({ id: copy.id }),
+					onFailure: (e) => IssuePageMessage.FailedWrite({ reason: reasonOf(e) }),
+				})))
+				case "remind": return issue === undefined ? $.model : $.run(RemindAbout.make({ issue: issue.id, until: command.until }).pipe(Command.match({
+					onSuccess: () => IssuePageMessage.SucceededRemind({ label: command.label }),
+					onFailure: (e) => IssuePageMessage.FailedWrite({ reason: reasonOf(e) }),
+				})))
 				default: return $.model
 			}
 		},
@@ -471,6 +488,7 @@ export const IssuePageNoDeps = Html.component({
 				props: {
 					record: issue, fields, panel: issuePanel(issue), outcomes, titleEditable: true, undoKeys: false, shortcuts: issueShortcuts, banner,
 					...(canArchive(states, issue) ? { actions: [{ id: commandId({ _tag: "archive", on: true }), label: "Archive" }] } : {}),
+					more: issueMore(issue, h.props.now),
 					agentId: `issue-tracker-issue:${issue.id}`, locale: localeOf(h, undefined) ?? "en-US",
 					...(position === null ? {} : { position: { index: position.index, count: position.count, previous: position.previous, next: position.next } }),
 				},
@@ -686,5 +704,5 @@ const SubIssueRow = (h: Html.H<IssuePageMessage>, issue: Item, states: ReadonlyA
 }
 
 export const IssuePage = IssuePageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(GetIssue.layer, ListIssues.layer, ListViews.layer, GetWorkspace.layer, EditIssue.layer, CreateSubIssue.layer, TriageFromPage.layer, SaveDescription.layer, ChangeComment.layer, ChangeLinks.layer, ChangeFiles.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer, AddLabelTo.layer).pipe(Layer.provideMerge(IssuesLive)),
+	Layer.mergeAll(GetIssue.layer, ListIssues.layer, ListViews.layer, GetWorkspace.layer, EditIssue.layer, CreateSubIssue.layer, TriageFromPage.layer, SaveDescription.layer, ChangeComment.layer, ChangeLinks.layer, ChangeFiles.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer, AddLabelTo.layer, CopyIssue.layer, RemindAbout.layer).pipe(Layer.provideMerge(IssuesLive)),
 ))
