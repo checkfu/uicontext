@@ -37,7 +37,7 @@ const styles = stylex.create({
 	when: { display: "grid", fontSize: font.sm, fontVariantNumeric: "tabular-nums", gridColumn: { default: "auto", [narrow]: "1 / -1" } },
 	whenDay: { fontWeight: weight.semibold },
 	whenTime: { color: color.muted },
-	who: { display: "grid", gap: 2, minWidth: 0 },
+	who: { display: "grid", gap: space.xxs, minWidth: 0 },
 	name: { fontSize: font.sm, fontWeight: weight.semibold, overflowWrap: "anywhere" },
 	meta: { fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },
 	notes: { fontSize: font.xs, color: color.muted, fontStyle: "italic", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },

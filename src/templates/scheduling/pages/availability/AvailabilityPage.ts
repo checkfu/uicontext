@@ -72,7 +72,7 @@ const styles = stylex.create({
 	heading: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
 	hint: { margin: 0, fontSize: font.xs, color: color.muted },
 	days: { margin: 0, padding: 0, listStyle: "none", display: "grid", gap: space.sm },
-	day: { display: "grid", gap: 2, fontSize: font.sm },
+	day: { display: "grid", gap: space.xxs, fontSize: font.sm },
 	dayName: { fontWeight: weight.medium },
 	times: { color: color.muted, fontVariantNumeric: "tabular-nums", fontSize: font.xs },
 })
