@@ -314,6 +314,23 @@ describe("email on native", () => {
 			{ routes: MailRoute },
 		))
 
+	it("takes a scheduled message back with the toast's Undo", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(EmailNative, RouterStack.props(MailRoute))
+				yield* play.fire(role("button", { name: "Compose" }), "press", press)
+				yield* play.fire(Locator.testId("compose-to"), "input", { value: "ada@example.com" })
+				yield* play.fire(Locator.testId("compose-subject"), "input", { value: "Monday plan" })
+				yield* play.fire(role("button", { name: "Send later" }), "press", press)
+				yield* play.fire(role("menuitem", { name: /^Tomorrow · / }), "press", press)
+				yield* play.fire(role("button", { name: "Undo" }), "press", press)
+				yield* (yield* Router.Router).navigate("/mail/scheduled")
+				yield* play.expect(Locator.make("listed", (root) => Locator.elements(root).filter((n) => Locator.textOf(n).startsWith("Monday plan")))).toBeAbsent()
+				yield* play.expect(Locator.text("Couldn't undo it")).toBeAbsent()
+			}).pipe(Effect.provide(TestClock.layer())),
+			{ routes: MailRoute },
+		))
+
 	// the shell draws the toasts, so it can't send its own to them: an Undo that fails must still say so
 	it("says when a toast's Undo can't take the send back", () =>
 		run(

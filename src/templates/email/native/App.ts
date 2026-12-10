@@ -135,7 +135,9 @@ const EmailShell = Native.component({
 		Ticked: ($, { now }) => $.evolve({ now }),
 		PressedUndo: ($, { toast }) => {
 			// a change's receipt is put back; a queued message is taken back before it goes
-			const [kind, id = ""] = toast.split(":")
+			// a draft's id holds a time, colons and all: the id is everything after the kind
+			const [kind, ...rest] = toast.split(":")
+			const id = rest.join(":")
 			const failed = (e: { readonly reason: string }) => EmailNativeMessage.FailedUndo({ reason: e.reason })
 			return kind === "send"
 				? $.run(CancelScheduled.make({ id }).pipe(Command.match({ onSuccess: () => EmailNativeMessage.Undid(), onFailure: failed })))
