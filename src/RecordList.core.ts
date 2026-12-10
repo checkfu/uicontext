@@ -5,6 +5,7 @@ import { RecordMenu } from "./RecordMenu.core.ts"
 import { FieldShortcut, Item, NewChoice, Property, RecordViewEvents, type Value, ViewInput, viewOf, visibleFields } from "./domain/Record.ts"
 import { filterItems, type Group, groupItems, groupValue, isEmptyFilter, ItemAction, sameValue, sortItems, TITLE } from "./domain/RecordQuery.ts"
 import { nestRecords } from "./domain/RecordTree.ts"
+import { Completion, completedByRecency, withinCompleted } from "./domain/Completion.ts"
 
 // What a record list is, on any host: its props, the events it asks the app for, and how records
 // become rows: filtered, sorted, grouped and sub-grouped by the view. The browser's view is
@@ -51,6 +52,10 @@ export const RecordListProps = /* @__PURE__ */ Schema.Struct({
 	create: Schema.optional(Schema.String),
 	/** what the rows are, for "Priority for 3 issues…"; records when not given */
 	noun: Schema.optional(Schema.Struct({ one: Schema.String, other: Schema.String })),
+	/** what makes a record finished, so the view's `completed` window and `completedByRecency` apply */
+	completion: Schema.optional(Completion),
+	/** today in the reader's time zone, an ISO day, for the finished window; the device's by default */
+	today: Schema.optional(Schema.String),
 	/** show placeholder rows while the records load */
 	loading: Schema.optional(Schema.Boolean),
 	/** the empty state; `create` adds a button that emits `RequestedCreate` */
@@ -173,7 +178,7 @@ const placeIn = (items: ReadonlyArray<Item>, item: string, before: string | null
 /** The rows and group headers a list draws for its props and collapsed groups, in order. */
 export const layoutOf = (props: RecordListProps, collapsed: ReadonlyArray<string>, moves: Moves = noMoves): Layout => {
 	const moving = moves.values.length > 0 || moves.placed.length > 0
-	const cacheKey = JSON.stringify([props.view, props.columns, collapsed, props.locale, ...(moving ? [moves.values, moves.placed] : [])])
+	const cacheKey = JSON.stringify([props.view, props.columns, collapsed, props.locale, props.completion, props.today, ...(moving ? [moves.values, moves.placed] : [])])
 	const cached = layouts.get(props.records)
 	if (cached !== undefined && cached.key === cacheKey && cached.fields === props.fields) {
 		return cached.layout
@@ -190,14 +195,16 @@ export const layoutOf = (props: RecordListProps, collapsed: ReadonlyArray<string
 		...columns.filter((c) => c.column.at !== "start").map((c) => c.property.key),
 	]
 	// a row asked to move sits where it's going until the app answers
+	// finished records outside the view's window leave before the filter, so they never count as hidden by it
+	const windowed = withinCompleted(props.records, view, props.completion, props.today)
 	const records = moves.values.length === 0
-		? props.records
-		: props.records.map((item) => {
+		? windowed
+		: windowed.map((item) => {
 				const changed = moves.values.filter((v) => v.item === item.id && !sameValue(item.values[v.key], v.value))
 				return changed.length === 0 ? item : { ...item, values: { ...item.values, ...Object.fromEntries(changed.map((v) => [v.key, v.value])) } }
 			})
 	const filtered = filterItems(records, view.filter, props.fields)
-	const sorted = sortItems(filtered, props.fields, view.sort, props.locale)
+	const sorted = completedByRecency(sortItems(filtered, props.fields, view.sort, props.locale), view, props.completion)
 	const grouped = view.groupBy === null ? undefined : props.fields.find((p) => p.key === view.groupBy)
 	const subGrouped = grouped === undefined || view.subGroupBy == null || view.subGroupBy === grouped.key
 		? undefined
@@ -242,7 +249,9 @@ export const layoutOf = (props: RecordListProps, collapsed: ReadonlyArray<string
 	}
 	if (grouped === undefined) rowsOf(sorted, null, true)
 	else {
-		for (const group of groupItems(sorted, grouped, { locale: props.locale })) {
+		// with `emptyGroups`, every choice is a section, even with no rows; "No value" only when it has some
+		const groups = groupItems(sorted, grouped, { locale: props.locale, all: view.emptyGroups === true }).filter((g) => g.value !== "" || g.items.length > 0)
+		for (const group of groups) {
 			const closed = collapsed.includes(group.value)
 			entries.push({ _tag: "Group", group, collapsed: closed, depth: 1, ...totalOf(group.value, group.items.length) })
 			if (subGrouped === undefined) {

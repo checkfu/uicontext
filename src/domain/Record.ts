@@ -274,6 +274,10 @@ export const FormConfig = /* @__PURE__ */ Schema.Struct({
 })
 export type FormConfig = typeof FormConfig.Type
 
+/** Which finished records a view shows: all, those finished in the past day, week or month, or none. */
+export const CompletedWindow = /* @__PURE__ */ Schema.Literals(["all", "day", "week", "month", "none"])
+export type CompletedWindow = typeof CompletedWindow.Type
+
 /**
  * How records are shown. One schema for every layout, so a saved view keeps all of it and switching
  * layouts keeps the filter, sort and hidden fields. Layout-specific parts are optional: `start` is
@@ -310,6 +314,12 @@ export const View = /* @__PURE__ */ Schema.Struct({
 	 * and a parent folds them away (see domain/RecordTree.ts)
 	 */
 	subItems: Schema.optional(Schema.String),
+	/** which finished records show (see domain/Completion.ts): all by default */
+	completed: Schema.optional(CompletedWindow),
+	/** finished records in the order they were finished, latest first, instead of the view's order */
+	completedByRecency: Schema.optional(Schema.Boolean),
+	/** groups with no records still show: a list's sections, a board's columns. A board shows them by default, a list doesn't */
+	emptyGroups: Schema.optional(Schema.Boolean),
 })
 export type View = typeof View.Type
 
@@ -342,6 +352,9 @@ export const defaultView = (layout: ViewLayout = "table", parts: ViewInput = {})
 	if (parts.calculations !== undefined) view.calculations = parts.calculations
 	if (parts.chart !== undefined) view.chart = parts.chart
 	if (parts.subItems !== undefined) view.subItems = parts.subItems
+	if (parts.completed !== undefined) view.completed = parts.completed
+	if (parts.completedByRecency !== undefined) view.completedByRecency = parts.completedByRecency
+	if (parts.emptyGroups !== undefined) view.emptyGroups = parts.emptyGroups
 	return view
 }
 
@@ -367,6 +380,9 @@ export const ViewInput = /* @__PURE__ */ Schema.Struct({
 	calculations: Schema.optional(Schema.Record(Schema.String, Schema.String)),
 	chart: Schema.optional(RecordChartConfig),
 	subItems: Schema.optional(Schema.String),
+	completed: Schema.optional(CompletedWindow),
+	completedByRecency: Schema.optional(Schema.Boolean),
+	emptyGroups: Schema.optional(Schema.Boolean),
 })
 export type ViewInput = typeof ViewInput.Type
 

@@ -57,6 +57,7 @@ import {
 	operatorLabel,
 	operatorsFor,
 	operatorsOf,
+	showsEmptyGroups,
 	sortable,
 	TITLE_FIELD,
 	toolbarUnsaved,
@@ -64,7 +65,10 @@ import {
 	valueText,
 	ViewToolbarEvents,
 	ViewToolbarProps,
+	withDisplay,
 } from "./ViewToolbar.core.ts"
+import { CompletedWindow, completedWindows } from "./domain/Completion.ts"
+import { Switch } from "./Switch.ts"
 import {
 	arrangeChoices,
 	choiceCondition,
@@ -78,6 +82,15 @@ import {
 	withoutCondition,
 } from "./FilterValues.core.ts"
 import { localToday } from "./Calendar.core.ts"
+
+/** The Display panel's names for which finished records show. */
+const finishedLabel = {
+	all: "filter.finishedAll",
+	day: "filter.finishedDay",
+	week: "filter.finishedWeek",
+	month: "filter.finishedMonth",
+	none: "filter.finishedNone",
+} as const satisfies Record<CompletedWindow, string>
 
 const { t } = labels(filterLabels)
 
@@ -1256,6 +1269,10 @@ export const ViewToolbarMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PickedGroup: { key: Schema.NullOr(Schema.String) },
 	PickedSubGroup: { key: Schema.NullOr(Schema.String) },
 	PickedSubItems: { key: Schema.NullOr(Schema.String) },
+	/** which finished records show */
+	PickedFinished: { window: CompletedWindow },
+	ToggledLatestFinishedFirst: { on: Schema.Boolean },
+	ToggledEmptyGroups: { on: Schema.Boolean },
 	/** the Display panel opened or closed */
 	ToggledDisplayPanel: { open: Schema.Boolean },
 	ToggledField: { key: Schema.String, shown: Schema.Boolean },
@@ -1771,6 +1788,9 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 				const field = props.fields.find((f) => f.key === key)
 				return field === undefined || !nestable(field) ? $.model : change({ ...view, subItems: key })
 			},
+			PickedFinished: ({ window }) => change(withDisplay(view, { completed: window })),
+			ToggledLatestFinishedFirst: ({ on }) => change(withDisplay(view, { completedByRecency: on })),
+			ToggledEmptyGroups: ({ on }) => change(withDisplay(view, { emptyGroups: on })),
 			ToggledDisplayPanel: ({ open }) => (open === (model.displaying === true) ? $.model : $.evolve({ displaying: open })),
 			ToggledField: ({ key, shown }) =>
 				props.fields.every((f) => f.key !== key)
@@ -2073,6 +2093,11 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 		const alone = (props.views ?? []).length === 0
 		const displayId = h.id("display")
 		const displayRow = (label: string, control: unknown) => h.label.attrs(sx(bar.displayRow)).children(h.span.attrs(sx(bar.displayLabel)).children(label), control as never)
+		const switchRow = (label: string, on: boolean, onToggle: (on: boolean) => ViewToolbarMessage) =>
+			h.div.key(label).attrs(sx(bar.displayRow)).children(
+				h.span.attrs({ "aria-hidden": "true", ...sx(bar.displayLabel) }).children(label),
+				Switch(h, { checked: on, size: "sm", ariaLabel: label, onToggle }),
+			)
 		const groupSelect = (id: string, value: string | null, exclude: string | null, onPick: (key: string | null) => ViewToolbarMessage) =>
 			h.select
 				.attrs({ id, ...sx(bar.input, bar.displaySelect) })
@@ -2153,6 +2178,27 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 										.children(primary?.direction === "desc" ? "↓" : "↑"),
 								),
 							),
+							props.completion !== undefined &&
+								displayRow(
+									t(h, "filter.finished"),
+									h.select
+										.attrs({ id: `${displayId}-finished`, ...sx(bar.input, bar.displaySelect) })
+										.value(view.completed ?? "all")
+										.on("change", ({ value }) => {
+											const window = completedWindows.find((w) => w === value)
+											return window === undefined ? undefined : ViewToolbarMessage.PickedFinished({ window })
+										})
+										.children(...completedWindows.map((w) => h.option.key(w).attrs({ value: w }).children(t(h, finishedLabel[w])))),
+								),
+							props.completion !== undefined &&
+								switchRow(t(h, "filter.latestFinishedFirst"), view.completedByRecency === true, (on) => ViewToolbarMessage.ToggledLatestFinishedFirst({ on })),
+							(view.layout === "list" || view.layout === "board") &&
+								view.groupBy !== null &&
+								switchRow(
+									t(h, view.layout === "board" ? "filter.emptyColumns" : "filter.emptyGroups"),
+									showsEmptyGroups(view),
+									(on) => ViewToolbarMessage.ToggledEmptyGroups({ on }),
+								),
 							h.div.attrs({ role: "group", "aria-labelledby": `${displayId}-props`, ...sx(bar.displayProps) }).children(
 								h.span.attrs({ id: `${displayId}-props`, ...sx(bar.displayLabel) }).children(t(h, "filter.displayProperties")),
 								h.div.attrs(sx(bar.displayChips)).children(
