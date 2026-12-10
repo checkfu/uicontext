@@ -18,6 +18,9 @@ import { Skeleton } from "./Skeleton.ts"
 import { alpha, themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 import { formatNumber } from "../domain/Format.ts"
+import { ContextMenu, contextMenuClosed, ContextMenuState } from "./ContextMenu.ts"
+import { type MenuEntry, MenuEvents } from "../Menu.core.ts"
+import { choiceEdits, recordMenuEntries, recordMenuPick } from "../RecordMenu.core.ts"
 
 export { BoardCardProperty, BoardEvents, BoardProps } from "../Board.core.ts"
 
@@ -51,7 +54,18 @@ const BoardMessage = UiSchema.TaggedEnum({
 	ClickedCreate: { group: Schema.String },
 	PressedShowMore: { group: Schema.String },
 	ClickedDismissRefusal: { request: Schema.String },
+	/** the finger left a card: after a long press with no move, its menu opens */
+	ReleasedCard: { item: Schema.String },
+	/** the card menu asks to open, close or show a submenu */
+	ChangedCardMenu: { menu: ContextMenuState },
+	/** a pick in the card menu opened on `item` */
+	PickedCardMenu: { item: Schema.String, event: MenuEvents },
 })
+
+/** The card menu's first row: the "Move to" sheet. */
+const MOVE = ":move"
+/** How far a lifted card can drift, in points, and still open its menu when let go. */
+const STILL = 6
 type BoardMessage = typeof BoardMessage.Type
 
 const BoardModel = Schema.Struct({
@@ -77,6 +91,8 @@ const BoardModel = Schema.Struct({
 	moving: Schema.NullOr(Schema.String),
 	/** a sentence for screen readers about the last move */
 	said: Schema.String,
+	/** the card menu, with the app's `menu`: open, and on which card */
+	menu: ContextMenuState,
 })
 type BoardModel = typeof BoardModel.Type
 
@@ -201,6 +217,7 @@ export const Board = Native.component({
 		drag: null,
 		moving: null,
 		said: "",
+		menu: contextMenuClosed,
 	}),
 	update: ($, message) => {
 		const props = $.props
@@ -245,7 +262,11 @@ export const Board = Native.component({
 				const card = layout.byId.get(item)
 				return card === undefined || lockedReason(props, card, layout.groupBy) !== undefined ? $.model : $.evolve({ drag: { item, dx: 0, dy: 0 } })
 			},
-			Dragged: ({ dx, dy }) => (model.drag === null ? $.model : $.evolve({ drag: { ...model.drag, dx, dy } })),
+			// a card carried away from its menu closes it
+			Dragged: ({ dx, dy }) =>
+				model.drag === null
+					? $.model
+					: $.evolve({ drag: { ...model.drag, dx, dy }, ...(model.menu.open && Math.hypot(dx, dy) > STILL ? { menu: contextMenuClosed } : {}) }),
 			Dropped: () => {
 				const target = dropTarget(model, layout)
 				return model.drag === null || target === null ? $.evolve({ drag: null }) : move(model.drag.item, target.group, target.before)
@@ -258,6 +279,29 @@ export const Board = Native.component({
 			ClickedCreate: ({ group }) => $.emit(BoardEvents.RequestedCreate({ group })),
 			PressedShowMore: ({ group }) => $.evolve({ shown: { ...model.shown, [group]: shownIn(model, group) + COLUMN_PAGE } }),
 			ClickedDismissRefusal: ({ request }) => $.evolve({ dismissed: [...model.dismissed, request].slice(-50) }),
+			// a card lifted and let go where it was opens its menu; the card stays up under it
+			ReleasedCard: ({ item }) =>
+				props.menu === undefined || model.drag?.item !== item || Math.hypot(model.drag.dx, model.drag.dy) > STILL || !layout.byId.has(item)
+					? $.model
+					: $.evolve({ menu: { open: true, target: item, submenu: null } }),
+			ChangedCardMenu: ({ menu }) => $.evolve({ menu, ...(menu.open ? {} : { drag: null }) }),
+			PickedCardMenu: ({ item, event }) => {
+				const done = { menu: contextMenuClosed, drag: null }
+				const card = layout.byId.get(item)
+				if (card === undefined) return $.evolve(done)
+				if (event._tag === "RequestedPick" && event.value === MOVE) return $.evolve({ ...done, moving: item })
+				const pick = recordMenuPick(event)
+				const finished = pick._tag === "Action" || pick.checked === undefined ? done : {}
+				if (pick._tag === "Action") return $.evolve(finished).emit(BoardEvents.RequestedAction({ action: pick.action, items: [item] }))
+				// a column's field moves the card there, as a drop does
+				if (pick.key === layout.groupBy) return move(item, pick.choice ?? "", undefined).evolve(done)
+				const field = props.fields.find((f) => f.key === pick.key)
+				if (field === undefined || lockedReason(props, card, pick.key) !== undefined) return $.evolve(finished)
+				const edits = choiceEdits(field, [card], (c, key) => shownValue({ pending, placed: model.placed }, props, c, key), pick).map(
+					(e, index) => ({ request: `${model.nonce}.${model.seq + index}`, item: e.item, key: pick.key, value: e.value }),
+				)
+				return edits.reduce((step, edit) => step.emit(BoardEvents.RequestedEdit(edit)), $.evolve({ ...finished, seq: model.seq + edits.length, pending: [...pending, ...edits] }))
+			},
 		})
 	},
 	view: (h, model) => {
@@ -329,7 +373,11 @@ export const Board = Native.component({
 			const { dragging, cardStyle, content, refused, locked, described } = cardParts(item)
 			const body = Pressable(h, {
 				onPress: BoardMessage.PressedCard({ item: item.id }),
-				...(locked === undefined ? { onLongPress: BoardMessage.StartedDrag({ item: item.id }) } : {}),
+				// a long press lifts the card to carry; let go in place, it opens the card's menu. A card that
+				// can't move opens the menu at once
+				...(locked === undefined
+					? { onLongPress: BoardMessage.StartedDrag({ item: item.id }), ...(props.menu === undefined ? {} : { onPressOut: BoardMessage.ReleasedCard({ item: item.id }) }) }
+					: props.menu === undefined ? {} : { onLongPress: BoardMessage.ChangedCardMenu({ menu: { open: true, target: item.id, submenu: null } }) }),
 				props: { ...pressFeedback(s.cardPressed), delayLongPress: 250 },
 			})
 				.style(cardStyle)
@@ -446,7 +494,16 @@ export const Board = Native.component({
 		const moving = model.moving === null ? undefined : layout.byId.get(model.moving)
 		const current = moving === undefined ? undefined : String(shownValue(state, props, moving, groupBy) ?? "")
 
-		return h.view.style(s.root).prop("accessibilityLabel", props.label).children(
+		// the card menu: "Move to" first, then the fields' choices and the app's entries
+		const menuCard = model.menu.target === null ? undefined : layout.byId.get(model.menu.target)
+		const menuEntries: ReadonlyArray<MenuEntry> = props.menu === undefined || menuCard === undefined
+			? []
+			: [
+					...(lockedReason(props, menuCard, groupBy) === undefined ? [{ _tag: "Item" as const, value: MOVE, label: t(h, "board.move") }, { _tag: "Separator" as const }] : []),
+					...recordMenuEntries({ fields: props.fields, shortcuts: props.shortcuts ?? [], menu: props.menu, targets: [menuCard], shown: (c, key) => shownValue(state, props, c, key) }),
+				]
+
+		const screen = h.view.style(s.root).prop("accessibilityLabel", props.label).children(
 			props.notice != null && h.text.style(s.notice).prop("accessibilityLiveRegion", "polite").children(props.notice),
 			props.readOnly !== undefined && h.text.style(s.notice).children(props.readOnly),
 			h.text.style(s.spoken).prop("accessibilityLiveRegion", "polite").children(model.said),
@@ -490,5 +547,17 @@ export const Board = Native.component({
 				),
 			}),
 		)
+		return props.menu === undefined
+			? screen
+			: ContextMenu(h, {
+					key: "card-menu",
+					state: model.menu,
+					onStateChange: (menu) => BoardMessage.ChangedCardMenu({ menu }),
+					entries: menuEntries,
+					title: menuCard === undefined ? undefined : recordName(menuCard),
+					onSelect: (event, target) => (target === null ? undefined : BoardMessage.PickedCardMenu({ item: target, event })),
+					fill: true,
+					view: () => screen,
+				})
 	},
 })

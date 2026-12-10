@@ -4,6 +4,7 @@ import { type FlatEntry, type MenuEntry, MenuLogic, MenuMessage, type MenuSubmen
 import { Button } from "./Button.ts"
 import { Icon, type IconName, iconPaths, PathIcon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
+import { type Glyph, GlyphView } from "./Glyph.ts"
 import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
@@ -71,6 +72,7 @@ export const menuRows = <M>(h: Native.H<M>, entries: ReadonlyArray<MenuEntry | F
 		readonly description?: string | undefined
 		readonly disabled?: boolean | undefined
 		readonly checked?: boolean | undefined
+		readonly glyph?: Glyph | undefined
 		readonly danger?: boolean
 		readonly submenu?: boolean
 		readonly onPress: M | undefined
@@ -84,6 +86,7 @@ export const menuRows = <M>(h: Native.H<M>, entries: ReadonlyArray<MenuEntry | F
 			.prop("accessibilityState", a11yState({ disabled: o.disabled === true, ...(o.checked === undefined ? {} : { checked: o.checked }) }))
 			.children(
 				gutter && h.view.style(s.gutter).children(o.checked === true && Icon(h, "check", { size: 18, color: t.color.accent })),
+				o.glyph !== undefined && h.view.prop("importantForAccessibility", "no-hide-descendants").children(GlyphView(h, o.glyph, 18)),
 				h.view.style(s.text).children(
 					h.text.style({ ...s.label, ...(o.danger === true ? s.danger : {}) }).prop("numberOfLines", 1).children(o.label),
 					o.description !== undefined && h.text.style(s.description).children(o.description),
@@ -94,9 +97,9 @@ export const menuRows = <M>(h: Native.H<M>, entries: ReadonlyArray<MenuEntry | F
 		...entries.map((entry, index): Native.NoTextInput<M> => {
 			switch (entry._tag) {
 				case "Item":
-					return row({ key: entry.value, role: "menuitem", label: entry.label, description: entry.description, disabled: entry.disabled, danger: entry.tone === "danger", onPress: options.pick(entry.value, undefined) })
+					return row({ key: entry.value, role: "menuitem", label: entry.label, description: entry.description, disabled: entry.disabled, glyph: entry.glyph, danger: entry.tone === "danger", onPress: options.pick(entry.value, undefined) })
 				case "Checkbox":
-					return row({ key: entry.value, role: "checkbox", label: entry.label, description: entry.description, disabled: entry.disabled, checked: entry.checked, onPress: options.pick(entry.value, !entry.checked) })
+					return row({ key: entry.value, role: "checkbox", label: entry.label, description: entry.description, disabled: entry.disabled, glyph: entry.glyph, checked: entry.checked, onPress: options.pick(entry.value, !entry.checked) })
 				case "Radio":
 					return (
 						h.view.key(`radio:${entry.group}`).prop("role", "radiogroup").prop("accessibilityLabel", entry.label).children(
@@ -108,6 +111,7 @@ export const menuRows = <M>(h: Native.H<M>, entries: ReadonlyArray<MenuEntry | F
 									label: option.label,
 									description: option.description,
 									disabled: option.disabled,
+									glyph: option.glyph,
 									checked: option.value === entry.value,
 									onPress: options.pick(radioValue(entry.group, option.value), true),
 								})
@@ -119,7 +123,7 @@ export const menuRows = <M>(h: Native.H<M>, entries: ReadonlyArray<MenuEntry | F
 				case "Label":
 					return h.text.key(`label:${index}`).style(s.heading).prop("role", "heading").children(entry.label)
 				case "Submenu":
-					return row({ key: entry.value, role: "menuitem", label: entry.label, disabled: entry.disabled, submenu: true, onPress: options.openSubmenu(entry.value) })
+					return row({ key: entry.value, role: "menuitem", label: entry.label, disabled: entry.disabled, glyph: entry.glyph, submenu: true, onPress: options.openSubmenu(entry.value) })
 			}
 		}),
 	)

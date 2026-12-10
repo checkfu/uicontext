@@ -28,6 +28,9 @@ import { collectionTouch } from "./collection.stylex.ts"
 import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { RestoreCollectionFocus } from "./CollectionFocus.ts"
 import { Peek } from "./Peek.ts"
+import { ContextMenu, type ContextMenuArea, contextMenuClosed, ContextMenuState } from "./ContextMenu.ts"
+import { MenuEvents } from "./Menu.core.ts"
+import { choiceEdits, recordMenuEntries, recordMenuPick } from "./RecordMenu.core.ts"
 import {
 	BusyMark,
 	CellMarks,
@@ -124,6 +127,8 @@ export const RecordListModel = /* @__PURE__ */ Schema.Struct({
 	placed: Schema.Array(Schema.Struct({ item: Schema.String, before: Schema.NullOr(Schema.String), group: Schema.String })),
 	/** the record the Peek sheet shows */
 	peek: Schema.NullOr(Schema.String),
+	/** the right-click menu: open, and on which row's area */
+	rowMenu: ContextMenuState,
 })
 export type RecordListModel = typeof RecordListModel.Type
 
@@ -153,6 +158,10 @@ export const RecordListMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClosedPeek: {},
 	SteppedPeek: { by: Schema.Literals([1, -1]) },
 	OpenedPeekRecord: {},
+	/** the right-click menu asks to open, close or show a submenu */
+	ChangedRowMenu: { menu: ContextMenuState },
+	/** a pick in the right-click menu opened on `item` */
+	PickedRowMenu: { item: Schema.String, event: MenuEvents },
 	RefusedEdits: { requests: Schema.Array(Schema.String) },
 	MovedRow: { item: Schema.String, before: Schema.NullOr(Schema.String) },
 	StartedDrag: { item: Schema.String },
@@ -475,6 +484,7 @@ const styles = stylex.create({
 	},
 	rowSelected: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	rowPeeked: { boxShadow: `inset 2px 0 0 ${color.accent}` },
+	rowMenuOpen: { backgroundColor: color.hover },
 	// a row the app just added: tinted, then fading back as `fresh` lets go of it
 	rowFresh: { backgroundColor: { default: tint.accentSoft, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, transitionDuration: "0ms" },
 	rowAttention: {
@@ -940,6 +950,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 		scroll: null,
 		dragging: null,
 		peek: null,
+		rowMenu: contextMenuClosed,
 	}),
 }).make({
 	init: () => ({
@@ -960,6 +971,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 		dragging: null,
 		placed: [],
 		peek: null,
+		rowMenu: contextMenuClosed,
 	}),
 	subscriptions: ($) => [
 		ListAgent($),
@@ -1369,6 +1381,21 @@ export const RecordList = /* @__PURE__ */ Html.component({
 					? step
 					: rest.reduce((sent, toast) => sent.send(ToastProvider, toast), step.send(ToastProvider, first))
 			},
+			ChangedRowMenu: ({ menu }) => $.evolve({ rowMenu: menu }),
+			PickedRowMenu: ({ item, event }) => {
+				const rows = shortcutTargets(item, visibleSelection(model, layout)).flatMap((id) => layout.byId.get(id) ?? [])
+				const pick = recordMenuPick(event)
+				// a choice from a field that holds one, or an action, is done; ticking labels goes on
+				const done = pick._tag === "Action" || pick.checked === undefined ? { rowMenu: contextMenuClosed } : {}
+				if (pick._tag === "Action") {
+					return rows.length === 0 ? $.evolve(done) : $.evolve(done).emit(RecordListEvents.RequestedAction({ action: pick.action, items: rows.map((r) => r.id) }))
+				}
+				const property = propertyOf(props, pick.key)
+				if (property === undefined) return $.evolve(done)
+				const shown = (row: Item, key: string) => shownValue(model, props, row, key)
+				const values = new Map(choiceEdits(property, rows, shown, pick).map((e) => [e.item, e.value]))
+				return commitMany(pick.key, [...values.keys()], (row) => values.get(row.id) ?? null, false).evolve(done)
+			},
 			MovedRow: ({ item, before }) => reorder(item, before),
 			StartedDrag: ({ item }) => $.evolve({ dragging: item }),
 			EndedDrag: () => $.evolve({ dragging: null }),
@@ -1438,6 +1465,19 @@ export const RecordList = /* @__PURE__ */ Html.component({
 				checked: holds(editingValue, o.value),
 			})),
 		]
+
+		// the right-click menu: each row's area is named by the row's id after this prefix
+		const rowMenuPrefix = `${h.id("row-menu")}-`
+		const rowMenuItem = model.rowMenu.target?.startsWith(rowMenuPrefix) === true ? model.rowMenu.target.slice(rowMenuPrefix.length) : null
+		const rowMenuEntries = props.menu === undefined
+			? []
+			: recordMenuEntries({
+					fields: props.fields,
+					shortcuts,
+					menu: props.menu,
+					targets: rowMenuItem === null ? [] : shortcutTargets(rowMenuItem, [...selected]).flatMap((id) => layout.byId.get(id) ?? []),
+					shown: (row, key) => shownValue(model, props, row, key),
+				})
 
 		const actionBar =
 			selectable && selected.size > 0
@@ -1655,7 +1695,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 					}
 
 					const across = crossGroups(props, layout)
-					const rowView = (entry: Extract<Entry, { _tag: "Row" }>, element: ReturnType<typeof rowElement>) => {
+					const rowView = (entry: Extract<Entry, { _tag: "Row" }>, element: ReturnType<typeof rowElement>, area: ContextMenuArea | undefined) => {
 						const { item } = entry
 						const isSelected = selected.has(item.id)
 						const rowRefusals = refused.filter((r) => r.item === item.id)
@@ -1743,30 +1783,34 @@ export const RecordList = /* @__PURE__ */ Html.component({
 									.on("click", RecordListMessage.ClickedPeek({ item: item.id }))
 									.children(PeekGlyph(h)),
 							)
-						const row = element
+						const rowStyle = [
+							stylex.defaultMarker(),
+							styles.row,
+							isSelected && styles.rowSelected,
+							item.attention === true && !isSelected && styles.rowAttention,
+							model.peek === item.id && styles.rowPeeked,
+							props.fresh?.includes(item.id) === true && !isSelected && styles.rowFresh,
+							props.reorderable === true && styles.rowMovable,
+							// the row a right-click menu is open on stays marked, with the selection it applies to
+							model.rowMenu.open && !isSelected && rowMenuItem === item.id && styles.rowMenuOpen,
+						]
+						const attrs = element
 							.attrs({
 								role: "row",
 								"aria-selected": selectable ? `${isSelected}` : undefined,
 								"aria-level": layout.grouped === undefined && entry.children === undefined ? undefined : String((layout.grouped === undefined ? 1 : layout.subGrouped === undefined ? 2 : 3) + (item.depth ?? 0)),
 								"aria-expanded": (entry.children ?? 0) > 0 ? `${entry.folded !== true}` : undefined,
 								"aria-disabled": item.locked === undefined ? undefined : "true",
-								...sx(
-									stylex.defaultMarker(),
-									styles.row,
-									isSelected && styles.rowSelected,
-									item.attention === true && !isSelected && styles.rowAttention,
-									model.peek === item.id && styles.rowPeeked,
-									props.fresh?.includes(item.id) === true && !isSelected && styles.rowFresh,
-									props.reorderable === true && styles.rowMovable,
-								),
+								...(area === undefined ? sx(rowStyle) : {}),
 								...(props.reorderable === true ? dragSortAttrs.item(item.id, item.locked !== undefined, across ? undefined : (entry.group ?? undefined)) : {}),
 							})
-							.children(
-								...starts.map((c) => cellView(item, c.column, c.property, false)),
-								title,
-								...ends.map((c) => cellView(item, c.column, c.property, true)),
-							)
-						return row
+						// a row opens the menu without becoming a Tab stop: its cells are
+						const row = area === undefined ? attrs : area(attrs.attr("tabindex", "-1"), `${rowMenuPrefix}${item.id}`, rowStyle)
+						return row.children(
+							...starts.map((c) => cellView(item, c.column, c.property, false)),
+							title,
+							...ends.map((c) => cellView(item, c.column, c.property, true)),
+						)
 					}
 
 					const groupView = (entry: Extract<Entry, { _tag: "Group" }>, element: ReturnType<typeof rowElement>) => {
@@ -1807,8 +1851,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 					const sized = { keys: layout.keys, itemSize: props.rowHeight ?? 40, initialCount: 40, overscan: 6 }
 					const virtualProps = model.scroll === null ? sized : { ...sized, scrollTo: model.scroll }
 					const body = h.div.attrs(sx(styles.body))
-					return (props.reorderable === true ? body.onMount(RowDrag({})) : body).children(
-						VirtualList(h, {
+					const rows = (area: ContextMenuArea | undefined) => VirtualList(h, {
 							props: virtualProps,
 							view: (virtualList) =>
 								virtualList
@@ -1843,7 +1886,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 																element: rowElement(layout.keys[index]!).attr("role", "row"),
 																index,
 															})
-															return entry._tag === "Group" ? groupView(entry, element) : rowView(entry, element)
+															return entry._tag === "Group" ? groupView(entry, element) : rowView(entry, element, area)
 														}),
 													),
 											),
@@ -1901,8 +1944,19 @@ export const RecordList = /* @__PURE__ */ Html.component({
 													),
 											),
 									),
-						}),
-					)
+						})
+					const list = props.reorderable === true ? body.onMount(RowDrag({})) : body
+					// with the app's `menu`, a right click (a long press by touch) on a row opens it; without, the browser's own
+					return props.menu === undefined
+						? list.children(rows(undefined))
+						: ContextMenu(h, {
+								key: "row-menu",
+								state: model.rowMenu,
+								onStateChange: (menu) => RecordListMessage.ChangedRowMenu({ menu }),
+								entries: rowMenuEntries,
+								onSelect: (event) => (rowMenuItem === null ? undefined : RecordListMessage.PickedRowMenu({ item: rowMenuItem, event })),
+								view: (area) => list.children(rows(area)),
+							})
 				},
 			}),
 		)

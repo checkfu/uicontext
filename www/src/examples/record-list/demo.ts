@@ -8,7 +8,7 @@ import { RecordList } from "../../../../src/RecordList.ts"
 import { Item, Value } from "../../../../src/Property.ts"
 import { collectionKeymap, KeymapLegend } from "../../../../src/RecordKeys.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { applyEdit, issueFields, issues, issueShortcuts } from "../_shared/issues.ts"
+import { applyEdit, issueFields, issueMenu, issues, issueShortcuts } from "../_shared/issues.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
 import { only } from "../../../../src/Emit.ts"
 
@@ -36,7 +36,7 @@ export const IssueList = Html.component({
 				outcomes: (outcomes) => [...outcomes.slice(-10), { _tag: "Accepted", request }],
 			}),
 		RequestedIssueAction: ($, { action, items }) =>
-			action === "archive" ? $.evolve({ records: (all) => all.filter((r) => !items.includes(r.id)) }) : $.model,
+			action === "archive" || action === "trash" ? $.evolve({ records: (all) => all.filter((r) => !items.includes(r.id)) }) : $.model,
 		RequestedIssueView: ($, { view }) => $.evolve({ view }),
 	},
 	view: (h, { records, outcomes, view }) =>
@@ -62,6 +62,8 @@ export const IssueList = Html.component({
 							{ id: "archive", label: "Archive" },
 							{ id: "trash", label: "Delete", tone: "danger", consequential: true },
 						],
+						// a right click on a row: its fields' choices, then these; for the selection when the row is in it
+						menu: issueMenu,
 						empty: { title: "No issues", hint: "Issues you create show up here." },
 						outcomes,
 					},

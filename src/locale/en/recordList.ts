@@ -10,6 +10,7 @@ export const recordListLabels = {
 	"recordList.noMatches": "No matches",
 	"recordList.peekAtName": "Peek at {name}",
 	"recordList.peekSpace": "Peek (Space)",
+	"recordList.select": "Select",
 	"recordList.selectTitle": "Select {title}",
 	"recordList.showSubItems": "Show sub-items ({count})",
 	"recordList.hideSubItems": "Hide sub-items ({count})",

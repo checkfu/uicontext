@@ -1,6 +1,7 @@
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { Outcome } from "./domain/Outcome.ts"
+import { RecordMenu } from "./RecordMenu.core.ts"
 import { FieldShortcut, Item, Property, RecordViewEvents, type Value, ViewInput, viewOf, visibleFields } from "./domain/Record.ts"
 import { filterItems, type Group, groupItems, ItemAction, sameValue, sortItems, TITLE } from "./domain/RecordQuery.ts"
 import { nestRecords } from "./domain/RecordTree.ts"
@@ -70,6 +71,11 @@ export const RecordListProps = /* @__PURE__ */ Schema.Struct({
 	locale: Schema.optional(Schema.String),
 	/** records the app just added, tinted until it takes them off the list */
 	fresh: Schema.optional(Schema.Array(Schema.String)),
+	/**
+	 * what a right click (a long press by touch) on a record opens: its fields' choices, then the app's
+	 * entries. It applies to the selection when the record is in it. Without it, the browser's own menu
+	 */
+	menu: Schema.optional(RecordMenu),
 })
 export type RecordListProps = typeof RecordListProps.Type
 

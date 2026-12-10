@@ -8,7 +8,7 @@ import { Board } from "../../../../src/Board.ts"
 import { Item, Value } from "../../../../src/Property.ts"
 import { collectionKeymap, KeymapLegend } from "../../../../src/RecordKeys.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { applyEdit, issueFields, issues, issueShortcuts } from "../_shared/issues.ts"
+import { applyEdit, issueFields, issueMenu, issues, issueShortcuts } from "../_shared/issues.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
 import { only } from "../../../../src/Emit.ts"
 
@@ -22,6 +22,7 @@ const Message = UiSchema.TaggedEnum({
 	RequestedReorderIssue: { item: Schema.String, before: Schema.NullOr(Schema.String) },
 	RequestedNewIssue: { group: Schema.optional(Schema.String), title: Schema.optional(Schema.String) },
 	RequestedIssueView: { view: View },
+	RequestedIssueAction: { action: Schema.String, items: Schema.Array(Schema.String) },
 })
 
 /** Moves `item` before `before` in the app's order, or to the end. */
@@ -70,6 +71,8 @@ export const IssueBoard = Html.component({
 				],
 			}),
 		RequestedIssueView: ($, { view }) => $.evolve({ view }),
+		RequestedIssueAction: ($, { action, items }) =>
+			action === "archive" || action === "trash" ? $.evolve({ records: (all) => all.filter((r) => !items.includes(r.id)) }) : $.model,
 	},
 	view: (h, { records, outcomes, view }) =>
 		h.div.attrs(sx(styles.stack)).children(
@@ -83,6 +86,8 @@ export const IssueBoard = Html.component({
 						card: [{ key: "assignee", at: "corner" }, { key: "priority", iconOnly: true }, { key: "labels" }, { key: "due" }],
 						// single keys open a field's picker on the focused card (or every selected one)
 						shortcuts: issueShortcuts,
+						// a right click on a card: its fields' choices, then these
+						menu: issueMenu,
 						create: "New issue",
 						quickAdd: true,
 						reorderable: true,
@@ -96,6 +101,7 @@ export const IssueBoard = Html.component({
 						RequestedCreate: ({ group, title }) =>
 							Message.RequestedNewIssue({ ...(group === undefined ? {} : { group }), ...(title === undefined ? {} : { title }) }),
 						RequestedView: ({ view }) => Message.RequestedIssueView({ view }),
+						RequestedAction: ({ action, items }) => Message.RequestedIssueAction({ action, items }),
 					}),
 				}),
 			),

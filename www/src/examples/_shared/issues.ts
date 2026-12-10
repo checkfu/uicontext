@@ -97,6 +97,19 @@ export const issueShortcuts = [
 	{ key: "a", field: "assignee", label: "Assignee" },
 ]
 
+/**
+ * What a right click on an issue opens after its fields' choices: the app's own entries. A pick asks
+ * for `RequestedAction` with the entry's value.
+ */
+export const issueMenu = {
+	entries: [
+		{ _tag: "Item" as const, value: "copy-id", label: "Copy ID", shortcut: "mod+." },
+		{ _tag: "Item" as const, value: "archive", label: "Archive" },
+		{ _tag: "Separator" as const },
+		{ _tag: "Item" as const, value: "trash", label: "Delete", tone: "danger" as const, shortcut: "mod+backspace" },
+	],
+}
+
 /** Applies an accepted edit to a record: the title, or one of its values. */
 export const applyEdit = (record: Item, key: string, value: Item["values"][string]): Item =>
 	key === "title" ? { ...record, title: String(value) } : { ...record, values: { ...record.values, [key]: value } }

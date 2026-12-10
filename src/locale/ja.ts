@@ -2887,6 +2887,7 @@ export const ja: Translation = {
 	"recordList.noMatches": "一致する項目はありません",
 	"recordList.peekAtName": "{name}をプレビュー",
 	"recordList.peekSpace": "プレビュー（Space）",
+	"recordList.select": "選択",
 	"recordList.selectTitle": "{title}を選択",
 	"recordList.showSubItems": "サブアイテムを表示（{count}）",
 	"recordList.hideSubItems": "サブアイテムを隠す（{count}）",

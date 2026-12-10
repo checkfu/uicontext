@@ -3180,6 +3180,7 @@ export const ar: Translation = {
 	"recordList.noMatches": "لا توجد نتائج مطابقة",
 	"recordList.peekAtName": "إلقاء نظرة على {name}",
 	"recordList.peekSpace": "إلقاء نظرة (Space)",
+	"recordList.select": "تحديد",
 	"recordList.selectTitle": "تحديد {title}",
 	"recordList.showSubItems": "إظهار العناصر الفرعية ({count})",
 	"recordList.hideSubItems": "إخفاء العناصر الفرعية ({count})",
