@@ -21,7 +21,7 @@ export const SettingItem = /* @__PURE__ */ Schema.Struct({
 	options: Schema.optional(Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String }))),
 	value: Schema.optional(Schema.String),
 	/**
-	 * a row that opens its own page: it shows `summary` ("Slack, #eng-alerts") and a ›, and a press
+	 * a row that opens its own page: it shows `summary` ("Team chat, #eng-alerts") and a ›, and a press
 	 * asks with `RequestedOpen`
 	 */
 	opens: Schema.optional(Schema.Boolean),

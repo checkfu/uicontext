@@ -11,7 +11,7 @@ const props: SettingListProps = {
 	label: "Notifications",
 	items: [
 		{ id: "digest", label: "Daily digest", description: "A summary of what changed", on: true },
-		{ id: "slack", label: "Slack", opens: true, summary: "#eng-alerts", status: "on" },
+		{ id: "chat", label: "Team chat", opens: true, summary: "#eng-alerts", status: "on" },
 		{ id: "email", label: "Email", opens: true, summary: "Not set up", status: "off" },
 	],
 }
@@ -19,11 +19,11 @@ const props: SettingListProps = {
 describe("an opening row", () => {
 	it("asks to open its page, and never to switch", () => {
 		const s = Story.start(SettingList, props)
-		s.send(SettingListCoreMessage.PressedOpen({ id: "slack" }))
-		s.emitted(SettingListEvents.RequestedOpen({ id: "slack" }))
-		s.send(SettingListCoreMessage.Toggled({ id: "slack", on: true }))
+		s.send(SettingListCoreMessage.PressedOpen({ id: "chat" }))
+		s.emitted(SettingListEvents.RequestedOpen({ id: "chat" }))
+		s.send(SettingListCoreMessage.Toggled({ id: "chat", on: true }))
 		s.send(SettingListCoreMessage.PressedOpen({ id: "digest" }))
-		expect(problem(props, "slack", "switch", undefined)).toBe("Slack opens its own page; it has no value to set here.")
+		expect(problem(props, "chat", "switch", undefined)).toBe("Team chat opens its own page; it has no value to set here.")
 	})
 
 	it("is one button with its summary, dot and ›", async () => {
@@ -37,7 +37,7 @@ describe("an opening row", () => {
 				{},
 			),
 		)
-		expect(html).toMatch(/<button[^>]*type="button"[^>]*>.*Slack.*#eng-alerts.*›<\/span><\/button>/s)
+		expect(html).toMatch(/<button[^>]*type="button"[^>]*>.*Team chat.*#eng-alerts.*›<\/span><\/button>/s)
 		expect(html).toContain('data-status="on"')
 		expect(html).toContain('data-status="off"')
 	})
