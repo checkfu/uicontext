@@ -336,6 +336,12 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		views: { native: ["src/native/ClientGrants.ts"] },
 		props: "ClientGrantsProps",
 	},
+	"branch-rules": {
+		title: "Branch Rules",
+		core: "src/BranchRules.core.ts",
+		views: { native: ["src/native/BranchRules.ts"] },
+		props: "BranchRulesProps",
+	},
 	"run-policy": {
 		title: "Run Policy",
 		core: "src/RunPolicy.core.ts",

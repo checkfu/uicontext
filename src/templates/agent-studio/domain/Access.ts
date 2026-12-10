@@ -1,6 +1,7 @@
 import { Schema } from "effect"
 import { formatCount } from "../../../domain/Format.ts"
 import { Member, type MemberRole, PendingInvitation } from "../../../Members.core.ts"
+import { BranchRule, branchRuleProblem } from "../../../domain/BranchRule.ts"
 
 // Who works in a repository and what each may do there. Owners and admins change its setup and who's
 // here; members start workspaces and merge; readers follow along. Only an owner changes an owner,
@@ -20,6 +21,8 @@ export const RepoAccess = /* @__PURE__ */ Schema.Struct({
 	repo: Schema.String,
 	members: Schema.Array(Member),
 	invitations: Schema.Array(PendingInvitation),
+	/** what it takes to change its branches; absent when the runner keeps none */
+	rules: Schema.optional(Schema.Array(BranchRule)),
 })
 export type RepoAccess = typeof RepoAccess.Type
 
@@ -29,10 +32,21 @@ export const AccessChange = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Remove", { person: Schema.String }),
 	Schema.TaggedStruct("Resend", { id: Schema.String }),
 	Schema.TaggedStruct("Revoke", { id: Schema.String }),
+	/** keep a branch rule: a changed one, or a new one whose id no rule has */
+	Schema.TaggedStruct("SaveRule", { rule: BranchRule }),
+	Schema.TaggedStruct("RemoveRule", { id: Schema.String }),
 ])
 export type AccessChange = typeof AccessChange.Type
 
 export const ACCESS_ADMIN_ONLY = "Only owners and admins change who’s here."
+export const RULES_ADMIN_ONLY = "Only owners and admins change branch rules."
+
+const RULE_PROBLEMS = {
+	pattern: "Name the branches it covers.",
+	spaces: "Branch names have no spaces.",
+	taken: "Another rule covers those branches.",
+	reviews: "Pick how many reviews.",
+} as const
 
 /** What the invite form says under it. */
 export const INVITE_NOTE = "A link works once, for a week. With an email, only that person can use it."
@@ -55,7 +69,7 @@ export const managedBy = (access: RepoAccess, me: string): ReadonlyArray<string>
 
 /** Why `me` can't make this change, or null. */
 export const accessProblem = (access: RepoAccess, me: string, change: AccessChange): string | null => {
-	if (!managesAccess(access, me)) return ACCESS_ADMIN_ONLY
+	if (!managesAccess(access, me)) return change._tag === "SaveRule" || change._tag === "RemoveRule" ? RULES_ADMIN_ONLY : ACCESS_ADMIN_ONLY
 	const owners = access.members.filter((m) => m.role === "owner").length
 	switch (change._tag) {
 		case "Invite": {
@@ -79,10 +93,16 @@ export const accessProblem = (access: RepoAccess, me: string, change: AccessChan
 		case "Resend":
 		case "Revoke":
 			return access.invitations.some((i) => i.id === change.id) ? null : "That invitation is gone."
+		case "SaveRule": {
+			const problem = branchRuleProblem(change.rule, access.rules ?? [])
+			return problem === null ? null : RULE_PROBLEMS[problem]
+		}
+		case "RemoveRule":
+			return (access.rules ?? []).some((r) => r.id === change.id) ? null : "That rule is gone."
 	}
 }
 
-/** The repository's people after the change (one `accessProblem` passed); `at` stamps a new or resent invitation. */
+/** The repository after the change (one `accessProblem` passed); `at` stamps a new or resent invitation, or a new rule. */
 export const applyAccess = (access: RepoAccess, change: AccessChange, at: { readonly id: string; readonly sent: string }): RepoAccess => {
 	switch (change._tag) {
 		case "Invite":
@@ -95,6 +115,14 @@ export const applyAccess = (access: RepoAccess, change: AccessChange, at: { read
 			return { ...access, invitations: access.invitations.map((i) => (i.id === change.id ? { id: i.id, role: i.role, sent: at.sent, ...(i.email === undefined ? {} : { email: i.email }) } : i)) }
 		case "Revoke":
 			return { ...access, invitations: access.invitations.filter((i) => i.id !== change.id) }
+		case "SaveRule": {
+			const rules = access.rules ?? []
+			const rule = { ...change.rule, pattern: change.rule.pattern.trim() }
+			// a new rule takes the id the runner gives it
+			return { ...access, rules: rules.some((r) => r.id === rule.id) ? rules.map((r) => (r.id === rule.id ? rule : r)) : [...rules, { ...rule, id: at.id }] }
+		}
+		case "RemoveRule":
+			return { ...access, rules: (access.rules ?? []).filter((r) => r.id !== change.id) }
 	}
 }
 

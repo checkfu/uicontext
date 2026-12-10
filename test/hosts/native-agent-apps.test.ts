@@ -52,5 +52,12 @@ describe("connected apps on native", () => {
 			yield* play.fire(role("button", { name: "Remove Lena Park" }), "press", press)
 			yield* play.expect(Locator.testId("member-lena")).toBeAbsent()
 			yield* play.expect(Locator.text("3 people · you’re an owner")).toExist()
+			// branch rules: agents keep off release branches; turn them away from the base too
+			yield* play.expect(Locator.text("Needs 2 reviews · checks pass · agents keep off")).toExist()
+			yield* play.expect(Locator.text("Only owners and admins change branch rules.")).toExist()
+			yield* play.fire(Locator.testId("branch-rule-edit-rule-base"), "press", press)
+			yield* play.fire(Locator.testId("branch-rule-agents-none"), "press", press)
+			yield* play.fire(Locator.testId("branch-rule-save"), "press", press)
+			yield* play.expect(Locator.text("Needs 1 review · checks pass · agents keep off")).toExist()
 		})))
 })

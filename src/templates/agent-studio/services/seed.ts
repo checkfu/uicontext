@@ -97,6 +97,14 @@ export const sampleSettings = (list: ReadonlyArray<Repo>): StudioSettings => ({
 				{ id: "sam", name: "Sam Ortiz", kind: "person" as const, email: "sam@fieldwork.dev", role: "member" },
 			],
 		invitations: i === 0 ? [{ id: "invite-priya", email: "priya@fieldwork.dev", role: "member", sent: "Sent Nov 28" }] : [],
+		// agents work on their own branches and reach the base through a reviewed pull request
+		rules: i === 0
+			? [
+				{ id: "rule-base", pattern: r.base, reviews: 1, checks: true, forcePush: false, agents: "pullRequest" as const },
+				{ id: "rule-release", pattern: "release/*", reviews: 2, checks: true, forcePush: false, agents: "none" as const },
+				{ id: "rule-agents", pattern: "agent/**", reviews: 0, checks: false, forcePush: true, agents: "push" as const },
+			]
+			: [{ id: "rule-base", pattern: r.base, reviews: 2, checks: true, forcePush: false, agents: "pullRequest" as const }],
 	})),
 	// the API's admins start its workspaces on the deeper model; you have no default of your own yet
 	defaults: list[1] === undefined ? [] : [{ scope: "repo" as const, repo: list[1].id, harness: "terminal", model: "quill-4-deep", effort: "high" as const, fast: false }],

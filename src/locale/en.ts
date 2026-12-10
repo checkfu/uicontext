@@ -139,6 +139,7 @@ import { sampleEmailLabels } from "./en/sampleEmail.ts"
 import { heldRunsLabels } from "./en/heldRuns.ts"
 import { workspaceMapLabels } from "./en/workspaceMap.ts"
 import { runPolicyLabels } from "./en/runPolicy.ts"
+import { branchRulesLabels } from "./en/branchRules.ts"
 import { clientGrantsLabels } from "./en/clientGrants.ts"
 import { eventTriggersLabels } from "./en/eventTriggers.ts"
 import { triggerAddressLabels } from "./en/triggerAddress.ts"
@@ -429,6 +430,7 @@ export const en = {
 	...inlineDatabaseLabels,
 	...recordChartLabels,
 	...runPolicyLabels,
+	...branchRulesLabels,
 	...clientGrantsLabels,
 	...eventTriggersLabels,
 	...heldRunsLabels,
