@@ -1740,6 +1740,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/treemap.ts"
         },
         {
+          "path": "src/locale/en/triageActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/triageActions.ts"
+        },
+        {
           "path": "src/locale/en/triggerAddress.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/triggerAddress.ts"
@@ -3203,6 +3208,11 @@
           "path": "src/locale/en/treemap.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/treemap.ts"
+        },
+        {
+          "path": "src/locale/en/triageActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/triageActions.ts"
         },
         {
           "path": "src/locale/en/triggerAddress.ts",
@@ -4675,6 +4685,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/treemap.ts"
         },
         {
+          "path": "src/locale/en/triageActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/triageActions.ts"
+        },
+        {
           "path": "src/locale/en/triggerAddress.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/triggerAddress.ts"
@@ -6143,6 +6158,11 @@
           "path": "src/locale/en/treemap.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/treemap.ts"
+        },
+        {
+          "path": "src/locale/en/triageActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/triageActions.ts"
         },
         {
           "path": "src/locale/en/triggerAddress.ts",
@@ -7618,6 +7638,11 @@
           "path": "src/locale/en/treemap.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/treemap.ts"
+        },
+        {
+          "path": "src/locale/en/triageActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/triageActions.ts"
         },
         {
           "path": "src/locale/en/triggerAddress.ts",
@@ -21190,6 +21215,122 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "triage-actions",
+      "type": "registry:item",
+      "title": "Triage Actions",
+      "description": "Accept, decline, mark as a duplicate or snooze the item in front of you, with a comment and the shortcuts Shift+1, Shift+2, Shift+3 and H.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/action-toolbar",
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/dialog",
+        "checkfu/uicontext/input",
+        "checkfu/uicontext/page-keys",
+        "checkfu/uicontext/snooze-picker",
+        "checkfu/uicontext/switch"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/TriageActions.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TriageActions.core.ts"
+        },
+        {
+          "path": "src/TriageActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TriageActions.ts"
+        },
+        {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/triageActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/triageActions.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -47258,6 +47399,16 @@
           "target": "~/src/ui/uicontext/components/TreeView.ts"
         },
         {
+          "path": "src/TriageActions.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TriageActions.core.ts"
+        },
+        {
+          "path": "src/TriageActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TriageActions.ts"
+        },
+        {
           "path": "src/TriggerAddress.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/TriggerAddress.core.ts"
@@ -49856,6 +50007,11 @@
           "path": "src/locale/en/treemap.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/treemap.ts"
+        },
+        {
+          "path": "src/locale/en/triageActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/triageActions.ts"
         },
         {
           "path": "src/locale/en/triggerAddress.ts",
@@ -54820,6 +54976,184 @@
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "triage-actions-native",
+      "type": "registry:item",
+      "title": "Triage Actions for Effect UI Native",
+      "description": "The triage actions for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/SnoozePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SnoozePicker.core.ts"
+        },
+        {
+          "path": "src/TriageActions.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TriageActions.core.ts"
+        },
+        {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/dates/Snooze.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/Snooze.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/layout/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/snoozePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/snoozePicker.ts"
+        },
+        {
+          "path": "src/locale/en/triageActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/triageActions.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/BarActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/BarActions.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Separator.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/SnoozePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SnoozePicker.ts"
+        },
+        {
+          "path": "src/native/Switch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Switch.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/TriageActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TriageActions.ts"
         },
         {
           "path": "src/native/tokens.ts",

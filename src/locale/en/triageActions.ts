@@ -1,0 +1,16 @@
+export const triageActionsLabels = {
+	"triageActions.label": "Triage",
+	"triageActions.accept": "Accept",
+	"triageActions.decline": "Decline",
+	"triageActions.duplicate": "Mark as duplicate",
+	"triageActions.snooze": "Snooze",
+	"triageActions.snoozedUntil": "Snoozed until {when}",
+	"triageActions.acceptTitle": "Accept {subject}",
+	"triageActions.declineTitle": "Decline {subject}",
+	"triageActions.snoozeTitle": "Snooze {subject}",
+	"triageActions.acceptNote": "Add a comment",
+	"triageActions.declineNote": "Say why it's declined",
+	"triageActions.subscribe": "Follow updates",
+	"triageActions.cancel": "Cancel",
+	"triageActions.unsnooze": "Bring back now",
+} as const
