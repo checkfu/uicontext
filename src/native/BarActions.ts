@@ -21,6 +21,15 @@ import { pressFeedback } from "./Theme.ts"
 //     },
 //   },
 //
+// A screen whose buttons hang on more than its Model, such as a draft against a saved record from a
+// query, reports them from its view instead, with BarButtons around what it draws:
+//
+//   BarButtons(h, {
+//     props: { actions: [{ id: "save", label: "Save", tone: "primary", disabled: !dirty }] },
+//     onEmit: { Pressed: ({ action }) => (action === "save" ? Msg.PressedSave() : undefined) },
+//     view: () => content,
+//   })
+//
 // An app that draws its stack without `stackPanes` wraps each screen once, under the frame:
 //
 //   Stack(h, { entries, screen: (s, entry) => screenActions(s, { entry, top: entry.id === entries.at(-1)?.id, view: () => screen(s, entry) }) })
@@ -144,3 +153,41 @@ export const screenActions = <R>(s: Native.H<never>, options: {
 		props: { entry: String(options.entry.id), top: options.top, pane: options.pane ?? "main" },
 		view: () => options.view() as View.Content<never, R>,
 	}) as unknown as Native.NoTextInput<never, R>
+
+const BarButtonsMessage = UiSchema.TaggedEnum({
+	Heard: { action: Schema.String },
+})
+
+/** A press on one of the buttons BarButtons reported. */
+export const BarButtonsEvents = UiSchema.TaggedEnum({
+	Pressed: { action: Schema.String },
+})
+
+/**
+ * A screen's bar buttons from anything its view knows: a query's result, a read, a draft. It reports
+ * `actions` to the screen around it, as a screen's own `report` does from its Model, and emits a
+ * press on one of them, so several can sit in one screen. Outside a stack's screen it reports to nobody.
+ */
+export const BarButtons = Native.component({
+	name: "BarButtons",
+	props: Schema.Struct({ actions: Schema.Array(BarAction) }),
+	model: Schema.Null,
+	message: BarButtonsMessage,
+	events: BarButtonsEvents,
+	reads: {
+		bar: {
+			provider: ScreenActions,
+			optional: true,
+			report: (_model, props) => props.actions,
+			onChange: ({ pressed }) => (pressed === null ? undefined : BarButtonsMessage.Heard({ action: pressed.action })),
+		},
+	},
+	restore: false,
+}).make({
+	init: () => null,
+	update: {
+		// only this one's buttons, and only while they can be pressed
+		Heard: ($, { action }) => ($.props.actions.some((a) => a.id === action && a.disabled !== true) ? $.emit(BarButtonsEvents.Pressed({ action })) : $.model),
+	},
+	parts: () => ({}),
+})

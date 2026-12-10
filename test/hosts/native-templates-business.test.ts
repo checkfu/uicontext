@@ -1310,6 +1310,13 @@ describe("storefront on native", () => {
 				yield* play.fire(Locator.testId(`product-${product.id}`), "press", press)
 				yield* play.expect(Locator.testId("product-editor")).toExist()
 				yield* play.expect(Locator.text("No changes")).toExist()
+				// Discard and Save sit in the bar, live once there's a change; Discard takes it back
+				yield* play.expect(role("button", { name: "Save" })).toExist()
+				expect(play.root.all(Locator.testId("bar-save"))[0]?.props?.["accessibilityState"]).toMatchObject({ disabled: true })
+				yield* play.fire(Locator.testId("variant-stock-0"), "input", { value: "7" })
+				yield* play.expect(Locator.text("1 unsaved change")).toExist()
+				yield* play.fire(Locator.testId("bar-discard"), "press", press)
+				yield* play.expect(Locator.text("No changes")).toExist()
 				yield* play.fire(Locator.testId("product-price"), "input", { value: "abc" })
 				yield* play.fire(Locator.testId("product-apply-price"), "press", press)
 				yield* play.expect(Locator.text("Enter a price like 48 or 48.50 to apply it to every variant.")).toExist()
@@ -1317,7 +1324,7 @@ describe("storefront on native", () => {
 				yield* play.fire(Locator.testId("product-apply-price"), "press", press)
 				yield* play.fire(Locator.testId("variant-stock-0"), "input", { value: "9" })
 				yield* play.expect(Locator.text("1 unsaved change")).toExist()
-				yield* play.fire(Locator.testId("product-save"), "press", press)
+				yield* play.fire(Locator.testId("bar-save"), "press", press)
 				yield* play.expect(Locator.text("Product saved")).toExist()
 
 				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
@@ -1332,7 +1339,7 @@ describe("storefront on native", () => {
 				yield* play.expect(Locator.make("the cover", (root) => Locator.elements(root).filter((n) => n.props?.["accessibilityLabel"] === "IMG 2042, cover"))).toExist()
 				yield* play.fire(role("button", { name: "Remove IMG 2041" }), "press", press)
 				yield* play.expect(role("button", { name: "Remove IMG 2041" })).toBeAbsent()
-				yield* play.fire(Locator.testId("product-save"), "press", press)
+				yield* play.fire(Locator.testId("bar-save"), "press", press)
 				yield* play.expect(Locator.text("Product added")).toExist()
 			}),
 			{ routes: StoreRoute },
