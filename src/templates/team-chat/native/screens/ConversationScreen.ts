@@ -261,14 +261,15 @@ const Post = Schema.Struct({ message: ChannelMessage, parent: Schema.NullOr(Sche
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.panel },
 	sheet: { gap: t.space.lg },
-	detailsRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm, borderBottomWidth: 1, borderColor: t.color.line },
+	// the topic line and the tabs start at the screen's gutter, under the large title
+	detailsRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, borderBottomWidth: 1, borderColor: t.color.line },
 	detailsTopic: { ...t.type.meta, color: t.color.muted, flex: 1 },
 	detailsCount: { ...t.type.meta, color: t.color.muted },
 	pressed: { opacity: 0.6 },
 	joinBar: { gap: t.space.sm, alignItems: "center", padding: t.space.lg, borderTopWidth: 1, borderColor: t.color.line },
 	joinText: { ...t.type.meta, color: t.color.muted, textAlign: "center" },
 	error: { ...t.type.meta, color: t.color.danger },
-	tabs: { paddingHorizontal: t.space.lg, paddingVertical: t.space.sm, borderBottomWidth: 1, borderColor: t.color.line },
+	tabs: { paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, borderBottomWidth: 1, borderColor: t.color.line },
 	note: { ...t.type.meta, color: t.color.muted, flex: 1 },
 	link: { ...t.type.meta, color: t.color.accent, fontWeight: t.weight.medium },
 	actions: { flexDirection: "row", justifyContent: "flex-end", gap: t.space.sm },

@@ -330,6 +330,18 @@ describe("native lists and records", () => {
 			}),
 		))
 
+	it("ActivityInbox: its rows start at the screen's gutter; a face's initials keep their size at large text", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(ActivityInbox, { items: activity, filter: "all", now })
+				yield* play.expect(role("button", { name: "All, 1 unread" })).toExist()
+				const row = Locator.elements(play.root.container).find((n) => styleOf(n).borderBottomWidth === light.stroke.hairline && styleOf(n).paddingVertical === light.space.md)!
+				expect(styleOf(row).paddingHorizontal).toBe(light.space.xl)
+				const initials = Locator.elements(play.root.container).find((n) => n.tag === "text" && Locator.textOf(n) === "AL")!
+				expect(initials.props?.["allowFontScaling"]).toBe(false)
+			}),
+		))
+
 	it("ActivityInbox: a filter with nothing in it says so", () =>
 		run(
 			Effect.gen(function* () {

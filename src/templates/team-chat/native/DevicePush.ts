@@ -19,7 +19,7 @@ import { PushLogic, PushMessage, showsPrompt } from "../push.ts"
 const styles = themed((t) => ({
 	stack: { position: "absolute", top: 0, start: 0, end: 0, zIndex: 40 },
 	inner: { padding: t.space.sm, gap: t.space.sm },
-	inline: { gap: t.space.sm, padding: t.space.md, marginHorizontal: t.space.lg, marginVertical: t.space.sm, borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised },
+	inline: { gap: t.space.sm, padding: t.space.md, marginHorizontal: t.space.xl, marginVertical: t.space.sm, borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised },
 	push: { flexDirection: "row", alignItems: "flex-start", gap: t.space.sm, padding: t.space.md, borderRadius: t.corner.card, borderCurve: "continuous", backgroundColor: t.color.raised, ...t.shadow.raised },
 	pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
 	text: { flex: 1, gap: 2 },

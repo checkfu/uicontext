@@ -105,6 +105,8 @@ export const GlyphView = <M>(h: Native.H<M>, glyph: Glyph, size = 16) => {
 						: h.text
 								.style({ ...s.initials, fontSize: Math.max(8, size * 0.42), color: dark ? `hsl(${hue}, 70%, 82%)` : `hsl(${hue}, 45%, 30%)` })
 								.prop("importantForAccessibility", "no")
+								// sized to the face: a larger reader text size would spill it past the circle
+								.prop("allowFontScaling", false)
 								.children(initials(glyph.name)),
 				)
 			const presence = glyph.presence
