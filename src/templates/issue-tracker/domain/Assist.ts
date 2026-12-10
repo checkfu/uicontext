@@ -6,15 +6,15 @@ import { Query } from "effect/ui"
 // and confirms, and then their own write makes the change, through the same rules a click goes through.
 
 /** What the menu offers. */
-export const AssistAction = /* @__PURE__ */ Schema.Literals(["spec", "next_steps", "history", "translate", "risks", "scope_changes", "customer_summary", "summary", "missed", "needs"])
+export const AssistAction = /* @__PURE__ */ Schema.Literals(["spec", "next_steps", "history", "translate", "risks", "scope_changes", "customer_summary", "summary", "missed"])
 export type AssistAction = typeof AssistAction.Type
 
 /** The pages that carry the menu. */
-export const AssistEntity = /* @__PURE__ */ Schema.Literals(["issue", "project", "initiative", "document", "customer", "cycle", "release", "team", "view", "inbox"])
+export const AssistEntity = /* @__PURE__ */ Schema.Literals(["issue", "project", "initiative", "document", "cycle", "release", "team", "view", "inbox"])
 export type AssistEntity = typeof AssistEntity.Type
 
 /** Where a confirmed draft may be put. */
-export const AssistDestination = /* @__PURE__ */ Schema.Literals(["comment", "description", "update", "document", "content", "issue", "notes"])
+export const AssistDestination = /* @__PURE__ */ Schema.Literals(["comment", "description", "update", "document", "content", "notes"])
 export type AssistDestination = typeof AssistDestination.Type
 
 /** Writing until the text is all in (or stopped); a draft until it's confirmed or thrown away. */
@@ -69,7 +69,6 @@ const offered: Readonly<Record<AssistEntity, ReadonlyArray<AssistAction>>> = {
 	project: ["spec", "next_steps", "history", "translate"],
 	initiative: ["spec", "next_steps", "history", "translate"],
 	document: ["spec", "next_steps", "history", "translate"],
-	customer: ["needs", "spec", "next_steps", "history", "translate"],
 	cycle: ["spec", "risks", "scope_changes"],
 	release: ["customer_summary", "risks"],
 	team: ["summary"],
@@ -88,11 +87,10 @@ export const actionLabels: Readonly<Record<AssistAction, string>> = {
 	customer_summary: "What shipped for customers",
 	summary: "Summarize and flag what looks stuck",
 	missed: "Summarize what I missed",
-	needs: "Summarize their needs",
 }
 
 const nouns: Readonly<Record<AssistEntity, string>> = {
-	issue: "issue", project: "project", initiative: "initiative", document: "document", customer: "customer", cycle: "cycle", release: "release", team: "team", view: "view", inbox: "Inbox",
+	issue: "issue", project: "project", initiative: "initiative", document: "document", cycle: "cycle", release: "release", team: "team", view: "view", inbox: "Inbox",
 }
 
 /** What an action is called on a page, and what it does there. */
@@ -109,7 +107,6 @@ export const entryOf = (entity: AssistEntity, action: AssistAction): { readonly 
 		customer_summary: "Its issues in plain words, for the people who use it",
 		summary: `Where this ${noun} stands and what looks stuck`,
 		missed: "What needs you, then the rest",
-		needs: "What they need, in their words, with the requests cited",
 	}
 	return { label: actionLabels[action], description: descriptions[action] }
 }
@@ -129,7 +126,6 @@ export const writingLabels: Readonly<Record<AssistAction, string>> = {
 	customer_summary: "Reading what shipped…",
 	summary: "Reading what's here and what looks stuck…",
 	missed: "Reading what you missed…",
-	needs: "Reading their requests…",
 }
 
 /** The languages Translate offers. */
@@ -145,7 +141,6 @@ const destinations: Readonly<Record<AssistEntity, ReadonlyArray<AssistDestinatio
 	project: ["update", "document"],
 	initiative: ["update"],
 	document: ["comment", "content"],
-	customer: ["issue"],
 	cycle: ["document"],
 	release: ["notes", "document"],
 	team: ["document"],
@@ -161,7 +156,6 @@ export const destinationLabels: Readonly<Record<AssistDestination, string>> = {
 	update: "Post as an update",
 	document: "Save as a document",
 	content: "Replace the document",
-	issue: "File as an issue",
 	notes: "Save as the release notes",
 }
 

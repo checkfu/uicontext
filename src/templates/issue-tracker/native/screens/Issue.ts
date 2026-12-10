@@ -44,7 +44,6 @@ import { ListSuggestions } from "../../queries/ListSuggestions.ts"
 import { TriageSuggestions } from "../suggestions.ts"
 import { AiMenu } from "../AiMenu.ts"
 import { DocumentList } from "./Documents.ts"
-import { CustomerRequests } from "./Customers.ts"
 import { ShipsIn } from "../ShipsIn.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
 import { similarIssues } from "../../domain/Similar.ts"
@@ -405,7 +404,6 @@ export const IssueScreen = Native.component({
 							Button(h, { label: summary === null ? "Summarize" : "Regenerate", size: "sm", emphasis: "outline", busy: model.summarizing, onPress: IssueMessage.PressedSummarize(), testID: `summarize-${issue.id}` }),
 						),
 						DocumentList(h, { key: `docs:${issue.id}`, props: { home: { _tag: "Issue", issue: issue.id }, now: h.props.now } }),
-						CustomerRequests(h, { key: `requests:${issue.id}`, props: { issue: issue.id, now: h.props.now } }),
 						h.text.style(s.heading).prop("role", "heading").children("Comments"),
 						Comments(h, {
 							key: `comments:${issue.id}`,

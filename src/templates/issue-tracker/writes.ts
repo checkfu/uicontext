@@ -2,7 +2,6 @@ import { Label, LabelChange } from "../../domain/Labels.ts"
 import { Command } from "effect/ui"
 import { Effect, Redacted, Schema } from "effect"
 import { AgentWorkTag } from "./domain/Agent.ts"
-import { CustomersTag } from "./domain/Customers.ts"
 import { FavoriteChange } from "../../domain/Favorites.ts"
 import { FavoritesTag } from "./domain/Favorites.ts"
 import { ReleaseChange } from "../../domain/Release.ts"
@@ -358,23 +357,6 @@ export class ChangeView extends Command.Service<ChangeView>()("issue-tracker/Cha
 					const saved = all.find((v) => v.id === change.id)
 					return saved === undefined ? Effect.void : Effect.asVoid(issues.saveView({ id: saved.id, label: change.label, view: saved.view }))
 				})))
-}
-
-/** Logs what a customer asked for against an issue. */
-export class AddRequest extends Command.Service<AddRequest>()("issue-tracker/AddRequest", {
-	args: { issue: Schema.String, customer: Schema.String, body: Schema.String },
-	error: IssueRefused,
-	invalidates: () => [CustomersTag],
-}) {
-	static readonly layer = this.toLayer(Issues.useSync((issues) => (add) => issues.addRequest(add)))
-}
-
-/** Takes a logged request back. */
-export class RemoveRequest extends Command.Service<RemoveRequest>()("issue-tracker/RemoveRequest", {
-	args: { id: Schema.String },
-	invalidates: () => [CustomersTag],
-}) {
-	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id }) => issues.removeRequest(id)))
 }
 
 /** A change to the workspace's settings; a new API key's value comes back, once. */

@@ -461,10 +461,10 @@ describe("issue tracker on native", () => {
 				yield* (yield* Router.Router).navigate("/settings/ai")
 				yield* play.expect(Locator.testId("credits-spent")).toExist()
 				// two days back: in the last 30 days, not the last 24 hours
-				const themes = Locator.text("Finding feedback themes").pipe(Locator.inside(Locator.testId("credits-spending")))
-				yield* play.expect(themes).toExist()
+				const loops = Locator.text("Loops").pipe(Locator.inside(Locator.testId("credits-spending")))
+				yield* play.expect(loops).toExist()
 				yield* play.fire(Locator.testId("credits-usage-range-day"), "press", press)
-				yield* play.expect(themes).toBeAbsent()
+				yield* play.expect(loops).toBeAbsent()
 				yield* play.fire(Locator.testId("feature-writer"), "change", { checked: false })
 				yield* (yield* Router.Router).navigate("/inbox")
 				const rows = Locator.make("inbox rows", (root) => Locator.elements(root).filter((n) => String(n.props?.["testID"] ?? "").startsWith("inbox-row-")))
@@ -749,27 +749,6 @@ describe("issue tracker on native", () => {
 				yield* play.expect(Locator.text("Platform's issues in it. 5 weekdays left.")).toExist()
 				yield* play.fire(Locator.testId("insights-team-mob"), "press", press)
 				yield* play.expect(Locator.text("Mobile's issues in it. 5 weekdays left.")).toExist()
-			}),
-			{ routes: IssueTrackerRoute },
-		))
-
-	it("logs a customer's request on an issue and opens the customer", () =>
-		run(
-			Effect.gen(function* () {
-				yield* (yield* Router.Router).navigate(IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id: "PLT-42" } })))
-				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
-				yield* play.expect(Locator.text("2 customers · $310,000 a year")).toExist()
-				yield* play.fire(Locator.testId("add-request"), "press", press)
-				yield* play.fire(Locator.testId("submit-request"), "press", press)
-				yield* play.expect(Locator.text("Pick the customer who asked.")).toExist()
-				yield* play.fire(Locator.testId("request-body"), "input", { value: "Need the reset time" })
-				yield* play.fire(role("button", { name: /^Customer:/u }), "press", press)
-				yield* play.fire(role("radio", { name: "Lumen Bank" }), "press", press)
-				yield* play.fire(Locator.testId("submit-request"), "press", press)
-				yield* play.expect(Locator.text("3 customers · $408,500 a year")).toExist()
-				yield* play.fire(Locator.testId("request-customer-req-1"), "press", press)
-				yield* play.expect(Locator.text("Halden Freight")).toExist()
-				yield* play.expect(Locator.testId("customer-request-req-7")).toExist()
 			}),
 			{ routes: IssueTrackerRoute },
 		))

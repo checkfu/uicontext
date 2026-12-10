@@ -41,12 +41,6 @@ export const IssueTrackerRoute = Route.union({
 	Drafts: Route.make("/ai-drafts"),
 	/** one team's week, written up: what shipped, what's in flight, what needs attention */
 	Digest: Route.make("/digest", { search: { team: Schema.optional(Schema.String) } }),
-	/** the customers, with what they pay and how many requests they made */
-	Customers: Route.make("/customers"),
-	/** what customers keep asking for, grouped into themes */
-	Themes: Route.make("/customers/themes"),
-	/** one customer: who looks after them and everything they asked for */
-	Customer: Route.make("/customers/:id", { params: { id: Schema.String } }),
 	Documents: Route.make("/documents", { search: { team: Schema.optional(Schema.String) } }),
 	Document: Route.make("/documents/:id", { params: { id: Schema.String } }),
 	/** questions about the workspace, or one issue, cycle or project (`scope` and `ref`); `chat` opens a past one */
@@ -86,7 +80,6 @@ export const viewRoute = (scope: IssueScope, view: string, first: string | undef
 
 export const viewHref = (view: string, first: string | undefined, scope: IssueScope = { _tag: "All" }) => IssueTrackerRoute.print(viewRoute(scope, view, first))
 export const documentHref = (id: string) => IssueTrackerRoute.print(IssueTrackerRoute.Document({ params: { id } }))
-export const customerHref = (id: string) => IssueTrackerRoute.print(IssueTrackerRoute.Customer({ params: { id } }))
 export const issueHref = (id: string) => IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id } }))
 /** Ask about the workspace, or one issue, cycle or project; with `chat`, that chat. */
 export const askRoute = (scope: { readonly kind: string; readonly ref: string }, chat: string | null = null) =>

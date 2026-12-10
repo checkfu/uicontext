@@ -54,7 +54,6 @@ import { Summary } from "../../../../Summary.ts"
 import { TriageSuggestions } from "../../components/TriageSuggestions.ts"
 import { AiMenu } from "../../components/AiMenu.ts"
 import { DocumentList } from "../../components/DocumentList.ts"
-import { CustomerRequests } from "../../components/CustomerRequests.ts"
 import { ShipsIn } from "../../components/ShipsIn.ts"
 import { similarIssues } from "../../domain/Similar.ts"
 import { SimilarList } from "../../../../SimilarList.ts"
@@ -607,7 +606,6 @@ export const IssuePageNoDeps = Html.component({
 							}),
 						),
 						DocumentList(h, { key: `docs:${issue.id}`, props: { home: { _tag: "Issue", issue: issue.id }, now: h.props.now } }),
-						CustomerRequests(h, { key: `requests:${issue.id}`, props: { issue: issue.id, now: h.props.now } }),
 						h.div.attrs(sx(styles.section)).children(
 							Delegation(h, {
 								key: `agent:${issue.id}`,

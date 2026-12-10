@@ -49,7 +49,6 @@ import { IssueDraftsScreen } from "./screens/IssueDrafts.ts"
 import { ListIssueDrafts } from "../queries/IssueDrafts.ts"
 import { FavoritesScreen } from "./screens/Favorites.ts"
 import { ReleaseScreen, ReleasesScreen, releaseTitlePast } from "./screens/Releases.ts"
-import { ListCustomers } from "../queries/Customers.ts"
 import { RoadmapScreen } from "./screens/Roadmap.ts"
 import { LoopsScreen } from "./screens/Loops.ts"
 import { AskScreen } from "./screens/Ask.ts"
@@ -63,14 +62,11 @@ import { ListReleases } from "../queries/Releases.ts"
 import type { Releases } from "../../../domain/Release.ts"
 import { ListDocuments } from "../queries/Documents.ts"
 import type { DocumentSummary } from "../domain/Documents.ts"
-import { ThemesScreen } from "./screens/Themes.ts"
-import { CustomerScreen, CustomersScreen } from "./screens/Customers.ts"
 import { SearchScreen } from "./screens/Search.ts"
 import { SignInScreen } from "./screens/SignIn.ts"
 import { SettingsScreen } from "./screens/Settings.ts"
 import { TriageScreen } from "./screens/Triage.ts"
 import { AssistLive } from "../services/Assist.ts"
-import { ThemesLive } from "../services/Themes.ts"
 import { CreditsLive } from "../services/Credits.ts"
 import { LoopsLive } from "../services/Loops.ts"
 import { ChangeCredits, GetCredits } from "../queries/Credits.ts"
@@ -153,7 +149,7 @@ const push = pushTo(IssueTrackerRoute)
 
 
 /** A top-level screen, as opposed to one record's page. */
-const isPlace = (route: IssueTrackerRoute) => route._tag !== "Issue" && route._tag !== "Cycle" && route._tag !== "Project" && route._tag !== "Initiative" && route._tag !== "Document" && route._tag !== "Customer" && route._tag !== "Release"
+const isPlace = (route: IssueTrackerRoute) => route._tag !== "Issue" && route._tag !== "Cycle" && route._tag !== "Project" && route._tag !== "Initiative" && route._tag !== "Document" && route._tag !== "Release"
 
 /** The link a route lights up, in the drawer and the tab bar. */
 const currentLink = (route: IssueTrackerRoute): string | undefined => {
@@ -175,7 +171,6 @@ const currentLink = (route: IssueTrackerRoute): string | undefined => {
 		case "Releases": case "Release": return "releases"
 		case "Roadmap": return "roadmap"
 		case "Loops": return "loops"
-		case "Customers": case "Customer": case "Themes": return "customers"
 		case "Search": return "search"
 		case "Ask": return "ask"
 		case "Digest": return "digest"
@@ -202,8 +197,6 @@ const titleOf = (route: IssueTrackerRoute, workspace: Workspace): string => {
 		case "Releases": case "Release": return "Releases"
 		case "Roadmap": return "Roadmap"
 		case "Loops": return "Loops"
-		case "Customers": case "Customer": return "Customers"
-		case "Themes": return "Themes"
 		case "Search": return "Search"
 		case "Ask": return "Ask"
 		case "Digest": return "Weekly digest"
@@ -269,7 +262,7 @@ const askAbout = (route: IssueTrackerRoute): AskScope | undefined => {
 const scrollsTitle = (route: IssueTrackerRoute) => {
 	switch (route._tag) {
 		case "Issues": case "View": case "Team": case "TeamView": case "MyIssues": case "MyView":
-		case "Triage": case "Cycles": case "Projects": case "Initiatives": case "Documents": case "Customers": case "Insights": case "Drafts": case "IssueDrafts": case "Favorites": case "Releases": case "Roadmap": case "Loops": case "Digest": case "Themes": case "Settings": case "SettingsTab":
+		case "Triage": case "Cycles": case "Projects": case "Initiatives": case "Documents": case "Insights": case "Drafts": case "IssueDrafts": case "Favorites": case "Releases": case "Roadmap": case "Loops": case "Digest": case "Settings": case "SettingsTab":
 			return true
 		default: return false
 	}
@@ -300,8 +293,6 @@ const screen = (s: Native.H<never>, route: IssueTrackerRoute, now: string, page?
 		Initiative: ({ params }) => InitiativeScreen(s, { key: `initiative:${params.id}`, props: { id: params.id, now, ...withPage(page) } }),
 		Documents: ({ search }) => DocumentsScreen(s, { key: "documents", props: { team: search.team ?? null, now, ...withPage(page) } }),
 		Document: ({ params }) => DocumentScreen(s, { key: `document:${params.id}`, props: { id: params.id, now } }),
-		Customers: () => CustomersScreen(s, { key: "customers", props: { ...withPage(page) } }),
-		Customer: ({ params }) => CustomerScreen(s, { key: `customer:${params.id}`, props: { id: params.id, now, ...withPage(page) } }),
 		Insights: ({ search }) => InsightsScreen(s, { key: "insights", props: { team: search.team ?? null, now, ...withPage(page) } }),
 		Drafts: () => DraftsScreen(s, { key: "drafts", props: { now, ...withPage(page) } }),
 		IssueDrafts: () => IssueDraftsScreen(s, { key: "issue-drafts", props: { now, ...withPage(page) } }),
@@ -310,7 +301,6 @@ const screen = (s: Native.H<never>, route: IssueTrackerRoute, now: string, page?
 		Roadmap: () => RoadmapScreen(s, { key: "roadmap", props: { now, ...withPage(page) } }),
 		Loops: () => LoopsScreen(s, { key: "loops", props: { now, ...withPage(page) } }),
 		Release: ({ params }) => ReleaseScreen(s, { key: `release:${params.id}`, props: { id: params.id, now, ...withPage(page) } }),
-		Themes: () => ThemesScreen(s, { key: "themes", props: { ...withPage(page) } }),
 		Digest: ({ search }) => DigestScreen(s, { key: "digest", props: { ...(search.team === undefined ? {} : { team: search.team }), now, ...withPage(page) } }),
 		Ask: ({ search }) => AskScreen(s, { key: `ask:${search.chat ?? ""}:${search.scope ?? ""}:${search.ref ?? ""}`, props: { scope: scopeOf(search.scope, search.ref), chat: search.chat ?? null, now } }),
 		Search: ({ search }) => SearchScreen(s, { key: "search", props: { query: search.q ?? "" } }),
@@ -351,8 +341,6 @@ const TrackerShell = Native.component({
 		drafts: { query: ListIssueDrafts, args: () => ({}) },
 		releases: { query: ListReleases, args: () => ({}) },
 		documents: { query: ListDocuments, args: () => ({}) },
-		// a customer heads its own page; the bar names them as that title scrolls under
-		customers: { query: ListCustomers, args: () => ({}) },
 	},
 }).make({
 	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, creating: null, opened: 0, linkMenu: contextMenuClosed, renaming: null, deleting: null }),
@@ -443,14 +431,13 @@ const TrackerShell = Native.component({
 	view: (h, model) => {
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const releases = AsyncResult.getOrElse(h.queries.releases, () => ({ pipelines: [], releases: [] }))
-		// a cycle, a project, an initiative, a release or a customer goes by its own name
+		// a cycle, a project, an initiative or a release goes by its own name
 		const named = (route: IssueTrackerRoute): string | undefined => {
 			switch (route._tag) {
 				case "Cycle": { const cycle = workspace.cycles.find((c) => c.id === route.params.id); return cycle === undefined ? undefined : cycleName(cycle) }
 				case "Project": return workspace.projects.find((p) => p.id === route.params.id)?.name
 				case "Initiative": return workspace.initiatives.find((i) => i.id === route.params.id)?.name
 				case "Release": return releases.releases.find((r) => r.id === route.params.id)?.name
-				case "Customer": return AsyncResult.getOrElse(h.queries.customers, () => ({ customers: [] })).customers.find((c) => c.id === route.params.id)?.name
 				default: return undefined
 			}
 		}
@@ -460,7 +447,6 @@ const TrackerShell = Native.component({
 		const headed = (entry: RouterStack.Entry<IssueTrackerRoute>): Page | undefined => {
 			switch (entry.route._tag) {
 				case "Cycle": case "Project": case "Initiative": return headedPage(entry, nameOf(entry.route), pastPageTitle(t, t.space.xl))
-				case "Customer": return headedPage(entry, nameOf(entry.route), pastPageTitle(t, t.space.lg))
 				case "Release": return headedPage(entry, nameOf(entry.route), releaseTitlePast(t))
 				default: return undefined
 			}
@@ -514,7 +500,6 @@ const TrackerShell = Native.component({
 				{ id: "releases", label: "Releases", href: link(IssueTrackerRoute.Releases()), icon: "tag" },
 				{ id: "documents", label: "Documents", href: link(IssueTrackerRoute.Documents({ search: {} })), icon: "doc" },
 				{ id: "loops", label: "Loops", href: link(IssueTrackerRoute.Loops()), icon: "flow" },
-				{ id: "customers", label: "Customers", href: link(IssueTrackerRoute.Customers()), icon: "building" },
 				{ id: "insights", label: "Insights", href: link(IssueTrackerRoute.Insights({ search: {} })), icon: "pulse" },
 				{ id: "digest", label: "Weekly digest", href: link(IssueTrackerRoute.Digest({ search: {} })), icon: "doc" },
 				{ id: "settings", label: "Settings", href: link(IssueTrackerRoute.Settings()), icon: "settings" },
@@ -615,7 +600,7 @@ const TrackerNoDeps = Native.component({
 const services = Layer.mergeAll(
 	SwitchTab.layer,
 	splitPush(isRecord),
-	ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, ChangeFavorites.layer, ListIssueDrafts.layer, SaveIssueDraft.layer, DiscardIssueDrafts.layer, ChangeView.layer, ListReleases.layer, ListDocuments.layer, ListCustomers.layer, GetAiActivity.layer, RevertAi.layer, AnswerHeld.layer, RateAi.layer, GetCredits.layer, ChangeCredits.layer,
+	ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, ChangeFavorites.layer, ListIssueDrafts.layer, SaveIssueDraft.layer, DiscardIssueDrafts.layer, ChangeView.layer, ListReleases.layer, ListDocuments.layer, GetAiActivity.layer, RevertAi.layer, AnswerHeld.layer, RateAi.layer, GetCredits.layer, ChangeCredits.layer,
 	EditIssue.layer, CreateIssue.layer, TriageIssue.layer, ChangeNotifications.layer, ChangeComment.layer,
 	GetAgentWork.layer, ChangeAgentWork.layer, ChangeCycle.layer, ChangeInitiative.layer, TrashProject.layer, SetIssueValues.layer, SearchIssues.layer, ChangeLinks.layer, ChangeFiles.layer, DescribeIssue.layer, SetBlockers.layer, ScheduleProject.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer,
 	// the sample's photos and a recorder of short silent notes, for Create with AI; an app gives its own
@@ -624,4 +609,4 @@ const services = Layer.mergeAll(
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
-export const IssueTrackerNative = TrackerNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(Layer.mergeAll(AssistLive, ThemesLive, IssuesLive, CreditsLive, LoopsLive)))))
+export const IssueTrackerNative = TrackerNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(Layer.mergeAll(AssistLive, IssuesLive, CreditsLive, LoopsLive)))))

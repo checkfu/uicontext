@@ -94,13 +94,6 @@ export class Assist extends Context.Service<Assist, {
 						const text = toMarkdown(doc.blocks).trim()
 						return { label: doc.title, body: text, facts: text.split("\n").filter((l) => l.trim() !== "").slice(0, 6) }
 					}
-					case "customer": {
-						const book = yield* issues.customers.pipe(Effect.orElseSucceed(() => ({ customers: [], requests: [] })))
-						const customer = book.customers.find((c) => c.id === ref)
-						if (customer === undefined) return yield* new IssueRefused({ reason: "That customer is gone." })
-						const asked = book.requests.filter((r) => r.customer === ref)
-						return { label: customer.name, body: "", facts: asked.slice(0, 8).map((r) => `“${r.body}” (${r.issue})`) }
-					}
 					case "release": {
 						const book = yield* issues.releases.pipe(Effect.orElseSucceed(() => ({ pipelines: [], releases: [] })))
 						const release = book.releases.find((r) => r.id === ref)
@@ -161,8 +154,6 @@ export class Assist extends Context.Service<Assist, {
 					return `## Where ${read.label} stands\n\n${bullets}\n\n### Looks stuck\n- Anything In Progress with no change in 5 days`
 				case "missed":
 					return `## What needs you\n\n${bullets}\n\n## The rest\n- Nothing else changed while you were away.`
-				case "needs":
-					return `## What ${read.label} needs\n\n${bullets}`
 			}
 		}
 
@@ -236,11 +227,6 @@ export class Assist extends Context.Service<Assist, {
 				case "release:notes":
 					yield* refused(Effect.asVoid(issues.changeRelease({ _tag: "SaveNotes", release: draft.ref, body: settle.text })))
 					return `Saved as the release notes of ${draft.label}.`
-				case "customer:issue": {
-					const team = yield* teamOf("customer", draft.ref)
-					yield* refused(Effect.asVoid(issues.create({ title: draftTitle(settle.text, `${draft.label}: follow-up`), values: { team }, description: settle.text })))
-					return `Filed as an issue for ${draft.label}.`
-				}
 				default: {
 					if (settle.destination !== "document") return yield* new IssueRefused({ reason: "A draft from this page can’t go there." })
 					const team = yield* teamOf(draft.entity, draft.ref)
