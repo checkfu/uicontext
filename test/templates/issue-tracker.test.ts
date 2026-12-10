@@ -2,6 +2,7 @@ import { hitCommand, searchResults, searchScopes, searchWords, withHits } from "
 import { Effect, Fiber, Layer, Stream } from "effect"
 import { describe, expect, it } from "vitest"
 import { defaultView, type SavedView } from "../../src/domain/Record.ts"
+import { favoriteLinkId, favoriteMove } from "../../src/templates/issue-tracker/favorites.ts"
 import { SampleLatency, sampleTimeAt } from "../../src/templates/shared/sample.ts"
 import { sampleClock } from "../../src/templates/shared/clock.ts"
 import { scopeIssues, viewOrder } from "../../src/templates/issue-tracker/components/scope.ts"
@@ -951,6 +952,14 @@ describe("issue tracker: settings", () => {
 			const after = yield* issues.projectActivity("checkout")
 			expect(after.slice(before.length).map((e) => e.action)).toEqual(["posted an update", `added ${outside.id}`])
 		})))
+
+	it("turns a drag in the sidebar's Favorites into a move, and ignores other sections", () => {
+		const list = [{ kind: "issue", target: "WEB-40", label: "WEB-40" }, { kind: "project", target: "checkout", label: "Checkout" }, { kind: "view", target: "board", label: "Board" }]
+		expect(favoriteMove(list, { section: "favorites", item: favoriteLinkId(list[2]!), before: favoriteLinkId(list[0]!) })).toEqual({ _tag: "Move", kind: "view", target: "board", before: "issue:WEB-40" })
+		// dropped on the "Edit favorites" link: the end
+		expect(favoriteMove(list, { section: "favorites", item: favoriteLinkId(list[0]!), before: "favorites" })).toEqual({ _tag: "Move", kind: "issue", target: "WEB-40", before: null })
+		expect(favoriteMove(list, { section: "views", item: favoriteLinkId(list[0]!), before: null })).toBeNull()
+	})
 
 	it("keeps the projects list's saved views apart from the issues'", () =>
 		run(Effect.gen(function* () {

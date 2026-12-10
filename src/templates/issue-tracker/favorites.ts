@@ -1,7 +1,7 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { type Favorite, type FavoriteChange, favoriteStep, isFavorite } from "../../domain/Favorites.ts"
+import { type Favorite, type FavoriteChange, favoriteKey, favoriteStep, isFavorite } from "../../domain/Favorites.ts"
 import { localeSource } from "../../locale/key.ts"
 import { themeSource } from "../../theme/key.ts"
 import { FavoriteKind } from "./domain/Favorites.ts"
@@ -59,3 +59,15 @@ export const FavoriteStarLogic = FavoriteStarDefinition.logic({
 /** The change for a Favorites page's Up, Down or Remove on one row. */
 export const favoritesChange = (list: ReadonlyArray<Favorite>, favorite: Favorite, action: "up" | "down" | "remove"): FavoriteChange | null =>
 	action === "remove" ? { _tag: "Set", kind: favorite.kind, target: favorite.target, label: favorite.label, on: false } : favoriteStep(list, favorite, action === "up" ? -1 : 1)
+
+/** A sidebar link's id for a favorite. */
+export const favoriteLinkId = (favorite: Favorite) => `favorite:${favoriteKey(favorite)}`
+
+/** The change a drag in the sidebar's Favorites asks for: `item` before `before` (a link's id; anything else is the end). */
+export const favoriteMove = (list: ReadonlyArray<Favorite>, move: { readonly section: string; readonly item: string; readonly before: string | null }): FavoriteChange | null => {
+	if (move.section !== "favorites") return null
+	const moving = list.find((f) => favoriteLinkId(f) === move.item)
+	if (moving === undefined) return null
+	const before = list.find((f) => favoriteLinkId(f) === move.before)
+	return { _tag: "Move", kind: moving.kind, target: moving.target, before: before === undefined ? null : favoriteKey(before) }
+}

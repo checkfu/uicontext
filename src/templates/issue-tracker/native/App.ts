@@ -5,7 +5,7 @@ import { sampleFilePicker } from "../../../FilePicker.core.ts"
 import { AsyncResult } from "effect/reactivity"
 import { type Item, type SavedView, Value } from "../../../domain/Record.ts"
 import { RefetchChanged, trackerEvents } from "../queries/TrackerEvents.ts"
-import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
+import { AppFrame, type FrameSection, noLift } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
 import { ConfirmDialog, Dialog } from "../../../native/Dialog.ts"
 import { TextField } from "../../../native/TextField.ts"
@@ -51,7 +51,8 @@ import { ArchiveScreen } from "./screens/Archive.ts"
 import { ViewsScreen } from "./screens/Views.ts"
 import { GetProjectActivity } from "../queries/GetProjectActivity.ts"
 import { FavoriteStar } from "./FavoriteStar.ts"
-import { favoriteKey, isFavorite } from "../../../domain/Favorites.ts"
+import { isFavorite } from "../../../domain/Favorites.ts"
+import { favoriteLinkId, favoriteMove } from "../favorites.ts"
 import { type FavoriteKind, favoriteHref, favoriteIcon } from "../domain/Favorites.ts"
 import { ListFavorites } from "../queries/Favorites.ts"
 import { SearchScreen } from "./screens/Search.ts"
@@ -90,6 +91,8 @@ const TrackerMessage = UiSchema.TaggedEnum({
 	/** an edit's toast's Undo: the value it had */
 	PressedUndoEdit: { item: Schema.String, key: Schema.String, value: Value },
 	ChangedLinkMenu: { menu: ContextMenuState },
+	/** a favorite held, carried or let go in the drawer; a move when it lands */
+	LiftedFavorite: { lift: Schema.Struct({ item: Schema.NullOr(Schema.String), dy: Schema.Number }), move: Schema.NullOr(Schema.Struct({ section: Schema.String, item: Schema.String, before: Schema.NullOr(Schema.String) })) },
 	/** an action from a drawer view's or team's long-press menu */
 	PickedLinkAction: { link: Schema.String, value: Schema.String },
 	TypedViewName: { name: Schema.String },
@@ -112,6 +115,8 @@ const TrackerModel = Schema.Struct({
 	opened: Schema.Number,
 	/** a drawer view's or team's long-press menu */
 	linkMenu: ContextMenuState,
+	/** the favorite being carried in the drawer */
+	lift: Schema.Struct({ item: Schema.NullOr(Schema.String), dy: Schema.Number }),
 	/** the view being renamed from that menu, and its name so far */
 	renaming: Schema.NullOr(Schema.Struct({ view: Schema.String, name: Schema.String })),
 	/** the view whose delete is being confirmed */
@@ -292,7 +297,7 @@ const TrackerShell = Native.component({
 		drafts: { query: ListIssueDrafts, args: () => ({}) },
 	},
 }).make({
-	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, creating: null, opened: 0, linkMenu: contextMenuClosed, renaming: null, deleting: null, sidebar: {}, customizing: false, preferring: false }),
+	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, creating: null, opened: 0, linkMenu: contextMenuClosed, lift: noLift, renaming: null, deleting: null, sidebar: {}, customizing: false, preferring: false }),
 	update: {
 		// a link from the drawer closes it as the screen changes
 		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(IssueTrackerRoute, stack, navigation), drawer: false }),
@@ -325,6 +330,10 @@ const TrackerShell = Native.component({
 		PressedUndoEdit: ($, { item, key, value }) => $.run(SetIssueValues.make({ edits: [{ item, key, value }] }).pipe(Command.asNoop)),
 		PressedRestoreProject: ($, { id }) => $.run(TrashProject.make({ id, trashed: false }).pipe(Command.match({ onSuccess: () => Component.noop, onFailure: () => Component.noop }))),
 		ChangedLinkMenu: ($, { menu }) => $.evolve({ linkMenu: menu }),
+		LiftedFavorite: ($, { lift, move }) => {
+			const change = move === null ? null : favoriteMove(AsyncResult.getOrElse($.queries.favorites, () => []), move)
+			return change === null ? $.evolve({ lift }) : $.evolve({ lift }).run(ChangeFavorites.make({ change }).pipe(Command.match({ onSuccess: settled, onFailure: settled })))
+		},
 		PickedLinkAction: ($, { link, value }) => {
 			const closed = $.evolve({ linkMenu: contextMenuClosed })
 			const leave = (route: IssueTrackerRoute) => $.evolve({ linkMenu: contextMenuClosed, drawer: false }).run(switchTab(IssueTrackerRoute, route).pipe(Command.asNoop))
@@ -423,11 +432,11 @@ const TrackerShell = Native.component({
 		const allViews = AsyncResult.getOrElse(h.queries.views, () => [])
 		const favorites = AsyncResult.getOrElse(h.queries.favorites, () => [])
 		const firstView = allViews[0]?.id
-		const favoriteLinks: FrameSection = { id: "favorites", label: "Favorites", items: [
+		const favoriteLinks: FrameSection = { id: "favorites", label: "Favorites", reorderable: true, items: [
 			...favorites.map((f) => {
 				// a starred view wears its own mark
 				const marked = f.kind === "view" ? allViews.find((v) => v.id === f.target) : undefined
-				return { id: `favorite:${favoriteKey(f)}`, label: f.label, href: favoriteHref(f, firstView), icon: marked?.icon ?? favoriteIcon(f.kind), ...(marked?.tone === undefined ? {} : { tint: toneColor(t, marked.tone) }) }
+				return { id: favoriteLinkId(f), label: f.label, href: favoriteHref(f, firstView), icon: marked?.icon ?? favoriteIcon(f.kind), ...(marked?.tone === undefined ? {} : { tint: toneColor(t, marked.tone) }) }
 			}),
 			{ id: "favorites", label: favorites.length === 0 ? "Star your favorites" : "Edit favorites", href: link(IssueTrackerRoute.Favorites()), icon: favorites.length === 0 ? "star" : "pencil" },
 		] }
@@ -471,6 +480,7 @@ const TrackerShell = Native.component({
 						onSelect: (event, l) => (event._tag === "RequestedPick" ? TrackerMessage.PickedLinkAction({ link: l, value: event.value }) : undefined),
 					},
 					sections: arrangeSections(sections, model.sidebar),
+					reorder: { lift: model.lift, onChange: (lift, move) => TrackerMessage.LiftedFavorite({ lift, move }) },
 					...(model.sidebar.badge === undefined ? {} : { badge: model.sidebar.badge }),
 					tabBar: places.items,
 					current,
