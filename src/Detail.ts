@@ -6,7 +6,6 @@ import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
 import { type Property, Value } from "./domain/Record.ts"
-import { GlyphView } from "./Glyph.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
 import { showToast, ToastProvider } from "./Toast.ts"
@@ -37,6 +36,7 @@ import { makeRequestNonce } from "./RequestNonce.ts"
 import { pageKeys } from "./PageKeys.ts"
 import { only } from "./Emit.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
+import { ChoicePicker, choicePickerStyle, digitPick } from "./ChoicePicker.ts"
 import { choiceItems, DetailEvents, DetailProps, lockedReason, menuKind, NONE, panelOf, pickedValue, propertyOf, shownValue } from "./Detail.core.ts"
 import { detailLabels } from "./locale/en/detail.ts"
 
@@ -439,51 +439,6 @@ const styles = stylex.create({
 	skeletonTitle: { height: 28, width: "60%", borderRadius: corner.control, backgroundColor: color.hover },
 	skeletonLine: { height: 12, borderRadius: corner.tag, backgroundColor: color.hover },
 	positioner: { margin: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", outline: { default: "none", ":focus": "2px solid transparent" } },
-	menu: {
-		width: 240,
-		overflow: "hidden",
-		borderRadius: corner.popover,
-		borderWidth: stroke.hairline,
-		borderStyle: "solid",
-		borderColor: color.line,
-		backgroundColor: color.overlay,
-		color: color.fg,
-		boxShadow: elevation.menu,
-	},
-	menuInput: {
-		boxSizing: "border-box",
-		width: "100%",
-		height: `calc(${density.control} + 4px)`,
-		paddingInline: space.lg,
-		borderWidth: 0,
-		borderBottomWidth: stroke.control,
-		borderBottomStyle: "solid",
-		borderBottomColor: color.line,
-		backgroundColor: "transparent",
-		color: color.fg,
-		fontFamily: "inherit",
-		fontSize: font.base,
-		outline: { default: "none", ":focus": "2px solid transparent" },
-	},
-	menuList: { maxHeight: 280, overflowY: "auto", overscrollBehavior: "contain", padding: space.xs },
-	menuItem: {
-		display: "flex",
-		alignItems: "center",
-		gap: space.md,
-		height: density.control,
-		paddingInline: space.md,
-		borderRadius: `calc(${corner.control} - 2px)`,
-		fontSize: font.sm,
-		cursor: "default",
-		outline: { default: "none", ":focus": "2px solid transparent" },
-		backgroundColor: {
-			default: "transparent",
-			":is([data-highlighted])": color.hover,
-		},
-	},
-	menuItemText: { flexGrow: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	menuCheck: { width: 14, color: color.muted, fontSize: font.sm },
-	menuEmpty: { padding: space.md, color: color.faint, fontSize: font.sm },
 })
 
 const bannerTone = { neutral: styles.bannerNeutral, warning: styles.bannerWarning, danger: styles.bannerDanger }
@@ -556,6 +511,21 @@ export const Detail = /* @__PURE__ */ Html.component({
 			}))
 		}
 
+		/** a choice picked in the open picker */
+		const pickOption = (value: string, checked: boolean | undefined) => {
+			if (model.editing === null) return $.model
+			const key = model.editing
+			const property = propertyOf(props, key)
+			if (property === undefined) return $.evolve(closed)
+			if (picksMany(property)) {
+				const current = shownValue(model, props, key)
+				const list = Array.isArray(current) ? current : []
+				const next = checked === false ? list.filter((v) => v !== value) : [...list.filter((v) => v !== value), value]
+				return commit(key, next, true)
+			}
+			return commit(key, pickedValue(property, value === NONE ? null : value)).run(back(key))
+		}
+
 		return DetailMessage.match(message, {
 			ClickedProperty: ({ key }) => {
 				const property = propertyOf(props, key)
@@ -600,20 +570,17 @@ export const Detail = /* @__PURE__ */ Html.component({
 				return model.editing === TITLE && value === "" ? $.evolve(closed) : commit(model.editing, value)
 			},
 			RequestedCloseEditor: () => (model.editing === null ? $.model : $.evolve(closed).run(back(model.editing))),
-			PickedEditorOption: ({ value, checked }) => {
-				if (model.editing === null) return $.model
-				const key = model.editing
-				const property = propertyOf(props, key)
-				if (property === undefined) return $.evolve(closed)
-				if (picksMany(property)) {
-					const current = shownValue(model, props, key)
-					const list = Array.isArray(current) ? current : []
-					const next = checked === false ? list.filter((v) => v !== value) : [...list.filter((v) => v !== value), value]
-					return commit(key, next, true)
-				}
-				return commit(key, pickedValue(property, value === NONE ? null : value)).run(back(key))
+			PickedEditorOption: ({ value, checked }) => pickOption(value, checked),
+			RequestedEditorQuery: ({ query }) => {
+				// a digit typed into the empty search picks that choice: 1 is the first, 0 the empty one
+				const property = model.editing === null ? undefined : propertyOf(props, model.editing)
+				if (model.editing === null || property === undefined || !menuKind(property)) return $.evolve({ query })
+				const current = shownValue(model, props, model.editing)
+				const value = digitPick(choiceItems(property, current, NONE), NONE, model.query, query)
+				if (value === undefined) return $.evolve({ query })
+				// a digit on a field that holds several ticks or unticks its choice
+				return pickOption(value, picksMany(property) ? !(Array.isArray(current) && current.includes(value)) : undefined)
 			},
-			RequestedEditorQuery: ({ query }) => $.evolve({ query }),
 			ClickedDismissRefusal: ({ request }) =>
 				$.evolve({
 					dismissed: [...model.dismissed.slice(-49), request],
@@ -1004,52 +971,17 @@ export const Detail = /* @__PURE__ */ Html.component({
 							.children(
 								menu
 									.popup(h.div)
-									.attrs(sx(motionStyles.popup, styles.menu))
+									.attrs(sx(motionStyles.popup, choicePickerStyle.popup))
 									.children(
-										menu.input(h.input).attrs({
-											placeholder: editingProperty === undefined ? "" : `${editingProperty.label}…`,
-											"aria-label":
-												editingProperty === undefined ? t(h, "detail.filter") : t(h, "detail.filterLabel", { label: editingProperty.label.toLowerCase() }),
-											...sx(styles.menuInput),
+										...ChoicePicker(h, menu, {
+											label: editingProperty?.label ?? t(h, "detail.filter"),
+											placeholder: editingProperty === undefined ? "" : t(h, "detail.changeLabel", { label: editingProperty.label.toLowerCase() }),
+											shortcut: props.shortcuts?.find((sc) => sc.field === editingProperty?.key)?.key,
+											items: menuItems.map((mi) => ({ ...mi, glyph: menuOptions.find((o) => o.value === mi.value)?.glyph })),
+											none: NONE,
+											multi,
+											empty: t(h, "detail.noMatches"),
 										}),
-										menu
-											.list(h.div)
-											.attrs(sx(styles.menuList))
-											.children(
-												...menuItems.map((mi) => {
-													const option = menuOptions.find((o) => o.value === mi.value)
-													const body = [
-														option?.glyph !== undefined && GlyphView(h, option.glyph).attr("aria-hidden", "true"),
-														h.span.attrs(sx(styles.menuItemText)).children(mi.label),
-													]
-													return multi
-														? menu
-																.checkboxItem({ element: h.div, value: mi.value })
-																.attrs(sx(styles.menuItem))
-																.children(
-																	h.span
-																		.attrs(sx(styles.menuCheck))
-																		.children(
-																			menu
-																				.checkboxItemIndicator({ element: h.span, value: mi.value, keepMounted: false })
-																				?.children("✓"),
-																		),
-																	...body,
-																)
-														: menu
-																.item({ element: h.div, value: mi.value })
-																				.attrs({
-																					...sx(styles.menuItem),
-																					"aria-current": mi.checked === true ? "true" : undefined,
-																				})
-																.children(
-																	...body,
-																					mi.checked === true &&
-																						h.span.attrs({ ...sx(styles.menuCheck), "aria-hidden": "true" }).children("✓"),
-																)
-												}),
-												menu.empty(h.div)?.attrs(sx(styles.menuEmpty)).children(t(h, "detail.noMatches")),
-											),
 									),
 							),
 					)
