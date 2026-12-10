@@ -624,9 +624,13 @@ const styles = stylex.create({
 	cardCompact: { gap: space.sm, padding: space.md },
 	cardPeeked: { boxShadow: `0 0 0 ${stroke.focus} ${color.focusRing}` },
 	cardMenuOpen: { backgroundColor: color.hover },
+	// selected like a list's rows: the accent's wash over the card, a step stronger on hover
 	cardSelected: {
-		borderColor: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
-		boxShadow: `0 0 0 3px ${tint.fgWash}`,
+		borderColor: { default: tint.accentEdge, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": tint.accentEdge } },
+		backgroundColor: {
+			default: `color-mix(in srgb, ${color.accent} 8%, ${boardCard.background})`,
+			":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.accent} 14%, ${boardCard.background})` },
+		},
 	},
 	// a finger resting on a card picks it up rather than selecting its text
 	cardMovable: { userSelect: { default: null, "@media (pointer: coarse)": "none" }, WebkitTouchCallout: "none" },

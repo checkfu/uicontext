@@ -133,7 +133,8 @@ const styles = themed((t) => ({
 		borderBottomWidth: t.stroke.hairline,
 		borderColor: t.color.line,
 	},
-	rowSelected: { backgroundColor: t.color.selected },
+	// selected like the browser's rows: the accent's wash
+	rowSelected: { backgroundColor: alpha(t.color.accent, 0.08) },
 	rowFresh: { backgroundColor: alpha(t.color.accent, 0.06) },
 	pressed: { backgroundColor: t.color.hover },
 	check: { width: 22, height: 22, borderRadius: t.corner.pill, borderWidth: t.stroke.control, borderColor: t.color.lineStrong, alignItems: "center", justifyContent: "center" },
