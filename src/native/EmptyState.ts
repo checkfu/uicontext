@@ -34,12 +34,11 @@ export interface EmptyStateOptions<C, A = never> {
 const styles = themed((t) => ({
 	root: { alignItems: "center", justifyContent: "center", gap: t.space.sm, paddingVertical: t.space.xxl, paddingHorizontal: t.space.xl },
 	compact: { flexGrow: 1, gap: t.space.xs, paddingHorizontal: t.space.xxl },
-	icon: { fontSize: t.font.xl, lineHeight: t.font.xl, color: t.color.faint },
 	art: { marginBottom: t.space.xs },
-	title: { ...t.type.section, fontSize: t.font.lg, color: t.color.fg, textAlign: "center" },
-	compactTitle: { ...t.type.cardTitle, fontSize: t.font.base },
+	// a line icon at twice the icon size, in the faint text color
+	icon: { fontSize: t.icon.size * 2, lineHeight: t.icon.size * 2, color: t.color.faint, marginBottom: t.space.xs },
+	title: { ...t.type.control, color: t.color.fg, textAlign: "center" },
 	hint: { ...t.type.body, maxWidth: t.density.prose / 2, color: t.color.muted, textAlign: "center" },
-	compactHint: { fontSize: t.font.sm },
 	actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: t.space.md, marginTop: t.space.sm },
 } as const))
 
@@ -82,10 +81,10 @@ export const EmptyState = <M, C extends Native.NoTextInput<M> = never, A extends
 			options.icon !== undefined &&
 				h.text.style(s.icon).prop("importantForAccessibility", "no").prop("accessibilityElementsHidden", true).children(options.icon),
 			h.text
-				.style({ ...s.title, ...(compact ? s.compactTitle : {}) })
+				.style(s.title)
 				.prop("role", heading ? "heading" : undefined)
 				.children(options.title),
-			options.hint !== undefined && h.text.style({ ...s.hint, ...(compact ? s.compactHint : {}) }).children(options.hint),
+			options.hint !== undefined && h.text.style(s.hint).children(options.hint),
 			// widened, so an older TypeScript doesn't chase the generic through children
 			options.actions !== undefined &&
 				h.view.style(s.actions).children(options.actions as Native.NoTextInput<M>),
