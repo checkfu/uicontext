@@ -6,13 +6,16 @@ import { canArchive, type Workspace } from "../domain/Workspace.ts"
 import { IssueTrackerRoute } from "../routes.ts"
 
 // What a row's or a card's menu offers after its field submenus, on both hosts: copying, starring,
-// and putting closed issues away. The list or board asks with `RequestedAction` and the issues it's
+// a copy of the issue or a project made of it, and putting closed issues away. The list or board asks with `RequestedAction` and the issues it's
 // for; `rowAction` says what to do.
 
 export const rowMenu: { readonly entries: ReadonlyArray<MenuEntry> } = { entries: [
 	{ _tag: "Item", value: "copy-id", label: "Copy ID" },
 	{ _tag: "Item", value: "copy-link", label: "Copy link" },
 	{ _tag: "Item", value: "copy-branch", label: "Copy branch name" },
+	{ _tag: "Separator" },
+	{ _tag: "Item", value: "duplicate", label: "Make a copy" },
+	{ _tag: "Item", value: "convert", label: "Convert to project" },
 	{ _tag: "Separator" },
 	{ _tag: "Item", value: "favorite", label: "Add to favorites" },
 	{ _tag: "Item", value: "archive", label: "Archive", description: "Done or canceled issues only" },
@@ -31,6 +34,8 @@ export type RowAction =
 	| { readonly _tag: "Favorite"; readonly issues: ReadonlyArray<{ readonly id: string; readonly label: string }>; readonly toast: string }
 	| { readonly _tag: "Archive"; readonly ids: ReadonlyArray<string>; readonly toast: string }
 	| { readonly _tag: "Delete"; readonly ids: ReadonlyArray<string>; readonly toast: string }
+	| { readonly _tag: "Duplicate"; readonly id: string }
+	| { readonly _tag: "Convert"; readonly id: string }
 	| { readonly _tag: "Refuse"; readonly toast: string }
 
 /** What a menu pick does to `issues`; `origin` starts a link ("" on a phone). */
@@ -42,6 +47,10 @@ export const rowAction = (action: string, issues: ReadonlyArray<Item>, workspace
 		const [id, single, many] = copy
 		const text = issues.map((issue) => issueCopyActions(issue, `${origin}${IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id: issue.id } }))}`).find((c) => c.id === id)?.value ?? issue.id).join("\n")
 		return { _tag: "Copy", text, what: issues.length === 1 ? single : many }
+	}
+	if (action === "duplicate" || action === "convert") {
+		if (issues.length > 1) return { _tag: "Refuse", toast: action === "duplicate" ? "Copy one issue at a time." : "Convert one issue at a time." }
+		return { _tag: action === "duplicate" ? "Duplicate" : "Convert", id: issues[0]!.id }
 	}
 	if (action === "favorite") return { _tag: "Favorite", issues: issues.map((i) => ({ id: i.id, label: `${i.id} ${i.title}` })), toast: `Added ${one} to favorites` }
 	if (action === "delete") return { _tag: "Delete", ids: issues.map((i) => i.id), toast: `Deleted ${one}` }

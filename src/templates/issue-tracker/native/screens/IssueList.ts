@@ -22,7 +22,7 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { boardFields, issueCard } from "../../components/board.ts"
 import { scopeIssues, viewOrder } from "../../components/scope.ts"
-import { AddLabelTo, ArchiveIssues, ChangeView, DeleteIssues, EditIssue, FavoriteIssues } from "../../writes.ts"
+import { AddLabelTo, ArchiveIssues, ChangeView, ConvertToProject, CopyIssue, DeleteIssues, EditIssue, FavoriteIssues } from "../../writes.ts"
 import { undoToastId } from "./Issue.ts"
 import { copiedToast, rowAction, rowMenu, withColumn } from "../../components/rowMenu.ts"
 import { CopyText } from "../../../../Clipboard.ts"
@@ -68,6 +68,10 @@ const IssueListMessage = UiSchema.TaggedEnum({
 	Copied: { copied: Schema.Boolean, what: Schema.String },
 	RequestedNewLabel: { label: Schema.String, items: Schema.Array(Schema.String) },
 	Refused: { reason: Schema.String },
+	/** a copy made from a row's menu: open it */
+	Opened: { id: Schema.String, toast: Schema.String },
+	/** a project made from a row's menu: open it */
+	OpenedProject: { id: Schema.String, toast: Schema.String },
 	Settled: {},
 	RequestedColumnVisibility: { group: Schema.String, hidden: Schema.Boolean },
 })
@@ -239,6 +243,14 @@ export const IssueList = Native.component({
 				case "Archive": return $.run(ArchiveIssues.make({ ids: picked.ids })).send(ToastProvider, showToast({ id: "archived", title: picked.toast }))
 				// one issue's toast offers Undo
 				case "Delete": return $.run(DeleteIssues.make({ ids: picked.ids })).send(ToastProvider, showToast({ id: picked.ids.length === 1 ? undoToastId({ item: picked.ids[0]!, key: "deletedAt", value: null }) : "deleted", title: picked.toast }))
+				case "Duplicate": return $.run(CopyIssue.make({ id: picked.id }).pipe(Command.match({
+					onSuccess: (copy) => IssueListMessage.Opened({ id: copy.id, toast: `Made a copy: ${copy.id}` }),
+					onFailure: (e) => IssueListMessage.Refused({ reason: e._tag === "IssueRefused" ? e.reason : "This issue no longer exists." }),
+				})))
+				case "Convert": return $.run(ConvertToProject.make({ id: picked.id }).pipe(Command.match({
+					onSuccess: (project) => IssueListMessage.OpenedProject({ id: project.id, toast: `${picked.id} is now the project ${project.name}` }),
+					onFailure: (e) => IssueListMessage.Refused({ reason: e._tag === "IssueRefused" ? e.reason : "This issue no longer exists." }),
+				})))
 				case "Refuse": return $.send(ToastProvider, showToast({ id: "archived", title: picked.toast }))
 				default: return $.model
 			}
@@ -249,6 +261,10 @@ export const IssueList = Native.component({
 			onFailure: ({ reason }) => IssueListMessage.Refused({ reason }),
 		}))),
 		Refused: ($, { reason }) => $.send(ToastProvider, showToast({ id: "refused", title: reason, variant: "danger" })),
+		Opened: ($, { id, toast }) => $.send(ToastProvider, showToast({ id: `opened:${id}`, title: toast }))
+			.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id } })).pipe(Command.asNoop)),
+		OpenedProject: ($, { id, toast }) => $.send(ToastProvider, showToast({ id: `opened:${id}`, title: toast }))
+			.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Project({ params: { id } })).pipe(Command.asNoop)),
 		Settled: ($) => $.model,
 		RequestedColumnVisibility: ($, { group, hidden }) => {
 			const views = AsyncResult.getOrElse($.queries.views, () => []).filter((v) => ($.props.scope._tag === "Mine") === v.id.startsWith(MINE))
