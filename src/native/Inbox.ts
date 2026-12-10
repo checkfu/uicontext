@@ -37,9 +37,10 @@ const VIEWS: ReadonlyArray<readonly [InboxView, "inbox.all" | "inbox.unread" | "
 
 const styles = themed((t) => ({
 	root: { flex: 1, backgroundColor: t.color.panel },
-	tabs: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.lg, paddingVertical: t.space.md, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	// large text wraps the tools onto a line of their own rather than over the views
+	tabs: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.lg, paddingVertical: t.space.md, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	// the caller's tools (`slots.trailing`) end the views row
-	trailing: { flex: 1, flexDirection: "row", justifyContent: "flex-end", alignItems: "center" },
+	trailing: { flexGrow: 1, flexShrink: 0, flexDirection: "row", justifyContent: "flex-end", alignItems: "center" },
 	tab: { paddingHorizontal: t.space.lg, minHeight: t.density.control, borderRadius: t.corner.pill, justifyContent: "center" },
 	tabOn: { backgroundColor: t.color.selected },
 	tabPressed: { backgroundColor: t.color.hover },
