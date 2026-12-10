@@ -10,6 +10,7 @@ import { fileLibraryLabels } from "../../locale/en/fileLibrary.ts"
 import { Button } from "../Button.ts"
 import { ConfirmDialog } from "../Dialog.ts"
 import { EmptyState } from "../EmptyState.ts"
+import { Icon } from "../Icon.ts"
 import { Menu } from "../Menu.ts"
 import { themed, themeOf, pressFeedback } from "../Theme.ts"
 import { Toggle } from "../Toggle.ts"
@@ -177,12 +178,16 @@ export const FileLibrary = Native.component(FileLibraryLogic).make({
 					.prop("testID", "file-search")
 					.on("input", ({ value }) => FileLibraryMessage.TypedQuery({ query: value })),
 				props.place !== TRASH &&
+					// a tinted +, as tall as the search: the field leads the row, not a solid button beside it
 					Button(h, {
 						label: props.creating === true ? t(h, "fileLibrary.creating") : props.newLabel ?? t(h, "fileLibrary.newFile"),
 						tone: "primary",
-						size: "sm",
+						emphasis: "soft",
+						iconOnly: true,
+						icon: Icon(h, "plus", { size: 20, color: theme.color.accent }),
 						disabled: props.creating === true,
 						onPress: FileLibraryMessage.PressedNewFile(),
+						testID: "new-file",
 					}),
 			),
 			places,

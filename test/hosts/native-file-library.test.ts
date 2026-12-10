@@ -36,4 +36,18 @@ describe("file library on native", () => {
 				expect(Number(styleOf(list).paddingHorizontal ?? 0) + Number(styleOf(row).paddingStart)).toBe(t.space.xl)
 			}),
 		))
+
+	// a solid labeled button beside the search outweighed it; New file is a tinted + as tall as the field
+	it("offers New file as a tinted plus beside the search", () =>
+		run(
+			Effect.gen(function* () {
+				const t = themeFor({ name: "default", scheme: "light", reduceMotion: false, fonts: {} })
+				const play = yield* Play.make(FileLibrary, { label: "Files", folders: [], place: null, now: "2026-12-02T10:00:00Z", creating: false, copying: null, files: [file("Brand")] })
+				const button = play.root.get(Locator.testId("new-file"))
+				expect(button.props?.["accessibilityLabel"]).toBe("New file")
+				expect(styleOf(button).width).toBe(t.density.control)
+				expect(styleOf(button).backgroundColor).not.toBe(t.color.accent)
+				yield* play.expect(Locator.text("New file")).toHaveCount(0)
+			}),
+		))
 })
