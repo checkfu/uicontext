@@ -108,3 +108,52 @@ export const textBlock = `flex-shrink:0;min-width:0;white-space:pre-wrap;overflo
 
 /** The tint a picture shows while it loads, or where the preview has no picture to fetch. */
 export const pictureTint = "linear-gradient(135deg,rgba(127,127,127,.28),rgba(127,127,127,.12))"
+
+// an animated value as a drawing shows it: before any scroll, so a scroll offset reads 0
+type Expression = number | { readonly _tag: string; readonly [key: string]: unknown }
+const atRest = (e: Expression): number => {
+	if (typeof e === "number") return e
+	switch (e._tag) {
+		case "Interpolate": {
+			const input = atRest(e["input"] as Expression)
+			const from = e["inputRange"] as ReadonlyArray<number>
+			const to = e["outputRange"] as ReadonlyArray<number>
+			if (e["extrapolate"] === "identity" && (input < from[0]! || input > from.at(-1)!)) return input
+			const clamp = e["extrapolate"] === "clamp"
+			if (clamp && input <= from[0]!) return to[0]!
+			if (clamp && input >= from.at(-1)!) return to.at(-1)!
+			let i = 1
+			while (i < from.length - 1 && input > from[i]!) i++
+			const [a, b] = [from[i - 1]!, from[i]!]
+			return b === a ? to[i]! : to[i - 1]! + ((input - a) / (b - a)) * (to[i]! - to[i - 1]!)
+		}
+		case "Add":
+			return atRest(e["left"] as Expression) + atRest(e["right"] as Expression)
+		case "Multiply":
+			return atRest(e["left"] as Expression) * atRest(e["right"] as Expression)
+		case "DiffClamp":
+			return Math.min(Math.max(atRest(e["input"] as Expression), e["min"] as number), e["max"] as number)
+		default:
+			return 0
+	}
+}
+
+// a transform's angle ("45deg") is a string, not an expression
+const value = (v: unknown) => (typeof v === "number" || (typeof v === "object" && v !== null) ? atRest(v as Expression) : v)
+
+/**
+ * A view's animated `opacity` and `transform` where they start, as plain style props: a drawing has
+ * no driver, so the inline title a scroll fades in stays out until the scroll.
+ */
+export const resting = (p: Props): Props => {
+	const spec = p["animation"] as Readonly<Record<string, { readonly value: unknown; readonly from?: unknown }>> | undefined
+	if (spec === undefined) return p
+	const out: Record<string, unknown> = { ...p }
+	for (const [key, layer] of Object.entries(spec)) {
+		const start = layer.from ?? layer.value
+		out[key] = Array.isArray(start)
+			? start.map((t: Readonly<Record<string, unknown>>) => Object.fromEntries(Object.entries(t).map(([fn, v]) => [fn, value(v)])))
+			: value(start)
+	}
+	return out
+}
