@@ -50,21 +50,22 @@ const DigestPageNoDeps = Html.component(DigestLogic).make({
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs({ "aria-busy": model.writing ? "true" : undefined, ...sx(styles.body) }).children(
 				h.p.attrs(sx(styles.lead)).children("One team's week, Monday to Sunday (UTC): what shipped, what's in flight, and what needs attention."),
 				h.div.attrs(sx(styles.controls)).children(
-					h.h1.attrs({ "aria-live": "polite", ...sx(styles.week) }).children(`${team?.name ?? "Team"} · ${weekLabel(model.week)}`),
+					h.h1.attrs({ "aria-live": "polite", ...sx(styles.week) }).children(weekLabel(model.week)),
 					Menu(h, {
 						key: "team",
 						props: { label: team?.name ?? "Team", size: "sm", emphasis: "ghost", entries: [{ _tag: "Radio", group: "team", label: "Team", value: model.team, options: teams.map((t) => ({ value: t.id, label: t.name })) }] },
 						onEmit: only({ RequestedPickRadio: ({ value }) => DigestMessage.PickedTeam({ team: value }) }),
 					}),
-					Button(h, { size: "sm", emphasis: "ghost" }).attrs({ type: "button", "aria-label": "Previous week" }).on("click", DigestMessage.Shifted({ weeks: -1 })).children(FrameIcon(h, "arrowLeft", 15)),
-					Button(h, { size: "sm", emphasis: "ghost" }).attrs({ type: "button", "aria-label": "Next week" }).disabled(latest).on("click", DigestMessage.Shifted({ weeks: 1 })).children(FrameIcon(h, "arrowRight", 15)),
+					Button(h, { size: "sm", emphasis: "ghost" }).attrs({ type: "button", "aria-label": "Previous week" }).on("click", DigestMessage.Shifted({ weeks: -1 })).children(FrameIcon(h, "back", 15)),
+					Button(h, { size: "sm", emphasis: "ghost" }).attrs({ type: "button", "aria-label": "Next week" }).disabled(latest).on("click", DigestMessage.Shifted({ weeks: 1 })).children(FrameIcon(h, "forward", 15)),
 					!latest && Button(h, { size: "sm", emphasis: "ghost" }).attrs({ type: "button" }).on("click", DigestMessage.Shifted({ weeks: 0 })).children("This week"),
 				),
 				!on && Callout(h, { tone: "warning" }, "AI writing is switched off. An admin turns it on under Settings, Credits."),
 				model.error !== null && Callout(h, { tone: "danger" }, model.error),
+				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.empty) }).children(loading || digest !== null ? null
+					: latest ? "No digest for this week yet. The week is still going: write it now, or again on Friday." : "No digest was written for this week."),
 				loading ? SkeletonList(h, { label: "Loading the digest", shape: "text", count: 5 })
-					: digest === null ? h.p.attrs({ role: "status", ...sx(styles.empty) }).children(latest ? "No digest for this week yet. The week is still going: write it now, or again on Friday." : "No digest was written for this week.")
-					: h.div.attrs({ "aria-label": "Weekly digest", role: "article" }).children(Prose(h, digest.text)),
+					: digest !== null && h.div.attrs({ "aria-label": "Weekly digest", role: "article" }).children(Prose(h, digest.text)),
 				h.div.attrs(sx(styles.actions)).children(
 					on && Button(h, { size: "sm", tone: digest === null ? "primary" : "neutral" })
 						.attrs({ type: "button", "aria-busy": model.writing ? "true" : undefined })

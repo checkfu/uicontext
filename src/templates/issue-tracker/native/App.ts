@@ -47,6 +47,7 @@ import { ReleaseScreen, ReleasesScreen } from "./screens/Releases.ts"
 import { RoadmapScreen } from "./screens/Roadmap.ts"
 import { LoopsScreen } from "./screens/Loops.ts"
 import { AskScreen } from "./screens/Ask.ts"
+import { DigestScreen } from "./screens/Digest.ts"
 import { type AskScope, scopeOf, workspaceScope } from "../domain/Ask.ts"
 import { FavoriteStar } from "./FavoriteStar.ts"
 import { favoriteKey } from "../../../domain/Favorites.ts"
@@ -133,6 +134,7 @@ const currentLink = (route: IssueTrackerRoute): string | undefined => {
 		case "Customers": case "Customer": case "Themes": return "customers"
 		case "Search": return "search"
 		case "Ask": return "ask"
+		case "Digest": return "digest"
 		case "Settings": case "SettingsTab": return "settings"
 		default: return undefined
 	}
@@ -159,6 +161,7 @@ const titleOf = (route: IssueTrackerRoute, workspace: Workspace): string => {
 		case "Themes": return "Themes"
 		case "Search": return "Search"
 		case "Ask": return "Ask"
+		case "Digest": return "Weekly digest"
 		case "Settings": case "SettingsTab": return "Settings"
 		case "NotFound": case "SignIn": case "Join": return ""
 		default: return "Issues"
@@ -221,7 +224,7 @@ const askAbout = (route: IssueTrackerRoute): AskScope | undefined => {
 const scrollsTitle = (route: IssueTrackerRoute) => {
 	switch (route._tag) {
 		case "Issues": case "View": case "Team": case "TeamView": case "MyIssues": case "MyView":
-		case "Triage": case "Cycles": case "Projects": case "Initiatives": case "Documents": case "Customers": case "Insights": case "Drafts": case "Favorites": case "Releases": case "Roadmap": case "Loops": case "Themes": case "Settings": case "SettingsTab":
+		case "Triage": case "Cycles": case "Projects": case "Initiatives": case "Documents": case "Customers": case "Insights": case "Drafts": case "Favorites": case "Releases": case "Roadmap": case "Loops": case "Digest": case "Themes": case "Settings": case "SettingsTab":
 			return true
 		default: return false
 	}
@@ -262,6 +265,7 @@ const screen = (s: Native.H<never>, route: IssueTrackerRoute, now: string, page?
 		Loops: () => LoopsScreen(s, { key: "loops", props: { now, ...withPage(page) } }),
 		Release: ({ params }) => ReleaseScreen(s, { key: `release:${params.id}`, props: { id: params.id, now } }),
 		Themes: () => ThemesScreen(s, { key: "themes", props: { ...withPage(page) } }),
+		Digest: ({ search }) => DigestScreen(s, { key: "digest", props: { ...(search.team === undefined ? {} : { team: search.team }), now, ...withPage(page) } }),
 		Ask: ({ search }) => AskScreen(s, { key: `ask:${search.chat ?? ""}:${search.scope ?? ""}:${search.ref ?? ""}`, props: { scope: scopeOf(search.scope, search.ref), chat: search.chat ?? null, now } }),
 		Search: ({ search }) => SearchScreen(s, { key: "search", props: { query: search.q ?? "" } }),
 		Settings: () => SettingsScreen(s, { key: "settings", props: { tab: "members", now, ...withPage(page) } }),
@@ -386,6 +390,7 @@ const TrackerShell = Native.component({
 				{ id: "loops", label: "Loops", href: link(IssueTrackerRoute.Loops()), icon: "flow" },
 				{ id: "customers", label: "Customers", href: link(IssueTrackerRoute.Customers()), icon: "building" },
 				{ id: "insights", label: "Insights", href: link(IssueTrackerRoute.Insights({ search: {} })), icon: "pulse" },
+				{ id: "digest", label: "Weekly digest", href: link(IssueTrackerRoute.Digest({ search: {} })), icon: "doc" },
 				{ id: "settings", label: "Settings", href: link(IssueTrackerRoute.Settings()), icon: "settings" },
 			] },
 			{ label: "Views", items: views.slice(1).map((v) => ({ id: `view:${v.id}`, label: v.label, href: link(IssueTrackerRoute.View({ params: { view: v.id } })), icon: "grid" })) },

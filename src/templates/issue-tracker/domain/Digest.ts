@@ -2,7 +2,7 @@ import { Schema } from "effect"
 import { Query } from "effect/ui"
 import type { Item } from "../../../domain/Record.ts"
 import { categoryOf, type WorkflowState } from "../../../domain/Workflow.ts"
-import { formatCount } from "../../../domain/Format.ts"
+import { dateTimeFormat, formatCount } from "../../../domain/Format.ts"
 import { healthLabel, type Project } from "./Workspace.ts"
 
 // The weekly digest: one team's week, Monday to Sunday (UTC), written up from what it completed,
@@ -45,7 +45,7 @@ export const shiftWeek = (week: string, weeks: number) => dayName(Date.parse(`${
 /** "Dec 1 – Dec 7", in the reader's language. */
 export const weekLabel = (week: string, locale?: string) => {
 	const start = Date.parse(`${week}T00:00:00.000Z`)
-	const f = new Intl.DateTimeFormat(locale ?? "en-US", { month: "short", day: "numeric", timeZone: "UTC" })
+	const f = dateTimeFormat(locale ?? "en-US", { month: "short", day: "numeric", timeZone: "UTC" })
 	return `${f.format(start)} – ${f.format(start + 6 * DAY)}`
 }
 
