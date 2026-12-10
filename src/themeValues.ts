@@ -39,7 +39,7 @@ export interface ThemeValues {
 	readonly elevation: { readonly control: ColorPair; readonly card: ColorPair; readonly raised: ColorPair; readonly menu: ColorPair; readonly modal: ColorPair; readonly blur: string; readonly opacity: string }
 	readonly density: { readonly [K in "row" | "control" | "sidebar" | "header" | "content" | "prose"]: string }
 	readonly icon: { readonly [K in "size" | "stroke"]: string }
-	readonly motion: { readonly [K in "fast" | "base" | "slow" | "enter" | "exit" | "menu" | "modal" | "drawer" | "move" | "ease" | "easeOut" | "easeInOut" | "easeDrawer" | "press" | "pop" | "shift"]: string }
+	readonly motion: { readonly [K in "fast" | "hover" | "base" | "slow" | "enter" | "exit" | "menu" | "modal" | "drawer" | "move" | "ease" | "easeOut" | "easeInOut" | "easeDrawer" | "press" | "pop" | "shift"]: string }
 }
 
 export type ThemeName = "midnight" | "ink" | "slate" | "paper" | "parchment" | "carbon" | "glass" | "sunburst"
@@ -130,6 +130,7 @@ export const defaultTheme: ThemeValues = {
 	icon: { size: "16px", stroke: "1.5px" },
 	motion: {
 		fast: "100ms",
+		hover: "100ms",
 		base: "150ms",
 		slow: "250ms",
 		enter: "200ms",
@@ -236,6 +237,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 		icon: { size: "16px", stroke: "1.5px" },
 		motion: {
 			fast: "100ms",
+			hover: "100ms",
 			base: "150ms",
 			slow: "250ms",
 			enter: "200ms",
@@ -337,6 +339,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 		icon: { size: "16px", stroke: "1.5px" },
 		motion: {
 			fast: "120ms",
+			hover: "100ms",
 			base: "150ms",
 			slow: "250ms",
 			enter: "200ms",
@@ -441,6 +444,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 		icon: { size: "16px", stroke: "1.75px" },
 		motion: {
 			fast: "120ms",
+			hover: "100ms",
 			base: "150ms",
 			slow: "250ms",
 			enter: "200ms",
@@ -545,6 +549,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 		icon: { size: "16px", stroke: "1.5px" },
 		motion: {
 			fast: "120ms",
+			hover: "100ms",
 			base: "150ms",
 			slow: "250ms",
 			enter: "200ms",
@@ -649,6 +654,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 		icon: { size: "16px", stroke: "1.5px" },
 		motion: {
 			fast: "150ms",
+			hover: "100ms",
 			base: "150ms",
 			slow: "250ms",
 			enter: "200ms",
@@ -750,6 +756,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 		icon: { size: "16px", stroke: "1.5px" },
 		motion: {
 			fast: "100ms",
+			hover: "100ms",
 			base: "150ms",
 			slow: "250ms",
 			enter: "200ms",
@@ -854,6 +861,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 		icon: { size: "16px", stroke: "1.5px" },
 		motion: {
 			fast: "80ms",
+			hover: "100ms",
 			base: "150ms",
 			slow: "250ms",
 			enter: "200ms",
@@ -958,6 +966,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 		icon: { size: "16px", stroke: "2.5px" },
 		motion: {
 			fast: "120ms",
+			hover: "100ms",
 			base: "150ms",
 			slow: "250ms",
 			enter: "200ms",

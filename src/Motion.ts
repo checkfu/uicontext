@@ -45,6 +45,21 @@ export const motionStyles = stylex.create({
 		},
 		transitionTimingFunction: motion.easeOut,
 	},
+	/**
+	 * A row, card or item whose hover fill arrives at once and fades as the pointer leaves, over the
+	 * theme's `motion.hover`. Moving down a list then leaves a short trail instead of a flicker.
+	 */
+	hoverFade: {
+		transitionProperty: "background-color, border-color",
+		transitionDuration: { default: motion.hover, ":hover": "0s" },
+		transitionTimingFunction: motion.ease,
+	},
+	/** The same for a menu or listbox item, whose highlight follows the pointer and the arrow keys. */
+	highlightFade: {
+		transitionProperty: "background-color",
+		transitionDuration: { default: motion.hover, ":is([data-highlighted])": "0s" },
+		transitionTimingFunction: motion.ease,
+	},
 })
 
 const bands = stylex.create({

@@ -248,7 +248,7 @@ const Rows = <M>(
 					.item({ element: h.div, value: entry.value })
 					.attrs({
 						"aria-keyshortcuts": entry.shortcut === undefined ? undefined : ariaShortcut(entry.shortcut),
-						...sx(styles.entry, entry.description !== undefined && styles.entryTall, entry.tone === "danger" && styles.danger),
+						...sx(motionStyles.highlightFade, styles.entry, entry.description !== undefined && styles.entryTall, entry.tone === "danger" && styles.danger),
 					})
 					.children(blank, GlyphMark(h, entry.glyph), EntryLabel(h, entry.label, entry.description), shortcut(entry.shortcut))
 			case "Checkbox":
@@ -256,7 +256,7 @@ const Rows = <M>(
 					.checkboxItem({ element: h.div, value: entry.value })
 					.attrs({
 						"aria-keyshortcuts": entry.shortcut === undefined ? undefined : ariaShortcut(entry.shortcut),
-						...sx(styles.entry, entry.description !== undefined && styles.entryTall),
+						...sx(motionStyles.highlightFade, styles.entry, entry.description !== undefined && styles.entryTall),
 					})
 					.children(
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.gutter) }).children(
@@ -277,7 +277,7 @@ const Rows = <M>(
 							const value = radioValue(entry.group, option.value)
 							return menu
 								.radioItem({ element: h.div, value })
-								.attrs(sx(styles.entry, option.description !== undefined && styles.entryTall))
+								.attrs(sx(motionStyles.highlightFade, styles.entry, option.description !== undefined && styles.entryTall))
 								.children(
 									h.span.attrs({ "aria-hidden": "true", ...sx(styles.gutter) }).children(
 										menu.radioItemIndicator({ element: h.span, value })?.attrs(sx(styles.dot)),
@@ -337,7 +337,7 @@ export const menuRows = <M>(h: Html.H<M>, menu: KitMenuParts<M>, entries: Readon
 				h.div.key(`submenu-${entry.value}`).children(
 					menu
 						.item({ element: submenu.submenuTrigger(h.div), value: entry.value })
-						.attrs(sx(styles.entry))
+						.attrs(sx(motionStyles.highlightFade, styles.entry))
 						.children(
 							gutter && h.span.attrs({ "aria-hidden": "true", ...sx(styles.gutter) }),
 							GlyphMark(h, entry.glyph),
@@ -505,7 +505,7 @@ export const MenuPreview = <M>(
 								.attrs({
 									...highlight(entry.value),
 									...(entry.disabled === true ? { "data-disabled": "" } : {}),
-									...sx(styles.entry, styles.stillEntry, entry.tone === "danger" && styles.danger),
+									...sx(motionStyles.highlightFade, styles.entry, styles.stillEntry, entry.tone === "danger" && styles.danger),
 								})
 								.children(blank(), h.span.attrs(sx(styles.entryLabel)).children(entry.label), shortcut(entry.shortcut)),
 						]
@@ -513,7 +513,7 @@ export const MenuPreview = <M>(
 						return [
 							h.div
 								.key(entry.value)
-								.attrs({ ...highlight(entry.value), ...sx(styles.entry, styles.stillEntry) })
+								.attrs({ ...highlight(entry.value), ...sx(motionStyles.highlightFade, styles.entry, styles.stillEntry) })
 								.children(
 									h.span.attrs(sx(styles.gutter)).children(entry.checked && Tick(h)),
 									h.span.attrs(sx(styles.entryLabel)).children(entry.label),
@@ -526,7 +526,7 @@ export const MenuPreview = <M>(
 							...entry.options.map((option) =>
 								h.div
 									.key(`radio-${entry.group}-${option.value}`)
-									.attrs({ ...highlight(option.value), ...sx(styles.entry, styles.stillEntry) })
+									.attrs({ ...highlight(option.value), ...sx(motionStyles.highlightFade, styles.entry, styles.stillEntry) })
 									.children(
 										h.span.attrs(sx(styles.gutter)).children(option.value === entry.value && h.span.attrs(sx(styles.dot))),
 										h.span.attrs(sx(styles.entryLabel)).children(option.label),
@@ -537,7 +537,7 @@ export const MenuPreview = <M>(
 						return [
 							h.div
 								.key(entry.value)
-								.attrs({ ...highlight(entry.value), ...sx(styles.entry, styles.stillEntry) })
+								.attrs({ ...highlight(entry.value), ...sx(motionStyles.highlightFade, styles.entry, styles.stillEntry) })
 								.children(
 									blank(),
 									h.span.attrs(sx(styles.entryLabel)).children(entry.label),

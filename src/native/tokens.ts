@@ -42,7 +42,7 @@ export interface NativeLanguage {
 	readonly elevation: Of<"control" | "card" | "raised" | "menu" | "modal", readonly [Shadow, Shadow]> & { readonly opacity: number }
 	readonly density: Of<"row" | "control" | "sidebar" | "header" | "content" | "prose", number>
 	readonly icon: Of<"size" | "stroke", number>
-	readonly motion: Of<"fast" | "base" | "slow" | "enter" | "exit" | "menu" | "modal" | "drawer" | "move" | "press" | "pop" | "shift", number> & Of<"ease" | "easeOut" | "easeInOut" | "easeDrawer", readonly [number, number, number, number]>
+	readonly motion: Of<"fast" | "hover" | "base" | "slow" | "enter" | "exit" | "menu" | "modal" | "drawer" | "move" | "press" | "pop" | "shift", number> & Of<"ease" | "easeOut" | "easeInOut" | "easeDrawer", readonly [number, number, number, number]>
 }
 
 /** What reduced motion keeps: fades keep their timing; travel and growth drop out. */
@@ -159,6 +159,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 		icon: { size: 16, stroke: 1.5 },
 		motion: {
 			fast: 100,
+			hover: 100,
 			base: 150,
 			slow: 250,
 			enter: 200,
@@ -284,6 +285,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 		icon: { size: 16, stroke: 1.5 },
 		motion: {
 			fast: 100,
+			hover: 100,
 			base: 150,
 			slow: 250,
 			enter: 200,
@@ -409,6 +411,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 		icon: { size: 16, stroke: 1.5 },
 		motion: {
 			fast: 120,
+			hover: 100,
 			base: 150,
 			slow: 250,
 			enter: 200,
@@ -534,6 +537,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 		icon: { size: 16, stroke: 1.75 },
 		motion: {
 			fast: 120,
+			hover: 100,
 			base: 150,
 			slow: 250,
 			enter: 200,
@@ -659,6 +663,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 		icon: { size: 16, stroke: 1.5 },
 		motion: {
 			fast: 120,
+			hover: 100,
 			base: 150,
 			slow: 250,
 			enter: 200,
@@ -784,6 +789,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 		icon: { size: 16, stroke: 1.5 },
 		motion: {
 			fast: 150,
+			hover: 100,
 			base: 150,
 			slow: 250,
 			enter: 200,
@@ -909,6 +915,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 		icon: { size: 16, stroke: 1.5 },
 		motion: {
 			fast: 100,
+			hover: 100,
 			base: 150,
 			slow: 250,
 			enter: 200,
@@ -1034,6 +1041,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 		icon: { size: 16, stroke: 1.5 },
 		motion: {
 			fast: 80,
+			hover: 100,
 			base: 150,
 			slow: 250,
 			enter: 200,
@@ -1159,6 +1167,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 		icon: { size: 16, stroke: 2.5 },
 		motion: {
 			fast: 120,
+			hover: 100,
 			base: 150,
 			slow: 250,
 			enter: 200,

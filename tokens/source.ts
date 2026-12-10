@@ -266,6 +266,8 @@ export const roles = {
 	motion: {
 		/** hover and color changes */
 		fast: "100ms",
+		/** how long a hover or keyboard highlight lingers once it moves on; it arrives at once */
+		hover: "100ms",
 		/** press feedback, tooltips, small fades */
 		base: "150ms",
 		/** menus and popovers opening */
