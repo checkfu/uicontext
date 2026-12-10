@@ -349,6 +349,9 @@ export const ProjectsScreen = Native.component({
 			.send(ToastProvider, showToast({ id: `project:${id}`, title: `Created ${name}`, variant: "success" }))
 			.run(push(IssueTrackerRoute.Project({ params: { id } }))),
 		TrashedProject: ($) => $.evolve({ editing: false }),
+		// blockers are set on a project's own screen
+		ToggledBlocker: ($) => $.model,
+		FailedBlockers: ($) => $.model,
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))

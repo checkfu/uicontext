@@ -89,4 +89,21 @@ describe("the phone preview's animation driver", () => {
 		m.stopAnimation(2)
 		expect(end).toHaveBeenCalledWith(expect.objectContaining({ finished: false }))
 	})
+
+	it("with reduced motion, puts timed, spring and decay animations at their end at once", () => {
+		vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce") }))
+		const values: Array<number> = []
+		const m = makeAnimatedModule({ style: () => {} }, (_event, payload) => values.push((payload as { readonly value: number }).value)).module
+		m.createAnimatedNode(1, { type: "value", value: 0, offset: 0 })
+		m.startListeningToAnimatedNodeValue(1)
+		const end = vi.fn()
+		m.startAnimatingNode(1, 1, { type: "frames", frames: [0, 0.5, 1], toValue: 20 }, end)
+		expect(values.at(-1)).toBe(20)
+		m.startAnimatingNode(2, 1, { type: "spring", stiffness: 230.2, damping: 22, mass: 1, initialVelocity: 0, toValue: 1 }, end)
+		expect(values.at(-1)).toBe(1)
+		m.startAnimatingNode(3, 1, { type: "decay", velocity: 1, deceleration: 0.998 }, end)
+		expect(values.at(-1)).toBeCloseTo(501)
+		expect(end).toHaveBeenCalledTimes(3)
+		expect(frames).toHaveLength(0)
+	})
 })
