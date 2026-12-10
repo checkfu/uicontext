@@ -79,7 +79,7 @@ export const DescriptionHistoryNoDeps = Html.component({
 		title: "Description history",
 		size: "lg",
 		onOpenChange: () => DescriptionHistoryMessage.ClickedClose(),
-		children: [DialogBody(h, [QueryView(h, h.queries.history, {
+		children: [DialogBody(h, QueryView(h, h.queries.history, {
 			label: "Loading the description's history",
 			loading: () => SkeletonList(h, { label: "Loading the description's history", shape: "rows", count: 3 }),
 			copy: { Unreachable: "Couldn’t load the description’s history.", IssueNotFound: "This issue no longer exists." },
@@ -111,7 +111,7 @@ export const DescriptionHistoryNoDeps = Html.component({
 					})),
 				))
 			},
-		})])],
+		}))],
 		footer: [Button(h, { emphasis: "ghost" }).attrs({ type: "button" }).on("click", DescriptionHistoryMessage.ClickedClose()).children("Close")],
 	}),
 })

@@ -49,6 +49,7 @@ export const TriageIssue = Html.component({
 						Accepted: ({ note }) => Message.Decided({ said: note === "" ? "Accepted" : `Accepted: “${note}”` }),
 						Declined: ({ note }) => Message.Decided({ said: note === "" ? "Declined" : `Declined: “${note}”` }),
 						RequestedDuplicate: () => Message.Decided({ said: "Your app opens its issue search here" }),
+						MarkedDuplicate: ({ of }) => Message.Decided({ said: `Marked a duplicate of ${of}` }),
 						Snoozed: ({ until: at }) => Message.Snoozed({ until: at }),
 						Unsnoozed: () => Message.Snoozed({ until: null }),
 					},
