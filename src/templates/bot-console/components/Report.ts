@@ -55,7 +55,7 @@ const styles = stylex.create({
 	dd: { margin: 0 },
 	page: { display: "flex", flexDirection: "column", gap: space.xxl, width: "100%", maxWidth: 680, marginInline: "auto", boxSizing: "border-box" },
 	byline: { display: "flex", alignItems: "center", gap: space.md, color: color.muted, fontSize: font.sm },
-	lead: { margin: 0, fontSize: font.lg, lineHeight: 1.55, color: color.fg, maxInlineSize: "60ch" },
+	lead: { margin: 0, fontSize: font.lg, lineHeight: 1.55, color: color.fg, maxInlineSize: "60ch", overflowWrap: "anywhere" },
 	tiles: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(104px, 1fr))", gap: space.md, margin: 0 },
 	tile: { display: "flex", flexDirection: "column", gap: space.xs, padding: space.lg, borderRadius: corner.card, backgroundColor: color.raised, minWidth: 0 },
 	section: { display: "flex", flexDirection: "column", gap: space.md },
