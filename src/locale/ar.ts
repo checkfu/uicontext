@@ -951,6 +951,8 @@ export const ar: Translation = {
 	"cookieConsent.rejectAll": "رفض الكل",
 	"cookieConsent.saveChoices": "حفظ الاختيارات",
 	"cookieConsent.yourChoices": "اختياراتك لملفات تعريف الارتباط",
+	"copyActions.copied": "تم النسخ",
+	"copyActions.couldnTCopy": "تعذّر النسخ",
 	"copyButton.copied": "تم النسخ",
 	"copyButton.couldnTCopySelect": "تعذّر النسخ. حدّد النص وانسخه.",
 	"count.agent.one": "وكيل واحد",

@@ -950,6 +950,8 @@ export const fr: Translation = {
 	"cookieConsent.rejectAll": "Tout refuser",
 	"cookieConsent.saveChoices": "Enregistrer mes choix",
 	"cookieConsent.yourChoices": "Vos choix de cookies",
+	"copyActions.copied": "Copié",
+	"copyActions.couldnTCopy": "Copie impossible",
 	"copyButton.copied": "Copié",
 	"copyButton.couldnTCopySelect": "Copie impossible. Sélectionnez le texte et copiez-le.",
 	"count.agent.one": "{n} agent",

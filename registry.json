@@ -755,6 +755,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/cookieConsent.ts"
         },
         {
+          "path": "src/locale/en/copyActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/copyActions.ts"
+        },
+        {
           "path": "src/locale/en/copyButton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/copyButton.ts"
@@ -2203,6 +2208,11 @@
           "path": "src/locale/en/cookieConsent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/cookieConsent.ts"
+        },
+        {
+          "path": "src/locale/en/copyActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/copyActions.ts"
         },
         {
           "path": "src/locale/en/copyButton.ts",
@@ -3660,6 +3670,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/cookieConsent.ts"
         },
         {
+          "path": "src/locale/en/copyActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/copyActions.ts"
+        },
+        {
           "path": "src/locale/en/copyButton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/copyButton.ts"
@@ -5113,6 +5128,11 @@
           "path": "src/locale/en/cookieConsent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/cookieConsent.ts"
+        },
+        {
+          "path": "src/locale/en/copyActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/copyActions.ts"
         },
         {
           "path": "src/locale/en/copyButton.ts",
@@ -6573,6 +6593,11 @@
           "path": "src/locale/en/cookieConsent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/cookieConsent.ts"
+        },
+        {
+          "path": "src/locale/en/copyActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/copyActions.ts"
         },
         {
           "path": "src/locale/en/copyButton.ts",
@@ -9378,6 +9403,124 @@
           "path": "src/locale/en/copyButton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/copyButton.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "copy-actions",
+      "type": "registry:item",
+      "title": "Copy Actions",
+      "description": "A record header's icon buttons that copy its link, key or branch name, each with a shortcut, a check when it worked and an event to toast.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/action-toolbar",
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/kbd",
+        "checkfu/uicontext/page-keys"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/BrowserClipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
+        },
+        {
+          "path": "src/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Clipboard.ts"
+        },
+        {
+          "path": "src/CopyActions.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyActions.core.ts"
+        },
+        {
+          "path": "src/CopyActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyActions.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/copyActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/copyActions.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -45387,6 +45530,16 @@
           "target": "~/src/ui/uicontext/components/CookieConsent.ts"
         },
         {
+          "path": "src/CopyActions.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyActions.core.ts"
+        },
+        {
+          "path": "src/CopyActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyActions.ts"
+        },
+        {
           "path": "src/CopyButton.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
@@ -48435,6 +48588,11 @@
           "path": "src/locale/en/cookieConsent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/cookieConsent.ts"
+        },
+        {
+          "path": "src/locale/en/copyActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/copyActions.ts"
         },
         {
           "path": "src/locale/en/copyButton.ts",
@@ -56373,6 +56531,156 @@
           "path": "src/native/CopyButton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/CopyButton.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "copy-actions-core",
+      "type": "registry:item",
+      "title": "Copy Actions core",
+      "description": "The copy actions's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Clipboard.ts"
+        },
+        {
+          "path": "src/CopyActions.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyActions.core.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "copy-actions-native",
+      "type": "registry:item",
+      "title": "Copy Actions for Effect UI Native",
+      "description": "The copy actions for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "@react-native-clipboard/clipboard",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/BrowserClipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
+        },
+        {
+          "path": "src/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Clipboard.ts"
+        },
+        {
+          "path": "src/CopyActions.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyActions.core.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/copyActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/copyActions.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Clipboard.ts"
+        },
+        {
+          "path": "src/native/CopyActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CopyActions.ts"
         },
         {
           "path": "src/native/Icon.ts",
@@ -83760,7 +84068,7 @@
         "checkfu/uicontext/color-dot",
         "checkfu/uicontext/command-menu",
         "checkfu/uicontext/comments",
-        "checkfu/uicontext/copy-button",
+        "checkfu/uicontext/copy-actions",
         "checkfu/uicontext/csv-import",
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/document-blocks",
@@ -83819,6 +84127,11 @@
           "target": "~/src/ui/uicontext/components/Channel.core.ts"
         },
         {
+          "path": "src/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Clipboard.ts"
+        },
+        {
           "path": "src/CommandMenu.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CommandMenu.core.ts"
@@ -83827,6 +84140,11 @@
           "path": "src/Conversation.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
+        },
+        {
+          "path": "src/CopyActions.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyActions.core.ts"
         },
         {
           "path": "src/Direction.ts",
@@ -92317,9 +92635,9 @@
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
         },
         {
-          "path": "src/CopyButton.core.ts",
+          "path": "src/CopyActions.core.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
+          "target": "~/src/ui/uicontext/components/CopyActions.core.ts"
         },
         {
           "path": "src/DatePicker.core.ts",
@@ -92747,9 +93065,9 @@
           "target": "~/src/ui/uicontext/components/locale/en/comments.ts"
         },
         {
-          "path": "src/locale/en/copyButton.ts",
+          "path": "src/locale/en/copyActions.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/copyButton.ts"
+          "target": "~/src/ui/uicontext/components/locale/en/copyActions.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -93022,9 +93340,9 @@
           "target": "~/src/ui/uicontext/components/native/ContextMenu.ts"
         },
         {
-          "path": "src/native/CopyButton.ts",
+          "path": "src/native/CopyActions.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/CopyButton.ts"
+          "target": "~/src/ui/uicontext/components/native/CopyActions.ts"
         },
         {
           "path": "src/native/CountBadge.ts",

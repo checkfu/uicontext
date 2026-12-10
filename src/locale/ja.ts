@@ -950,6 +950,8 @@ export const ja: Translation = {
 	"cookieConsent.rejectAll": "すべて拒否",
 	"cookieConsent.saveChoices": "選択を保存",
 	"cookieConsent.yourChoices": "Cookie の設定",
+	"copyActions.copied": "コピーしました",
+	"copyActions.couldnTCopy": "コピーできませんでした",
 	"copyButton.copied": "コピーしました",
 	"copyButton.couldnTCopySelect": "コピーできませんでした。テキストを選択してコピーしてください。",
 	"count.agent.one": "{n} エージェント",
