@@ -68,7 +68,8 @@ const PANEL = ["status", "priority", "assignee", "group", "requester", "sla", "c
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
-	content: { padding: t.space.xl, paddingBottom: t.space.xxl },
+	// Detail pads itself to the screen's gutter
+	content: { paddingBottom: t.space.xxl },
 	section: { gap: t.space.md },
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
 	post: { flexDirection: "row", gap: t.space.md },

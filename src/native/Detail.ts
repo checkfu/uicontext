@@ -82,7 +82,8 @@ const keyboardOf = (property: Property) =>
 const drawn = new Set(["select", "person", "multiSelect", "rating", "relation", "attachment"])
 
 const styles = themed((t) => ({
-	root: { gap: t.space.xl, paddingHorizontal: t.space.lg, paddingVertical: t.space.lg },
+	// the screen's gutter, in line with the bar's large title: a screen hosts it without padding of its own
+	root: { gap: t.space.xl, paddingHorizontal: t.space.xl, paddingVertical: t.space.lg },
 	head: { flexDirection: "row", alignItems: "center", gap: t.space.sm, flexWrap: "wrap" },
 	trail: { ...t.type.body, flex: 1, minWidth: 0, color: t.color.muted },
 	position: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
