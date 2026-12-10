@@ -32,6 +32,7 @@ import { Comments } from "../../../../native/Comments.ts"
 import { DescriptionList } from "../../../../native/DescriptionList.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Icon, PathIcon } from "../../../../native/Icon.ts"
+import { GroupedRow, GroupedSection } from "../../../../native/GroupedList.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { pressFeedback, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
@@ -219,6 +220,9 @@ const styles = themed((t) => ({
 	kind: { ...t.type.meta, color: t.color.muted },
 	name: { ...t.type.control, color: t.color.fg },
 	section: { gap: t.space.sm, paddingBottom: t.space.lg },
+	// the Layers sheet: export rows, then the layers, each an inset group on the sheet's gray
+	layerSheet: { gap: t.space.xl, paddingBottom: t.space.xl },
+	layerGroup: { borderRadius: t.corner.card, borderCurve: "continuous", overflow: "hidden", backgroundColor: t.scheme === "dark" ? t.color.raised : t.color.panel },
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
 	quick: {
 		position: "absolute", bottom: t.space.md, start: t.space.md, flexDirection: "row", alignItems: "center",
@@ -1003,12 +1007,16 @@ export const CanvasScreen = Native.component({
 				title: "Layers",
 				description: page.name,
 				onOpenChange: (open) => (open ? undefined : CanvasMessage.ClosedSheet()),
+				ground: "grouped",
 				children: h.scroll.keyboardShouldPersistTaps("handled").children(
-					h.view.style(s.section).children(
-						Button(h, { label: "Export page as SVG", size: "sm", emphasis: "ghost", icon: Icon(h, "download", 16), disabled: layers.length === 0, onPress: CanvasMessage.PressedExport({ ids: [] }) }),
-						Button(h, { label: "Share page as PDF", size: "sm", emphasis: "ghost", icon: Icon(h, "doc", 16), disabled: layers.length === 0, onPress: CanvasMessage.PressedSharePdf({ ids: [] }) }),
+					h.view.style(s.layerSheet).children(
+						// an empty page has nothing to export
+						layers.length > 0 && GroupedSection(h, { key: "export", icons: true, rows: [
+							GroupedRow(h, { key: "svg", label: "Export page as SVG", icon: "download", role: "button", tone: "accent", onPress: CanvasMessage.PressedExport({ ids: [] }), testID: "export-svg" }),
+							GroupedRow(h, { key: "pdf", label: "Share page as PDF", icon: "doc", role: "button", tone: "accent", onPress: CanvasMessage.PressedSharePdf({ ids: [] }), testID: "share-pdf" }),
+						] }),
+						h.view.style(s.layerGroup).children(tree),
 					),
-					tree,
 				),
 			}),
 			Sheet(h, {
