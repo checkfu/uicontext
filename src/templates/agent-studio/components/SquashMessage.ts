@@ -4,7 +4,7 @@ import { Effect } from "effect"
 import * as stylex from "@stylexjs/stylex"
 import { buttonStyle } from "../../../Button.ts"
 import { liveRegion, sx } from "../../../Sx.ts"
-import { color, corner, family, font, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, family, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 import type { CommitMessage } from "../domain/Workspace.ts"
 
 // The message the pull request's squash commit will carry. The agent writes it from the change and
@@ -12,7 +12,7 @@ import type { CommitMessage } from "../domain/Workspace.ts"
 
 const styles = stylex.create({
 	box: { display: "flex", flexDirection: "column", gap: space.xs, padding: space.md, borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, minWidth: 0 },
-	head: { display: "flex", alignItems: "center", gap: space.sm, minBlockSize: 28 },
+	head: { display: "flex", alignItems: "center", gap: space.sm, minBlockSize: density.control },
 	title: { margin: 0, flexGrow: 1, fontSize: font.sm, fontWeight: weight.semibold },
 	by: { fontSize: font.xs, color: color.muted },
 	text: { margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontFamily: family.mono, fontSize: font.xs, lineHeight: 1.6, color: color.fg },

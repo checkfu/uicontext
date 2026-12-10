@@ -176,7 +176,7 @@ const styles = themed((t) => ({
 	meta: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
 	branch: { ...t.type.code, fontSize: t.font.sm, color: t.color.muted, flex: 1, minWidth: 0 },
 	// the row reaches 44 high for a thumb while it reads as one line of meta
-	routine: { flexDirection: "row", alignItems: "center", gap: t.space.xs, minHeight: 44, marginVertical: -t.space.sm, paddingHorizontal: t.space.sm, marginHorizontal: -t.space.sm, borderRadius: t.corner.control },
+	routine: { flexDirection: "row", alignItems: "center", gap: t.space.xs, minHeight: t.density.listRow, marginVertical: -t.space.sm, paddingHorizontal: t.space.sm, marginHorizontal: -t.space.sm, borderRadius: t.corner.control },
 	routinePressed: { backgroundColor: t.color.hover },
 	routineText: { ...t.type.meta, color: t.color.muted, flexShrink: 1 },
 	body: { flex: 1 },

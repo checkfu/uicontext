@@ -137,7 +137,7 @@ const styles = stylex.create({
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: { default: color.lineStrong, ":focus-within": color.controlLine },
-		borderRadius: `calc(${corner.card} + 4px)`,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
 		boxShadow: elevation.raised,
 	},

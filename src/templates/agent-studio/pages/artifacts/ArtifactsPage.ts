@@ -10,7 +10,7 @@ import { PublicLink } from "../../../../PublicLink.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { EmptyState } from "../../../../States.ts"
 import { liveRegion, sx } from "../../../../Sx.ts"
-import { color, corner, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { localeSource } from "../../../../Locale.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 import { relativeTime } from "../../../../domain/Time.ts"
@@ -52,11 +52,20 @@ export class ActOnArtifact extends Command.Service<ActOnArtifact>()("agent-studi
 	}))
 }
 
+const hover = "@media (hover: hover) and (pointer: fine)"
+
 const styles = stylex.create({
 	page: { position: "relative", containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	body: { display: "flex", flexDirection: "column", gap: space.xl, inlineSize: "100%", maxInlineSize: 960, marginInline: "auto", padding: { default: space.xxl, "@container (max-width: 639px)": space.lg } },
-	head: { display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: space.md },
-	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.01em", overflowWrap: "anywhere", minWidth: 0 },
+	// the page's header row over its scrolling body, as every page in the app heads itself
+	bar: {
+		position: "sticky", insetBlockStart: 0, zIndex: 1, display: "flex", alignItems: "center", gap: space.md, flexShrink: 0, minBlockSize: density.header, boxSizing: "border-box",
+		paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, paddingBlock: space.xs, backgroundColor: color.panel,
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
+	},
+	title: { margin: 0, flexShrink: 1, minWidth: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	barMeta: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	grow: { flexGrow: 1 },
 	copy: { margin: 0, fontSize: font.sm, color: color.muted, maxInlineSize: "60ch" },
 	list: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 18rem), 1fr))", gap: space.md, margin: 0, padding: 0, listStyle: "none" },
 	open: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) 20rem", "@container (max-width: 879px)": "minmax(0, 1fr)" }, gap: space.xl, alignItems: "start" },
@@ -65,20 +74,21 @@ const styles = stylex.create({
 	section: { display: "flex", flexDirection: "column", gap: space.sm, minWidth: 0 },
 	heading: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
 	row: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" },
-	versions: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", gap: 2 },
+	versions: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", gap: space.xxs },
 	version: {
-		display: "flex", alignItems: "center", gap: space.sm, inlineSize: "100%", minBlockSize: 32, paddingInline: space.sm, borderWidth: 0, borderRadius: corner.control,
-		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.raised } },
+		display: "flex", alignItems: "center", gap: space.sm, inlineSize: "100%", minBlockSize: density.menuRow, paddingInline: space.sm, borderWidth: 0, borderRadius: corner.control,
+		// the highlight arrives at once and lingers as it leaves
+		backgroundColor: { default: "transparent", ":active": color.pressed, [hover]: { default: "transparent", ":hover": color.hover, ":active": color.pressed } },
 		color: color.fg, fontSize: font.sm, textAlign: "start", cursor: "pointer",
-		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
+		transitionProperty: "background-color", transitionDuration: { default: motion.hover, [hover]: { default: motion.hover, ":hover": "0s" } }, transitionTimingFunction: motion.ease,
 	},
-	versionShown: { backgroundColor: color.raised, fontWeight: weight.medium },
+	versionShown: { backgroundColor: color.selected, fontWeight: weight.medium },
 	versionLabel: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	when: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	comments: { display: "flex", flexDirection: "column", gap: space.md, margin: 0, padding: 0, listStyle: "none" },
-	comment: { display: "flex", flexDirection: "column", gap: 2, fontSize: font.sm, minWidth: 0 },
+	comment: { display: "flex", flexDirection: "column", gap: space.xxs, fontSize: font.sm, minWidth: 0 },
 	commentBody: { margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
-	meta: { margin: 0, fontSize: font.xs, color: color.faint },
+	meta: { margin: 0, fontSize: font.meta, color: color.faint },
 	notice: { margin: 0, fontSize: font.sm, color: color.danger },
 	status: { margin: 0, fontSize: font.sm, color: color.muted },
 	form: { display: "flex", flexDirection: "column", gap: space.sm },
@@ -134,9 +144,8 @@ const ArtifactsPageNoDeps = Html.component({
 		const scoped = props.workspace === undefined ? props.workspaces : props.workspaces.filter((w) => w.id === props.workspace)
 		const pages = pagesIn(scoped)
 		const here = props.workspace === undefined ? undefined : props.workspaces.find((w) => w.id === props.workspace)
-		return h.div.attrs(sx(styles.page)).children(h.div.attrs(sx(styles.body)).children(
-			h.header.attrs(sx(styles.head)).children(
-				h.h1.attrs(sx(styles.title)).children(here === undefined ? "Artifacts" : `Artifacts · ${here.title}`),
+		return h.div.attrs(sx(styles.page)).children(h.header.attrs(sx(styles.bar)).children(
+				h.h1.attrs(sx(styles.title, styles.grow)).children(here === undefined ? "Artifacts" : `Artifacts · ${here.title}`),
 				here !== undefined && SegmentedControl(h, {
 					label: "Show pages from",
 					size: "sm",
@@ -144,7 +153,7 @@ const ArtifactsPageNoDeps = Html.component({
 					options: [{ value: "here", label: "This workspace" }, { value: "all", label: "All workspaces" }],
 					onChange: (value) => ArtifactsPageMessage.PickedScope({ all: value === "all" }),
 				}),
-			),
+			), h.div.attrs(sx(styles.body)).children(
 			h.p.attrs(sx(styles.copy)).children("Pages your agents made. Open one to read it, publish it as a read-only link, or comment so the agent revises it."),
 			pages.length === 0
 				? EmptyState(h, { headingLevel: 2, title: "No pages yet", hint: "Ask an agent for a report, a checklist or a prototype page, and it shows here." })
@@ -190,14 +199,11 @@ const opened = (h: Html.H<Msg>, w: Workspace, a: Artifact, model: { readonly sho
 	const canWrite = w.locked === undefined
 	const problem = publishProblem(a, canWrite)
 	const behind = a.link !== null && a.link.live !== latest.version
-	return h.div.attrs(sx(styles.body)).children(
-		h.header.attrs(sx(styles.head)).children(
-			h.div.attrs(sx(styles.section)).children(
-				h.h1.attrs(sx(styles.title)).children(shown.title),
-				h.p.attrs(sx(styles.meta)).children(`@${a.name} · `, h.a.attrs({ href: workspaceHref(w.id) }).children(w.title)),
-			),
-			h.a.attrs({ href: artifactsHref(w.id), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).children("All artifacts"),
-		),
+	return [h.header.key("bar").attrs(sx(styles.bar)).children(
+		h.h1.attrs(sx(styles.title)).children(shown.title),
+		h.p.attrs(sx(styles.meta, styles.barMeta)).children(`@${a.name} · `, h.a.attrs({ href: workspaceHref(w.id) }).children(w.title)),
+		h.a.attrs({ href: artifactsHref(w.id), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).children("All artifacts"),
+	), h.div.key("body").attrs(sx(styles.body)).children(
 		h.div.attrs(sx(styles.open)).children(
 			// an opaque origin: the page's scripts run, but reach nothing of the app's
 			h.iframe.attrs({ title: `${shown.title}, version ${shown.version}`, srcdoc: shown.html, sandbox: "allow-scripts", referrerpolicy: "no-referrer", ...sx(styles.frame) }),
@@ -256,7 +262,7 @@ const opened = (h: Html.H<Msg>, w: Workspace, a: Artifact, model: { readonly sho
 				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.status) }).children(model.notice),
 			),
 		),
-	)
+	)]
 }
 
 /** The artifacts page, writing through `Workspaces`. */

@@ -11,7 +11,7 @@ import { RoutineCard, type RoutineResult } from "../../../../Routine.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { EmptyState } from "../../../../States.ts"
 import { liveRegion, sx } from "../../../../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { localeSource } from "../../../../Locale.ts"
 import { only } from "../../../../Emit.ts"
 import type { Outcome } from "../../../../domain/Outcome.ts"
@@ -54,9 +54,13 @@ type Msg = typeof RoutinesPageMessage.Type
 const styles = stylex.create({
 	page: { position: "relative", containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	body: { display: "flex", flexDirection: "column", gap: space.xl, inlineSize: "100%", maxInlineSize: 820, marginInline: "auto", padding: { default: space.xxl, "@container (max-width: 639px)": space.lg } },
-	head: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: space.md },
-	headText: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0, flexBasis: "24rem", flexGrow: 1 },
-	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
+	// the page's header row over its scrolling body, as every page in the app heads itself
+	bar: {
+		position: "sticky", insetBlockStart: 0, zIndex: 1, display: "flex", alignItems: "center", gap: space.md, flexShrink: 0, minBlockSize: density.header, boxSizing: "border-box",
+		paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, paddingBlock: space.xs, backgroundColor: color.panel,
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
+	},
+	title: { margin: 0, flexGrow: 1, minWidth: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	copy: { margin: 0, fontSize: font.sm, color: color.muted, maxInlineSize: "62ch" },
 	list: { display: "flex", flexDirection: "column", gap: space.lg, margin: 0, padding: 0, listStyle: "none" },
 	item: { display: "flex", flexDirection: "column", gap: space.sm, minWidth: 0 },
@@ -180,13 +184,7 @@ const RoutinesPageNoDeps = Html.component({
 		const adminOn = (repo: string) => settings?.repos.find((r) => r.repo === repo)?.admin === true
 		const repoName = (id: string) => repos.find((r) => r.id === id)?.name ?? id
 		const ready = (routines: ReadonlyArray<Routine>) => h.div.attrs(sx(styles.body)).children(
-			h.header.attrs(sx(styles.head)).children(
-				h.div.attrs(sx(styles.headText)).children(
-					h.h1.attrs(sx(styles.title)).children("Routines"),
-					h.p.attrs(sx(styles.copy)).children("Prompts an agent runs on a schedule, or when something happens in a repository. Each run is a workspace, working as the person who made the routine."),
-				),
-				model.draft === null && repos.length > 0 && Button(h, { size: "sm", tone: "primary", emphasis: "solid" }).on("click", RoutinesPageMessage.ClickedNew()).children("New routine"),
-			),
+			h.p.attrs(sx(styles.copy)).children("Prompts an agent runs on a schedule, or when something happens in a repository. Each run is a workspace, working as the person who made the routine."),
 			model.draft !== null && model.draft.id === "" && form(h, model.draft, model, repos, settings?.prompts ?? [], AsyncResult.getOrElse(h.queries.models, () => []), now),
 			routines.length === 0 && model.draft === null
 				? EmptyState(h, {
@@ -244,7 +242,10 @@ const RoutinesPageNoDeps = Html.component({
 				})),
 			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.meta) }).children(model.notice),
 		)
-		return h.div.attrs(sx(styles.page)).children(QueryView(h, h.queries.routines, {
+		return h.div.attrs(sx(styles.page)).children(h.header.attrs(sx(styles.bar)).children(
+			h.h1.attrs(sx(styles.title)).children("Routines"),
+			model.draft === null && repos.length > 0 && Button(h, { size: "sm", tone: "primary", emphasis: "solid" }).on("click", RoutinesPageMessage.ClickedNew()).children("New routine"),
+		), QueryView(h, h.queries.routines, {
 			label: "Loading routines",
 			loading: () => h.div.attrs(sx(styles.body)).children(SkeletonList(h, { label: "Loading routines", shape: "block" })),
 			copy: { Unreachable: "Couldn’t load the routines." },

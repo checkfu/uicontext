@@ -19,7 +19,7 @@ const HomePageProps = Schema.Struct({ now: Schema.String })
 const styles = stylex.create({
 	page: { position: "relative", containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	body: { display: "flex", flexDirection: "column", gap: space.xxl, inlineSize: "100%", maxInlineSize: 760, marginInline: "auto", paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, paddingBlock: { default: "12svh", "@container (max-width: 639px)": space.xl } },
-	title: { margin: 0, fontSize: { default: 28, "@container (max-width: 639px)": font.xl }, fontFamily: typography.pageTitleFamily, fontWeight: typography.pageTitleWeight, letterSpacing: typography.pageTitleTracking, textAlign: "center" },
+	title: { margin: 0, fontSize: { default: typography.pageTitleSize, "@container (max-width: 639px)": font.xl }, lineHeight: typography.pageTitleLineHeight, fontFamily: typography.pageTitleFamily, fontWeight: typography.pageTitleWeight, letterSpacing: typography.pageTitleTracking, textAlign: "center" },
 })
 
 export const HomePage = Html.component({

@@ -49,7 +49,7 @@ export const NewWorkspaceEvents = UiSchema.TaggedEnum({
 
 const styles = themed((t) => ({
 	branch: { flexDirection: "row", alignItems: "center", gap: t.space.md },
-	branchText: { flex: 1, minWidth: 0, gap: 2 },
+	branchText: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	branchLabel: { ...t.type.meta, color: t.color.muted },
 	branchName: { ...t.type.code, color: t.color.fg },
 	hint: { ...t.type.meta, color: t.color.faint },
