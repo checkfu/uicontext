@@ -3,7 +3,7 @@ import { Effect } from "effect"
 import { describe, expect, it } from "vitest"
 import { SuggestEvents, type SuggestProps } from "../../src/Suggest.core.ts"
 import { Suggest } from "../../src/native/Suggest.ts"
-import { role, run } from "./native.ts"
+import { role, run, styleOf } from "./native.ts"
 
 // A suggestion on a phone: the browser's core (../../src/Suggest.core.ts), answered by touch.
 
@@ -28,6 +28,17 @@ describe("suggestions on native", () => {
 				expect(play.root.emitted).toEqual([SuggestEvents.RequestedAccept({ id: "s1", value: "priya" })])
 				yield* play.expect(Locator.text("Accepting…")).toExist()
 				play.root.setProps({ ...props, notice: "Priya isn't on this team." })
+				yield* play.expect(role("alert", { name: "Priya isn't on this team." })).toExist()
+			}),
+		))
+
+	it("keeps a chip on one line, its notice under it rather than inside", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Suggest, { ...props, notice: "Priya isn't on this team." })
+				const chip = play.root.get(Locator.testId("suggest-s1"))
+				expect(styleOf(chip).flexWrap).toBeUndefined()
+				expect(Locator.elements(chip).some((n) => n.props?.["role"] === "alert")).toBe(false)
 				yield* play.expect(role("alert", { name: "Priya isn't on this team." })).toExist()
 			}),
 		))

@@ -19,9 +19,9 @@ const CHECK = "M3.5 8.5l3 3 6-7"
 const CROSS = "M4 4l8 8M12 4l-8 8"
 
 const styles = themed((t) => ({
+	// one line: a wrapping row measured its own width short on a phone and pushed Why? under the rest
 	chip: {
 		flexDirection: "row",
-		flexWrap: "wrap",
 		alignItems: "center",
 		gap: t.space.xs,
 		alignSelf: "flex-start",
@@ -38,7 +38,9 @@ const styles = themed((t) => ({
 	label: { ...t.type.body, flexShrink: 1, color: t.color.fg },
 	quiet: { ...t.type.meta, color: t.color.faint },
 	busy: { ...t.type.meta, color: t.color.faint, fontStyle: "italic", paddingEnd: t.space.md },
-	notice: { ...t.type.meta, color: t.color.danger, width: "100%", paddingBottom: t.space.xs },
+	notice: { ...t.type.meta, color: t.color.danger },
+	// a chip with a notice under it
+	noted: { alignSelf: "flex-start", maxWidth: "100%", gap: t.space.xs },
 	auto: { ...t.type.meta, color: t.color.agent },
 	card: { gap: t.space.md, padding: t.space.lg, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: mix(t.color.agent, t.color.panel, 0.04) },
 	cardHead: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
@@ -107,7 +109,7 @@ export const Suggest = Native.component(SuggestLogic).make({
 					OUTCOME[props.status] !== undefined && h.text.style(s.quiet).children(OUTCOME[props.status]),
 					props.status === "undone" && canAccept && waiting === null &&
 						Button(h, { label: props.reapply ?? t(h, "suggest.applyAgain"), onPress: SuggestMessage.ClickedAccept({ value: props.value.value }) }),
-					notice,
+					props.notice !== undefined && h.text.style({ ...s.notice, width: "100%" }).prop("role", "alert").children(props.notice),
 				),
 			)
 		}
@@ -119,29 +121,28 @@ export const Suggest = Native.component(SuggestLogic).make({
 			)
 		}
 		if (props.status === "auto-applied") {
-			return h.view.style({ ...s.chip, ...s.settled }).prop("accessibilityLabel", t(h, "suggest.labelAppliedAutomatically", { label })).children(
+			// a chip's notice goes under it, on its own line
+			return h.view.style(s.noted).children(h.view.style({ ...s.chip, ...s.settled }).prop("accessibilityLabel", t(h, "suggest.labelAppliedAutomatically", { label })).children(
 				props.value.glyph !== undefined && GlyphView(h, props.value.glyph),
 				h.text.style(s.label).children(props.value.label),
 				h.text.style(s.auto).children(t(h, "suggest.auto")),
 				waiting === null ? Button(h, { label: t(h, "suggest.undo"), emphasis: "ghost", size: "sm", onPress: SuggestMessage.ClickedUndo() }) : h.text.style(s.busy).children(busyText),
 				askWhy && Button(h, { label: t(h, "suggest.why"), emphasis: "ghost", size: "sm", onPress: SuggestMessage.ToggledWhy({ open: true }) }),
-				notice,
 				why,
-			)
+			), notice)
 		}
 		if (props.status === "undone") {
-			return h.view.style({ ...s.chip, ...s.settled }).prop("accessibilityLabel", t(h, "suggest.labelUndone", { label })).children(
+			return h.view.style(s.noted).children(h.view.style({ ...s.chip, ...s.settled }).prop("accessibilityLabel", t(h, "suggest.labelUndone", { label })).children(
 				h.text.style(s.quiet).children(`${label} · ${OUTCOME.undone}`),
 				canAccept && waiting === null && Button(h, { label: props.reapply ?? t(h, "suggest.applyAgain"), emphasis: "ghost", size: "sm", onPress: SuggestMessage.ClickedAccept({ value: props.value.value }) }),
 				canAccept && waiting !== null && h.text.style(s.busy).children(t(h, "suggest.accepting")),
-				notice,
-			)
+			), notice)
 		}
 		if (props.status !== "pending") {
 			const outcome = OUTCOME[props.status]
 			return h.text.style(s.quiet).prop("accessibilityLiveRegion", "polite").children(outcome === undefined ? "" : props.status === "none" ? outcome : `${label} · ${outcome}`)
 		}
-		return h.view.style(s.chip).prop("testID", `suggest-${props.id}`).prop("accessibilityLabel", t(h, "suggest.suggestedLabel", { label })).children(
+		return h.view.style(s.noted).children(h.view.style(s.chip).prop("testID", `suggest-${props.id}`).prop("accessibilityLabel", t(h, "suggest.suggestedLabel", { label })).children(
 			h.text.style(s.spark).prop("importantForAccessibility", "no").children("✦"),
 			props.value.glyph !== undefined && GlyphView(h, props.value.glyph),
 			h.text.style(s.label).children(props.value.label),
@@ -152,8 +153,7 @@ export const Suggest = Native.component(SuggestLogic).make({
 						icon(CROSS, `${dismiss} ${props.value.label}`, SuggestMessage.ClickedDismiss()),
 						askWhy && Button(h, { label: t(h, "suggest.why"), emphasis: "ghost", size: "sm", onPress: SuggestMessage.ToggledWhy({ open: true }) }),
 					],
-			notice,
 			why,
-		)
+		), notice)
 	},
 })
