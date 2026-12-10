@@ -23,7 +23,7 @@ const Message = UiSchema.TaggedEnum({ Did: {} })
 
 const styles = stylex.create({
 	rows: { display: "grid", gap: space.md, minWidth: 0 },
-	frame: { display: "flex", blockSize: 280, minWidth: 0, overflow: "hidden", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card },
+	frame: { display: "flex", inlineSize: "100%", blockSize: 280, minWidth: 0, overflow: "hidden", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card },
 })
 
 export const Worst = Html.component({ name: "ArtifactTabsWorst", model: Schema.Struct({}), message: Message }).make({

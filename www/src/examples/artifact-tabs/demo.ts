@@ -15,7 +15,7 @@ export const example = {
 const made: ReadonlyArray<MadeArtifact> = [
 	{ id: "plan", title: "Raised bed plan", kind: "document", detail: "Version 2", at: "2026-12-10T09:20:00Z" },
 	{ id: "budget", title: "Lumber and soil costs", kind: "spreadsheet", detail: "12 rows", at: "2026-12-10T09:31:00Z" },
-	{ id: "site", title: "Planting calendar", kind: "page", detail: "Draft", status: "draft", at: "2026-12-10T09:12:00Z" },
+	{ id: "site", title: "Planting calendar", kind: "page", detail: "Weeks 1 to 12", status: "draft", at: "2026-12-10T09:12:00Z" },
 	{ id: "parts", title: "Parts list", kind: "report", status: "generating", at: "2026-12-10T09:40:00Z" },
 ]
 
@@ -30,7 +30,7 @@ const Message = UiSchema.TaggedEnum({ Opened: { id: Schema.String }, Showed: { i
 const State = Schema.Struct({ open: Schema.Array(Schema.String), current: Schema.String })
 
 const styles = stylex.create({
-	frame: { display: "flex", blockSize: 340, minWidth: 0, overflow: "hidden", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card },
+	frame: { display: "flex", inlineSize: "100%", blockSize: 340, minWidth: 0, overflow: "hidden", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card },
 	page: { margin: 0, padding: space.xl, maxInlineSize: "60ch", fontSize: font.base, lineHeight: 1.6, color: color.fg },
 })
 
