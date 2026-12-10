@@ -46,7 +46,7 @@ const DigestPageNoDeps = Html.component(DigestLogic).make({
 		const on = writingOn(h.queries.credits)
 		const latest = thisWeek(model.week, h.props.now)
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Weekly digest" }] }),
+			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Weekly digest" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs({ "aria-busy": model.writing ? "true" : undefined, ...sx(styles.body) }).children(
 				h.p.attrs(sx(styles.lead)).children("One team's week, Monday to Sunday (UTC): what shipped, what's in flight, and what needs attention."),
 				h.div.attrs(sx(styles.controls)).children(
