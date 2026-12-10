@@ -4,8 +4,6 @@ import { AiChat } from "../../../src/templates/ai-chat/App.ts"
 import { AiChatRoute } from "../../../src/templates/ai-chat/routes.ts"
 import { DocWorkspace } from "../../../src/templates/doc-workspace/App.ts"
 import { DocWorkspaceRoute } from "../../../src/templates/doc-workspace/routes.ts"
-import { CrmTemplate } from "../../../src/templates/crm/App.ts"
-import { CrmRoute } from "../../../src/templates/crm/routes.ts"
 import { DashboardTemplate } from "../../../src/templates/saas-dashboard/App.ts"
 import { DashboardRoute } from "../../../src/templates/saas-dashboard/routes.ts"
 import { SampleLatency } from "../../../src/templates/shared/sample.ts"
@@ -69,21 +67,6 @@ const settle = async (root: HTMLElement, ready: string) => {
 }
 
 describe("worst case at 320px", () => {
-	for (const [name, route, ready, width] of [
-		["pipeline", CrmRoute.Pipeline(), "Weighted forecast", WIDTH],
-		["people", CrmRoute.People(), "rows", WIDTH],
-		// the site's preview frame on a 320px phone
-		["people, framed", CrmRoute.People(), "rows", 288],
-		["tasks", CrmRoute.Tasks(), "Next 7 days", WIDTH],
-	] as const) {
-		it(`crm ${name} holds`, async () => {
-			const mounted = mount(CrmTemplate, { route, fixture: "worst" }, { width, height: 800, layer: Layer.succeed(SampleLatency, 0) })
-			dispose = mounted.dispose
-			await settle(mounted.root, ready)
-			expect(overflows(mounted.root)).toEqual([])
-		})
-	}
-
 	for (const [name, route, ready] of [
 		["overview", DashboardRoute.Overview(), "Revenue"],
 		["customers", DashboardRoute.Customers(), "Customers"],

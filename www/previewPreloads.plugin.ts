@@ -33,7 +33,7 @@ export const withPreloads = (html: string, files: ReadonlyArray<string>): string
 }
 
 /**
- * A template's page (`/blocks/crm`, its full preview and its fixtures) loads the site's code, then
+ * A template's page (`/blocks/email`, its full preview and its fixtures) loads the site's code, then
  * the page's module, then the template's App.ts: three round trips, one after the other, each
  * starting its own wave of chunks. This lists the last two in the page's HTML, so the browser
  * fetches all of it at once.

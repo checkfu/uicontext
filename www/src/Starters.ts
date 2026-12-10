@@ -191,8 +191,8 @@ export const StarterDetail = Html.component({
 })
 
 // A full preview can start a template from its stress case or an empty workspace:
-// `/blocks/crm/preview/worst`. Each is its own prerendered page, so hydration keeps it.
-// A link inside an embedded template leads to a screen in this preview: `/blocks/crm/preview/deals/42`
+// `/blocks/email/preview/worst`. Each is its own prerendered page, so hydration keeps it.
+// A link inside an embedded template leads to a screen in this preview: `/blocks/email/preview/mail/inbox/42`
 // serves the preview's own page, which hydrates as it is and then opens that screen. Until then the
 // page's first screen stays hidden (index.html), so the link never flashes the wrong screen.
 

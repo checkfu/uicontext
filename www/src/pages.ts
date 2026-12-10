@@ -256,7 +256,7 @@ export const pageAt = (path: string): Page => {
 		const label = fourth === "worst" ? "worst case" : "empty"
 		if (block !== undefined && offered) return { ...block, title: `${block.title} preview, ${label}`, kind: "preview", index: false }
 	}
-	// a screen inside a template's full preview, such as `/blocks/crm/preview/deals/42`: the preview's page
+	// a screen inside a template's full preview, such as `/blocks/email/preview/mail/inbox/42`: the preview's page
 	if (first === "blocks" && second !== undefined && third === "preview" && fourth !== undefined && starters[second] !== undefined) {
 		const block = blockPage(second)
 		if (block !== undefined) return { ...block, title: `${block.title} preview`, kind: "preview", index: false }
@@ -315,7 +315,7 @@ export const sitemapXml = () =>
 export const robotsTxt = () => `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`
 
 /**
- * The host's rewrites: a screen inside a template's full preview (`/blocks/crm/preview/deals/42`, where
+ * The host's rewrites: a screen inside a template's full preview (`/blocks/email/preview/mail/inbox/42`, where
  * an embedded template's links lead) serves the preview's page, which then opens that screen. A
  * stress case or an empty workspace keeps its own page, so it comes first.
  */

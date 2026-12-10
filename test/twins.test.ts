@@ -31,7 +31,7 @@ describe("Markdown twins", () => {
 			expect(files.has(twin!), `${path} → ${twin}`).toBe(true)
 		}
 		expect(twinPath("/docs/components/button")).toBe("/docs/components/button.md")
-		expect(twinPath("/blocks/crm/preview/worst")).toBe("/blocks/crm.md")
+		expect(twinPath("/blocks/email/preview/worst")).toBe("/blocks/email.md")
 		expect(twinPath("/nope")).toBeUndefined()
 		expect(twins().map(([path]) => path).sort()).toEqual([...twinPaths].sort())
 	})

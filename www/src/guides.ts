@@ -130,7 +130,7 @@ export const intro: Guide = {
 				["Primitives", "Buttons, inputs, badges and alerts."],
 				["Components", "Whole features: a data grid, a board, a thread, run history."],
 				["Blocks", "Screens built from components: an issue detail, an assistant panel, a run inspector."],
-				["Templates", "Whole apps: an issue tracker, a CRM, a team chat."],
+				["Templates", "Whole apps: an issue tracker, a team chat, a doc workspace."],
 			] },
 			{ links: [
 				{ href: "/docs/installation", label: "Installation", primary: true },

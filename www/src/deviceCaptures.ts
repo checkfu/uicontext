@@ -2,7 +2,7 @@
 // that make them (scripts/device-captures).
 import { repository } from "./pages.ts"
 
-/** The link scheme that opens the capture app at a template: `uicapture://crm`. */
+/** The link scheme that opens the capture app at a template: `uicapture://email`. */
 export const scheme = "uicapture"
 export const bundleId = "com.uicontext.captures"
 
