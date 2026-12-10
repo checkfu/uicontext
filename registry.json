@@ -96276,6 +96276,11 @@
           "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
         },
         {
+          "path": "src/Calendar.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Calendar.core.ts"
+        },
+        {
           "path": "src/Channel.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Channel.core.ts"
@@ -96366,6 +96371,11 @@
           "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
         },
         {
+          "path": "src/FilterValues.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FilterValues.core.ts"
+        },
+        {
           "path": "src/Inbox.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Inbox.core.ts"
@@ -96449,6 +96459,11 @@
           "path": "src/TriageActions.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/TriageActions.core.ts"
+        },
+        {
+          "path": "src/ViewToolbar.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ViewToolbar.core.ts"
         },
         {
           "path": "src/charts/ChartLayout.ts",
@@ -96844,6 +96859,11 @@
           "path": "src/locale/en/filePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/filePicker.ts"
+        },
+        {
+          "path": "src/locale/en/filter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/filter.ts"
         },
         {
           "path": "src/locale/en/formControls.ts",
@@ -97301,11 +97321,6 @@
           "target": "~/src/ui/uicontext/components/native/TabBar.ts"
         },
         {
-          "path": "src/native/Tabs.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Tabs.ts"
-        },
-        {
           "path": "src/native/TextField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TextField.ts"
@@ -97329,6 +97344,11 @@
           "path": "src/native/TriageActions.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TriageActions.ts"
+        },
+        {
+          "path": "src/native/ViewToolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ViewToolbar.ts"
         },
         {
           "path": "src/native/polyfills.ts",

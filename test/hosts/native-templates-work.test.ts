@@ -398,6 +398,18 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("filters the issue list: each priority counts its issues, and the filter shows until it's saved", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.fire(role("button", { name: "+ Filter" }), "press", press)
+				yield* play.fire(role("radio", { name: "Priority" }), "press", press)
+				yield* play.fire(role("checkbox", { name: "Urgent, 12" }), "press", press)
+				yield* play.expect(Locator.text("12 of 111 issues")).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("renames, deletes and stars a view from a long press in the drawer", () =>
 		run(
 			Effect.gen(function* () {
@@ -510,7 +522,7 @@ describe("issue tracker on native", () => {
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
-				const views = play.root.get(role("tablist", { name: "Views" }))
+				const views = play.root.get(role("toolbar", { name: "Issues views" }))
 				// the row itself has no margin; its content keeps the title's 16 points
 				expect(views.props?.contentContainerStyle).toMatchObject({ paddingHorizontal: 16 })
 			}),

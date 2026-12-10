@@ -10,7 +10,7 @@ import { RecordFile } from "../../RecordFiles.core.ts"
 import { SuggestionsTag } from "./domain/Suggestions.ts"
 import { Cycle, CycleChange, Project, ProjectDraft, ProjectStatus, ProjectStatusDef, WorkspaceTag } from "./domain/Workspace.ts"
 import { Issues } from "./services/Issues.ts"
-import { Item, Value } from "../../domain/Record.ts"
+import { Item, Value, View } from "../../domain/Record.ts"
 import { IssueDraftsTag, IssueNotFound, IssueRefused, IssuesTag, NewIssue, TriageDecision, ViewsTag } from "./domain/Issue.ts"
 import { Unreachable } from "../shared/sample.ts"
 import { SettingsChange, SettingsTag } from "./domain/Settings.ts"
@@ -257,8 +257,9 @@ export class ChangeFavorites extends Command.Service<ChangeFavorites>()("issue-t
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ change }) => issues.changeFavorites(change)))
 }
 
-/** Renames a saved view, keeping how it shows the issues, or deletes it. */
+/** Saves a view (over a saved one, or as a new one when `id` is null), renames one, or deletes one. */
 export const ViewChange = /* @__PURE__ */ Schema.Union([
+	Schema.TaggedStruct("Save", { id: Schema.NullOr(Schema.String), label: Schema.String, view: View }),
 	Schema.TaggedStruct("Rename", { id: Schema.String, label: Schema.String }),
 	Schema.TaggedStruct("Delete", { id: Schema.String }),
 ])
@@ -266,15 +267,19 @@ export type ViewChange = typeof ViewChange.Type
 
 export class ChangeView extends Command.Service<ChangeView>()("issue-tracker/ChangeView", {
 	args: { change: ViewChange },
+	/** the saved view's id: a new one's comes from the service */
+	success: Schema.String,
 	error: Unreachable,
 	invalidates: () => [ViewsTag],
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ change }) =>
-		change._tag === "Delete"
-			? issues.deleteView(change.id)
+		change._tag === "Save"
+			? Effect.map(issues.saveView({ id: change.id, label: change.label, view: change.view }), (saved) => saved.id)
+			: change._tag === "Delete"
+			? Effect.as(issues.deleteView(change.id), change.id)
 			: Effect.flatMap(issues.views, (all) => {
 					const saved = all.find((v) => v.id === change.id)
-					return saved === undefined ? Effect.void : Effect.asVoid(issues.saveView({ id: saved.id, label: change.label, view: saved.view }))
+					return saved === undefined ? Effect.succeed(change.id) : Effect.as(issues.saveView({ id: saved.id, label: change.label, view: saved.view }), change.id)
 				})))
 }
 
