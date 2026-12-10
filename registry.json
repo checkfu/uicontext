@@ -88564,6 +88564,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/IssueValues.ts"
         },
         {
+          "path": "src/templates/issue-tracker/domain/ProjectBoard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/ProjectBoard.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/domain/Reacting.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Reacting.ts"
@@ -97726,6 +97731,11 @@
           "path": "src/templates/issue-tracker/domain/IssueValues.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/IssueValues.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/domain/ProjectBoard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/ProjectBoard.ts"
         },
         {
           "path": "src/templates/issue-tracker/domain/Reacting.ts",

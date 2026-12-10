@@ -341,6 +341,23 @@ describe("issue tracker template: projects", () => {
 		await until(() => timeline.getAttribute("aria-checked") === "true", "Timeline is chosen")
 	})
 
+	it("lays projects on a board by status, and a move changes the status", async () => {
+		const root = start(IssueTrackerRoute.Projects())
+		const group = await find(root, '[role="radiogroup"][aria-label="Layout"]')
+		await userEvent.click([...group.querySelectorAll<HTMLElement>('[role="radio"]')].find((r) => r.textContent === "Board")!)
+		const column = (name: string) => [...root.querySelectorAll<HTMLElement>('[role="list"][aria-labelledby]')].find((c) => document.getElementById(c.getAttribute("aria-labelledby")!)?.textContent?.startsWith(name) === true)
+		const card = await found(() => [...root.querySelectorAll<HTMLElement>('[role="article"]')].find((c) => c.textContent?.includes("Self-serve signup")), "the planned card")
+		expect(card.textContent).toContain("No issues yet")
+		card.focus()
+		await userEvent.keyboard("{Control>}{ArrowRight}{/Control}")
+		await until(() => column("In progress")?.textContent?.includes("Self-serve signup") === true, "the card moves to In progress")
+		// drawn again from the saved projects, it stays where it was put
+		await userEvent.click([...group.querySelectorAll<HTMLElement>('[role="radio"]')].find((r) => r.textContent === "List")!)
+		await until(() => column("In progress") === undefined, "the list shows")
+		await userEvent.click([...group.querySelectorAll<HTMLElement>('[role="radio"]')].find((r) => r.textContent === "Board")!)
+		await until(() => column("In progress")?.textContent?.includes("Self-serve signup") === true && column("Planned")?.textContent?.includes("Self-serve signup") !== true, "the move was saved")
+	})
+
 	it("keeps the inbox off a phone's edges", async () => {
 		const mounted = mount(IssueTracker, { route: IssueTrackerRoute.Inbox() }, { width: 390, height: 800, layer: Layer.succeed(SampleLatency, 0) })
 		dispose = mounted.dispose

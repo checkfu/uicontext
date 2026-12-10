@@ -4,6 +4,8 @@ import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../../Avatar.ts"
+import { Board } from "../../../../Board.ts"
+import { accepted, Outcome, refused } from "../../../../domain/Outcome.ts"
 import { Button } from "../../../../Button.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
 import { ProjectEditor } from "../../components/ProjectEditor.ts"
@@ -22,7 +24,9 @@ import { HealthBadge, shortDate } from "../../components/ProjectParts.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { personOptions } from "../../domain/Issue.ts"
-import { addDays, latestUpdate, personName, projectLabelsOf, projectProgress, projectStatusName, emptyWorkspace } from "../../domain/Workspace.ts"
+import { addDays, draftOf, latestUpdate, personName, ProjectDraft, projectLabelsOf, projectProgress, projectStatusName, emptyWorkspace, withStatus } from "../../domain/Workspace.ts"
+import { SaveProject } from "../../writes.ts"
+import { projectBoardCard, projectBoardFields, projectBoardRecords } from "../../domain/ProjectBoard.ts"
 import { Pill } from "../../../../Property.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
@@ -34,11 +38,14 @@ import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { ColorDot } from "../../../../ColorDot.ts"
 
-// `/projects`: every project with its health, lead, target date and progress, as a list or on a
-// timeline with its milestones. A project's name opens its page.
+// `/projects`: every project with its health, lead, target date and progress, as a list, on a board
+// by status (drag a card to change it), or on a timeline with its milestones. A project's name opens
+// its page.
 
 export const ProjectsPageMessage = UiSchema.TaggedEnum({
-	PickedLayout: { layout: Schema.Literals(["list", "timeline"]) },
+	PickedLayout: { layout: Schema.Literals(["list", "board", "timeline"]) },
+	RequestedStatus: { request: Schema.String, project: Schema.String, draft: ProjectDraft },
+	SettledStatus: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
 	ClickedNewProject: {},
 	ClosedNewProject: {},
 	CreatedProject: { id: Schema.String, name: Schema.String },
@@ -70,6 +77,7 @@ const styles = stylex.create({
 	cell: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, color: color.muted, fontSize: font.sm, whiteSpace: "nowrap" },
 	hideNarrow: { display: { default: "flex", [narrow]: "none" } },
 	timeline: { display: "flex", flexDirection: "column", height: 360 },
+	board: { display: "flex", flexDirection: "column", minHeight: 420 },
 	loading: { padding: space.xl },
 })
 
@@ -83,7 +91,7 @@ const projectFields: ReadonlyArray<Property> = [
 export const ProjectsPageNoDeps = Html.component({
 	name: "ProjectsPage",
 	props: Schema.Struct({ now: Schema.String }),
-	model: Schema.Struct({ layout: Schema.Literals(["list", "timeline"]), creating: Schema.Boolean }),
+	model: Schema.Struct({ layout: Schema.Literals(["list", "board", "timeline"]), creating: Schema.Boolean, outcomes: Schema.Array(Outcome) }),
 	message: ProjectsPageMessage,
 	events: PageEvents,
 	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
@@ -93,9 +101,15 @@ export const ProjectsPageNoDeps = Html.component({
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ layout: "list" as const, creating: false }),
+	init: () => ({ layout: "list" as const, creating: false, outcomes: [] }),
 	update: {
 		PickedLayout: ($, { layout }) => $.evolve({ layout }),
+		RequestedStatus: ($, { request, project, draft }) =>
+			$.run(SaveProject.make({ id: project, draft }).pipe(Command.match({
+				onSuccess: () => ProjectsPageMessage.SettledStatus({ request, reason: null }),
+				onFailure: ({ reason }) => ProjectsPageMessage.SettledStatus({ request, reason }),
+			}))),
+		SettledStatus: ($, { request, reason }) => $.evolve({ outcomes: [...$.model.outcomes.filter((o) => o.request !== request).slice(-20), reason === null ? accepted(request) : refused(request, reason)] }),
 		ClickedNewProject: ($) => $.evolve({ creating: true }),
 		ClosedNewProject: ($) => $.evolve({ creating: false }),
 		CreatedProject: ($, { id, name }) => $.evolve({ creating: false })
@@ -132,8 +146,8 @@ export const ProjectsPageNoDeps = Html.component({
 				label: "Layout",
 				size: "sm",
 				value: model.layout,
-				options: [{ value: "list", label: "List" }, { value: "timeline", label: "Timeline" }],
-				onChange: (layout) => ProjectsPageMessage.PickedLayout({ layout: layout === "timeline" ? "timeline" : "list" }),
+				options: [{ value: "list", label: "List" }, { value: "board", label: "Board" }, { value: "timeline", label: "Timeline" }],
+				onChange: (layout) => ProjectsPageMessage.PickedLayout({ layout: layout === "timeline" || layout === "board" ? layout : "list" }),
 			})] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				QueryView(h, AsyncResult.all({ issues: h.queries.issues, workspace: h.queries.workspace }), {
@@ -144,7 +158,26 @@ export const ProjectsPageNoDeps = Html.component({
 					empty: () => EmptyState(h, { headingLevel: 2, title: "No projects yet", hint: "A project groups issues toward one outcome and a date." }),
 					copy: { Unreachable: "Couldn’t load the projects." },
 					retry: ProjectsPageMessage.ClickedRetry(),
-					ready: () => model.layout === "timeline"
+					ready: () => model.layout === "board"
+						? h.div.attrs(sx(styles.board)).children(Board(h, {
+							key: "projects-board",
+							props: {
+								label: "Projects", agentId: "issue-tracker-projects-board", noun: { one: "project", other: "projects" },
+								records: projectBoardRecords(projects, issues, workspace, now, (id) => IssueTrackerRoute.print(IssueTrackerRoute.Project({ params: { id } }))),
+								fields: projectBoardFields(workspace), view: { group: "status" }, card: projectBoardCard,
+								columnWidth: "narrow", outcomes: model.outcomes, locale: localeOf(h, undefined) ?? "en-US",
+							},
+							onEmit: only({
+								RequestedOpen: ({ item }) => ProjectsPageMessage.RequestedOpen({ item }),
+								RequestedEdit: ({ request, item, key, value }) => {
+									const project = projects.find((p) => p.id === item)
+									return key === "status" && typeof value === "string" && project !== undefined
+										? ProjectsPageMessage.RequestedStatus({ request, project: item, draft: withStatus(draftOf(project), workspace.projectStatuses, value) })
+										: undefined
+								},
+							}),
+						}))
+						: model.layout === "timeline"
 							? h.div.attrs(sx(styles.timeline)).children(Timeline(h, {
 								key: "projects-timeline",
 								props: {
@@ -192,5 +225,5 @@ export const ProjectsPageNoDeps = Html.component({
 })
 
 export const ProjectsPage = ProjectsPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer).pipe(Layer.provide(IssuesLive)),
+	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, SaveProject.layer).pipe(Layer.provide(IssuesLive)),
 ))
