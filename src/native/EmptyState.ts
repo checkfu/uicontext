@@ -15,7 +15,7 @@ export interface EmptyStateOptions<C, A = never> {
 	readonly hint?: string
 	/** one character or symbol, decorative */
 	readonly icon?: string
-	/** a drawing over the title, decorative: one of the kit's (`tray`, `views`, `statuses`, `drafts`, `docs`), or the app's own */
+	/** a drawing over the title, decorative: one of the kit's (`tray`, `views`, `statuses`, `drafts`, `docs`, `review`), or the app's own */
 	readonly art?: EmptyArtName | A
 	/** the one thing to do about it: usually a single Button */
 	readonly actions?: C
