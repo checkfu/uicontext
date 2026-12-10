@@ -9,7 +9,8 @@ import { PieChart } from "../../../../native/PieChart.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { Sparkline } from "../../../../native/Sparkline.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { themeOf, themeSource } from "../../../../native/Theme.ts"
+import { PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
+import { type Theme, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { compact, dateTime, number, signedPercent } from "../../components/format.ts"
 import { Dimension, dimensionLabel } from "../../domain/Analytics.ts"
@@ -87,9 +88,12 @@ const EventMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 })
 
+/** How far an event's page scrolls before its name is under the bar: the padding, the card's edge and its first line. */
+export const eventTitlePast = (t: Theme) => t.space.lg * 2 + t.stroke.hairline + t.type.control.lineHeight
+
 export const EventScreen = Native.component({
 	name: "AnalyticsEvent",
-	props: Schema.Struct({ name: Schema.String }),
+	props: Schema.Struct({ name: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ day: Schema.NullOr(Schema.String), dimension: Dimension }),
 	message: EventMessage,
 	reads: { theme: themeSource, report: reportSource },
@@ -114,7 +118,7 @@ export const EventScreen = Native.component({
 		const change = compare && summary.previous > 0 ? (summary.count - summary.previous) / summary.previous : null
 		const rows = breakdown.find((b) => b.dimension === model.dimension)?.rows ?? []
 		return h.view.style(s.screen).children(
-			h.scroll.style(s.scroll).contentContainerStyle(s.content).children(
+			h.scroll.style(s.scroll).contentContainerStyle(s.content).pipe(pageScroll(h, h.props.page)).children(
 				Card(h, null, [
 					h.text.style(s.title).prop("role", "heading").children(summary.name),
 					summary.description === "" ? null : h.text.style(s.hint).children(summary.description),
