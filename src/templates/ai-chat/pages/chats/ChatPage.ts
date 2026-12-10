@@ -354,7 +354,7 @@ const styles = stylex.create({
 	},
 	queued: { display: "flex", alignItems: "center", gap: space.md, margin: 0, marginBottom: space.sm, paddingInline: space.lg, color: color.muted, fontSize: font.sm },
 	queuedText: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	frameBox: { display: "block", width: "100%", height: "min(60dvh, 480px)", borderWidth: 0, borderRadius: `calc(${corner.card} - 4px)`, backgroundColor: "white" },
+	frameBox: { display: "block", width: "100%", height: "min(60dvh, 480px)", borderWidth: 0, borderRadius: corner.control, backgroundColor: "white" },
 	loading: { padding: space.xl },
 	// the model, effort and voice sit at the end, beside Send
 	// on a phone the controls that don't fit wrap under the others, rather than squeezing the model's name

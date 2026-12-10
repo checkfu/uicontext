@@ -13,7 +13,7 @@ import { Menu } from "../../../native/Menu.ts"
 import { TextField } from "../../../native/TextField.ts"
 import { Icon } from "../../../native/Icon.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
-import { themeSource } from "../../../native/Theme.ts"
+import { themeOf, themeSource } from "../../../native/Theme.ts"
 import { topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { GetConversation } from "../queries/GetConversation.ts"
@@ -210,7 +210,7 @@ const AiChatShell = Native.component({
 				}),
 				Button(h, { label: "New chat", iconOnly: true, emphasis: "ghost", icon: Icon(h, "pencil", 20), onPress: AiChatNativeMessage.PressedNewChat() }),
 			),
-			status: model.failed && Callout(h, { tone: "danger" }, h.view.style({ flexDirection: "row", alignItems: "center", gap: 8 }).children(
+			status: model.failed && Callout(h, { tone: "danger" }, h.view.style({ flexDirection: "row", alignItems: "center", gap: themeOf(h).space.md }).children(
 				h.text.style({ flex: 1 }).children("That didn't save. Try again."),
 				Button(h, { label: "Dismiss", size: "sm", emphasis: "ghost", onPress: AiChatNativeMessage.PressedDismissFailure() }),
 			)),

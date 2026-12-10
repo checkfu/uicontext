@@ -396,7 +396,7 @@ export const ChatScreen = Native.component({
 			ChatLayout(h, {
 				thread: model.notice === null ? body : h.view.style({ flex: 1 }).children(
 					body,
-					h.view.style(s.notice).children(Callout(h, { tone: "danger" }, h.view.style({ flexDirection: "row", alignItems: "center", gap: 8 }).children(
+					h.view.style(s.notice).children(Callout(h, { tone: "danger" }, h.view.style({ flexDirection: "row", alignItems: "center", gap: themeOf(h).space.md }).children(
 						h.text.style({ flex: 1 }).children(model.notice),
 						Button(h, { label: "Dismiss", size: "sm", emphasis: "ghost", onPress: ChatScreenMessage.PressedDismissNotice() }),
 					))),
