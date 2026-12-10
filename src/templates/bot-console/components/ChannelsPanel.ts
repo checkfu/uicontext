@@ -113,8 +113,8 @@ export const ChannelsPanelNoDeps = Html.component({
 						h.div.children(h.p.attrs(sx(styles.from)).children(bot.name), BubbleGroup(h, { children: Bubble(h, { text: t.reply }) })),
 					),
 					t.action !== undefined && h.div.attrs({ role: "group", "aria-label": t.action.title, ...sx(styles.card) }).children(
-						h.p.attrs(sx(styles.cardTitle)).children(t.action.title),
-						t.action.fields.length > 0 && h.dl.attrs(sx(styles.fields)).children(t.action.fields.flatMap((f) => [h.dt.key(`l-${f.label}`).attrs(sx(styles.fieldLabel)).children(f.label), h.dd.key(`v-${f.label}`).attrs(sx(styles.fieldValue)).children(f.value)])),
+						h.p.attrs({ dir: "auto", ...sx(styles.cardTitle) }).children(t.action.title),
+						t.action.fields.length > 0 && h.dl.attrs(sx(styles.fields)).children(t.action.fields.flatMap((f) => [h.dt.key(`l-${f.label}`).attrs(sx(styles.fieldLabel)).children(f.label), h.dd.key(`v-${f.label}`).attrs({ dir: "auto", ...sx(styles.fieldValue) }).children(f.value)])),
 						Badge(h, { tone: threadTone(t), dot: true, size: "sm" }).children(t.outcome.label),
 					),
 					ThreadEvent(h, { text: t.outcome.why, icon: t.outcome.state === "waiting" ? "pause" : "check" }),

@@ -26,7 +26,7 @@ const coarse = "@media (pointer: coarse)"
 const styles = stylex.create({
 	top: { display: "flex", flexDirection: "column", alignItems: "center", gap: space.sm, textAlign: "center", paddingTop: space.md },
 	name: { margin: 0, fontSize: font.xl, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
-	role: { margin: 0, color: color.muted, fontSize: font.sm },
+	role: { margin: 0, maxWidth: "100%", color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
 	badges: { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: space.xs },
 	badge: { display: "inline-flex", alignItems: "center", gap: space.xs, paddingInline: space.md, minHeight: 22, borderRadius: corner.pill, backgroundColor: color.selected, color: color.muted, fontSize: font.xs, fontWeight: weight.medium },
 	active: { color: color.success },

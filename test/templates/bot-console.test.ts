@@ -29,6 +29,7 @@ import { ConnectionsPage } from "../../src/templates/bot-console/pages/connectio
 import { ssr, textOf } from "../kit-harness.ts"
 import { ChannelsPanelNoDeps } from "../../src/templates/bot-console/components/ChannelsPanel.ts"
 import { seed as botSeed } from "../../src/templates/bot-console/services/seed.ts"
+import { worstSeed } from "../../src/templates/bot-console/services/worst.ts"
 import { Approval } from "../../src/Approval.ts"
 import { sessionLimit, totalOf, totalsBy, unpricedNote } from "../../src/templates/bot-console/usage.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
@@ -752,6 +753,17 @@ describe("bots: team chat, live", () => {
 			yield* TestClock.adjust(LIVE_POST_AFTER)
 			expect((yield* otto(bots)).threads).toHaveLength(2)
 		})))
+})
+
+describe("bots: the edge fixture", () => {
+	it("holds worst-case team chat, routines, reports, pages, members and activity", () => {
+		const edge = worstSeed(Date.now())
+		const otto = edge.bots.find((b) => b.id === "otto")!
+		expect(otto.threads!.map((t) => t.id).slice(0, 2)).toEqual(["w-thread-long", "w-thread-rtl"])
+		expect(otto.threads![1]!.text).toMatch(/[\u0600-\u06FF]/u)
+		for (const text of [edge.routines[0]!.name, edge.reports[0]!.title, edge.pages[0]!.title, edge.activity[0]!.target!.label]) expect(text.split(" ").some((w) => w.length > 60)).toBe(true)
+		expect(edge.admin.members.map((m) => m.name)).toContain("ليلى حداد")
+	})
 })
 
 describe("bots: actions that always ask", () => {
