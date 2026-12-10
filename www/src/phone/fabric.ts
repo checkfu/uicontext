@@ -761,7 +761,7 @@ export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
 
 	const paintInput = (e: Entry, el: HTMLInputElement, p: Props) => {
 		const caret = p["cursorColor"] ?? p["selectionColor"]
-		el.style.cssText = `font:inherit;font-family:${sans};border:0 solid;padding:0;margin:0;outline:none;resize:none;appearance:none;background:transparent;color:inherit;${css(p, true, true)};caret-color:${caret === undefined ? (os === "ios" ? "#007aff" : "var(--native-accent,#009688)") : argb(caret)};--placeholder:${p["placeholderTextColor"] === undefined ? "GrayText" : argb(p["placeholderTextColor"])}`
+		el.style.cssText = `font:inherit;font-family:${sans};border:0 solid;padding:0;margin:0;outline:none;resize:none;appearance:none;background:transparent;color:inherit;${css(sized(p, true), true, true)};caret-color:${caret === undefined ? (os === "ios" ? "#007aff" : "var(--native-accent,#009688)") : argb(caret)};--placeholder:${p["placeholderTextColor"] === undefined ? "GrayText" : argb(p["placeholderTextColor"])}`
 		if (el.tagName === "INPUT") el.type = p["secureTextEntry"] === true ? "password" : "text"
 		setAttr(el, "placeholder", typeof p["placeholder"] === "string" ? p["placeholder"] : undefined)
 		setAttr(el, "inputmode", inputModes[String(p["keyboardType"])])
