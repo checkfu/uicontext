@@ -8,9 +8,12 @@ import { StudioRoute } from "../../src/templates/agent-studio/routes.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import type { AgentPickerOptions } from "../../src/native/AgentPicker.ts"
 import type { AgentPickerOptions as WebAgentPickerOptions } from "../../src/AgentPicker.ts"
+import type { EnvironmentPickerOptions } from "../../src/native/EnvironmentPicker.ts"
+import type { EnvironmentPickerOptions as WebEnvironmentPickerOptions } from "../../src/EnvironmentPicker.ts"
 import { type Accepts, parity, role } from "./native.ts"
 
 parity<Accepts<AgentPickerOptions<never>, WebAgentPickerOptions<never>>>(true)
+parity<Accepts<EnvironmentPickerOptions<never>, WebEnvironmentPickerOptions<never>>>(true)
 
 // Where a new workspace starts, on a phone: your default set in Settings, then New workspace opens on it;
 // a routine's effort lists only what its model takes.

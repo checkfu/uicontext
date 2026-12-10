@@ -209,7 +209,8 @@ describe("agent studio template: workspace", () => {
 	it("searches branches in New workspace and opens the pull request as a draft when asked", async () => {
 		const root = start()
 		await until(() => text(root).includes("What should an agent work on?"), "home loads")
-		await userEvent.keyboard("n")
+		// the home's own field has focus, so N would type into it: open the dialog from the sidebar
+		root.querySelector<HTMLButtonElement>('button[aria-keyshortcuts="N"]')!.click()
 		const task = await find<HTMLTextAreaElement>(document.body, '[role="dialog"] textarea[aria-label="What should the agent work on?"]')
 		const trigger = await find<HTMLButtonElement>(document.body, '[role="dialog"] button[aria-label$=": start from branch"]')
 		await userEvent.click(trigger)
