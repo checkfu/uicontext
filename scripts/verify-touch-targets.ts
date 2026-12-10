@@ -15,11 +15,10 @@
 //   TOUCH_URL=http://localhost:5173 bun scripts/verify-touch-targets.ts   a running server instead
 //   bun scripts/verify-touch-targets.ts button chat     only the pages whose path contains one of these
 import assert from "node:assert/strict"
-import { fileURLToPath } from "node:url"
 import { chromium, type Page } from "playwright"
-import { preview } from "vite"
 import { flagshipSlugs } from "../www/src/landing/flagships.ts"
 import { allPaths } from "../www/src/pages.ts"
+import { distBuilt, distOrigin, serveDist } from "./check-pages.ts"
 
 const minimum = 44
 const filters = process.argv.slice(2)
@@ -32,14 +31,8 @@ const lanes = Number(process.env["TOUCH_LANES"] ?? 4)
 type Small = { readonly what: string; readonly size: string }
 
 const external = process.env["TOUCH_URL"]
-const server = external === undefined
-	? await preview({ configFile: false, root: fileURLToPath(new URL("../www", import.meta.url)), preview: { host: "127.0.0.1", port: 0 } })
-	: undefined
-const origin = external ?? (() => {
-	const address = server!.httpServer.address()
-	assert(address && typeof address === "object")
-	return `http://127.0.0.1:${address.port}`
-})()
+const origin = external ?? distOrigin
+assert(external !== undefined || distBuilt(), "Build the site first: bun run build.")
 
 const settle = async (page: Page) => {
 	await page.waitForFunction(() => document.querySelector("#preview[inert], [data-doc-example][inert], .starter-viewport[inert], .block-example[inert]") === null, null, { timeout: 30_000 })
@@ -226,6 +219,7 @@ const found = new Map<string, Array<Small>>()
 const failures: Array<string> = []
 try {
 	const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" })
+	if (external === undefined) await serveDist(context)
 	const queue = [...paths]
 	await Promise.all(Array.from({ length: lanes }, async () => {
 		const page = await context.newPage()
@@ -247,7 +241,6 @@ try {
 	}))
 } finally {
 	await browser.close()
-	await server?.close()
 }
 
 const seconds = ((performance.now() - started) / 1000).toFixed(0)

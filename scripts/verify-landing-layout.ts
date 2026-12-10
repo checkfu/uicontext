@@ -5,10 +5,8 @@
 //   bun scripts/verify-landing-layout.ts                     the built site in www/dist
 //   LAYOUT_URL=http://localhost:5173 bun scripts/verify-landing-layout.ts   a running server instead
 import assert from "node:assert/strict"
-import { existsSync, statSync } from "node:fs"
-import { join } from "node:path"
-import { fileURLToPath } from "node:url"
-import { type Browser, type BrowserContext, chromium } from "playwright"
+import { type Browser, chromium } from "playwright"
+import { distBuilt, distOrigin, serveDist } from "./check-pages.ts"
 
 const widths = [
 	{ width: 1440, height: 900, mobile: false },
@@ -107,22 +105,9 @@ const check = async (browser: Browser, origin: string, viewport: (typeof widths)
 }
 
 const external = process.env["LAYOUT_URL"]
-const origin = external ?? "http://localhost:4173"
-const dist = fileURLToPath(new URL("../www/dist", import.meta.url))
+const origin = external ?? distOrigin
 
-/**
- * The browser reads the built site straight from www/dist, as the host serves it: `/x` from x.html,
- * x/index.html or x. No local server: Bun's node:http one crashed here with "write after end" when
- * a page closed with requests still in flight.
- */
-const serveDist = (context: BrowserContext) =>
-	context.route((url) => url.origin === origin, (route) => {
-		const file = join(dist, decodeURIComponent(new URL(route.request().url()).pathname))
-		const found = [`${file}.html`, join(file, "index.html"), file].find((candidate) => candidate.startsWith(dist) && existsSync(candidate) && statSync(candidate).isFile())
-		return found === undefined ? route.fulfill({ status: 404 }) : route.fulfill({ path: found })
-	})
-
-assert(external !== undefined || existsSync(dist), "Build the site first: bun run build.")
+assert(external !== undefined || distBuilt(), "Build the site first: bun run build.")
 const failures: Array<string> = []
 const executablePath = process.env["CHROME_PATH"]
 const browser = await chromium.launch(executablePath ? { executablePath } : {})
