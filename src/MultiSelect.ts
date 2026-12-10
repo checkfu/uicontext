@@ -36,7 +36,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.xs,
 		inlineSize: "100%",
-		minBlockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": `calc(${density.control} + 2px)` },
+		minBlockSize: density.field,
 		paddingBlock: { default: space.xs, "@media (pointer: coarse)": 0 },
 		paddingInline: space.xs,
 		borderWidth: stroke.hairline,

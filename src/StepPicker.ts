@@ -240,7 +240,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		flexGrow: 1,
 		minWidth: 0,
-		height: { default: `calc(${density.control} + 4px)`, [coarse]: 44 },
+		height: density.field,
 		paddingInline: space.md,
 		gap: space.sm,
 		borderRadius: corner.control,

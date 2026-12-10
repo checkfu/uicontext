@@ -57,7 +57,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.sm,
-		blockSize: `calc(${density.control} + 4px)`,
+		blockSize: density.field,
 		paddingInline: space.md,
 		borderWidth: stroke.control,
 		borderStyle: "solid",

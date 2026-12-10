@@ -30,7 +30,7 @@ const styles = stylex.create({
 		alignItems: "stretch",
 		inlineSize: "100%",
 		minInlineSize: 0,
-		blockSize: { default: 36, "@media (pointer: coarse)": `calc(${density.control} + 2px)` },
+		blockSize: density.field,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: {
