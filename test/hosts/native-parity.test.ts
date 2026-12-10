@@ -43,8 +43,9 @@ describe("native parity", () => {
 		const tests = readdirSync(join(root, "test/hosts")).filter((f) => f.endsWith(".test.ts")).map((f) => readFileSync(join(root, "test/hosts", f), "utf8")).join("\n")
 		const checked = new Set(tests.split("\n").filter((line) => line.startsWith("parity<Accepts<")).flatMap((line) => line.match(/\b[A-Z]\w*/gu) ?? []))
 		// a phone's shell is the screen's regions, laid out by the device; the browser's is a component
-		// that keeps widths and keyboard shortcuts, so the two take different options
-		const differ = new Set(["app-shell"])
+		// that keeps widths and keyboard shortcuts, so the two take different options. Themes have no
+		// web piece: `createAppTheme` takes the same `ThemeOptions` (test/shared-theme.test.ts)
+		const differ = new Set(["app-shell", "themes"])
 		const unchecked = Object.entries(multiHost)
 			.filter(([name, piece]) => piece.core === undefined && piece.views.native !== undefined && !differ.has(name))
 			.filter(([, piece]) => {
