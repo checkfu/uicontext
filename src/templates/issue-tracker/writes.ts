@@ -10,7 +10,7 @@ import { RecordFile } from "../../RecordFiles.core.ts"
 import { SuggestionsTag } from "./domain/Suggestions.ts"
 import { Cycle, CycleChange, Project, ProjectDraft, ProjectStatus, ProjectStatusDef, Health, ResourceChange, UpdateChange, WorkspaceTag } from "./domain/Workspace.ts"
 import { Issues } from "./services/Issues.ts"
-import { Item, Value, View } from "../../domain/Record.ts"
+import { Item, Value, View, ViewMark } from "../../domain/Record.ts"
 import { IssueDraftsTag, IssueNotFound, IssueRefused, IssuesTag, NewIssue, TriageDecision, ViewsTag } from "./domain/Issue.ts"
 import { Unreachable } from "../shared/sample.ts"
 import { SettingsChange, SettingsTag } from "./domain/Settings.ts"
@@ -262,6 +262,7 @@ export const ViewChange = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Save", { id: Schema.NullOr(Schema.String), label: Schema.String, view: View }),
 	Schema.TaggedStruct("Rename", { id: Schema.String, label: Schema.String }),
 	Schema.TaggedStruct("Delete", { id: Schema.String }),
+	Schema.TaggedStruct("Mark", { id: Schema.String, mark: ViewMark }),
 ])
 export type ViewChange = typeof ViewChange.Type
 
@@ -277,6 +278,8 @@ export class ChangeView extends Command.Service<ChangeView>()("issue-tracker/Cha
 			? Effect.map(issues.saveView({ id: change.id, label: change.label, view: change.view }), (saved) => saved.id)
 			: change._tag === "Delete"
 			? Effect.as(issues.deleteView(change.id), change.id)
+			: change._tag === "Mark"
+			? Effect.as(issues.markView(change.id, change.mark), change.id)
 			: Effect.flatMap(issues.views, (all) => {
 					const saved = all.find((v) => v.id === change.id)
 					return saved === undefined ? Effect.succeed(change.id) : Effect.as(issues.saveView({ id: saved.id, label: change.label, view: saved.view }), change.id)

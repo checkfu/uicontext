@@ -508,11 +508,11 @@ export const seedViews: ReadonlyArray<SavedView> = [
 		groupBy: "status", sort: [{ key: "priority", direction: "asc" }], hidden: [...quietFields, "due", "cycle"],
 		filter: { match: "all", conditions: [{ key: "status", op: "isNot", value: ["canceled", "backlog"] }] },
 	}) },
-	{ id: "timeline", label: "Timeline", shared: true, view: defaultView("timeline", {
+	{ id: "timeline", label: "Timeline", shared: true, icon: "calendar", tone: "indigo", view: defaultView("timeline", {
 		start: "start", end: "due", sort: [{ key: "due", direction: "asc" }], hidden: quietFields.filter((k) => k !== "start"),
 		filter: { match: "all", conditions: [{ key: "due", op: "isNotEmpty", value: null }] },
 	}) },
-	{ id: "urgent-bugs", label: "Urgent bugs", view: defaultView("list", {
+	{ id: "urgent-bugs", label: "Urgent bugs", icon: "alert", tone: "red", view: defaultView("list", {
 		groupBy: "team", sort: [{ key: "priority", direction: "asc" }], ...columns,
 		filter: { match: "all", conditions: [{ key: "labels", op: "hasAny", value: ["bug"] }, { key: "priority", op: "is", value: ["urgent", "high"] }, { key: "status", op: "isNot", value: ["done", "canceled"] }] },
 	}) },

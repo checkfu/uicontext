@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { only } from "../../../../Emit.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
-import { type Item, View } from "../../../../domain/Record.ts"
+import { type Item, View, ViewMark } from "../../../../domain/Record.ts"
 import { Edit, filterItems, type Group, groupItems, pickForAll, picksMany } from "../../../../domain/RecordQuery.ts"
 import { Button } from "../../../../native/Button.ts"
 import { GroupedRow, GroupedSection } from "../../../../native/GroupedList.ts"
@@ -53,6 +53,7 @@ const IssueListMessage = UiSchema.TaggedEnum({
 	RequestedSaveView: { view: Schema.NullOr(Schema.String), label: Schema.String, config: View },
 	SavedView: { id: Schema.String },
 	RequestedDeleteView: { view: Schema.String },
+	RequestedMarkView: { view: Schema.String, mark: ViewMark },
 	PressedIssue: { id: Schema.String },
 	RequestedEdit: Edit.fields,
 	SucceededEdit: { request: Schema.String },
@@ -194,6 +195,11 @@ export const IssueList = Native.component({
 				onSuccess: () => IssueListMessage.Settled(),
 				onFailure: () => IssueListMessage.Refused({ reason: "Couldn't delete the view." }),
 			}))),
+		RequestedMarkView: ($, { view, mark }) =>
+			$.run(ChangeView.make({ change: { _tag: "Mark", id: view, mark } }).pipe(Command.match({
+				onSuccess: () => IssueListMessage.Settled(),
+				onFailure: () => IssueListMessage.Refused({ reason: "Couldn't change the view." }),
+			}))),
 		// while picking, a press picks a row or lets it go
 		PressedIssue: ($, { id }) => $.model.selected.length > 0
 			? $.evolve({ selected: (all) => (all.includes(id) ? all.filter((x) => x !== id) : [...all, id]) })
@@ -294,6 +300,7 @@ export const IssueList = Native.component({
 					RequestedSelectView: ({ view }) => IssueListMessage.PickedView({ view }),
 					RequestedSaveView: ({ view, label, config }) => IssueListMessage.RequestedSaveView({ view, label, config }),
 					RequestedDeleteView: ({ view }) => IssueListMessage.RequestedDeleteView({ view }),
+					RequestedMarkView: ({ view, mark }) => IssueListMessage.RequestedMarkView({ view, mark }),
 				}),
 			})),
 		)

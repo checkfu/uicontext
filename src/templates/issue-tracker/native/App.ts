@@ -13,6 +13,7 @@ import { contextMenuClosed, ContextMenuState, type MenuEntry } from "../../../Me
 import { EmptyState } from "../../../native/EmptyState.ts"
 import { headedPage, type Page, pageOf, pastPageTitle, withPage } from "../../../native/LargeTitle.ts"
 import { Icon } from "../../../native/Icon.ts"
+import { toneColor } from "../../../native/ViewMark.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
 import { appearanceTheme } from "../../../native/Appearance.ts"
@@ -418,7 +419,11 @@ const TrackerShell = Native.component({
 		const favorites = AsyncResult.getOrElse(h.queries.favorites, () => [])
 		const firstView = allViews[0]?.id
 		const favoriteLinks: FrameSection = { id: "favorites", label: "Favorites", items: [
-			...favorites.map((f) => ({ id: `favorite:${favoriteKey(f)}`, label: f.label, href: favoriteHref(f, firstView), icon: favoriteIcon(f.kind) })),
+			...favorites.map((f) => {
+				// a starred view wears its own mark
+				const marked = f.kind === "view" ? allViews.find((v) => v.id === f.target) : undefined
+				return { id: `favorite:${favoriteKey(f)}`, label: f.label, href: favoriteHref(f, firstView), icon: marked?.icon ?? favoriteIcon(f.kind), ...(marked?.tone === undefined ? {} : { tint: toneColor(t, marked.tone) }) }
+			}),
 			{ id: "favorites", label: favorites.length === 0 ? "Star your favorites" : "Edit favorites", href: link(IssueTrackerRoute.Favorites()), icon: favorites.length === 0 ? "star" : "pencil" },
 		] }
 		const starOn = favoriteOn(top, workspace, AsyncResult.getOrElse(h.queries.issues, () => []), allViews)
@@ -434,7 +439,10 @@ const TrackerShell = Native.component({
 				{ id: "archive", label: "Archive", href: link(IssueTrackerRoute.Archive()), icon: "archive" },
 				{ id: "settings", label: "Settings", href: link(IssueTrackerRoute.Settings()), icon: "settings" },
 			] },
-			{ id: "views", label: "Views", items: views.slice(1).map((v) => ({ id: `view:${v.id}`, label: v.label, href: link(IssueTrackerRoute.View({ params: { view: v.id } })), icon: "grid" })) },
+			{ id: "views", label: "Views", items: views.slice(1).map((v) => ({
+				id: `view:${v.id}`, label: v.label, href: link(IssueTrackerRoute.View({ params: { view: v.id } })), icon: v.icon ?? "grid",
+				...(v.tone === undefined ? {} : { tint: toneColor(t, v.tone) }),
+			})) },
 			{ id: "teams", label: "Teams", items: activeTeams(workspace).map((t) => ({ id: `team:${t.id}`, label: t.name, href: link(IssueTrackerRoute.Team({ params: { team: t.id } })), dot: t.color })) },
 		]
 		return Toaster(h, {

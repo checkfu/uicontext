@@ -326,6 +326,10 @@ describe("ViewToolbar manages saved views", () => {
 		expect(s.model.marking ?? null).toBe(null)
 		s.send(ViewToolbarMessage.PickedMarkView({ view: "open" }))
 		expect(s.model.marking).toBe("open")
+		s.send(ViewToolbarMessage.ChangedViewMark({ view: "open", mark: { icon: "flag", tone: null } }))
+		s.emitted(ViewToolbarEvents.RequestedMarkView({ view: "open", mark: { icon: "flag", tone: null } }))
+		// while the app saves, the picker shows the icon just picked, so a color keeps it
+		expect(s.model.marked).toEqual({ icon: "flag", tone: null })
 		s.send(ViewToolbarMessage.ChangedViewMark({ view: "open", mark: { icon: "flag", tone: "red" } }))
 		s.emitted(ViewToolbarEvents.RequestedMarkView({ view: "open", mark: { icon: "flag", tone: "red" } }))
 		s.send(ViewToolbarMessage.ToggledMarkPanel({ open: false }))

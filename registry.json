@@ -92589,6 +92589,7 @@
         "checkfu/uicontext/similar-list",
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/suggestions",
+        "checkfu/uicontext/swatch-picker",
         "checkfu/uicontext/switch",
         "checkfu/uicontext/tabs",
         "checkfu/uicontext/teams",
@@ -92729,6 +92730,11 @@
           "path": "src/Tex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Tex.ts"
+        },
+        {
+          "path": "src/ViewMark.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ViewMark.ts"
         },
         {
           "path": "src/agent/Agent.ts",
@@ -92994,6 +93000,11 @@
           "path": "src/locale/en/upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
+        },
+        {
+          "path": "src/locale/en/viewMark.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/viewMark.ts"
         },
         {
           "path": "src/locale/key.ts",

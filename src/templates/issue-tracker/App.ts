@@ -18,6 +18,7 @@ import { Toaster } from "../../Toast.ts"
 import { color, font, space, weight } from "../../tokens.stylex.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { frame, AppFrame, FrameIcon, type FrameIconName, type FrameSection } from "../../AppFrame.ts"
+import { toneColor } from "../../ViewMark.ts"
 import { followLinks, inMemory } from "../shared/links.ts"
 import { HostFrame } from "../shared/hostFrame.ts"
 import { hostFrameLabels } from "../../locale/en/hostFrame.ts"
@@ -373,7 +374,8 @@ export const IssueTrackerNoDeps = Html.component({
 				default: return undefined
 			}
 		})()
-		const icon = (saved: SavedView): FrameIconName => saved.view.layout === "board" ? "board" : saved.view.layout === "timeline" ? "chart" : "issues"
+		// a view's own mark, else its layout's
+		const icon = (saved: SavedView): FrameIconName => saved.icon ?? (saved.view.layout === "board" ? "board" : saved.view.layout === "timeline" ? "chart" : "issues")
 		const onCreate = {
 			RequestedCreate: ({ values }: { readonly values: Readonly<Record<string, Value>> }) => IssueTrackerMessage.RequestedCreate({ values }),
 			RequestedShortcuts: () => IssueTrackerMessage.RequestedShortcuts(),
@@ -439,11 +441,15 @@ export const IssueTrackerNoDeps = Html.component({
 		// what the person starred, in their order, then the way to reorder them
 		const favorites = AsyncResult.getOrElse(h.queries.favorites, () => [])
 		const favoriteLinks: FrameSection = { id: "favorites", label: "Favorites", items: [
-			...favorites.map((f) => ({ id: `favorite:${favoriteKey(f)}`, label: f.label, href: favoriteHref(f, first), icon: favoriteIcon(f.kind) })),
+			...favorites.map((f) => {
+				// a starred view wears its own mark
+				const marked = f.kind === "view" ? views.find((v) => v.id === f.target) : undefined
+				return { id: `favorite:${favoriteKey(f)}`, label: f.label, href: favoriteHref(f, first), icon: marked?.icon ?? favoriteIcon(f.kind), ...(marked?.tone === undefined ? {} : { tint: toneColor[marked.tone] }) }
+			}),
 			{ id: "favorites", label: favorites.length === 0 ? "Star your favorites" : "Edit favorites", href: IssueTrackerRoute.print(IssueTrackerRoute.Favorites()), icon: favorites.length === 0 ? "star" : "pencil" },
 		] }
 		// views shared with everyone, then this person's own
-		const viewLink = (saved: SavedView) => ({ id: `view:${saved.id}`, label: saved.label, href: viewHref(saved.id, first), icon: icon(saved) })
+		const viewLink = (saved: SavedView) => ({ id: `view:${saved.id}`, label: saved.label, href: viewHref(saved.id, first), icon: icon(saved), ...(saved.tone === undefined ? {} : { tint: toneColor[saved.tone] }) })
 		const viewLinks: FrameSection = { id: "views", label: "Views", items: teamViews.slice(1).filter((v) => v.shared === true).map(viewLink) }
 		const ownLinks: FrameSection = { id: "your-views", label: "Your views", items: teamViews.slice(1).filter((v) => v.shared !== true).map(viewLink) }
 		const look = AsyncResult.getOrElse(h.queries.settings, () => ({ appearance: defaultAppearance, personal: defaultPersonal, teams: teams.map((t) => ({ id: t.id, name: t.name, archived: false })) }))

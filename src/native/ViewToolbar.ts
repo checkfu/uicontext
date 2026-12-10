@@ -146,6 +146,8 @@ const ViewToolbarModel = Schema.Struct({
 	unfolded: Schema.optional(Schema.Boolean),
 	/** what's typed in a long value list's find field */
 	find: Schema.optional(Schema.String),
+	/** the mark last picked in the view sheet: shown while the app saves, so a color picked next keeps the icon */
+	marked: Schema.optional(Schema.NullOr(ViewMark)),
 })
 
 /** A value list longer than this has a find field. */
@@ -238,13 +240,13 @@ export const ViewToolbar = Native.component({
 			return rowWidth === 0 || activeEnd <= rowWidth ? next : next.run(RevealView.make({ x: activeEnd - rowWidth + theme.space.lg }))
 		}
 		const editable = props.locked === undefined
-		const closed = () => $.evolve({ sheet: null, condition: null, name: "", deleting: false })
+		const closed = () => $.evolve({ sheet: null, condition: null, name: "", deleting: false, marked: null })
 
 		return ViewToolbarMessage.match(message, {
 			// a press on the shown view opens its sheet; on another, shows that one
 			PressedView: ({ view: id }) =>
 				id === props.active
-					? active === undefined || !editable ? $.model : $.evolve({ sheet: "view", condition: null, name: active.label, deleting: false })
+					? active === undefined || !editable ? $.model : $.evolve({ sheet: "view", condition: null, name: active.label, deleting: false, marked: null })
 					: !(props.views ?? []).some((v) => v.id === id) ? $.model : $.emit(ViewToolbarEvents.RequestedSelectView({ view: id })),
 			PressedSave: () =>
 				active === undefined || props.locked !== undefined ? $.model : $.emit(ViewToolbarEvents.RequestedSaveView({ view: active.id, label: active.label, config: view })),
@@ -266,10 +268,13 @@ export const ViewToolbar = Native.component({
 					? $.model
 					: closed().emit(ViewToolbarEvents.RequestedSaveView({ view: null, label: copyName(active.label, (props.views ?? []).map((v) => v.label)), config: view })),
 			// the sheet stays open, so a color can follow the icon
-			PickedMark: ({ mark }) =>
-				active === undefined || !editable || ((active.icon ?? null) === mark.icon && (active.tone ?? null) === mark.tone)
+			PickedMark: ({ mark }) => {
+				if (active === undefined || !editable) return $.model
+				const before = model.marked ?? markOf(active)
+				return before.icon === mark.icon && before.tone === mark.tone
 					? $.model
-					: $.emit(ViewToolbarEvents.RequestedMarkView({ view: active.id, mark })),
+					: $.evolve({ marked: mark }).emit(ViewToolbarEvents.RequestedMarkView({ view: active.id, mark }))
+			},
 			PressedDelete: () => (active === undefined || !editable ? $.model : $.evolve({ deleting: true })),
 			PressedKeep: () => $.evolve({ deleting: false }),
 			ConfirmedDelete: () => (active === undefined || !editable ? closed() : closed().emit(ViewToolbarEvents.RequestedDeleteView({ view: active.id }))),
@@ -690,7 +695,7 @@ export const ViewToolbar = Native.component({
 							title: active.label,
 							children: h.view.style(s.viewSheet).children(
 								nameField(t(h, "filter.viewName")),
-								ViewMarkPicker(h, { mark: markOf(active), onChange: (mark) => ViewToolbarMessage.PickedMark({ mark }) }),
+								ViewMarkPicker(h, { mark: model.marked ?? markOf(active), onChange: (mark) => ViewToolbarMessage.PickedMark({ mark }) }),
 								h.view.style(s.actions).children(
 									Button(h, { label: t(h, "filter.duplicate"), emphasis: "outline", onPress: ViewToolbarMessage.PressedDuplicate() }),
 									Button(h, { label: t(h, "filter.deleteView"), emphasis: "ghost", tone: "danger", icon: Icon(h, "trash", 16), onPress: ViewToolbarMessage.PressedDelete() }),

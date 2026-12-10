@@ -911,6 +911,17 @@ describe("issue tracker: settings", () => {
 			expect((yield* issues.views).find((v) => v.id === "urgent-bugs")?.shared).toBeUndefined()
 		})))
 
+	it("gives a saved view an icon and a color, and takes them off", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			yield* issues.markView("active", { icon: "target", tone: "green" })
+			const marked = (yield* issues.views).find((v) => v.id === "active")
+			expect([marked?.icon, marked?.tone]).toEqual(["target", "green"])
+			yield* issues.markView("active", { icon: null, tone: null })
+			const bare = (yield* issues.views).find((v) => v.id === "active")
+			expect(bare !== undefined && ("icon" in bare || "tone" in bare)).toBe(false)
+		})))
+
 	it("an owner makes, renames and archives a team and picks who's in it; names stay unique", () =>
 		run(Effect.gen(function* () {
 			const issues = yield* Issues
