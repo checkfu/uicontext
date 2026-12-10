@@ -88101,6 +88101,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/triage.ts"
         },
         {
+          "path": "src/templates/issue-tracker/domain/CycleEntry.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/CycleEntry.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/domain/Events.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Events.ts"
@@ -96095,7 +96100,6 @@
         "@formatjs/intl-pluralrules@7.2.1",
         "@formatjs/intl-relativetimeformat@13.0.6",
         "@react-native-clipboard/clipboard",
-        "@stylexjs/stylex@0.19.2",
         "effect@4.2.1",
         "react-native-svg"
       ],
@@ -96191,11 +96195,6 @@
           "target": "~/src/ui/uicontext/components/Detail.core.ts"
         },
         {
-          "path": "src/Direction.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Direction.ts"
-        },
-        {
           "path": "src/Editor.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Editor.core.ts"
@@ -96221,11 +96220,6 @@
           "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
         },
         {
-          "path": "src/EnterNew.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/EnterNew.ts"
-        },
-        {
           "path": "src/FilePicker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
@@ -96234,11 +96228,6 @@
           "path": "src/Inbox.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Inbox.core.ts"
-        },
-        {
-          "path": "src/Locale.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
           "path": "src/Members.core.ts",
@@ -96306,11 +96295,6 @@
           "target": "~/src/ui/uicontext/components/Suggest.core.ts"
         },
         {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
           "path": "src/Toast.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
@@ -96319,16 +96303,6 @@
           "path": "src/TriageActions.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/TriageActions.core.ts"
-        },
-        {
-          "path": "src/charts/Burn.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/charts/Burn.ts"
-        },
-        {
-          "path": "src/charts/Chart.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/charts/Chart.ts"
         },
         {
           "path": "src/charts/ChartLayout.ts",
@@ -96346,11 +96320,6 @@
           "target": "~/src/ui/uicontext/components/charts/Format.ts"
         },
         {
-          "path": "src/charts/Frame.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/charts/Frame.ts"
-        },
-        {
           "path": "src/charts/Scale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/Scale.ts"
@@ -96359,16 +96328,6 @@
           "path": "src/charts/Shapes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
-        },
-        {
-          "path": "src/charts/chart.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
-        },
-        {
-          "path": "src/charts/slots.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/charts/slots.ts"
         },
         {
           "path": "src/dates/DateMath.ts",
@@ -96656,11 +96615,6 @@
           "target": "~/src/ui/uicontext/components/locale/en/board.ts"
         },
         {
-          "path": "src/locale/en/burn.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/burn.ts"
-        },
-        {
           "path": "src/locale/en/chart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
@@ -96754,11 +96708,6 @@
           "path": "src/locale/en/inbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/inbox.ts"
-        },
-        {
-          "path": "src/locale/en/locale.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
         },
         {
           "path": "src/locale/en/members.ts",
@@ -97236,11 +97185,6 @@
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
         },
         {
-          "path": "src/templates/issue-tracker/components/CycleProgress.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/CycleProgress.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/components/ago.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/ago.ts"
@@ -97264,6 +97208,11 @@
           "path": "src/templates/issue-tracker/components/triage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/triage.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/domain/CycleEntry.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/CycleEntry.ts"
         },
         {
           "path": "src/templates/issue-tracker/domain/Events.ts",
@@ -97579,16 +97528,6 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
-        },
-        {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
           "path": "src/variants.ts",

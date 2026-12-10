@@ -51,11 +51,11 @@ export const CycleSettings = Native.component({
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
-		if (!AsyncResult.isSuccess(h.queries.settings)) return null
+		if (!AsyncResult.isSuccess(h.queries.settings)) return h.view()
 		const w = h.queries.settings.value
 		const teams = w.teams.filter((t) => t.archived !== true)
 		const team = model.team ?? teams[0]?.id
-		if (team === undefined) return null
+		if (team === undefined) return h.view()
 		const cycles = teamCycles(w, team)
 		const manager = mayChange("managers", standingOfRole(w.members.find((m) => m.id === me.id)?.role ?? "member"))
 		const readOnly = manager ? undefined : "Only owners and admins change a team's cycles."
