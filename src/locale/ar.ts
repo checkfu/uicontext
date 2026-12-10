@@ -4555,6 +4555,7 @@ export const ar: Translation = {
 	"workspaceList.newWorkspace": "مساحة عمل جديدة",
 	"workspaceList.noWorkspacesYet": "لا مساحات عمل بعد",
 	"workspaceList.done": "وضع علامة منجز",
+	"workspaceList.select": "تحديد",
 	"workspaceList.doneTitle": "وضع علامة منجز على {title}",
 	"workspaceList.working": "{agents} قيد العمل",
 	"workspaceList.showWorking": "إظهار {agents} قيد العمل",

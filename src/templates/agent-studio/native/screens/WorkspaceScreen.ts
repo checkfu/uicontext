@@ -924,7 +924,7 @@ export const WorkspaceScreen = Native.component({
 		// the composer rises above the keyboard, so what's typed stays in sight
 		return KeyboardAvoidingView(h, {
 			props: { behavior: "padding" },
-			view: (avoiding) => avoiding.root(h.view.style(s.screen).prop("testID", `workspace-${w.id}`)).children(
+			view: (avoiding) => avoiding.root(h.view.style(s.screen).prop("testID", `workspace-screen-${w.id}`)).children(
 				h.view.style({ ...s.head, ...(themeOf(h).os === "android" ? s.headTabs : {}) }).children(
 					h.view.style(s.meta).children(
 						// as on its row in the list, a workspace whose agent rests shows no badge; the badge keeps

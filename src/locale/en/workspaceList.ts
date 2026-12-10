@@ -4,6 +4,7 @@ export const workspaceListLabels = {
 	"workspaceList.newWorkspace": "New workspace",
 	"workspaceList.noWorkspacesYet": "No workspaces yet",
 	"workspaceList.done": "Mark done",
+	"workspaceList.select": "Select",
 	"workspaceList.doneTitle": "Mark {title} done",
 	"workspaceList.working": "{agents} working",
 	"workspaceList.showWorking": "Show {agents} working",

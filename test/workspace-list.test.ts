@@ -79,4 +79,28 @@ describe("workspace list", () => {
 			yield* play.fire(Locator.testId("workspace-dark-mode"), "press", press)
 			expect(play.root.emitted.at(-1)).toEqual(WorkspaceListEvents.RequestedOpen({ workspace: "dark-mode", href: "#workspace-dark-mode" }))
 		})))
+
+	it("picks rows in the browser while `selected` is set: each row is a checkbox, with no hover actions", async () => {
+		const groups = arrangeWorkspaces(sampleWorkspaces, defaultWorkspaceDisplay, names)
+		const html = await ssr(WebWorkspaceList, { label: "Workspaces", groups, can: ["done", "archive"], selected: ["webhooks"] })
+		expect(html).toMatch(/role="checkbox" aria-checked="true"[^>]*>[\s\S]*?Retry webhook deliveries/u)
+		expect(html).toContain('aria-checked="false"')
+		expect(html).not.toContain("aria-label=\"Mark Retry webhook deliveries done\"")
+		expect(html).not.toContain('href="#workspace-webhooks"')
+	})
+
+	it("starts picking from Select on a phone's long press, then a tap picks and unpicks", () =>
+		run(Effect.gen(function* () {
+			const groups = arrangeWorkspaces(sampleWorkspaces, defaultWorkspaceDisplay, names)
+			const plain = yield* Play.make(WorkspaceList, { label: "Workspaces", groups, can: ["select", "done", "archive"] })
+			yield* plain.fire(Locator.testId("workspace-config"), "longPress", press)
+			yield* plain.fire(role("menuitem", { name: "Select" }), "press", press)
+			expect(plain.root.emitted.at(-1)).toEqual(WorkspaceListEvents.RequestedPick({ workspace: "config", picked: true }))
+			const picking = yield* Play.make(WorkspaceList, { label: "Workspaces", groups, can: ["select", "done", "archive"], selected: ["config"] })
+			yield* picking.expect(role("button", { name: "Mark Retry webhook deliveries done" })).toBeAbsent()
+			yield* picking.fire(Locator.testId("workspace-config"), "press", press)
+			expect(picking.root.emitted.at(-1)).toEqual(WorkspaceListEvents.RequestedPick({ workspace: "config", picked: false }))
+			yield* picking.fire(Locator.testId("workspace-webhooks"), "press", press)
+			expect(picking.root.emitted.at(-1)).toEqual(WorkspaceListEvents.RequestedPick({ workspace: "webhooks", picked: true }))
+		})))
 })

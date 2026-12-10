@@ -4254,6 +4254,7 @@ export const ja: Translation = {
 	"workspaceList.newWorkspace": "新規ワークスペース",
 	"workspaceList.noWorkspacesYet": "まだワークスペースがありません",
 	"workspaceList.done": "完了にする",
+	"workspaceList.select": "選択",
 	"workspaceList.doneTitle": "{title} を完了にする",
 	"workspaceList.working": "{agents}が作業中",
 	"workspaceList.showWorking": "作業中の{agents}を表示",

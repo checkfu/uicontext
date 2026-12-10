@@ -10,13 +10,14 @@ import { EmptyState } from "./EmptyState.ts"
 import { type Style, sx } from "./Sx.ts"
 import { workspaceRow } from "./workspaceList.stylex.ts"
 import { color, corner, density, font, motion, space, weight, family, stroke } from "./tokens.stylex.ts"
+import { tint } from "./tints.stylex.ts"
 import { DiffStat, diffStatText } from "./DiffStat.ts"
 import { Spinner } from "./ToolCallGroup.ts"
 import { Spoken } from "./Spoken.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { workspaceListLabels } from "./locale/en/workspaceList.ts"
-import { actionsOf, displayEntries as entriesOf, displayPicked as pickedOf, foldWorking, statusWords, type WorkspaceDisplay, WorkspaceGroup, WorkspaceListEvents, WorkspaceListProps, WorkspaceRow, WorkspaceStatus, type WorkspaceFact } from "./WorkspaceList.core.ts"
+import { actionsOf, displayEntries as entriesOf, displayPicked as pickedOf, foldWorking, statusWords, type WorkspaceAction, type WorkspaceDisplay, WorkspaceGroup, WorkspaceListEvents, WorkspaceListProps, WorkspaceRow, WorkspaceStatus, type WorkspaceFact } from "./WorkspaceList.core.ts"
 import { countLabel } from "./locale/labels.ts"
 
 const { t } = labels(workspaceListLabels)
@@ -40,6 +41,7 @@ const WorkspaceListMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedNew: { group: Schema.String },
 	ClickedArchive: { workspace: Schema.String },
 	ClickedDone: { workspace: Schema.String },
+	ClickedPick: { workspace: Schema.String },
 	ClickedWorking: { group: Schema.String },
 	PressedJumpKey: { key: Schema.String },
 })
@@ -88,6 +90,15 @@ const WorkspaceListAgent = Agent.contract({
 			description: "Mark a workspace done, by its id",
 			consequential: false,
 			enabled: (_m, props) => actionsOf(props).includes("done"),
+			targetOf: (_m, props, m: { readonly workspace: string }) => {
+				const row = findRow(props, m.workspace)
+				return row === undefined ? null : { workspace: row.id, title: row.title }
+			},
+		},
+		ClickedPick: {
+			description: "Pick or unpick a workspace while picking several, by its id",
+			consequential: false,
+			enabled: (_m, props) => props.selected !== undefined,
 			targetOf: (_m, props, m: { readonly workspace: string }) => {
 				const row = findRow(props, m.workspace)
 				return row === undefined ? null : { workspace: row.id, title: row.title }
@@ -153,6 +164,12 @@ const styles = stylex.create({
 		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		WebkitTapHighlightColor: "transparent",
 	},
+	// a row while picking: a button that looks like the link it was
+	rowPick: { inlineSize: "100%", borderWidth: 0, fontFamily: "inherit", textAlign: "start", cursor: "pointer" },
+	rowPicked: { backgroundColor: { default: tint.accentWash, "@media (hover: hover) and (pointer: fine)": { default: tint.accentWash, ":hover": tint.accentSoft } } },
+	box: { display: "grid", placeItems: "center", inlineSize: 14, blockSize: 14, borderRadius: corner.tag, borderWidth: stroke.control, borderStyle: "solid", borderColor: color.lineStrong, color: color.accentFg },
+	boxOn: { borderColor: color.accent, backgroundColor: color.accent },
+	boxCheck: { inlineSize: 10, blockSize: 10 },
 	rowCurrent: { backgroundColor: { default: color.selected, "@media (hover: hover) and (pointer: fine)": { default: color.selected, ":hover": color.selected } } },
 	glyph: { display: "grid", placeItems: "center", gridRow: "1", color: color.faint },
 	title: { gridRow: "1", gridColumn: "2", minWidth: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
@@ -309,6 +326,7 @@ export const WorkspaceList = /* @__PURE__ */ Html.component({
 		ClickedNew: ($, { group }) => ($.props.groups.some((g) => g.id === group && g.readOnly !== true) ? $.emit(WorkspaceListEvents.RequestedNew({ group })) : $.model),
 		ClickedArchive: ($, { workspace }) => (actionsOf($.props).includes("archive") && findRow($.props, workspace) !== undefined ? $.emit(WorkspaceListEvents.RequestedArchive({ workspace })) : $.model),
 		ClickedDone: ($, { workspace }) => (actionsOf($.props).includes("done") && findRow($.props, workspace) !== undefined ? $.emit(WorkspaceListEvents.RequestedDone({ workspace })) : $.model),
+		ClickedPick: ($, { workspace }) => ($.props.selected !== undefined && findRow($.props, workspace) !== undefined ? $.emit(WorkspaceListEvents.RequestedPick({ workspace, picked: !$.props.selected.includes(workspace) })) : $.model),
 		ClickedWorking: ($, { group }) => $.evolve({ unfolded: (u) => (u.includes(group) ? u : [...u, group]) }),
 		PressedJumpKey: ($, { key }) => {
 			const rows = $.props.groups.flatMap((g) => visibleRows(g, $.props, $.model.unfolded).rows)
@@ -321,7 +339,9 @@ export const WorkspaceList = /* @__PURE__ */ Html.component({
 	view: (h, model) => {
 		const props = h.props
 		const firstOpen = props.groups.findIndex((g) => g.readOnly !== true)
-		const actions = actionsOf(props)
+		const picking = props.selected !== undefined
+		// while picking, a row only picks: no hover actions
+		const actions: ReadonlyArray<WorkspaceAction> = picking ? [] : actionsOf(props).filter((a) => a !== "select")
 		const facts: ReadonlyArray<WorkspaceFact> = props.display?.facts ?? ["activity", "branch", "change", "age", "owner"]
 		const shows = (fact: WorkspaceFact) => facts.includes(fact)
 		return h.nav.attrs({ "aria-label": props.label, ...sx(styles.root) }).children(
@@ -347,9 +367,9 @@ export const WorkspaceList = /* @__PURE__ */ Html.component({
 							const words = shows("activity") ? row.activity ?? statusWords[row.status] : ""
 							const hasStat = shows("change") && (row.additions !== undefined || row.deletions !== undefined)
 							const owner = shows("owner") ? row.owner : undefined
-							return h.li.key(row.id).attrs(sx(styles.item, workspaceRow)).children(
-								h.a.attrs({ href: row.href, "aria-current": current ? "page" : undefined, ...sx(styles.row, current && styles.rowCurrent) }).children(...Spoken(h, spoken(row),
-									h.span.attrs(sx(styles.glyph)).children(WorkspaceGlyph(h, row.status)),
+							const on = props.selected?.includes(row.id) === true
+							const inside = Spoken(h, spoken(row),
+									h.span.attrs(sx(styles.glyph)).children(picking ? h.span.attrs(sx(styles.box, on && styles.boxOn)).children(on && Glyph(h, paths.ready, styles.boxCheck)) : WorkspaceGlyph(h, row.status)),
 									h.span.attrs(sx(styles.title, row.unread && styles.titleUnread)).children(row.title),
 									h.span.attrs(sx(styles.stat)).children(
 										row.unread === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.unread) }),
@@ -362,7 +382,11 @@ export const WorkspaceList = /* @__PURE__ */ Html.component({
 											: shows("branch") && h.span.attrs(sx(styles.branch)).children(row.branch),
 									),
 									shows("age") && row.age !== undefined && h.span.attrs(sx(styles.age, actions.length > 0 && styles.ageGives)).children(row.age),
-								)),
+								)
+							return h.li.key(row.id).attrs(sx(styles.item, workspaceRow)).children(
+								picking
+									? h.button.attrs({ type: "button", role: "checkbox", "aria-checked": `${on}`, ...sx(styles.row, styles.rowPick, on && styles.rowPicked) }).on("click", WorkspaceListMessage.ClickedPick({ workspace: row.id })).children(...inside)
+									: h.a.attrs({ href: row.href, "aria-current": current ? "page" : undefined, ...sx(styles.row, current && styles.rowCurrent) }).children(...inside),
 								actions.length > 0 && h.span.attrs(sx(styles.actions)).children(
 									actions.includes("done") && h.button.attrs({ type: "button", "aria-label": t(h, "workspaceList.doneTitle", { title: row.title }), title: t(h, "workspaceList.done"), ...sx(styles.action) })
 										.on("click", WorkspaceListMessage.ClickedDone({ workspace: row.id }))
