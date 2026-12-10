@@ -70,7 +70,8 @@ const push = pushTo(IssueTrackerRoute)
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	list: { flex: 1 },
-	content: { gap: t.space.md, padding: t.space.lg, paddingBottom: t.space.xxl },
+	// cards and their headings start at the screen's gutter, in line with the large title
+	content: { gap: t.space.md, paddingHorizontal: t.space.xl, paddingTop: t.space.lg, paddingBottom: t.space.xxl },
 	section: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold, paddingTop: t.space.sm },
 	card: { gap: t.space.sm, padding: t.space.lg, borderRadius: t.corner.card, borderCurve: "continuous", backgroundColor: t.color.panel, borderWidth: t.stroke.hairline, borderColor: t.color.line },
 	pressed: { backgroundColor: t.color.hover },

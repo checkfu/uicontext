@@ -447,6 +447,23 @@ describe("native lists and records", () => {
 			}),
 		))
 
+	it("Detail: pads itself to the screen's gutter, in line with a large title", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DetailScreen, { titleEditable: true })
+				const body = play.root.get(Locator.text("Users get sent back to sign in."))
+				const all = Locator.elements(play.root.container)
+				let node = body
+				const chain: Array<Locator.Node> = []
+				for (let up = all.find((n) => n.children?.includes(node)); up !== undefined; up = all.find((n) => n.children?.includes(node))) {
+					chain.push(up)
+					node = up
+				}
+				// the first ancestor with a horizontal padding is the record's own, at the gutter
+				expect(styleOf(chain.find((n) => styleOf(n).paddingHorizontal !== undefined)!).paddingHorizontal).toBe(light.space.xl)
+			}),
+		))
+
 	it("Detail: an unset choice reads as faintly as an unset date", () =>
 		run(
 			Effect.gen(function* () {
