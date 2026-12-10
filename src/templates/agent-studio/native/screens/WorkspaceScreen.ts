@@ -2,6 +2,7 @@ import { KeyboardAvoidingView } from "@effect/ui-native/kit/KeyboardAvoidingView
 import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Router, Subscription, UiSchema, type View } from "effect/ui"
+import { Open } from "@effect/ui-native/kit/Linking"
 import { CopyText } from "../../../../Clipboard.ts"
 import { deviceClipboard } from "../../../../native/Clipboard.ts"
 import { Schema, Stream } from "effect"
@@ -90,6 +91,8 @@ type PhonePane = typeof PhonePane.Type
 const answerOf = (turn: Turn) => turn.items.findLast((item) => item._tag === "Text")
 
 const WorkspaceScreenMessage = UiSchema.TaggedEnum({
+	/** a link out of the app: the pull request on its host, or its issue in the tracker */
+	PressedLink: { url: Schema.String },
 	PickedPane: { pane: PhonePane },
 	PickedRunTab: { tab: Schema.Number },
 	PickedChangesView: { view: Schema.Literals(["files", "commits"]) },
@@ -296,6 +299,7 @@ export const WorkspaceScreen = Native.component({
 	init: ($) => $.set({ busy: null }).run(MarkSeen.make({ id: $.props.id })),
 	subscriptions: ($) => [watchUnread($.props.id, AsyncResult.isSuccess($.queries.workspace) && $.queries.workspace.value.unread)],
 	update: {
+		PressedLink: ($, { url }) => $.run(Open.make({ url }).pipe(Command.asNoop)),
 		ToggledShare: ($) => $.evolve({ sharing: $.model.sharing !== true }),
 		PickedChat: ($, { chat }) => {
 			if (chat === "new") {
@@ -790,6 +794,7 @@ export const WorkspaceScreen = Native.component({
 				: h.view.style(s.turn).children(
 						PullRequestOverview(h, {
 							key: `overview-${w.id}`, pullRequest: overviewOf(w, pr, me.name, issues !== null), testID: "pull-request-overview",
+							onOpenLink: (url: string) => WorkspaceScreenMessage.PressedLink({ url }),
 							...(issues !== null && mayChange && (pr.state === "open" || pr.state === "draft") ? {
 								issues, onLinkIssue: (key: string) => act({ _tag: "LinkIssue", key }), onWriteIssue: act({ _tag: "WriteIssue" }), onUnlinkIssue: act({ _tag: "LinkIssue", key: null }),
 							} : {}),

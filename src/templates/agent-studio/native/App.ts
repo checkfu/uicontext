@@ -1,8 +1,9 @@
 import { PullRequestStatuses } from "../queries/PullRequestStatuses.ts"
 import { Stack } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
-import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
-import { Layer, Option, Schema } from "effect"
+import * as Linking from "@effect/ui-native/kit/Linking"
+import { Command, Component, Router, RouterStack, Subscription, UiSchema } from "effect/ui"
+import { Effect, Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { headedPage, type Page, pageOf, pastPageTitle, withPage } from "../../../native/LargeTitle.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
@@ -27,7 +28,7 @@ import { ConnectRepo } from "../queries/ConnectRepo.ts"
 import { ListRepos } from "../queries/ListRepos.ts"
 import { ListIssues } from "../queries/ListIssues.ts"
 import { ListWorkspaces } from "../queries/ListWorkspaces.ts"
-import { StudioRoute, workspaceRoute } from "../routes.ts"
+import { linkPath, StudioRoute, workspaceRoute } from "../routes.ts"
 import { WorkspacesLive } from "../services/Workspaces.ts"
 import { ActOnWorkspace, CatchUpPhone, MarkSeen, OpenPhoneChat, StartWorkspace } from "./commands.ts"
 import { NewWorkspace } from "./screens/NewWorkspace.ts"
@@ -58,6 +59,10 @@ const StudioMessage = UiSchema.TaggedEnum({
 	ChangedDrawer: { open: Schema.Boolean },
 	PressedBack: {},
 	Opened: { href: Schema.String },
+	/** a link outside the app opened it: a workspace, with its pane, or a place */
+	OpenedLink: { url: Schema.String },
+	/** home is showing under a linked workspace: open it */
+	LinkedWorkspace: { href: Schema.String },
 	PressedNew: {},
 	ClosedNew: {},
 	CreatedWorkspace: { id: Schema.String },
@@ -97,6 +102,16 @@ const StudioShell = Native.component({
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
 		// a place from the tab bar or the drawer takes the screen's place, so it has no way back
 		Opened: ($, { href }) => Option.match(StudioRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(switchTab(StudioRoute, route).pipe(Command.asNoop)) }),
+		// a workspace opens over the list, so Back leads home; any other place takes the screen
+		OpenedLink: ($, { url }) => {
+			const path = linkPath(url)
+			const route = path === null ? Option.none() : StudioRoute.parse(path)
+			return Option.match(route, {
+				onNone: () => $.model,
+				onSome: (to) => $.evolve({ drawer: false, creating: null }).run(to._tag === "Workspace" ? switchTab(StudioRoute, StudioRoute.Home()).pipe(Command.map(() => StudioMessage.LinkedWorkspace({ href: path! }))) : switchTab(StudioRoute, to).pipe(Command.asNoop)),
+			})
+		},
+		LinkedWorkspace: ($, { href }) => Option.match(StudioRoute.parse(href), { onNone: () => $.model, onSome: (to) => $.run(push(to)) }),
 		PressedNew: ($) => $.evolve({ creating: $.model.opened, opened: (n) => n + 1, drawer: false }),
 		ClosedNew: ($) => $.evolve({ creating: null }),
 		CreatedWorkspace: ($, { id }) => $.evolve({ creating: null }).run(push(workspaceRoute(id))),
@@ -104,6 +119,11 @@ const StudioShell = Native.component({
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(StudioRoute, model.stack, (navigation) => StudioMessage.Navigated({ navigation })),
 		clock((now) => StudioMessage.Ticked({ now })),
+		// the link that launched the app, then each that opens it while it runs
+		Subscription.make("studio-links", null, () => Stream.concat(
+			Stream.fromEffect(Linking.initialURL.pipe(Effect.orElseSucceed(() => Option.none<string>()))).pipe(Stream.flatMap(Option.match({ onNone: () => Stream.empty, onSome: (url) => Stream.make(url) }))),
+			Linking.urls,
+		).pipe(Stream.map((url) => StudioMessage.OpenedLink({ url })))),
 	],
 	view: (h, model) => {
 		const top = topOf(model.stack)

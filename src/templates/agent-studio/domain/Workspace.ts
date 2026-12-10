@@ -310,6 +310,9 @@ export type PullRequestLink = typeof PullRequestLink.Type
 /** A pull request's page on the host. */
 export const pullRequestUrl = (repo: string, number: number) => `https://fieldwork.dev/${repo}/pull/${number}`
 
+/** Where an issue lives in the connected tracker. */
+export const issueUrl = (key: string) => `https://tracker.fieldwork.dev/issue/${encodeURIComponent(key)}`
+
 /** The pull request links in a text: a link whose path names a pull request. */
 export const pullRequestLinksIn = (text: string): ReadonlyArray<string> =>
 	[...new Set(text.match(/https?:\/\/[^\s)<>\]]+\/pull\/\d+/gu) ?? [])]

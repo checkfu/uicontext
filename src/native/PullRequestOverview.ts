@@ -14,6 +14,7 @@ import { Menu } from "./Menu.ts"
 import { PathIcon } from "./Icon.ts"
 import { Progress } from "./Progress.ts"
 import { StatusBadge } from "./StatusBadge.ts"
+import { TextLink } from "./TextLink.ts"
 import { themed, themeOf } from "./Theme.ts"
 
 export {
@@ -41,6 +42,8 @@ export interface PullRequestOverviewOptions<M, R = never> {
 	readonly issues?: ReadonlyArray<LinkedIssue>
 	readonly onWriteIssue?: M
 	readonly onUnlinkIssue?: M
+	/** opens a link: the pull request on its host, or the linked issue; without it they're plain text */
+	readonly onOpenLink?: (url: string) => M
 	readonly testID?: string
 }
 
@@ -60,6 +63,7 @@ const styles = themed((t) => ({
 	issueNone: { ...t.type.meta, color: t.color.muted, flex: 1 },
 	issueKey: { ...t.type.code, fontSize: t.type.meta.fontSize, color: t.color.muted },
 	issueTitle: { ...t.type.meta, color: t.color.fg, flex: 1, minWidth: 0 },
+	link: { color: t.color.accent },
 	section: { gap: t.space.sm },
 	term: { ...t.type.meta, fontWeight: t.weight.medium, color: t.color.faint },
 	card: { gap: t.space.md, padding: t.space.lg, borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
@@ -105,7 +109,7 @@ export const PullRequestOverview = <M, R = never>(h: Native.H<M>, o: PullRequest
 	const root = h.view.style(s.root).prop("testID", o.testID).children(
 		h.view.style(s.head).children(
 			h.view.style(s.headText).children(
-				h.text.style(o.headingLevel === 1 ? s.titleLarge : s.title).prop("role", "heading").children(pr.title, h.text.style(s.number).children(` #${formatNumber(pr.number)}`)),
+				h.text.style(o.headingLevel === 1 ? s.titleLarge : s.title).prop("role", "heading").children(pr.title, " ", pr.href !== undefined && o.onOpenLink !== undefined ? TextLink(h, h.text.style({ ...s.number, ...s.link }).children(`#${formatNumber(pr.number)}`), () => o.onOpenLink!(pr.href!)) : h.text.style(s.number).children(`#${formatNumber(pr.number)}`)),
 				h.view.style(s.byline).children(
 					StatusBadge(h, { tone: STATE_TONES[pr.state], label: t(h, `pullRequestOverview.${pr.state}`) }),
 					h.text.style(s.meta).children(pr.author),
@@ -126,7 +130,9 @@ export const PullRequestOverview = <M, R = never>(h: Native.H<M>, o: PullRequest
 			issue === null && actions.includes("write") && o.onWriteIssue !== undefined && Button(h, { label: t(h, "pullRequestOverview.writeIssue"), size: "sm", emphasis: "ghost", onPress: o.onWriteIssue, testID: "write-issue" }),
 			issue === null && actions.includes("link") && o.onLinkIssue !== undefined && linkMenu(o.onLinkIssue),
 			issue !== null && h.text.style(s.issueKey).children(issue.key),
-			issue !== null && h.text.style(s.issueTitle).prop("numberOfLines", 1).children(issue.title),
+			issue !== null && (issue.href !== undefined && o.onOpenLink !== undefined
+				? TextLink(h, h.text.style({ ...s.issueTitle, ...s.link }).prop("numberOfLines", 1).children(issue.title), () => o.onOpenLink!(issue.href!))
+				: h.text.style(s.issueTitle).prop("numberOfLines", 1).children(issue.title)),
 			issue?.state === "done" && StatusBadge(h, { tone: "success", label: t(h, "pullRequestOverview.issueDone") }),
 			issue?.state === "closed" && StatusBadge(h, { tone: "neutral", label: t(h, "pullRequestOverview.issueClosed") }),
 			issue !== null && actions.includes("unlink") && o.onUnlinkIssue !== undefined && Button(h, { label: t(h, "pullRequestOverview.unlinkIssue", { key: issue.key }), iconOnly: true, size: "sm", emphasis: "ghost", icon: PathIcon(h, iconPaths.close, { size: theme.icon.size, color: theme.color.muted }), onPress: o.onUnlinkIssue, testID: "unlink-issue" }),

@@ -127,7 +127,7 @@ export const PullRequestOverview = <M>(h: Html.H<M>, o: PullRequestOverviewOptio
 	const root = h.section.attrs({ "aria-label": t(h, "pullRequestOverview.label", { number: pr.number }), ...sx(styles.root) }).children(
 		h.header.attrs(sx(styles.head)).children(
 			h.div.attrs(sx(styles.headText)).children(
-				(o.headingLevel === 1 ? h.h1 : o.headingLevel === 3 ? h.h3 : h.h2).attrs(sx(styles.title)).children(pr.title, " ", h.span.attrs(sx(styles.number)).children(`#${pr.number.toLocaleString(locale)}`)),
+				(o.headingLevel === 1 ? h.h1 : o.headingLevel === 3 ? h.h3 : h.h2).attrs(sx(styles.title)).children(pr.title, " ", pr.href === undefined ? h.span.attrs(sx(styles.number)).children(`#${pr.number.toLocaleString(locale)}`) : h.a.attrs({ href: pr.href, ...sx(styles.number, styles.issueLink) }).children(`#${pr.number.toLocaleString(locale)}`)),
 				h.p.attrs(sx(styles.byline)).children(
 					h.span.children(pr.author),
 					h.code.attrs(sx(styles.branch)).children(pr.base),
