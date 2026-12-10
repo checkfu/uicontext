@@ -78,8 +78,8 @@ const rowsOf = (model: SearchModalModel, hits: ReadonlyArray<SearchHit>, recent:
 
 const styles = stylex.create({
 	dialog: { padding: 0, width: "min(720px, 100%)", maxHeight: "min(640px, 85dvh)", display: "flex", flexDirection: "column", overflow: "hidden" },
-	top: { display: "flex", alignItems: "center", gap: space.md, paddingInline: space.xl, minHeight: 56, flexShrink: 0 },
-	field: { flexGrow: 1, minWidth: 0, height: `calc(${density.control} + 8px)`, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit",
+	top: { display: "flex", alignItems: "center", gap: space.md, paddingInline: space.xl, minHeight: density.header, flexShrink: 0 },
+	field: { flexGrow: 1, minWidth: 0, height: density.field, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit",
 		fontSize: font.lg, outline: "none" },
 	glass: { color: color.muted, display: "inline-flex", flexShrink: 0 },
 	filters: { display: "flex", alignItems: "center", gap: space.xs, paddingInline: space.lg, paddingBottom: space.md, flexShrink: 0,

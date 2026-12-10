@@ -428,13 +428,13 @@ const styles = stylex.create({
 	writerFailed: { margin: 0, padding: space.md, borderRadius: corner.popover, backgroundColor: color.overlay, boxShadow: elevation.menu, color: color.danger, fontSize: font.sm },
 	bar: {
 		position: "relative", display: "flex", flexShrink: 0, alignItems: "center", justifyContent: "space-between", gap: space.md,
-		minHeight: `calc(${density.header} - 4px)`, paddingInline: space.md, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
+		minHeight: density.header, paddingInline: space.md, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
 	},
 	barLeft: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, overflow: "hidden" },
 	barRight: { display: "flex", alignItems: "center", gap: space.xxs, flexShrink: 0 },
 	edited: { color: color.faint, fontSize: font.sm, marginInlineEnd: space.sm, whiteSpace: "nowrap", display: { default: "inline", "@container (max-width: 860px)": "none" } },
 	iconButton: {
-		display: "inline-flex", alignItems: "center", justifyContent: "center", gap: space.xs, height: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": density.control }, minWidth: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": density.control }, paddingInline: space.sm,
+		display: "inline-flex", alignItems: "center", justifyContent: "center", gap: space.xs, height: density.control, minWidth: density.control, paddingInline: space.sm,
 		borderWidth: 0, borderRadius: corner.control,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums", cursor: "pointer",
@@ -464,7 +464,7 @@ const styles = stylex.create({
 	tocTitle: { margin: 0, marginBottom: space.sm, color: color.faint, fontSize: font.xs, fontWeight: weight.medium },
 	tocList: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	tocLink: {
-		display: "block", paddingBlock: space.xxs, borderRadius: `calc(${corner.control} - 2px)`, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontSize: font.sm, lineHeight: 1.4,
+		display: "block", paddingBlock: space.xxs, borderRadius: corner.control, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontSize: font.sm, lineHeight: 1.4,
 		textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},

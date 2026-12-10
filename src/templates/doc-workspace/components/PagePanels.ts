@@ -11,7 +11,7 @@ import { FactGrid } from "../../../FactGrid.ts"
 import { QueryView } from "../../../QueryView.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
 import { nameOf, type PageVersion } from "../domain/Doc.ts"
 import { GetAnalytics } from "../queries/GetAnalytics.ts"
@@ -49,7 +49,7 @@ const styles = stylex.create({
 	note: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	axis: { display: "flex", justifyContent: "space-between", color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	heading: { margin: 0, color: color.muted, fontSize: font.xs, fontWeight: weight.medium },
-	viewer: { display: "flex", alignItems: "center", gap: space.md, minHeight: 36, minWidth: 0 },
+	viewer: { display: "flex", alignItems: "center", gap: space.md, minHeight: density.row, minWidth: 0 },
 	viewerName: { flexGrow: 1, minWidth: 0, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	viewerMeta: { flexShrink: 0, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 })

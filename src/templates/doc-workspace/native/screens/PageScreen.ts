@@ -214,7 +214,7 @@ const styles = themed((t) => ({
 	// a page keeps a readable measure on a tablet
 	content: { padding: t.space.xl, paddingBottom: t.space.xxl * 2, gap: t.space.xl, width: "100%", maxWidth: t.density.prose + t.space.xl * 2, alignSelf: "center" },
 	trail: { ...t.type.meta, color: t.color.muted },
-	trailLink: { alignSelf: "flex-start", maxWidth: "100%", minHeight: 28, justifyContent: "center", borderRadius: t.corner.control },
+	trailLink: { alignSelf: "flex-start", maxWidth: "100%", minHeight: t.density.control, justifyContent: "center", borderRadius: t.corner.control },
 	trailDatabase: { color: t.color.accent },
 	head: { gap: t.space.sm },
 	toolEnd: { flexDirection: "row", alignItems: "center", marginStart: "auto" },

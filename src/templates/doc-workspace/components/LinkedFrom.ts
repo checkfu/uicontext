@@ -15,7 +15,7 @@ const styles = stylex.create({
 	list: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	link: {
 		display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", columnGap: space.sm, alignItems: "baseline",
-		minHeight: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 44 }, paddingBlock: space.sm, paddingInline: space.sm, borderRadius: corner.control,
+		minHeight: density.row, paddingBlock: space.sm, paddingInline: space.sm, borderRadius: corner.control,
 		color: color.fg, textDecoration: "none",
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
