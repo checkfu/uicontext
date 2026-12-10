@@ -1,6 +1,7 @@
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
+import { only } from "../../../../src/Emit.ts"
 import { TriageActions } from "../../../../src/TriageActions.ts"
 import { TriagePanel } from "../../../../src/TriageActions.core.ts"
 
@@ -25,7 +26,7 @@ export const TriageActionsWorstCase = Html.component({
 				snoozedUntil: "2027-01-04T09:00",
 				shortcuts: false,
 			},
-			onEmit: { RequestedPanel: ({ panel }) => Message.Opened({ panel }) },
+			onEmit: only({ RequestedPanel: ({ panel }) => Message.Opened({ panel }) }),
 		}),
 })
 

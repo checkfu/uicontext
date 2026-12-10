@@ -36,6 +36,7 @@ const Host = Html.component({
 					Declined: ({ note }) => Message.Said({ text: `declined:${note}` }),
 					RequestedDuplicate: () => Message.Said({ text: "duplicate" }),
 					Snoozed: ({ until }) => Message.Said({ text: `snoozed:${until}` }),
+					Unsnoozed: () => Message.Said({ text: "unsnoozed" }),
 				},
 			}),
 			h.output.children(model.said.join("|")),
