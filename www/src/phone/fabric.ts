@@ -370,11 +370,14 @@ export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
 	const fontScale = platform.fontScale ?? 1
 	const sized = (p: Props, block: boolean): Props => {
 		if (fontScale === 1 || p["allowFontScaling"] === false) return p
+		// a text may cap how far it grows, as a tab bar's labels do
+		const cap = typeof p["maxFontSizeMultiplier"] === "number" && p["maxFontSizeMultiplier"] >= 1 ? p["maxFontSizeMultiplier"] : Infinity
+		const by = Math.min(fontScale, cap)
 		const size = typeof p["fontSize"] === "number" ? p["fontSize"] : block ? 14 : undefined
 		return {
 			...p,
-			...(size === undefined ? {} : { fontSize: size * fontScale }),
-			...(typeof p["lineHeight"] === "number" ? { lineHeight: p["lineHeight"] * fontScale } : {}),
+			...(size === undefined ? {} : { fontSize: size * by }),
+			...(typeof p["lineHeight"] === "number" ? { lineHeight: p["lineHeight"] * by } : {}),
 		}
 	}
 	const paint = (e: Entry, p: Props) => {

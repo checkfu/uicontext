@@ -156,6 +156,8 @@ describe("native navigation and layout", () => {
 		s.fire(activity, "press", tap)
 		expect(styleOf(s.get(activity)).accessibilityState).toEqual({ selected: true })
 		expect(styleOf(s.get(Locator.text("Activity"))).color).toBe(light.color.accent)
+		// on iOS a tab's name keeps its size at large text, so five still fit the bar
+		expect(styleOf(s.get(Locator.text("Home"))).maxFontSizeMultiplier).toBe(1)
 	})
 
 	it("draws in the scheme the theme provider shares", () => {

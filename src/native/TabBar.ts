@@ -104,8 +104,9 @@ export const TabBar = <M>(h: Native.H<M>, options: TabBarOptions<M>) => {
 						: icon
 				const content = [
 					android ? h.view.style({ ...s.pill, ...(current ? s.pillCurrent : {}) }).children(glyph) : glyph,
-					// a tab's name grows only a little with the reader's text size: five share the bar's width
-					h.text.style({ ...s.label, ...(current ? (android ? s.labelCurrentAndroid : s.labelCurrent) : {}) }).prop("numberOfLines", 1).prop("maxFontSizeMultiplier", 1.3).children(item.label),
+					// five tabs share the bar's width: on iOS a tab's name keeps its size, as the system's tab bar
+					// does, and on Android it grows only a little
+					h.text.style({ ...s.label, ...(current ? (android ? s.labelCurrentAndroid : s.labelCurrent) : {}) }).prop("numberOfLines", 1).prop("maxFontSizeMultiplier", android ? 1.3 : 1).children(item.label),
 				]
 				const press = options.onPress === undefined ? {} : { onPress: options.onPress(item.id) }
 				const state = { selected: current }
