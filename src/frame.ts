@@ -29,7 +29,46 @@ export interface FrameSection {
 	readonly end?: boolean | undefined
 	/** rows the sidebar holds while `items` is still empty because it loads, so the groups below don't move */
 	readonly loading?: number | undefined
+	/**
+	 * the person puts its links in their own order: drag one, or Alt+Shift+Up and Down on the web, a
+	 * long press and a drag on a phone. The frame's `reorder` hears each move; the app keeps the order
+	 */
+	readonly reorderable?: boolean | undefined
 }
+
+/** A link moved within its section, to sit `before` another link, or last when null. */
+export interface FrameMove {
+	readonly section: string
+	readonly item: string
+	readonly before: string | null
+}
+
+/** A section's id: its `id`, else its label, else its place. */
+export const frameSectionId = (section: FrameSection, index: number) => section.id ?? section.label ?? `section-${index}`
+
+/** `ids` in their order after `item` moves before `before` (last when null). */
+export const movedIds = (ids: ReadonlyArray<string>, item: string, before: string | null): ReadonlyArray<string> => {
+	if (!ids.includes(item) || item === before) return ids
+	const rest = ids.filter((id) => id !== item)
+	const at = before === null ? -1 : rest.indexOf(before)
+	return at === -1 ? [...rest, item] : [...rest.slice(0, at), item, ...rest.slice(at)]
+}
+
+/** Where `item` lands `steps` places along (negative goes up): the link it then sits before. Undefined when it can't move. */
+export const stepBefore = (ids: ReadonlyArray<string>, item: string, steps: number): { readonly before: string | null } | undefined => {
+	const from = ids.indexOf(item)
+	const to = Math.max(0, Math.min(ids.length - 1, from + steps))
+	if (from === -1 || to === from) return undefined
+	const rest = ids.filter((id) => id !== item)
+	return { before: rest[to] ?? null }
+}
+
+/**
+ * Where a row lifted `dy` points from its place lands among rows `pitch` apart: it passes a neighbour
+ * once its edge crosses that neighbour's middle. Undefined while it would land where it was.
+ */
+export const dragBefore = (ids: ReadonlyArray<string>, item: string, dy: number, pitch: number) =>
+	pitch <= 0 ? undefined : stepBefore(ids, item, Math.round(dy / pitch))
 
 /**
  * Who's signed in. With `items` or `signOut` the row opens the account menu: the items (Settings,

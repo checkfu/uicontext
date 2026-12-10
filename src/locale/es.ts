@@ -134,6 +134,8 @@ export const es: Translation = {
 	"agentPlan.waitingOnAPerson": "Esperando a una persona",
 	"appFrame.back": "Atrás",
 	"appFrame.breadcrumb": "Ruta de navegación",
+	"appFrame.moveDown": "Bajar",
+	"appFrame.moveUp": "Subir",
 	"appFrame.nameNavigation": "Navegación de {name}",
 	"appFrame.showNavigation": "Mostrar navegación",
 	"appShell.closePanellabel": "Cerrar {panelLabel}",

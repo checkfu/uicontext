@@ -1,4 +1,4 @@
-import { AppFrame } from "../../../src/native/AppFrame.ts"
+import { AppFrame, type FrameLift, movedIds, noLift } from "../../../src/native/AppFrame.ts"
 import { Button } from "../../../src/native/Button.ts"
 import { SegmentedControl } from "../../../src/native/SegmentedControl.ts"
 import { themeOf } from "../../../src/native/Theme.ts"
@@ -11,13 +11,16 @@ const frameCustomers = [
 ] as const
 
 // every region of the browser's frame, as a phone has them: the rail's places in the tab bar, the
-// customer list in the drawer, the tabs under the bar, details in a sheet, sync state over the tab bar
+// pinned customers in the drawer (hold one to move it), the tabs under the bar, details in a sheet,
+// sync state over the tab bar
 export default scene((h, s) => {
 	const customer = frameCustomers.find((c) => c.id === s.get("customer", "harbor")) ?? frameCustomers[0]!
 	const view = s.get("view", "overview")
+	const order: ReadonlyArray<string> = s.get("order", frameCustomers.map((c) => c.id) as ReadonlyArray<string>)
+	const pinned = order.flatMap((id) => frameCustomers.filter((c) => c.id === id))
 	return AppFrame(h, {
 		app: { name: "Northwind", mark: "N", href: "/" },
-		sections: [{ label: "Customers", items: frameCustomers.map((c) => ({ id: c.id, label: c.name, href: `/customers/${c.id}`, ...(c.risk ? { dot: "#dc2626" } : {}) })) }],
+		sections: [{ id: "pinned", label: "Pinned", reorderable: true, items: pinned.map((c) => ({ id: c.id, label: c.name, href: `/customers/${c.id}`, ...(c.risk ? { dot: "#dc2626" } : {}) })) }],
 		tabBar: [
 			{ id: "home", label: "Home", href: "/", icon: "grid" },
 			{ id: "search", label: "Search", href: "/search", icon: "search" },
@@ -38,6 +41,10 @@ export default scene((h, s) => {
 		},
 		navigate: (href) => (href.startsWith("/customers/") ? s.put({ customer: href.slice("/customers/".length), drawer: false }) : s.to("drawer", false)),
 		drawer: { open: s.get("drawer", false), onOpenChange: s.set("drawer") },
+		reorder: {
+			lift: s.get<FrameLift>("lift", noLift),
+			onChange: (lift, move) => s.put({ lift, ...(move === null ? {} : { order: movedIds(order, move.item, move.before) }) }),
+		},
 		actions: Button(h, { label: "Details", size: "sm", emphasis: "ghost", onPress: s.to("details", true) }),
 		tabs: SegmentedControl(h, { label: "View", value: view, onChange: s.set("view"), fullWidth: true, size: "sm",
 			options: [{ value: "overview", label: "Overview" }, { value: "invoices", label: "Invoices" }, { value: "usage", label: "Usage" }] }),

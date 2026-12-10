@@ -1,4 +1,4 @@
-import type { View } from "effect/ui"
+import { Mount, type View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { AppShell, type ShellShortcut, SidebarButton } from "./AppShell.ts"
@@ -8,7 +8,8 @@ import { formatNumber } from "./domain/Format.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { appFrameLabels } from "./locale/en/appFrame.ts"
 import { iconPaths, type IconName } from "./icons/paths.ts"
-import type { FrameAccount, FrameCreate, FrameLink, FrameSection } from "./frame.ts"
+import { type FrameAccount, type FrameCreate, type FrameLink, type FrameMove, type FrameSection, frameSectionId, stepBefore } from "./frame.ts"
+import { dragSort, dragSortAttrs, type DragSortEvent } from "./DragSort.ts"
 import { ColorDot } from "./ColorDot.ts"
 import { NavigationLinks } from "effect/ui/kit"
 import { AccountMenu } from "./AccountMenu.ts"
@@ -170,7 +171,11 @@ export const FrameIcon = <M>(h: Html.H<M>, name: FrameIconName, size = 15) => h.
 	"stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true",
 }).children(h.path.attr("d", iconPaths[name]))
 
-export type { FrameAccount, FrameCreate, FrameLink, FrameSection }
+export type { FrameAccount, FrameCreate, FrameLink, FrameMove, FrameSection }
+export { frameSectionId, movedIds, stepBefore } from "./frame.ts"
+
+/** A link dragged to its new place in a section; the drag swallows the click it ends with, so the drop doesn't follow the link. */
+const FrameDrag = dragSort("AppFrame.Reorder", (event): Extract<DragSortEvent, { readonly phase: "drop" }> | undefined => (event.phase === "drop" ? event : undefined))
 
 /** The sidebar's one create action, for a sidebar the app draws itself: what `AppFrame`'s `create` draws. */
 export const SidebarCreate = <M>(h: Html.H<M>, create: FrameCreate<M>) =>
@@ -201,6 +206,8 @@ export interface AppFrameOptions<M, Main, Panel, Top, Rail = never, Tabs = never
 	readonly create?: FrameCreate<M> | undefined
 	/** how links' counts show: the number (the default), or a dot */
 	readonly badge?: "count" | "dot" | undefined
+	/** what a move in a `reorderable` section sends: the app stores the new order (`movedIds`) */
+	readonly reorder?: ((move: FrameMove) => M) | undefined
 	/** a control above the links: a search, a filter */
 
 	readonly sidebarTop?: Top
@@ -256,7 +263,9 @@ export const AppFrame = <
 	const Side extends View.Input<M, unknown> = never,
 	const Acts extends View.Input<M, unknown> = never,
 >(h: Html.H<M>, options: AppFrameOptions<M, Main, Panel, Top, Rail, Tabs, Status, Head, Side, Acts>) => {
-	const { app, sections, current, account, panel } = options
+	const { app, sections, current, account, panel, reorder } = options
+	// a drag in a reorderable section lands as the app's message
+	const dragging = reorder !== undefined && sections.some((section) => section.reorderable === true)
 	const bare = options.sidebar === false
 	const list = options.sidebar === undefined || options.sidebar === false ? null : options.sidebar
 	const records = list !== null
@@ -303,10 +312,16 @@ export const AppFrame = <
 					options.sidebarTop,
 				),
 				list !== null && h.div.attrs(sx(side.records)).children(list),
-				shownSections.length > 0 && h.nav.attrs({ "aria-label": app.name, ...sx(side.top, !records && shownSections.some((section) => section.end === true) && side.fill) }).children(
+				shownSections.length > 0 && (() => {
+					const nav = h.nav.attrs({ "aria-label": app.name, ...sx(side.top, !records && shownSections.some((section) => section.end === true) && side.fill) })
+					return reorder !== undefined && dragging ? nav.onMount(FrameDrag({}).pipe(Mount.map((drop) => reorder({ section: drop.zone, item: drop.item, before: drop.before })))) : nav
+				})().children(
 					shownSections.map((section, index) => {
 						const id = h.id(`nav-${index}`)
-						return h.div.key(section.label ?? `section-${index}`).attrs(sx(side.section, section.end === true && side.end)).children(
+						const sid = frameSectionId(section, index)
+						const movable = reorder !== undefined && section.reorderable === true && section.items.length > 1
+						const ids = section.items.map((item) => item.id)
+						return h.div.key(section.label ?? `section-${index}`).attrs({ ...(movable ? dragSortAttrs.zone(sid) : {}), ...sx(side.section, section.end === true && side.end) }).children(
 							section.label !== undefined && h.span.attrs({ id, ...sx(side.label) }).children(section.label),
 							// a list per section: Up and Down move between its links
 							section.items.length === 0 && (section.loading ?? 0) > 0
@@ -320,8 +335,18 @@ export const AppFrame = <
 									key: `links-${index}`,
 									props: { orientation: "vertical" },
 									view: (links) => links.list(h.ul.attrs({ "aria-labelledby": section.label === undefined ? undefined : id, ...sx(side.section, side.list) })).children(
-										section.items.map((item) => links.item(h.li.key(item.id).attrs(sx(side.item))).children(
-											links.link({ element: h.a.attrs({ href: item.href, ...sx(side.link, item.id === current && side.current) }), active: item.id === current }).children(
+										section.items.map((item) => links.item(h.li.key(item.id).attrs({ ...(movable ? dragSortAttrs.item(item.id, false, sid) : {}), ...sx(side.item) })).children(
+											links.link({
+												element: movable
+													? h.a.attrs({ href: item.href, "aria-keyshortcuts": "Alt+Shift+ArrowUp Alt+Shift+ArrowDown", ...sx(side.link, item.id === current && side.current) })
+														.on("keydown", ({ key, alt, shift }) => {
+															if (!alt || !shift || (key !== "ArrowUp" && key !== "ArrowDown")) return undefined
+															const to = stepBefore(ids, item.id, key === "ArrowUp" ? -1 : 1)
+															return to === undefined ? undefined : reorder?.({ section: sid, item: item.id, before: to.before })
+														}, { preventDefault: true })
+													: h.a.attrs({ href: item.href, ...sx(side.link, item.id === current && side.current) }),
+												active: item.id === current,
+											}).children(
 												item.dot !== undefined
 													? ColorDot(h, { color: item.dot })
 													: item.icon !== undefined && (item.tint === undefined ? FrameIcon(h, item.icon) : h.span.attrs(sx(side.tint, tinted.ink(item.tint))).children(FrameIcon(h, item.icon))),
