@@ -3,8 +3,9 @@ import type { Item, Property, Value } from "./Record.ts"
 
 // A database's automations: when a record is added, or a field is set to a value, set other fields
 // ("When Status is set to In progress, set Start to today") and tell someone ("notify Ana: “{title}
-// shipped”"). `runAutomations` applies them to one
-// record's change, once, and says which ran; `automationText` reads one in plain words. No host.
+// shipped”"). `runAutomations` applies them to one record's change, once, and says which ran;
+// `automationText` reads one in plain words; `startsMeeting` says when a change makes a record start
+// to match a set of conditions, for an agent that works on records as they come to match. No host.
 
 /** What starts an automation: a record added, or `key` changed (to `to`, when given). */
 export const AutomationTrigger = /* @__PURE__ */ Schema.Union([
@@ -48,6 +49,20 @@ export const starts = (automation: Automation, before: Item | null, after: Item)
 	if (before !== null && same(before.values[when.key], after.values[when.key])) return false
 	return when.to === undefined ? before !== null : holds(after.values[when.key], when.to)
 }
+
+/** A condition on a record: `key` holds `to` (a list field holds it among its values). */
+export const FieldMatch = /* @__PURE__ */ Schema.Struct({ key: Schema.String, to: Schema.String })
+export type FieldMatch = typeof FieldMatch.Type
+
+/** Whether the record meets every condition; no conditions is always met. */
+export const meets = (record: Item, conditions: ReadonlyArray<FieldMatch>): boolean => conditions.every((c) => holds(record.values[c.key], c.to))
+
+/**
+ * Whether the change from `before` (null: just added) makes the record start meeting the conditions:
+ * it meets them now and didn't before. An edit while it already matches starts nothing.
+ */
+export const startsMeeting = (conditions: ReadonlyArray<FieldMatch>, before: Item | null, after: Item): boolean =>
+	meets(after, conditions) && (before === null || !meets(before, conditions))
 
 /** Who changes a record and when: what "today" and "the person" stand for. */
 export interface SetContext {

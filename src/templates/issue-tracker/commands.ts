@@ -54,7 +54,6 @@ export const navigationCommands = (issues: ReadonlyArray<Item>, views: ReadonlyA
 		{ id: go(IssueTrackerRoute.Cycles()), label: "Go to Cycles", group: "Go to", shortcut: ["G", "C"] },
 		...(current === undefined ? [] : [{ id: go(IssueTrackerRoute.Cycle({ params: { id: current.id } })), label: `Go to the current cycle (${cycleName(current)})`, group: "Go to", keywords: ["cycle", "sprint"] }]),
 		{ id: go(IssueTrackerRoute.Projects()), label: "Go to Projects", group: "Go to", shortcut: ["G", "P"] },
-		{ id: go(IssueTrackerRoute.Loops()), label: "Go to Loops", group: "Go to", keywords: ["automation", "agent", "schedule"] },
 		{ id: go(IssueTrackerRoute.Documents({ search: {} })), label: "Go to Documents", group: "Go to", keywords: ["doc", "spec", "notes"], shortcut: ["G", "D"] },
 		{ id: go(IssueTrackerRoute.Digest({ search: {} })), label: "Go to Weekly digest", group: "Go to", keywords: ["week", "summary", "recap", "shipped"] },
 		{ id: go(IssueTrackerRoute.Insights({ search: {} })), label: "Go to Insights", group: "Go to", keywords: ["chart", "velocity", "workload", "cycle time"] },

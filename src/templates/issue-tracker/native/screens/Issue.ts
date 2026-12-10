@@ -13,7 +13,7 @@ import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { Comments } from "../../../../native/Comments.ts"
 import { Delegation } from "../../../../native/Delegation.ts"
 import { HandoffPanel } from "../HandoffPanel.ts"
-import { IssueAutomations } from "../IssueAutomations.ts"
+import { CopyButton } from "../../../../native/CopyButton.ts"
 import { working } from "../../../../Delegation.core.ts"
 import { agent } from "../../domain/Agent.ts"
 import { GetAgentWork, RefreshAgentWork } from "../../queries/GetAgentWork.ts"
@@ -25,7 +25,7 @@ import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
-import { commentCount, editSaid, unrelatedValue, type IssueDetail, issueFieldsFor, issuePanel, meActor, members, mergeProblem, pullRequestLine, slaOf, withSla } from "../../domain/Issue.ts"
+import { branchName, commentCount, editSaid, unrelatedValue, type IssueDetail, issueFieldsFor, issuePanel, me, meActor, members, mergeProblem, pullRequestLine, slaOf, withSla } from "../../domain/Issue.ts"
 import { SlaBadge } from "../../../../native/SlaBadge.ts"
 import { canArchive, emptyWorkspace, isArchived, teamIn } from "../../domain/Workspace.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
@@ -387,7 +387,7 @@ export const IssueScreen = Native.component({
 							},
 						}),
 						HandoffPanel(h, { key: `handoff:${issue.id}`, props: { issue: issue.id } }),
-						IssueAutomations(h, { key: `automations:${issue.id}`, props: { issue: issue.id, title: issue.title, now: h.props.now } }),
+						CopyButton(h, { key: `branch:${issue.id}`, props: { value: branchName(issue.id, issue.title, me.name), label: "Copy branch name", emphasis: "ghost" } }),
 						activity.length > 0 && h.text.style(s.heading).prop("role", "heading").children("Activity"),
 						...activity.slice(-6).map((entry) =>
 							h.text.key(entry.id).style(s.entry).children(

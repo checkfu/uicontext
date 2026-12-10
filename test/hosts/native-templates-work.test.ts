@@ -3,7 +3,7 @@ import { Router, RouterStack } from "effect/ui"
 import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, type Scope } from "effect"
 import { TestClock } from "effect/testing"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { isImportant } from "../../src/templates/email/components/listing.ts"
 import { displayName, inBox, sortTime } from "../../src/templates/email/domain/Mail.ts"
 import { EmailNative } from "../../src/templates/email/native/App.ts"
@@ -461,10 +461,10 @@ describe("issue tracker on native", () => {
 				yield* (yield* Router.Router).navigate("/settings/ai")
 				yield* play.expect(Locator.testId("credits-spent")).toExist()
 				// two days back: in the last 30 days, not the last 24 hours
-				const loops = Locator.text("Loops").pipe(Locator.inside(Locator.testId("credits-spending")))
-				yield* play.expect(loops).toExist()
+				const ask = Locator.text("Ask").pipe(Locator.inside(Locator.testId("credits-spending")))
+				yield* play.expect(ask).toExist()
 				yield* play.fire(Locator.testId("credits-usage-range-day"), "press", press)
-				yield* play.expect(loops).toBeAbsent()
+				yield* play.expect(ask).toBeAbsent()
 				yield* play.fire(Locator.testId("feature-writer"), "change", { checked: false })
 				yield* (yield* Router.Router).navigate("/inbox")
 				const rows = Locator.make("inbox rows", (root) => Locator.elements(root).filter((n) => String(n.props?.["testID"] ?? "").startsWith("inbox-row-")))
@@ -502,32 +502,17 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
-	it("opens a loop, runs it, and pauses it", () =>
+	it("copies an issue's branch name from its screen", () =>
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
-				yield* (yield* Router.Router).navigate("/loops")
-				yield* play.fire(Locator.text("Ask for steps"), "press", press)
-				yield* play.fire(Locator.testId("loop-run"), "press", press)
-				yield* play.expect(Locator.text("Ask for steps").pipe(Locator.inside(role("main")))).toExist()
-				yield* play.fire(Locator.testId("loop-pause"), "press", press)
-				yield* play.expect(Locator.text("Paused: nothing starts it until you resume it.")).toExist()
-			}),
-			{ routes: IssueTrackerRoute },
-		))
-
-	it("shows what loops did on an issue, and runs a failed one again", () =>
-		run(
-			Effect.gen(function* () {
-				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				const copied: Array<string> = []
+				vi.stubGlobal("navigator", { clipboard: { writeText: (text: string) => Promise.resolve(void copied.push(text)) } })
 				yield* (yield* Router.Router).navigate("/issues/WEB-40")
-				const section = Locator.testId("automations-WEB-40")
-				yield* play.expect(Locator.text("Couldn't reach the repository to look for the same bug.").pipe(Locator.inside(section))).toExist()
-				yield* play.fire(Locator.testId("loop-retry-seed-3"), "press", press)
-				yield* play.expect(Locator.text("Followed its instructions on WEB-40.").pipe(Locator.inside(section))).toExist()
 				yield* play.fire(role("button", { name: "Copy branch name" }), "press", press)
-				yield* play.expect(Locator.text("web-40-", { exact: false }).pipe(Locator.inside(section))).toExist()
-			}),
+				yield* play.expect(role("button", { name: "Copied" })).toExist()
+				expect(copied[0]).toMatch(/^kwame\/web-40-/u)
+			}).pipe(Effect.ensuring(Effect.sync(() => vi.unstubAllGlobals()))),
 			{ routes: IssueTrackerRoute },
 		))
 

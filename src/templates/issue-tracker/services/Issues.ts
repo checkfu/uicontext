@@ -95,11 +95,6 @@ export class Issues extends Context.Service<Issues, {
 	readonly get: (id: string) => Effect.Effect<IssueDetail, IssueNotFound | Unreachable>
 	readonly create: (issue: NewIssue) => Effect.Effect<Item, IssueRefused>
 	readonly update: (edit: IssueEdit) => Effect.Effect<Item, IssueRefused | IssueNotFound>
-	/**
-	 * Calls `listener` after each new issue (`before` null) and each change to one, inside the write:
-	 * what hangs off an edit, as loops that start when an issue matches, sees it before the write returns.
-	 */
-	readonly afterWrite: (listener: (issue: Item, before: Item | null) => Effect.Effect<void>) => Effect.Effect<void>
 	/** puts an issue just above `before` in the workspace's own order (last for null): the order a view keeps among equals */
 	readonly reorder: (id: string, before: string | null) => Effect.Effect<void, IssueNotFound>
 	/** accept, decline or merge an issue waiting in triage */
@@ -252,8 +247,6 @@ export class Issues extends Context.Service<Issues, {
 		const stateFor = (category: StateCategory) => Effect.map(states, (all) => firstOf(all, category)?.id ?? null)
 		const inbox = yield* Ref.make(seedNotifications(time))
 		const hub = yield* PubSub.unbounded<TrackerEvent>()
-		const listeners = yield* Ref.make<ReadonlyArray<(issue: Item, before: Item | null) => Effect.Effect<void>>>([])
-		const written = (issue: Item, before: Item | null) => Effect.flatMap(Ref.get(listeners), (all) => Effect.forEach(all, (l) => l(issue, before), { discard: true }))
 		const tell = (event: TrackerEvent) => Effect.asVoid(PubSub.publish(hub, event))
 		const counters = yield* Ref.make(huge ? hugeCounters : seedCounters)
 		const ids = yield* Ref.make(0)
@@ -353,7 +346,6 @@ export class Issues extends Context.Service<Issues, {
 		})
 
 		return Issues.of({
-			afterWrite: (listener) => Ref.update(listeners, (all) => [...all, listener]),
 			// an archived issue leaves the lists; its page and search still find it
 			list: read(Effect.map(Ref.get(issues), (all) => all.filter((i) => !isArchived(i)))),
 			get: (id) => read(Effect.gen(function* () {
@@ -399,7 +391,6 @@ export class Issues extends Context.Service<Issues, {
 				if (started !== undefined && started.length > 0) yield* Ref.update(files, (all) => ({ ...all, [id]: started.map((f) => ({ ...f, by: meActor.id, at })) }))
 				yield* record(id, { action: "created the issue" })
 				for (const key of relationKeys) if (issue.values[key] != null) yield* relate(id, key, null, issue.values[key]!)
-				yield* written(issue, null)
 				return issue
 			})),
 			reorder: (id, before) => roundTrip(Effect.gen(function* () {
@@ -440,7 +431,6 @@ export class Issues extends Context.Service<Issues, {
 				if ((relationKeys as ReadonlyArray<string>).includes(key)) yield* relate(issue.id, key as RelationKey, issue.values[key] ?? null, value)
 				const before = key === "title" ? issue.title : (issue.values[key] ?? null)
 				yield* record(issue.id, changeEntry(key, before, kept, yield* Ref.get(workspace)))
-				yield* written(changed, issue)
 				return changed
 			})),
 			triage: (id, decision) => roundTrip(Effect.gen(function* () {
@@ -469,9 +459,7 @@ export class Issues extends Context.Service<Issues, {
 						break
 					}
 				}
-				const after = yield* find(issue.id)
-				yield* written(after, issue)
-				return after
+				return yield* find(issue.id)
 			})),
 			rollover: (from, to) => roundTrip(Effect.gen(function* () {
 				const { cycles } = yield* Ref.get(workspace)

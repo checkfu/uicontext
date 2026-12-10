@@ -3,7 +3,7 @@ import { Schema } from "effect"
 import { Value } from "../../../domain/Record.ts"
 
 // What the AI changed in the workspace, by the run that changed it: Ask, an agent session, a triage suggestion
-// taken on its own, a loop. Each change keeps the value before and after, so a person can put it back, one change
+// taken on its own. Each change keeps the value before and after, so a person can put it back, one change
 // or a whole run, unless someone edited the field since: a revert never undoes a person's newer edit. A write that
 // would touch many issues at once waits as a held write until a person approves or declines it. Each run takes a
 // thumbs up or down, so the people tuning the AI hear what helped.
@@ -14,9 +14,8 @@ export const aiFeatures = [
 	{ value: "ask", label: "Ask" },
 	{ value: "agent", label: "Agent session" },
 	{ value: "triage", label: "Triage" },
-	{ value: "loop", label: "Loop" },
 ] as const
-export const AiFeature = /* @__PURE__ */ Schema.Literals(["ask", "agent", "triage", "loop"])
+export const AiFeature = /* @__PURE__ */ Schema.Literals(["ask", "agent", "triage"])
 export type AiFeature = typeof AiFeature.Type
 export const featureLabel = (feature: AiFeature) => aiFeatures.find((f) => f.value === feature)?.label ?? feature
 
