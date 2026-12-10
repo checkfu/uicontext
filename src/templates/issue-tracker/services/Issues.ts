@@ -39,6 +39,7 @@ import {
 	type ViewDraft,
 } from "../domain/Issue.ts"
 import { changeTemplates, defaultTemplates, type TemplateChange } from "../domain/Team.ts"
+import { newlyMentioned } from "../rich-text.ts"
 import { activeTeams, blockerChoices, byTarget, changeCycle, people, type Cycle, type CycleChange, cycleName, defaultStates, inTriage, isArchived, isClosed, isDeleted, liveProjects, liveTeams, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, startingTeams, statusCategory, teamOf, defaultLabels, defaultProjectLabels, type ProjectStatus, type ProjectStatusDef, projectStatusProblem, type PutAway, seedProjectStatuses, type Workspace } from "../domain/Workspace.ts"
 import { changeLabels, keepLabels, type Label, labelChoices, type LabelChange, labelTones } from "../../../domain/Labels.ts"
 import { changeDrafts, type Draft, type DraftSave } from "../../../domain/Drafts.ts"
@@ -289,6 +290,19 @@ export class Issues extends Context.Service<Issues, {
 			}))
 		})
 
+		/** Issues newly named in what someone wrote on `id` become related to it, both ways, each with a line in the activity. */
+		const relateMentioned = (id: string, before: string, after: string) => Effect.gen(function* () {
+			const all = yield* Ref.get(issues)
+			const issue = all.find((i) => i.id === id)
+			if (issue === undefined) return
+			const named = newlyMentioned(issue, before, after, all.filter((i) => !isDeleted(i)))
+			if (named.length === 0) return
+			const current = Array.isArray(issue.values["related"]) ? issue.values["related"] : []
+			yield* setValues(id, { related: [...current, ...named] })
+			yield* relate(id, "related", current, [...current, ...named])
+			for (const other of named) yield* record(id, { action: `linked ${other} as related` })
+		})
+
 		return Issues.of({
 			// an archived issue leaves the lists; its page and search still find it. A deleted one leaves the search too
 			list: read(Effect.map(Ref.get(issues), (all) => all.filter((i) => !isArchived(i) && !isDeleted(i)))),
@@ -420,12 +434,16 @@ export class Issues extends Context.Service<Issues, {
 			})),
 			describe: (id, blocks) => roundTrip(Effect.gen(function* () {
 				const issue = yield* find(id)
+				const before = toMarkdown((yield* Ref.get(descriptions))[issue.id] ?? [])
 				yield* describe(issue.id, blocks)
+				yield* relateMentioned(issue.id, before, toMarkdown(blocks))
 			})),
 			// no round trip: the page that sends it may be gone before an answer would come
 			keepDescription: (id, blocks) => Effect.ignore(Effect.gen(function* () {
 				const issue = yield* find(id)
+				const before = toMarkdown((yield* Ref.get(descriptions))[issue.id] ?? [])
 				yield* describe(issue.id, blocks)
+				yield* relateMentioned(issue.id, before, toMarkdown(blocks))
 			})),
 			comment: ({ issue, thread, body, mentions = [] }) => roundTrip(Effect.gen(function* () {
 				const found = yield* find(issue)
@@ -442,6 +460,7 @@ export class Issues extends Context.Service<Issues, {
 				// in the sample, the first person mentioned answers in the thread a moment later
 				const asked = members.find((m) => m.id === mentions[0] && m.id !== meActor.id)
 				if (asked !== undefined) yield* Effect.forkDetach(answerMention(found.id, threadId, asked))
+				yield* relateMentioned(found.id, "", comment.body)
 				return comment
 			})),
 			editComment: (issue, comment, body) => roundTrip(Effect.gen(function* () {

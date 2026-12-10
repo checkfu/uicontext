@@ -20,6 +20,7 @@ import { autoAddItems, importedIssue, teamCycles, withAutoAdd } from "../../src/
 import { defaultStates as S, emptyWorkspace } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { changeTemplates, defaultTemplates, templatesFor } from "../../src/templates/issue-tracker/domain/Team.ts"
 import { applyTemplate } from "../../src/templates/issue-tracker/issueTemplates.ts"
+import { issueRefsIn, newlyMentioned } from "../../src/templates/issue-tracker/rich-text.ts"
 import { commandId, commandOf, issueCommands, joinCommands, navigationCommands, relatedValue } from "../../src/templates/issue-tracker/commands.ts"
 import { branchName, editSaid, subIssueStart, unrelatedValue } from "../../src/templates/issue-tracker/domain/Issue.ts"
 import { changeDrafts, draftHeading, draftPreview, isBlankDraft } from "../../src/domain/Drafts.ts"
@@ -121,6 +122,32 @@ describe("issue tracker: sample workspace", () => {
 			const child = yield* issues.create({ title: "A part", values: { team: "web", parent: "WEB-40" } })
 			expect((yield* issues.list).filter((i) => i.values["parent"] === "WEB-40").map((i) => i.id)).toContain(child.id)
 		})))
+
+	it("relates the issues a comment or the description names, both ways, once", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const all = yield* issues.list
+			const [a, b, c] = all.filter((i) => i.values["team"] === "web" && (Array.isArray(i.values["related"]) ? i.values["related"].length === 0 : true))
+			yield* issues.comment({ issue: a!.id, thread: null, body: `Same cause as ${b!.id}, see [${b!.id}](/issues/${b!.id}). Not ${a!.id}, not WEB-99999.` })
+			const related = (id: string) => Effect.map(issues.get(id), (d) => d.issue.values["related"])
+			expect(yield* related(a!.id)).toEqual([b!.id])
+			expect(yield* related(b!.id)).toContain(a!.id)
+			expect((yield* issues.get(a!.id)).activity.at(-1)?.action).toBe(`linked ${b!.id} as related`)
+			// the description: only keys new to it count, so a removed link stays removed
+			yield* issues.describe(a!.id, [{ id: "p", type: "paragraph", content: [{ text: `Blocked on ${c!.id} too.` }] }])
+			expect(yield* related(a!.id)).toEqual([b!.id, c!.id])
+			yield* issues.update({ id: a!.id, key: "related", value: [b!.id] })
+			yield* issues.describe(a!.id, [{ id: "p", type: "paragraph", content: [{ text: `Blocked on ${c!.id} too, still.` }] }])
+			expect(yield* related(a!.id)).toEqual([b!.id])
+		})))
+
+	it("finds issue keys in text, not inside words or addresses", () => {
+		expect(issueRefsIn("WEB-1, (PLT-22) and xWEB-3 /issues/WEB-4 WEB-5", ["WEB", "PLT"])).toEqual(["WEB-1", "PLT-22", "WEB-5"])
+		const issue = { id: "WEB-1", values: { related: ["WEB-2"] } }
+		const all = [{ id: "WEB-1" }, { id: "WEB-2" }, { id: "WEB-3" }]
+		expect(newlyMentioned(issue, "WEB-3", "WEB-1 WEB-2 WEB-3 WEB-404", all)).toEqual([])
+		expect(newlyMentioned(issue, "", "WEB-3", all)).toEqual(["WEB-3"])
+	})
 
 	it("starts a sub-issue from its parent: unstarted, the parent's priority and assignee, in its place", () =>
 		run(Effect.gen(function* () {
