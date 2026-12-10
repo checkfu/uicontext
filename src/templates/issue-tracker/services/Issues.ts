@@ -6,7 +6,7 @@ import { type Team as KitTeam, teamProblem } from "../../../domain/Team.ts"
 import { mayChange, standingOfRole } from "../../../domain/ChangePolicy.ts"
 import type { Condition, Item, SavedView, Value } from "../../../domain/Record.ts"
 import type { ActivityEntry, ActivityValue } from "../../../domain/Activity.ts"
-import { type Block, fromMarkdown, toMarkdown } from "../../../Blocks.ts"
+import { type Block, fromMarkdown, plainText, toMarkdown } from "../../../Blocks.ts"
 import { type SearchHit, snippetAround } from "../domain/Search.ts"
 import type { Comment, CommentThread } from "../../../domain/Comment.ts"
 import { toggleReaction } from "../../../Channel.core.ts"
@@ -68,6 +68,17 @@ import {
 import { issueValues } from "../domain/IssueValues.ts"
 import type { SettingsChange, WorkspaceSettings } from "../domain/Settings.ts"
 import { suggestFor, type TriageSuggestion } from "../domain/Suggestions.ts"
+
+/** The longest summary an issue carries for a peek; the description itself has no limit. */
+const SUMMARY_LENGTH = 400
+
+/** An issue with its description as plain text, a line per block, for a peek to show. */
+export const withSummary = (issue: Item, blocks: ReadonlyArray<Block> | undefined): Item => {
+	const { summary: _, ...rest } = issue
+	const text = (blocks ?? []).map((b) => plainText(b.content).trim()).filter((line) => line !== "").join("\n")
+	if (text === "") return rest
+	return { ...rest, summary: text.length > SUMMARY_LENGTH ? `${text.slice(0, SUMMARY_LENGTH).trimEnd()}…` : text }
+}
 
 /** Which sample the in-memory service starts from; tests provide `Layer.succeed(IssuesFixture, "huge")`. */
 export const IssuesFixture: Context.Reference<"sample" | "huge"> = Context.Reference<"sample" | "huge">("issue-tracker/IssuesFixture", {
@@ -179,7 +190,7 @@ export class Issues extends Context.Service<Issues, {
 	static readonly sample = Layer.effect(Issues, Effect.gen(function* () {
 		const time = yield* sampleTime
 		const huge = (yield* Effect.service(IssuesFixture)) === "huge"
-		const issues = yield* Ref.make(huge ? hugeIssues(time) : seedIssues(time))
+		const issues = yield* Ref.make((huge ? hugeIssues(time) : seedIssues(time)).map((i) => withSummary(i, seedDescriptions[i.id])))
 		const descriptions = yield* Ref.make<Readonly<Record<string, ReadonlyArray<Block>>>>(seedDescriptions)
 		const threads = yield* Ref.make(huge ? { ...seedThreads(time), ...hugeThreads(time) } : seedThreads(time))
 		const activity = yield* Ref.make(seedActivity(time))
@@ -224,6 +235,11 @@ export class Issues extends Context.Service<Issues, {
 			const issue = all.find((i) => i.id.toUpperCase() === id.toUpperCase())
 			return issue === undefined ? Effect.fail(new IssueNotFound({ id })) : Effect.succeed(issue)
 		})
+		/** a new description, and the summary the issue carries in lists for a peek */
+		const describe = (id: string, blocks: ReadonlyArray<Block>) => Effect.andThen(
+			Ref.update(descriptions, (all) => ({ ...all, [id]: blocks })),
+			Ref.update(issues, (all) => all.map((i) => (i.id === id ? withSummary(i, blocks) : i))),
+		)
 		const record = (issue: string, entry: Omit<ActivityEntry, "id" | "actor" | "at">) => Effect.gen(function* () {
 			const id = yield* freshId("activity")
 			const at = yield* now
@@ -305,13 +321,11 @@ export class Issues extends Context.Service<Issues, {
 				}
 				// no status means the workflow's first unstarted state
 				const merged: Record<string, Value> = { ...base, ...values, status: values["status"] ?? base["status"] ?? null, team: team.id, created: at }
-				const issue: Item = { id, prefix: id, title: trimmed, values: { ...merged, ...statusSideEffects({ id, title: trimmed, values: merged }, merged["status"] ?? null, at, flow), added: merged["cycle"] == null ? null : at } }
+				let n = 0
+				const blocks = description === undefined || description.trim() === "" ? [] : fromMarkdown(description.trim(), () => `${id.toLowerCase()}-b${n++}`)
+				const issue = withSummary({ id, prefix: id, title: trimmed, values: { ...merged, ...statusSideEffects({ id, title: trimmed, values: merged }, merged["status"] ?? null, at, flow), added: merged["cycle"] == null ? null : at } }, blocks)
 				yield* Ref.update(issues, (all) => [issue, ...all])
-				if (description !== undefined && description.trim() !== "") {
-					let n = 0
-					const blocks = fromMarkdown(description.trim(), () => `${id.toLowerCase()}-b${n++}`)
-					yield* Ref.update(descriptions, (all) => ({ ...all, [id]: blocks }))
-				}
+				if (blocks.length > 0) yield* Ref.update(descriptions, (all) => ({ ...all, [id]: blocks }))
 				if (started !== undefined && started.length > 0) yield* Ref.update(files, (all) => ({ ...all, [id]: started.map((f) => ({ ...f, by: meActor.id, at })) }))
 				yield* record(id, { action: "created the issue" })
 				for (const key of relationKeys) if (issue.values[key] != null) yield* relate(id, key, null, issue.values[key]!)
@@ -397,12 +411,12 @@ export class Issues extends Context.Service<Issues, {
 			})),
 			describe: (id, blocks) => roundTrip(Effect.gen(function* () {
 				const issue = yield* find(id)
-				yield* Ref.update(descriptions, (all) => ({ ...all, [issue.id]: blocks }))
+				yield* describe(issue.id, blocks)
 			})),
 			// no round trip: the page that sends it may be gone before an answer would come
 			keepDescription: (id, blocks) => Effect.ignore(Effect.gen(function* () {
 				const issue = yield* find(id)
-				yield* Ref.update(descriptions, (all) => ({ ...all, [issue.id]: blocks }))
+				yield* describe(issue.id, blocks)
 			})),
 			comment: ({ issue, thread, body, mentions = [] }) => roundTrip(Effect.gen(function* () {
 				const found = yield* find(issue)
