@@ -46,6 +46,11 @@ export interface ContextMenuOptions<M, R = never> {
 	 * id comes back as `state.target`; leave the id out for a single area.
 	 */
 	readonly view: (area: ContextMenuArea) => Native.NoTextInput<M, R>
+	/**
+	 * the view fills the screen, as a list that scrolls does: without it a screen's scroll inside the
+	 * menu has no height, and the screen draws blank
+	 */
+	readonly fill?: boolean | undefined
 }
 
 const styles = themed((t) => ({
@@ -53,6 +58,7 @@ const styles = themed((t) => ({
 	pressed: { backgroundColor: t.color.hover },
 	back: { ...t.type.control, fontSize: t.font.lg, color: t.color.muted },
 	open: { backgroundColor: t.color.selected },
+	fill: { flex: 1 },
 } as const))
 
 export const ContextMenu = <M, R = never>(h: Native.H<M>, options: ContextMenuOptions<M, R>) => {
@@ -91,5 +97,5 @@ export const ContextMenu = <M, R = never>(h: Native.H<M>, options: ContextMenuOp
 			}),
 		],
 	})
-	return h.view.children(options.view(area), sheet)
+	return h.view.style(options.fill === true ? s.fill : {}).children(options.view(area), sheet)
 }

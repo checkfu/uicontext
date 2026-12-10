@@ -156,6 +156,7 @@ export const InboxScreen = Native.component({
 				held?.read === true ? { _tag: "Item", value: "unread", label: "Mark as unread" } : { _tag: "Item", value: "read", label: "Mark as read" },
 			],
 			onSelect: (event, target) => (event._tag === "RequestedPick" && target !== null ? InboxMessage.PickedAction({ action: event.value, item: target }) : undefined),
+			fill: true,
 			view: () => list,
 		}))
 	},

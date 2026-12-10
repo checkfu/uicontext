@@ -99,6 +99,7 @@ export const TrashScreen = Native.component({
 					{ _tag: "Item", value: "delete", label: "Delete forever", tone: "danger" },
 				],
 				onSelect: (event, target) => (event._tag === "RequestedPick" && target !== null ? TrashMessage.PickedAction({ action: event.value, page: target }) : undefined),
+				fill: true,
 				view: () => list,
 			}),
 			ConfirmDialog(h, {

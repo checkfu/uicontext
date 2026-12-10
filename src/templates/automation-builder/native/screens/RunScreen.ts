@@ -162,6 +162,7 @@ export const RunScreen = Native.component({
 			key: "bar",
 			props: { actions: replayable ? [{ id: "replay", label: model.busy ? "Replaying…" : "Replay", tone: "primary", disabled: model.busy }] : [] },
 			onEmit: { Pressed: () => RunMessage.PressedReplay() },
+			fill: true,
 			view: () => h.scroll.style(s.screen).contentContainerStyle(s.content).pipe(pageScroll(h, h.props.page)).children(
 				h.view.style(s.head).children(
 					h.text.style(s.heading).prop("role", "heading").children(workflow),
