@@ -8,7 +8,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
 import { CapacityMeter, cycleDates, cycleWhen, CycleProgress } from "../../components/CycleProgress.ts"
@@ -45,7 +45,7 @@ const styles = stylex.create({
 		transitionProperty: "color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 	},
 	dates: { color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
-	tag: { display: "inline-flex", alignItems: "center", height: 22, paddingInline: space.sm, borderRadius: corner.tag, backgroundColor: color.selected, color: color.muted, fontSize: font.xs, fontWeight: weight.medium },
+	tag: { display: "inline-flex", alignItems: "center", height: density.chip, paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: color.selected, color: color.muted, fontSize: font.xs, fontWeight: weight.medium },
 	end: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.lg, marginInlineStart: "auto", color: color.muted, fontSize: font.sm },
 	figure: { color: color.fg, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },
 	loading: { padding: space.xl },
