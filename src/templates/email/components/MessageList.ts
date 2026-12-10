@@ -27,7 +27,8 @@ const styles = stylex.create({
 		borderRadius: corner.control, fontSize: font.sm, fontWeight: weight.medium, color: color.fg, backgroundColor: color.raised },
 	row: { position: "relative", overflow: "hidden", marginInline: space.sm, borderRadius: corner.control, contentVisibility: "auto", containIntrinsicBlockSize: "auto 88px" },
 	// what shows under a row as it's swiped: snooze on the start side, archive on the end
-	under: { position: "absolute", inset: 0, display: "grid", gridTemplateColumns: "1fr 1fr", color: color.accentFg, fontSize: font.sm, fontWeight: weight.semibold },
+	// a pixel inside the row and rounded with it, so its color never shows at the corners of a resting row
+	under: { position: "absolute", inset: space.px, borderRadius: corner.control, overflow: "hidden", display: "grid", gridTemplateColumns: "1fr 1fr", color: color.accentFg, fontSize: font.sm, fontWeight: weight.semibold },
 	underSnooze: { display: "flex", alignItems: "center", gap: space.sm, paddingInlineStart: space.xl, backgroundColor: color.caution },
 	underArchive: { display: "flex", alignItems: "center", justifyContent: "end", gap: space.sm, paddingInlineEnd: space.xl, backgroundColor: color.success },
 	face: { position: "relative", display: "grid", gridTemplateColumns: "36px minmax(0, 1fr) 32px", columnGap: space.md, alignItems: "start",
