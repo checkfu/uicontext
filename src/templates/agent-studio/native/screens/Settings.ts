@@ -2,7 +2,7 @@ import { ConfirmDialog } from "../../../../native/Dialog.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
-import { Effect, Schema } from "effect"
+import { Effect, Redacted, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
@@ -19,13 +19,17 @@ import { actionOf, actionsProblem, draftOfAction } from "../../domain/Run.ts"
 import { connectionLine, connectionReposOf, connectorOf, editsActions, PERMISSIONS, RepoSettings, RULE_KINDS, ruleProblem, ruleWords } from "../../domain/Settings.ts"
 import { ConnectorCard } from "../../../../native/Connect.ts"
 import { only } from "../../../../Emit.ts"
+import { Members } from "../../../../native/Members.ts"
+import { Outcome } from "../../../../domain/Outcome.ts"
+import { ACCESS_ADMIN_ONLY, AccessChange, accessLine, INVITE_NOTE, INVITE_ROLES, inviteLinkOf, managedBy, managesAccess, REPO_ROLES } from "../../domain/Access.ts"
+import { ChangeAccess } from "../../queries/ChangeAccess.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { cost } from "../words.ts"
 import { AgentChoice, choiceWords, defaultOf, Effort, startingChoice, tuned } from "../../../../domain/AgentDefault.ts"
-import { harnesses, models } from "../../domain/Workspace.ts"
+import { harnesses, me, models } from "../../domain/Workspace.ts"
 import { ListModels } from "../../queries/ListModels.ts"
 import { SaveDefaultAgent } from "../../queries/SaveDefaultAgent.ts"
 import { AgentFields } from "../AgentFields.ts"
@@ -41,6 +45,9 @@ const SettingsMessage = UiSchema.TaggedEnum({
 	/** an app's detail: what it may do, where, and why it stopped */
 	PressedApp: { id: Schema.NullOr(Schema.String) },
 	PickedAppRepos: { id: Schema.String, values: Schema.Array(Schema.String) },
+	/** a change to who's in a repository, and the runner's answer */
+	AskedAccess: { repo: Schema.String, request: Schema.String, change: AccessChange },
+	AnsweredAccess: { repo: Schema.String, outcome: Outcome },
 	PressedRevoke: { id: Schema.NullOr(Schema.String) },
 	ConfirmedRevoke: { id: Schema.String },
 	Settled: {},
@@ -139,6 +146,8 @@ const styles = themed((t) => ({
 	name: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.semibold },
 	line: { ...t.type.meta, color: t.color.muted },
 	code: { ...t.type.meta, color: t.color.fg, fontFamily: t.monospace },
+	people: { gap: t.space.sm },
+	peopleHead: { ...t.type.meta, color: t.color.muted, paddingHorizontal: t.space.xl },
 } as const))
 
 const limit = (dollars: number | null, none: string) => (dollars === null ? none : cost(dollars))
@@ -150,6 +159,8 @@ export const Settings = Native.component({
 		busy: Schema.NullOr(Schema.String), revoking: Schema.optional(Schema.NullOr(Schema.String)),
 		/** the app whose detail is open */
 		app: Schema.optional(Schema.NullOr(Schema.String)),
+		/** the runner's answer to the last change of who's in each repository */
+		people: Schema.optional(Schema.Record(Schema.String, Outcome)),
 		action: Schema.optional(Schema.NullOr(ActionForm)), actionError: Schema.optional(Schema.NullOr(Schema.String)),
 		/** the rule being written, for one repository */
 		rule: Schema.optional(Schema.NullOr(RuleDraft)), ruleError: Schema.optional(Schema.NullOr(Schema.String)),
@@ -168,6 +179,11 @@ export const Settings = Native.component({
 			onFailure: (e) => SettingsMessage.Failed({ reason: e.reason }),
 		})))),
 		PressedApp: ($, { id }) => $.evolve({ app: id }),
+		AskedAccess: ($, { repo, request, change }) => $.evolve({ people: { ...$.model.people, [repo]: { _tag: "Pending", request } } }).run(ChangeAccess.make({ repo, change }).pipe(Command.match({
+			onSuccess: () => SettingsMessage.AnsweredAccess({ repo, outcome: { _tag: "Accepted", request } }),
+			onFailure: ({ reason }) => SettingsMessage.AnsweredAccess({ repo, outcome: { _tag: "Refused", request, reason } }),
+		}))),
+		AnsweredAccess: ($, { repo, outcome }) => $.evolve({ people: { ...$.model.people, [repo]: outcome } }),
 		PickedAppRepos: ($, { id, values }) => {
 			const settings = AsyncResult.isSuccess($.queries.settings) ? $.queries.settings.value : null
 			const app = settings?.connections.find((c) => c.id === id)
@@ -358,6 +374,34 @@ export const Settings = Native.component({
 							),
 						],
 					})
+				}),
+				...(settings.access ?? []).map((a) => {
+					const repoName = names.find((n) => n.id === a.repo)?.name ?? a.repo
+					const others = managedBy(a, me.id)
+					const outcome = model.people?.[a.repo] ?? null
+					const ask = (request: string, change: AccessChange) => SettingsMessage.AskedAccess({ repo: a.repo, request, change })
+					// the kit's members list draws its own groups, so it sits under the heading rather than in one
+					return h.view.key(`people-${a.repo}`).style(s.people).prop("accessibilityLabel", `People in ${repoName}`).children(
+						h.text.style(s.peopleHead).prop("role", "heading").children((settings.access ?? []).length > 1 ? `People · ${repoName}` : "People"),
+						h.text.style(s.peopleHead).children(accessLine(a, me.id)),
+						Members(h, {
+							key: `people-${a.repo}`,
+							props: {
+								people: a.members, roles: REPO_ROLES, me: me.id, editable: others, removable: others, invitations: a.invitations,
+								...(managesAccess(a, me.id) ? { invite: { roles: INVITE_ROLES, note: INVITE_NOTE } } : { readOnly: ACCESS_ADMIN_ONLY }),
+								removeNote: "Their workspaces stay; open ones move to you.",
+								invitation: outcome?._tag === "Accepted" && outcome.request === "invite" && a.invitations.length > 0 ? Redacted.make(inviteLinkOf(a.invitations[a.invitations.length - 1]!.id)) : null,
+								outcome,
+							},
+							onEmit: only({
+								RequestedInvite: ({ email, role }) => ask("invite", { _tag: "Invite", email, role }),
+								RequestedRole: ({ person, role }) => ask(person, { _tag: "Role", person, role }),
+								RequestedRemove: ({ person }) => ask(person, { _tag: "Remove", person }),
+								RequestedResend: ({ invitation }) => ask(invitation, { _tag: "Resend", id: invitation }),
+								RequestedRevoke: ({ invitation }) => ask(invitation, { _tag: "Revoke", id: invitation }),
+							}),
+						}),
+					)
 				}),
 				GroupedSection(h, {
 					key: "defaults",

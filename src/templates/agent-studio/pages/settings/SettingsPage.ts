@@ -30,6 +30,7 @@ import { GetCapabilities } from "../../queries/GetCapabilities.ts"
 import { ListWorkspaces } from "../../queries/ListWorkspaces.ts"
 import { homeHref, sharedHref, SIDEBAR } from "../../routes.ts"
 import { PublicLink } from "../../../../PublicLink.ts"
+import { RepoPeople } from "../../components/RepoPeople.ts"
 import { DefaultAgents } from "../../components/DefaultAgents.ts"
 
 // `/settings`: how each repository's worktrees start (setup, the command that runs the app, its
@@ -517,6 +518,7 @@ export const SettingsPageNoDeps = Html.component({
 						),
 				),
 				DefaultAgents(h, { key: "defaults", props: {} }),
+				RepoPeople(h, { key: "people", props: {} }),
 				h.section.attrs({ "aria-labelledby": "settings-prompts", ...sx(styles.section) }).children(
 					h.div.attrs(sx(styles.sectionHead)).children(
 						h.h2.attrs({ id: "settings-prompts", ...sx(styles.heading) }).children("Saved prompts"),
