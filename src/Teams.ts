@@ -28,7 +28,7 @@ import { teamsLabels } from "./locale/en/teams.ts"
 import { SkeletonList } from "./Skeleton.ts"
 import { EmptyState } from "./EmptyState.ts"
 import { liveRegion, sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, tracking, weight } from "./tokens.stylex.ts"
 
 export { Team, TeamsEvents, TeamsProps } from "./Teams.core.ts"
 
@@ -138,7 +138,7 @@ const styles = stylex.create({
 	who: { display: "flex", flexDirection: "column", flexGrow: 1, flexBasis: 0, minWidth: 96 },
 	title: { minWidth: 0 },
 	name: { fontSize: font.sm, fontWeight: weight.medium, color: color.fg, overflowWrap: "anywhere" },
-	key: { marginInlineStart: space.sm, whiteSpace: "nowrap", fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums", letterSpacing: "0.02em" },
+	key: { marginInlineStart: space.sm, whiteSpace: "nowrap", fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums", letterSpacing: tracking.label },
 	faces: { display: "inline-flex", alignItems: "center" },
 	face: { display: "inline-flex", marginInlineStart: { default: `calc(-1 * ${space.xs})`, ":first-child": 0 }, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.panel}` },
 	people: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },

@@ -11,7 +11,7 @@ import { allows, Can } from "./domain/Permission.ts"
 import { Button, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, elevation, font, leading, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, leading, space, stroke, tracking, weight, family } from "./tokens.stylex.ts"
 import { EmptyState } from "./EmptyState.ts"
 import { labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
 import { secretLabels } from "./locale/en/secret.ts"
@@ -124,7 +124,7 @@ const styles = stylex.create({
 	},
 	head: { display: "flex", alignItems: "flex-start", gap: space.lg },
 	titles: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
-	title: { margin: 0, fontWeight: weight.semibold, color: color.fg, letterSpacing: "-0.01em" },
+	title: { margin: 0, fontWeight: weight.semibold, color: color.fg, letterSpacing: tracking.title },
 	description: { margin: 0, color: color.muted, lineHeight: leading.body },
 	meta: { margin: 0, color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	usedBy: { margin: 0, color: color.faint, fontSize: font.sm },
@@ -195,7 +195,7 @@ const styles = stylex.create({
 		gap: space.lg,
 		paddingBottom: space.md,
 	},
-	vaultTitle: { margin: 0, flexGrow: 1, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
+	vaultTitle: { margin: 0, flexGrow: 1, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: tracking.title },
 	list: {
 		margin: 0,
 		padding: 0,

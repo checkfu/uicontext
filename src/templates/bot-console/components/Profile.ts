@@ -7,7 +7,7 @@ import { type Outcome, pendingOf, refusalOf } from "../../../domain/Outcome.ts"
 import { ComputerPreview } from "../../../Computer.ts"
 import { PersonaAvatar } from "../../../Persona.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, font, leading, motion, space, stroke, weight, state } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, tracking, weight, state } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { InlineNotice } from "../../../InlineNotice.ts"
 import { BotSettings } from "./BotSettings.ts"
@@ -26,7 +26,7 @@ const coarse = "@media (pointer: coarse)"
 
 const styles = stylex.create({
 	top: { display: "flex", flexDirection: "column", alignItems: "center", gap: space.sm, textAlign: "center", paddingTop: space.md },
-	name: { margin: 0, fontSize: font.xl, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
+	name: { margin: 0, fontSize: font.xl, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: tracking.title, overflowWrap: "anywhere" },
 	role: { margin: 0, maxWidth: "100%", color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
 	badges: { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: space.xs },
 	badge: { display: "inline-flex", alignItems: "center", gap: space.xs, paddingInline: space.md, minHeight: 22, borderRadius: corner.pill, backgroundColor: color.selected, color: color.muted, fontSize: font.xs, fontWeight: weight.medium },

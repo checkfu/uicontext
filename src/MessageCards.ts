@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { touchArea } from "./touch.stylex.ts"
 import { formatBytes } from "./domain/Upload.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, typography } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight, typography } from "./tokens.stylex.ts"
 import type { MessageAttachment } from "./Conversation.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { messageCardsLabels } from "./locale/en/messageCards.ts"
@@ -52,7 +52,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontSize: font.xxs,
 		fontWeight: weight.bold,
-		letterSpacing: "0.02em",
+		letterSpacing: tracking.label,
 	},
 	pdf: { color: color.danger },
 	doc: { color: color.info },

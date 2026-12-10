@@ -10,7 +10,7 @@ import { ConfirmDialog, DialogBody } from "./Dialog.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { initials } from "./domain/Format.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight, state } from "./tokens.stylex.ts"
 import { Tone } from "./variants.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
@@ -65,7 +65,7 @@ const avatarStyles = stylex.create({
 		overflow: "hidden",
 		borderRadius: corner.control,
 		fontWeight: weight.semibold,
-		letterSpacing: "0.01em",
+		letterSpacing: tracking.label,
 		lineHeight: leading.solid,
 		userSelect: "none",
 		objectFit: "cover",
@@ -236,7 +236,7 @@ const cardStyles = stylex.create({
 		margin: 0,
 		fontSize: font.base,
 		fontWeight: weight.semibold,
-		letterSpacing: "-0.01em",
+		letterSpacing: tracking.title,
 		minWidth: 0,
 		overflowWrap: "anywhere",
 	},
@@ -514,7 +514,7 @@ const styles = stylex.create({
 	},
 	head: { display: "flex", alignItems: "center", gap: space.lg, minWidth: 0, flexWrap: "wrap" },
 	headText: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
-	h2: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.015em", overflowWrap: "anywhere" },
+	h2: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: tracking.title, overflowWrap: "anywhere" },
 	versionNote: { margin: 0, fontSize: font.sm, color: color.faint },
 	headActions: { display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: space.sm, alignItems: "center" },
 	publishReason: { fontSize: font.xs, color: color.muted },
@@ -547,7 +547,7 @@ const styles = stylex.create({
 		padding: 0,
 		fontSize: font.base,
 		fontWeight: weight.semibold,
-		letterSpacing: "-0.01em",
+		letterSpacing: tracking.title,
 		color: color.fg,
 	},
 	groupHint: { margin: 0, fontSize: font.sm, color: color.faint, lineHeight: leading.body },

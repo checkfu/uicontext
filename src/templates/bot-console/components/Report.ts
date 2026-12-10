@@ -5,7 +5,7 @@ import { formatTime } from "../../../domain/Time.ts"
 import { PersonaAvatar } from "../../../Persona.ts"
 import { Prose } from "../../../Prose.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, font, leading, motion, space, stroke, weight, typography } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, tracking, weight, typography } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { type Bot, type Metric, type Report, type ReportChart, timeZone } from "../domain/Bot.ts"
 import { reportHref } from "../routes.ts"
@@ -34,7 +34,7 @@ const styles = stylex.create({
 	metrics: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(96px, 1fr))", gap: space.md, margin: 0 },
 	metric: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0 },
 	metricLabel: { margin: 0, color: color.muted, fontSize: font.xs },
-	metricValue: { margin: 0, display: "flex", alignItems: "baseline", flexWrap: "wrap", columnGap: space.sm, fontSize: font.lg, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" },
+	metricValue: { margin: 0, display: "flex", alignItems: "baseline", flexWrap: "wrap", columnGap: space.sm, fontSize: font.lg, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", letterSpacing: tracking.title },
 	change: { fontSize: font.xs, fontWeight: weight.medium },
 	good: { color: color.success },
 	bad: { color: color.danger },

@@ -10,7 +10,7 @@ import { SidebarButton } from "../../../../AppShell.ts"
 import { Persona, PersonaAvatar, personaColors, personaShapes } from "../../../../Persona.ts"
 import { scheduleSentence } from "../../../../ScheduledTasks.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, density, font, leading, motion, space, stroke, weight, state } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, tracking, weight, state } from "../../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
 import { BotDraft, connections, draftFrom, parseSchedule, tools } from "../../domain/Bot.ts"
 import { BotsRoute } from "../../routes.ts"
@@ -61,7 +61,7 @@ const styles = stylex.create({
 	page: { display: "flex", flexDirection: "column", gap: space.xl, width: "100%", maxWidth: 640, marginInline: "auto", boxSizing: "border-box",
 		paddingInline: { default: space.xxl, [phone]: space.lg }, paddingBlock: { default: 40, [phone]: space.lg } },
 	lead: { display: "flex", flexDirection: "column", gap: space.xs },
-	h2: { margin: 0, fontSize: { default: font.xxl, [phone]: font.xl }, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.02em" },
+	h2: { margin: 0, fontSize: { default: font.xxl, [phone]: font.xl }, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: tracking.display },
 	hint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	sentence: { minHeight: 120, fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" }, lineHeight: leading.body },
 	suggestions: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },

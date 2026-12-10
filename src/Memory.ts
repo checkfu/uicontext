@@ -11,7 +11,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Button, buttonStyle, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
-import { color, corner, elevation, font, leading, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, leading, motion, space, stroke, tracking, weight, state } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { EmptyState } from "./EmptyState.ts"
 import { SkeletonList } from "./Skeleton.ts"
@@ -114,7 +114,7 @@ const styles = stylex.create({
 	// the file input covers its label, so a click anywhere on it opens the picker
 	fileInput: { position: "absolute", inset: 0, opacity: 0, cursor: "pointer", fontSize: 0 },
 	headText: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
-	h: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
+	h: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: tracking.title },
 	sub: { margin: 0, fontSize: font.sm, color: color.muted },
 	switch: { display: "inline-flex", alignItems: "center", gap: space.sm, fontSize: font.sm, cursor: "pointer" },
 	// a native checkbox drawn as a switch; role=switch says what it is

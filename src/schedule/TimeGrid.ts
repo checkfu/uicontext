@@ -11,7 +11,7 @@ import { direction, inlineKey } from "../Direction.ts"
 import { Spoken } from "../Spoken.ts"
 import { sx, visuallyHidden } from "../Sx.ts"
 import { tint } from "../tints.stylex.ts"
-import { choice, color, corner, density, elevation, font, leading, motion, space, stroke, weight } from "../tokens.stylex.ts"
+import { choice, color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight } from "../tokens.stylex.ts"
 import { HoursRange } from "./Availability.ts"
 import { daysOf, periodDays, periodTitle, TimeGridView } from "./Period.ts"
 import { durationMinutes, eventAnchor, type EventColor, millis, Occurrence } from "./Events.ts"
@@ -600,7 +600,7 @@ const styles = stylex.create({
 		paddingBlock: space.md, paddingInline: { default: space.lg, [NARROW]: space.md },
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
 	},
-	title: { margin: 0, marginInlineEnd: "auto", minWidth: 0, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+	title: { margin: 0, marginInlineEnd: "auto", minWidth: 0, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: tracking.title, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
 	nav: { display: "inline-flex", alignItems: "center", gap: space.xxs },
 	navButton: {
 		display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box",
@@ -645,7 +645,7 @@ const styles = stylex.create({
 		paddingBlockStart: space.lg,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
-	weekdayName: { fontSize: font.xs, textTransform: "uppercase", letterSpacing: "0.04em" },
+	weekdayName: { fontSize: font.xs, textTransform: "uppercase", letterSpacing: tracking.caps },
 	dateNumber: {
 		display: "inline-grid", placeItems: "center", minInlineSize: 26, blockSize: 26, borderRadius: corner.pill, paddingInline: space.xxs,
 		fontSize: font.lg, fontWeight: weight.semibold, color: color.fg, fontVariantNumeric: "tabular-nums",

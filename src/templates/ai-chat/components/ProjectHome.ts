@@ -9,7 +9,7 @@ import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, font, leading, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, space, stroke, tracking, weight } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { ProjectsTag } from "../domain/Chat.ts"
 import { GetProject } from "../queries/GetProject.ts"
@@ -88,7 +88,7 @@ const styles = stylex.create({
 		paddingInline: { default: "40px", [narrow]: space.lg },
 	},
 	main: { display: "flex", flexDirection: "column", gap: space.xl, minWidth: 0 },
-	title: { display: "flex", alignItems: "center", gap: space.md, margin: 0, fontSize: { default: 32, [narrow]: 26 }, fontWeight: weight.medium, letterSpacing: "-0.02em", lineHeight: leading.title, overflowWrap: "anywhere" },
+	title: { display: "flex", alignItems: "center", gap: space.md, margin: 0, fontSize: { default: 32, [narrow]: 26 }, fontWeight: weight.medium, letterSpacing: tracking.display, lineHeight: leading.title, overflowWrap: "anywhere" },
 	mark: { display: "grid", placeItems: "center", flexShrink: 0, color: color.muted },
 	description: { margin: 0, marginTop: `calc(-1 * ${space.md})`, color: color.muted, fontSize: font.lg, lineHeight: leading.body },
 	sectionTitle: { margin: 0, color: color.muted, fontSize: font.sm, fontWeight: weight.semibold },

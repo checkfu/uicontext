@@ -4,7 +4,7 @@ import { formatPercent } from "../domain/Format.ts"
 import { localeRead } from "../locale/labels.ts"
 import { PathIcon } from "./Icon.ts"
 import { breath } from "./Skeleton.ts"
-import { type Theme, themed, themeOf } from "./Theme.ts"
+import { type Theme, themed, themeOf, trackOf } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 // Progress on a phone: how far a task has got, as a bar or a ring. Pass `value: null` while the amount is
@@ -103,7 +103,7 @@ const ring = themed((t) => ({
 	root: { flexDirection: "row", alignItems: "center", gap: t.space.md, minWidth: 0 },
 	box: { alignItems: "center", justifyContent: "center", flexShrink: 0 },
 	layer: { position: "absolute", top: 0, start: 0 },
-	inside: { fontSize: t.font.xs, fontWeight: t.weight.semibold, letterSpacing: -0.1, color: t.color.fg, fontVariant: ["tabular-nums"] },
+	inside: { fontSize: t.font.xs, fontWeight: t.weight.semibold, letterSpacing: trackOf(t, "title", t.font.xs), color: t.color.fg, fontVariant: ["tabular-nums"] },
 	insideLg: { fontSize: t.font.sm },
 	text: { minWidth: 0, flexShrink: 1 },
 	label: { ...t.type.control, color: t.color.fg },

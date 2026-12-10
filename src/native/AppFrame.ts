@@ -246,6 +246,7 @@ const styles = themed((t) => ({
 		fontSize: 17,
 		lineHeight: 22,
 		fontWeight: t.weight.semibold,
+		// eslint-disable-next-line no-restricted-syntax -- the platform's bar title, as the system draws it
 		letterSpacing: -0.4,
 		color: t.color.fg,
 	},
@@ -253,6 +254,7 @@ const styles = themed((t) => ({
 		fontSize: 34,
 		lineHeight: 41,
 		fontWeight: t.weight.bold,
+		// eslint-disable-next-line no-restricted-syntax -- the platform's bar title, as the system draws it
 		letterSpacing: 0.4,
 		color: t.color.fg,
 		paddingHorizontal: t.space.xl,

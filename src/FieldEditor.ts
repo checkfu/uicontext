@@ -292,6 +292,7 @@ const styles = stylex.create({
 	},
 	previewLabel: { color: color.faint, fontSize: font.xs },
 	previewValue: { fontVariantNumeric: "tabular-nums", fontWeight: weight.medium },
+	// eslint-disable-next-line no-restricted-syntax -- a pixel between the star glyphs, not type
 	stars: { color: color.caution, letterSpacing: 1 },
 	starsOff: { color: color.lineStrong },
 	code: {

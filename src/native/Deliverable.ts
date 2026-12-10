@@ -11,7 +11,7 @@ import { a11yState } from "./AccessibilityState.ts"
 import { Button } from "./Button.ts"
 import { Chip } from "./Chip.ts"
 import { Icon } from "./Icon.ts"
-import { alpha, type Theme, themed, themeOf, themeSource, pressFeedback } from "./Theme.ts"
+import { alpha, type Theme, themed, themeOf, themeSource, pressFeedback, trackOf } from "./Theme.ts"
 
 // Deliverable Viewer on a phone: the finished file an agent hands back, as a card in the conversation
 // and a viewer to read it. Slides and documents page with ‹ 3 / 8 ›; a spreadsheet shows its grid
@@ -31,7 +31,7 @@ const styles = themed((t) => ({
 	// pages
 	slide: { gap: t.space.md, padding: t.space.xl, minHeight: 220, borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	cover: { justifyContent: "flex-end", backgroundColor: t.color.accent, borderColor: t.color.accent, minHeight: 260 },
-	eyebrow: { ...t.type.meta, fontSize: t.font.xs, fontWeight: t.weight.semibold, color: t.color.muted, textTransform: "uppercase", letterSpacing: 0.6 },
+	eyebrow: { ...t.type.meta, fontSize: t.font.xs, fontWeight: t.weight.semibold, color: t.color.muted, textTransform: "uppercase", letterSpacing: trackOf(t, "caps", t.font.xs) },
 	title: { ...t.type.pageTitle, color: t.color.fg },
 	subtitle: { ...t.type.body, color: t.color.muted },
 	onCover: { color: t.color.accentFg },

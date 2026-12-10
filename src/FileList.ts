@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { formatBytes } from "./domain/Upload.ts"
 import { EmptyState } from "./EmptyState.ts"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
-import { choice, color, corner, font, motion, space, stroke, density, weight } from "./tokens.stylex.ts"
+import { choice, color, corner, font, motion, space, stroke, density, tracking, weight } from "./tokens.stylex.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
 import { fileListLabels } from "./locale/en/fileList.ts"
 
@@ -74,7 +74,7 @@ const styles = stylex.create({
 	},
 	kind: {
 		display: "grid", placeItems: "center", flexShrink: 0, width: 36, height: 36, borderRadius: corner.control,
-		fontSize: font.xxs, fontWeight: weight.bold, letterSpacing: "0.04em",
+		fontSize: font.xxs, fontWeight: weight.bold, letterSpacing: tracking.caps,
 	},
 	text: { display: "flex", flexDirection: "column", gap: 1, flexGrow: 1, minWidth: 0 },
 	// a name cut in the middle: the head shrinks with an ellipsis, the tail and extension stay

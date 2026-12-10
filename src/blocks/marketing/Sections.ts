@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Accordion } from "../../Accordion.ts"
 import { Avatar } from "../../Avatar.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, font, leading, motion, space, stroke, weight } from "../../tokens.stylex.ts"
+import { color, corner, font, leading, motion, space, stroke, tracking, weight } from "../../tokens.stylex.ts"
 import { PathIcon, arrowRightIcon, checkIcon, plusIcon, type IconPaths } from "../saas/Icons.ts"
 import { type Action, ActionLink, ArrowLink, Section, SectionHeader, sectionStyles } from "./Section.ts"
 
@@ -150,7 +150,7 @@ const styles = stylex.create({
 		textAlign: "start",
 		fontSize: font.xs,
 		fontWeight: weight.semibold,
-		letterSpacing: "0.04em",
+		letterSpacing: tracking.caps,
 		textTransform: "uppercase",
 		color: color.muted,
 		position: "sticky",

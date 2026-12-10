@@ -5,7 +5,7 @@ import { Effect, Schema } from "effect"
 import { Button } from "../../Button.ts"
 import { sx } from "../../Sx.ts"
 import { anchoredTo, anchorName, followAnchor, withAttr } from "../../Anchor.ts"
-import { color, corner, elevation, font, leading, motion, space, stroke, weight, family } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, leading, motion, space, stroke, tracking, weight, family } from "../../tokens.stylex.ts"
 import { PathIcon, xIcon } from "./Icons.ts"
 import { localeSource } from "../../Locale.ts"
 
@@ -93,11 +93,11 @@ const styles = stylex.create({
 		transitionBehavior: "allow-discrete",
 	},
 	top: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
-	count: { fontSize: font.xs, fontWeight: weight.medium, color: color.muted, fontVariantNumeric: "tabular-nums", letterSpacing: "0.02em" },
+	count: { fontSize: font.xs, fontWeight: weight.medium, color: color.muted, fontVariantNumeric: "tabular-nums", letterSpacing: tracking.label },
 	dots: { display: "flex", gap: space.xs },
 	dot: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: color.lineStrong },
 	dotOn: { backgroundColor: color.fg },
-	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
+	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: tracking.title },
 	body: { margin: 0, fontSize: font.sm, lineHeight: leading.body, color: color.muted },
 	foot: { display: "flex", alignItems: "center", gap: space.sm, marginTop: space.xs },
 	skip: { marginInlineEnd: "auto" },

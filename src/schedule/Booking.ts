@@ -14,7 +14,7 @@ import { sx, liveRegion } from "../Sx.ts"
 import { TagInput } from "../TagInput.ts"
 import { localZoneOf, TimeZonePicker } from "../TimeZonePicker.ts"
 import { tint } from "../tints.stylex.ts"
-import { color, corner, density, elevation, font, leading, motion, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight } from "../tokens.stylex.ts"
 import { Availability, computeSlots, Slot, slotsByDay } from "./Availability.ts"
 import { millis } from "./Events.ts"
 import { BookingDetails, BookingHost, BookingType } from "./BookingType.ts"
@@ -166,7 +166,7 @@ const styles = stylex.create({
 		borderBlockEndWidth: { default: 0, [NARROW]: 1 }, borderBlockEndStyle: "solid", borderBlockEndColor: color.line,
 	},
 	hostName: { margin: 0, fontSize: font.sm, color: color.muted, fontWeight: weight.medium },
-	typeTitle: { margin: 0, fontSize: font.xl, lineHeight: leading.title, fontWeight: weight.semibold, letterSpacing: "-0.015em", overflowWrap: "anywhere" },
+	typeTitle: { margin: 0, fontSize: font.xl, lineHeight: leading.title, fontWeight: weight.semibold, letterSpacing: tracking.title, overflowWrap: "anywhere" },
 	facts: { display: "grid", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
 	fact: { display: "grid", gridTemplateColumns: "16px minmax(0, 1fr)", gap: space.sm, alignItems: "start", fontSize: font.sm, color: color.muted, lineHeight: leading.body },
 	factStrong: { color: color.fg, fontWeight: weight.medium },
@@ -247,7 +247,7 @@ const styles = stylex.create({
 		opacity: { default: 1, "@starting-style": 0 }, transform: { default: "none", "@starting-style": `scale(${motion.pop})` },
 		transitionProperty: "opacity, transform", transitionDuration: motion.slow, transitionTimingFunction: motion.easeOut,
 	},
-	doneTitle: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
+	doneTitle: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: tracking.title },
 	summary: {
 		display: "grid", gap: space.sm, inlineSize: "min(100%, 26rem)", margin: 0, padding: space.lg, borderRadius: corner.card, backgroundColor: color.raised, textAlign: "start",
 	},

@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Select } from "../FormControls.ts"
 import { sx } from "../Sx.ts"
 import { RunDetail, RunHistory, RunHistoryEvents, RunStep, RunSummary } from "../Runs.ts"
-import { color, font, leading, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, font, leading, space, stroke, tracking, weight } from "../tokens.stylex.ts"
 import { WorkspaceFrame, workspace } from "./WorkspaceFrame.ts"
 import { only } from "../Emit.ts"
 import { localeSource } from "../Locale.ts"
@@ -27,7 +27,7 @@ const styles = stylex.create({
 		margin: 0, padding: 0, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
 	},
 	stat: { display: "grid", gap: space.xs, paddingInline: space.xxl, paddingBlock: space.lg },
-	count: { order: -1, margin: 0, fontSize: font.xl, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em", lineHeight: leading.title },
+	count: { order: -1, margin: 0, fontSize: font.xl, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", letterSpacing: tracking.title, lineHeight: leading.title },
 	filter: { justifySelf: "start", minWidth: "9rem" },
 	history: { position: "relative", minWidth: 0, overflowX: "clip" },
 	label: { color: color.muted, fontSize: font.sm },

@@ -6,7 +6,7 @@ import { Can } from "./domain/Permission.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { Popover } from "./Popover.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight } from "./tokens.stylex.ts"
 import { Item, Property, readValue, ValueView } from "./Property.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { anchorName } from "./Anchor.ts"
@@ -372,7 +372,7 @@ const styles = stylex.create({
 		fontSize: { default: 40, "@media (max-width: 639px)": 32 },
 		fontWeight: `calc(${weight.semibold} + 50)`,
 		lineHeight: leading.title,
-		letterSpacing: "-0.025em",
+		letterSpacing: tracking.display,
 		resize: "none",
 		overflow: "hidden",
 		fieldSizing: "content",

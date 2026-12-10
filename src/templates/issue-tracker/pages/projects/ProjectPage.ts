@@ -17,7 +17,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { Progress } from "../../../../Progress.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, Toaster, ToastProvider } from "../../../../Toast.ts"
-import { color, corner, density, font, leading, space, stroke, weight, typography } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, space, stroke, tracking, weight, typography } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
 import { HealthBadge, shortDate, UpdateComposer } from "../../components/ProjectParts.ts"
@@ -96,7 +96,7 @@ const styles = stylex.create({
 	body: { width: "100%", maxWidth: 960, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.lg }, boxSizing: "border-box", display: "grid", gap: space.xl },
 	iconColor: (backgroundColor: string) => ({ backgroundColor }),
 	icon: { width: 36, height: 36, borderRadius: corner.control, display: "grid", placeItems: "center", color: color.accentFg, fontWeight: weight.bold, fontSize: font.base },
-	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.015em", lineHeight: leading.title },
+	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: tracking.title, lineHeight: leading.title },
 	summary: { margin: 0, color: color.muted, fontSize: font.base, lineHeight: leading.body, maxWidth: "70ch" },
 	props: { display: "grid", gridTemplateColumns: { default: "110px minmax(0, 1fr)", [narrow]: "minmax(0, 1fr)" }, gap: space.md, alignItems: "center", margin: 0 },
 	propLabel: { color: color.muted, fontSize: font.sm, margin: 0 },

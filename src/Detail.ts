@@ -10,7 +10,7 @@ import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
 import { showToast, ToastProvider } from "./Toast.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight, state } from "./tokens.stylex.ts"
 import {
 	BusyMark,
 	CellMarks,
@@ -240,7 +240,7 @@ const styles = stylex.create({
 		padding: 0,
 		fontSize: font.xxl,
 		fontWeight: weight.semibold,
-		letterSpacing: "-0.02em",
+		letterSpacing: tracking.display,
 		lineHeight: leading.label,
 		overflowWrap: "anywhere",
 	},

@@ -1,6 +1,6 @@
 import type * as Native from "@effect/ui-native/Native"
 import type { Tone } from "../variants.ts"
-import { mix, type Theme, themed, themeOf } from "./Theme.ts"
+import { mix, type Theme, themed, themeOf, trackOf } from "./Theme.ts"
 
 // Badge on a phone: a short label that marks something: "Beta", "3 new", "Admin". It isn't pressable
 // and a screen reader hears only its words, so the words carry the meaning; the color adds to it.
@@ -46,7 +46,7 @@ const styles = themed((t) => ({
 	md: { minHeight: 22, paddingHorizontal: t.space.sm },
 	sm: { minHeight: 18, paddingHorizontal: 5, borderRadius: t.corner.tag - 2 },
 	pill: { borderRadius: t.corner.pill },
-	text: { fontSize: t.font.xs, fontWeight: t.weight.medium, letterSpacing: 0.05, fontVariant: ["tabular-nums"] },
+	text: { fontSize: t.font.xs, fontWeight: t.weight.medium, letterSpacing: trackOf(t, "label", t.font.xs), fontVariant: ["tabular-nums"] },
 	dot: { width: 6, height: 6, borderRadius: t.corner.pill },
 } as const))
 

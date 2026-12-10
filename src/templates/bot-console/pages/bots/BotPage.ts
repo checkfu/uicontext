@@ -16,7 +16,7 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
-import { color, corner, density, font, leading, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, tracking, weight } from "../../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
 import { Conversation, CONVERSATION_PAGE, drawnFrom, entryDomId } from "../../components/Conversation.ts"
@@ -176,7 +176,7 @@ const styles = stylex.create({
 	who: { display: "flex", alignItems: "center", gap: space.md, flexGrow: 1, minWidth: 0, padding: 0, paddingInlineEnd: space.sm, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", textAlign: "start", cursor: "pointer", borderRadius: corner.control,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
 	names: { display: "flex", flexDirection: "column", minWidth: 0 },
-	name: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	name: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: tracking.title, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	// the live caption under the name: its role, or what it's doing right now
 	caption: { color: color.muted, fontSize: font.xs, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	captionLive: { color: color.info },

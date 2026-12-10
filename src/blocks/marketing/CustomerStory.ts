@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Avatar } from "../../Avatar.ts"
 import { sx } from "../../Sx.ts"
-import { color, font, leading, space, stroke, weight } from "../../tokens.stylex.ts"
+import { color, font, leading, space, stroke, tracking, weight } from "../../tokens.stylex.ts"
 import { type Action, Actions, Section, sectionStyles } from "./Section.ts"
 import { type as marketingType } from "./marketing.stylex.ts"
 
@@ -57,7 +57,7 @@ const styles = stylex.create({
 		margin: 0,
 	},
 	result: { display: "flex", flexDirection: "column", gap: space.sm, paddingBlockStart: space.xl, borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.lineStrong },
-	resultValue: { order: -1, margin: 0, fontSize: "clamp(2rem, 1.5rem + 2.2cqi, 3rem)", lineHeight: leading.solid, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.035em", fontVariantNumeric: "tabular-nums" },
+	resultValue: { order: -1, margin: 0, fontSize: "clamp(2rem, 1.5rem + 2.2cqi, 3rem)", lineHeight: leading.solid, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: tracking.display, fontVariantNumeric: "tabular-nums" },
 	resultLabel: { margin: 0, fontSize: font.base, lineHeight: leading.body, color: color.muted, maxInlineSize: "30ch" },
 	body: {
 		display: "grid",
@@ -82,10 +82,10 @@ const styles = stylex.create({
 	factValue: { margin: 0, fontSize: font.base, fontWeight: `calc(${weight.medium} + 50)`, overflowWrap: "anywhere" },
 	story: { display: "grid", gap: space.xxl, minInlineSize: 0, fontSize: marketingType.prose, lineHeight: leading.prose },
 	part: { display: "grid", gap: space.lg },
-	partTitle: { margin: 0, fontSize: "1.375em", lineHeight: leading.label, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.02em" },
+	partTitle: { margin: 0, fontSize: "1.375em", lineHeight: leading.label, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: tracking.display },
 	p: { margin: 0, textWrap: "pretty" },
 	quote: { display: "grid", gap: space.xl, margin: 0, paddingInlineStart: space.xxl, borderInlineStartWidth: 2, borderInlineStartStyle: "solid", borderInlineStartColor: color.brand },
-	quoteText: { margin: 0, fontSize: "clamp(1.25rem, 1.05rem + 0.9cqi, 1.625rem)", lineHeight: leading.label, fontWeight: `calc(${weight.medium} + 50)`, letterSpacing: "-0.015em", textWrap: "balance" },
+	quoteText: { margin: 0, fontSize: "clamp(1.25rem, 1.05rem + 0.9cqi, 1.625rem)", lineHeight: leading.label, fontWeight: `calc(${weight.medium} + 50)`, letterSpacing: tracking.title, textWrap: "balance" },
 	person: { display: "flex", alignItems: "center", gap: space.lg, margin: 0, fontSize: font.base },
 	personText: { display: "grid" },
 	name: { fontWeight: weight.semibold, fontStyle: "normal" },

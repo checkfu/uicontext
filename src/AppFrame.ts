@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { AppShell, type ShellShortcut, SidebarButton } from "./AppShell.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, typography } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight, typography } from "./tokens.stylex.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { appFrameLabels } from "./locale/en/appFrame.ts"
@@ -107,7 +107,7 @@ export const frame = stylex.create({
 
 const side = stylex.create({
 	brand: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: 32, paddingInline: space.xs,
-		fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em", color: color.fg, textDecoration: "none", borderRadius: corner.control,
+		fontSize: font.base, fontWeight: weight.semibold, letterSpacing: tracking.title, color: color.fg, textDecoration: "none", borderRadius: corner.control,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
 	brandName: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	// the brand with the sidebar's own buttons at its end: organize, display options

@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Button, buttonStyle } from "../../Button.ts"
 import { formatCount } from "../../domain/Format.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, elevation, font, leading, motion, space, stroke, weight, typography, family } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, leading, motion, space, stroke, tracking, weight, typography, family } from "../../tokens.stylex.ts"
 import { PathIcon, checkIcon, type IconPaths, fileIcon, compassIcon, chatIcon, folderIcon } from "./Icons.ts"
 import { localeSource } from "../../Locale.ts"
 
@@ -71,7 +71,7 @@ const styles = stylex.create({
 	column: { display: "grid", gap: space.xxl, maxWidth: 1040, marginInline: "auto", padding: { default: space.xl, "@container (min-width: 720px)": 40 } },
 	head: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.xl, flexWrap: "wrap" },
 	headText: { display: "grid", gap: space.xs, minWidth: 0 },
-	title: { margin: 0, fontSize: font.xxl, fontWeight: weight.semibold, letterSpacing: "-0.02em", lineHeight: leading.title, overflowWrap: "anywhere" },
+	title: { margin: 0, fontSize: font.xxl, fontWeight: weight.semibold, letterSpacing: tracking.display, lineHeight: leading.title, overflowWrap: "anywhere" },
 	lede: { margin: 0, fontSize: font.base, color: color.muted, overflowWrap: "anywhere" },
 	grid: {
 		display: "grid",

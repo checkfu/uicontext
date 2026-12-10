@@ -9,7 +9,7 @@ import { SettingsBody, SettingsSection, sectionLevel } from "../../Settings.ts"
 import { UsageMeter } from "../../Usage.ts"
 import { RadioGroup } from "../../RadioGroup.ts"
 import { sx, visuallyHidden } from "../../Sx.ts"
-import { color, corner, font, leading, space, stroke, density, weight, family } from "../../tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, density, tracking, weight, family } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { formatMoney, isPending, outcomeOf } from "./form.ts"
 import { PathIcon, cardIcon, downloadIcon, mailIcon, receiptIcon } from "./Icons.ts"
@@ -34,7 +34,7 @@ const statusBadge = { paid: ["Paid", "success"], due: ["Due", "warning"], failed
 const styles = stylex.create({
 	planCard: { display: "grid", gap: space.xl, paddingBlock: space.xl },
 	planTop: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: space.lg, flexWrap: "wrap" },
-	planName: { margin: 0, display: "flex", alignItems: "center", gap: space.sm, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.02em" },
+	planName: { margin: 0, display: "flex", alignItems: "center", gap: space.sm, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: tracking.display },
 	planPrice: { margin: 0, marginTop: space.xs, fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	planActions: { display: "flex", gap: space.sm, flexWrap: "wrap" },
 	facts: {

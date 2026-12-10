@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Mark } from "../../Glyph.ts"
 import { type Style, sx } from "../../Sx.ts"
-import { color, corner, elevation, font, leading, motion, space, stroke, density, weight, family } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, leading, motion, space, stroke, density, tracking, weight, family } from "../../tokens.stylex.ts"
 import { PathIcon, alertIcon, checkIcon, infoIcon, type IconPaths } from "./Icons.ts"
 import { type Brand, brandLetter } from "../Brand.ts"
 
@@ -62,7 +62,7 @@ export const authStyles = stylex.create({
 		color: color.fg,
 		fontSize: font.lg,
 		fontWeight: weight.semibold,
-		letterSpacing: "-0.01em",
+		letterSpacing: tracking.title,
 		textDecoration: "none",
 		borderRadius: corner.tag,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
@@ -106,7 +106,7 @@ export const authStyles = stylex.create({
 		backgroundColor: color.raised,
 		color: color.fg,
 	},
-	title: { margin: 0, fontSize: font.xl, lineHeight: leading.title, fontWeight: weight.semibold, letterSpacing: "-0.02em", textWrap: "balance" },
+	title: { margin: 0, fontSize: font.xl, lineHeight: leading.title, fontWeight: weight.semibold, letterSpacing: tracking.display, textWrap: "balance" },
 	lede: { margin: 0, maxWidth: "40ch", fontSize: font.base, lineHeight: leading.body, color: color.muted, textWrap: "pretty", overflowWrap: "anywhere" },
 	strong: { color: color.fg, fontWeight: weight.medium },
 	form: { display: "flex", flexDirection: "column", gap: space.xl, margin: 0 },
@@ -196,7 +196,7 @@ export const authStyles = stylex.create({
 	asideMark: { display: "inline-flex", alignItems: "center", gap: space.md, fontSize: font.lg, fontWeight: weight.semibold },
 	asidePicture: { flexGrow: 1, display: "grid", alignContent: "center" },
 	quote: { margin: 0, display: "flex", flexDirection: "column", gap: space.xl },
-	quoteText: { margin: 0, fontSize: 22, lineHeight: leading.body, fontWeight: weight.medium, letterSpacing: "-0.015em", textWrap: "pretty", maxWidth: "34ch" },
+	quoteText: { margin: 0, fontSize: 22, lineHeight: leading.body, fontWeight: weight.medium, letterSpacing: tracking.title, textWrap: "pretty", maxWidth: "34ch" },
 	quoteWho: { display: "flex", flexDirection: "column", gap: space.xxs, fontSize: font.sm, fontStyle: "normal" },
 	quoteName: { fontWeight: weight.semibold },
 	quoteRole: { opacity: 0.7 },

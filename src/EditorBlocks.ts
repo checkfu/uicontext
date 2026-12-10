@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { touchArea } from "./touch.stylex.ts"
 import { type Style, sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight, family } from "./tokens.stylex.ts"
 import {
 	type Block,
 	columnRuns,
@@ -86,9 +86,9 @@ export const blockStyles = stylex.create({
 			whiteSpace: "nowrap",
 		},
 	},
-	h1: { fontSize: editor.h1, fontWeight: weight.semibold, lineHeight: leading.title, marginTop: "0.9em", letterSpacing: "-0.02em" },
-	h2: { fontSize: editor.h2, fontWeight: weight.semibold, lineHeight: leading.label, marginTop: "0.8em", letterSpacing: "-0.01em" },
-	h3: { fontSize: editor.h3, fontWeight: weight.semibold, lineHeight: leading.label, marginTop: "0.6em", letterSpacing: "-0.01em" },
+	h1: { fontSize: editor.h1, fontWeight: weight.semibold, lineHeight: leading.title, marginTop: "0.9em", letterSpacing: tracking.display },
+	h2: { fontSize: editor.h2, fontWeight: weight.semibold, lineHeight: leading.label, marginTop: "0.8em", letterSpacing: tracking.title },
+	h3: { fontSize: editor.h3, fontWeight: weight.semibold, lineHeight: leading.label, marginTop: "0.6em", letterSpacing: tracking.title },
 	first: { marginTop: 0 },
 	// a synced block's line down its side: it reaches into the gaps, so a run of blocks reads as one
 	synced: {

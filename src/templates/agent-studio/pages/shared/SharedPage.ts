@@ -7,7 +7,7 @@ import { Prose } from "../../../../Prose.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, tracking, weight } from "../../../../tokens.stylex.ts"
 import { localeSource } from "../../../../Locale.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 import type { SharedWorkspace } from "../../domain/Share.ts"
@@ -26,7 +26,7 @@ const styles = stylex.create({
 	body: { display: "flex", flexDirection: "column", gap: space.xxl, inlineSize: "100%", maxInlineSize: 820, marginInline: "auto", padding: { default: space.xxl, "@container (max-width: 639px)": space.lg } },
 	head: { display: "flex", flexDirection: "column", gap: space.xs },
 	badge: { alignSelf: "flex-start", paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: color.raised, fontSize: font.xs, color: color.muted },
-	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
+	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: tracking.title, overflowWrap: "anywhere" },
 	meta: { margin: 0, fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	section: { display: "flex", flexDirection: "column", gap: space.lg },
 	heading: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },

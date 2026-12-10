@@ -6,7 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Avatar, GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
-import { color, corner, density, elevation, font, leading, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, space, stroke, tracking, weight } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
 import { labels } from "./Locale.ts"
 import { AccountMenuLogic, AccountMenuMessage, type AccountMenuModel, type AccountMenuProps, entriesOf, markOf, SIGN_OUT, WORKSPACE, workspacesOf } from "./AccountMenu.core.ts"
@@ -82,7 +82,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: font.base,
 		fontWeight: weight.semibold,
-		letterSpacing: "-0.01em",
+		letterSpacing: tracking.title,
 		textAlign: "start",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
@@ -172,7 +172,7 @@ const styles = stylex.create({
 	entryText: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0 },
 	entryDetail: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	check: { color: color.fg },
-	shortcut: { color: color.faint, fontSize: font.xs, letterSpacing: "0.02em" },
+	shortcut: { color: color.faint, fontSize: font.xs, letterSpacing: tracking.label },
 })
 
 export const AccountMenu = /* @__PURE__ */ Html.component(AccountMenuLogic).make({

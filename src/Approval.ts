@@ -22,7 +22,7 @@ import { Avatar } from "./Glyph.ts"
 import { Kbd } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, leading, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, space, stroke, tracking, weight, family } from "./tokens.stylex.ts"
 import { labels } from "./Locale.ts"
 import { approvalLabels } from "./locale/en/approval.ts"
 
@@ -86,7 +86,7 @@ const styles = stylex.create({
 		color: color.fg,
 	},
 	heading: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0 },
-	title: { margin: 0, fontSize: font.base, lineHeight: leading.label, fontWeight: weight.semibold, color: color.fg, letterSpacing: "-0.01em" },
+	title: { margin: 0, fontSize: font.base, lineHeight: leading.label, fontWeight: weight.semibold, color: color.fg, letterSpacing: tracking.title },
 	asker: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: space.sm, rowGap: space.xxs, minWidth: 0, fontSize: font.sm, color: color.muted },
 	tool: { fontFamily: family.mono, fontVariantLigatures: "none", fontSize: font.xs, color: color.faint, overflowWrap: "anywhere" },
 	// the arguments: labels and values side by side, no well around them

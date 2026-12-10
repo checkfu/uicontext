@@ -7,7 +7,7 @@ import { buttonStyle } from "../../Button.ts"
 import { motionStyles } from "../../Motion.ts"
 import { Sheet } from "../../Sheet.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, family } from "../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight, family } from "../../tokens.stylex.ts"
 import { PathIcon, arrowRightIcon, chevronDownIcon, menuIcon } from "../saas/Icons.ts"
 import { rhythm } from "./marketing.stylex.ts"
 import { Action, Brand, BrandLink, sectionStyles } from "./Section.ts"
@@ -214,7 +214,7 @@ const styles = stylex.create({
 	// the phone menu
 	sheetGroups: { display: "grid", gap: space.xxl },
 	sheetGroup: { display: "grid", gap: space.xs },
-	sheetHeading: { margin: 0, paddingBlockEnd: space.xs, fontSize: font.xs, fontWeight: weight.semibold, letterSpacing: "0.04em", textTransform: "uppercase", color: color.muted },
+	sheetHeading: { margin: 0, paddingBlockEnd: space.xs, fontSize: font.xs, fontWeight: weight.semibold, letterSpacing: tracking.caps, textTransform: "uppercase", color: color.muted },
 	sheetLinks: { display: "grid", margin: 0, padding: 0, listStyle: "none" },
 	sheetLink: {
 		display: "flex",

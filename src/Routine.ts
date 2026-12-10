@@ -7,7 +7,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Button, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, space, stroke, tracking, weight, family } from "./tokens.stylex.ts"
 import type { Tone } from "./variants.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { RunStatus } from "./domain/Run.ts"
@@ -302,7 +302,7 @@ const styles = stylex.create({
 		minWidth: 0,
 		fontSize: font.base,
 		fontWeight: weight.semibold,
-		letterSpacing: "-0.01em",
+		letterSpacing: tracking.title,
 		overflowWrap: "anywhere",
 	},
 	facts: {

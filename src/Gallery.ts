@@ -8,7 +8,7 @@ import { GalleryEvents, GalleryLogic, GalleryMessage, type GalleryModel, Gallery
 import { galleryVars } from "./gallery.stylex.ts"
 import { slot } from "./Slot.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, elevation, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, leading, motion, space, stroke, tracking, weight } from "./tokens.stylex.ts"
 import { formatValue, ValueView } from "./Property.ts"
 import { EmptyState } from "./EmptyState.ts"
 import { SkeletonList } from "./Skeleton.ts"
@@ -178,7 +178,7 @@ const styles = stylex.create({
 		fontSize: 28,
 		fontWeight: weight.semibold,
 		color: color.faint,
-		letterSpacing: "-0.02em",
+		letterSpacing: tracking.display,
 		userSelect: "none",
 	},
 	title: {
@@ -198,7 +198,7 @@ const styles = stylex.create({
 		fontWeight: weight.semibold,
 		fontSize: font.base,
 		lineHeight: leading.label,
-		letterSpacing: "-0.01em",
+		letterSpacing: tracking.title,
 		textAlign: "start",
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		overflowWrap: "anywhere",

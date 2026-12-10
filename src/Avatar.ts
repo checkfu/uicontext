@@ -7,7 +7,7 @@ import { AgentMark } from "./Glyph.ts"
 import { inCallMark } from "./icons/paths.ts"
 import { Popover } from "./Popover.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, density, font, leading, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, tracking, weight, family } from "./tokens.stylex.ts"
 import { anchorName } from "./Anchor.ts"
 import { avatarVars } from "./avatar.stylex.ts"
 import { countLabel, labels } from "./Locale.ts"
@@ -40,7 +40,7 @@ const styles = stylex.create({
 		borderRadius: corner.pill,
 		fontFamily: family.sans,
 		fontWeight: weight.semibold,
-		letterSpacing: "0.01em",
+		letterSpacing: tracking.label,
 		lineHeight: leading.solid,
 		whiteSpace: "nowrap",
 		userSelect: "none",
@@ -196,7 +196,7 @@ const groupStyles = stylex.create({
 		fontFamily: family.sans,
 		fontWeight: weight.semibold,
 		fontVariantNumeric: "tabular-nums",
-		letterSpacing: "-0.01em",
+		letterSpacing: tracking.title,
 		cursor: "pointer",
 		transitionProperty: "background-color, transform",
 		transitionDuration: motion.fast,

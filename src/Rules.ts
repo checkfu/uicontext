@@ -10,7 +10,7 @@ import { formatTime } from "./domain/Time.ts"
 import { Button } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, elevation, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { rulesLabels } from "./locale/en/rules.ts"
 
@@ -225,7 +225,7 @@ const toneText = stylex.create({
 
 const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0, color: color.fg, fontSize: font.base },
-	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
+	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: tracking.title },
 	description: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	table: {
 		margin: 0,
@@ -331,7 +331,7 @@ const styles = stylex.create({
 		boxShadow: elevation.card,
 	},
 	listHead: { display: "flex", alignItems: "baseline", gap: space.md },
-	listTitle: { margin: 0, flexGrow: 1, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
+	listTitle: { margin: 0, flexGrow: 1, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: tracking.title },
 	count: { color: color.faint, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	countFull: { color: color.warning },
 	rules: { display: "flex", flexDirection: "column", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },

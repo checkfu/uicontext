@@ -8,7 +8,7 @@ import { PieChart } from "../charts/PieChart.ts"
 import { Stat } from "../charts/Stat.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, font, space, stroke, weight, typography, family } from "../tokens.stylex.ts"
+import { color, corner, font, space, stroke, tracking, weight, typography, family } from "../tokens.stylex.ts"
 import { only } from "../Emit.ts"
 import { localeOf, localeSource } from "../Locale.ts"
 
@@ -80,7 +80,7 @@ const styles = stylex.create({
 		fontFamily: family.sans,
 	},
 	head: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md },
-	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.02em" },
+	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: tracking.display },
 	// the whole row on a phone, so no range name is cut short
 	range: { flexGrow: { default: 1, "@container (min-width: 560px)": 0 }, flexBasis: { default: "100%", "@container (min-width: 560px)": "20rem" } },
 	// four across, or two, never three and one left over

@@ -9,7 +9,7 @@ import { type Citation, CitedProse } from "../../../Cite.ts"
 import { Menu } from "../../../Menu.ts"
 import { Chip, ChipList } from "../../../Chip.ts"
 import { sx, visuallyHidden } from "../../../Sx.ts"
-import { color, corner, density, elevation, family, font, leading, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, elevation, family, font, leading, motion, space, stroke, tracking, weight } from "../../../tokens.stylex.ts"
 import { parseInline, plainText } from "../../../Blocks.ts"
 import { toBase64 } from "../../../FilePicker.core.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
@@ -145,7 +145,7 @@ const styles = stylex.create({
 	thread: { display: "flex", flexDirection: "column", gap: space.xxl, padding: space.xl, marginInline: "auto", width: "100%", boxSizing: "border-box" },
 	threadPage: { maxWidth: 760, paddingTop: space.xxl },
 	empty: { display: "grid", gap: space.lg, paddingBlock: space.xl },
-	hello: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
+	hello: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: tracking.title },
 	helloHint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	suggestions: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	suggestion: {

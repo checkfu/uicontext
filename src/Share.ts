@@ -11,7 +11,7 @@ import { field } from "./FormControls.ts"
 import { Dialog } from "./Dialog.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
-import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight, family } from "./tokens.stylex.ts"
 import { labels } from "./Locale.ts"
 import { refusalOf } from "./domain/Outcome.ts"
 import { shareLabels } from "./locale/en/share.ts"
@@ -258,7 +258,7 @@ const styles = stylex.create({
 		minWidth: 0,
 		containerType: "inline-size",
 	},
-	inlineTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
+	inlineTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: tracking.title },
 	add: { display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: space.sm },
 	addField: { position: "relative", display: "flex", flexDirection: "column", gap: space.xs, flexGrow: 1, flexBasis: 240, minWidth: 0 },
 	addActions: { display: "flex", alignItems: "center", gap: space.sm, paddingTop: { default: 22, "@container (max-width: 420px)": 0 }, marginInlineStart: "auto" },

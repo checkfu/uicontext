@@ -1,7 +1,7 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
 import type { Emphasis, Size, Tone } from "../variants.ts"
-import { deepen, mix, type Theme, themed, themeOf, pressFeedback } from "./Theme.ts"
+import { deepen, mix, type Theme, themed, themeOf, pressFeedback, trackOf } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 // Button on a phone: a pressable with the button role, in the browser's sizes, tones and emphases. A
@@ -74,7 +74,7 @@ const base = themed((t) => ({
 	lg: { paddingHorizontal: t.space.xl, borderRadius: t.corner.control + 4 },
 	iconOnly: { paddingHorizontal: 0, width: t.density.control },
 	disabled: { opacity: t.state.disabled },
-	label: { ...t.type.control, fontSize: t.font.sm, letterSpacing: -0.07 },
+	label: { ...t.type.control, fontSize: t.font.sm, letterSpacing: trackOf(t, "title", t.font.sm) },
 	labelLg: { fontSize: t.font.base },
 	// both labels stack in one column, so the button is as wide as the wider of the two
 	labels: { alignItems: "center" },

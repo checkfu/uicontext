@@ -7,7 +7,7 @@ import { CopyButton } from "../../CopyButton.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input, Textarea } from "../../FormControls.ts"
 import { sx, visuallyHidden } from "../../Sx.ts"
-import { color, corner, font, leading, space, stroke, weight, family } from "../../tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, tracking, weight, family } from "../../tokens.stylex.ts"
 import { Brand, BrandMark, FormAlert } from "./AuthFrame.ts"
 import { isPending, outcomeOf } from "./form.ts"
 import { PathIcon, refreshIcon, searchIcon, type IconPaths, alertIcon, compassIcon, lockIcon, offlineIcon, wrenchIcon } from "./Icons.ts"
@@ -48,7 +48,7 @@ const styles = stylex.create({
 	code: { margin: 0, fontFamily: family.mono, fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	badge: { display: "grid", placeItems: "center", width: 56, height: 56, borderRadius: `calc(${corner.card} + 4px)`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, color: color.fg },
 	text: { display: "grid", gap: space.sm },
-	title: { margin: 0, fontSize: { default: font.xl, "@container (min-width: 560px)": 28 }, lineHeight: leading.title, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.025em", textWrap: "balance", overflowWrap: "anywhere" },
+	title: { margin: 0, fontSize: { default: font.xl, "@container (min-width: 560px)": 28 }, lineHeight: leading.title, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: tracking.display, textWrap: "balance", overflowWrap: "anywhere" },
 	lede: { margin: 0, fontSize: font.base, lineHeight: leading.prose, color: color.muted, textWrap: "pretty", overflowWrap: "anywhere" },
 	strong: { color: color.fg, fontWeight: weight.medium },
 	actions: { display: "flex", gap: space.sm, flexWrap: "wrap", justifyContent: "center" },

@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx, visuallyHidden } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
-import { color, corner, font, leading, motion, space, stroke, weight, family } from "../tokens.stylex.ts"
+import { color, corner, font, leading, motion, space, stroke, tracking, weight, family } from "../tokens.stylex.ts"
 import type { ChartFormat, StatChange } from "./Data.ts"
 import { formatDelta, formatShort, formatValue } from "./Format.ts"
 import { Sparkline } from "./Sparkline.ts"
@@ -75,7 +75,7 @@ const styles = stylex.create({
 		margin: 0,
 		fontSize: { default: font.xxl, "@container (max-width: 180px)": font.xl },
 		fontWeight: weight.semibold,
-		letterSpacing: "-0.02em",
+		letterSpacing: tracking.display,
 		lineHeight: leading.title,
 		fontVariantNumeric: "tabular-nums",
 		whiteSpace: "nowrap",

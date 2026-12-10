@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import { buttonStyle } from "../../Button.ts"
 import { type Style, sx, visuallyHidden } from "../../Sx.ts"
-import { color, corner, density, elevation, font, leading, motion, space, stroke, typography, weight, family } from "../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, tracking, typography, weight, family } from "../../tokens.stylex.ts"
 import { PathIcon, arrowRightIcon } from "../saas/Icons.ts"
 import { Brand, brandLetter } from "../Brand.ts"
 import { rhythm, type } from "./marketing.stylex.ts"
@@ -44,7 +44,7 @@ export const sectionStyles = stylex.create({
 	},
 	header: { display: "grid", gap: space.lg, justifyItems: "start", maxInlineSize: "44rem" },
 	headerCenter: { justifyItems: "center", textAlign: "center", marginInline: "auto" },
-	eyebrow: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.brand, letterSpacing: "0.01em" },
+	eyebrow: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.brand, letterSpacing: tracking.label },
 	// headlines take the theme's display face and weight, so a design language carries its own voice
 	title: {
 		margin: 0,
@@ -61,7 +61,7 @@ export const sectionStyles = stylex.create({
 		fontSize: type.display,
 		lineHeight: leading.title,
 		fontWeight: typography.displayWeight,
-		letterSpacing: "-0.035em",
+		letterSpacing: tracking.display,
 		textWrap: "balance",
 	},
 	lede: {
@@ -72,7 +72,7 @@ export const sectionStyles = stylex.create({
 		color: color.muted,
 		textWrap: "pretty",
 	},
-	heading: { margin: 0, fontSize: type.heading, lineHeight: leading.label, fontWeight: weight.semibold, letterSpacing: "-0.015em", textWrap: "balance" },
+	heading: { margin: 0, fontSize: type.heading, lineHeight: leading.label, fontWeight: weight.semibold, letterSpacing: tracking.title, textWrap: "balance" },
 	body: { margin: 0, fontSize: font.base, lineHeight: leading.prose, color: color.muted, textWrap: "pretty" },
 	actions: { display: "flex", flexWrap: "wrap", gap: space.lg, alignItems: "center" },
 	actionsCenter: { justifyContent: "center" },
@@ -118,7 +118,7 @@ export const sectionStyles = stylex.create({
 		textDecoration: "none",
 		fontSize: font.lg,
 		fontWeight: `calc(${weight.semibold} + 50)`,
-		letterSpacing: "-0.02em",
+		letterSpacing: tracking.display,
 		whiteSpace: "nowrap",
 	},
 	mark: {
