@@ -26,7 +26,8 @@ const COVER = { w: 72, h: 48 } as const
 
 const styles = themed((t) => ({
 	root: { gap: t.space.sm },
-	top: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.md },
+	// the search, the places and the covers line up with the screen's large title
+	top: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.xl },
 	search: {
 		...t.type.body,
 		lineHeight: undefined,
@@ -39,7 +40,7 @@ const styles = themed((t) => ({
 		color: t.color.fg,
 	},
 	places: { flexGrow: 0 },
-	placeRow: { flexDirection: "row", alignItems: "center", gap: t.space.xs, paddingHorizontal: t.space.md },
+	placeRow: { flexDirection: "row", alignItems: "center", gap: t.space.xs, paddingHorizontal: t.space.xl },
 	name: {
 		...t.type.body,
 		lineHeight: undefined,
@@ -53,7 +54,7 @@ const styles = themed((t) => ({
 		color: t.color.fg,
 	},
 	list: { paddingHorizontal: t.space.xs },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: COVER.h + t.space.md * 2, paddingVertical: t.space.sm, paddingStart: t.space.sm, paddingEnd: t.space.xs, borderRadius: t.corner.card, borderCurve: "continuous" },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: COVER.h + t.space.md * 2, paddingVertical: t.space.sm, paddingStart: t.space.xl - t.space.xs, paddingEnd: t.space.xs, borderRadius: t.corner.card, borderCurve: "continuous" },
 	pressed: { backgroundColor: t.color.hover },
 	// an empty file's cover says so, rather than showing a blank page
 	blank: { alignItems: "center", justifyContent: "center" },
