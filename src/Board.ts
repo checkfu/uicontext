@@ -24,7 +24,7 @@ import { color, corner, density, elevation, font, motion, space, stroke, weight 
 import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { Peek } from "./Peek.ts"
 import { SelectionBar } from "./SelectionBar.ts"
-import { ChoicePicker, type ChoicePickerItem, choicePickerStyle, digitPick } from "./ChoicePicker.ts"
+import { ChoicePicker, type ChoicePickerItem, choicePickerStyle, digitPick, NEW_CHOICE, newChoiceItem } from "./ChoicePicker.ts"
 import { ContextMenu, type ContextMenuArea, contextMenuClosed, ContextMenuState } from "./ContextMenu.ts"
 import { MenuEvents } from "./Menu.core.ts"
 import { choiceEdits, recordMenuEntries, recordMenuPick } from "./RecordMenu.core.ts"
@@ -887,6 +887,13 @@ export const Board = /* @__PURE__ */ Html.component({
 			if (field === undefined) return $.evolve({ picking: null, query: "" })
 			const targets = shortcutTargets(picking.item, visibleSelection(model, layout))
 			const many = picksMany(field)
+			if (value === NEW_CHOICE) {
+				// the typed name, as a new choice for the cards: the app adds it and gives it to them
+				const label = model.query.trim()
+				if (label === "") return $.model
+				const ask = BoardEvents.RequestedNewChoice({ key: field.key, label, items: targets })
+				return many ? $.evolve({ query: "" }).emit(ask) : $.evolve({ picking: null, query: "", focus: picking.item }).emit(ask).run(focusCard(picking.item))
+			}
 			const { seq, edits } = editMany(targets, field.key, (item) => {
 				if (!many) return pickedValue(field, value === NONE ? null : value)
 				const current = shownValue(model, props, item, field.key)
@@ -1175,7 +1182,7 @@ export const Board = /* @__PURE__ */ Html.component({
 		const pickingItem = model.picking === null ? undefined : layout.byId.get(model.picking.item)
 		const menuOpen = pickingField !== undefined && pickingItem !== undefined
 		const pickingValue = menuOpen ? shownValue(model, props, pickingItem, pickingField.key) : null
-		const menuItems = menuOpen ? pickerItems(pickingField, pickingValue) : []
+		const menuItems = menuOpen ? [...pickerItems(pickingField, pickingValue), ...newChoiceItem(pickingField, model.query)] : []
 		const pickingCount =
 			model.picking === null ? 0 : shortcutTargets(model.picking.item, [...selected]).length
 		const peeked = model.peek === null ? undefined : layout.byId.get(model.peek)

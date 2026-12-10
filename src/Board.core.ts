@@ -3,7 +3,7 @@ import { Schema } from "effect"
 import { formatNumber } from "./domain/Format.ts"
 import { Outcome } from "./domain/Outcome.ts"
 import { RecordMenu } from "./RecordMenu.core.ts"
-import { FieldShortcut, Item, Property, RecordViewEvents, type Value, ViewInput, viewOf } from "./domain/Record.ts"
+import { FieldShortcut, Item, NewChoice, Property, RecordViewEvents, type Value, ViewInput, viewOf } from "./domain/Record.ts"
 import {
 	type Edit,
 	filterItems,
@@ -102,7 +102,11 @@ export const BoardProps = /* @__PURE__ */ Schema.Struct({
 export type BoardProps = typeof BoardProps.Type
 
 /** The record-view events: a board never asks for a new view, so it never emits `RequestedView`. */
-export const BoardEvents = /* @__PURE__ */ UiSchema.TaggedEnum({ ...RecordViewEvents })
+export const BoardEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
+	...RecordViewEvents,
+	/** a choice named in a field's picker that the field doesn't have yet (its `create`) */
+	RequestedNewChoice: NewChoice,
+})
 export type BoardEvents = typeof BoardEvents.Type
 
 /** What a board keeps that the rules here read: edits asked for and not settled, and cards placed by hand. */

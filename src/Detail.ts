@@ -36,7 +36,7 @@ import { makeRequestNonce } from "./RequestNonce.ts"
 import { pageKeys } from "./PageKeys.ts"
 import { only } from "./Emit.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
-import { ChoicePicker, choicePickerStyle, digitPick } from "./ChoicePicker.ts"
+import { ChoicePicker, type ChoicePickerItem, choicePickerStyle, digitPick, NEW_CHOICE, newChoiceItem } from "./ChoicePicker.ts"
 import { choiceItems, DetailEvents, DetailProps, lockedReason, menuKind, NONE, panelOf, pickedValue, propertyOf, shownValue } from "./Detail.core.ts"
 import { detailLabels } from "./locale/en/detail.ts"
 
@@ -517,6 +517,13 @@ export const Detail = /* @__PURE__ */ Html.component({
 			const key = model.editing
 			const property = propertyOf(props, key)
 			if (property === undefined) return $.evolve(closed)
+			if (value === NEW_CHOICE) {
+				// the typed name, as a new choice for this record: the app adds it and gives it to the record
+				const label = model.query.trim()
+				if (label === "") return $.model
+				const ask = DetailEvents.RequestedNewChoice({ key, label, items: [props.record.id] })
+				return picksMany(property) ? $.evolve({ query: "" }).emit(ask) : $.evolve(closed).emit(ask).run(back(key))
+			}
 			if (picksMany(property)) {
 				const current = shownValue(model, props, key)
 				const list = Array.isArray(current) ? current : []
@@ -643,7 +650,7 @@ export const Detail = /* @__PURE__ */ Html.component({
 		const editingValue = model.editing === null ? null : shownValue(model, props, model.editing)
 		const multi = editingProperty !== undefined && picksMany(editingProperty)
 		const menuOptions = menuOpen ? choicesOf(editingProperty) : []
-		const menuItems = menuOpen ? choiceItems(editingProperty, editingValue, NONE) : []
+		const menuItems: ReadonlyArray<ChoicePickerItem> = menuOpen ? [...choiceItems(editingProperty, editingValue, NONE), ...newChoiceItem(editingProperty, model.query)] : []
 
 		if (props.loading === true) {
 			return h.div

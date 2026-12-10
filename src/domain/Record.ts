@@ -107,6 +107,12 @@ export const Property = /* @__PURE__ */ Schema.Struct({
 	/** what an empty value reads as: "No assignee" */
 	empty: Schema.optional(Schema.String),
 	/**
+	 * select and multiSelect: a name typed into the picker that no choice has can become one. The
+	 * picker's row reads this and the name ("New label “perf”"), and picking it asks the app for
+	 * `RequestedNewChoice`.
+	 */
+	create: Schema.optional(Schema.String),
+	/**
 	 * how an empty value looks in a cell, a row or a card: nothing ("blank"), a faint ring where an
 	 * avatar or status would be ("ring"), "–" ("dash"), or the `empty` words ("label"). Quiet by
 	 * default: a ring for a person, nothing otherwise. A property panel always shows the words.
@@ -402,6 +408,19 @@ export const visibleFields = <F extends { readonly key: string }>(
 }
 
 // --- the events every record view emits -------------------------------------------------------------
+
+/**
+ * A new choice for a field, named in its picker: the app adds it to the field's `options` and gives
+ * it to `items` (one value replaced, or one more in a field that holds several).
+ */
+export const NewChoice = {
+	/** the field */
+	key: Schema.String,
+	/** the name as typed, trimmed */
+	label: Schema.String,
+	/** the records it goes on: the one picked from, or the selection */
+	items: Schema.Array(Schema.String),
+}
 
 /**
  * The events record views share, as fields for `UiSchema.TaggedEnum`: spread them into a view's

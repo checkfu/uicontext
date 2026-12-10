@@ -4,7 +4,7 @@ import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { formatNumber } from "../domain/Format.ts"
-import { type Item, type Property, RecordViewEvents, type Value } from "../domain/Record.ts"
+import { type Item, NewChoice, type Property, RecordViewEvents, type Value } from "../domain/Record.ts"
 import { Edit, fieldLocked, formatValue, isEmpty, optionOf, recordName, shownEdit } from "../domain/RecordQuery.ts"
 import { labels, localeRead } from "../locale/labels.ts"
 import { localeSource } from "../locale/key.ts"
@@ -64,7 +64,7 @@ const SELECT = ":select"
  * `RequestedRefresh`; keep `refreshing` true until the reload is done.
  */
 export const RecordListNativeProps = /* @__PURE__ */ Schema.Struct({ ...RecordListProps.fields, refreshing: Schema.optional(Schema.Boolean) })
-export const RecordListNativeEvents = /* @__PURE__ */ UiSchema.TaggedEnum({ ...RecordViewEvents, RequestedRefresh: {} })
+export const RecordListNativeEvents = /* @__PURE__ */ UiSchema.TaggedEnum({ ...RecordViewEvents, RequestedNewChoice: NewChoice, RequestedRefresh: {} })
 
 const RecordListModel = Schema.Struct({
 	selected: Schema.Array(Schema.String),

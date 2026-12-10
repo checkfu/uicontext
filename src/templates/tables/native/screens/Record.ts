@@ -102,7 +102,7 @@ export const RecordScreen = Native.component({
 			Detail(h, {
 				key: record.id,
 				props: { record, fields: AsyncResult.getOrElse(h.queries.fields, () => []), outcomes: model.outcomes, actions, titleEditable: true, trail: [table] },
-				onEmit: { RequestedEdit: (e) => RecordMessage.RequestedEdit(e), RequestedAction: ({ action }) => RecordMessage.RequestedAction({ action }), RequestedOpen: () => undefined },
+				onEmit: { RequestedNewChoice: () => undefined, RequestedEdit: (e) => RecordMessage.RequestedEdit(e), RequestedAction: ({ action }) => RecordMessage.RequestedAction({ action }), RequestedOpen: () => undefined },
 				slots: {
 					body: h.view.style(s.section).children(
 						h.text.style(s.heading).prop("role", "heading").children(companies ? `People at ${record.title}` : "Works at"),

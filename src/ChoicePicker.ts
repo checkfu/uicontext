@@ -1,12 +1,15 @@
+import { Mount } from "effect/ui"
 import type { Html } from "effect/ui/html"
+import { Effect, Stream } from "effect"
 import type { Menu as KitMenu } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import type { Glyph } from "./domain/Glyph.ts"
+import { type ChoicePickerItem, choiceDigits } from "./ChoicePicker.core.ts"
 import { GlyphView } from "./Glyph.ts"
 import { motionStyles } from "./Motion.ts"
 import { Kbd } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, space, stroke, weight } from "./tokens.stylex.ts"
 
 // ChoicePicker: the popup a field's key or chip opens: Status, Priority, Assignee, Labels. A search
 // field across the top, with the field's key in a box at its end; then the choices, 32px each with a
@@ -21,18 +24,18 @@ import { color, corner, density, elevation, font, space, stroke } from "./tokens
 //     ...ChoicePicker(h, menu, { label: "Status", placeholder: "Set status…", shortcut: "s", items, none: ":none" }),
 //   )
 //
+// A field with `create` ("New label") offers one more row while the search names no choice: the
+// name as typed, to add as a new one. Add it with `newChoiceItem` and look for `NEW_CHOICE` in picks:
+//
+//   const items = [...choices, ...newChoiceItem(field, model.query)]
+//   value === NEW_CHOICE ? $.emit(Events.RequestedNewChoice({ key, label: model.query.trim(), items })) : pick(value)
+//
 // and read a typed digit in the Menu's `RequestedQuery`:
 //
 //   const value = digitPick(items, ":none", model.query, query)
 //   value === undefined ? $.evolve({ query }) : pick(value)
 
-export interface ChoicePickerItem {
-	readonly value: string
-	readonly label: string
-	/** the current choice: a ✓, or a ticked box in a field that holds several */
-	readonly checked?: boolean | undefined
-	readonly glyph?: Glyph | undefined
-}
+export { type ChoicePickerItem, choiceDigits, digitPick, NEW_CHOICE, newChoiceItem } from "./ChoicePicker.core.ts"
 
 type KitMenuParts<M> = Parameters<Parameters<typeof KitMenu<M>>[1]["view"]>[0]
 
@@ -50,30 +53,6 @@ export interface ChoicePickerOptions {
 	readonly multi?: boolean | undefined
 	/** shown when the search matches nothing: "No matches" */
 	readonly empty: string
-}
-
-/** Each choice's digit: the empty choice is 0, the others count from 1, up to 9. */
-export const choiceDigits = (items: ReadonlyArray<ChoicePickerItem>, none: string): ReadonlyMap<string, string> => {
-	const digits = new Map<string, string>()
-	let next = 1
-	for (const item of items) {
-		if (item.value === none) digits.set(item.value, "0")
-		else {
-			if (next <= 9) digits.set(item.value, String(next))
-			next += 1
-		}
-	}
-	return digits
-}
-
-/**
- * The choice a typed digit picks: a single digit typed into an empty search. Anything else, or a
- * digit no choice has, is a search like any other.
- */
-export const digitPick = (items: ReadonlyArray<ChoicePickerItem>, none: string, previous: string, query: string): string | undefined => {
-	if (previous !== "" || !/^[0-9]$/u.test(query)) return undefined
-	for (const [value, digit] of choiceDigits(items, none)) if (digit === query) return value
-	return undefined
 }
 
 const styles = stylex.create({
@@ -148,7 +127,35 @@ const styles = stylex.create({
 	},
 	boxOn: { borderColor: color.accent, backgroundColor: color.accent, color: color.accentFg },
 	empty: { padding: space.md, color: color.faint, fontSize: font.sm },
+	plus: { width: 16, flexShrink: 0, textAlign: "center", color: color.muted },
+	lead: { flexShrink: 0, color: color.muted },
+	name: { fontWeight: weight.medium },
 })
+
+/**
+ * Enter on a search that names no choice adds it: the menu highlights its first match as the search
+ * changes, before the new-choice row is drawn, so with nothing highlighted Enter presses that row.
+ */
+const EnterAddsChoice = /* @__PURE__ */ Mount.makeStream("ChoicePicker.EnterAddsChoice", {}, (node: HTMLElement) =>
+	Stream.callback<never>(() =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const keydown = (event: KeyboardEvent) => {
+					if (event.key !== "Enter" || event.defaultPrevented || event.isComposing || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return
+					const popup = node.parentElement
+					if (popup === null || popup.querySelector("[data-menu-item][data-highlighted]") !== null) return
+					const row = popup.querySelector<HTMLElement>("[data-new-choice]")
+					if (row === null) return
+					event.preventDefault()
+					row.click()
+				}
+				node.addEventListener("keydown", keydown)
+				return () => node.removeEventListener("keydown", keydown)
+			}),
+			(cleanup) => Effect.sync(cleanup),
+		),
+	),
+)
 
 /** The popup's look, for the Menu's `popup` part. */
 export const choicePickerStyle = { popup: styles.popup } as const
@@ -159,7 +166,7 @@ export const ChoicePicker = <M>(h: Html.H<M>, menu: KitMenuParts<M>, options: Ch
 	const mark = (glyph: Glyph | undefined) => glyph !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.glyph) }).children(GlyphView(h, glyph))
 	const digit = (value: string) => h.span.attrs({ "aria-hidden": "true", ...sx(styles.digit) }).children(digits.get(value) ?? "")
 	return [
-		h.div.attrs(sx(styles.search)).children(
+		h.div.attrs(sx(styles.search)).onMount(EnterAddsChoice({})).children(
 			menu.input(h.input).attrs({
 				placeholder: options.placeholder,
 				"aria-label": options.placeholder,
@@ -171,7 +178,16 @@ export const ChoicePicker = <M>(h: Html.H<M>, menu: KitMenuParts<M>, options: Ch
 		),
 		menu.list(h.div).attrs(sx(styles.list)).children(
 			...options.items.map((item) =>
-				options.multi === true
+				item.create !== undefined
+					? menu
+							.item({ element: h.div, value: item.value })
+							.attrs({ "data-new-choice": "", ...sx(motionStyles.highlightFade, styles.item) })
+							.children(
+								h.span.attrs({ "aria-hidden": "true", ...sx(styles.plus) }).children("+"),
+								h.span.attrs(sx(styles.lead)).children(item.create),
+								h.span.attrs(sx(styles.text, styles.name)).children(item.label),
+							)
+					: options.multi === true
 					? menu
 							.checkboxItem({ element: h.div, value: item.value })
 							.attrs(sx(motionStyles.highlightFade, styles.item))

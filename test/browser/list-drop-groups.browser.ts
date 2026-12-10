@@ -44,6 +44,7 @@ const Host = Html.component({
 		RecordList(h, {
 			props: { label: "Issues", records, fields, reorderable: true, view: { groupBy: "status", sort: [{ key: "priority", direction: "asc" }] } },
 			onEmit: {
+				RequestedNewChoice: () => undefined,
 				RequestedEdit: (e) => HostMessage.RequestedEdit(e),
 				RequestedReorder: (e) => HostMessage.RequestedReorder(e),
 				RequestedCreate: () => undefined, RequestedOpen: () => undefined, RequestedAction: () => undefined,

@@ -31,6 +31,7 @@ const Host = Html.component({
 		RecordList(h, {
 			props: { label: "Issues", records, fields, selectable: true, shortcuts: [{ key: "p", field: "priority" }], noun: { one: "issue", other: "issues" }, view: { sort: [{ key: "priority", direction: "asc" }] } },
 			onEmit: {
+				RequestedNewChoice: () => undefined,
 				RequestedEdit: (e) => HostMessage.RequestedEdit(e),
 				RequestedCreate: () => undefined, RequestedOpen: () => undefined, RequestedAction: () => undefined,
 				RequestedView: () => undefined, Selected: () => undefined, RequestedReorder: () => undefined,

@@ -2,6 +2,7 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
+import { NEW_CHOICE, newChoiceItem } from "../ChoicePicker.core.ts"
 import { choiceItems, DetailEvents, DetailProps, lockedReason, menuKind, NONE, panelOf, pickedValue, propertyOf, shownValue } from "../Detail.core.ts"
 import { type Property, Value } from "../domain/Record.ts"
 import {
@@ -110,6 +111,7 @@ const styles = themed((t) => ({
 	optionMark: { width: 20, alignItems: "center", justifyContent: "center" },
 	optionDot: { width: 8, height: 8, borderRadius: 4 },
 	optionLabel: { ...t.type.control, fontSize: t.font.lg, color: t.color.fg, flex: 1, minWidth: 0 },
+	optionLead: { color: t.color.muted },
 	skeleton: { height: 14, borderRadius: 4, backgroundColor: t.color.selected },
 	skeletonTitle: { height: 28, width: "60%", borderRadius: 6, backgroundColor: t.color.selected },
 } as const))
@@ -147,7 +149,8 @@ export const Detail = Native.component({
 				const property = propertyOf(props, key)
 				if (property === undefined || lockedReason(props, key) !== undefined || editorOf(property) === "none") return $.model
 				if (editorOf(property) === "toggle") return commit(key, shownValue(model, props, key) !== true)
-				return $.evolve({ editing: key, draft: key === TITLE ? String(shownValue(model, props, key) ?? "") : inputText(shownValue(model, props, key)) })
+				// a choice field's draft is what's typed to find (or add) a choice
+				return $.evolve({ editing: key, draft: key === TITLE ? String(shownValue(model, props, key) ?? "") : menuKind(property) ? "" : inputText(shownValue(model, props, key)) })
 			},
 			UpdatedDraft: ({ text }) => $.evolve({ draft: text }),
 			SubmittedDraft: () => {
@@ -163,6 +166,12 @@ export const Detail = Native.component({
 				const key = model.editing
 				const property = propertyOf(props, key)
 				if (property === undefined) return $.evolve(closed)
+				if (value === NEW_CHOICE) {
+					// the typed name, as a new choice for this record: the app adds it and gives it to the record
+					const label = model.draft.trim()
+					if (label === "") return $.model
+					return $.evolve(picksMany(property) ? { draft: "" } : closed).emit(DetailEvents.RequestedNewChoice({ key, label, items: [props.record.id] }))
+				}
 				if (picksMany(property)) {
 					const current = shownValue(model, props, key)
 					const list = Array.isArray(current) ? current : []
@@ -264,7 +273,11 @@ export const Detail = Native.component({
 			const onOpenChange = (open: boolean) => (open ? undefined : DetailMessage.ClosedEditor())
 			if (editing.key !== TITLE && menuKind(editing)) {
 				const many = picksMany(editing)
-				const items = choiceItems(editing, shown(editing.key), NONE)
+				// a field that takes new choices has a field to find one, or name a new one
+				const finding = editing.create !== undefined
+				const typed = model.draft.trim().toLocaleLowerCase()
+				const items = choiceItems(editing, shown(editing.key), NONE).filter((o) => !finding || o.label.toLocaleLowerCase().includes(typed))
+				const fresh = finding ? newChoiceItem(editing, model.draft)[0] : undefined
 				// each choice leads with its glyph or its tone's dot, as its value does on the row; a
 				// choice without one keeps the room, so the words line up
 				const mark = (value: string) => {
@@ -279,7 +292,17 @@ export const Detail = Native.component({
 					open: true,
 					title: editing.label,
 					onOpenChange,
-					children: h.view.style(s.options).prop("role", many ? "list" : "radiogroup").prop("accessibilityLabel", editing.label).children(
+					children: [
+						finding &&
+							TextField(h, {
+								label: t(h, "detail.filterLabel", { label: editing.label.toLowerCase() }),
+								value: model.draft,
+								onChange: (text) => DetailMessage.UpdatedDraft({ text }),
+								...(fresh === undefined ? {} : { onSubmit: DetailMessage.PickedOption({ value: NEW_CHOICE }) }),
+								returnKey: "done",
+								testID: "detail-find",
+							}),
+						h.view.style(s.options).prop("role", many ? "list" : "radiogroup").prop("accessibilityLabel", editing.label).children(
 						items.map((o) =>
 							Pressable(h, { onPress: DetailMessage.PickedOption({ value: o.value }), props: { ...pressFeedback(s.pressed) } })
 								.key(o.value)
@@ -293,7 +316,18 @@ export const Detail = Native.component({
 									o.checked === true && Icon(h, "check", { size: 18, color: theme.color.accent }),
 								),
 						),
-					),
+						fresh !== undefined &&
+							Pressable(h, { onPress: DetailMessage.PickedOption({ value: NEW_CHOICE }), props: { ...pressFeedback(s.pressed) } })
+								.key(NEW_CHOICE)
+								.style(s.option)
+								.prop("role", "button")
+								.prop("accessibilityLabel", `${fresh.create}: ${fresh.label}`)
+								.children(
+									h.view.style(s.optionMark).children(Icon(h, "plus", { size: 16, color: theme.color.muted })),
+									h.text.style(s.optionLabel).prop("numberOfLines", 1).children(h.text.style(s.optionLead).children(`${fresh.create} `), fresh.label),
+								),
+						),
+					],
 					...(many ? { footer: Button(h, { label: t(h, "agentPlan.done"), tone: "primary", onPress: DetailMessage.ClosedEditor() }) } : {}),
 				})
 			}

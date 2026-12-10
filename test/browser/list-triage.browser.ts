@@ -75,6 +75,7 @@ const Host = Html.component({
 								outcomes: model.outcomes,
 							},
 							onEmit: {
+								RequestedNewChoice: () => undefined,
 								RequestedEdit: (e) => Message.RequestedEditBacklog(e),
 								RequestedOpen: () => undefined,
 								RequestedAction: () => undefined,

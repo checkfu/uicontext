@@ -356,6 +356,7 @@ const Page = Html.component({
 		Board(h, {
 			props: { ...props({ records: model.items, outcomes: model.outcomes }), agentId: "tasks" },
 			onEmit: {
+				RequestedNewChoice: () => undefined,
 				RequestedEdit: (e) => PageMessage.RequestedEditBoard(e),
 				RequestedReorder: () => undefined,
 				RequestedOpen: () => undefined,

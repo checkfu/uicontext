@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { Outcome } from "./domain/Outcome.ts"
 import { RecordMenu } from "./RecordMenu.core.ts"
-import { FieldShortcut, Item, Property, RecordViewEvents, type Value, ViewInput, viewOf, visibleFields } from "./domain/Record.ts"
+import { FieldShortcut, Item, NewChoice, Property, RecordViewEvents, type Value, ViewInput, viewOf, visibleFields } from "./domain/Record.ts"
 import { filterItems, type Group, groupItems, ItemAction, sameValue, sortItems, TITLE } from "./domain/RecordQuery.ts"
 import { nestRecords } from "./domain/RecordTree.ts"
 
@@ -79,7 +79,11 @@ export const RecordListProps = /* @__PURE__ */ Schema.Struct({
 })
 export type RecordListProps = typeof RecordListProps.Type
 
-export const RecordListEvents = /* @__PURE__ */ UiSchema.TaggedEnum({ ...RecordViewEvents })
+export const RecordListEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
+	...RecordViewEvents,
+	/** a choice named in a field's picker that the field doesn't have yet (its `create`) */
+	RequestedNewChoice: NewChoice,
+})
 export type RecordListEvents = typeof RecordListEvents.Type
 
 

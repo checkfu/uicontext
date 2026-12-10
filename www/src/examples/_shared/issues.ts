@@ -109,6 +109,31 @@ export const issueMenu = {
 	],
 }
 
+/** The issue fields, with labels that take a new one typed into their picker. */
+export const issueFieldsWithNewLabels: ReadonlyArray<Property> = issueFields.map((f) => (f.key === "labels" ? { ...f, create: "New label" } : f))
+
+/**
+ * Adds a choice named in a picker to its field and gives it to the records it was asked for: one
+ * more in a field that holds several, the value itself in one that holds one.
+ */
+export const addChoice = (
+	fields: ReadonlyArray<Property>,
+	records: ReadonlyArray<Item>,
+	{ key, label, items }: { readonly key: string; readonly label: string; readonly items: ReadonlyArray<string> },
+) => {
+	const field = fields.find((f) => f.key === key)
+	const value = label.toLowerCase().replace(/\s+/gu, "-")
+	if (field === undefined) return { fields, records }
+	return {
+		fields: fields.map((f) => (f === field ? { ...f, options: [...(f.options ?? []), { value, label }] } : f)),
+		records: records.map((r) => {
+			if (!items.includes(r.id)) return r
+			const held = r.values[key]
+			return applyEdit(r, key, field.kind === "multiSelect" ? [...(Array.isArray(held) ? held : []), value] : value)
+		}),
+	}
+}
+
 /** Applies an accepted edit to a record: the title, or one of its values. */
 export const applyEdit = (record: Item, key: string, value: Item["values"][string]): Item =>
 	key === "title" ? { ...record, title: String(value) } : { ...record, values: { ...record.values, [key]: value } }
