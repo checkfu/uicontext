@@ -45,6 +45,17 @@ describe("canvas on native", () => {
 			}),
 		))
 
+	it("draws a layer's text at its own size, whatever text size the reader picked", () =>
+		run(
+			Effect.gen(function* () {
+				const frame: Shape = { id: "f", kind: "frame", name: "Cover", parent: null, x: 0, y: 0, w: 300, h: 200 }
+				const words: Shape = { id: "t", kind: "text", name: "Title", parent: "f", x: 20, y: 20, w: 200, h: 40, text: "Habit app", font: { size: 32 } }
+				const note: Shape = { id: "n", kind: "sticky", name: "Note", parent: null, x: 400, y: 0, w: 160, h: 160, text: "Ship it" }
+				const { play } = yield* start({ ...props, shapes: [frame, words, note] })
+				for (const text of ["Habit app", "Ship it", "Cover"]) expect(play.root.get(Locator.text(text)).props?.["allowFontScaling"]).toBe(false)
+			}),
+		))
+
 	it("selects what a tap lands on, and nothing on empty canvas", () =>
 		run(
 			Effect.gen(function* () {

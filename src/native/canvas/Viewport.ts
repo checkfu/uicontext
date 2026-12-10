@@ -213,7 +213,10 @@ const polyline = (points: ReadonlyArray<Point>) => points.map((p, i) => `${i ===
 // the view's helper carries the native message too, so the drawing helpers take the whole union
 type H = Native.H<CanvasViewportMessage | typeof NativeMessage.Type>
 
-/** A shape and what it holds, placed in the layer whose top left is the world point `o`, as the browser nests them. */
+/**
+ * A shape and what it holds, placed in the layer whose top left is the world point `o`, as the browser nests them.
+ * Its text is part of the drawing, at the size the layer sets: the reader's text size doesn't scale it.
+ */
 const drawShape = <M>(h: Native.H<M>, index: SceneIndex, s: Shape, o: Point, sketch: boolean, editing: string | null, ids = true, css: Paint = rgba): ReadonlyArray<Native.NoTextInput<M>> => {
 	if (s.hidden === true) return []
 	const width = s.strokeWidth ?? (isConnector(s) || s.kind === "draw" ? 2 : 1)
@@ -245,7 +248,7 @@ const drawShape = <M>(h: Native.H<M>, index: SceneIndex, s: Shape, o: Point, ske
 			label === null
 				? null
 				: h.view.style({ position: "absolute", left: path.mid.x - label.w / 2 - box.x, top: path.mid.y - label.h / 2 - box.y, width: label.w, height: label.h, justifyContent: "center" }).children(
-					h.text.style({ fontSize: size, lineHeight: size * 1.25, color, textAlign: "center" }).children(text),
+					h.text.style({ fontSize: size, lineHeight: size * 1.25, color, textAlign: "center" }).prop("allowFontScaling", false).children(text),
 				),
 		)]
 	}
@@ -297,7 +300,7 @@ const drawShape = <M>(h: Native.H<M>, index: SceneIndex, s: Shape, o: Point, ske
 					: h.text.style({
 						fontSize: size, lineHeight: size * (font?.lineHeight ?? 1.4), letterSpacing: font?.letterSpacing ?? 0,
 						fontWeight: String(Math.round((font?.weight ?? 400) / 100) * 100) as "400", textAlign: font?.align ?? "left", color: fill ?? plainInk, ...typeOf(font, themeOf(h)),
-					}).children(s.text ?? ""),
+					}).prop("allowFontScaling", false).children(s.text ?? ""),
 			)]
 		}
 		case "sticky": {
@@ -307,7 +310,7 @@ const drawShape = <M>(h: Native.H<M>, index: SceneIndex, s: Shape, o: Point, ske
 				...turn, backgroundColor: fill ?? defaultSticky, borderRadius: 2, padding: 16, justifyContent: "center",
 				shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 2 }, elevation: 2,
 			})).prop("testID", ids ? `shape-${s.id}` : undefined).children(
-				editing === s.id ? null : h.text.style({ fontSize: size, lineHeight: size * (s.font?.lineHeight ?? 1.35), color: inkOn((s.fills ?? []).at(-1)?.color ?? defaultSticky), textAlign: "center" }).children(s.text ?? ""),
+				editing === s.id ? null : h.text.style({ fontSize: size, lineHeight: size * (s.font?.lineHeight ?? 1.35), color: inkOn((s.fills ?? []).at(-1)?.color ?? defaultSticky), textAlign: "center" }).prop("allowFontScaling", false).children(s.text ?? ""),
 			)]
 		}
 		default:
@@ -793,7 +796,7 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 		const names = namedNear.filter((f) => roomy.has(f.id)).map((f) => {
 			const p = toScreen(camera, live.byId.get(f.id) ?? f)
 			// on a whiteboard's paper the name reads in a paper-side gray, whatever the theme
-			return h.text.key(`name-${f.id}`).style({ ...s.frameName, ...(sketch && !dark ? { color: PAPER_INK } : {}), left: p.x, top: p.y - 18, maxWidth: Math.max(40, f.w * camera.zoom) }).prop("numberOfLines", 1).children(f.name)
+			return h.text.key(`name-${f.id}`).style({ ...s.frameName, ...(sketch && !dark ? { color: PAPER_INK } : {}), left: p.x, top: p.y - 18, maxWidth: Math.max(40, f.w * camera.zoom) }).prop("numberOfLines", 1).prop("allowFontScaling", false).children(f.name)
 		})
 		// each equal gap or matched size, with its number at the middle of its line
 		const gesture = model.gesture
@@ -860,6 +863,7 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 						...(editing.kind === "text" ? { fontWeight: String(Math.round((editing.font?.weight ?? 400) / 100) * 100) as "400", color: paint(editing.fills, css) ?? css(defaultInk), ...typeOf(editing.font, theme) } : {}),
 					})
 					.value(model.draft)
+					.prop("allowFontScaling", false)
 					.prop("multiline", true)
 					.prop("autoFocus", true)
 					.prop("accessibilityLabel", editing.kind === "sticky" ? t(h, "viewport.noteText") : t(h, "viewport.text"))
