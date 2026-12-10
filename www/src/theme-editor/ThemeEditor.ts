@@ -83,6 +83,20 @@ type ExportTab = typeof ExportTab.Type
 
 const Notice = Schema.Struct({ id: Schema.Number, text: Schema.String })
 
+/** The apps a stage can show whole, drawn at a desktop width and scaled to fit: one theme, every app. */
+const apps = {
+	"issue-tracker": "Issue tracker",
+	"team-chat": "Team chat",
+	"design-tool": "Design tool",
+	"doc-workspace": "Doc workspace",
+	"bot-console": "Bot console",
+	"agent-studio": "Agent studio",
+	"automation-builder": "Automation builder",
+} as const
+const AppChoice = Schema.Literals(Object.keys(apps) as unknown as readonly [keyof typeof apps, ...Array<keyof typeof apps>])
+type AppChoice = typeof AppChoice.Type
+const isApp = (value: string): value is AppChoice => value in apps
+
 const ThemeEditorModel = Schema.Struct({
 	spec: ThemeSpec,
 	/** the spec when a drag or a picker's live change began, so the whole gesture undoes at once */
@@ -92,6 +106,8 @@ const ThemeEditorModel = Schema.Struct({
 	editing: Schema.NullOr(ColorTarget),
 	view: PreviewView,
 	show: StageShow,
+	/** the app the App view shows; only that one loads */
+	app: AppChoice,
 	narrow: Schema.Boolean,
 	sheet: Schema.Boolean,
 	exporting: Schema.Boolean,
@@ -107,6 +123,7 @@ const ThemeEditorMessage = UiSchema.TaggedEnum({
 	PickedLanguage: { language: Language },
 	PickedChoice: { field: ChoiceField, value: Schema.String },
 	PickedShow: { show: StageShow },
+	PickedApp: { app: AppChoice },
 	PickedGray: { gray: GrayFamily },
 	PickedFont: { font: Schema.String },
 	ClickedColor: { target: ColorTarget },
@@ -168,8 +185,6 @@ const ApplyTheme = Mount.make(
 	},
 )
 
-/** The app a stage shows whole: the issue tracker, drawn at a desktop width and scaled to fit. */
-const APP_PREVIEW = "/blocks/issue-tracker/preview"
 const APP_WIDTH = 1280
 const APP_HEIGHT = 800
 
@@ -368,6 +383,7 @@ const initialModel: ThemeEditorModel = {
 	editing: null,
 	view: "both",
 	show: "screens",
+	app: "issue-tracker",
 	narrow: false,
 	sheet: false,
 	exporting: false,
@@ -598,6 +614,7 @@ const styles = stylex.create({
 		fontSize: font.base,
 	},
 	// the app's frame keeps its desktop width and scales down to the stage
+	appPick: { inlineSize: "auto" },
 	appBox: { position: "relative", overflow: "hidden", borderRadius: `calc(${corner.modal} - 4px)` },
 	appFrame: { display: "block", width: 1280, height: 800, borderWidth: 0, transformOrigin: "0 0" },
 	stageApp: { padding: 0, overflow: "hidden" },
@@ -1114,6 +1131,7 @@ export const ThemeEditor = ThemeEditorDef.make({
 				return Option.match(decoded, { onNone: () => model, onSome: (value) => commit({ ...model.spec, [message.field]: value }) })
 			}
 			case "PickedShow": return { ...model, show: message.show }
+			case "PickedApp": return { ...model, app: message.app }
 			case "PickedGray": return commit(withGray(model.spec, message.gray))
 			case "PickedFont":
 				return Option.match(Schema.decodeUnknownOption(FontChoice)(message.font), {
@@ -1180,8 +1198,8 @@ export const ThemeEditor = ThemeEditorDef.make({
 					? h.div.attrs({ "data-theme-stage": mode, ...sx(scheme[mode], styles.stage, styles.stageApp) }).children(
 						h.div.attrs(sx(styles.appBox)).children(
 							h.iframe
-								.key(`app-${mode}`)
-								.attrs({ src: APP_PREVIEW, title: `Issue tracker, ${mode}`, loading: "lazy", tabindex: "-1", ...sx(styles.appFrame) })
+								.key(`app-${model.app}-${mode}`)
+								.attrs({ src: `/blocks/${model.app}/preview`, title: `${apps[model.app]}, ${mode}`, loading: "lazy", tabindex: "-1", ...sx(styles.appFrame) })
 								.onMount(ApplyThemeToApp({ vars, href, mode })),
 						),
 					)
@@ -1224,6 +1242,11 @@ export const ThemeEditor = ThemeEditorDef.make({
 						],
 						onChange: (value) => M.PickedShow({ show: value === "sheet" || value === "app" ? value : "screens" }),
 					}),
+					model.show === "app"
+						? Select(h, { size: "sm", style: styles.appPick }).attrs({ "aria-label": "App", value: model.app }).on("change", ({ value }) => (isApp(value) ? M.PickedApp({ app: value }) : undefined)).children(
+							Object.entries(apps).map(([value, label]) => h.option.key(value).attrs({ value, selected: value === model.app ? "" : undefined }).children(label)),
+						)
+						: null,
 					SegmentedControl(h, {
 						key: "view",
 						label: "Preview",
