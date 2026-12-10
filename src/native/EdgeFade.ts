@@ -7,20 +7,28 @@ import { type Direction, directionSource, readingDirection } from "../direction/
 import { localeSource } from "../locale/key.ts"
 
 // A fade over the end of a row that scrolls sideways, so an item cut at the edge reads as more to
-// scroll rather than a broken label. Android's scroll view draws its own (`fadingEdgeLength`); iOS
-// has none, so on iOS this draws one: the background, clear to solid, taking no touches. Put it
+// scroll rather than a broken label. Android's scroll view draws its own (`fadingEdgeLength`), but
+// at each edge whether or not the row has scrolled: give it `fadingEdges(left)`, so the start fades
+// only once the row has left it. iOS has none, so on iOS this draws one: the background, clear to
+// solid, taking no touches. Put it
 // after the scroll view, in a box around both, and pad the row's end by `EDGE_FADE` so the last
 // item clears it. For the start too, name the scroll view (`Animation.source(h.id("row"))`) and
 // pass the name: the start fades in only once the row has scrolled from it.
 //
-//   h.view.children(h.scroll.horizontal(true).prop("fadingEdgeLength", EDGE_FADE)..., EdgeFade(h, { os: t.os, color: t.color.panel }))
+//   h.view.children(h.scroll.horizontal(true).prop("fadingEdgeLength", fadingEdges(false))..., EdgeFade(h, { os: t.os, color: t.color.panel }))
 //
 // Right to left, the row starts at the right and a scroll offset counts from the left, so the start
 // can't follow it: wrap the row in `SideRow`, which lays it out in the reading direction and knows
-// once it has left its start.
+// once it has left its start, either way.
 
 /** How wide the fade is, in points. */
 export const EDGE_FADE = 32
+
+/**
+ * Android's own fade for a sideways row: the end always (the row pads past it), the start only once
+ * the row has `left` it. React Native draws a length at its edge whether or not there's more there.
+ */
+export const fadingEdges = (left: boolean) => ({ start: left ? EDGE_FADE : 0, end: EDGE_FADE })
 
 /**
  * The background, clear to solid: the same color both ends, so the clear end has no gray in it.
@@ -72,8 +80,8 @@ const SideRowMessage = UiSchema.TaggedEnum({ Scrolled: { from: Schema.Number } }
 
 /**
  * A row that scrolls sideways, in the reading direction. Its parts: `direction`, for the row's box
- * style and `EdgeFade`; `left`, whether the row has left its start; and `row`, for the scroll view,
- * which right to left reports how far it is from the start.
+ * style and `EdgeFade`; `left`, whether the row has left its start, for `EdgeFade` right to left and
+ * `fadingEdges`; and `row`, for the scroll view, which reports how far it is from the start.
  */
 export const SideRow = Native.component({
 	name: "SideRow",
@@ -94,7 +102,7 @@ export const SideRow = Native.component({
 			left: model.left,
 			// right to left the offset counts from the left, where the row ends
 			row: p.part("scroll", (b) =>
-				direction === "ltr" ? b : b.on("scroll", ({ x, width, contentWidth }) => SideRowMessage.Scrolled({ from: contentWidth - width - x }))),
+				b.on("scroll", ({ x, width, contentWidth }) => SideRowMessage.Scrolled({ from: direction === "ltr" ? x : contentWidth - width - x }))),
 		}
 	},
 })

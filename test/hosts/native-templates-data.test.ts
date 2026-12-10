@@ -596,6 +596,8 @@ describe("design tool on a phone", () => {
 				const canvas = Locator.testId("canvas")
 				yield* play.fire(canvas, "layout", { layout: { x: 0, y: 0, width: 390, height: 600 } })
 				const zoom = () => Locator.textOf(Locator.testId("canvas-zoom").all(play.root.container)[0]!)
+				// one line however large the text: it wrapped "%" under the figure
+				expect(Locator.testId("canvas-zoom").all(play.root.container)[0]!.props?.["numberOfLines"]).toBe(1)
 				const before = zoom()
 				yield* play.fire(role("button", { name: "Zoom in" }), "press", press)
 				const zoomed = parseInt(zoom())

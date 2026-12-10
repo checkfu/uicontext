@@ -24,6 +24,9 @@ import { Drawing, Icon, Shape as Path } from "../Icon.ts"
 import { alpha, type Theme, themed, themeOf, pressFeedback } from "../Theme.ts"
 import { TextBar } from "./TextBar.ts"
 
+// a toolbar's readout keeps to a size the bar can hold, as a tab label does
+const ZOOM_TEXT_MAX = 1.3
+
 const { t } = labels(viewportLabels)
 
 // The canvas on a phone or a tablet: the browser's rules (../../canvas/Viewport.core.ts) with a
@@ -126,7 +129,9 @@ const styles = themed((t) => ({
 	},
 	zoomButton: { width: t.density.control, height: t.density.control, alignItems: "center", justifyContent: "center" },
 	zoomPressed: { backgroundColor: t.color.hover },
-	zoomText: { ...t.type.meta, minWidth: 44, textAlign: "center", color: t.color.fg, fontVariant: ["tabular-nums"] },
+	// the readout grows with its text, rather than wrapping "%" under the figure at large text sizes
+	zoomReadout: { minWidth: t.density.control, height: t.density.control, paddingHorizontal: t.space.xs, alignItems: "center", justifyContent: "center" },
+	zoomText: { ...t.type.meta, textAlign: "center", color: t.color.fg, fontVariant: ["tabular-nums"] },
 	gapLabel: { position: "absolute", width: 56, marginStart: -28, marginTop: -9, alignItems: "center" },
 	spacingLabel: { position: "absolute", width: 160, marginStart: -80, marginTop: -9, alignItems: "center" },
 	spacingText: { ...t.type.meta, fontVariant: ["tabular-nums"], paddingHorizontal: t.space.xs, borderRadius: t.corner.tag, overflow: "hidden", color: "#ffffff", backgroundColor: t.color.info },
@@ -904,11 +909,11 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 		const zoom = h.view.style(s.zoomBar).children(
 			zoomButton(t(h, "viewport.zoomOut"), CanvasViewportMessage.ClickedZoomOut(), "minus"),
 			Pressable(h, { onPress: CanvasViewportMessage.PickedZoom({ value: "fit" }), props: { ...pressFeedback(s.zoomPressed) } })
-				.style(s.zoomButton)
+				.style(s.zoomReadout)
 				.prop("role", "button")
 				// the zoom it shows, then what a press does
 				.prop("accessibilityLabel", `${zoomLabel(camera.zoom)}, ${t(h, "viewport.zoomToFit")}`)
-				.children(h.text.style(s.zoomText).prop("testID", "canvas-zoom").children(zoomLabel(camera.zoom))),
+				.children(h.text.style(s.zoomText).prop("numberOfLines", 1).prop("maxFontSizeMultiplier", ZOOM_TEXT_MAX).prop("testID", "canvas-zoom").children(zoomLabel(camera.zoom))),
 			zoomButton(t(h, "viewport.zoomIn"), CanvasViewportMessage.ClickedZoomIn(), "plus"),
 		)
 

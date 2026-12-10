@@ -11,7 +11,7 @@ import { Button } from "../../../../native/Button.ts"
 import { SAVE_RULE } from "../../review.ts"
 import { Composer } from "../../../../native/Composer.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
-import { EDGE_FADE, EdgeFade } from "../../../../native/EdgeFade.ts"
+import { EDGE_FADE, EdgeFade, fadingEdges } from "../../../../native/EdgeFade.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { Menu } from "../../../../native/Menu.ts"
 import { turnModelMenu, turnModelOf } from "../../settings.ts"
@@ -250,7 +250,7 @@ export const BotScreen = Native.component({
 			props: { behavior: "padding" },
 			view: (avoiding) => avoiding.root(h.view.style(s.screen).prop("testID", `bot-${h.props.bot}`)).children(
 				// a cut item at the edge fades out, so the row reads as more to scroll
-				h.view.style(s.toolsBar).children(h.scroll.horizontal(true).style(s.toolsRow).contentContainerStyle(s.tools).prop("showsHorizontalScrollIndicator", false).prop("fadingEdgeLength", EDGE_FADE).prop("role", "toolbar").prop("accessibilityLabel", `About ${name}`).children(
+				h.view.style(s.toolsBar).children(h.scroll.horizontal(true).style(s.toolsRow).contentContainerStyle(s.tools).prop("showsHorizontalScrollIndicator", false).prop("fadingEdgeLength", fadingEdges(false)).prop("role", "toolbar").prop("accessibilityLabel", `About ${name}`).children(
 					Button(h, { label: "Memory", size: "sm", emphasis: "ghost", icon: Icon(h, "brain", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Memory({ params: { bot: h.props.bot } }) }) }),
 					Button(h, { label: "Skills", size: "sm", emphasis: "ghost", icon: Icon(h, "spark", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Skills({ params: { bot: h.props.bot } }) }) }),
 					Button(h, { label: "Team", size: "sm", emphasis: "ghost", icon: Icon(h, "people", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Team({ params: { bot: h.props.bot } }) }) }),

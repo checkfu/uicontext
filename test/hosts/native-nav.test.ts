@@ -145,7 +145,7 @@ describe("native navigation and layout", () => {
 		const s = Scene.start(Screen, {})
 		const area = s.get(role("region", { name: "Members" }))
 		expect(styleOf(area).keyboardShouldPersistTaps).toBe("handled")
-		expect(styleOf(area).fadingEdgeLength).toBe(24)
+		expect(styleOf(area).fadingEdgeLength).toEqual({ start: 0, end: 24 })
 	})
 
 	it("TabBar: each place a tab, the current one selected, a count read with its noun", () => {
