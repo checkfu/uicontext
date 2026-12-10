@@ -42,7 +42,7 @@ const styles = themed((t) => ({
 	text: { width: 14, flexShrink: 0, textAlign: "center", fontSize: t.font.sm, color: t.color.faint },
 	face: { flexShrink: 0, alignItems: "center", justifyContent: "center", overflow: "hidden" },
 	agent: { backgroundColor: t.color.raised, borderWidth: t.stroke.hairline, borderColor: t.color.lineStrong },
-	initials: { fontWeight: "600" },
+	initials: { fontWeight: t.weight.semibold },
 	presence: { position: "absolute", end: -2, bottom: -2, width: 8, height: 8, borderRadius: t.corner.pill, borderWidth: 2, borderColor: t.color.overlay },
 } as const))
 

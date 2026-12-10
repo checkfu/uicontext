@@ -388,7 +388,7 @@ const styles = themed((t) => ({
 	tableRow: { flexDirection: "row", borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	cellBox: { width: 132, borderEndWidth: t.stroke.hairline, borderColor: t.color.line },
 	cell: { ...t.type.body, lineHeight: undefined, minHeight: t.density.control, paddingHorizontal: t.space.sm, paddingVertical: t.space.xs, color: t.color.fg, textAlignVertical: "top" },
-	headCell: { fontWeight: "600", backgroundColor: t.color.raised },
+	headCell: { fontWeight: t.weight.semibold, backgroundColor: t.color.raised },
 	tableAdds: { flexDirection: "row", gap: t.space.xs, marginTop: t.space.xxs },
 	tableAdd: { flexDirection: "row", alignItems: "center", gap: t.space.xxs, minHeight: t.density.control, paddingHorizontal: t.space.sm, borderRadius: t.corner.control },
 	tableAddText: { ...t.type.meta, color: t.color.muted },

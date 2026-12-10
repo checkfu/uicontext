@@ -66,7 +66,7 @@ const fgOf = (theme: Theme, c: AnsiColor) =>
 const styleOf = (theme: Theme, style: AnsiStyle, error: boolean) => ({
 	...(style.fg !== undefined ? { color: fgOf(theme, style.fg) } : error ? { color: theme.color.danger } : {}),
 	...(style.bg !== undefined ? { backgroundColor: alpha(fgOf(theme, style.bg), 0.3) } : {}),
-	...(style.bold === true ? { fontWeight: "700" as const } : {}),
+	...(style.bold === true ? { fontWeight: theme.weight.bold } : {}),
 	...(style.dim === true ? { opacity: 0.8 } : {}),
 	...(style.italic === true ? { fontStyle: "italic" as const } : {}),
 	...(style.underline === true ? { textDecorationLine: "underline" as const } : {}),

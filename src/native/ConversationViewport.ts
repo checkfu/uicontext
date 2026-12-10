@@ -36,7 +36,7 @@ const styles = themed((t) => ({
 		borderColor: t.color.line,
 		...t.shadow.raised,
 	},
-	jumpPressed: { backgroundColor: t.color.hover, transform: [{ scale: 0.97 }] },
+	jumpPressed: { backgroundColor: t.color.hover, transform: [{ scale: t.motion.press }] },
 	jumpText: { ...t.type.body, fontWeight: t.weight.medium, color: t.color.fg },
 	arrow: { ...t.type.body, color: t.color.muted },
 } as const))

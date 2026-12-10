@@ -32,7 +32,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		scale: { default: 1, ":active": 0.97 },
+		scale: { default: 1, ":active": motion.press },
 		transitionProperty: "scale",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,

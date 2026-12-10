@@ -5,7 +5,7 @@ import type { ArrowHead } from "../../../canvas/Scene.ts"
 import type { DrawStyle } from "../../../canvas/Viewport.ts"
 import { Slider } from "../../../Slider.ts"
 import { type Style, sx } from "../../../Sx.ts"
-import { color, corner, density, font, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { chrome } from "./chrome.ts"
 import { Icon, type IconName } from "./icons.ts"
 import { backgroundColors, fonts, fontSizes, type StylePick, stickyColors, strokeColors, strokeWidths, type styleRows } from "./style.ts"
@@ -58,7 +58,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		scale: { default: 1, ":active": 0.97 },
+		scale: { default: 1, ":active": motion.press },
 	},
 	optionOn: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } }, color: color.accent, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.accent}` },
 	word: { width: "auto", paddingInline: space.sm },

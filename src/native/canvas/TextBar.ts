@@ -69,7 +69,7 @@ export const TextBar = <M>(h: Native.H<M>, options: TextBarOptions<M>) => {
 			h.text.style(s.size).prop("accessibilityLabel", t(h, "viewport.fontSize")).children(String(Math.round(now.size))),
 			key("larger", t(h, "viewport.larger"), null, { _tag: "Size", by: 1 }, glyph("+")),
 			h.view.style(s.sep),
-			key("bold", t(h, "viewport.bold"), now.bold, { _tag: "Bold" }, glyph("B", { fontWeight: "700" })),
+			key("bold", t(h, "viewport.bold"), now.bold, { _tag: "Bold" }, glyph("B", { fontWeight: theme.weight.bold })),
 			key("italic", t(h, "viewport.italic"), now.italic, { _tag: "Italic" }, glyph("I", { fontStyle: "italic", fontFamily: theme.os === "android" ? "serif" : "Georgia" })),
 			key("underline", t(h, "viewport.underline"), now.underline, { _tag: "Underline" }, glyph("U", { textDecorationLine: "underline" })),
 			h.view.style(s.sep),

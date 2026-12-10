@@ -27,6 +27,11 @@ const EASE_IN = {
 }
 
 // Weights come from the theme, so one that sets its own (midnight's 510 and 590) reaches every piece.
+// the same on Native: a weight from the theme (t.weight.regular, medium, semibold, bold)
+const NATIVE_WEIGHT = {
+	selector: "Property[key.name='fontWeight'] > Literal[value=/^[1-9]00$/]",
+	message: "Use the theme's weights: t.weight.regular, medium, semibold or bold.",
+}
 const FONT_WEIGHT = {
 	selector: "CallExpression[callee.object.name='stylex'][callee.property.name=/^(create|keyframes)$/] Property[key.name='fontWeight'] Literal[raw=/^\\d/]",
 	message: "Use the theme's weights: weight.regular, medium, semibold or bold from tokens.stylex.ts.",
@@ -233,6 +238,10 @@ const MOTION = [{
 	// a literal press scale ignores reduced motion; the token drops to 1 there
 	selector: "Property[key.name='transform'] Property[key.value=/^:active/] > Literal[value=/^scale\\(/]",
 	message: "Press with `scale(${motion.press})`, so reduced motion keeps the press still.",
+}, {
+	// the same for the scale property on the web, and a Native pressed transform: one press, from the theme
+	selector: ":matches(Property[key.name='scale'] Property[key.value=/^:active/] > Literal[value<1], Property[key.name='transform'] Property[key.name='scale'] > Literal[value<1])",
+	message: "Press with motion.press (t.motion.press on Native), so every press is the theme's and reduced motion keeps it still.",
 }, {
 	// an endless loop (spinner, pulse, caret) keeps moving for someone who asked the page to hold still
 	selector: "ObjectExpression:has(> Property[key.name='animationIterationCount'][value.value='infinite']):not(:has(> Property[key.name='animationDuration'][value.type='ObjectExpression'])) > Property[key.name='animationName']:not([value.type='ObjectExpression'])",
@@ -872,13 +881,13 @@ export default [
 		// templates that speak the shared language: spacing on the scale, Native corners and spacing from the theme
 		files: CONFORMED.map((t) => `src/templates/${t}/**/*.ts`),
 		ignores: CONFORMED.map((t) => `src/templates/${t}/native/**`),
-		plugins: { space: { rules: { scale: spaceScale } } },
-		rules: { "space/scale": "error" },
+		plugins: { space: { rules: { scale: spaceScale } }, type: { rules: { scale: typeScale } } },
+		rules: { "space/scale": "error", "type/scale": "error" },
 	},
 	{
 		files: CONFORMED.map((t) => `src/templates/${t}/native/**/*.ts`),
-		plugins: { native: { rules: { shape: nativeShape } } },
-		rules: { "native/shape": "error" },
+		plugins: { native: { rules: { shape: nativeShape } }, type: { rules: { scale: typeScale } } },
+		rules: { "native/shape": "error", "type/scale": ["error", { native: true }] },
 	},
 	{
 		// the kit's Native pieces
@@ -905,13 +914,13 @@ export default [
 	// an inline accessibilityState object is resent on every render
 	{
 		files: ["src/native/**/*.ts", "src/templates/*/native/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES, INLINE_STATE] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES, NATIVE_WEIGHT, INLINE_STATE] },
 	},
 	// the kit's own pieces hold for one time
 	{
 		files: ["src/native/**/*.ts"],
 		ignores: ["src/native/tokens.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES, INLINE_STATE, HOLD, ...DISABLED] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES, NATIVE_WEIGHT, INLINE_STATE, HOLD, ...DISABLED] },
 	},
 	{
 		files: ["src/**/*.ts"],

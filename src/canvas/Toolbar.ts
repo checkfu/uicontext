@@ -58,7 +58,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
-		scale: { default: 1, ":active": 0.94 },
+		scale: { default: 1, ":active": motion.press },
 		transitionProperty: "scale",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,

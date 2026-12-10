@@ -209,7 +209,7 @@ const styles = stylex.create({
 		color: color.muted,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		scale: { default: 1, ":active": 0.94 },
+		scale: { default: 1, ":active": motion.press },
 		transitionProperty: "scale",
 		transitionDuration: motion.fast,
 	},

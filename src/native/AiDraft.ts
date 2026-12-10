@@ -31,7 +31,7 @@ const styles = themed((t) => ({
 	thumbs: { flexDirection: "row", alignItems: "center", marginVertical: -t.space.sm, marginEnd: -t.space.sm },
 	thumb: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: t.corner.control, borderCurve: "continuous" },
 	thumbOn: { backgroundColor: t.color.selected },
-	pressed: { backgroundColor: t.color.hover, transform: [{ scale: 0.94 }] },
+	pressed: { backgroundColor: t.color.hover, transform: [{ scale: t.motion.press }] },
 } as const))
 
 export const AiDraft = Native.component(AiDraftLogic).make({
