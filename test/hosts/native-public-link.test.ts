@@ -20,6 +20,8 @@ describe("public link on native", () => {
 
 				const on = yield* Play.make(PublicLink, { id: "weekly", url: "https://example.com/p/7f3k", can: ["share"] })
 				yield* on.expect(Locator.text("https://example.com/p/7f3k")).toExist()
+				// all of it, however large the text: Android cut a capped, selectable line with no ellipsis
+				expect(on.root.get(Locator.testId("link-weekly")).props?.["numberOfLines"]).toBeUndefined()
 				yield* on.fire(role("button", { name: "Turn off link" }), "press", press)
 				yield* on.expect(Locator.text("Turn off this link? Anyone who has it can't open it again. A new link is a new address.")).toExist()
 				yield* on.fire(role("button", { name: "Keep it" }), "press", press)
