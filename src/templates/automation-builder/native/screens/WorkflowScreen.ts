@@ -115,7 +115,7 @@ const styles = themed((t) => ({
 	stepLine: { backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	// a step picked up by a long press rides above the others; a line says where it lands
 	lifted: { ...t.shadow.raised, zIndex: 10, opacity: 0.96 },
-	drop: { height: 3, borderRadius: 2, backgroundColor: alpha(t.color.accent, 0.6), marginHorizontal: t.space.sm },
+	drop: { height: 3, borderRadius: t.corner.pill, backgroundColor: alpha(t.color.accent, 0.6), marginHorizontal: t.space.sm },
 	step: { flex: 1, minWidth: 0, flexDirection: "row", gap: t.space.md, paddingVertical: t.space.md },
 	add: { paddingVertical: t.space.xs, alignItems: "flex-start" },
 	versionsRow: { marginTop: t.space.lg },
