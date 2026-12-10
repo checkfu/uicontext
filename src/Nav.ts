@@ -3,6 +3,7 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import { Menu, Tooltip, TooltipProvider } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { touchArea } from "./touch.stylex.ts"
+import { Typeahead, typeTo } from "./Typeahead.core.ts"
 import { Effect, Schema, Stream } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { GlyphView } from "./Glyph.ts"
@@ -53,7 +54,7 @@ const BrowserModel = /* @__PURE__ */ Schema.Struct({
 	menuByKey: Schema.Boolean,
 	/** the section whose add button shows its tooltip */
 	addTip: Schema.NullOr(Schema.String),
-	typed: Schema.String,
+	typeahead: Typeahead.State,
 	/** where a drag would drop now, for the indicator */
 	drop: Schema.NullOr(Schema.Struct({ id: Schema.String, place: Schema.Literals(["before", "after", "into"]) })),
 	/** the item moved by keyboard: focus follows it to its new place */
@@ -83,6 +84,7 @@ const NavBrowserFields = {
 	LeftDrop: { id: Schema.String },
 	DroppedOnItem: { id: Schema.String, dragged: Schema.String, y: Schema.Number, height: Schema.Number },
 	EndedDrag: {},
+	PausedTyping: {},
 }
 
 export const NavBrowserMessage = /* @__PURE__ */ UiSchema.TaggedEnum(NavBrowserFields)
@@ -591,7 +593,7 @@ export const Nav = /* @__PURE__ */ Html.component(NavLogic, { message: NavBrowse
 		menuOpen: false,
 		menuByKey: false,
 		addTip: null,
-		typed: "",
+		typeahead: Typeahead.initial,
 		drop: null,
 		following: null,
 	}),
@@ -603,6 +605,7 @@ export const Nav = /* @__PURE__ */ Html.component(NavLogic, { message: NavBrowse
 				: $.evolve({ focus: id, following: $.model.following === id ? id : null }),
 		// after the shared rules: the opened row keeps the focus
 		ActivatedItem: ($, { id }) => (findItem($.props, id) === undefined ? $.model : $.evolve({ focus: id, following: null })),
+		PausedTyping: ($) => $.evolve({ typeahead: Typeahead.reset($.model.typeahead) }),
 		PressedRowKey: ($, { id, key }) => {
 			const found = findItem($.props, id)
 			if (found === undefined) return $.model
@@ -613,8 +616,8 @@ export const Nav = /* @__PURE__ */ Html.component(NavLogic, { message: NavBrowse
 			if (row === undefined) return $.model
 			const moveTo = (target: Row | undefined) =>
 				target === undefined
-					? $.evolve({ typed: "" })
-					: $.evolve({ focus: target.item.id, typed: "" }).run(focusRow(target.item))
+					? $.evolve({ typeahead: Typeahead.initial })
+					: $.evolve({ focus: target.item.id, typeahead: Typeahead.initial }).run(focusRow(target.item))
 			switch (inlineKey(key, readingDirection($.reads))) {
 				case "ArrowDown":
 					return moveTo(rows[index + 1])
@@ -626,12 +629,12 @@ export const Nav = /* @__PURE__ */ Html.component(NavLogic, { message: NavBrowse
 					return moveTo(rows.at(-1))
 				case "ArrowRight":
 					if (row.expandable && !row.expanded) {
-						return $.evolve({ ...opening($.model, id), typed: "" }).emit(NavEvents.RequestedExpand({ id, link }))
+						return $.evolve({ ...opening($.model, id), typeahead: Typeahead.initial }).emit(NavEvents.RequestedExpand({ id, link }))
 					}
 					return row.expanded ? moveTo(rows[index + 1]?.parent === id ? rows[index + 1] : undefined) : $.model
 				case "ArrowLeft":
 					if (row.expanded) {
-						return $.evolve({ ...closing($.model, id), typed: "" }).emit(NavEvents.RequestedCollapse({ id, link }))
+						return $.evolve({ ...closing($.model, id), typeahead: Typeahead.initial }).emit(NavEvents.RequestedCollapse({ id, link }))
 					}
 					return moveTo(rows.find((r) => r.item.id === row.parent))
 				case "Enter":
@@ -662,29 +665,24 @@ export const Nav = /* @__PURE__ */ Html.component(NavLogic, { message: NavBrowse
 						}
 					}
 					if (move === undefined || moveProblem($.props, id, move.into, move.before) !== undefined) {
-						return $.evolve({ typed: "" })
+						return $.evolve({ typeahead: Typeahead.initial })
 					}
 					const opened = move.into !== null && move.into !== at.parent ? opening($.model, move.into) : {}
-					return $.evolve({ ...opened, focus: id, following: id, typed: "" }).emit(
+					return $.evolve({ ...opened, focus: id, following: id, typeahead: Typeahead.initial }).emit(
 						NavEvents.RequestedMove({ id, link, into: move.into, section: at.section.id, before: move.before }),
 					)
 				}
 				case "ContextMenu":
 				case "F10": {
 					// the menu opens against the row's "…" button, on its first action
-					return enabledActions(row.item).length === 0 ? $.model : $.evolve({ menu: id, menuOpen: true, menuByKey: true, typed: "" })
+					return enabledActions(row.item).length === 0 ? $.model : $.evolve({ menu: id, menuOpen: true, menuByKey: true, typeahead: Typeahead.initial })
 				}
 				default: {
 					if (key.length !== 1) return $.model
-					// typeahead: the next item starting with what was typed, from the one after this
-					const after = [...rows.slice(index + 1), ...rows.slice(0, index + 1)]
-					const find = (prefix: string) => after.find((r) => r.item.label.toLowerCase().startsWith(prefix))
-					const extended = $.model.typed + key.toLowerCase()
-					const typed = find(extended) === undefined ? key.toLowerCase() : extended
-					const hit = typed === extended && $.model.typed !== "" ? find(extended) : find(typed)
-					return hit === undefined
-						? $.evolve({ typed: "" })
-						: $.evolve({ focus: hit.item.id, typed }).run(focusRow(hit.item))
+					// type to jump: the next item starting with what was typed; it clears after a pause
+					const { state, hit } = typeTo($.model.typeahead, key, rows, index, (r) => ({ label: r.item.label }))
+					const step = $.evolve({ typeahead: state }).run(Typeahead.waitReset(NavBrowserMessage.PausedTyping))
+					return hit === undefined ? step : step.evolve({ focus: hit.item.id }).run(focusRow(hit.item))
 				}
 			}
 		},

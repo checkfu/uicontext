@@ -10,6 +10,7 @@ import { iconStroke } from "./IconStroke.ts"
 import { slot } from "./Slot.ts"
 import { sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
+import { Typeahead, typeTo } from "./Typeahead.core.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { currencyOf, labels, localeOf, localeSource } from "./Locale.ts"
 import { treeTableLabels } from "./locale/en/treeTable.ts"
@@ -100,6 +101,7 @@ const TreeTableMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedCheckAll: {},
 	FocusedCell: { id: Schema.String, column: Schema.Number },
 	PressedKey: { key: Schema.String, shift: Schema.Boolean, mod: Schema.Boolean },
+	PausedTyping: {},
 	CompletedFocus: { found: Schema.Boolean, id: Schema.String, column: Schema.Number, retry: Schema.Number },
 	CompletedWaitForPaint: { id: Schema.String, column: Schema.Number, retry: Schema.Number },
 })
@@ -206,8 +208,8 @@ export const treeTableKey = (
 	expanded: ReadonlyArray<string>,
 	at: At,
 	key: string,
-	options: { readonly columns: number; readonly first: string; readonly mod?: boolean; readonly typed?: string },
-): { readonly focus?: At; readonly expanded?: ReadonlyArray<string>; readonly typed?: string; readonly select?: true; readonly open?: true } => {
+	options: { readonly columns: number; readonly first: string; readonly mod?: boolean; readonly typeahead?: Typeahead.State },
+): { readonly focus?: At; readonly expanded?: ReadonlyArray<string>; readonly typeahead?: Typeahead.State; readonly select?: true; readonly open?: true } => {
 	const index = entries.findIndex((e) => e.row.id === at.id)
 	const entry = entries[index]
 	if (entry === undefined) return {}
@@ -247,13 +249,9 @@ export const treeTableKey = (
 		}
 		default: {
 			if (key.length !== 1) return {}
-			// typeahead: the next row that starts with what's been typed, then with this letter alone
-			const typed = options.typed ?? ""
-			const after = [...entries.slice(index + 1), ...entries.slice(0, index + 1)].filter(enabled)
-			const find = (prefix: string) => after.find((e) => nameOf(e, options.first).toLowerCase().startsWith(prefix))
-			const longer = typed + key.toLowerCase()
-			const hit = find(longer) ?? find(key.toLowerCase())
-			return hit === undefined ? { typed: "" } : { focus: { id: hit.row.id, column: -1 }, typed: find(longer) === undefined ? key.toLowerCase() : longer }
+			// type to jump: the next row that starts with what's been typed
+			const { state, hit } = typeTo(options.typeahead ?? Typeahead.initial, key, entries, index, (e) => ({ label: nameOf(e, options.first), disabled: e.row.disabled }))
+			return hit === undefined ? { typeahead: state } : { focus: { id: hit.row.id, column: -1 }, typeahead: state }
 		}
 	}
 }
@@ -457,7 +455,7 @@ export const TreeTable = /* @__PURE__ */ Html.component({
 	model: Schema.Struct({
 		focus: Schema.NullOr(Schema.Struct({ id: Schema.String, column: Schema.Number })),
 		anchor: Schema.NullOr(Schema.String),
-		typed: Schema.String,
+		typeahead: Typeahead.State,
 		scroll: Schema.NullOr(VirtualListScrollTo),
 		seq: Schema.Number,
 	}),
@@ -466,7 +464,7 @@ export const TreeTable = /* @__PURE__ */ Html.component({
 	reads: { locale: localeSource, direction },
 	slots: ["empty"],
 }).make({
-	init: () => ({ focus: null, anchor: null, typed: "", scroll: null, seq: 0 }),
+	init: () => ({ focus: null, anchor: null, typeahead: Typeahead.initial, scroll: null, seq: 0 }),
 	update: {
 		ClickedRow: ($, { id, shift, mod }) => {
 			const { props } = $
@@ -504,8 +502,10 @@ export const TreeTable = /* @__PURE__ */ Html.component({
 			if (mod && key.toLowerCase() === "a") {
 				return mode === "multiple" ? $.emit(TreeTableEvents.RequestedChange({ selected: list.filter((e) => e.row.disabled !== true).map((e) => e.row.id) })) : $.model
 			}
-			const result = treeTableKey(list, props.expanded, at, inlineKey(key, $.reads.direction), { columns: props.columns.length, first: props.columns[0]?.key ?? "", mod, typed: $.model.typed })
-			let step = $.evolve({ typed: result.typed ?? "" })
+			const result = treeTableKey(list, props.expanded, at, inlineKey(key, $.reads.direction), { columns: props.columns.length, first: props.columns[0]?.key ?? "", mod, typeahead: $.model.typeahead })
+			let step = $.evolve({ typeahead: result.typeahead ?? Typeahead.reset($.model.typeahead) })
+			// what was typed clears after a pause
+			if (result.typeahead !== undefined && Typeahead.isTyping(result.typeahead)) step = step.run(Typeahead.waitReset(TreeTableMessage.PausedTyping))
 			const focus = result.focus
 			if (focus !== undefined && (focus.id !== at.id || focus.column !== at.column)) {
 				step = step
@@ -524,6 +524,7 @@ export const TreeTable = /* @__PURE__ */ Html.component({
 			}
 			return step
 		},
+		PausedTyping: ($) => $.evolve({ typeahead: Typeahead.reset($.model.typeahead) }),
 		CompletedFocus: ($, { found, id, column, retry }) =>
 			found || retry >= 3 ? $.model : $.run(HtmlCommand.waitForPaint(() => TreeTableMessage.CompletedWaitForPaint({ id, column, retry: retry + 1 }))),
 		CompletedWaitForPaint: ($, { id, column, retry }) => $.run(focusAt(id, column, retry)),

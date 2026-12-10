@@ -7,6 +7,7 @@ import { sx, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, family } from "./tokens.stylex.ts"
 import { type TreeNode, treeKey, visibleRows } from "./TreeView.ts"
+import { Typeahead } from "./Typeahead.core.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { jsonViewerLabels } from "./locale/en/jsonViewer.ts"
 
@@ -134,6 +135,7 @@ const JsonViewerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedRow: { id: Schema.String },
 	FocusedRow: { id: Schema.String },
 	PressedKey: { id: Schema.String, key: Schema.String },
+	PausedTyping: {},
 	UpdatedQuery: { query: Schema.String },
 	ClickedExpandAll: {},
 	ClickedCollapseAll: {},
@@ -276,12 +278,12 @@ const highlight = <M>(h: Html.H<M>, text: string, query: string) => {
 export const JsonViewer = /* @__PURE__ */ Html.component({
 	name: "JsonViewer",
 	props: JsonViewerProps,
-	model: Schema.Struct({ open: Schema.NullOr(Schema.Array(Schema.String)), focus: Schema.NullOr(Schema.String), typed: Schema.String, query: Schema.String }),
+	model: Schema.Struct({ open: Schema.NullOr(Schema.Array(Schema.String)), focus: Schema.NullOr(Schema.String), typeahead: Typeahead.State, query: Schema.String }),
 	message: JsonViewerMessage,
 	reads: { locale: localeSource },
 }).make({
 	// open is null until someone opens or closes a row: until then `depth` decides
-	init: () => ({ open: null, focus: null, typed: "", query: "" }),
+	init: () => ({ open: null, focus: null, typeahead: Typeahead.initial, query: "" }),
 	update: {
 		ClickedRow: ($, { id }) => {
 			const { entries } = flatOf($.props.value)
@@ -291,6 +293,7 @@ export const JsonViewer = /* @__PURE__ */ Html.component({
 			return $.evolve({ focus: id, open: open.includes(id) ? open.filter((x) => x !== id) : [...open, id] })
 		},
 		FocusedRow: ($, { id }) => ($.model.focus === id ? $.model : $.evolve({ focus: id })),
+		PausedTyping: ($) => $.evolve({ typeahead: Typeahead.reset($.model.typeahead) }),
 		PressedKey: ($, { id, key }) => {
 			const { entries, nodes } = flatOf($.props.value)
 			const open = $.model.open ?? openToDepth(entries, $.props.depth ?? 1)
@@ -300,8 +303,10 @@ export const JsonViewer = /* @__PURE__ */ Html.component({
 			const turned = key === "Enter" || key === " " ? (rows.find((r) => r.node.id === id)?.open === null ? "" : open.includes(id) ? "ArrowLeft" : "ArrowRight") : key
 			if (turned === "") return $.model
 			// physical arrows: the tree is always drawn left to right, so Right opens on any page
-			const result = treeKey(rows, open, id, turned, $.model.typed)
-			let step = $.evolve({ typed: result.typed ?? "", focus: result.focus ?? $.model.focus, open: result.expanded ?? open })
+			const result = treeKey(rows, open, id, turned, $.model.typeahead)
+			let step = $.evolve({ typeahead: result.typeahead ?? Typeahead.reset($.model.typeahead), focus: result.focus ?? $.model.focus, open: result.expanded ?? open })
+			// what was typed clears after a pause
+			if (result.typeahead !== undefined && Typeahead.isTyping(result.typeahead)) step = step.run(Typeahead.waitReset(JsonViewerMessage.PausedTyping))
 			if (result.focus !== undefined && result.focus !== id) step = step.run(HtmlCommand.focus(Row.at(result.focus), silent))
 			return step
 		},
