@@ -26,6 +26,8 @@ const TrackerCommandsNoDeps = Html.component({
 		commands: Schema.Array(CommandItem),
 		context: Schema.optional(Schema.NullOr(Schema.String)),
 		placeholder: Schema.optional(Schema.String),
+		/** the group whose commands act on what's open: it leads the menu, even while searching */
+		focusGroup: Schema.optional(Schema.String),
 	}),
 	model: Schema.Struct({ query: Schema.String }),
 	message: TrackerCommandsMessage,
@@ -56,6 +58,7 @@ const TrackerCommandsNoDeps = Html.component({
 				placeholder: h.props.placeholder ?? "Type a command or search…",
 				context: h.props.context ?? null,
 				commands: withHits(h.props.commands, found),
+				...(h.props.focusGroup === undefined ? {} : { focusGroup: h.props.focusGroup }),
 				loading: query.length >= 2 && AsyncResult.isWaiting(h.queries.hits),
 			},
 			onEmit: only({
@@ -72,6 +75,7 @@ export const TrackerCommands = <M>(h: Html.H<M>, options: {
 	readonly commands: ReadonlyArray<CommandItem>
 	readonly context?: string | null | undefined
 	readonly placeholder?: string | undefined
+	readonly focusGroup?: string | undefined
 	readonly onCommand: (id: string) => M
 }) =>
 	TrackerCommandsLive(h, {
@@ -80,6 +84,7 @@ export const TrackerCommands = <M>(h: Html.H<M>, options: {
 			commands: options.commands,
 			...(options.context === undefined ? {} : { context: options.context }),
 			...(options.placeholder === undefined ? {} : { placeholder: options.placeholder }),
+			...(options.focusGroup === undefined ? {} : { focusGroup: options.focusGroup }),
 		},
 		onEmit: { RequestedCommand: ({ id }) => options.onCommand(id) },
 	})
