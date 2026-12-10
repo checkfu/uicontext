@@ -1,5 +1,5 @@
 import { Command, Component, UiSchema } from "effect/ui"
-import { Html } from "effect/ui/html"
+import { Html, HtmlKeyboard } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
 import { Button } from "../../../Button.ts"
@@ -8,9 +8,11 @@ import { Dialog, DialogBody } from "../../../Dialog.ts"
 import { FormField, Input, Select, Textarea } from "../../../FormControls.ts"
 import { liveRegion, sx } from "../../../Sx.ts"
 import { color, font, space } from "../../../tokens.stylex.ts"
-import { blankProject, draftOf, people, Project, ProjectDraft, projectProblem, ProjectStatus, projectStatusLabel, teams, activeTeams, emptyWorkspace } from "../domain/Workspace.ts"
+import { Label } from "../../../domain/Labels.ts"
+import { blankProject, draftOf, people, Project, ProjectDraft, projectProblem, ProjectStatus, ProjectStatusDef, projectStatusLabel, teams, activeTeams, emptyWorkspace } from "../domain/Workspace.ts"
+import { Adding, addedLabel, addedStatus, kindOptions, NEW_STATUS, pickStatus, toggleLabel } from "../projectForm.ts"
 import { IssuesLive } from "../services/Issues.ts"
-import { SaveProject, TrashProject } from "../writes.ts"
+import { AddProjectLabel, DefineProjectStatus, SaveProject, TrashProject } from "../writes.ts"
 import { AsyncResult } from "effect/reactivity"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 
@@ -32,6 +34,14 @@ const Field = Schema.Literals(["name", "summary", "status", "lead", "start", "ta
 export const ProjectEditorMessage = UiSchema.TaggedEnum({
 	Edited: { field: Field, value: Schema.String },
 	ToggledTeam: { team: Schema.String, on: Schema.Boolean },
+	ToggledLabel: { label: Schema.String, on: Schema.Boolean },
+	ClickedNewLabel: {},
+	EditedNewName: { name: Schema.String },
+	PickedNewKind: { category: ProjectStatus },
+	ClickedAdd: {},
+	ClickedCancelNew: {},
+	AddedStatus: { status: ProjectStatusDef },
+	AddedLabel: { label: Label },
 	Submitted: {},
 	ClickedTrash: {},
 	Closed: {},
@@ -46,6 +56,8 @@ const styles = stylex.create({
 	teams: { display: "flex", flexWrap: "wrap", gap: space.lg },
 	problem: { margin: 0, color: color.danger, fontSize: font.sm },
 	spacer: { flexGrow: 1 },
+	adding: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
+	grow: { flexGrow: 1, flexShrink: 1, flexBasis: "160px", minWidth: 0 },
 })
 
 export const ProjectEditorNoDeps = Html.component({
@@ -58,14 +70,33 @@ export const ProjectEditorNoDeps = Html.component({
 		me: Schema.String,
 		now: Schema.String,
 	}),
-	model: Schema.Struct({ draft: ProjectDraft, problem: Schema.NullOr(Schema.String), busy: Schema.NullOr(Schema.Literals(["save", "trash"])) }),
+	model: Schema.Struct({ draft: ProjectDraft, problem: Schema.NullOr(Schema.String), busy: Schema.NullOr(Schema.Literals(["save", "trash", "add"])), adding: Adding }),
 	message: ProjectEditorMessage,
 	events: ProjectEditorEvents,
 	queries: { workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
-	init: ($) => ({ draft: $.props.project === null ? blankProject($.props.me, teams[0].id, $.props.now) : draftOf($.props.project), problem: null, busy: null }),
+	init: ($) => ({ draft: $.props.project === null ? blankProject($.props.me, teams[0].id, $.props.now) : draftOf($.props.project), problem: null, busy: null, adding: null }),
 	update: {
-		Edited: ($, { field, value }) => $.evolve({ draft: (d) => ({ ...d, [field]: field === "status" ? Schema.decodeUnknownSync(ProjectStatus)(value) : value }), problem: null }),
+		Edited: ($, { field, value }) => {
+			if (field !== "status") return $.evolve({ draft: (d) => ({ ...d, [field]: value }), problem: null })
+			const picked = pickStatus($.model.draft, AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).projectStatuses, value)
+			return $.evolve({ draft: picked.draft, adding: picked.adding ?? $.model.adding, problem: null })
+		},
+		ToggledLabel: ($, { label, on }) => $.evolve({ draft: (d) => toggleLabel(d, label, on), problem: null }),
+		ClickedNewLabel: ($) => $.evolve({ adding: { kind: "label", name: "", category: $.model.draft.status }, problem: null }),
+		EditedNewName: ($, { name }) => ($.model.adding === null ? $.model : $.evolve({ adding: { ...$.model.adding, name }, problem: null })),
+		PickedNewKind: ($, { category }) => ($.model.adding === null ? $.model : $.evolve({ adding: { ...$.model.adding, category } })),
+		ClickedCancelNew: ($) => ($.model.busy === "add" ? $.model : $.evolve({ adding: null, problem: null })),
+		ClickedAdd: ($) => {
+			const adding = $.model.adding
+			if (adding === null || $.model.busy !== null) return $.model
+			const failed = ({ reason }: { readonly reason: string }) => ProjectEditorMessage.Failed({ reason })
+			return $.evolve({ busy: "add" }).run(adding.kind === "status"
+				? DefineProjectStatus.make({ name: adding.name, category: adding.category }).pipe(Command.match({ onSuccess: (status) => ProjectEditorMessage.AddedStatus({ status }), onFailure: failed }))
+				: AddProjectLabel.make({ name: adding.name }).pipe(Command.match({ onSuccess: (label) => ProjectEditorMessage.AddedLabel({ label }), onFailure: failed })))
+		},
+		AddedStatus: ($, { status }) => $.evolve({ busy: null, adding: null, draft: (d) => addedStatus(d, status) }),
+		AddedLabel: ($, { label }) => $.evolve({ busy: null, adding: null, draft: (d) => addedLabel(d, label) }),
 		ToggledTeam: ($, { team, on }) => $.evolve({ draft: (d) => ({ ...d, teams: on ? [...d.teams.filter((t) => t !== team), team] : d.teams.filter((t) => t !== team) }), problem: null }),
 		Submitted: ($) => {
 			if ($.model.busy !== null) return $.model
@@ -90,8 +121,25 @@ export const ProjectEditorNoDeps = Html.component({
 		SucceededTrash: ($) => $.evolve({ busy: null }).emit(ProjectEditorEvents.Trashed({ id: $.props.project?.id ?? "", name: $.props.project?.name ?? "" })),
 		Failed: ($, { reason }) => $.evolve({ busy: null, problem: reason }),
 	},
-	view: (h, { draft, problem, busy }) => {
+	view: (h, { draft, problem, busy, adding }) => {
 		const existing = h.props.project
+		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const naming = adding !== null && h.div.attrs(sx(styles.adding)).children(
+			Input(h, { size: "sm", style: styles.grow })
+				.attrs({ type: "text", "aria-label": adding.kind === "status" ? "New status name" : "New label name", placeholder: adding.kind === "status" ? "In review" : "Revenue", maxlength: "40", autofocus: "" })
+				.value(adding.name)
+				.on("input", ({ value }) => ProjectEditorMessage.EditedNewName({ name: value }))
+				// Enter adds it here rather than saving the whole form
+				.on("keydown", HtmlKeyboard.shortcuts([
+					{ key: "Enter", whileTyping: true, message: ProjectEditorMessage.ClickedAdd() },
+					{ key: "Escape", whileTyping: true, message: ProjectEditorMessage.ClickedCancelNew() },
+				]), { preventDefault: true }),
+			adding.kind === "status" && Select(h).attrs({ "aria-label": "Kind" }).value(adding.category)
+				.on("change", ({ value }) => ProjectEditorMessage.PickedNewKind({ category: Schema.decodeUnknownSync(ProjectStatus)(value) }))
+				.children(...kindOptions.map((o) => h.option.key(o.value).attrs({ value: o.value }).children(o.label))),
+			Button(h, { size: "sm", tone: "primary" }).attrs({ type: "button", "aria-busy": busy === "add" ? "true" : undefined }).on("click", ProjectEditorMessage.ClickedAdd()).children(adding.kind === "status" ? "Add status" : "Add label"),
+			Button(h, { size: "sm", emphasis: "ghost" }).attr("type", "button").on("click", ProjectEditorMessage.ClickedCancelNew()).children("Cancel"),
+		)
 		const edit = (field: typeof Field.Type) => ({ value }: { readonly value: string }) => ProjectEditorMessage.Edited({ field, value })
 		return Dialog(h, {
 			open: true,
@@ -104,8 +152,11 @@ export const ProjectEditorNoDeps = Html.component({
 					Textarea(h).attrs({ ...attrs, rows: "2", placeholder: "The outcome, in a sentence." }).value(draft.summary).on("input", edit("summary"))),
 				h.div.attrs(sx(styles.pair)).children(
 					FormField(h, { id: "project-status", label: "Status" }, (attrs) =>
-						Select(h).attrs(attrs).value(draft.status).on("change", edit("status")).children(
-							...ProjectStatus.literals.map((s) => h.option.key(s).attrs({ value: s }).children(projectStatusLabel[s])))),
+						Select(h).attrs(attrs).value(draft.statusId ?? draft.status).on("change", edit("status")).children(
+							// grouped by kind, so a named status says what it counts as
+							...ProjectStatus.literals.map((kind) => h.optgroup.key(kind).attrs({ label: projectStatusLabel[kind] }).children(
+								...workspace.projectStatuses.filter((st) => st.category === kind).map((st) => h.option.key(st.id).attrs({ value: st.id }).children(st.name)))),
+							h.option.key(NEW_STATUS).attrs({ value: NEW_STATUS }).children("New status…"))),
 					FormField(h, { id: "project-lead", label: "Lead" }, (attrs) =>
 						Select(h).attrs(attrs).value(draft.lead).on("change", edit("lead")).children(
 							...people.map((p) => h.option.key(p.id).attrs({ value: p.id }).children(p.name)))),
@@ -119,6 +170,13 @@ export const ProjectEditorNoDeps = Html.component({
 				FormField(h, { id: "project-teams", label: "Teams", group: true }, (field) =>
 					h.div.attrs({ role: "group", ...field, ...sx(styles.teams) }).children(...activeTeams(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)).map((t) =>
 						h.span.key(t.id).children(Checkbox(h, { key: t.id, label: t.name, checked: draft.teams.includes(t.id), onToggle: (on) => ProjectEditorMessage.ToggledTeam({ team: t.id, on }) }))))),
+				adding?.kind === "status" && naming,
+				FormField(h, { id: "project-labels", label: "Labels", group: true, optional: true }, (field) =>
+					h.div.attrs({ role: "group", ...field, ...sx(styles.teams) }).children(
+						...workspace.projectLabels.labels.map((l) => h.span.key(l.id).children(Checkbox(h, { key: `label-${l.id}`, label: l.name, checked: draft.labels?.includes(l.id) === true, onToggle: (on) => ProjectEditorMessage.ToggledLabel({ label: l.id, on }) }))),
+						adding?.kind !== "label" && Button(h, { size: "sm", emphasis: "ghost" }).attr("type", "button").on("click", ProjectEditorMessage.ClickedNewLabel()).children("New label"),
+					)),
+				adding?.kind === "label" && naming,
 				h.p.attrs({ role: "alert", ...sx(liveRegion.quiet, styles.problem) }).children(problem),
 			)])],
 			footer: [
@@ -133,4 +191,4 @@ export const ProjectEditorNoDeps = Html.component({
 	},
 })
 
-export const ProjectEditor = ProjectEditorNoDeps.pipe(Component.provide(Layer.mergeAll(SaveProject.layer, TrashProject.layer, GetWorkspace.layer).pipe(Layer.provide(IssuesLive))))
+export const ProjectEditor = ProjectEditorNoDeps.pipe(Component.provide(Layer.mergeAll(SaveProject.layer, TrashProject.layer, DefineProjectStatus.layer, AddProjectLabel.layer, GetWorkspace.layer).pipe(Layer.provide(IssuesLive))))

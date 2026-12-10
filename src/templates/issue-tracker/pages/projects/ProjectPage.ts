@@ -11,7 +11,7 @@ import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.
 import { defaultView, Value } from "../../../../domain/Record.ts"
 import { ago } from "../../components/ago.ts"
 import { RecordList } from "../../../../RecordList.ts"
-import { Edit } from "../../../../Property.ts"
+import { Edit, Pill } from "../../../../Property.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
@@ -28,7 +28,7 @@ import { AiMenu } from "../../components/AiMenu.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { issueFieldsFor, IssuesTag, issueShortcuts, quietFields } from "../../domain/Issue.ts"
-import { Health, initiativeOf, latestUpdate, personName, projectProgress, projectStatusLabel, WorkspaceTag, emptyWorkspace, teamIn } from "../../domain/Workspace.ts"
+import { Health, initiativeOf, latestUpdate, personName, projectLabelsOf, projectProgress, projectStatusName, WorkspaceTag, emptyWorkspace, teamIn } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { blockerChoices } from "../../roadmap.ts"
 import { SetBlockers } from "../../writes.ts"
@@ -244,7 +244,9 @@ export const ProjectPageNoDeps = Html.component({
 					h.p.attrs(sx(styles.summary)).children(project.summary),
 				),
 				h.dl.attrs(sx(styles.props)).children(
-					...prop("Status", h.span.attrs(sx(styles.chip)).children(projectStatusLabel[project.status], ` · ${Math.round(progress.share * 100)}%`)),
+					...prop("Status", h.span.attrs(sx(styles.chip)).children(projectStatusName(project, workspace.projectStatuses), ` · ${Math.round(progress.share * 100)}%`)),
+					...((project.labels?.length ?? 0) === 0 ? [] : prop("Labels", h.span.attrs({ role: "list", "aria-label": "Labels", ...sx(styles.blockers) }).children(
+						...projectLabelsOf(project, workspace.projectLabels).map((l) => h.span.key(l.value).attrs({ role: "listitem" }).children(Pill(h, l)))))),
 					...prop("Lead", h.span.attrs(sx(styles.chip)).children(Avatar(h, { id: project.lead, name: personName(project.lead), size: "xs", decorative: true }), personName(project.lead))),
 					...prop("Members", h.span.attrs({ role: "list", "aria-label": `${project.members.length} members`, ...sx(styles.faces) }).children(
 						...project.members.map((m, i) => h.span.key(m).attrs({ role: "listitem", ...sx(i > 0 && styles.face) }).children(Avatar(h, { id: m, name: personName(m), size: "xs" }))),

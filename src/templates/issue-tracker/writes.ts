@@ -1,4 +1,4 @@
-import { LabelChange } from "../../domain/Labels.ts"
+import { Label, LabelChange } from "../../domain/Labels.ts"
 import { Command } from "effect/ui"
 import { Effect, Redacted, Schema } from "effect"
 import { AgentWorkTag } from "./domain/Agent.ts"
@@ -12,7 +12,7 @@ import { InboxTag } from "./domain/Inbox.ts"
 import { Block } from "../../Blocks.ts"
 import { RecordFile } from "../../RecordFiles.core.ts"
 import { SuggestionsTag } from "./domain/Suggestions.ts"
-import { Cycle, CycleChange, InitiativeChange, Project, ProjectDraft, WorkspaceTag } from "./domain/Workspace.ts"
+import { Cycle, CycleChange, InitiativeChange, Project, ProjectDraft, ProjectStatus, ProjectStatusDef, WorkspaceTag } from "./domain/Workspace.ts"
 import { Issues } from "./services/Issues.ts"
 import { Item, Value } from "../../domain/Record.ts"
 import { IssueNotFound, IssueRefused, IssuesTag, NewIssue, TriageDecision } from "./domain/Issue.ts"
@@ -217,6 +217,26 @@ export class SaveProject extends Command.Service<SaveProject>()("issue-tracker/S
 	invalidates: () => [WorkspaceTag],
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => (save) => issues.saveProject(save)))
+}
+
+/** Names a new project status. */
+export class DefineProjectStatus extends Command.Service<DefineProjectStatus>()("issue-tracker/DefineProjectStatus", {
+	args: { name: Schema.String, category: ProjectStatus },
+	success: ProjectStatusDef,
+	error: IssueRefused,
+	invalidates: () => [WorkspaceTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => (status) => issues.defineProjectStatus(status)))
+}
+
+/** Makes a project label. */
+export class AddProjectLabel extends Command.Service<AddProjectLabel>()("issue-tracker/AddProjectLabel", {
+	args: { name: Schema.String },
+	success: Label,
+	error: IssueRefused,
+	invalidates: () => [WorkspaceTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ name }) => issues.addProjectLabel(name)))
 }
 
 export class TrashProject extends Command.Service<TrashProject>()("issue-tracker/TrashProject", {

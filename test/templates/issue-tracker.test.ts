@@ -8,7 +8,7 @@ import { scopeIssues, viewOrder } from "../../src/templates/issue-tracker/compon
 import { issueFieldsFor, slaOf } from "../../src/templates/issue-tracker/domain/Issue.ts"
 import { slaDue, slaStage } from "../../src/domain/Sla.ts"
 import { issueValues } from "../../src/templates/issue-tracker/domain/IssueValues.ts"
-import { addDays, blankProject, burnUp, capacityUse, changeCycle, childInitiatives, draftOf, projectProblem, cycleName, cycleState, cycleTotals, healthCounts, initiativeHealth, initiativeOf, initiativeProgress, initiativeProjectIds, initiativeTree, parentProblem, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
+import { addDays, blankProject, burnUp, capacityUse, changeCycle, childInitiatives, draftOf, projectProblem, projectStatusName, cycleName, cycleState, cycleTotals, healthCounts, initiativeHealth, initiativeOf, initiativeProgress, initiativeProjectIds, initiativeTree, parentProblem, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { IssueTrackerRoute, viewRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
 import { paragraph } from "../../src/Blocks.ts"
@@ -647,6 +647,23 @@ describe("issue tracker: projects", () => {
 			expect(projectProblem({ ...draft, name: "Search" }, [{ ...made, trashed: true }], null)).toBeNull()
 			yield* issues.trashProject({ id: made.id, trashed: false })
 			expect((yield* issues.workspace).projects.find((p) => p.id === made.id)).toMatchObject({ name: "Search" })
+		})))
+
+	it("names project statuses within a kind, and labels projects", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const api = (yield* issues.workspace).projects.find((p) => p.id === "api")!
+			expect(projectStatusName(api, (yield* issues.workspace).projectStatuses)).toBe("In review")
+			expect((yield* Effect.flip(issues.defineProjectStatus({ name: " in REVIEW ", category: "started" }))).reason).toBe("There's already a status called In review.")
+			const blocked = yield* issues.defineProjectStatus({ name: "Blocked", category: "paused" })
+			// it sits with its kind, so menus and groups keep the kinds in order
+			expect((yield* issues.workspace).projectStatuses.map((s) => s.name)).toEqual(["Planned", "In progress", "In review", "Paused", "Blocked", "Completed"])
+			const label = yield* issues.addProjectLabel("Security")
+			const saved = yield* issues.saveProject({ id: api.id, draft: { ...draftOf(api), statusId: blocked.id, status: "paused", labels: [label.id] } })
+			expect(saved).toMatchObject({ status: "paused", statusId: blocked.id, labels: [label.id] })
+			// a kind picked without a named status takes the kind's own
+			expect(yield* issues.saveProject({ id: api.id, draft: { ...draftOf(saved), status: "completed" } })).toMatchObject({ status: "completed", statusId: "completed" })
+			expect((yield* Effect.flip(issues.saveProject({ id: api.id, draft: { ...draftOf(saved), labels: ["gone"] } }))).reason).toBe("That label isn't available any more.")
 		})))
 })
 

@@ -5,7 +5,7 @@ import { addDays as addIsoDays, type IsoDate } from "../../../dates/DateMath.ts"
 import type { Item } from "../../../domain/Record.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { categoryOf, isClosedCategory, isStartedCategory, WorkflowState } from "../../../domain/Workflow.ts"
-import { LabelSet } from "../../../domain/Labels.ts"
+import { labelChoices, LabelSet } from "../../../domain/Labels.ts"
 import { issueValues } from "./IssueValues.ts"
 import { IssueTemplate, TeamSlaRules } from "./Team.ts"
 
@@ -133,6 +133,26 @@ export const ProjectStatus = /* @__PURE__ */ Schema.Literals(["planned", "starte
 export type ProjectStatus = typeof ProjectStatus.Type
 export const projectStatusLabel: Record<ProjectStatus, string> = { planned: "Planned", started: "In progress", paused: "Paused", completed: "Completed" }
 
+/** A status the workspace names, in one of the four kinds: "In review" is a kind of in progress. */
+export const ProjectStatusDef = /* @__PURE__ */ Schema.Struct({ id: Schema.String, name: Schema.String, category: ProjectStatus })
+export type ProjectStatusDef = typeof ProjectStatusDef.Type
+
+/** One status per kind, each with the kind's id, so a project without a named status has one. */
+export const defaultProjectStatuses: ReadonlyArray<ProjectStatusDef> = ProjectStatus.literals.map((category) => ({ id: category, name: projectStatusLabel[category], category }))
+
+/** A project's status as the workspace names it. */
+export const projectStatusName = (project: { readonly status: ProjectStatus; readonly statusId?: string | undefined }, statuses: ReadonlyArray<ProjectStatusDef>) =>
+	statuses.find((s) => s.id === (project.statusId ?? project.status))?.name ?? projectStatusLabel[project.status]
+
+/** Why a new status can't be added, or null: a name, not too long, not taken. */
+export const projectStatusProblem = (statuses: ReadonlyArray<ProjectStatusDef>, name: string): string | null => {
+	const trimmed = name.trim()
+	if (trimmed === "") return "Name the status."
+	if (trimmed.length > 40) return "Keep the name under 40 characters."
+	const twin = statuses.find((s) => s.name.toLowerCase() === trimmed.toLowerCase())
+	return twin === undefined ? null : `There's already a status called ${twin.name}.`
+}
+
 /** A body of work with an outcome and a date, across teams. Its issues carry its id. */
 export const Project = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
@@ -152,6 +172,10 @@ export const Project = /* @__PURE__ */ Schema.Struct({
 	trashed: Schema.optional(Schema.Boolean),
 	/** the projects that have to finish before this one starts */
 	blockedBy: Schema.optional(Schema.Array(Schema.String)),
+	/** the workspace status it's in; `status` is that status's kind. Unset: the kind's own status */
+	statusId: Schema.optional(Schema.String),
+	/** project labels' ids */
+	labels: Schema.optional(Schema.Array(Schema.String)),
 })
 export type Project = typeof Project.Type
 
@@ -165,14 +189,23 @@ export const ProjectDraft = /* @__PURE__ */ Schema.Struct({
 	/** YYYY-MM-DD */
 	start: Schema.String,
 	target: Schema.String,
+	/** a workspace status; the service sets `status` to its kind */
+	statusId: Schema.optional(Schema.String),
+	labels: Schema.optional(Schema.Array(Schema.String)),
 })
 export type ProjectDraft = typeof ProjectDraft.Type
 
-export const draftOf = (p: Project): ProjectDraft => ({ name: p.name, summary: p.summary, status: p.status, lead: p.lead, teams: p.teams, start: p.start.slice(0, 10), target: p.target.slice(0, 10) })
+export const draftOf = (p: Project): ProjectDraft => ({ name: p.name, summary: p.summary, status: p.status, statusId: p.statusId ?? p.status, labels: p.labels ?? [], lead: p.lead, teams: p.teams, start: p.start.slice(0, 10), target: p.target.slice(0, 10) })
 
 /** A new project: planned, led by the reader, from today for six weeks. */
 export const blankProject = (lead: string, team: string, today: string): ProjectDraft =>
-	({ name: "", summary: "", status: "planned", lead, teams: [team], start: today.slice(0, 10), target: addDays(today, 42) })
+	({ name: "", summary: "", status: "planned", statusId: "planned", labels: [], lead, teams: [team], start: today.slice(0, 10), target: addDays(today, 42) })
+
+/** The draft in workspace status `id`, its kind following. */
+export const withStatus = (draft: ProjectDraft, statuses: ReadonlyArray<ProjectStatusDef>, id: string): ProjectDraft => {
+	const found = statuses.find((s) => s.id === id)
+	return found === undefined ? draft : { ...draft, statusId: found.id, status: found.category }
+}
 
 /** Why the form can't save, or null: a unique name, a known lead, a team, and a target after the start. */
 export const projectProblem = (draft: ProjectDraft, projects: ReadonlyArray<Project>, id: string | null): string | null => {
@@ -252,6 +285,10 @@ export const Workspace = /* @__PURE__ */ Schema.Struct({
 	projects: Schema.Array(Project),
 	initiatives: Schema.Array(Initiative),
 	labels: LabelSet,
+	/** the statuses a project can be in, each a kind of planned, in progress, paused or completed */
+	projectStatuses: Schema.Array(ProjectStatusDef),
+	/** labels for projects, kept apart from the issues' */
+	projectLabels: LabelSet,
 })
 export type Workspace = typeof Workspace.Type
 
@@ -270,8 +307,25 @@ export const defaultLabels: LabelSet = {
 	],
 }
 
+/** The project labels a workspace starts with. */
+export const defaultProjectLabels: LabelSet = {
+	groups: [],
+	labels: [
+		{ id: "pl-revenue", name: "Revenue", tone: "green", group: null },
+		{ id: "pl-customer", name: "Customer ask", tone: "blue", group: null },
+		{ id: "pl-debt", name: "Tech debt", tone: "orange", group: null },
+	],
+}
+
+/** The statuses a workspace starts with: the four kinds, and In review among the in progress. */
+export const seedProjectStatuses: ReadonlyArray<ProjectStatusDef> = [...defaultProjectStatuses.slice(0, 2), { id: "in-review", name: "In review", category: "started" }, ...defaultProjectStatuses.slice(2)]
+
+/** A project's labels as pills, in the set's order. */
+export const projectLabelsOf = (project: { readonly labels?: ReadonlyArray<string> | undefined }, set: LabelSet) =>
+	labelChoices(set).filter((o) => project.labels?.includes(o.value) === true)
+
 /** Before the workspace loads: nothing, not even a workflow. */
-export const emptyWorkspace: Workspace = { teams: startingTeams, states: [], slaRules: {}, templates: [], cycles: [], projects: [], initiatives: [], labels: defaultLabels }
+export const emptyWorkspace: Workspace = { teams: startingTeams, states: [], slaRules: {}, templates: [], cycles: [], projects: [], initiatives: [], labels: defaultLabels, projectStatuses: defaultProjectStatuses, projectLabels: { groups: [], labels: [] } }
 
 /**
  * The teams as the settings keep them, with what issues need: a key for their numbers and a color.

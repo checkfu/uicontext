@@ -26,7 +26,8 @@ import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { pushTo } from "../../../../layout/stack.ts"
 import { issueFieldsFor } from "../../domain/Issue.ts"
 import type { WorkflowState } from "../../../../domain/Workflow.ts"
-import { capacityUse, changeCycle, type Cycle, type CycleChange, cycleDates, cycleName, cycleState, cycleTotals, cycleWhen, childInitiatives, Health, healthColor, healthCounts, healthLabel, type Initiative, type InitiativeChange, initiativeHealth, initiativeOf, initiativeProgress, initiativeStatusLabel, initiativeTree, latestUpdate, parentProblem, personName, type Project, projectProgress, projectStatusLabel, shortDate, type Workspace, emptyWorkspace } from "../../domain/Workspace.ts"
+import { capacityUse, changeCycle, type Cycle, type CycleChange, cycleDates, cycleName, cycleState, cycleTotals, cycleWhen, childInitiatives, Health, healthColor, healthCounts, healthLabel, type Initiative, type InitiativeChange, initiativeHealth, initiativeOf, initiativeProgress, initiativeStatusLabel, initiativeTree, latestUpdate, parentProblem, personName, type Project, projectLabelsOf, projectProgress, projectStatusName, shortDate, type Workspace, emptyWorkspace } from "../../domain/Workspace.ts"
+import { Pill } from "../../../../native/Fields.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
@@ -88,6 +89,7 @@ const styles = themed((t) => ({
 	problem: { ...t.type.body, color: t.color.danger },
 	form: { gap: t.space.lg },
 	blockers: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: t.space.md, rowGap: t.space.xs },
+	pills: { flexDirection: "row", flexWrap: "wrap", gap: t.space.xs },
 } as const))
 
 type S = ReturnType<typeof styles>
@@ -304,14 +306,16 @@ export const CycleScreen = Native.component({
 
 // --- projects -------------------------------------------------------------------------------------
 
-const projectCard = <M>(h: Native.H<M>, s: S, project: Project, issues: ReadonlyArray<Item>, states: ReadonlyArray<WorkflowState>, now: string, onPress: M) => {
-	const progress = projectProgress(project.id, issues, states)
+const projectCard = <M>(h: Native.H<M>, s: S, project: Project, issues: ReadonlyArray<Item>, workspace: Pick<Workspace, "states" | "projectStatuses" | "projectLabels">, now: string, onPress: M) => {
+	const progress = projectProgress(project.id, issues, workspace.states)
+	const status = projectStatusName(project, workspace.projectStatuses)
+	const labels = projectLabelsOf(project, workspace.projectLabels)
 	const health = latestUpdate(project)?.health
 	return Pressable(h, { onPress, props: { ...pressFeedback(s.pressed) } })
 		.key(project.id)
 		.style(s.card)
 		.prop("role", "button")
-		.prop("accessibilityLabel", [project.name, projectStatusLabel[project.status], health === undefined ? undefined : healthLabel[health], `Target ${shortDate(project.target, now)}`, doneOf(progress.done, progress.issues)].filter((x) => x !== undefined).join(". "))
+		.prop("accessibilityLabel", [project.name, status, ...labels.map((l) => l.label), health === undefined ? undefined : healthLabel[health], `Target ${shortDate(project.target, now)}`, doneOf(progress.done, progress.issues)].filter((x) => x !== undefined).join(". "))
 		.prop("testID", `project-${project.id}`)
 		.children(
 			h.view.style(s.top).children(
@@ -319,7 +323,8 @@ const projectCard = <M>(h: Native.H<M>, s: S, project: Project, issues: Readonly
 				h.text.style(s.name).prop("numberOfLines", 1).children(project.name),
 				health !== undefined && h.text.style({ ...s.meta, color: healthColor[health] }).children(healthLabel[health]),
 			),
-			h.text.style(s.meta).children(`${projectStatusLabel[project.status]} · ${personName(project.lead)} · Target ${shortDate(project.target, now)}`),
+			h.text.style(s.meta).children(`${status} · ${personName(project.lead)} · Target ${shortDate(project.target, now)}`),
+			labels.length > 0 && h.view.style(s.pills).children(...labels.map((l) => h.view.key(l.value).children(Pill(h, l)))),
 			Progress(h, { label: "Done", hideLabel: true, value: progress.share * 100, size: "sm", tone: "success" }),
 		)
 }
@@ -358,7 +363,8 @@ export const ProjectsScreen = Native.component({
 		const { now, page } = h.props
 		if (!AsyncResult.isSuccess(h.queries.workspace)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, h.queries.workspace, { label: "Loading plans", fill: true, retry: ProjectsMessage.PressedRetry(), ready: () => null }))
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
-		const { projects, states } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const { projects } = workspace
 		const order = ["started", "planned", "paused", "completed"] as const
 		return h.view.style(s.screen).children(
 			projects.length === 0
@@ -367,11 +373,12 @@ export const ProjectsScreen = Native.component({
 					LargeTitle(h, page),
 					h.view.key("projects").style(s.content).children(
 						h.view.key("actions").style(s.actions).children(Button(h, { label: "New project", emphasis: "outline", size: "sm", onPress: ProjectsMessage.PressedNewProject(), testID: "new-project" })),
-						...order.flatMap((status) => {
-							const these = projects.filter((p) => p.status === status)
+						// a section per named status, the kinds in working order: In review follows In progress
+						...order.flatMap((kind) => workspace.projectStatuses.filter((st) => st.category === kind)).flatMap((status) => {
+							const these = projects.filter((p) => (p.statusId ?? p.status) === status.id)
 							return these.length === 0 ? [] : [
-								h.text.key(`h-${status}`).style(s.section).prop("role", "heading").children(projectStatusLabel[status]),
-								...these.map((p) => projectCard(h, s, p, issues, states, now, ProjectsMessage.PressedProject({ id: p.id }))),
+								h.text.key(`h-${status.id}`).style(s.section).prop("role", "heading").children(status.name),
+								...these.map((p) => projectCard(h, s, p, issues, workspace, now, ProjectsMessage.PressedProject({ id: p.id }))),
 							]
 						}),
 					),
@@ -437,7 +444,8 @@ export const ProjectScreen = Native.component({
 			h.scroll.style(s.list).contentContainerStyle(s.issues).children(
 				h.view.style(s.head).children(
 					h.text.style(s.title).prop("role", "heading").children(project.name),
-					h.text.style(s.meta).children(`${projectStatusLabel[project.status]} · Led by ${personName(project.lead)} · Target ${shortDate(project.target, now)}`),
+					h.text.style(s.meta).children(`${projectStatusName(project, workspace.projectStatuses)} · Led by ${personName(project.lead)} · Target ${shortDate(project.target, now)}`),
+					(project.labels?.length ?? 0) > 0 && h.view.style(s.pills).prop("testID", "project-labels").children(...projectLabelsOf(project, workspace.projectLabels).map((l) => h.view.key(l.value).children(Pill(h, l)))),
 					h.view.style(s.actions).children(Button(h, { label: "Edit project", emphasis: "outline", size: "sm", onPress: ProjectsMessage.PressedEditProject(), testID: "edit-project" })),
 					project.summary !== "" && h.text.style(s.summary).children(project.summary),
 					initiative !== undefined && Pressable(h, { onPress: ProjectsMessage.PressedInitiative({ id: initiative.id }), props: { ...pressFeedback(s.pressed) } })
@@ -654,7 +662,7 @@ export const InitiativeScreen = Native.component({
 					h.text.style(s.section).prop("role", "heading").children(`Projects · ${rollUp.projects.length}`),
 					rollUp.projects.length === 0
 						? h.text.style(s.meta).children("No projects yet. Projects that work toward this goal show here.")
-						: rollUp.projects.map((p) => projectCard(h, s, p, all, workspace.states, now, InitiativeMessage.PressedProject({ id: p.id }))),
+						: rollUp.projects.map((p) => projectCard(h, s, p, all, workspace, now, InitiativeMessage.PressedProject({ id: p.id }))),
 				),
 			),
 			Sheet(h, {
