@@ -47,7 +47,11 @@ const styles = stylex.create({
 		marginInline: "auto",
 		display: "flex",
 		alignItems: "center",
-		flexWrap: "wrap",
+		// one line at any width: on a narrow screen the buttons scroll under the count
+		flexWrap: "nowrap",
+		overflowX: "auto",
+		overscrollBehaviorX: "contain",
+		scrollbarWidth: "none",
 		gap: space.xs,
 		minHeight: density.control,
 		padding: space.xs,
@@ -66,11 +70,12 @@ const styles = stylex.create({
 		transitionDuration: motion.enter,
 		transitionTimingFunction: motion.easeOut,
 	},
-	count: { fontWeight: weight.medium, color: color.fg, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+	count: { flexShrink: 0, fontWeight: weight.medium, color: color.fg, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	// the count and its ✕ read as one: what's chosen, and the way out of it
 	clear: { marginInlineEnd: space.xs, color: color.faint },
 	divider: { width: stroke.hairline, alignSelf: "stretch", marginBlock: space.xs, marginInline: space.xs, backgroundColor: color.line },
-	pill: { borderRadius: corner.pill },
+	// buttons keep their width and scroll rather than squeeze
+	pill: { borderRadius: corner.pill, flexShrink: 0 },
 	icon: { width: 14, height: 14, flexShrink: 0 },
 	notice: { color: color.danger, fontSize: font.sm },
 })

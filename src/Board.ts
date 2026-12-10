@@ -1181,6 +1181,9 @@ export const Board = /* @__PURE__ */ Html.component({
 		const peeked = model.peek === null ? undefined : layout.byId.get(model.peek)
 		// the right-click menu: each card's area is named by the card's id after this prefix
 		const cardMenuPrefix = `${h.id("card-menu")}-`
+		const boardKeyset = new Set([...HANDLED, ...collectionKeys(boardShortcuts(props))])
+		const boardKeys = ({ key, shift, alt, ctrl, meta, editable }: { readonly key: string; readonly shift: boolean; readonly alt: boolean; readonly ctrl: boolean; readonly meta: boolean; readonly editable: boolean }) =>
+			!editable && boardKeyset.has(key) ? BoardMessage.PressedKey({ key, shift, alt, mod: ctrl || meta }) : undefined
 		const cardMenuItem = model.cardMenu.target?.startsWith(cardMenuPrefix) === true ? model.cardMenu.target.slice(cardMenuPrefix.length) : null
 		const cardMenuEntries = props.menu === undefined
 			? []
@@ -1334,7 +1337,8 @@ export const Board = /* @__PURE__ */ Html.component({
 								...(area === undefined ? sx(cardStyle) : {}),
 							})
 						// one builder type either way, so the chained handlers below type against it
-						const card = (area === undefined ? base : (area(base, `${cardMenuPrefix}${item.id}`, cardStyle) as typeof base))
+						// a card that opens the menu takes the board's keys too, or the menu's would swallow them
+						const card = (area === undefined ? base : (area(base, `${cardMenuPrefix}${item.id}`, cardStyle) as typeof base).on("keydown", boardKeys, { preventDefault: true }))
 							.on("focusin", BoardMessage.FocusedCard({ item: item.id }))
 							.on("click", ({ shift, ctrl, meta }) => BoardMessage.ClickedCard({ item: item.id, shift, mod: ctrl || meta }))
 							.children(
@@ -1545,14 +1549,7 @@ export const Board = /* @__PURE__ */ Html.component({
 
 					const columns = h.div
 							.attrs({ role: "group", "aria-label": props.label, "data-board": "", ...sx(styles.board, compact && styles.boardCompact) })
-							.on(
-								"keydown",
-								({ key, shift, alt, ctrl, meta, editable }) =>
-									!editable && (HANDLED.has(key) || collectionKeys(boardShortcuts(props)).has(key))
-										? BoardMessage.PressedKey({ key, shift, alt, mod: ctrl || meta })
-										: undefined,
-								{ preventDefault: true },
-							)
+							.on("keydown", boardKeys, { preventDefault: true })
 							.children(...layout.columns.map(columnView))
 					return h.div.attrs(sx(styles.menuHost)).children(
 						// with no card to show, the caller's own empty state, when it passes `slots.empty`, replaces the columns

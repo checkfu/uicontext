@@ -1,6 +1,8 @@
+import { only } from "../../../src/Emit.ts"
 import type { BoardProps } from "../../../src/Board.core.ts"
 import { Board } from "../../../src/native/Board.ts"
-import { scene } from "../demo.ts"
+import type { Item } from "../../../src/domain/Record.ts"
+import { type Draw, scene } from "../demo.ts"
 
 const board: BoardProps = {
 	label: "Tasks",
@@ -16,6 +18,21 @@ const board: BoardProps = {
 	view: { groupBy: "status" },
 	total: "points",
 	create: "New task",
+	shortcuts: [{ key: "s", field: "status" }],
+	// a card held and let go in place opens its sheet: Move to, its fields' choices, then these
+	menu: { entries: [{ _tag: "Item", value: "archive", label: "Put away" }] },
 }
 
-export default scene((h) => Board(h, { props: board }))
+const BoardDemo: Draw = (h, s) => {
+	const records = s.get<ReadonlyArray<Item>>("records", board.records)
+	return Board(h, {
+		key: "board",
+		props: { ...board, records },
+		onEmit: only({
+			RequestedEdit: ({ item, key, value }) => s.to("records", records.map((r) => (r.id === item ? { ...r, values: { ...r.values, [key]: value } } : r))),
+			RequestedAction: ({ items }) => s.to("records", records.filter((r) => !items.includes(r.id))),
+		}),
+	})
+}
+
+export default scene(BoardDemo)

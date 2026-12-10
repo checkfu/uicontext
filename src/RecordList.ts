@@ -1387,6 +1387,8 @@ export const RecordList = /* @__PURE__ */ Html.component({
 			...collectionKeys(shortcuts),
 			...(props.actions ?? []).flatMap((a) => (a.key === undefined ? [] : [a.key.toLowerCase(), a.key.toUpperCase()])),
 		])
+		const listKeys = ({ key, shift, alt, ctrl, meta, editable }: { readonly key: string; readonly shift: boolean; readonly alt: boolean; readonly ctrl: boolean; readonly meta: boolean; readonly editable: boolean }) =>
+			!editable && handled.has(key) ? RecordListMessage.PressedKey({ key, shift, alt, mod: ctrl || meta }) : undefined
 		const editingProperty = model.editing === null ? undefined : propertyOf(props, model.editing.key)
 		const editingItem = model.editing === null ? undefined : layout.byId.get(model.editing.item)
 		const menuOpen = editingProperty !== undefined && editingItem !== undefined && editorOf(editingProperty) === "menu"
@@ -1728,7 +1730,8 @@ export const RecordList = /* @__PURE__ */ Html.component({
 								...(props.reorderable === true ? dragSortAttrs.item(item.id, item.locked !== undefined, across ? undefined : (entry.group ?? undefined)) : {}),
 							})
 						// a row opens the menu without becoming a Tab stop: its cells are
-						const row = area === undefined ? attrs : (area(attrs.attr("tabindex", "-1"), `${rowMenuPrefix}${item.id}`, rowStyle) as typeof attrs)
+						// a row that opens the menu takes the list's keys too, or the menu's would swallow them
+						const row = area === undefined ? attrs : (area(attrs.attr("tabindex", "-1"), `${rowMenuPrefix}${item.id}`, rowStyle) as typeof attrs).on("keydown", listKeys, { preventDefault: true })
 						return row.children(
 							...starts.map((c) => cellView(item, c.column, c.property, false)),
 							title,
@@ -1790,14 +1793,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 												...(props.reorderable === true ? dragSortAttrs.zone("rows") : {}),
 												...sx(styles.grid),
 											})
-											.on(
-												"keydown",
-												({ key, shift, alt, ctrl, meta, editable }) =>
-													!editable && handled.has(key)
-														? RecordListMessage.PressedKey({ key, shift, alt, mod: ctrl || meta })
-														: undefined,
-												{ preventDefault: true },
-											)
+											.on("keydown", listKeys, { preventDefault: true })
 											.children(
 												virtualList
 													.list(h.div)

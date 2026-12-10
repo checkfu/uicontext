@@ -175,13 +175,15 @@ const styles = stylex.create({
 // (the editor's `/` menu, a picker's) opens, or a key moves the highlight, under a still pointer, the
 // browser reports the pointer entering (or leaving) the row now under it, and the list would
 // highlight that row over the one the keys chose. After a key, those reports are dropped until the
-// pointer really moves. It runs wherever this module loads.
+// pointer really moves. A right click counts too: its menu opens under the pointer, and the row it
+// lands on (often a submenu) shouldn't light up and open on its own. It runs wherever this module loads.
 const ROWS = '[data-menu-popup] [data-menu-item], [role="listbox"] [role="option"]'
 const ignoreRestingPointer = (view: Window) => {
 	let keyed = false
 	let x = Number.NaN
 	let y = Number.NaN
 	view.addEventListener("keydown", () => (keyed = true), { capture: true, passive: true })
+	view.addEventListener("contextmenu", () => (keyed = true), { capture: true, passive: true })
 	view.addEventListener(
 		"pointermove",
 		(event) => {
