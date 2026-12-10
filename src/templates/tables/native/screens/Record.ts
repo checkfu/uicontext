@@ -43,10 +43,10 @@ const styles = themed((t) => ({
 	// Detail pads itself to the screen's gutter
 	content: { paddingBottom: t.space.xxl },
 	section: { gap: t.space.sm },
-	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
+	heading: { ...t.type.meta, color: t.color.faint, fontWeight: t.weight.medium },
 	links: { borderWidth: t.stroke.hairline, borderColor: t.color.line, borderRadius: t.corner.card, overflow: "hidden", backgroundColor: t.color.panel },
-	link: { gap: 2, minHeight: t.density.control + t.space.md, justifyContent: "center", paddingHorizontal: t.space.lg, paddingVertical: t.space.sm },
-	pressed: { backgroundColor: t.color.hover },
+	link: { gap: t.space.xxs, minHeight: t.density.listRow, justifyContent: "center", paddingHorizontal: t.space.lg, paddingVertical: t.space.sm },
+	pressed: { backgroundColor: t.color.pressed },
 	name: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.medium },
 	meta: { ...t.type.meta, color: t.color.muted },
 	empty: { ...t.type.body, color: t.color.faint },
