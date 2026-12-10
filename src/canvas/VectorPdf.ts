@@ -219,8 +219,8 @@ interface Writer {
 	readonly ops: Array<string>
 	readonly alphas: Map<string, string>
 	readonly shadings: Array<string>
-	/** soft masks: the gray shading of a gradient's stop opacities */
-	readonly masks: Array<{ readonly shading: string; readonly box: string }>
+	/** soft masks: a gradient's stop opacities as a gray shading, or an SVG mask's shapes; drawn in `box` */
+	readonly masks: Array<{ readonly shading?: string; readonly draw: string; readonly box: string }>
 	/** see-through groups: what they draw, faded together as one */
 	readonly groups: Array<string>
 	readonly images: ReadonlyMap<string, PdfImage>
@@ -278,7 +278,7 @@ const shadingOf = (w: Writer, grad: SvgNode, filter: ColorFilter | null): { read
 	const [x1, y1, x2, y2] = (radial ? [cx - r, cy - r, cx + r, cy + r] : [a["x1"], a["y1"], a["x2"], a["y2"]].map((v) => num(v))) as [number, number, number, number]
 	const reach = radial ? r * 9 : (Math.abs(x2 - x1) + Math.abs(y2 - y1)) * 2 + 1
 	const box = [Math.min(x1, x2) - reach, Math.min(y1, y2) - reach, Math.max(x1, x2) + reach, Math.max(y1, y2) + reach].map(fmt).join(" ")
-	w.masks.push({ shading: `<< /ShadingType ${type} /ColorSpace /DeviceGray ${coords} /Function ${fnOf((c) => [c.a])} /Extend [true true] >>`, box })
+	w.masks.push({ shading: `<< /ShadingType ${type} /ColorSpace /DeviceGray ${coords} /Function ${fnOf((c) => [c.a])} /Extend [true true] >>`, draw: "/A sh", box })
 	return { name, alpha: 1, mask: `/SM${w.masks.length - 1}`, ...(matrix !== undefined && { matrix }) }
 }
 
@@ -470,13 +470,26 @@ const walk = (w: Writer, n: SvgNode, inherited: Paint, alpha: number, filter: Co
 		const shadow = fx?.children.find((c) => c.tag === "fedropshadow")
 		// a see-through group of several fades as one, as SVG draws it: where its parts meet or overlap,
 		// fading each would show seams and darker laps
-		const together = num(a["opacity"], 1) < 1 && n.children.length > 1
+		// a luminance mask (an angular gradient's stop opacities): its shapes in gray, as a soft mask over
+		// the group as one, as SVG masks it; masking each part would mask their laps twice
+		const mask = w.ids.get(refOf(a["mask"]) ?? "")
+		let masked = ""
+		if (mask?.tag === "mask") {
+			const at = w.ops.length
+			for (const k of mask.children) walk(w, k, { fill: undefined, stroke: undefined }, 1, null)
+			const m = mask.attrs
+			const x = num(m["x"]), y = num(m["y"])
+			w.masks.push({ draw: w.ops.splice(at).join("\n"), box: [x, y, x + num(m["width"]), y + num(m["height"])].map(fmt).join(" ") })
+			masked = `/SM${w.masks.length - 1} gs`
+		}
+		const together = masked !== "" || (num(a["opacity"], 1) < 1 && n.children.length > 1)
 		const from = w.ops.length
 		const inner = together ? 1 : own
 		if (shadow !== undefined) drawShadow(w, n.children, shadow, inner, tint)
 		for (const k of n.children) walk(w, k, paint, inner, tint)
 		if (together) {
 			w.groups.push(w.ops.splice(from).join("\n"))
+			if (masked !== "") w.ops.push(masked)
 			alphaOp(w, own, own)
 			w.ops.push(`/Fm${w.groups.length - 1} Do`)
 		}
@@ -515,10 +528,6 @@ export const svgToPdf = (svg: string, images: ReadonlyMap<string, PdfImage> = ne
 	const fontAt = 5
 	const maskAt = fontAt + fonts.length
 	const pictureAt = maskAt + writer.masks.length
-	const maskObjects = writer.masks.map(({ shading, box }) => {
-		const draw = "/A sh"
-		return [latin1(`<< /Type /XObject /Subtype /Form /BBox [${box}] /Group << /S /Transparency /CS /DeviceGray >> /Resources << /Shading << /A ${shading} >> >> /Length ${draw.length} >>\nstream\n${draw}\nendstream`)]
-	})
 	const pictureObjects: Array<ReadonlyArray<Uint8Array>> = []
 	const pictureRefs: Array<string> = []
 	pictures.forEach((img, i) => {
@@ -539,6 +548,9 @@ export const svgToPdf = (svg: string, images: ReadonlyMap<string, PdfImage> = ne
 		writer.shadings.length === 0 ? "" : `/Shading << ${writer.shadings.join(" ")} >>`,
 		pictureRefs.length + groupRefs.length === 0 ? "" : `/XObject << ${[...pictureRefs, ...groupRefs].join(" ")} >>`,
 	].filter((r) => r !== "").join(" ")
+	// a mask of shapes draws with the page's resources
+	const maskObjects = writer.masks.map(({ shading, draw, box }) =>
+		[latin1(`<< /Type /XObject /Subtype /Form /BBox [${box}] /Group << /S /Transparency /CS /DeviceGray >> /Resources << ${shading === undefined ? resources : `/Shading << /A ${shading} >>`} >> /Length ${draw.length} >>\nstream\n${draw}\nendstream`)])
 	const pw = fmt(w), ph = fmt(h)
 	const body = latin1(content)
 	const bytes = pdfDocument([

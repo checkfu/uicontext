@@ -75,13 +75,24 @@ const svgPaint = (p: Paint, w: number, h: number, ctx: Context) => {
 	const kind = p.gradient.kind ?? "linear"
 	// SVG draws no conic gradient: an angular one is wedges of flat color, filling the shape as a pattern
 	if (kind === "angular") {
-		// see-through all over: opaque wedges, lapped so no seam shows, faded together as one group;
-		// see-through wedges side by side would let the background through where their edges meet
+		// the wedges are opaque, lapped so no seam shows: see-through wedges side by side would let the
+		// background through where their edges meet. One opacity all over fades them together as one
+		// group; stops of different opacities fade them through a mask of those opacities, drawn as
+		// gray wedges lapped the same way
+		const opacity = p.opacity ?? 1
 		const alphas = p.gradient.stops.map((s) => parseHex(s.color)?.a ?? 1)
-		const fade = alphas.every((a) => Math.abs(a - alphas[0]!) < 0.001) ? alphas[0]! * (p.opacity ?? 1) : 1
-		const solid = fade < 1 ? { ...p.gradient, stops: p.gradient.stops.map((s) => ({ ...s, color: opaque(s.color) })) } : p.gradient
-		const wedges = angularWedges(solid, w, h).map((x) => `<path d="${x.d}" fill="${toCss(x.color, fade < 1 ? 1 : (p.opacity ?? 1))}"/>`).join("")
-		ctx.defs.push(`<pattern id="${id}" patternUnits="userSpaceOnUse" x="0" y="0" width="${n(Math.max(w, 1e-3))}" height="${n(Math.max(h, 1e-3))}">${fade < 1 ? `<g opacity="${n(fade)}">${wedges}</g>` : wedges}</pattern>`)
+		const even = alphas.every((a) => Math.abs(a - alphas[0]!) < 0.001)
+		const solid = { ...p.gradient, stops: p.gradient.stops.map((s) => ({ ...s, color: opaque(s.color) })) }
+		const wedges = angularWedges(solid, w, h).map((x) => `<path d="${x.d}" fill="${toCss(x.color)}"/>`).join("")
+		const box = `x="0" y="0" width="${n(Math.max(w, 1e-3))}" height="${n(Math.max(h, 1e-3))}"`
+		let body = wedges
+		if (!even) {
+			const gray = (a: number) => toHex({ r: a * 255, g: a * 255, b: a * 255, a: 1 })
+			const fades = { ...p.gradient, stops: p.gradient.stops.map((s, i) => ({ ...s, color: gray(alphas[i]! * opacity) })) }
+			ctx.defs.push(`<mask id="${id}-fade" maskUnits="userSpaceOnUse" ${box}>${angularWedges(fades, w, h).map((x) => `<path d="${x.d}" fill="${x.color}"/>`).join("")}</mask>`)
+			body = `<g mask="url(#${id}-fade)">${wedges}</g>`
+		} else if (alphas[0]! * opacity < 1) body = `<g opacity="${n(alphas[0]! * opacity)}">${wedges}</g>`
+		ctx.defs.push(`<pattern id="${id}" patternUnits="userSpaceOnUse" ${box}>${body}</pattern>`)
 		return `url(#${id})`
 	}
 	const stops = sortedStops(p.gradient).map((s) => `<stop offset="${n(s.at)}" stop-color="${toCss(s.color, p.opacity ?? 1)}"/>`).join("")

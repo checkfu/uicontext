@@ -65,7 +65,8 @@ describe("paint", () => {
 		const r = sceneToSvg([box([radial])], { sketch: false, look: "design", background: null })!.svg
 		expect(r).toContain('<radialGradient id="paint-0" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="matrix(50 0 0 25 50 25)">')
 		const a = sceneToSvg([box([angular])], { sketch: false, look: "design", background: null })!.svg
-		expect(a).toMatch(/<pattern id="paint-0" patternUnits="userSpaceOnUse" x="0" y="0" width="100" height="50">(<path d="[^"]+" fill="[^"]+"\/>){90}<\/pattern>/u)
+		// its stops fade out: the wedges are masked by their opacities (below)
+		expect(a).toMatch(/<pattern id="paint-0" patternUnits="userSpaceOnUse" x="0" y="0" width="100" height="50"><g mask="url\(#paint-0-fade\)">(<path d="[^"]+" fill="[^"]+"\/>){90}<\/g><\/pattern>/u)
 		// the PDF: a shading between circles stretched to the ellipse; the wedges as shapes cut to the box
 		const text = (b: Uint8Array) => Array.from(b, (c) => String.fromCharCode(c)).join("")
 		expect(text(svgToPdf(r)!.bytes)).toMatch(/\/ShadingType 3 .*\/Coords \[11 11 0 11 11 1\]/u)
@@ -83,5 +84,17 @@ describe("paint", () => {
 		expect(pdf).toMatch(/\/GA0 gs\n\/Fm0 Do/u)
 		expect(pdf).toMatch(/\/Subtype \/Form [^\n]*\/Group << \/S \/Transparency \/CS \/DeviceRGB >>/u)
 		expect(pdf).toMatch(/\/GA0 << \/ca 0.6 \/CA 0.6 >>/u)
+
+		// stops of different opacities: the same opaque, lapped wedges, through a mask of their opacities
+		// drawn as gray wedges lapped the same way; in the PDF, a soft mask over the wedges as one group
+		const fading: Paint = { id: "w", color: "#FF0000", gradient: { kind: "angular", angle: 0, stops: [{ color: "#FF0000", at: 0 }, { color: "#0000FF40", at: 1 }] } }
+		const g = sceneToSvg([box([fading])], { sketch: false, look: "design", background: null })!.svg
+		expect(g).toMatch(/<mask id="paint-0-fade" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="50">(<path d="[^"]+" fill="#[0-9A-F]{6}"\/>){90}<\/mask>/u)
+		expect(g).toMatch(/<pattern id="paint-0"[^>]*><g mask="url\(#paint-0-fade\)">(<path d="[^"]+" fill="rgb\(\d+ \d+ \d+ \/ 1\)"\/>){90}<\/g><\/pattern>/u)
+		const gp = text(svgToPdf(g)!.bytes)
+		expect(gp).toMatch(/\/SM0 gs\n\/Fm0 Do/u)
+		expect(gp).toMatch(/\/SM0 << \/SMask << \/Type \/Mask \/S \/Luminosity/u)
+		// no wedge is drawn see-through
+		expect(gp).not.toMatch(/\/GA\d+ gs\n[\d. ]+ rg/u)
 	})
 })
