@@ -4,7 +4,7 @@ import { teams } from "./domain/Workspace.ts"
 import { issueHref } from "./routes.ts"
 
 // Rich text across the tracker: what every editor here shares, on the browser and the phone (an
-// issue's description, a new issue, a document). The kit's Editor does the typing; this adds:
+// issue's description and a new issue's). The kit's Editor does the typing; this adds:
 //
 //   - the block types offered (pictures need an upload store, so `image` isn't here);
 //   - `@` offers people and issues; a picked issue links to its page;
@@ -13,7 +13,7 @@ import { issueHref } from "./routes.ts"
 //
 // The browser's editor is ./components/RichEditor.ts, the phone's ./native/RichEditor.ts.
 
-/** The block types a description or a document offers. */
+/** The block types a description offers. */
 export const richBlockTypes: ReadonlyArray<BlockType> = ["paragraph", "heading2", "heading3", "bulleted", "numbered", "todo", "toggle", "quote", "callout", "code", "divider"]
 
 /** What `@` offers: the people, then the issues by key and title. */

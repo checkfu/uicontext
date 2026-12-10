@@ -28,7 +28,6 @@ import { Pill } from "../../../../native/Fields.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
-import { DocumentList } from "./Documents.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { ChangeCycle, SetBlockers } from "../../writes.ts"
 import { ProjectSheet } from "./ProjectSheet.ts"
@@ -457,9 +456,6 @@ export const ProjectScreen = Native.component({
 						),
 						h.text.style(s.summary).prop("numberOfLines", 6).children(update.body),
 					),
-				),
-				h.view.style(s.content).children(
-					DocumentList(h, { key: `docs:${project.id}`, props: { home: { _tag: "Project", project: project.id }, now } }),
 				),
 				...issuesByStatus(h, s, mine, all, workspace, (issue) => ProjectsMessage.PressedIssue({ id: issue })),
 			),

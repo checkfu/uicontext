@@ -36,7 +36,6 @@ import { Button } from "../../../../native/Button.ts"
 import { Reacting, withReacting } from "../../domain/Reacting.ts"
 import { ListSuggestions } from "../../queries/ListSuggestions.ts"
 import { TriageSuggestions } from "../suggestions.ts"
-import { DocumentList } from "./Documents.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
 import { similarIssues } from "../../domain/Similar.ts"
 import { SimilarList } from "../../../../native/SimilarList.ts"
@@ -362,7 +361,6 @@ export const IssueScreen = Native.component({
 							model.summaryError !== null && h.text.style(s.error).prop("role", "alert").children(model.summaryError),
 							Button(h, { label: summary === null ? "Summarize" : "Regenerate", size: "sm", emphasis: "outline", busy: model.summarizing, onPress: IssueMessage.PressedSummarize(), testID: `summarize-${issue.id}` }),
 						),
-						DocumentList(h, { key: `docs:${issue.id}`, props: { home: { _tag: "Issue", issue: issue.id }, now: h.props.now } }),
 						h.text.style(s.heading).prop("role", "heading").children("Comments"),
 						Comments(h, {
 							key: `comments:${issue.id}`,

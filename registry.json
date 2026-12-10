@@ -1400,6 +1400,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/sankey.ts"
         },
         {
+          "path": "src/locale/en/saveConflict.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/saveConflict.ts"
+        },
+        {
           "path": "src/locale/en/scatter.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/scatter.ts"
@@ -2838,6 +2843,11 @@
           "path": "src/locale/en/sankey.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sankey.ts"
+        },
+        {
+          "path": "src/locale/en/saveConflict.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/saveConflict.ts"
         },
         {
           "path": "src/locale/en/scatter.ts",
@@ -4285,6 +4295,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/sankey.ts"
         },
         {
+          "path": "src/locale/en/saveConflict.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/saveConflict.ts"
+        },
+        {
           "path": "src/locale/en/scatter.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/scatter.ts"
@@ -5728,6 +5743,11 @@
           "path": "src/locale/en/sankey.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sankey.ts"
+        },
+        {
+          "path": "src/locale/en/saveConflict.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/saveConflict.ts"
         },
         {
           "path": "src/locale/en/scatter.ts",
@@ -7178,6 +7198,11 @@
           "path": "src/locale/en/sankey.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sankey.ts"
+        },
+        {
+          "path": "src/locale/en/saveConflict.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/saveConflict.ts"
         },
         {
           "path": "src/locale/en/scatter.ts",
@@ -27459,6 +27484,97 @@
       ]
     },
     {
+      "name": "save-conflict",
+      "type": "registry:item",
+      "title": "Save Conflict",
+      "description": "Someone else saved while you were typing: save yours over theirs or take theirs, with the rules for when to save.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/alert",
+        "checkfu/uicontext/button"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/SaveConflict.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SaveConflict.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/SaveConflict.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/SaveConflict.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/saveConflict.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/saveConflict.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "activity-feed",
       "type": "registry:item",
       "title": "Activity Feed",
@@ -44396,6 +44512,11 @@
           "target": "~/src/ui/uicontext/components/domain/Saas.ts"
         },
         {
+          "path": "src/domain/SaveConflict.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/SaveConflict.ts"
+        },
+        {
           "path": "src/domain/Schedule.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Schedule.ts"
@@ -46043,6 +46164,11 @@
           "target": "~/src/ui/uicontext/components/SampleEmail.ts"
         },
         {
+          "path": "src/SaveConflict.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SaveConflict.ts"
+        },
+        {
           "path": "src/ScheduledTasks.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ScheduledTasks.core.ts"
@@ -47583,6 +47709,11 @@
           "target": "~/src/ui/uicontext/components/domain/Saas.ts"
         },
         {
+          "path": "src/domain/SaveConflict.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/SaveConflict.ts"
+        },
+        {
           "path": "src/domain/Schedule.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Schedule.ts"
@@ -48771,6 +48902,11 @@
           "path": "src/locale/en/sankey.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sankey.ts"
+        },
+        {
+          "path": "src/locale/en/saveConflict.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/saveConflict.ts"
         },
         {
           "path": "src/locale/en/scatter.ts",
@@ -53893,6 +54029,93 @@
           "path": "src/native/Separator.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Separator.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "save-conflict-native",
+      "type": "registry:item",
+      "title": "Save Conflict for Effect UI Native",
+      "description": "The save conflict for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/callout.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/saveConflict.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/saveConflict.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Callout.ts"
+        },
+        {
+          "path": "src/native/SaveConflict.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SaveConflict.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -83590,11 +83813,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/CycleProgress.ts"
         },
         {
-          "path": "src/templates/issue-tracker/components/DocumentList.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/DocumentList.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/components/FavoriteStar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/FavoriteStar.ts"
@@ -83668,11 +83886,6 @@
           "path": "src/templates/issue-tracker/components/scope.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/scope.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/domain/Documents.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Documents.ts"
         },
         {
           "path": "src/templates/issue-tracker/domain/Events.ts",
@@ -83780,16 +83993,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/cycles/CyclesPage.ts"
         },
         {
-          "path": "src/templates/issue-tracker/pages/documents/DocumentPage.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/documents/DocumentPage.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/pages/documents/DocumentsPage.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/documents/DocumentsPage.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/pages/drafts/IssueDraftsPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/drafts/IssueDraftsPage.ts"
@@ -83843,11 +84046,6 @@
           "path": "src/templates/issue-tracker/projectForm.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/projectForm.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/queries/Documents.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Documents.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/Favorites.ts",
@@ -92688,11 +92886,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/scope.ts"
         },
         {
-          "path": "src/templates/issue-tracker/domain/Documents.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Documents.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/domain/Events.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Events.ts"
@@ -92793,11 +92986,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/main.ts"
         },
         {
-          "path": "src/templates/issue-tracker/native/screens/Documents.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Documents.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/native/screens/Favorites.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Favorites.ts"
@@ -92896,11 +93084,6 @@
           "path": "src/templates/issue-tracker/projectForm.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/projectForm.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/queries/Documents.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Documents.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/Favorites.ts",

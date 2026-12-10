@@ -10,8 +10,6 @@ import { issueValues } from "../../src/templates/issue-tracker/domain/IssueValue
 import { addDays, blankProject, blockerChoices, burnUp, capacityUse, changeCycle, draftOf, projectProblem, projectStatusName, cycleName, cycleState, cycleTotals, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { IssueTrackerRoute, viewRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
-import { paragraph } from "../../src/Blocks.ts"
-import { changedSince, DOCUMENT_CHANGED, documentsIn } from "../../src/templates/issue-tracker/domain/Documents.ts"
 import { daysToDone, insightsOf } from "../../src/templates/issue-tracker/domain/Insights.ts"
 import { likeness } from "../../src/templates/issue-tracker/domain/Suggestions.ts"
 import { importedIssue } from "../../src/templates/issue-tracker/domain/Settings.ts"
@@ -616,46 +614,6 @@ describe("issue tracker: changing a cycle", () => {
 			const ended = yield* issues.changeCycle(current.id, { _tag: "EndToday" })
 			expect(ended.end).toBe(today)
 			expect(capacityUse(10, 12)).toEqual({ over: true, text: "12 of 10 points, 2 over" })
-		})))
-})
-
-describe("issue tracker: documents", () => {
-	it("lists a project's documents newest edit first, creates, saves, discusses and trashes them", () =>
-		run(Effect.gen(function* () {
-			const issues = yield* Issues
-			const checkout = { _tag: "Project", project: "checkout" } as const
-			const before = documentsIn(yield* issues.documents, checkout)
-			expect(before.live.map((d) => d.id)).toEqual(["doc-checkout-spec", "doc-checkout-research"])
-			expect(before.trashed.map((d) => d.id)).toEqual(["doc-checkout-old"])
-			expect(documentsIn(yield* issues.documents, { _tag: "Issue", issue: "WEB-40" }).live).toHaveLength(1)
-			expect((yield* Effect.flip(issues.createDocument({ home: checkout, title: "  " }))).reason).toBe("Give the document a title.")
-			const id = yield* issues.createDocument({ home: checkout, title: " Launch plan " })
-			expect(documentsIn(yield* issues.documents, checkout).live[0]).toMatchObject({ id, title: "Launch plan", updatedBy: "kwame" })
-			yield* issues.saveDocument({ id, title: "Launch plan v2", icon: "🚀", blocks: [paragraph("b1", "Ship it")] })
-			yield* issues.changeDocumentComment(id, { _tag: "Post", thread: null, body: "Looks good" })
-			const saved = yield* issues.document(id)
-			expect(saved).toMatchObject({ title: "Launch plan v2", icon: "🚀" })
-			expect(saved.threads[0]?.comments[0]).toMatchObject({ body: "Looks good", mine: true })
-			yield* issues.trashDocument({ id, trashed: true })
-			expect((yield* Effect.flip(issues.saveDocument({ id, title: "x", icon: "", blocks: [] }))).reason).toBe("Restore the document to change it.")
-			expect(documentsIn(yield* issues.documents, checkout).trashed.map((d) => d.id)).toContain(id)
-			yield* issues.trashDocument({ id, trashed: false })
-			expect((yield* issues.document(id)).trashed).toBe(false)
-			expect(IssueTrackerRoute.print(IssueTrackerRoute.Document({ params: { id } }))).toBe(`/documents/${id}`)
-		})))
-
-	it("refuses a save made against a version someone else has since saved over", () =>
-		run(Effect.gen(function* () {
-			const issues = yield* Issues
-			const id = "doc-checkout-spec"
-			const base = (yield* issues.document(id)).edits ?? 0
-			// someone saves first; a save from the version both started at would undo theirs
-			yield* issues.saveDocument({ id, title: "Checkout spec", icon: "", blocks: [paragraph("b1", "Theirs")], base })
-			expect((yield* Effect.flip(issues.saveDocument({ id, title: "Checkout spec", icon: "", blocks: [paragraph("b1", "Mine")], base }))).reason).toBe(DOCUMENT_CHANGED)
-			expect(changedSince(yield* issues.document(id), base)).toBe(true)
-			// saved against the newest, it goes
-			yield* issues.saveDocument({ id, title: "Checkout spec", icon: "", blocks: [paragraph("b1", "Mine")], base: base + 1 })
-			expect((yield* issues.document(id)).edits).toBe(base + 2)
 		})))
 })
 

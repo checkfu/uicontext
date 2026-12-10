@@ -21,7 +21,6 @@ import { color, corner, density, font, space, stroke, weight, typography } from 
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
 import { HealthBadge, shortDate, UpdateComposer } from "../../components/ProjectParts.ts"
-import { DocumentList } from "../../components/DocumentList.ts"
 import { ProjectEditor } from "../../components/ProjectEditor.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
@@ -296,7 +295,6 @@ export const ProjectPageNoDeps = Html.component({
 						onSubmit: ProjectPageMessage.SubmittedUpdate(),
 					}),
 				),
-				DocumentList(h, { key: `docs:${project.id}`, props: { home: { _tag: "Project", project: project.id }, now } }),
 				h.section.attrs({ "aria-labelledby": "project-milestones", ...sx(styles.section) }).children(
 					h.h2.attrs({ id: "project-milestones", ...sx(styles.sectionTitle) }).children("Milestones"),
 					h.ul.attrs(sx(styles.milestones)).children(...project.milestones.map((m) => {

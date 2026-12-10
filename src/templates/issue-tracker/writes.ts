@@ -3,7 +3,6 @@ import { Command } from "effect/ui"
 import { Effect, Redacted, Schema } from "effect"
 import { FavoriteChange } from "../../domain/Favorites.ts"
 import { FavoritesTag } from "./domain/Favorites.ts"
-import { DocumentCommentChange, DocumentHome, DocumentsTag } from "./domain/Documents.ts"
 import { InboxTag } from "./domain/Inbox.ts"
 import { Draft, DraftSave } from "../../domain/Drafts.ts"
 import { Block } from "../../Blocks.ts"
@@ -241,48 +240,6 @@ export class SetIssueValues extends Command.Service<SetIssueValues>()("issue-tra
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ edits }) =>
 		Effect.forEach(edits, (e) => Effect.ignore(issues.update({ id: e.item, key: e.key, value: e.value })), { discard: true })))
-}
-
-/** A new document in a project, an issue or a team; its id comes back. */
-export class CreateDocument extends Command.Service<CreateDocument>()("issue-tracker/CreateDocument", {
-	args: { home: DocumentHome, title: Schema.String },
-	success: Schema.String,
-	error: IssueRefused,
-	invalidates: () => [DocumentsTag],
-}) {
-	static readonly layer = this.toLayer(Issues.useSync((issues) => (create) => issues.createDocument(create)))
-}
-
-/**
- * A document's title, icon and content, against `base`, the saves it started from: refused when
- * someone saved since. A save outlives the page: leaving mustn't cancel it.
- */
-export class SaveDocument extends Command.Service<SaveDocument>()("issue-tracker/SaveDocument", {
-	args: { id: Schema.String, title: Schema.String, icon: Schema.String, blocks: Schema.Array(Block), base: Schema.optional(Schema.Number) },
-	error: IssueRefused,
-	mode: "switch",
-	invalidates: () => [DocumentsTag],
-}) {
-	static readonly layer = this.toLayer(Issues.useSync((issues) => (save) => Effect.uninterruptible(issues.saveDocument(save))))
-}
-
-/** Moves a document to the trash, or brings it back. */
-export class TrashDocument extends Command.Service<TrashDocument>()("issue-tracker/TrashDocument", {
-	args: { id: Schema.String, trashed: Schema.Boolean },
-	error: IssueRefused,
-	invalidates: () => [DocumentsTag],
-}) {
-	static readonly layer = this.toLayer(Issues.useSync((issues) => (trash) => issues.trashDocument(trash)))
-}
-
-/** A comment on a document: post, react, edit or delete. */
-export class ChangeDocumentComment extends Command.Service<ChangeDocumentComment>()("issue-tracker/ChangeDocumentComment", {
-	args: { id: Schema.String, change: DocumentCommentChange },
-	error: IssueRefused,
-	mode: "queue",
-	invalidates: () => [DocumentsTag],
-}) {
-	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id, change }) => issues.changeDocumentComment(id, change)))
 }
 
 /** Stars, unstars or moves one of the signed-in person's favorites. */

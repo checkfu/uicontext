@@ -20,15 +20,12 @@ export const IssueTrackerRoute = Route.union({
 	Cycle: Route.make("/cycles/:id", { params: { id: Schema.String } }),
 	Projects: Route.make("/projects"),
 	Project: Route.make("/projects/:id", { params: { id: Schema.String } }),
-	/** the documents a team keeps on its own; the first team's when `team` is left out */
 	/** a team's numbers: closed per week, cycle time, workload; the first team's when `team` is left out */
 	Insights: Route.make("/insights", { search: { team: Schema.optional(Schema.String) } }),
 	/** what the person starred, to reorder or take off */
 	Favorites: Route.make("/favorites"),
 	/** new issues closed before they were created, kept to pick up again */
 	IssueDrafts: Route.make("/drafts"),
-	Documents: Route.make("/documents", { search: { team: Schema.optional(Schema.String) } }),
-	Document: Route.make("/documents/:id", { params: { id: Schema.String } }),
 	/** questions about the workspace, or one issue, cycle or project (`scope` and `ref`); `chat` opens a past one */
 	/** issues whose words match `q`, narrowed by is:, team: and assignee: */
 	Search: Route.make("/search", { search: { q: Schema.optional(Schema.String) } }),
@@ -64,7 +61,6 @@ export const viewRoute = (scope: IssueScope, view: string, first: string | undef
 }
 
 export const viewHref = (view: string, first: string | undefined, scope: IssueScope = { _tag: "All" }) => IssueTrackerRoute.print(viewRoute(scope, view, first))
-export const documentHref = (id: string) => IssueTrackerRoute.print(IssueTrackerRoute.Document({ params: { id } }))
 export const issueHref = (id: string) => IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id } }))
 export const searchRoute = (q: string) => IssueTrackerRoute.Search({ search: q.trim() === "" ? {} : { q } })
 
