@@ -16,12 +16,14 @@ import {
 	dayOf,
 	firstSpan,
 	isoOf,
+	linkTargetAt,
 	lockedReason,
 	rowsOf,
 	shiftedRange,
 	spanOf,
 	TimelineDrag,
 	TimelineEvents,
+	TimelineLink,
 	TimelineProps,
 	TimelineScale,
 	timelineDates,
@@ -43,7 +45,8 @@ const { t } = labels(timelineLabels)
 // browser's (../Timeline.core.ts). The range fits the screen's width: Earlier and Later page
 // through it, and the scale picks the ticks. A tap opens a record; dragging a bar moves it, and on
 // release each changed date is a request, so a refusal puts the bar back with the reason. A screen
-// reader moves a bar a day at a time with its actions. Only the rows on screen are drawn.
+// reader moves a bar a day at a time with its actions. Only the rows on screen are drawn. With
+// `linkable`, the dot past a bar's end drags out a new dependency: drop it on the row it blocks.
 //
 //   Timeline(h, { props: { label: "Projects", records, fields, from, to, today }, onEmit: { RequestedEdit: ..., RequestedOpen: ..., RequestedRange: ..., RequestedScale: ... } })
 
@@ -61,6 +64,10 @@ const TimelineMessage = UiSchema.TaggedEnum({
 	PressedToday: {},
 	PickedScale: { scale: TimelineScale },
 	Dismissed: { request: Schema.String },
+	GrabbedLink: { item: Schema.String },
+	DraggedLink: { dy: Schema.Number },
+	ReleasedLink: {},
+	CancelledLink: {},
 })
 
 const TimelineModel = Schema.Struct({
@@ -71,6 +78,8 @@ const TimelineModel = Schema.Struct({
 	drag: Schema.NullOr(TimelineDrag),
 	/** the track's width, once laid out */
 	width: Schema.Number,
+	/** a dependency being drawn from a bar's dot */
+	link: Schema.optional(Schema.NullOr(TimelineLink)),
 })
 
 const ROW = 60
@@ -117,6 +126,10 @@ const styles = themed((t) => ({
 	milestone: { position: "absolute", top: 0, bottom: 0, width: 1, backgroundColor: t.color.lineStrong },
 	undated: { ...t.type.meta, color: t.color.muted },
 	schedule: { ...t.type.meta, color: t.color.accent, fontWeight: t.weight.semibold },
+	// the dot past a bar's end that drags out a new dependency; its grip is wider than it draws
+	linkDot: { position: "absolute", top: (22 - 12) / 2, width: 12, height: 12, borderRadius: t.corner.pill, borderWidth: t.stroke.control, borderColor: t.color.accent, backgroundColor: t.color.panel },
+	linkDotOn: { backgroundColor: t.color.accent },
+	linkTarget: { borderColor: t.color.accent, borderWidth: t.stroke.control },
 	refusal: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.lg, paddingVertical: t.space.xs },
 	refusalText: { ...t.type.body, flex: 1, color: t.color.danger },
 } as const))
@@ -128,7 +141,7 @@ export const Timeline = Native.component({
 	message: TimelineMessage,
 	events: TimelineEvents,
 	reads: { locale: localeSource, theme: themeSource },
-	restore: (model) => ({ ...model, nonce: makeRequestNonce(), drag: null }),
+	restore: (model) => ({ ...model, nonce: makeRequestNonce(), drag: null, link: null }),
 }).make({
 	init: () => ({ nonce: makeRequestNonce(), seq: 0, pending: [], dismissed: [], drag: null, width: 0 }),
 	update: ($, message) => {
@@ -149,6 +162,7 @@ export const Timeline = Native.component({
 			for (const e of edits) step = step.emit(TimelineEvents.RequestedEdit(e))
 			return step
 		}
+		const dated = (item: Item) => spanOf(model, props, item) !== null
 		const editable = (id: string) => {
 			const item = rows.find((i) => i.id === id)
 			return item !== undefined && lockedReason(props, item) === undefined ? item : undefined
@@ -184,6 +198,24 @@ export const Timeline = Native.component({
 			},
 			PickedScale: ({ scale }) => ((props.scale ?? "week") === scale ? $.model : $.emit(TimelineEvents.RequestedScale({ scale }))),
 			Dismissed: ({ request }) => $.evolve({ dismissed: [...model.dismissed.slice(-49), request], pending: pending.filter((e) => e.request !== request) }),
+			GrabbedLink: ({ item }) => {
+				const row = rows.find((i) => i.id === item)
+				return row === undefined || props.linkable !== true || props.readOnly !== undefined || !dated(row)
+					? $.model
+					: $.evolve({ link: { from: item, x: 0, y: 0, dx: 0, dy: 0, target: null } })
+			},
+			DraggedLink: ({ dy }) => {
+				const link = model.link ?? null
+				if (link === null) return $.model
+				const target = linkTargetAt(props, rows, link.from, dy, ROW, dated)
+				return target === link.target && dy === link.dy ? $.model : $.evolve({ link: { ...link, dy, target } })
+			},
+			ReleasedLink: () => {
+				const link = model.link ?? null
+				if (link === null) return $.model
+				return link.target === null ? $.evolve({ link: null }) : $.evolve({ link: null }).emit(TimelineEvents.RequestedDependency({ from: link.from, to: link.target }))
+			},
+			CancelledLink: () => (model.link == null ? $.model : $.evolve({ link: null })),
 		})
 	},
 	view: (h, model) => {
@@ -270,6 +302,7 @@ export const Timeline = Native.component({
 						...(locked !== undefined ? s.locked : {}),
 						...(shown.includes("Pending") ? s.pending : {}),
 						...(shown.includes("Refused") ? s.refused : {}),
+						...(model.link?.target === item.id ? s.linkTarget : {}),
 					})
 					.prop("role", "button")
 					.prop("accessibilityLabel", said)
@@ -294,6 +327,24 @@ export const Timeline = Native.component({
 					})
 			}
 
+			// drags out a new dependency onto the row below or above that this one blocks
+			const linkDot = () => {
+				if (span === null || props.linkable !== true || props.readOnly !== undefined || model.width === 0) return null
+				const left = Math.min(model.width - 12, x(span.end + 1) + 4)
+				return Pan(h, {
+					element: h.view.prop("hitSlop", 12),
+					props: { threshold: 0, capture: true },
+					onStart: TimelineMessage.GrabbedLink({ item: item.id }),
+					onMove: (g: { readonly dy: number }) => TimelineMessage.DraggedLink({ dy: g.dy }),
+					onEnd: TimelineMessage.ReleasedLink(),
+					onCancel: TimelineMessage.CancelledLink(),
+				})
+					.key("link")
+					.style({ ...s.linkDot, left, ...(model.link?.from === item.id ? s.linkDotOn : {}) })
+					.prop("importantForAccessibility", "no")
+					.prop("testID", `link-${item.id}`)
+			}
+
 			return h.view.key(item.id).style(s.row).children(
 				h.view.style(s.title).children(
 					option?.glyph !== undefined && h.view.prop("importantForAccessibility", "no-hide-descendants").children(GlyphView(h, option.glyph, 14)),
@@ -308,7 +359,7 @@ export const Timeline = Native.component({
 								.prop("accessibilityLabel", `${t(h, "timeline.nameNoDates", { name })}. ${t(h, "timeline.schedule")}`)
 								.children(h.text.style(s.schedule).children(`${t(h, "timeline.noDates")} · ${t(h, "timeline.schedule")}`))
 						: h.text.style(s.undated).prop("accessibilityLabel", t(h, "timeline.nameNoDates", { name })).children(t(h, "timeline.noDates"))
-					: h.view.style(s.track).children(markers(item.id), bar()),
+					: h.view.style(s.track).children(markers(item.id), bar(), linkDot()),
 			)
 		}
 

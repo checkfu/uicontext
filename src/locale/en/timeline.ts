@@ -12,4 +12,8 @@ export const timelineLabels = {
 	"timeline.scale": "Scale",
 	"timeline.schedule": "Schedule",
 	"timeline.today": "Today",
+	"timeline.link": "Drag onto the bar this one blocks",
+	"timeline.linkPick": "{name} blocks {target}. Up and Down pick another, Enter adds it, Escape cancels",
+	"timeline.linkNone": "Nothing {name} can block",
+	"timeline.linked": "{name} now blocks {target}",
 } as const

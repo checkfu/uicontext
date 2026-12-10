@@ -7,19 +7,23 @@ import * as Agent from "./agent/Agent.ts"
 import { type Item, Value, viewOf, visibleFields } from "./domain/Record.ts"
 import { GlyphView } from "./Glyph.ts"
 import {
+	canLink,
 	dateEdits,
 	DAY,
 	dayOf,
 	draggedIds,
 	firstSpan,
 	isoOf,
+	linkTargetAt,
 	lockedReason,
 	rowsOf,
 	shiftedRange,
 	spanOf,
+	stepLinkTarget,
 	TimelineDependency,
 	TimelineDrag,
 	TimelineEvents,
+	TimelineLink,
 	TimelineProps,
 	TimelineScale,
 	timelineDates,
@@ -68,7 +72,9 @@ export { TimelineDependency, TimelineEvents, TimelineMilestone, TimelineProps, t
 // one must end before that one starts") are drawn as lines from one bar's end to the other's start,
 // in red where the second starts before the first ends. Hold Shift as you drag a bar, or its end,
 // and the records that wait on it move by the same days; the axis names the day each moving edge
-// lands on.
+// lands on. With `linkable`, a dot past a bar's end drags out a new dependency: drop it on the bar
+// it blocks and `RequestedDependency` asks the app to add it. L does the same from the focused bar:
+// Up and Down pick the bar, Enter adds it, Escape lets go.
 
 
 export const TimelineModel = /* @__PURE__ */ Schema.Struct({
@@ -86,6 +92,8 @@ export const TimelineModel = /* @__PURE__ */ Schema.Struct({
 	undo: Schema.optional(Schema.Array(Schema.Struct({ item: Schema.String, start: Value, end: Value }))),
 	/** what the last move or undo did, read out */
 	said: Schema.optional(Schema.String),
+	/** a dependency being drawn from a bar's dot, or with L */
+	link: Schema.optional(Schema.NullOr(TimelineLink)),
 })
 export type TimelineModel = typeof TimelineModel.Type
 
@@ -107,6 +115,10 @@ export const TimelineMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RefusedEdits: { requests: Schema.Array(Schema.String) },
 	CompletedFocus: { found: Schema.Boolean },
 	PressedUndo: {},
+	PressedLink: { item: Schema.String, x: Schema.Number, y: Schema.Number },
+	MovedLink: { x: Schema.Number, y: Schema.Number },
+	ReleasedLink: {},
+	CancelledLink: {},
 })
 export type TimelineMessage = typeof TimelineMessage.Type
 
@@ -137,6 +149,10 @@ const at = (left: number, width: number) => place.at(`${left}px`, `${width}px`)
 
 /** the width of the day a moving edge lands on, on the axis */
 const EDGE_LABEL = 64
+
+/** the new-dependency dot's size, and its gap from the bar's end */
+const LINK_DOT = 10
+const LINK_GAP = 4
 
 const Bar = /* @__PURE__ */ Html.ref("Timeline.bar", "div")
 const ScaleButton = /* @__PURE__ */ Html.ref("Timeline.scale", "button")
@@ -558,6 +574,31 @@ const styles = stylex.create({
 	over: { position: "absolute", top: 0, bottom: 0, left: titlesWidth, right: 0, pointerEvents: "none" },
 	line: { fill: "none", stroke: color.faint, strokeWidth: icon.stroke },
 	lineViolated: { stroke: color.danger },
+	// the line a new dependency follows while it's drawn
+	linkLine: { fill: "none", stroke: color.accent, strokeWidth: icon.stroke, strokeDasharray: "4 3" },
+	linkEnd: { fill: color.accent },
+	// the dot past a bar's end that draws a new dependency: shown on the row's hover or focus
+	linkDot: {
+		position: "absolute",
+		top: (ROW - LINK_DOT) / 2,
+		height: LINK_DOT,
+		boxSizing: "border-box",
+		borderRadius: corner.pill,
+		borderWidth: stroke.control,
+		borderStyle: "solid",
+		borderColor: color.accent,
+		backgroundColor: color.panel,
+		cursor: "crosshair",
+		touchAction: "none",
+		// a touch screen has no hover, so the dot always shows there
+		opacity: { default: 1, "@media (hover: hover) and (pointer: fine)": { default: 0, [stylex.when.ancestor(":hover")]: 1, [stylex.when.ancestor(":focus-within")]: 1 } },
+		transitionProperty: "opacity",
+		transitionDuration: motion.fast,
+		// a finger needs a wider grip than the dot draws
+		"::before": { content: "''", position: "absolute", inset: { default: -6, "@media (pointer: coarse)": -12 } },
+	},
+	linkDotOn: { opacity: 1, backgroundColor: color.accent },
+	barLinkTarget: { borderColor: color.accent, boxShadow: `0 0 0 ${stroke.focus} ${color.focusRing}` },
 })
 
 export const Timeline = /* @__PURE__ */ Html.component({
@@ -567,7 +608,7 @@ export const Timeline = /* @__PURE__ */ Html.component({
 	message: TimelineMessage,
 	events: TimelineEvents,
 	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true }, direction },
-	restore: (model) => ({ ...model, nonce: makeRequestNonce(), drag: null }),
+	restore: (model) => ({ ...model, nonce: makeRequestNonce(), drag: null, link: null }),
 }).make({
 	init: () => ({ nonce: makeRequestNonce(), seq: 0, focus: null, pending: [], dismissed: [], toasted: [], drag: null, reveal: 0 }),
 	subscriptions: ($) => [
@@ -637,6 +678,31 @@ export const Timeline = /* @__PURE__ */ Html.component({
 			return setDates(itemId, start, end)
 		}
 
+		// a link starts from a bar with dates, and lands on one
+		const dated = (item: Item) => spanOf(model, props, item) !== null
+		const nameOf = (id: string | null) => {
+			const row = id === null ? undefined : rows.find((i) => i.id === id)
+			return row === undefined ? "" : recordName(row)
+		}
+		const pickSaid = (from: string, target: string | null) =>
+			target === null ? t($, "timeline.linkNone", { name: nameOf(from) }) : t($, "timeline.linkPick", { name: nameOf(from), target: nameOf(target) })
+		const finishLink = () => {
+			const link = model.link ?? null
+			if (link === null) return $.model
+			if (link.target === null || !canLink(props, link.from, link.target)) return $.evolve({ link: null })
+			return $.evolve({ link: null, said: t($, "timeline.linked", { name: nameOf(link.from), target: nameOf(link.target) }) })
+				.emit(TimelineEvents.RequestedDependency({ from: link.from, to: link.target }))
+		}
+		const startLink = (item: Item, x: number, y: number, keyboard: boolean) => {
+			if (props.linkable !== true || props.readOnly !== undefined || !dated(item)) return $.model
+			const target = keyboard ? (stepLinkTarget(props, rows, item.id, null, 1, dated) ?? stepLinkTarget(props, rows, item.id, null, -1, dated)) : null
+			return $.evolve({
+				focus: item.id,
+				link: { from: item.id, x, y, dx: 0, dy: 0, target, ...(keyboard ? { keyboard: true } : {}) },
+				...(keyboard ? { said: pickSaid(item.id, target) } : {}),
+			})
+		}
+
 		const focusOn = (id: string) =>
 			$.evolve({ focus: id }).run(
 				HtmlCommand.focus(Bar.at(id), ({ found }) => TimelineMessage.CompletedFocus({ found })),
@@ -676,7 +742,28 @@ export const Timeline = /* @__PURE__ */ Html.component({
 				const item = rows[at]
 				if (item === undefined) return $.model
 				const span = spanOf(model, props, item)
+				// while a link is being drawn from the keyboard, the arrows pick the bar it blocks
+				const link = model.link ?? null
+				if (link !== null) {
+					switch (key) {
+						case "ArrowDown":
+						case "ArrowUp": {
+							if (link.keyboard !== true) return $.model
+							const target = stepLinkTarget(props, rows, link.from, link.target, key === "ArrowDown" ? 1 : -1, dated)
+							return $.evolve({ link: { ...link, target }, said: pickSaid(link.from, target) })
+						}
+						case "Enter":
+							return finishLink()
+						case "Escape":
+							return $.evolve({ link: null })
+						default:
+							return $.model
+					}
+				}
 				switch (key) {
+					case "l":
+					case "L":
+						return startLink(item, 0, 0, true)
 					case "ArrowDown":
 					case "ArrowUp": {
 						const next = rows[at + (key === "ArrowDown" ? 1 : -1)]
@@ -699,6 +786,20 @@ export const Timeline = /* @__PURE__ */ Html.component({
 						return $.model
 				}
 			},
+			PressedLink: ({ item, x, y }) => {
+				const row = rows.find((i) => i.id === item)
+				return row === undefined ? $.model : startLink(row, x, y, false)
+			},
+			MovedLink: ({ x, y }) => {
+				const link = model.link ?? null
+				if (link === null || link.keyboard === true) return $.model
+				const dx = x - link.x
+				const dy = y - link.y
+				const target = linkTargetAt(props, rows, link.from, dy, ROW, dated)
+				return $.evolve({ link: { ...link, dx, dy, target } })
+			},
+			ReleasedLink: () => finishLink(),
+			CancelledLink: () => (model.link == null ? $.model : $.evolve({ link: null })),
 			PressedBar: ({ item, mode, x, chain }) => {
 				const row = rows.find((i) => i.id === item)
 				return row === undefined || lockedReason(props, row) !== undefined
@@ -779,6 +880,19 @@ export const Timeline = /* @__PURE__ */ Html.component({
 		const tickWidth = (i: number) => ((ticks[i + 1]?.day ?? last + 1) - ticks[i]!.day) * dayWidth
 
 		const lines = dependencyLines(model, withLocale(h, props))
+		// the new dependency being drawn: from its bar's end to the pointer, or to the bar Up and Down picked
+		const linking = (() => {
+			const link = model.link ?? null
+			const fromAt = link === null ? -1 : rows.findIndex((i) => i.id === link.from)
+			const fromSpan = fromAt < 0 ? null : spanOf(model, props, rows[fromAt]!)
+			if (link === null || fromSpan === null) return null
+			const x1 = x(fromSpan.start) + Math.max(dayWidth, (fromSpan.end - fromSpan.start + 1) * dayWidth) + LINK_GAP + LINK_DOT / 2
+			const y1 = fromAt * ROW + ROW / 2
+			if (link.keyboard !== true) return { x1, y1, x2: x1 + link.dx, y2: y1 + link.dy }
+			const toAt = link.target === null ? -1 : rows.findIndex((i) => i.id === link.target)
+			const toSpan = toAt < 0 ? null : spanOf(model, props, rows[toAt]!)
+			return toSpan === null ? null : { x1, y1, x2: x(toSpan.start), y2: toAt * ROW + ROW / 2 }
+		})()
 		const dragged = model.drag === null || model.drag.days === 0 ? undefined : rows.find((i) => i.id === model.drag?.item)
 		const draggedSpan = dragged === undefined ? null : spanOf(model, props, dragged)
 		const edgeDays =
@@ -865,6 +979,7 @@ export const Timeline = /* @__PURE__ */ Html.component({
 												dragging && styles.barDragging,
 												isPending && styles.barPending,
 												isRefused && styles.barRefused,
+												model.link?.target === item.id && styles.barLinkTarget,
 												at(x(span.start), Math.max(dayWidth, (span.end - span.start + 1) * dayWidth)),
 											),
 										})
@@ -908,6 +1023,19 @@ export const Timeline = /* @__PURE__ */ Html.component({
 													.on("pointerup", TimelineMessage.ReleasedPointer()),
 											hint !== undefined && locked !== undefined && CellHint(h, hint, locked),
 										),
+							span !== null && props.linkable === true && props.readOnly === undefined &&
+								h.span
+									.key("link")
+									.attrs({
+										"aria-hidden": "true",
+										"data-link": item.id,
+										title: t(h, "timeline.link"),
+										...sx(styles.linkDot, model.link?.from === item.id && styles.linkDotOn, at(x(span.start) + Math.max(dayWidth, (span.end - span.start + 1) * dayWidth) + LINK_GAP, LINK_DOT)),
+									})
+									.on("pointerdown", ({ x: px, y: py }) => TimelineMessage.PressedLink({ item: item.id, x: px, y: py }), { capturePointer: true })
+									.on("pointermove", ({ x: px, y: py }) => (model.link?.from === item.id ? TimelineMessage.MovedLink({ x: px, y: py }) : undefined))
+									.on("pointerup", TimelineMessage.ReleasedLink())
+									.on("pointercancel", TimelineMessage.CancelledLink()),
 						),
 			] as const
 		}
@@ -1006,7 +1134,7 @@ export const Timeline = /* @__PURE__ */ Html.component({
 							({ key, shift, alt, ctrl, meta, editable }) =>
 								!editable && (ctrl || meta) && !shift && !alt && key.toLowerCase() === "z"
 									? TimelineMessage.PressedUndo()
-									: !editable && !ctrl && !meta && KEYS.has(key) && (key !== "Escape" || model.drag !== null)
+									: !editable && !ctrl && !meta && KEYS.has(key) && (key !== "Escape" || model.drag !== null || model.link != null) && ((key !== "l" && key !== "L") || props.linkable === true)
 										? TimelineMessage.PressedKey({ key, shift, alt })
 										: undefined,
 							{ preventDefault: true },
@@ -1050,7 +1178,7 @@ export const Timeline = /* @__PURE__ */ Html.component({
 											.attrs({ title: t(h, "timeline.today"), ...sx(styles.today, at(x(today) + dayWidth / 2, 2)) })
 											.onMount(RevealToday({ reveal: model.reveal })),
 									// drawn for every row, not only the rendered ones: a line's ends may be off screen
-									lines.length > 0 &&
+									(lines.length > 0 || linking !== null) &&
 										h.svg
 											.attrs({
 												"aria-hidden": "true",
@@ -1081,6 +1209,11 @@ export const Timeline = /* @__PURE__ */ Html.component({
 															}),
 														)
 												}),
+												linking !== null &&
+													h.g.key("link").children(
+														h.path.attrs({ d: `M${linking.x1} ${linking.y1} L${linking.x2} ${linking.y2}`, ...sx(styles.linkLine) }),
+														h.circle.attrs({ cx: String(linking.x2), cy: String(linking.y2), r: "3", ...sx(styles.linkEnd) }),
+													),
 											),
 									),
 									virtualList
@@ -1093,7 +1226,7 @@ export const Timeline = /* @__PURE__ */ Html.component({
 													.item({ element: h.div.key(item.id), index })
 													.attrs({
 														role: "row",
-														...sx(styles.row, item.id === focusId && model.focus !== null && styles.rowFocus),
+														...sx(stylex.defaultMarker(), styles.row, item.id === focusId && model.focus !== null && styles.rowFocus),
 													})
 													.children(...rowCells(item))
 											}),
@@ -1106,4 +1239,4 @@ export const Timeline = /* @__PURE__ */ Html.component({
 	},
 })
 
-const KEYS = new Set(["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Enter", "Escape"])
+const KEYS = new Set(["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Enter", "Escape", "l", "L"])
