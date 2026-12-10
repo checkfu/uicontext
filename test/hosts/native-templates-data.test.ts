@@ -424,6 +424,36 @@ describe("design tool on a phone", () => {
 			{ routes: DesignRoute },
 		))
 
+	it("offers a page's exports as a group of rows over its layers", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/files/habit-app")
+				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
+				yield* play.expect(role("heading", { name: "Cover" })).toExist()
+				yield* play.fire(role("button", { name: "Layers" }), "press", press)
+				yield* play.expect(role("button", { name: "Export page as SVG" })).toExist()
+				yield* play.expect(role("button", { name: "Share page as PDF" })).toExist()
+				// two rows of one group: a hairline between them
+				const svg = Locator.get(play.root.container, Locator.testId("export-svg"))!
+				const group = Locator.elements(play.root.container).find((n) => n.children?.includes(svg))!
+				expect(group.children?.some((n) => n.props?.["testID"] === "share-pdf")).toBe(true)
+				expect(group.children?.length).toBe(3)
+			}),
+			{ routes: DesignRoute },
+		))
+
+	it("leaves exports out of an empty page's layers", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/files/untitled")
+				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
+				yield* play.expect(role("button", { name: "Layers" })).toExist()
+				yield* play.fire(role("button", { name: "Layers" }), "press", press)
+				yield* play.expect(role("button", { name: "Export page as SVG" })).toBeAbsent()
+			}),
+			{ routes: DesignRoute },
+		))
+
 	it("searches the layers list", () =>
 		run(
 			Effect.gen(function* () {
