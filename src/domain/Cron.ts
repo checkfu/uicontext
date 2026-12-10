@@ -115,7 +115,7 @@ export const cronProblem = (line: string, from = 0, minGap = 2 * MINUTE): string
 
 const WEEKDAYS = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"] as const
 
-/** The line in words for lists: "Every 15 minutes", "Weekdays at 09:00 UTC", "Mondays at 09:00 UTC"; the line itself when there are no plain words for it. */
+/** The line in words for lists: "Every 15 minutes", "Every hour at :50", "Weekdays at 09:00 UTC", "Mondays at 09:00 UTC"; the line itself when there are no plain words for it. */
 export const cronWords = (line: string): string => {
 	const parts = line.trim().split(/\s+/u)
 	if (parts.length !== 5 || parseCron(line) === null) return line.trim()
@@ -124,6 +124,7 @@ export const cronWords = (line: string): string => {
 	const step = /^\*\/(\d+)$/u.exec(m)
 	if (step !== null && [h, dom, mon, dow].every(every)) return `Every ${step[1]} minutes`
 	if (m === "0" && [h, dom, mon, dow].every(every)) return "Every hour"
+	if (/^\d+$/u.test(m) && [h, dom, mon, dow].every(every)) return `Every hour at :${m.padStart(2, "0")}`
 	if (/^\d+$/u.test(m) && /^\*\/(\d+)$/u.test(h) && [dom, mon, dow].every(every)) return `Every ${h.slice(2)} hours`
 	if (!/^\d+$/u.test(m) || !/^\d+$/u.test(h) || !every(mon)) return line.trim()
 	const clock = `${h.padStart(2, "0")}:${m.padStart(2, "0")} UTC`

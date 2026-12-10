@@ -40,6 +40,7 @@ describe("Cron", () => {
 	it("puts common lines in words and leaves the rest as written", () => {
 		expect(cronWords("*/15 * * * *")).toBe("Every 15 minutes")
 		expect(cronWords("0 * * * *")).toBe("Every hour")
+		expect(cronWords("50 * * * *")).toBe("Every hour at :50")
 		expect(cronWords("30 */6 * * *")).toBe("Every 6 hours")
 		expect(cronWords("0 9 * * *")).toBe("Every day at 09:00 UTC")
 		expect(cronWords("5 9 * * 1-5")).toBe("Weekdays at 09:05 UTC")
