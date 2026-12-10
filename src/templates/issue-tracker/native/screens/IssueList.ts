@@ -1,4 +1,3 @@
-import { Pressable } from "@effect/ui-native/kit/Pressable"
 import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
@@ -8,9 +7,8 @@ import { only } from "../../../../Emit.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import type { Item, View } from "../../../../domain/Record.ts"
 import { Edit, type Group, groupItems, pickForAll, picksMany } from "../../../../domain/RecordQuery.ts"
-import { a11yState } from "../../../../native/AccessibilityState.ts"
 import { Button } from "../../../../native/Button.ts"
-import { Icon } from "../../../../native/Icon.ts"
+import { GroupedRow, GroupedSection } from "../../../../native/GroupedList.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Board } from "../../../../native/Board.ts"
 import { type BoardProps, layoutOf } from "../../../../Board.core.ts"
@@ -20,7 +18,7 @@ import { Skeleton } from "../../../../native/Skeleton.ts"
 import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { TabRow } from "../../../../native/Tabs.ts"
 import { ScreenActions } from "../../../../native/BarActions.ts"
-import { pressFeedback, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { boardFields, issueCard } from "../../components/board.ts"
 import { scopeIssues, viewOrder } from "../../components/scope.ts"
@@ -92,11 +90,7 @@ const styles = themed((t) => ({
 	barCount: { ...t.type.control, color: t.color.fg, flex: 1, fontVariant: ["tabular-nums"] },
 	barFields: { flexDirection: "row", gap: t.space.sm, paddingHorizontal: t.space.md },
 	picking: { paddingBottom: 132 },
-	options: { marginHorizontal: -t.space.md },
-	option: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.md, borderRadius: t.corner.control },
-	optionLabel: { ...t.type.control, fontSize: t.font.lg, color: t.color.fg, flex: 1, minWidth: 0 },
-	optionPressed: { backgroundColor: t.color.hover },
-	optionDot: { width: 10, height: 10, borderRadius: 5, marginHorizontal: 3 },
+	optionDot: { width: 10, height: 10, borderRadius: 5 },
 } as const))
 
 /** The scope's issues, kept until the issues or the scope change: a board takes them as they are. */
@@ -316,22 +310,22 @@ export const IssueList = Native.component({
 				title: property?.label ?? "",
 				description: formatCount(items.length, "issue"),
 				onOpenChange: (open) => (open ? undefined : IssueListMessage.ClosedPicker()),
-				children: [h.view.style(s.options).prop("role", many ? "list" : "radiogroup").prop("accessibilityLabel", property?.label).children(choices.map((o) => {
-					const on = holds(o.value)
-					return Pressable(h, { onPress: IssueListMessage.PickedValue({ value: o.value }), props: { ...pressFeedback(s.optionPressed) } })
-						.key(o.value ?? ":none")
-						.style(s.option)
-						.prop("role", many ? "checkbox" : "radio")
-						.prop("accessibilityLabel", o.label)
-						.prop("accessibilityState", a11yState({ checked: on }))
-						.children(
-							// each choice leads with its glyph or its tone's dot, as on the issue
-							"glyph" in o && o.glyph !== undefined
-								? h.view.prop("importantForAccessibility", "no-hide-descendants").children(GlyphView(h, o.glyph))
-								: "tone" in o && o.tone !== undefined && h.view.style({ ...s.optionDot, backgroundColor: theme.choice[o.tone] }),
-							h.text.style(s.optionLabel).prop("numberOfLines", 1).children(o.label),
-							on && Icon(h, "check", { size: 18, color: theme.color.accent }),
-						)
+				// the choices as one inset group, as the system's pickers are; a check marks what they all hold
+				ground: "grouped",
+				children: [h.view.prop("role", many ? "list" : "radiogroup").prop("accessibilityLabel", property?.label).children(GroupedSection(h, {
+					key: "choices",
+					icons: true,
+					rows: choices.map((o) => GroupedRow(h, {
+						key: o.value ?? ":none",
+						label: o.label,
+						// each choice leads with its glyph or its tone's dot, as on the issue; "No priority" keeps the room, so the names line up
+						lead: "glyph" in o && o.glyph !== undefined
+							? GlyphView(h, o.glyph)
+							: "tone" in o && o.tone !== undefined ? h.view.style({ ...s.optionDot, backgroundColor: theme.choice[o.tone] }) : h.view,
+						checked: holds(o.value),
+						role: many ? "checkbox" : "radio",
+						onPress: IssueListMessage.PickedValue({ value: o.value }),
+					})),
 				}))],
 			})
 		}
