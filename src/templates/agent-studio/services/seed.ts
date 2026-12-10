@@ -81,6 +81,23 @@ export const sampleSettings = (list: ReadonlyArray<Repo>): StudioSettings => ({
 		{ id: "grant-laptop", name: "Editor on my laptop", scope: "drive", repo: "fieldwork/web", expiresAt: "2026-12-28T12:00:00.000Z", status: "active", lastUsedAt: "2026-11-30T08:10:00.000Z" },
 		{ id: "grant-notes", name: "Release notes script", scope: "read", repo: "*", expiresAt: "2026-11-15T12:00:00.000Z", status: "expired", lastUsedAt: "2026-11-14T18:00:00.000Z" },
 	],
+	// you own the web app's repository; on the API's you're a member
+	access: list.map((r, i) => ({
+		repo: r.id,
+		members: i === 0
+			? [
+				{ id: "rohan", name: "Rohan Mehta", kind: "person" as const, email: "rohan@fieldwork.dev", role: "owner" },
+				{ id: "sam", name: "Sam Ortiz", kind: "person" as const, email: "sam@fieldwork.dev", role: "admin" },
+				{ id: "mei", name: "Mei Tan", kind: "person" as const, email: "mei@fieldwork.dev", role: "member" },
+				{ id: "lena", name: "Lena Park", kind: "person" as const, email: "lena@fieldwork.dev", role: "reader" },
+			]
+			: [
+				{ id: "mei", name: "Mei Tan", kind: "person" as const, email: "mei@fieldwork.dev", role: "owner" },
+				{ id: "rohan", name: "Rohan Mehta", kind: "person" as const, email: "rohan@fieldwork.dev", role: "member" },
+				{ id: "sam", name: "Sam Ortiz", kind: "person" as const, email: "sam@fieldwork.dev", role: "member" },
+			],
+		invitations: i === 0 ? [{ id: "invite-priya", email: "priya@fieldwork.dev", role: "member", sent: "Sent Nov 28" }] : [],
+	})),
 	// the API's admins start its workspaces on the deeper model; you have no default of your own yet
 	defaults: list[1] === undefined ? [] : [{ scope: "repo" as const, repo: list[1].id, harness: "terminal", model: "quill-4-deep", effort: "high" as const, fast: false }],
 })

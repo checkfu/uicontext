@@ -28,6 +28,7 @@ import { bulkNotice, bulkVerb, organizeChange, organizeEntries, organizeOrder, s
 import { Organize } from "../../src/templates/agent-studio/queries/GetArrangement.ts"
 import { homeChoices, homeSections, shownStatus, startersIn } from "../../src/templates/agent-studio/domain/Home.ts"
 import { noticesBetween } from "../../src/domain/Attention.ts"
+import { ACCESS_ADMIN_ONLY, accessLine, accessProblem, applyAccess, managedBy } from "../../src/templates/agent-studio/domain/Access.ts"
 import { connectionLine, connectionReposOf, connectorOf, usesConnection, decide, modeIn, modesUnder, dollarsOf, editsActions, expandPrompt, grantProblem, promptNameProblem, withPrompts } from "../../src/templates/agent-studio/domain/Settings.ts"
 import { ssr, textOf } from "../kit-harness.ts"
 import { SettingsPage } from "../../src/templates/agent-studio/pages/settings/SettingsPage.ts"
@@ -1047,6 +1048,41 @@ describe("agent studio: settings", () => {
 			expect((yield* ws.setConnection!({ id: "docs", connected: true, repos: null })).connections.find((c) => c.id === "docs")?.repos).toBeUndefined()
 			expect((yield* ws.setConnection!({ id: "issues", connected: true, repos: ["fieldwork/api"] })).connections.find((c) => c.id === "issues")?.repos).toEqual(["fieldwork/api"])
 			expect(reasonOf(yield* Effect.flip(ws.setConnection!({ id: "issues", connected: true, repos: ["someone/else"] })))).toBe("That repository isn’t connected here.")
+		})))
+
+	it("lets owners and admins change who's in a repository, never their own access, and keeps an owner", () => {
+		const web = { repo: "web", members: [
+			{ id: "ana", name: "Ana", kind: "person" as const, email: "ana@x.dev", role: "owner" },
+			{ id: "ben", name: "Ben", kind: "person" as const, email: "ben@x.dev", role: "admin" },
+			{ id: "cy", name: "Cy", kind: "person" as const, email: "cy@x.dev", role: "member" },
+		], invitations: [{ id: "i1", email: "dee@x.dev", role: "member" }] }
+		expect(managedBy(web, "ana")).toEqual(["ben", "cy"])
+		// an admin changes members and other admins, not an owner
+		expect(managedBy(web, "ben")).toEqual(["cy"])
+		expect(managedBy(web, "cy")).toEqual([])
+		expect(accessProblem(web, "cy", { _tag: "Remove", person: "ben" })).toBe(ACCESS_ADMIN_ONLY)
+		expect(accessProblem(web, "ben", { _tag: "Role", person: "ana", role: "member" })).toBe("Only an owner changes an owner.")
+		expect(accessProblem(web, "ana", { _tag: "Remove", person: "ana" })).toBe("Ask another owner or admin to change your own access.")
+		expect(accessProblem(web, "ana", { _tag: "Invite", email: "BEN@x.dev", role: "member" })).toBe("They’re already here.")
+		expect(accessProblem(web, "ana", { _tag: "Invite", email: "dee@x.dev", role: "member" })).toBe("They’re already invited. Resend it instead.")
+		expect(accessProblem(web, "ben", { _tag: "Invite", email: "eve@x.dev", role: "owner" })).toBe("Pick a role you can give.")
+		expect(accessProblem(web, "ana", { _tag: "Invite", email: "eve", role: "member" })).toBe("Enter an email address, or leave it empty for a link.")
+		// the last owner keeps the repository; with two, one can step down
+		const twoOwners = applyAccess(web, { _tag: "Role", person: "ben", role: "owner" }, { id: "x", sent: "now" })
+		expect(accessProblem(twoOwners, "ben", { _tag: "Role", person: "ana", role: "member" })).toBeNull()
+		expect(accessLine(web, "ben")).toBe("3 people · you’re an admin")
+	})
+
+	it("invites, changes a role and removes someone in a repository you own; refuses one you don't", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const after = (yield* ws.changeAccess!({ repo: "fieldwork/web", change: { _tag: "Invite", email: "noor@fieldwork.dev", role: "reader" } })).access!.find((a) => a.repo === "fieldwork/web")!
+			expect(after.invitations.map((i) => i.email)).toContain("noor@fieldwork.dev")
+			const roles = (yield* ws.changeAccess!({ repo: "fieldwork/web", change: { _tag: "Role", person: "mei", role: "admin" } })).access!.find((a) => a.repo === "fieldwork/web")!
+			expect(roles.members.find((m) => m.id === "mei")?.role).toBe("admin")
+			const removed = (yield* ws.changeAccess!({ repo: "fieldwork/web", change: { _tag: "Remove", person: "lena" } })).access!.find((a) => a.repo === "fieldwork/web")!
+			expect(removed.members.some((m) => m.id === "lena")).toBe(false)
+			expect(reasonOf(yield* Effect.flip(ws.changeAccess!({ repo: "fieldwork/api", change: { _tag: "Remove", person: "sam" } })))).toBe(ACCESS_ADMIN_ONLY)
 		})))
 
 	it("says where an app stands and which repositories use it", () => {

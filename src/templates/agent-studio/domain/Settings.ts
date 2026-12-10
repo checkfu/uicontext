@@ -3,6 +3,7 @@ import { formatCount } from "../../../domain/Format.ts"
 import type { ConnectorCardProps } from "../../../Connect.core.ts"
 import { RepoAction } from "./Run.ts"
 import { DefaultAgent } from "../../../domain/AgentDefault.ts"
+import { RepoAccess } from "./Access.ts"
 
 // The studio's settings: how each repository's worktrees start (setup, the command that runs the
 // app, its environment) and what its agents may spend; the prompts saved as slash commands; and the
@@ -210,6 +211,8 @@ export const StudioSettings = /* @__PURE__ */ Schema.Struct({
 	grants: Schema.optional(Schema.Array(AccessGrant)),
 	/** where a new workspace starts: the person's own default and each repository's (see `startingChoice`) */
 	defaults: Schema.optional(Schema.Array(DefaultAgent)),
+	/** who works in each repository and their role; absent when the runner keeps no people */
+	access: Schema.optional(Schema.Array(RepoAccess)),
 })
 export type StudioSettings = typeof StudioSettings.Type
 

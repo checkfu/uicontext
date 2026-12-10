@@ -40,6 +40,7 @@ import { RoutinesScreen } from "./screens/Routines.ts"
 import { RevokeGrant, SaveActions, SetConnection, Settings } from "./screens/Settings.ts"
 import { GetSettings } from "../queries/GetSettings.ts"
 import { SaveDefaultAgent } from "../queries/SaveDefaultAgent.ts"
+import { ChangeAccess } from "../queries/ChangeAccess.ts"
 import { ActOnRoutine, GetRoutines, SaveRoutine } from "../queries/GetRoutines.ts"
 import { GetCapabilities } from "../queries/GetCapabilities.ts"
 import { Arrange, GetArrangement, Organize } from "../queries/GetArrangement.ts"
@@ -196,7 +197,7 @@ const StudioNoDeps = Native.component({
 const services = Layer.mergeAll(
 	SwitchTab.layer,
 	ListWorkspaces.layer, ListRepos.layer, ListHostRepos.layer, ConnectRepo.layer, ListModels.layer, ListBranches.layer, ListIssues.layer, GetWorkspace.layer, GetRepoActions.layer, GetBudget.layer,
-	ActOnWorkspace.layer, OpenPhoneChat.layer, CatchUpPhone.layer, PullRequestStatuses.layer, GetArrangement.layer, Arrange.layer, Organize.layer, MarkSeen.layer, StartWorkspace.layer, GetSettings.layer, SaveDefaultAgent.layer, SetConnection.layer, RevokeGrant.layer, SaveActions.layer, GetCapabilities.layer,
+	ActOnWorkspace.layer, OpenPhoneChat.layer, CatchUpPhone.layer, PullRequestStatuses.layer, GetArrangement.layer, Arrange.layer, Organize.layer, MarkSeen.layer, StartWorkspace.layer, GetSettings.layer, SaveDefaultAgent.layer, ChangeAccess.layer, SetConnection.layer, RevokeGrant.layer, SaveActions.layer, GetCapabilities.layer,
 	GetRoutines.layer, SaveRoutine.layer, ActOnRoutine.layer,
 )
 

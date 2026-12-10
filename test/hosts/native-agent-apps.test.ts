@@ -8,8 +8,8 @@ import { StudioRoute } from "../../src/templates/agent-studio/routes.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { role } from "./native.ts"
 
-// Connected apps on a phone: each row says where the app stands, a stopped one reconnects from its
-// row, and a tap opens what it may do and which repositories' agents use it.
+// Connected apps and people on a phone: each app's row says where it stands, a stopped one reconnects
+// from its row, and a tap opens what it may do and where; each repository lists its people.
 
 const layers = Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"), RouterStack.layer({ routes: StudioRoute }), Layer.succeed(SampleLatency, 0))
 const press = { x: 0, y: 0 }
@@ -39,5 +39,18 @@ describe("connected apps on native", () => {
 			yield* play.fire(Locator.testId("reconnect-designs"), "press", press)
 			yield* play.expect(Locator.text("Its sign-in expired on Nov 27. Reconnect to sign in again.")).toBeAbsent()
 			yield* play.expect(Locator.testId("disconnect-designs")).toExist()
+		})))
+
+	it("lists each repository's people; an owner removes someone, a member only reads", () =>
+		run(Effect.gen(function* () {
+			yield* (yield* Router.Router).navigate("/settings")
+			const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+			yield* play.expect(Locator.text("4 people · you’re an owner")).toExist()
+			yield* play.expect(Locator.text("3 people · you’re a member")).toExist()
+			yield* play.expect(Locator.text("Only owners and admins change who’s here.")).toExist()
+			yield* play.fire(Locator.testId("remove-lena"), "press", press)
+			yield* play.fire(role("button", { name: "Remove Lena Park" }), "press", press)
+			yield* play.expect(Locator.testId("member-lena")).toBeAbsent()
+			yield* play.expect(Locator.text("3 people · you’re an owner")).toExist()
 		})))
 })

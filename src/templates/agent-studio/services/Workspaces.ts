@@ -24,6 +24,7 @@ import { type CatchUp, writeCatchUp } from "../domain/CatchUp.ts"
 import { type Artifact, type ArtifactAct, commentProblem, latestOf, looksSecret, publishProblem, revisedPage } from "../domain/Artifact.ts"
 import { afterRun, draftProblem, eventNote, eventWords, type HostEvent, mayChange, mayStop, type Routine, type RoutineAct, type RoutineDraft, type RoutineRun, runningOf, type RunCause, takes, triggerOf } from "../domain/Routine.ts"
 import { nextCron } from "../../../domain/Cron.ts"
+import { type AccessChange, accessProblem, applyAccess } from "../domain/Access.ts"
 import { ACTIONS_ADMIN_ONLY, type Connection, decide, DEFAULTS_ADMIN_ONLY, holdProblem, type Permission, PERMISSIONS_ADMIN_ONLY, ruleProblem, editsActions, grantProblem, promptNameProblem, type RepoSettings, type SavedPrompt, type StudioSettings, withPrompts } from "../domain/Settings.ts"
 import { type AgentChoice, choiceProblem, hasFast, withDefault } from "../../../domain/AgentDefault.ts"
 
@@ -219,6 +220,8 @@ export interface WorkspacesShape {
 	 * keeps the app as it stands, so changing where it's used doesn't reconnect it.
 	 */
 	readonly setConnection?: (input: { readonly id: string; readonly connected?: boolean | undefined; readonly repos?: ReadonlyArray<string> | null | undefined }) => Effect.Effect<StudioSettings, WorkspaceRefused>
+	/** invites someone to a repository, changes a person's role there, removes them, or resends or revokes an invitation; owners and admins only */
+	readonly changeAccess?: (input: { readonly repo: string; readonly change: AccessChange }) => Effect.Effect<StudioSettings, WorkspaceRefused>
 	/** makes a grant for an outside AI tool; the token comes back this once and is never shown again */
 	readonly issueGrant?: (input: { readonly name: string; readonly scope: "read" | "drive"; readonly repo: string; readonly days: number }) => Effect.Effect<{ readonly settings: StudioSettings; readonly token: Redacted.Redacted<string> }, WorkspaceRefused>
 	/** ends a grant for good: its token stops working */
@@ -804,6 +807,8 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		const settingsRef = yield* SubscriptionRef.make<StudioSettings>(sampleSettings(repos))
 		// the connected issue tracker's open issues; writing one adds to them
 		let trackerIssues: ReadonlyArray<TrackerIssue> = sampleIssues
+		// invitations made here, for their ids
+		let invited = 0
 		const tracking = (st: StudioSettings) => st.connections.some((c) => c.id === ISSUES_APP && c.status === "connected")
 		const arrangementRef = yield* SubscriptionRef.make<Arrangement>(fixture === "sample" ? sampleArrangement : emptyArrangement)
 		const routinesRef = yield* SubscriptionRef.make<ReadonlyArray<Routine>>(fixture === "sample" ? sampleRoutines(repos) : fixture === "worst" ? worstRoutines() : [])
@@ -1062,6 +1067,16 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 						: { ...rest, status: "available", ...(where === undefined ? {} : { repos: where }) }
 				}
 				return yield* SubscriptionRef.updateAndGet(settingsRef, (x) => ({ ...x, connections: x.connections.map((c) => (c.id !== id ? c : next(c))) }))
+			})),
+			changeAccess: ({ repo, change }) => roundTrip(Effect.gen(function* () {
+				const s = yield* SubscriptionRef.get(settingsRef)
+				const access = s.access?.find((a) => a.repo === repo)
+				if (access === undefined) return yield* refuse("That repository isn’t connected here.")
+				const problem = accessProblem(access, me.id, change)
+				if (problem !== null) return yield* refuse(problem)
+				invited += 1
+				const at = { id: `invite-${invited}`, sent: "Sent just now" }
+				return yield* SubscriptionRef.updateAndGet(settingsRef, (x) => ({ ...x, access: (x.access ?? []).map((a) => (a.repo === repo ? applyAccess(a, change, at) : a)) }))
 			})),
 			searchBranches: ({ repo: repoId, query }) => read(Effect.gen(function* () {
 				const repo = repos.find((r) => r.id === repoId)

@@ -97684,6 +97684,7 @@
         "checkfu/uicontext/kbd",
         "checkfu/uicontext/locale",
         "checkfu/uicontext/markdown",
+        "checkfu/uicontext/members",
         "checkfu/uicontext/menu",
         "checkfu/uicontext/page-keys",
         "checkfu/uicontext/plan-review",
@@ -97744,6 +97745,11 @@
           "path": "src/IconStroke.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Members.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Members.core.ts"
         },
         {
           "path": "src/Menu.core.ts",
@@ -97981,6 +97987,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/components/PullRequestChips.ts"
         },
         {
+          "path": "src/templates/agent-studio/components/RepoPeople.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/components/RepoPeople.ts"
+        },
+        {
           "path": "src/templates/agent-studio/components/RunPane.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/components/RunPane.ts"
@@ -98004,6 +98015,11 @@
           "path": "src/templates/agent-studio/components/TurnPlan.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/components/TurnPlan.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/domain/Access.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Access.ts"
         },
         {
           "path": "src/templates/agent-studio/domain/Artifact.ts",
@@ -98104,6 +98120,11 @@
           "path": "src/templates/agent-studio/pages/workspaces/WorkspacePage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/pages/workspaces/WorkspacePage.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/queries/ChangeAccess.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/ChangeAccess.ts"
         },
         {
           "path": "src/templates/agent-studio/queries/ConnectRepo.ts",
@@ -109721,6 +109742,11 @@
           "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
         },
         {
+          "path": "src/Members.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Members.core.ts"
+        },
+        {
           "path": "src/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Mention.ts"
@@ -110116,6 +110142,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
         },
         {
+          "path": "src/locale/en/members.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/members.ts"
+        },
+        {
           "path": "src/locale/en/meter.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/meter.ts"
@@ -110396,6 +110427,11 @@
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
         },
         {
+          "path": "src/native/Members.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Members.ts"
+        },
+        {
           "path": "src/native/Menu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Menu.ts"
@@ -110561,6 +110597,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/components/StudioCommands.ts"
         },
         {
+          "path": "src/templates/agent-studio/domain/Access.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Access.ts"
+        },
+        {
           "path": "src/templates/agent-studio/domain/Artifact.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Artifact.ts"
@@ -110694,6 +110735,11 @@
           "path": "src/templates/agent-studio/native/words.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/native/words.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/queries/ChangeAccess.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/ChangeAccess.ts"
         },
         {
           "path": "src/templates/agent-studio/queries/ConnectRepo.ts",
