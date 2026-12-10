@@ -65,6 +65,7 @@ import { conversationLabels } from "./en/conversation.ts"
 import { conversationListLabels } from "./en/conversationList.ts"
 import { conversationViewportLabels } from "./en/conversationViewport.ts"
 import { cookieConsentLabels } from "./en/cookieConsent.ts"
+import { copyActionsLabels } from "./en/copyActions.ts"
 import { copyButtonLabels } from "./en/copyButton.ts"
 import { countLabels } from "./en/count.ts"
 import { csvImportLabels } from "./en/csvImport.ts"
@@ -348,6 +349,7 @@ export const en = {
 	...conversationListLabels,
 	...conversationViewportLabels,
 	...cookieConsentLabels,
+	...copyActionsLabels,
 	...copyButtonLabels,
 	...countLabels,
 	...csvImportLabels,

@@ -11,7 +11,7 @@ import { Value } from "../../../../domain/Record.ts"
 import { changeOf, describeChange } from "../../../../domain/EditHistory.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { Comments } from "../../../../native/Comments.ts"
-import { CopyButton } from "../../../../native/CopyButton.ts"
+import { CopyActions } from "../../../../native/CopyActions.ts"
 import { Detail } from "../../../../native/Detail.ts"
 import { Prose } from "../../../../native/Prose.ts"
 import { RichEditor } from "../RichEditor.ts"
@@ -20,7 +20,7 @@ import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
-import { branchName, commentCount, editSaid, unrelatedValue, type IssueDetail, issueFieldsFor, issuePanel, me, meActor, members, mergeProblem, pullRequestLine } from "../../domain/Issue.ts"
+import { commentCount, editSaid, unrelatedValue, type IssueDetail, issueCopyActions, issueFieldsFor, issuePanel, meActor, members, mergeProblem, pullRequestLine } from "../../domain/Issue.ts"
 import { canArchive, emptyWorkspace, isArchived, teamIn } from "../../domain/Workspace.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
 import { SaveOnLeave } from "../../../shared/native/leave.ts"
@@ -65,6 +65,8 @@ const IssueMessage = UiSchema.TaggedEnum({
 	]) },
 	AnsweredFiles: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
 	PressedLink: { url: Schema.String },
+	/** a copy action `id` put its value on the clipboard */
+	Copied: { id: Schema.String },
 	PressedIssue: { id: Schema.String },
 	EditedDescription: { blocks: Schema.Array(Block) },
 	/** a second after the last keystroke: time to save */
@@ -79,6 +81,9 @@ const IssueMessage = UiSchema.TaggedEnum({
 	SucceededSuggestion: {},
 	FailedSuggestion: { id: Schema.String, reason: Schema.String },
 })
+
+// a phone has no address bar: a copied link points at the workspace's web app
+const WEB = "https://northstar.example"
 
 /** The edit that puts a value back, carried in its toast's id so the app's Undo can send it. */
 const UndoEdit = /* @__PURE__ */ Schema.fromJsonString(Schema.Struct({ item: Schema.String, key: Schema.String, value: Value }))
@@ -228,6 +233,7 @@ export const IssueScreen = Native.component({
 		AnsweredSummary: ($, { reason }) => $.evolve({ summarizing: false, summaryError: reason }),
 		AnsweredMerge: ($, { reason }) => $.evolve({ merging: null, mergeError: reason }),
 		PressedLink: ($, { url }) => $.run(Open.make({ url }).pipe(Command.asNoop)),
+		Copied: ($, { id }) => (id === "branch" ? $.send(ToastProvider, showToast({ id: `copied:${$.props.id}`, title: "Copied branch name" })) : $.model),
 		EditedDescription: ($, { blocks }) => $.evolve({ description: blocks, unsaved: true, saveError: null, edits: (n) => n + 1 }),
 		PausedDescription: ($) => ($.model.unsaved && $.model.description !== null
 			? $.evolve({ unsaved: false }).run(DescribeIssue.make({ id: $.props.id, blocks: $.model.description }).pipe(Command.match({
@@ -347,7 +353,11 @@ export const IssueScreen = Native.component({
 								RequestedOpen: ({ url }) => IssueMessage.PressedLink({ url }),
 							},
 						}),
-						CopyButton(h, { key: `branch:${issue.id}`, props: { value: branchName(issue.id, issue.title, me.name), label: "Copy branch name", emphasis: "ghost" } }),
+						CopyActions(h, {
+							key: `copy:${issue.id}`,
+							props: { label: "Copy", items: issueCopyActions(issue, `${WEB}${IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id: issue.id } }))}`) },
+							onEmit: { Copied: ({ id }) => IssueMessage.Copied({ id }) },
+						}),
 						activity.length > 0 && h.text.style(s.heading).prop("role", "heading").children("Activity"),
 						...activity.slice(-6).map((entry) =>
 							h.text.key(entry.id).style(s.entry).children(

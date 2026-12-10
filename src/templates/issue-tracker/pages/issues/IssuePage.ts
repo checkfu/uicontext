@@ -33,7 +33,7 @@ import { SaveOnLeave } from "../../../shared/leave.ts"
 import { commandId, commandOf, issueCommands, navigationCommands, relatedValue } from "../../commands.ts"
 import { changeToast, PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
-import { branchName, commentCount, editSaid, unrelatedValue, type IssueDetail, issueFieldsFor, type IssueNotFound, issuePanel, type IssueRefused, IssuesTag, issueShortcuts, me, meActor, members, statusGlyph, TriageDecision } from "../../domain/Issue.ts"
+import { commentCount, editSaid, unrelatedValue, type IssueDetail, issueCopyActions, issueFieldsFor, type IssueNotFound, issuePanel, type IssueRefused, IssuesTag, issueShortcuts, me, meActor, members, statusGlyph, TriageDecision } from "../../domain/Issue.ts"
 import { canArchive, emptyWorkspace, inTriage, isArchived, isClosed, personName, teamIn } from "../../domain/Workspace.ts"
 import type { WorkflowState } from "../../../../domain/Workflow.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
@@ -55,7 +55,7 @@ import { SimilarList } from "../../../../SimilarList.ts"
 import { Reacting, withReacting } from "../../domain/Reacting.ts"
 import { ListSuggestions } from "../../queries/ListSuggestions.ts"
 import { issueValues } from "../../domain/IssueValues.ts"
-import { CopyButton } from "../../../../CopyButton.ts"
+import { CopyActions } from "../../../../CopyActions.ts"
 
 /** Who a comment can mention: everyone but the reader. One array, so the comments at rest aren't built again. */
 const mentionable = members.filter((m) => m.id !== meActor.id)
@@ -113,6 +113,8 @@ export const IssuePageMessage = UiSchema.TaggedEnum({
 	RequestedSuggestion: { id: Schema.String, accept: Schema.Boolean, value: Schema.String },
 	SucceededSuggestion: {},
 	FailedSuggestion: { id: Schema.String, reason: Schema.String },
+	/** the header's copy action `id` put its value on the clipboard */
+	Copied: { id: Schema.String },
 })
 type IssuePageMessage = typeof IssuePageMessage.Type
 
@@ -327,6 +329,7 @@ export const IssuePageNoDeps = Html.component({
 		SucceededComment: ($, { request }) => $.evolve({ reacting: (all) => all.filter((r) => r.request !== request), commentOutcomes: (o) => [...o.slice(-40).filter((x) => x.request !== request), accepted(request)] }),
 		FailedComment: ($, { request, reason }) => $.evolve({ reacting: (all) => all.filter((r) => r.request !== request), commentOutcomes: (o) => [...o.slice(-40).filter((x) => x.request !== request), refused(request, reason)] }),
 		RequestedOpen: ($, { item }) => $.run(push(IssueTrackerRoute.Issue({ params: { id: item } }))),
+		Copied: ($, { id }) => (id === "branch" ? $.send(ToastProvider, showToast({ id: `copied:${$.props.id}`, title: "Copied branch name" })) : $.model),
 		ClickedDetailAction: ($, { action }) => (action === "accept"
 			? $.run(TriageFromPage.make({ id: $.props.id, decision: { _tag: "Accept" } }).pipe(Command.afterRefetch("3 seconds")))
 			: $.model),
@@ -569,7 +572,6 @@ export const IssuePageNoDeps = Html.component({
 								}),
 							}),
 						),
-						CopyButton(h, { key: `branch:${issue.id}`, props: { value: branchName(issue.id, issue.title, me.name), label: "Copy branch name", emphasis: "ghost" } }),
 						h.section.attrs({ "aria-labelledby": `issue-${issue.id}-activity`, ...sx(styles.section) }).children(
 							h.div.attrs(sx(styles.sectionHead)).children(
 								h.h2.attrs({ id: `issue-${issue.id}-activity`, ...sx(styles.heading) }).children("Activity"),
@@ -643,7 +645,14 @@ export const IssuePageNoDeps = Html.component({
 		}
 		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: team?.name ?? "Issues", href: teamHref }, { label: issue?.id ?? h.props.id.toUpperCase() }],
-				actions: issue === undefined ? [] : [FavoriteStar(h, { key: `favorite:${issue.id}`, props: { kind: "issue", target: issue.id, label: `${issue.id} ${issue.title}` } })] }),
+				actions: issue === undefined ? [] : [
+					CopyActions(h, {
+						key: `copy:${issue.id}`,
+						props: { label: "Copy", items: issueCopyActions(issue, `${typeof location === "undefined" ? "" : location.origin}${IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id: issue.id } }))}`) },
+						onEmit: { Copied: ({ id }) => IssuePageMessage.Copied({ id }) },
+					}),
+					FavoriteStar(h, { key: `favorite:${issue.id}`, props: { kind: "issue", target: issue.id, label: `${issue.id} ${issue.title}` } }),
+				] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(Option.exists(AsyncResult.error(result), (e) => e._tag === "IssueNotFound")
 				? EmptyState(h, { headingLevel: 2, title: "This issue doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
 					actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) }).children("Back to issues")] })

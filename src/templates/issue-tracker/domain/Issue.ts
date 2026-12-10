@@ -1,5 +1,6 @@
 import { Query } from "effect/ui"
 import { RecordLink } from "../../../RecordLinks.core.ts"
+import type { CopyAction } from "../../../CopyActions.core.ts"
 import { Schema } from "effect"
 import { PullRequestCheck } from "../../../domain/Checks.ts"
 import type { Actor } from "../../../domain/Actor.ts"
@@ -335,6 +336,13 @@ export const branchName = (key: string, title: string, person: string) => {
 	const cut = words.length <= 40 ? words : words.slice(0, 40).replace(/-[^-]*$/u, "")
 	return `${person.toLowerCase().split(" ")[0]}/${key.toLowerCase()}${cut === "" ? "" : `-${cut}`}`
 }
+
+/** What an issue's header copies: its address, its ID and a branch for it, each with a web shortcut. */
+export const issueCopyActions = (issue: { readonly id: string; readonly title: string }, link: string): ReadonlyArray<CopyAction> => [
+	{ id: "link", label: "Copy link", value: link, icon: "link", keys: { key: ",", mod: true, shift: true } },
+	{ id: "id", label: "Copy ID", value: issue.id, icon: "tag", keys: { key: ".", mod: true } },
+	{ id: "branch", label: "Copy branch name", value: branchName(issue.id, issue.title, me.name), icon: "branch", keys: { key: ".", mod: true, shift: true } },
+]
 
 /** Everyone who can be assigned or mentioned, as actors. */
 export const members: ReadonlyArray<Actor> = people.map((p) => ({ id: p.id, name: p.name, kind: "person" as const }))
