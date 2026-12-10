@@ -44,6 +44,11 @@ export const TimelineProps = /* @__PURE__ */ Schema.Struct({
 	milestones: Schema.optional(Schema.Array(TimelineMilestone)),
 	/** lines between bars; one that's violated (`to` starts on or before `from` ends) is red */
 	dependencies: Schema.optional(Schema.Array(TimelineDependency)),
+	/**
+	 * a dot past each bar's end drags out a new dependency onto the bar it should block, asking with
+	 * `RequestedDependency`; on the web L does the same from the focused bar
+	 */
+	linkable: Schema.optional(Schema.Boolean),
 	/** why nothing can be edited; set, every value shows read-only with this reason */
 	readOnly: Schema.optional(Schema.String),
 	/** how each requested change settled: pending, accepted, or refused with a reason */
@@ -70,6 +75,21 @@ export const TimelineDrag = /* @__PURE__ */ Schema.Struct({
 	chain: Schema.optional(Schema.Boolean),
 })
 export type TimelineDrag = typeof TimelineDrag.Type
+
+/**
+ * A dependency being drawn from `from`'s end: where the press began (`x`, `y`), how far it has gone,
+ * and the row it would block. From the keyboard there's no pointer: Up and Down move `target`.
+ */
+export const TimelineLink = /* @__PURE__ */ Schema.Struct({
+	from: Schema.String,
+	x: Schema.Number,
+	y: Schema.Number,
+	dx: Schema.Number,
+	dy: Schema.Number,
+	target: Schema.NullOr(Schema.String),
+	keyboard: Schema.optional(Schema.Boolean),
+})
+export type TimelineLink = typeof TimelineLink.Type
 
 /** The records that wait on `item` through `dependencies`, and those that wait on them, without `item`. */
 export const dependentsOf = (props: Pick<TimelineProps, "dependencies">, item: string): ReadonlyArray<string> => {
@@ -102,6 +122,8 @@ export const TimelineEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedRange: { from: Schema.String, to: Schema.String },
 	/** asks for another column width: a day, a week or a month */
 	RequestedScale: { scale: TimelineScale },
+	/** asks for a new dependency: `from` blocks `to`. Add it to `dependencies` to draw it */
+	RequestedDependency: { from: Schema.String, to: Schema.String },
 })
 export type TimelineEvents = typeof TimelineEvents.Type
 
@@ -247,4 +269,26 @@ export const timelineTicks = (props: TimelineProps, locale: string | undefined) 
 		if (tick !== null) ticks.push(tick)
 	}
 	return ticks
+}
+
+// --- new dependencies ----------------------------------------------------------------------------
+
+/** Whether `from` can be made to block `to`: two rows, not linked yet either way. */
+export const canLink = (props: Pick<TimelineProps, "dependencies">, from: string, to: string) =>
+	from !== to && !(props.dependencies ?? []).some((d) => (d.from === from && d.to === to) || (d.from === to && d.to === from))
+
+/** The row a link drawn `dy` below `from`'s row lands on, when `from` can block it and `ok` agrees (it has dates). */
+export const linkTargetAt = (props: Pick<TimelineProps, "dependencies">, rows: ReadonlyArray<Item>, from: string, dy: number, rowHeight: number, ok: (item: Item) => boolean = () => true): string | null => {
+	const at = rows.findIndex((r) => r.id === from)
+	const row = at < 0 ? undefined : rows[at + Math.round(dy / rowHeight)]
+	return row !== undefined && canLink(props, from, row.id) && ok(row) ? row.id : null
+}
+
+/** The next row up (-1) or down (1) from `current` (from `from` at first) that `from` can block; `current` when there's none. */
+export const stepLinkTarget = (props: Pick<TimelineProps, "dependencies">, rows: ReadonlyArray<Item>, from: string, current: string | null, by: 1 | -1, ok: (item: Item) => boolean = () => true): string | null => {
+	for (let i = rows.findIndex((r) => r.id === (current ?? from)) + by; i >= 0 && i < rows.length; i += by) {
+		const row = rows[i]!
+		if (canLink(props, from, row.id) && ok(row)) return row.id
+	}
+	return current
 }

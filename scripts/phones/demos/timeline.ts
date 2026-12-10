@@ -11,6 +11,6 @@ const plans: ReadonlyArray<Item> = [
 	{ id: "p3", title: "Pricing", values: { start: "2026-03-12", end: "2026-03-20" } },
 ]
 
-export default scene((h) => Timeline(h, { props: { label: "Projects", records: plans, fields: dated, from: "2026-03-01", to: "2026-03-30", today: "2026-03-10" } }),
+export default scene((h) => Timeline(h, { props: { label: "Projects", records: plans, fields: dated, from: "2026-03-01", to: "2026-03-30", today: "2026-03-10", linkable: true, dependencies: [{ from: "p1", to: "p3" }] } }),
 	// the bars are laid out against the axis's measured width
 	(play) => play.fire(Locator.testId("timeline-axis"), "layout", { layout: { x: 0, y: 0, width: 328, height: 28 } }))
