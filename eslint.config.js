@@ -3,7 +3,7 @@ import comments from "@eslint-community/eslint-plugin-eslint-comments"
 import stylex from "@stylexjs/eslint-plugin"
 
 // templates conformed to the shared language; each joins the template lints below once it is clean
-const CONFORMED = ["agent-studio", "issue-tracker", "email", "tables", "whiteboard", "bot-console", "team-chat", "design-tool", "doc-workspace", "automation-builder", "scheduling", "analytics", "saas-dashboard", "ai-chat"]
+const CONFORMED = ["agent-studio", "issue-tracker", "email", "tables", "whiteboard", "bot-console", "team-chat", "design-tool", "doc-workspace", "automation-builder", "scheduling", "analytics", "saas-dashboard", "ai-chat", "work"]
 
 // Lints StyleX usage only: shorthands StyleX can't split safely, styles nothing uses, and what a
 // `.stylex.ts` file may export. Formatting and general code rules are left to review.

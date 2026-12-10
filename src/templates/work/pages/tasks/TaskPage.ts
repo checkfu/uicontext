@@ -101,7 +101,7 @@ const coarse = "@media (pointer: coarse)"
 const styles = stylex.create({
 	root: { containerName: "task", containerType: "inline-size", display: "flex", flexGrow: 1, minWidth: 0, minHeight: 0, height: "100%" },
 	main: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, backgroundColor: color.panel },
-	head: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minHeight: 52, paddingInline: { default: space.lg, [narrow]: space.sm },
+	head: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minHeight: density.header, paddingInline: { default: space.lg, [narrow]: space.sm },
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	titleBox: { display: "flex", alignItems: "center", gap: space.md, flexGrow: 1, minWidth: 0 },
 	title: { margin: 0, minWidth: 0, fontSize: font.base, fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
@@ -125,7 +125,7 @@ const styles = stylex.create({
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 	},
-	stopMark: { width: 8, height: 8, borderRadius: `calc(${corner.tag} - 4px)`, backgroundColor: "currentColor" },
+	stopMark: { width: 8, height: 8, borderRadius: `calc(${corner.tag} / 2)`, backgroundColor: "currentColor" },
 	thread: { display: "grid", flexGrow: 1, minHeight: 0 },
 	composer: { flexShrink: 0, width: "100%", maxWidth: 720, marginInline: "auto", boxSizing: "border-box",
 		paddingInline: { default: space.xxl, [narrow]: space.md }, paddingBottom: space.lg, paddingTop: space.xs },
@@ -135,7 +135,7 @@ const styles = stylex.create({
 		borderInlineStartWidth: stroke.hairline, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, backgroundColor: color.panel },
 	// the agent is driving the browser: a dashed frame says so
 	driving: { outlineWidth: 2, outlineStyle: "dashed", outlineColor: color.info, outlineOffset: `calc(-1 * ${stroke.focusGap})` },
-	drivingBar: { display: "flex", alignItems: "center", gap: space.md, flexShrink: 0, minHeight: 36, paddingInline: space.lg, color: color.info, fontSize: font.sm,
+	drivingBar: { display: "flex", alignItems: "center", gap: space.md, flexShrink: 0, minHeight: density.row, paddingInline: space.lg, color: color.info, fontSize: font.sm,
 		backgroundColor: `color-mix(in srgb, ${color.info} 8%, ${color.panel})` },
 	drivingText: { flexGrow: 1, minWidth: 0 },
 	full: { flexGrow: 1, width: "auto", borderInlineStartWidth: 0 },
