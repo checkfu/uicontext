@@ -65,7 +65,19 @@ import {
 	ViewToolbarEvents,
 	ViewToolbarProps,
 } from "./ViewToolbar.core.ts"
-import { arrangeChoices, choiceCounts, pickedOf, withoutCondition } from "./FilterValues.core.ts"
+import {
+	arrangeChoices,
+	choiceCondition,
+	choiceCounts,
+	countWith,
+	datePresets,
+	findChoices,
+	pickedOf,
+	presetOf,
+	typedDate,
+	withoutCondition,
+} from "./FilterValues.core.ts"
+import { localToday } from "./Calendar.core.ts"
 
 const { t } = labels(filterLabels)
 
@@ -173,6 +185,8 @@ export const FilterBarProps = /* @__PURE__ */ Schema.Struct({
 	 * (under the rest of the filter), and choices none hold fold away
 	 */
 	items: Schema.optional(Schema.Array(Item)),
+	/** today in the reader's time zone, an ISO day, for a date field's quick picks; the device's by default */
+	today: Schema.optional(Schema.String),
 	/** the locale numbers and dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
 })
@@ -208,6 +222,12 @@ export const FilterBarMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 		group: Schema.optional(Schema.Number),
 	},
 	ChangedOperator: { index: Schema.Number, op: FilterOperator, group: Schema.optional(Schema.Number) },
+	/** a date field's quick pick, or a whole condition found by name: its operator and value at once */
+	PickedCondition: { index: Schema.Number, op: FilterOperator, value: Value, group: Schema.optional(Schema.Number) },
+	/** Enter in a date field's words: "10 days ago", "last month", "Mar 3" */
+	SubmittedDateText: { index: Schema.Number, today: Schema.String, group: Schema.optional(Schema.Number) },
+	/** a choice found by name in the field picker: "Labels › Bug" */
+	AddedChoice: { key: Schema.String, choice: Schema.String, group: Schema.optional(Schema.Number) },
 	ChangedValue: { index: Schema.Number, value: Value, group: Schema.optional(Schema.Number) },
 	ToggledChoice: { index: Schema.Number, choice: Schema.String, on: Schema.Boolean, group: Schema.optional(Schema.Number) },
 	RemovedCondition: { index: Schema.Number, group: Schema.optional(Schema.Number) },
@@ -480,6 +500,11 @@ const styles = stylex.create({
 	values: { display: "flex", flexDirection: "column", gap: space.xs },
 	choiceLabel: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	choiceCount: { flexShrink: 0, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
+	preset: { width: "100%", borderWidth: 0, color: color.fg, fontFamily: "inherit", fontSize: font.sm, textAlign: "start", outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})` },
+	tick: { flexShrink: 0, width: font.base, color: color.fg, fontSize: font.xs, textAlign: "center" },
+	tickOff: { visibility: "hidden" },
+	crumb: { display: "inline-flex", alignItems: "center", gap: space.xs, color: color.muted },
+	crumbSep: { color: color.faint },
 	rule: { width: "100%", marginBlock: space.xs, marginInline: 0, borderWidth: 0, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	fold: {
 		alignSelf: "flex-start",
@@ -643,6 +668,23 @@ export const FilterBar = /* @__PURE__ */ Html.component({
 				)
 			},
 			ChangedOperator: ({ index, op, group }) => at(index, group, (c) => ({ ...c, op })),
+			PickedCondition: ({ index, op, value, group }) => at(index, group, (c) => ({ ...c, op, value })),
+			SubmittedDateText: ({ index, today, group }) => {
+				const condition = group === undefined ? filter.conditions[index] : groups[group]?.conditions[index]
+				const typed = condition === undefined ? null : typedDate(model.query, condition.op, { today, locale: props.locale })
+				return typed === null ? $.model : $.evolve({ query: "" }).emit(
+					FilterBarEvents.RequestedChangeFilter({ filter: withConditions(group, (cs) => cs.map((c, i) => (i === index ? { ...c, ...typed } : c))) }),
+				)
+			},
+			AddedChoice: ({ key, choice, group }) => {
+				const property = propertyIn(props, key)
+				const option = property?.options?.find((o) => o.value === choice)
+				if (property === undefined || option === undefined || (group !== undefined && groups[group] === undefined)) return $.model
+				// the found choice is the whole condition, so the picker closes
+				return $.evolve({ open: null, query: "" }).emit(
+					FilterBarEvents.RequestedChangeFilter({ filter: withConditions(group, (cs) => [...cs, choiceCondition({ property, option })]) }),
+				)
+			},
 			ChangedValue: ({ index, value, group }) => at(index, group, (c) => ({ ...c, value })),
 			ToggledChoice: ({ index, choice, on, group }) =>
 				at(index, group, (c) => {
@@ -716,8 +758,50 @@ export const FilterBar = /* @__PURE__ */ Html.component({
 		const saving = model.saving != null
 		const query = model.query.trim().toLowerCase()
 		const addable = props.properties.filter((p) => query === "" || p.label.toLowerCase().includes(query))
+		// typing finds values too: "bug" offers Labels › Bug, and the title holding the words
+		const found = findChoices(props.properties, query)
+		const titleSearch = props.properties.some((p) => p.key === TITLE_FIELD.key)
+
+		const today = props.today ?? localToday()
+		/** a date field's quick picks, each with how many records it keeps, then a day or words to type */
+		const dateEditor = (index: number, property: Property, condition: Condition, group: number | undefined) => {
+			const inGroup = group === undefined ? {} : { group }
+			const presets = datePresets(today)
+			const picked = presetOf(presets, condition)
+			const others = withoutCondition(filter, { index, group })
+			const number = new Intl.NumberFormat(localeOf(h, props.locale))
+			return h.div.attrs(sx(styles.values)).children(
+				h.div.attrs({ role: "group", "aria-label": t(h, "filter.quickPicks"), ...sx(styles.choices) }).children(
+					...presets.map((preset) =>
+						h.button
+							.key(preset.id)
+							.attrs({ type: "button", "aria-pressed": `${picked?.id === preset.id}`, ...sx(styles.choice, styles.preset) })
+							.on("click", FilterBarMessage.PickedCondition({ index, op: preset.op, value: preset.value, ...inGroup }))
+							.children(
+								h.span.attrs(sx(styles.choiceLabel)).children(t(h, `filter.preset.${preset.id}`)),
+								props.items !== undefined &&
+									h.span
+										.attrs(sx(styles.choiceCount))
+										.children(number.format(countWith(props.items, others, props.properties, { key: property.key, op: preset.op, value: preset.value }))),
+								h.span.attrs({ "aria-hidden": "true", ...sx(styles.tick, picked?.id !== preset.id && styles.tickOff) }).children("✓"),
+							),
+					),
+				),
+				takesValue(condition.op) &&
+					h.input
+						.attrs({ type: "date", "aria-label": t(h, "filter.labelValue", { label: property.label }), ...sx(styles.field) })
+						.value(typeof condition.value === "string" ? condition.value.slice(0, 10) : "")
+						.on("input", ({ value }) => FilterBarMessage.ChangedValue({ index, value: value === "" ? null : value, ...inGroup })),
+				h.input
+					.attrs({ type: "text", placeholder: t(h, "filter.typeADate"), "aria-label": t(h, "filter.typeADateFor", { label: property.label }), enterkeyhint: "done", ...sx(styles.field) })
+					.value(model.query)
+					.on("input", ({ value }) => FilterBarMessage.UpdatedQuery({ query: value }))
+					.on("keydown", ({ key, composing }) => (key === "Enter" && !composing ? FilterBarMessage.SubmittedDateText({ index, today, ...inGroup }) : undefined)),
+			)
+		}
 
 		const valueEditor = (index: number, property: Property, condition: Condition, group: number | undefined) => {
+			if (valueKind(property) === "date") return dateEditor(index, property, condition, group)
 			if (!takesValue(condition.op)) return null
 			const inGroup = group === undefined ? {} : { group }
 			// a rollup or formula takes a value of its result kind
@@ -837,11 +921,6 @@ export const FilterBar = /* @__PURE__ */ Html.component({
 								...inGroup,
 							})
 						})
-				case "date":
-					return h.input
-						.attrs({ type: "date", "aria-label": t(h, "filter.labelValue", { label: property.label }), ...sx(styles.field) })
-						.value(typeof condition.value === "string" ? condition.value.slice(0, 10) : "")
-						.on("input", ({ value }) => FilterBarMessage.ChangedValue({ index, value: value === "" ? null : value, ...inGroup }))
 				default:
 					// text, URL, email, phone, and a file's name for attachments
 					return h.input
@@ -956,7 +1035,29 @@ export const FilterBar = /* @__PURE__ */ Html.component({
 								p.label,
 							),
 					),
-					addable.length === 0 && h.span.attrs(sx(styles.note)).children(t(h, "filter.noMatches")),
+					...found.map((f) =>
+						h.button
+							.key(`found:${f.property.key}:${f.option.value}`)
+							.attrs({ type: "button", ...sx(styles.property) })
+							.on("click", FilterBarMessage.AddedChoice({ key: f.property.key, choice: f.option.value, ...(group === undefined ? {} : { group }) }))
+							.children(
+								h.span.attrs({ "aria-hidden": "true", ...sx(styles.kindGlyph) }).children(kindGlyph[f.property.kind]),
+								h.span.attrs(sx(styles.crumb)).children(f.property.label, h.span.attrs({ "aria-hidden": "true", ...sx(styles.crumbSep) }).children("›")),
+								f.option.glyph !== undefined && GlyphView(h, f.option.glyph),
+								f.option.label,
+							),
+					),
+					query !== "" &&
+						titleSearch &&
+						h.button
+							.key("title-contains")
+							.attrs({ type: "button", ...sx(styles.property) })
+							.on("click", FilterBarMessage.AddedCondition({ key: TITLE_FIELD.key, op: "contains", value: model.query.trim(), ...(group === undefined ? {} : { group }) }))
+							.children(
+								h.span.attrs({ "aria-hidden": "true", ...sx(styles.kindGlyph) }).children(kindGlyph.text),
+								t(h, "filter.titleContains", { text: model.query.trim() }),
+							),
+					addable.length === 0 && found.length === 0 && !titleSearch && h.span.attrs(sx(styles.note)).children(t(h, "filter.noMatches")),
 				),
 				group === undefined &&
 					h.button
@@ -2200,6 +2301,7 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 							saveAs: false,
 							oneLine: true,
 							...given("items", props.items),
+							...given("today", props.today),
 							...given("locale", localeOf(h, props.locale)),
 						},
 						onEmit: only({

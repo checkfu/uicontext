@@ -3,7 +3,7 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Renderer, UiSchema } from "effect/ui"
 import { Effect, Option, Schema } from "effect"
 import { allows } from "../domain/Permission.ts"
-import { type Condition, FilterOperator, type Property, type Value, type View, ViewLayout } from "../domain/Record.ts"
+import { type Condition, FilterOperator, type Property, Value, type View, ViewLayout } from "../domain/Record.ts"
 import { choicesOf, isEmptyFilter, takesValue, valueKind } from "../domain/RecordQuery.ts"
 import { labels, localeRead } from "../locale/labels.ts"
 import { localeSource } from "../locale/key.ts"
@@ -30,7 +30,8 @@ import {
 	ViewToolbarEvents,
 	ViewToolbarProps,
 } from "../ViewToolbar.core.ts"
-import { arrangeChoices, choiceCounts, pickedOf, withoutCondition } from "../FilterValues.core.ts"
+import { arrangeChoices, choiceCondition, choiceCounts, countWith, datePresets, findChoices, pickedOf, presetOf, typedDate, withoutCondition } from "../FilterValues.core.ts"
+import { localToday } from "../Calendar.core.ts"
 import { Button } from "./Button.ts"
 import { Chip } from "./Chip.ts"
 import { Icon } from "./Icon.ts"
@@ -93,6 +94,14 @@ const ViewToolbarMessage = UiSchema.TaggedEnum({
 	TypedFind: { text: Schema.String },
 	/** the value list's choices with no records were shown, or folded again */
 	ToggledEmptyChoices: { shown: Schema.Boolean },
+	/** a date field's quick pick: its operator and value at once */
+	PickedPreset: { op: FilterOperator, value: Value },
+	/** a date typed in words, submitted: "10 days ago", "last month", "Mar 3" */
+	SubmittedDateText: { today: Schema.String },
+	/** a choice found by name in the field list: "Labels › Bug" */
+	PickedFoundChoice: { key: Schema.String, choice: Schema.String },
+	/** the words typed in the field list, as a condition on the title */
+	PickedTitleContains: {},
 })
 
 const ViewToolbarModel = Schema.Struct({
@@ -287,6 +296,21 @@ export const ViewToolbar = Native.component({
 			TypedValue: ({ text }) => (editing === undefined || field === undefined ? $.model : setCondition({ ...editing, value: typed(field, text) })),
 			ToggledChecked: ({ on }) => (editing === undefined ? $.model : setCondition({ ...editing, value: on })),
 			TypedFind: ({ text }) => $.evolve({ find: text }),
+			PickedPreset: ({ op, value }) => (editing === undefined ? $.model : setCondition({ ...editing, op, value })),
+			SubmittedDateText: ({ today }) => {
+				const typed = editing === undefined ? null : typedDate(model.find ?? "", editing.op, { today, locale: props.locale })
+				return editing === undefined || typed === null ? $.model : $.evolve({ find: "" }).emit(ViewToolbarEvents.RequestedView({ view: { ...view, filter: { ...view.filter, conditions: conditions.map((c, i) => (i === model.condition ? { ...c, ...typed } : c)) } } }))
+			},
+			// a found choice is the whole condition, so the sheet closes
+			PickedFoundChoice: ({ key, choice }) => {
+				const f = props.fields.find((x) => x.key === key)
+				const option = f?.options?.find((o) => o.value === choice)
+				return f === undefined || option === undefined ? $.model : closed().emit(ViewToolbarEvents.RequestedView({ view: { ...view, filter: { ...view.filter, conditions: [...conditions, choiceCondition({ property: f, option })] } } }))
+			},
+			PickedTitleContains: () => {
+				const text = (model.find ?? "").trim()
+				return text === "" ? $.model : closed().emit(ViewToolbarEvents.RequestedView({ view: { ...view, filter: { ...view.filter, conditions: [...conditions, { key: TITLE_FIELD.key, op: "contains", value: text }] } } }))
+			},
 			ToggledEmptyChoices: ({ shown }) => $.evolve({ unfolded: shown }),
 		})
 	},
@@ -481,13 +505,51 @@ export const ViewToolbar = Native.component({
 						}),
 					),
 			)
+			// a date field: quick picks with how many records each keeps, then a day or words to type
+			const today = props.today ?? localToday()
+			const presets = kind === "date" ? datePresets(today) : []
+			const preset = presetOf(presets, editing)
+			const others = model.condition === null ? view.filter : withoutCondition(view.filter, { index: model.condition })
+			const dates =
+				kind === "date" &&
+				h.view.style(s.section).children(
+					h.view.prop("role", "radiogroup").prop("accessibilityLabel", t(h, "filter.quickPicks")).children(
+						presets.map((p) => {
+							const count = props.items === undefined ? undefined : number.format(countWith(props.items, others, props.fields, { key: field.key, op: p.op, value: p.value }))
+							const label = t(h, `filter.preset.${p.id}`)
+							return Pressable(h, { onPress: ViewToolbarMessage.PickedPreset({ op: p.op, value: p.value }), props: { ...pressFeedback(s.pressed) } })
+								.key(p.id)
+								.style(s.option)
+								.prop("role", "radio")
+								.prop("accessibilityLabel", count === undefined ? label : `${label}, ${count}`)
+								.prop("accessibilityState", a11yState({ checked: preset?.id === p.id }))
+								.children(
+									h.text.style(s.optionLabel).prop("numberOfLines", 1).children(label),
+									count !== undefined && h.text.style(s.choiceCount).children(count),
+									Icon(h, "check", { size: 18, color: preset?.id === p.id ? theme.color.accent : "transparent" }),
+								)
+						}),
+					),
+					TextField(h, {
+						label: t(h, "filter.typeADateFor", { label: field.label }),
+						placeholder: t(h, "filter.typeADate"),
+						value: model.find ?? "",
+						onChange: (text) => ViewToolbarMessage.TypedFind({ text }),
+						onSubmit: ViewToolbarMessage.SubmittedDateText({ today }),
+						returnKey: "done",
+						autoCapitalize: "none",
+						testID: "filter-date-words",
+					}),
+				)
 			return h.view.children(
 				ops.length > 1 &&
 					h.view.style(s.section).children(
 						h.text.style(s.heading).prop("role", "heading").children(t(h, "filter.operator")),
 						h.view.style(s.wrap).children(ops.map((op) => Chip(h, { label: operatorLabel(field, op, editing.value), selected: op === editing.op, onPress: ViewToolbarMessage.PickedOperator({ op }) }).key(op))),
 					),
-				takesValue(editing.op) &&
+				dates,
+				kind !== "date" &&
+					takesValue(editing.op) &&
 					h.view.style(s.section).children(
 						kind === "checkbox"
 							? Switch(h, { label: t(h, "filter.checked"), checked: editing.value === true, onToggle: (on) => ViewToolbarMessage.ToggledChecked({ on }) })
@@ -496,7 +558,7 @@ export const ViewToolbar = Native.component({
 								: h.input
 										.style(s.input)
 										.value(editing.value === null || Array.isArray(editing.value) ? "" : String(editing.value))
-										.placeholder(kind === "date" ? "YYYY-MM-DD" : field.label)
+										.placeholder(field.label)
 										.prop("placeholderTextColor", theme.color.faint)
 										.prop("selectionColor", theme.color.accent)
 										.prop("autoCapitalize", "none")
@@ -506,12 +568,28 @@ export const ViewToolbar = Native.component({
 					),
 			)
 		}
-		const filterable = props.fields.filter((f) => operatorsFor(f).length > 0)
+		// typing finds fields, choices across fields ("Labels › Bug"), and the title holding the words
+		const query = (model.find ?? "").trim()
+		const filterable = props.fields.filter((f) => operatorsFor(f).length > 0 && (query === "" || f.label.toLowerCase().includes(query.toLowerCase())))
+		const found = findChoices(props.fields, query)
 		const filterSheet =
 			editing !== undefined
 				? editor()
-				: h.view.style(s.section).prop("role", "radiogroup").prop("accessibilityLabel", t(h, "filter.filterBy")).children(
-						filterable.map((f) => option(f.key, f.label, false, ViewToolbarMessage.PickedFilterField({ key: f.key }))),
+				: h.view.children(
+						TextField(h, {
+							label: t(h, "filter.findAField"),
+							placeholder: t(h, "filter.filterBy"),
+							value: model.find ?? "",
+							onChange: (text) => ViewToolbarMessage.TypedFind({ text }),
+							returnKey: "search",
+							autoCapitalize: "none",
+							testID: "filter-find-field",
+						}),
+						h.view.style(s.section).prop("role", "radiogroup").prop("accessibilityLabel", t(h, "filter.filterBy")).children(
+							filterable.map((f) => option(f.key, f.label, false, ViewToolbarMessage.PickedFilterField({ key: f.key }))),
+							found.map((f) => option(`found:${f.property.key}:${f.option.value}`, `${f.property.label} › ${f.option.label}`, false, ViewToolbarMessage.PickedFoundChoice({ key: f.property.key, choice: f.option.value }))),
+							query !== "" && option("title-contains", t(h, "filter.titleContains", { text: query }), false, ViewToolbarMessage.PickedTitleContains()),
+						),
 					)
 
 		// --- the view sheet: the shown view's name, Duplicate and Delete; and the name of a new view

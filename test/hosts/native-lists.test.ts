@@ -790,6 +790,38 @@ describe("native lists and records", () => {
 			}),
 		))
 
+	it("ViewToolbar: a date field offers quick picks with counts and takes words; typing in Filter finds values", () =>
+		run(
+			Effect.gen(function* () {
+				const records: ReadonlyArray<Item> = [
+					{ id: "a", title: "Rotate the signing key", values: { due: "2026-12-09", labels: ["ui"] } },
+					{ id: "b", title: "Retry the webhook", values: { due: "2026-11-20", labels: [] } },
+					{ id: "c", title: "Trim the export", values: { due: null, labels: [] } },
+				]
+				const base = { label: "Issues", fields, items: records, today: "2026-12-10" }
+				const dated = yield* Play.make(ViewToolbar, { ...base, view: { layout: "list" as const, filter: { match: "all" as const, conditions: [{ key: "due", op: "is" as const, value: null }] } } })
+				yield* dated.fire(role("button", { name: "Due date is" }), "press", press)
+				yield* dated.expect(role("radio", { name: "Since a week ago, 1" })).toExist()
+				yield* dated.expect(role("radio", { name: "Since a month ago, 2" })).toExist()
+				yield* dated.fire(role("radio", { name: "No date, 1" }), "press", press)
+				yield* dated.fire(Locator.testId("filter-date-words"), "input", { value: "3 days ago" })
+				yield* dated.fire(Locator.testId("filter-date-words"), "submit", { value: "3 days ago" })
+				const [noDate, typed] = dated.root.emitted
+				expect(noDate?._tag === "RequestedView" && noDate.view.filter.conditions[0]).toEqual({ key: "due", op: "isEmpty", value: null })
+				expect(typed?._tag === "RequestedView" && typed.view.filter.conditions[0]).toEqual({ key: "due", op: "after", value: "2026-12-07" })
+				const add = yield* Play.make(ViewToolbar, { ...base, view: { layout: "list" as const } })
+				yield* add.fire(role("button", { name: "+ Filter" }), "press", press)
+				yield* add.fire(Locator.testId("filter-find-field"), "input", { value: "bu" })
+				yield* add.fire(role("radio", { name: "Labels › Bug" }), "press", press)
+				yield* add.fire(role("button", { name: "+ Filter" }), "press", press)
+				yield* add.fire(Locator.testId("filter-find-field"), "input", { value: "webhook" })
+				yield* add.fire(role("radio", { name: "Title contains “webhook”" }), "press", press)
+				const [found, title] = add.root.emitted
+				expect(found?._tag === "RequestedView" && found.view.filter.conditions).toEqual([{ key: "labels", op: "hasAny", value: ["bug"] }])
+				expect(title?._tag === "RequestedView" && title.view.filter.conditions).toEqual([{ key: "title", op: "contains", value: "webhook" }])
+			}),
+		))
+
 	it("ViewToolbar: the shown view's chip, past the row's end, scrolls into sight", () =>
 		run(
 			Effect.gen(function* () {

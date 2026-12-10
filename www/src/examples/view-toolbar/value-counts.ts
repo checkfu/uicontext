@@ -10,6 +10,8 @@ import { sx } from "../../../../src/Sx.ts"
 
 // Pass the records as `items` and each value list counts them: open Stage to see how many of Ana's
 // deals sit in each stage. Picked stages lead the list; stages none of her deals are in fold away.
+// Close date offers quick picks with counts and takes words ("2 weeks ago"). Typing in Filter finds
+// values across fields ("won" offers Stage › Won) and the deal names.
 
 const styles = stylex.create({ frame: { inlineSize: "100%" } })
 
@@ -42,6 +44,7 @@ export const CountedDeals = Html.component({
 				agentId: "deals-counted",
 				fields: dealFields,
 				items: deals,
+				today: "2026-12-10",
 				view,
 				layouts: ["table"],
 				count: { shown: filterItems(deals, view.filter, dealFields).length, total: deals.length, noun: { one: "deal", other: "deals" } },
@@ -52,8 +55,8 @@ export const CountedDeals = Html.component({
 })
 
 export const example = {
-	title: "Value counts",
-	description: "With `items`, each choice shows how many records hold it under the rest of the filter. Picked choices lead; choices with none fold away.",
+	title: "Value counts and quick picks",
+	description: "With `items`, each choice shows how many records hold it under the rest of the filter. Dates offer quick picks and take words. Typing in Filter finds values in any field.",
 	order: 5,
 	stage: "fill",
 }
