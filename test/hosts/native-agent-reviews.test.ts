@@ -36,4 +36,14 @@ describe("reviews on native", () => {
 			yield* play.fire(Locator.testId("queue-invoice-filters-link"), "press", press)
 			yield* play.expect(Locator.text("src/invoices/InvoiceFilters.tsx")).toExist()
 		})))
+
+	it("opens a pull request's checks on its overview: reviewers, checks and the branch", () =>
+		run(Effect.gen(function* () {
+			yield* (yield* Router.Router).navigate("/w/invoice-filters-link?pane=checks")
+			const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+			yield* play.expect(Locator.testId("pull-request-overview")).toExist()
+			yield* play.expect(Locator.text("Rohan Mehta")).toExist()
+			yield* play.expect(Locator.text("Running")).toExist()
+			yield* play.expect(Locator.text("Merges cleanly")).toExist()
+		})))
 })

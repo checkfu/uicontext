@@ -25,6 +25,8 @@ import { PlanReview } from "../../../../native/PlanReview.ts"
 import { DiffReview } from "../../../../native/DiffReview.ts"
 import { Checks } from "../../../../native/Checks.ts"
 import { MergeDetails } from "./MergeDetails.ts"
+import { PullRequestOverview } from "../../../../native/PullRequestOverview.ts"
+import { overviewOf } from "../../domain/Reviews.ts"
 import { ToolCallGroup } from "../../../../native/ToolCallGroup.ts"
 import { ChangeSummary } from "../../../../native/ChangeSummary.ts"
 import { TurnFooter } from "../../../../native/TurnFooter.ts"
@@ -48,7 +50,7 @@ import { startedByWords } from "../../domain/Routine.ts"
 import { Disclosure } from "../../../../native/Accordion.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
-import { agentPrompt, SETTING_WORDS, settingOf, type TurnSetting, changedFiles, chatOf, chatRunning, chatsOf, Effort, harnesses, harnessOf, fileStats, modelName, models, MAIN_CHAT, planWaiting, pullRequestLinksIn, relayWords, running, statusOf, type Turn, turnFiles, type Workspace } from "../../domain/Workspace.ts"
+import { agentPrompt, SETTING_WORDS, settingOf, type TurnSetting, changedFiles, chatOf, chatRunning, chatsOf, Effort, harnesses, harnessOf, fileStats, modelName, models, MAIN_CHAT, planWaiting, pullRequestLinksIn, relayWords, running, statusOf, type Turn, turnFiles, type Workspace, me } from "../../domain/Workspace.ts"
 import { PullRequestChips } from "../PullRequestChips.ts"
 import { AgentPicker } from "../../../../native/AgentPicker.ts"
 import { tuned } from "../../../../domain/AgentDefault.ts"
@@ -212,7 +214,6 @@ const styles = themed((t) => ({
 	composer: { gap: t.space.sm, paddingHorizontal: t.space.md, paddingTop: t.space.sm, paddingBottom: t.space.md, borderTopWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.app },
 	section: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
 	small: { ...t.type.meta, color: t.color.muted },
-	prTitle: { ...t.type.cardTitle, color: t.color.fg },
 	line: { ...t.type.code, fontSize: t.font.sm, color: t.color.fg },
 	hint: { ...t.type.meta, color: t.color.faint },
 	fileBar: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.md, paddingVertical: t.space.sm, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
@@ -772,10 +773,7 @@ export const WorkspaceScreen = Native.component({
 						...(changed.length > 0 && mayChange ? { actions: Button(h, { label: "Create pull request", tone: "accent", busy: model.busy === "CreatePullRequest", onPress: act({ _tag: "CreatePullRequest" }) }) } : {}),
 					})
 				: h.view.style(s.turn).children(
-						h.text.style(s.prTitle).prop("role", "heading").children(`#${pr.number} ${pr.title}`),
-						h.view.style(s.meta).children(
-							StatusBadge(h, { tone: pr.state === "merged" ? "neutral" : pr.state === "closed" ? "danger" : "success", label: { draft: "Draft", open: "Open", merged: "Merged", closed: "Closed" }[pr.state] }),
-						),
+						PullRequestOverview(h, { key: `overview-${w.id}`, pullRequest: overviewOf(w, pr, me.name), testID: "pull-request-overview" }),
 						(pr.state === "open" || pr.state === "draft") && MergeDetails(h, {
 							key: `merge-${w.id}`,
 							props: {

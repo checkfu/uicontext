@@ -39,7 +39,9 @@ import { BrowserPreview } from "../../components/BrowserPreview.ts"
 import { ArtifactTabs, closeArtifact, moveArtifact, noArtifactTabs, openArtifact, showArtifact } from "../../../../ArtifactTabs.ts"
 import { pageTabs } from "../../domain/Artifact.ts"
 import { Prose } from "../../../../Prose.ts"
-import { Attachment, changedFiles, findPartsOf, sentIn, harnesses, harnessOf, chatOf, chatRunning, chatsOf, diffSize, Effort, MAIN_CHAT, Mode, Model, models, planWaiting, running, statusOf, tasksOf, type Workspace } from "../../domain/Workspace.ts"
+import { overviewOf } from "../../domain/Reviews.ts"
+import { PullRequestOverview } from "../../../../PullRequestOverview.ts"
+import { Attachment, changedFiles, findPartsOf, sentIn, harnesses, harnessOf, chatOf, chatRunning, chatsOf, diffSize, Effort, MAIN_CHAT, Mode, Model, models, planWaiting, running, statusOf, tasksOf, type Workspace, me } from "../../domain/Workspace.ts"
 import { type Capabilities, GetCapabilities, noCapabilities } from "../../queries/GetCapabilities.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { modeIn, modesUnder } from "../../domain/Settings.ts"
@@ -608,8 +610,6 @@ const styles = stylex.create({
 	tree: { minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.sm, borderInlineEndWidth: stroke.hairline, borderInlineEndStyle: "solid", borderInlineEndColor: color.line, display: { default: "block", "@container (max-width: 639px)": "none" } },
 	editor: { minWidth: 0, minHeight: 0, overflow: "auto", overscrollBehavior: "contain", padding: space.md },
 	pr: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap" },
-	prTitle: { margin: 0, flexGrow: 1, minWidth: 0, fontSize: font.base, fontWeight: weight.semibold },
-	prNumber: { color: color.faint, fontWeight: weight.regular, fontVariantNumeric: "tabular-nums" },
 	loading: { padding: space.xl },
 	hint: { margin: 0, fontSize: font.sm, color: color.muted },
 	blocked: { opacity: state.disabled, cursor: "not-allowed" },
@@ -1387,12 +1387,12 @@ export const WorkspacePageNoDeps = Html.component({
 									h.button.attrs({ type: "submit", "aria-disabled": pendingOn("EditPullRequest") ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).children(pendingOn("EditPullRequest") ? "Saving…" : "Save"),
 								),
 							)
-							: h.div.key("pr-head").attrs(sx(styles.pr)).children(
-								h.h2.attrs(sx(styles.prTitle)).children(pr.title, " ", h.span.attrs(sx(styles.prNumber)).children(`#${pr.number}`)),
-								DiffStat(h, size),
-								can.editPullRequest && mayChange && (pr.state === "open" || pr.state === "draft") && h.button.attrs({ type: "button", "aria-label": "Edit title and description", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
-									.on("click", WorkspacePageMessage.ClickedEditPullRequest()).children("Edit"),
-							),
+							: PullRequestOverview(h, {
+								key: "pr-head",
+								pullRequest: overviewOf(w, pr, me.name),
+								actions: [can.editPullRequest && mayChange && (pr.state === "open" || pr.state === "draft") && h.button.key("edit").attrs({ type: "button", "aria-label": "Edit title and description", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+									.on("click", WorkspacePageMessage.ClickedEditPullRequest()).children("Edit")],
+							}),
 						model.prDraft === null && pr.body !== undefined && pr.body.trim() !== "" && h.div.key("pr-body").attrs(sx(styles.prBody)).children(Prose(h, pr.body)),
 						(pr.state === "open" || pr.state === "draft") && TargetBranch(h, {
 							key: `target:${w.id}`,
