@@ -159,9 +159,23 @@ const MENU = "M4 6h16M4 12h16M4 18h16"
 // the system's bar: 44 points, and room for two buttons either side of a title in its middle
 const BAR = 44
 const INLINE_CLEAR = 96
+// a bar button's least width, and the space either side of its word
+const BAR_BUTTON = 44
+const BAR_BUTTON_PAD = 12
 // the back button's chevron, gap and padding, and the widest name it keeps before it reads "Back"
 const BACK_CHROME = 42
 const BACK_NAME_MAX = 72
+
+// widths at the bar's 17-point text: wide scripts take a full em a character
+const textWidth = (text: string) => [...text].reduce((sum, ch) => sum + ((ch.codePointAt(0) ?? 0) >= 0x2e80 ? 17 : 8.5), 0)
+
+/**
+ * How far the middle title keeps clear of the bar's end, for the words a screen put there: the
+ * bar's least, or the buttons' estimated width once they run past it. The bar lays its buttons out
+ * beside the title, so a wrong guess moves the title off the middle but never under a button.
+ */
+export const barEnd = (labels: ReadonlyArray<string>): number =>
+	Math.max(INLINE_CLEAR, Math.ceil(labels.reduce((sum, label) => sum + Math.max(BAR_BUTTON, textWidth(label) + BAR_BUTTON_PAD * 2), 0) + 4 * labels.length + 8))
 
 /**
  * What the bar's back button says, and how far the middle title keeps clear of it: the screen under
@@ -169,9 +183,8 @@ const BACK_NAME_MAX = 72
  * Widths are estimates at the bar's 17-point text: wide scripts take a full em a character.
  */
 export const barBack = (label: string | undefined, fallback: string): { readonly label: string | undefined; readonly clear: number } => {
-	const width = (text: string) => [...text].reduce((sum, ch) => sum + ((ch.codePointAt(0) ?? 0) >= 0x2e80 ? 17 : 8.5), 0)
-	const shown = label === undefined ? undefined : width(label) <= BACK_NAME_MAX ? label : fallback
-	return { label: shown, clear: Math.max(INLINE_CLEAR, Math.ceil(BACK_CHROME + (shown === undefined ? 0 : width(shown)) + 8)) }
+	const shown = label === undefined ? undefined : textWidth(label) <= BACK_NAME_MAX ? label : fallback
+	return { label: shown, clear: Math.max(INLINE_CLEAR, Math.ceil(BACK_CHROME + (shown === undefined ? 0 : textWidth(shown)) + 8)) }
 }
 // titles in bars grow with the reader's text size up to here; past it they'd crowd out the page
 const BAR_TEXT_MAX = 1.6
@@ -217,7 +230,11 @@ const styles = themed((t) => ({
 	// over inset groups the bar takes their gray ground
 	barGrouped: { backgroundColor: t.color.grouped },
 	barLine: { position: "absolute", start: 0, end: 0, bottom: 0, height: t.stroke.hairline, backgroundColor: t.color.line },
-	inlineBox: { position: "absolute", top: 0, bottom: 0, start: INLINE_CLEAR, end: INLINE_CLEAR, justifyContent: "center" },
+	// iOS: the bar's buttons sit in a column at each end, each as wide as the wider of the two, so the
+	// title between them stays in the bar's middle and ends in an ellipsis before it reaches either
+	side: { flexDirection: "row", alignItems: "center", gap: t.space.xs },
+	sideEnd: { justifyContent: "flex-end" },
+	inlineBox: { flex: 1, minWidth: 0, alignSelf: "stretch", justifyContent: "center" },
 	inline: {
 		textAlign: "center",
 		fontSize: 17,
@@ -416,7 +433,7 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 	// the small title in the bar's middle: a pushed screen's, or a first screen's once its large
 	// title has scrolled under the bar; the large one is then the heading
 	const inlineTitle = (text: string, followed?: Page) =>
-		h.view.key(followed === undefined ? "inline" : `inline:${followed.scroll}`).style({ ...s.inlineBox, start: backFit.clear, end: backFit.clear }).prop("pointerEvents", "none").children(
+		h.view.key(followed === undefined ? "inline" : `inline:${followed.scroll}`).style(s.inlineBox).prop("pointerEvents", "none").children(
 			h.text.style(s.inline).prop("role", followed === undefined ? "heading" : undefined).prop("numberOfLines", 1).prop("maxFontSizeMultiplier", BAR_TEXT_MAX).children(text),
 		)
 	const inline =
@@ -426,6 +443,12 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 			: page !== undefined && (large || page.past !== undefined)
 				? fadeInPast(inlineTitle(title, page).prop("importantForAccessibility", "no-hide-descendants"), page)
 				: inlineTitle(title)
+	// the iOS bar's three columns: its lead, the title, its end. `clear` is how far the title keeps
+	// from either edge, the bar's padding and gap included
+	const side = (edge: "start" | "end", clear: number) =>
+		h.view.key(edge).style({ ...s.side, ...(edge === "end" ? s.sideEnd : {}), minWidth: Math.max(0, clear - theme.space.xs * 2) })
+	const detailClear = screenBar.detail === undefined ? INLINE_CLEAR : barEnd(screenBar.detail.map((action) => action.label))
+	const endClear = screenBar.main !== undefined ? barEnd(screenBar.main.map((action) => action.label)) : INLINE_CLEAR
 	const views = options.tabs !== undefined
 	const bar =
 		title === undefined && lead === null && actions === undefined
@@ -438,9 +461,9 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 					)
 				: h.view.children(
 						h.view.style({ ...s.bar, ...s.barIos, ...(large || views ? s.barOpen : {}), ...(onGround ? s.barGrouped : {}) }).children(
-							inline,
-							lead,
-							actions !== undefined && h.view.style(s.actions).children(actions),
+							side("start", Math.max(backFit.clear, endClear)).children(lead),
+							inline ?? h.view.key("inline").style(s.inlineBox),
+							side("end", Math.max(backFit.clear, endClear)).children(actions),
 							large && page !== undefined && fadeInPast(h.view.key(`line:${page.scroll}`).style(s.barLine).prop("pointerEvents", "none"), page),
 						),
 						large && page === undefined && h.text.style(s.large).prop("role", "heading").prop("numberOfLines", 1).prop("maxFontSizeMultiplier", BAR_TEXT_MAX).children(title),
@@ -497,7 +520,11 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 					detailHeader:
 						options.detailTitle !== undefined &&
 						(theme.os === "ios"
-							? h.view.style({ ...s.bar, ...s.barIos }).children(inlineTitle(options.detailTitle), screenBar.detail !== undefined && h.view.style(s.actions).children(screenActions(screenBar.detail)))
+							? h.view.style({ ...s.bar, ...s.barIos }).children(
+									side("start", detailClear),
+									inlineTitle(options.detailTitle),
+									side("end", detailClear).children(screenBar.detail !== undefined && screenActions(screenBar.detail)),
+								)
 							: h.view.style(s.bar).children(h.text.style(s.title).prop("role", "heading").prop("numberOfLines", 1).children(options.detailTitle), screenBar.detail !== undefined && h.view.style(s.actions).children(screenActions(screenBar.detail)))),
 				}),
 		header,

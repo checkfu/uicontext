@@ -6,7 +6,7 @@ import * as RouterStack from "effect/ui/RouterStack"
 import { Locator, Play, Scene, TestHost } from "effect/ui/testing"
 import { Effect, Option, Schema, type Scope } from "effect"
 import type { AppFrameOptions as WebAppFrameOptions } from "../../src/AppFrame.ts"
-import { AppFrame, barBack, type AppFrameOptions, type FrameSection } from "../../src/native/AppFrame.ts"
+import { AppFrame, barBack, barEnd, type AppFrameOptions, type FrameSection } from "../../src/native/AppFrame.ts"
 import { ScreenActions, screenActions } from "../../src/native/BarActions.ts"
 import { Nav } from "../../src/native/Nav.ts"
 import type { NavSection } from "../../src/Nav.core.ts"
@@ -542,6 +542,50 @@ describe("native app frame on a gray ground", () => {
 			expect(styleOf(strip!).backgroundColor).toBe(theme.color.grouped)
 			expect(styleOf(bar!).backgroundColor).toBe(styleOf(strip!).backgroundColor)
 		}
+	})
+})
+
+// A pushed screen with three buttons at the bar's end and a title too long for the middle
+const icon = (s: Native.H<never>, name: string) => Pressable(s, {}).key(name).prop("role", "button").prop("accessibilityLabel", name).style({ width: 44, height: 44 })
+const CrowdedBar = Native.component({ name: "CrowdedBar", props: Schema.Struct({}), model: Schema.Null, message: Message, reads: { theme: themeSource } }).make({
+	init: () => null,
+	update: { ChangedTab: ($) => $.model, PressedBack: ($) => $.model, PressedPlace: ($) => $.model },
+	view: (h) =>
+		AppFrame(h, {
+			app: { name: "Design", mark: "D", href: "/" },
+			sections: [],
+			current: undefined,
+			title: "Quarterly planning for the platform team",
+			back: { onPress: Message.PressedBack(), label: "Projects" },
+			actions: [icon(h, "Search"), icon(h, "Filter"), icon(h, "More")],
+			main: h.text.children("page"),
+		}),
+})
+
+describe("native app frame bar title", () => {
+	it("keeps a long title between the bar's buttons, cut short with an ellipsis, however many there are", () => {
+		const s = Scene.start(CrowdedBar, {})
+		const title = s.get(role("heading", { name: "Quarterly planning for the platform team" }))
+		expect(styleOf(title).numberOfLines).toBe(1)
+		// the title's box sits in the row between the two ends, not over them
+		const all = s.all(Locator.make("all", (root) => Locator.elements(root)))
+		const box = all.find((n) => n.children?.includes(title))!
+		expect(styleOf(box).position).toBeUndefined()
+		expect(styleOf(box).flex).toBe(1)
+		const row = all.find((n) => n.children?.includes(box))!
+		const [start, middle, end] = row.children as ReadonlyArray<Locator.Node>
+		expect(middle).toBe(box)
+		expect(Locator.elements(start!).some((n) => styleOf(n).accessibilityLabel === "Back to Projects")).toBe(true)
+		expect(["Search", "Filter", "More"].every((name) => Locator.elements(end!).some((n) => styleOf(n).accessibilityLabel === name))).toBe(true)
+		// both ends are as wide as the wider, so the title stays in the bar's middle
+		expect(styleOf(start!).minWidth).toBe(styleOf(end!).minWidth)
+	})
+
+	it("makes room for a screen's worded buttons", () => {
+		expect(barEnd([])).toBe(96)
+		expect(barEnd(["Done"])).toBe(96)
+		expect(barEnd(["Discard", "Save"])).toBeGreaterThan(96)
+		expect(barEnd(["Discard", "Save"])).toBeGreaterThanOrEqual(7 * 8.5 + 24 + 4 * 8.5 + 24)
 	})
 })
 
