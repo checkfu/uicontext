@@ -381,7 +381,7 @@ export const ProjectsScreen = Native.component({
 				key: "projects-view",
 				props: {
 					label: "Projects", fields, view, layouts: ["list", "board"], defaultView: defaultProjectsView, completion: projectCompletion, items: all, today,
-					count: { shown: records.length, total: all.length, noun: { one: "project", other: "projects" } },
+					count: !AsyncResult.isSuccess(h.queries.workspace) ? undefined : { shown: records.length, total: all.length, noun: { one: "project", other: "projects" } },
 				},
 				onEmit: only({ RequestedView: ({ view }) => ProjectsMessage.ChangedView({ view }) }),
 			}),

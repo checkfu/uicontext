@@ -49,6 +49,7 @@ export const ProjectsPageMessage = UiSchema.TaggedEnum({
 	RequestedCommand: { id: Schema.String },
 	ClickedRetry: {},
 })
+type ProjectsPageMessage = typeof ProjectsPageMessage.Type
 
 const styles = stylex.create({
 	bar: { paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, paddingTop: space.md, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
@@ -179,7 +180,7 @@ export const ProjectsPageNoDeps = Html.component({
 				props: {
 					label: "Projects", agentId: "issue-tracker-projects-view", fields, view, layouts: ["list", "board", "timeline"], display: true, defaultView: defaultProjectsView,
 					completion: projectCompletion, items: all, today, locale,
-					count: AsyncResult.isSuccess(h.queries.workspace) ? { shown: shown.length, total: all.length, noun: { one: "project", other: "projects" } } : undefined,
+					count: !AsyncResult.isSuccess(h.queries.workspace) ? undefined : { shown: shown.length, total: all.length, noun: { one: "project", other: "projects" } },
 				},
 				onEmit: only({ RequestedView: ({ view }) => ProjectsPageMessage.RequestedView({ view }) }),
 			})),
