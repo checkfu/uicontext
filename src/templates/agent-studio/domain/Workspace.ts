@@ -191,6 +191,8 @@ export const Turn = /* @__PURE__ */ Schema.Struct({
 	todos: Schema.optional(Schema.Array(Todo)),
 	/** the plan a Plan turn proposed, and how the person answered it */
 	plan: Schema.optional(TurnPlan),
+	/** a setting the answer hands over live, so the person changes it right there */
+	setting: Schema.optional(Schema.Literals(["autoFix", "autoMerge"])),
 	/** the commands and subagents the turn left running beside it; none runs once the turn ends */
 	tasks: Schema.optional(Schema.Array(BackgroundTask)),
 	state: Schema.Literals(["running", "done", "stopped", "failed"]),
@@ -525,3 +527,21 @@ export const sentIn = (chat: Pick<Chat, "turns" | "queued">): ReadonlyArray<stri
 	const sent = [...chat.turns.flatMap((t) => (t.comments === undefined ? [t.prompt] : [])), ...chat.queued].filter((text) => text.trim() !== "")
 	return sent.filter((text, i) => i === 0 || text !== sent[i - 1])
 }
+
+/** A workspace setting an answer can carry: the person flips it in the chat instead of finding it. */
+export type TurnSetting = "autoFix" | "autoMerge"
+
+export const SETTING_WORDS: Readonly<Record<TurnSetting, { readonly title: string; readonly description: string }>> = {
+	autoFix: { title: "Auto-fix", description: "When a check fails, the agent reads why and pushes a fix." },
+	autoMerge: { title: "Auto-merge", description: "The pull request merges once every check passes." },
+}
+
+/** A carried setting's value, and why it can't change: it belongs to an open pull request. */
+export const settingOf = (w: Workspace, setting: TurnSetting): { readonly on: boolean; readonly locked?: string } =>
+	w.pullRequest !== null && w.pullRequest.state === "open" ? { on: w.pullRequest[setting] } : { on: w.pullRequest?.[setting] ?? false, locked: "It applies to an open pull request; open one first." }
+
+/** The setting a question is about, when it names one an answer can carry. */
+export const settingAsked = (text: string): TurnSetting | null =>
+	/\bauto[- ]?merge\b|\bmerge (it |this )?(on its own|automatically|by itself|once checks pass|when checks pass)/iu.test(text) ? "autoMerge"
+	: /\bauto[- ]?fix\b|\bfix (failing|failed) checks\b/iu.test(text) ? "autoFix"
+	: null

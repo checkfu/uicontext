@@ -1228,6 +1228,14 @@ export const WorkspacePageNoDeps = Html.component({
 					reviewed: () => WorkspacePageMessage.ReviewedTurn(),
 					openedTask: (task) => WorkspacePageMessage.OpenedTask({ task }),
 					openedPage: (name) => WorkspacePageMessage.OpenedPage({ name }),
+					setting: {
+						save: (setting) => {
+							const o = outcome(setting === "autoFix" ? "auto-fix" : "auto-merge")
+							return o?._tag === "Pending" ? { _tag: "Saving" } : o?._tag === "Accepted" ? { _tag: "Saved" } : o?._tag === "Refused" ? { _tag: "Failed", reason: o.reason } : { _tag: "Idle" }
+						},
+						changed: (setting, on) => act(setting === "autoFix" ? { _tag: "SetAutoFix", on } : { _tag: "SetAutoMerge", on }),
+						...(mayChange && !w.archived ? {} : { locked: "Only people who can change this workspace flip it." }),
+					},
 					...(can.files || can.readFiles ? { mentionedFile: (path: string) => WorkspacePageMessage.OpenedMention({ path }) } : {}),
 					...(can.feedback ? { rated: (turn: string, rating: "up" | "down" | "none") => WorkspacePageMessage.ClickedAction({ action: { _tag: "Rate", turn, rating } }) } : {}),
 					...(mayChange && !w.archived ? { quoted: (markdown: string) => WorkspacePageMessage.QuotedSelection({ markdown }) } : {}),
