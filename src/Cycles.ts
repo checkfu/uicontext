@@ -13,6 +13,7 @@ import type { CycleSay } from "./Cycles.core.ts"
 import { sx } from "./Sx.ts"
 import { Tabs } from "./Tabs.ts"
 import { tint } from "./tints.stylex.ts"
+import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 
 export { type CycleSay, type ScheduleSetting, scheduleItems, scheduleNote, withScheduleChoice } from "./Cycles.core.ts"
@@ -93,6 +94,9 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: stroke.focusGap,
 		textDecorationLine: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
+		// a finger gets 44px around it
+		position: { default: null, "@media (pointer: coarse)": "relative" },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		textUnderlineOffset: 3,
 		transitionProperty: "color",
 		transitionDuration: motion.fast,

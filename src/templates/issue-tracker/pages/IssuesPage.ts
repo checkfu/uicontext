@@ -444,7 +444,7 @@ export const IssuesPageNoDeps = Html.component({
 			}
 			return view.layout === "board"
 				? Board(h, { key, props: { label: "Issues", agentId: `issue-tracker-board:${key}`, records, fields: boardFields(fields, view, workspace.states), view: shown, shortcuts: issueShortcuts, outcomes, card, create: "New issue", reorderable: true, menu: rowMenu,
-					hiddenColumns: view.groupBy == null ? [] : (model.hiddenColumns[view.groupBy] ?? []), locale: localeOf(h, undefined) ?? "en-US" },
+					hiddenColumns: view.groupBy == null ? [] : (model.hiddenColumns[view.groupBy] ?? []), noun: { one: "issue", other: "issues" }, locale: localeOf(h, undefined) ?? "en-US" },
 					onEmit: common })
 				// a narrow list gives its width to titles: no checkboxes (j/k and x still select) and no keys
 				: RecordList(h, { key, props: { label: "Issues", agentId: `issue-tracker-list:${key}`, records: compact ? records.map(({ prefix: _, ...item }) => item) : records, fields, selectable: !compact, reorderable: true, view: shown, shortcuts: issueShortcuts, outcomes, columns: listColumns, menu: rowMenu, fresh: h.props.fresh === null ? [] : [h.props.fresh],
@@ -476,7 +476,9 @@ export const IssuesPageNoDeps = Html.component({
 			}),
 			view !== undefined && h.div.attrs(sx(styles.bar)).children(ViewToolbar(h, {
 				props: { label: "Issues", agentId: "issue-tracker-view", fields, view, views, active: saved?.id ?? null, layouts: ["list", "board", "timeline"], display: true, can: ["shareViews"],
-					count: !AsyncResult.isSuccess(issuesResult) ? undefined : { shown: filterItems(records, view.filter, fields).length, total: issues.length, noun: { one: "issue", other: "issues" } }, locale: localeOf(h, undefined) ?? "en-US" },
+					count: !AsyncResult.isSuccess(issuesResult) ? undefined : { shown: filterItems(records, view.filter, fields).length, total: issues.length, noun: { one: "issue", other: "issues" } }, locale: localeOf(h, undefined) ?? "en-US",
+					// the issues the filter picks from: each choice counts its issues, and dates offer quick picks from today
+					items: records, today: now.slice(0, 10) },
 				onEmit: only({
 					RequestedView: ({ view }) => IssuesPageMessage.RequestedView({ view }),
 					RequestedSelectView: ({ view }) => IssuesPageMessage.SelectedView({ view }),
