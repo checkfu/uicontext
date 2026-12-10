@@ -32,6 +32,8 @@ import { ProjectResources, UpdateComposer } from "./ProjectExtras.ts"
 import { blockerChoices, burnUp, changeCycle, targetLabel, type CycleChange, cycleName, cycleState, draftOf, healthColor, healthLabel, latestUpdate, personName, type Project, ProjectDraft, projectLabelsOf, projectProgress, projectStatusName, shortDate, type Workspace, emptyWorkspace, withPriority, withStatus } from "../../domain/Workspace.ts"
 import { Pill } from "../../../../native/Fields.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
+import { Activity } from "../../../../native/Activity.ts"
+import { GetProjectActivity } from "../../queries/GetProjectActivity.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { IssueTrackerRoute, projectsRoute } from "../../routes.ts"
 import { ListProjectViews } from "../../queries/ListViews.ts"
@@ -488,6 +490,7 @@ export const ProjectScreen = Native.component({
 	queries: {
 		issues: { query: ListIssues, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
+		activity: { query: GetProjectActivity, args: ({ props }) => ({ id: props.id }) },
 	},
 }).make({
 	init: () => ({ editing: false, breakdown: null }),
@@ -576,6 +579,8 @@ export const ProjectScreen = Native.component({
 						}),
 					),
 					progress.issues > 0 && Breakdown(h, { title: "Progress", breakdowns: projectBreakdowns(project.id, all, workspace), breakdown: model.breakdown, onBreakdown: (id) => ProjectsMessage.PickedBreakdown({ id }) }),
+					h.text.style(s.section).prop("role", "heading").children("Activity"),
+					Activity(h, { key: `activity:${project.id}`, props: { label: `History of ${project.name}`, entries: AsyncResult.getOrElse(h.queries.activity, () => []), now, presentation: "compact" } }),
 				),
 				...issuesByStatus(h, s, mine, all, workspace, (issue) => ProjectsMessage.PressedIssue({ id: issue })),
 			),

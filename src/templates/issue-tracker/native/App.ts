@@ -49,6 +49,7 @@ import { ListIssueDrafts } from "../queries/IssueDrafts.ts"
 import { FavoritesScreen } from "./screens/Favorites.ts"
 import { ArchiveScreen } from "./screens/Archive.ts"
 import { ViewsScreen } from "./screens/Views.ts"
+import { GetProjectActivity } from "../queries/GetProjectActivity.ts"
 import { FavoriteStar } from "./FavoriteStar.ts"
 import { favoriteKey, isFavorite } from "../../../domain/Favorites.ts"
 import { type FavoriteKind, favoriteHref, favoriteIcon } from "../domain/Favorites.ts"
@@ -562,7 +563,7 @@ const services = Layer.mergeAll(
 	SwitchTab.layer,
 	splitPush(isRecord),
 	ListIssues.layer, ListViews.layer, ListProjectViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, ChangeFavorites.layer, ListIssueDrafts.layer, SaveIssueDraft.layer, DiscardIssueDrafts.layer, ChangeView.layer,
-	EditIssue.layer, CreateIssue.layer, CopyIssue.layer, ConvertToProject.layer, RemindAbout.layer, ChangeUpdate.layer, ChangeResources.layer, PostProjectUpdate.layer, TriageIssue.layer, ChangeNotifications.layer, ChangeComment.layer, AddLabelTo.layer, ArchiveIssues.layer, DeleteIssues.layer, FavoriteIssues.layer,
+	EditIssue.layer, CreateIssue.layer, CopyIssue.layer, ConvertToProject.layer, GetProjectActivity.layer, RemindAbout.layer, ChangeUpdate.layer, ChangeResources.layer, PostProjectUpdate.layer, TriageIssue.layer, ChangeNotifications.layer, ChangeComment.layer, AddLabelTo.layer, ArchiveIssues.layer, DeleteIssues.layer, FavoriteIssues.layer,
 	ChangeCycle.layer, SaveProject.layer, TrashProject.layer, SetIssueValues.layer, SearchIssues.layer, ChangeLinks.layer, ChangeFiles.layer, DescribeIssue.layer, SetBlockers.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer,
 	// the sample's files to attach; an app gives its own picker with `filePickerLayer`
 	sampleFilePicker(),
