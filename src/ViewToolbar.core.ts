@@ -325,6 +325,29 @@ export const withDisplay = (
 	}
 }
 
+/**
+ * A name for a new view, from what it shows: the choices its filter picks ("Urgent, High · Bug"),
+ * else the field it groups by, else its layout. Never a name in use: "Bug 2" after "Bug".
+ */
+export const suggestViewName = (properties: ReadonlyArray<Property>, view: View, taken: ReadonlyArray<string> = []): string => {
+	const picked = view.filter.conditions.flatMap((c) => {
+		const property = properties.find((p) => p.key === c.key)
+		// a "not" condition names what's left out, which makes a poor name
+		if (property === undefined || !takesValue(c.op) || c.op === "isNot" || c.op === "hasNone") return []
+		const values = Array.isArray(c.value) ? c.value : c.value === null ? [] : [c.value]
+		if (values.length === 0) return []
+		if (values.length > 2 || property.options === undefined) return [property.label]
+		return [values.map((v) => optionOf(property, String(v))?.label ?? String(v)).join(", ")]
+	})
+	const group = view.groupBy == null ? undefined : properties.find((p) => p.key === view.groupBy)?.label
+	const base = picked.length > 0 ? picked.slice(0, 2).join(" · ") : (group ?? layoutNames[view.layout])
+	const lower = new Set(taken.map((t) => t.toLowerCase()))
+	if (!lower.has(base.toLowerCase())) return base
+	let n = 2
+	while (lower.has(`${base} ${n}`.toLowerCase())) n++
+	return `${base} ${n}`
+}
+
 /** "Pipeline copy", then "Pipeline copy 2", so a duplicate never takes a name in use. */
 export const copyName = (label: string, taken: ReadonlyArray<string>) => {
 	const base = `${label} copy`

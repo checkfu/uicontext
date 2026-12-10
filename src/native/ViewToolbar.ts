@@ -27,6 +27,7 @@ import {
 	resetDisplay,
 	showsEmptyGroups,
 	sortable,
+	suggestViewName,
 	TITLE_FIELD,
 	toolbarUnsaved,
 	toolbarView,
@@ -244,7 +245,8 @@ export const ViewToolbar = Native.component({
 			PressedSave: () =>
 				active === undefined || props.locked !== undefined ? $.model : $.emit(ViewToolbarEvents.RequestedSaveView({ view: active.id, label: active.label, config: view })),
 			PressedReset: () => (active === undefined ? $.model : change(active.view)),
-			PressedSaveAs: () => (editable ? $.evolve({ sheet: "naming", condition: null, name: "", deleting: false }) : $.model),
+			// the sheet opens with a name drawn from what the view shows, ready to keep or type over
+			PressedSaveAs: () => (editable ? $.evolve({ sheet: "naming", condition: null, name: suggestViewName(props.fields, view, (props.views ?? []).map((v) => v.label)), deleting: false }) : $.model),
 			TypedName: ({ text }) => $.evolve({ name: text }),
 			SubmittedName: () => {
 				const name = model.name.trim()
