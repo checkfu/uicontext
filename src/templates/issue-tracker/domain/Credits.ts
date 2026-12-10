@@ -18,16 +18,17 @@ export type CreditPool = typeof CreditPool.Type
 export const poolLabel: Readonly<Record<CreditPool, string>> = { promotional: "Promotional", support: "From support", purchased: "Purchased" }
 
 /** The runs that draw on credits. */
-export const AiFeature = /* @__PURE__ */ Schema.Literals(["writer", "triage", "delegation", "theme_finder"])
+export const AiFeature = /* @__PURE__ */ Schema.Literals(["writer", "ask", "triage", "delegation", "theme_finder"])
 export type AiFeature = typeof AiFeature.Type
 export const aiFeatureName: Readonly<Record<AiFeature, string>> = {
 	writer: "AI writing",
+	ask: "Ask",
 	triage: "Triage suggestions",
 	delegation: "Delegating to agents",
 	theme_finder: "Finding feedback themes",
 }
 /** What a run costs in the sample: a backend meters the model's tokens instead. */
-export const runCost: Readonly<Record<AiFeature, number>> = { writer: 0.04, triage: 0.02, delegation: 0.6, theme_finder: 0.15 }
+export const runCost: Readonly<Record<AiFeature, number>> = { writer: 0.04, ask: 0.03, triage: 0.02, delegation: 0.6, theme_finder: 0.15 }
 
 export const SpendPeriod = /* @__PURE__ */ Schema.Literals(["daily", "weekly", "monthly"])
 export type SpendPeriod = typeof SpendPeriod.Type
