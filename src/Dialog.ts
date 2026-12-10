@@ -4,7 +4,7 @@ import { AlertDialog as AlertDialogRoot, type AlertDialogParts, Dialog as Dialog
 import { Effect, Stream } from "effect"
 import * as stylex from "@stylexjs/stylex"
 import { Button } from "./Button.ts"
-import { iconPaths } from "./icons/paths.ts"
+import { expandMark, shrinkMark } from "./icons/paths.ts"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke, typography } from "./tokens.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
@@ -283,7 +283,7 @@ export const Dialog = <M, C extends View.Input<M, any>, F extends View.Input<M, 
 								.children(
 									h.svg
 										.attrs({ width: "15", height: "15", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.65", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })
-										.children(h.path.attr("d", iconPaths[expanded ? "shrink" : "expand"])),
+										.children(h.path.attr("d", expanded ? shrinkMark : expandMark)),
 								),
 						),
 				options.description !== undefined && dialog.description(h.p).attrs(sx(styles.description)).children(options.description),
