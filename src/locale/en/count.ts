@@ -1,4 +1,6 @@
 export const countLabels = {
+	"count.agent.one": "{n} agent",
+	"count.agent.other": "{n} agents",
 	"count.card.one": "{n} card",
 	"count.card.other": "{n} cards",
 	"count.case.one": "{n} case",

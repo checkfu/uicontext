@@ -5,7 +5,11 @@
 /** Two sheets: copy. Its own export, so a piece that draws only this mark doesn't load the whole set. */
 export const copyMark = "M9 9h11v11H9zM5 15H4V4h11v1"
 
+/** Three sliders: how a list is shown. Its own export, for a Display menu's button. */
+export const slidersMark = "M4 7h9m4 0h3M15 5v4M4 12h3m4 0h9M9 10v4M4 17h11m4 0h1M17 15v4"
+
 export const iconPaths = {
+	sliders: slidersMark,
 	issues: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
 	board: "M4 5h5v14H4zm5 0h11v14H9m6-14v14",
 	timeline: "M4 6h9m-5 6h11M6 18h8",

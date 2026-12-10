@@ -34,7 +34,7 @@ const groups: ReadonlyArray<WorkspaceGroup> = [
 
 export const WorkspaceListWorstCase = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.side)).children(
-		WorkspaceList(h, { props: { label: "Workspaces", groups, current: "long", archivable: true, newShortcut: "n", agentId: "workspace-list-worst" } }),
+		WorkspaceList(h, { props: { label: "Workspaces", groups, current: "long", can: ["done", "archive"], newShortcut: "n", agentId: "workspace-list-worst" } }),
 	)
 
 export const example = { title: "Worst case" }
