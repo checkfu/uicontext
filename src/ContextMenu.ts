@@ -1,5 +1,6 @@
-import type { View } from "effect/ui"
+import { Mount, type View } from "effect/ui"
 import type { Html } from "effect/ui/html"
+import { Effect, Stream } from "effect"
 import { ContextMenu as KitContextMenu } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import type { ContextMenuState } from "./Menu.core.ts"
@@ -26,6 +27,11 @@ import { only } from "./Emit.ts"
 //   })
 //
 // The caller keeps `state`, so a test or an agent can open it on a given row.
+//
+// An area that takes its own keys (a list's row: j, k, x, a field's letter) chains its handler after
+// `area(...)`; that replaces the area's, and the Menu key and Shift+F10 still open the menu there:
+//
+//   area(h.div, row.id).on("keydown", ({ key }) => Msg.PressedKey({ key }), { preventDefault: true })
 
 export { contextMenuClosed, ContextMenuState } from "./Menu.core.ts"
 
@@ -37,6 +43,31 @@ const styles = stylex.create({
 	// the row the menu belongs to stays marked while it's open
 	open: { backgroundColor: color.hover },
 })
+
+/**
+ * The Menu key and Shift+F10 on an area whose own key handler took the keyboard from the menu's: a
+ * right click at the area's start corner opens it there. Keys the menu took itself arrive cancelled.
+ */
+const ContextKeys = /* @__PURE__ */ Mount.makeStream("ContextMenu.Keys", {}, (node: HTMLElement) =>
+	Stream.callback<never>(() =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const keydown = (event: KeyboardEvent) => {
+					if (event.defaultPrevented || !(event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey))) return
+					const area = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-menu-context]") : null
+					if (area === null || !node.contains(area)) return
+					event.preventDefault()
+					const box = area.getBoundingClientRect()
+					const x = getComputedStyle(area).direction === "rtl" ? box.right - 8 : box.left + 8
+					area.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, composed: true, button: 2, clientX: x, clientY: box.top + Math.min(box.height / 2, 16) }))
+				}
+				node.addEventListener("keydown", keydown)
+				return () => node.removeEventListener("keydown", keydown)
+			}),
+			(cleanup) => Effect.sync(cleanup),
+		),
+	),
+)
 
 /** Makes a `div` builder an area that opens the menu, with the id `state.target` will hold. */
 export type ContextMenuArea = <B extends View.PartTarget<"div">>(builder: B, id?: string, style?: Style) => ReturnType<B["attr"]>
@@ -81,7 +112,7 @@ export const ContextMenu = <M, C extends View.Content<M>>(h: Html.H<M>, options:
 				contextMenu.trigger((id === undefined ? builder : builder.attr("id", id)) as typeof builder).attrs(sx(styles.area, state.open && state.target === (id ?? null) && styles.open, style))
 			// the kit's context menu is a Menu without a button: its rows draw as Menu's do
 			const parts = contextMenu as unknown as Parameters<typeof menuRows<M>>[1]
-			return h.div.attrs(sx(styles.contents)).children(
+			return h.div.attrs(sx(styles.contents)).onMount(ContextKeys({})).children(
 				options.view(area),
 				contextMenu.positioner(h.div).attrs(sx(menuPopupStyle.positioner)).children(
 					contextMenu.popup(h.div).attrs(sx(motionStyles.popup, menuPopupStyle.popup)).children(
