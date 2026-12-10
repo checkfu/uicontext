@@ -36,6 +36,8 @@ import { CatchUp, catchUpScope, mayCatchUp, newSince } from "../../domain/CatchU
 import { JumpToLatest } from "../../../../native/ConversationViewport.ts"
 import { Prose } from "../../../../native/Prose.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { ArtifactTabs, closeArtifact, noArtifactTabs, openArtifact, showArtifact } from "../../../../native/ArtifactTabs.ts"
+import { pageTabs, pageText } from "../../domain/Artifact.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { TabRow } from "../../../../native/Tabs.ts"
 import { StatusBadge } from "../../../../native/StatusBadge.ts"
@@ -76,7 +78,7 @@ import { formatCount } from "../../../../domain/Format.ts"
 const MANY_FILES = 20
 
 /** The tabs a phone shows; the browser's files and preview panes open the chat. */
-const PhonePane = Schema.Literals(["chat", "changes", "checks", "terminal"])
+const PhonePane = Schema.Literals(["chat", "changes", "checks", "terminal", "pages"])
 type PhonePane = typeof PhonePane.Type
 
 /** A turn's last answer, for Quote. */
@@ -123,8 +125,12 @@ const WorkspaceScreenMessage = UiSchema.TaggedEnum({
 	PressedOpen: { id: Schema.String },
 	/** the routine that started this workspace */
 	PressedRoutine: { routine: Schema.String },
-	/** a page the agent made, by `<workspace>/<name>` */
+	/** a page the agent made, by `<workspace>/<name>`: its sharing and comments */
 	PressedPage: { artifact: Schema.String },
+	/** a page the agent made, opened in its own tab in the Pages pane */
+	OpenedPage: { name: Schema.String },
+	ShowedPageTab: { name: Schema.String },
+	ClosedPageTab: { name: Schema.String },
 	SawUnread: {},
 	/** the chat's list reached or left its end */
 	ScrolledChat: { atEnd: Schema.Boolean },
@@ -144,7 +150,7 @@ const watchUnread = (id: string, unread: boolean) =>
 /** One row of the chat's list: its key, what it draws, and whether it starts a turn. */
 const row = <C extends View.Children<typeof WorkspaceScreenMessage.Type>>(key: string, draw: () => C, first = false) => ({ key, draw, first })
 
-const phonePane = (pane: Pane | undefined): PhonePane => (pane === "changes" || pane === "checks" || pane === "terminal" ? pane : pane === "history" ? "changes" : "chat")
+const phonePane = (pane: Pane | undefined): PhonePane => (pane === "changes" || pane === "checks" || pane === "terminal" || pane === "pages" ? pane : pane === "history" ? "changes" : "chat")
 
 /** What a done action says in a toast; nothing for the ones whose result shows on screen. */
 const doneWords = (action: PhoneAction): string | null => {
@@ -228,6 +234,8 @@ export const WorkspaceScreen = Native.component({
 	props: Schema.Struct({ id: Schema.String, pane: Schema.optional(Pane), now: Schema.String }),
 	model: Schema.Struct({
 		busy: Schema.NullOr(Schema.String), sharing: Schema.optional(Schema.Boolean), organizing: Schema.optional(Schema.Boolean),
+		/** the Pages pane's open tabs and the shown one */
+		pageTabs: Schema.optional(Schema.Struct({ open: Schema.Array(Schema.String), current: Schema.String })),
 		/** the queued messages a Stop in flight takes back */
 		taking: Schema.optional(Schema.NullOr(Schema.String)),
 		/** how many Stops gave messages back: each handover is new to the composer */
@@ -405,6 +413,9 @@ export const WorkspaceScreen = Native.component({
 		PressedOpen: ($, { id }) => $.run(Router.push(StudioRoute, workspaceRoute(id)).pipe(Command.asNoop)),
 		PressedRoutine: ($, { routine }) => $.run(Router.push(StudioRoute, StudioRoute.Routines({ search: { routine } })).pipe(Command.asNoop)),
 		PressedPage: ($, { artifact }) => $.run(Router.push(StudioRoute, StudioRoute.Artifacts({ search: { artifact } })).pipe(Command.asNoop)),
+		OpenedPage: ($, { name }) => $.evolve({ pageTabs: openArtifact($.model.pageTabs ?? noArtifactTabs, name) }).run(Router.replace(StudioRoute, workspaceRoute($.props.id, "pages")).pipe(Command.asNoop)),
+		ShowedPageTab: ($, { name }) => $.evolve({ pageTabs: showArtifact($.model.pageTabs ?? noArtifactTabs, name) }),
+		ClosedPageTab: ($, { name }) => $.evolve({ pageTabs: closeArtifact($.model.pageTabs ?? noArtifactTabs, name) }),
 		PressedBack: ($) => $.run(Router.replace(StudioRoute, StudioRoute.Home()).pipe(Command.asNoop)),
 		ScrolledChat: ($, { atEnd }) => ($.model.behind === !atEnd ? $.model : $.evolve({ behind: !atEnd })),
 		PressedJump: ($) => $.evolve({ behind: false, jumps: ($.model.jumps ?? 0) + 1 }),
@@ -431,8 +442,12 @@ export const WorkspaceScreen = Native.component({
 		const pane = phonePane(h.props.pane)
 		const act = (action: PhoneAction) => WorkspaceScreenMessage.Acted({ action })
 		// a count doesn't fit four panes on a phone; the Changes pane lists the files
-		const panes = [{ value: "chat" as const, label: "Chat" }, { value: "changes" as const, label: "Changes" }, { value: "checks" as const, label: "Checks" }, { value: "terminal" as const, label: "Terminal" }]
-		const pickedPane = (value: string) => WorkspaceScreenMessage.PickedPane({ pane: value === "changes" || value === "checks" || value === "terminal" ? value : "chat" })
+		const pages = pageTabs(w.artifacts ?? [])
+		const panes = [
+			{ value: "chat" as const, label: "Chat" }, { value: "changes" as const, label: "Changes" }, { value: "checks" as const, label: "Checks" }, { value: "terminal" as const, label: "Terminal" },
+			...(pages.length > 0 ? [{ value: "pages" as const, label: "Pages" }] : []),
+		]
+		const pickedPane = (value: string) => WorkspaceScreenMessage.PickedPane({ pane: value === "changes" || value === "checks" || value === "terminal" || value === "pages" ? value : "chat" })
 		const status = statusOf(w)
 		const changed = fileStats(w)
 		const pr = w.pullRequest
@@ -480,7 +495,7 @@ export const WorkspaceScreen = Native.component({
 			// the pages the agent made or revised in this turn
 			...(turn.artifacts ?? []).map((page) => row(`${turn.id}:page:${page.name}`, () => [Button(h, {
 				label: `${page.title} · v${page.version}`, size: "sm", emphasis: "outline", icon: Icon(h, "doc", 16),
-				onPress: WorkspaceScreenMessage.PressedPage({ artifact: `${w.id}/${page.name}` }), testID: `page-${page.name}`,
+				onPress: WorkspaceScreenMessage.OpenedPage({ name: page.name }), testID: `page-${page.name}`,
 			})])),
 			...(turn.plan === undefined ? [] : [row(`${turn.id}:plan`, () => [turn.plan !== undefined && PlanReview(h, {
 				key: `${w.id}:${turn.id}:plan`,
@@ -809,6 +824,21 @@ export const WorkspaceScreen = Native.component({
 					: Button(h, { label: `Run ${runAction.name}`, size: "sm", tone: "accent", busy: model.busy === "RunAction", onPress: act({ _tag: "RunAction", tab: runTab, action: runAction.name }), testID: "run" }),
 			),
 		)
+		// what the agent made, each opened in a tab of its own; a phone reads a page's words
+		const pagesPane = h.view.key("pages").style({ ...s.body, paddingTop: themeOf(h).space.md }).children(ArtifactTabs(h, {
+			made: pages, state: model.pageTabs ?? noArtifactTabs,
+			onOpen: (name) => WorkspaceScreenMessage.OpenedPage({ name }),
+			onShow: (name) => WorkspaceScreenMessage.ShowedPageTab({ name }),
+			onClose: (name) => WorkspaceScreenMessage.ClosedPageTab({ name }),
+			empty: { title: "No pages yet", hint: "Reports and prototypes the agent writes show here." },
+			body: (page) => {
+				const latest = (w.artifacts ?? []).find((a) => a.name === page.id)?.versions.at(-1)
+				return h.scroll.key(`page:${page.id}`).contentContainerStyle(s.content).children(
+					Button(h, { label: "Share and comment", size: "sm", emphasis: "ghost", onPress: WorkspaceScreenMessage.PressedPage({ artifact: `${w.id}/${page.id}` }), testID: `page-share-${page.id}` }),
+					latest !== undefined && Prose(h, { key: `page-body-${page.id}-${latest.version}`, props: { text: pageText(latest.html) } }),
+				)
+			},
+		}))
 		const terminal = h.view.key("terminal").style({ ...s.body, ...s.content }).children(
 			runBar,
 			runTab === 0
@@ -959,12 +989,13 @@ export const WorkspaceScreen = Native.component({
 						},
 						onEmit: only({ RequestedChoice: ({ value }) => (isChangePolicy(value) ? act({ _tag: "SetPolicy", policy: value }) : undefined) }),
 					}),
-					// the panes are views of one workspace: tabs on Android, as its apps draw them; a segmented control on iOS
-					themeOf(h).os === "android"
+					// the panes are views of one workspace: tabs on Android, as its apps draw them; a segmented control on
+					// iOS, until a fifth pane (Pages) needs the row to scroll
+					themeOf(h).os === "android" || panes.length > 4
 						? TabRow(h, { label: "Workspace", value: pane, items: panes, onChange: pickedPane })
 						: SegmentedControl(h, { value: pane, label: "Workspace", fullWidth: true, options: panes, onChange: pickedPane }),
 				),
-				...(pane === "chat" ? chat : [pane === "changes" ? changes : pane === "checks" ? checks : terminal]),
+				...(pane === "chat" ? chat : [pane === "changes" ? changes : pane === "checks" ? checks : pane === "pages" ? pagesPane : terminal]),
 				catchUpSheet,
 				previewSheet,
 			),
