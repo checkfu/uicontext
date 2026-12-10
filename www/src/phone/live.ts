@@ -32,6 +32,8 @@ export interface Options {
 	readonly top: number
 	/** points over the home indicator or gesture bar, which a safe area keeps clear */
 	readonly bottom: number
+	/** the system's text size: 1 is the default */
+	readonly fontScale?: number
 }
 
 // what the platform draws when the app names no color, light and dark
@@ -87,7 +89,8 @@ const start = (
 	screen.append(root)
 	const device = TestDevice.make(options.os)
 	const insets = { top: options.top, bottom: options.bottom }
-	const surface = makeSurface(root, { os: options.os, insets, back: () => device.pressBack() })
+	if (options.fontScale !== undefined) device.setFontScale(options.fontScale)
+	const surface = makeSurface(root, { os: options.os, insets, back: () => device.pressBack(), ...(options.fontScale === undefined ? {} : { fontScale: options.fontScale }) })
 	let scheme = options.scheme
 	const paint = (next: Scheme) => {
 		scheme = next
