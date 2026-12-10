@@ -96,6 +96,8 @@ const styles = stylex.create({
 	fitItem: { flexShrink: 0 },
 	chipWhole: { flexShrink: 0 },
 	moreChip: { color: color.muted, fontVariantNumeric: "tabular-nums" },
+	// a chip's words: when even the first chip and "+N" don't fit, that chip narrows and ends in an ellipsis
+	chipText: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" },
 	// a chip that doesn't fit shrinks and ends its label with an ellipsis, rather than being cut off
 	chip: {
 		display: "inline-flex",
@@ -229,9 +231,12 @@ const fitLines = () => {
 		const more = node.querySelector<HTMLElement>(":scope > [data-chip-more]")
 		return more === null ? [] : [{ node, more, label: more.firstElementChild as HTMLElement | null, items: [...node.querySelectorAll<HTMLElement>(":scope > [data-chip]")] }]
 	})
-	// write: everything in, and "+N" at its widest
+	// write: everything in and whole, and "+N" at its widest
 	for (const { items, more, label } of jobs) {
-		for (const item of items) item.hidden = false
+		for (const item of items) {
+			item.hidden = false
+			squeeze(item, false)
+		}
 		more.hidden = false
 		if (label !== null) label.textContent = `+${items.length}`
 	}
@@ -264,6 +269,11 @@ const fitLines = () => {
 				shown++
 			}
 			if (shown === items.length) shown--
+			// the first chip stays, narrowed to an ellipsis, so a row never reads only "+N"
+			if (shown === 0 && items[0] !== undefined) {
+				shown = 1
+				squeeze(items[0], true)
+			}
 		}
 		items.forEach((item, index) => { item.hidden = index >= shown })
 		more.hidden = shown === items.length
@@ -277,6 +287,18 @@ const fitLines = () => {
 		more.title = rest.join(", ")
 		more.setAttribute("aria-label", `and ${rest.length} more: ${rest.join(", ")}`)
 	}
+}
+
+/** Lets a fitted chip narrow below its words' width, or keeps it whole. */
+const squeeze = (item: HTMLElement, on: boolean) => {
+	const chip = item.firstElementChild instanceof HTMLElement ? item.firstElementChild : null
+	for (const element of [item, chip]) {
+		if (element === null) continue
+		element.style.flexShrink = on ? "1" : ""
+		element.style.minWidth = on ? "0" : ""
+	}
+	item.style.display = on ? "inline-flex" : ""
+	if (chip !== null) chip.style.maxWidth = on ? "100%" : ""
 }
 
 const fitSoon = (node: HTMLElement) => {
@@ -313,7 +335,7 @@ export const Pill = <M>(h: Html.H<M>, option: PropertyOption) =>
 			option.glyph !== undefined && option.glyph._tag !== "Swatch"
 				? GlyphView(h, option.glyph)
 				: option.tone !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, styles[option.tone]) }),
-			option.label,
+			h.span.attrs(sx(styles.chipText)).children(option.label),
 		)
 
 export const ValueView = <M>(
@@ -399,7 +421,7 @@ export const ValueView = <M>(
 						? Pill(h, option)
 						: compact === true && option?.glyph !== undefined
 							? h.span.attrs({ title: option.label }).children(GlyphView(h, option.glyph))
-							: h.span.attrs(sx(styles.chip, styles.chipWhole)).children(option?.glyph !== undefined && GlyphView(h, option.glyph), label)
+							: h.span.attrs(sx(styles.chip, styles.chipWhole)).children(option?.glyph !== undefined && GlyphView(h, option.glyph), h.span.attrs(sx(styles.chipText)).children(label))
 					return h.span.key(v).attrs({ "data-chip": label, ...sx(styles.fitItem) }).children(chip)
 				}),
 				h.span.key(":more").attrs({ "data-chip-more": "", hidden: "", ...sx(styles.fitItem) }).children(h.span.attrs(sx(styles.chip, styles.chipWhole, styles.moreChip))),

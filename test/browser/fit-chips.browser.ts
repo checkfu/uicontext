@@ -70,4 +70,18 @@ describe("FitChips", () => {
 			for (const undo of restore) undo()
 		}
 	})
+
+	it("keeps the first chip, narrowed to an ellipsis, when it and \"+N\" don't fit whole", async () => {
+		const mounted = mount(Grid, { width: 72 })
+		dispose = mounted.dispose
+		await until(() => mounted.root.querySelectorAll("[data-chip-more]:not([hidden])").length >= ROWS / 2, "the narrow lines fold")
+		const line = mounted.root.querySelector<HTMLElement>("[data-chip-more]:not([hidden])")!.parentElement!
+		const edge = line.getBoundingClientRect().right
+		const shown = line.querySelectorAll<HTMLElement>(":scope > [data-chip]:not([hidden])")
+		expect(shown).toHaveLength(1)
+		expect(shown[0]!.textContent).toBe("Billing")
+		expect(shown[0]!.getBoundingClientRect().width).toBeGreaterThan(0)
+		expect(shown[0]!.getBoundingClientRect().right).toBeLessThanOrEqual(edge + 0.5)
+		expect(line.querySelector("[data-chip-more]")!.textContent).toBe(`+${value.length - 1}`)
+	})
 })
