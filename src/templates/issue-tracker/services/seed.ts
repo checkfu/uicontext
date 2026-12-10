@@ -9,7 +9,7 @@ import type { CommentThread } from "../../../domain/Comment.ts"
 import type { SampleTime } from "../../shared/sample.ts"
 import type { Notification } from "../domain/Inbox.ts"
 import { type IssuePullRequest, members, quietFields, statusOptions } from "../domain/Issue.ts"
-import { defaultNotify, type WorkspaceSettings } from "../domain/Settings.ts"
+import { defaultNotify, noCycles, type WorkspaceSettings } from "../domain/Settings.ts"
 import { addDays, type Cycle, type Project, people, teams } from "../domain/Workspace.ts"
 
 // The sample workspace the in-memory service starts from: a product team of eight in three teams
@@ -493,6 +493,8 @@ export const seedSettings: WorkspaceSettings = {
 	appearance: defaultAppearance,
 	personal: defaultPersonal,
 	teams: teams.map((t) => ({ id: t.id, name: t.name, key: t.key, members: teamPeople[t.id] ?? [] })),
+	// every team runs two-week cycles from Nov 23
+	cycles: Object.fromEntries(teams.map((t) => [t.id, { ...noCycles, enabled: true }])),
 }
 
 // --- the huge sample -------------------------------------------------------------------------------

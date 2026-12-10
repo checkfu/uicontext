@@ -21,6 +21,9 @@ import { sx } from "../../../../Sx.ts"
 import { color, font, space } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { me, type NewIssue } from "../../domain/Issue.ts"
+import { CycleSettings } from "../../components/CycleSettings.ts"
+import { localeOf } from "../../../../Locale.ts"
+import { sampleNow } from "../../../shared/clock.ts"
 import { importedIssue, importFields, importSample, inviteRoles, notifyChannels, notifyGroups, roles, SettingsChange } from "../../domain/Settings.ts"
 import { emptyWorkspace, teams, activeTeams } from "../../domain/Workspace.ts"
 import { WorkflowStates } from "../../components/WorkflowStates.ts"
@@ -38,7 +41,7 @@ import { ChangeLabels, ChangeSettings, ChangeTemplates, ChangeWorkflow, ImportIs
 // how the workspace looks, the API keys, and bringing issues in from a spreadsheet. Each tab is a kit piece; this page wires
 // their requests to the service and passes back how each one settled.
 
-const Tab = Schema.Literals(["members", "teams", "workflow", "labels", "templates", "notifications", "appearance", "keys", "import"])
+const Tab = Schema.Literals(["members", "teams", "cycles", "workflow", "labels", "templates", "notifications", "appearance", "keys", "import"])
 type Tab = typeof Tab.Type
 
 const SettingsPageMessage = UiSchema.TaggedEnum({
@@ -48,6 +51,7 @@ const SettingsPageMessage = UiSchema.TaggedEnum({
 	Refused: { request: Schema.String, reason: Schema.String },
 	ForgotKey: {},
 	PickedImportTeam: { team: Schema.String },
+	PickedCyclesTeam: { team: Schema.String },
 	RequestedImport: { rows: Schema.Array(Schema.Record(Schema.String, Schema.String)), skipped: Schema.Number },
 	Imported: { count: Schema.Number, sent: Schema.Number },
 	ClickedRetry: {},
@@ -69,6 +73,8 @@ export const SettingsPageNoDeps = Html.component({
 		created: Schema.NullOr(Schema.Struct({ name: Schema.String, value: Schema.Redacted(Schema.String) })),
 		draftKey: Schema.NullOr(Schema.String),
 		importTeam: Schema.String,
+		/** the team whose cycles the Cycles tab shows */
+		cyclesTeam: Schema.String,
 		/** what the last import filed */
 		imported: Schema.NullOr(Schema.Struct({ count: Schema.Number, sent: Schema.Number })),
 	}),
@@ -76,7 +82,7 @@ export const SettingsPageNoDeps = Html.component({
 	queries: { settings: { query: GetSettings, args: () => ({}) }, workspace: { query: GetWorkspace, args: () => ({}) } },
 	restore: (model) => ({ ...model, created: null, draftKey: null, outcome: null }),
 }).make({
-	init: () => ({ outcome: null, created: null, draftKey: null, importTeam: teams[0].id, imported: null }),
+	init: () => ({ outcome: null, created: null, draftKey: null, importTeam: teams[0].id, cyclesTeam: teams[0].id, imported: null }),
 	update: {
 		SelectedTab: ($, { tab }) => $.run(Router.push(IssueTrackerRoute, tab === "members" ? IssueTrackerRoute.Settings() : IssueTrackerRoute.SettingsTab({ params: { tab } })).pipe(Command.asNoop)),
 		Requested: ($, { request, change }) =>
@@ -88,6 +94,7 @@ export const SettingsPageNoDeps = Html.component({
 		Refused: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
 		ForgotKey: ($) => $.evolve({ created: null }),
 		PickedImportTeam: ($, { team }) => $.evolve({ importTeam: team }),
+		PickedCyclesTeam: ($, { team }) => $.evolve({ cyclesTeam: team }),
 		RequestedImport: ($, { rows }) => {
 			const { states } = AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace)
 			const issues: ReadonlyArray<NewIssue> = rows.map((row) => importedIssue(row, $.model.importTeam, states))
@@ -157,6 +164,16 @@ export const SettingsPageNoDeps = Html.component({
 							},
 						}) })
 					}
+					case "cycles": {
+						const manager = mayChange("managers", standingOfRole(w.members.find((m) => m.id === me.id)?.role ?? "member"))
+						return CycleSettings(h, {
+							settings: w, team: model.cyclesTeam, now: sampleNow, locale: localeOf(h, undefined),
+							refusal: model.outcome?._tag === "Refused" && model.outcome.request.startsWith("cycles:") ? model.outcome.reason : null,
+							...(manager ? {} : { readOnly: "Only owners and admins change a team's cycles." }),
+							onTeam: (team) => SettingsPageMessage.PickedCyclesTeam({ team }),
+							onChange: (team, cycles) => ask(`cycles:${team}`, { _tag: "TeamCycles", team, cycles }),
+						})
+					}
 					case "appearance": {
 						const admin = mayChange("managers", standingOfRole(w.members.find((m) => m.id === me.id)?.role ?? "member"))
 						return SettingsBody(h, { title: "Appearance", headingLevel: 1, children: Appearance(h, {
@@ -205,7 +222,7 @@ export const SettingsPageNoDeps = Html.component({
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(Tabs(h, {
 				label: "Settings",
 				value: tab,
-				items: [{ value: "members", label: "Members" }, { value: "teams", label: "Teams" }, { value: "workflow", label: "Workflow" }, { value: "labels", label: "Labels" }, { value: "templates", label: "Templates" }, { value: "notifications", label: "Notifications" }, { value: "appearance", label: "Appearance" }, { value: "keys", label: "API keys" }, { value: "import", label: "Import" }],
+				items: [{ value: "members", label: "Members" }, { value: "teams", label: "Teams" }, { value: "cycles", label: "Cycles" }, { value: "workflow", label: "Workflow" }, { value: "labels", label: "Labels" }, { value: "templates", label: "Templates" }, { value: "notifications", label: "Notifications" }, { value: "appearance", label: "Appearance" }, { value: "keys", label: "API keys" }, { value: "import", label: "Import" }],
 				onChange: (tab) => SettingsPageMessage.SelectedTab({ tab }),
 				panel,
 			}))),

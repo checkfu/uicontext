@@ -597,6 +597,22 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("sets a team's cycles to three weeks, then turns them off", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate(IssueTrackerRoute.print(IssueTrackerRoute.Settings()))
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.fire(Locator.testId("settings-tabs-workflow"), "press", press)
+				yield* play.expect(Locator.testId("cycle-settings")).toExist()
+				yield* play.fire(role("button", { name: "Length: 2 weeks" }), "press", press)
+				yield* play.fire(role("radio", { name: "3 weeks" }), "press", press)
+				yield* play.expect(role("button", { name: "Length: 3 weeks" })).toExist()
+				yield* play.fire(role("switch", { name: "Run cycles" }), "change", { checked: false })
+				yield* play.expect(role("button", { name: /^Length/u })).toBeAbsent()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("renames a label and adds a single-select group", () =>
 		run(
 			Effect.gen(function* () {
@@ -805,7 +821,7 @@ describe("issue tracker on native", () => {
 				yield* play.fire(role("link", { name: "Cycles" }), "press", press)
 				yield* play.fire(Locator.testId(`cycle-${triaged.cycle.id}`), "press", press)
 				yield* play.expect(role("heading", { name: `Cycle ${triaged.cycle.number}` })).toExist()
-				yield* play.expect(role("progressbar", { name: "Points done" })).toExist()
+				yield* play.expect(Locator.testId("cycle-panel")).toExist()
 			}),
 			{ routes: IssueTrackerRoute },
 		))

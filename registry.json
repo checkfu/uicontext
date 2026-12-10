@@ -87320,6 +87320,8 @@
         "checkfu/uicontext/comments",
         "checkfu/uicontext/copy-actions",
         "checkfu/uicontext/csv-import",
+        "checkfu/uicontext/cycles",
+        "checkfu/uicontext/date-picker",
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/draft-list",
@@ -87352,6 +87354,7 @@
         "checkfu/uicontext/search-list",
         "checkfu/uicontext/secrets",
         "checkfu/uicontext/segmented-control",
+        "checkfu/uicontext/setting-list",
         "checkfu/uicontext/settings",
         "checkfu/uicontext/sidebar-customizer",
         "checkfu/uicontext/similar-list",
@@ -87486,6 +87489,11 @@
           "path": "src/Search.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Search.core.ts"
+        },
+        {
+          "path": "src/SettingList.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SettingList.core.ts"
         },
         {
           "path": "src/Suggest.core.ts",
@@ -87791,6 +87799,11 @@
           "path": "src/templates/issue-tracker/components/CycleProgress.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/CycleProgress.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/components/CycleSettings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/CycleSettings.ts"
         },
         {
           "path": "src/templates/issue-tracker/components/FavoriteStar.ts",
@@ -95867,6 +95880,7 @@
         "@formatjs/intl-pluralrules@7.2.1",
         "@formatjs/intl-relativetimeformat@13.0.6",
         "@react-native-clipboard/clipboard",
+        "@stylexjs/stylex@0.19.2",
         "effect@4.2.1",
         "react-native-svg"
       ],
@@ -95947,6 +95961,11 @@
           "target": "~/src/ui/uicontext/components/CopyActions.core.ts"
         },
         {
+          "path": "src/Cycles.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Cycles.core.ts"
+        },
+        {
           "path": "src/DatePicker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/DatePicker.core.ts"
@@ -95955,6 +95974,11 @@
           "path": "src/Detail.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Detail.core.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/Editor.core.ts",
@@ -95982,6 +96006,11 @@
           "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/FilePicker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
@@ -95990,6 +96019,11 @@
           "path": "src/Inbox.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Inbox.core.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
           "path": "src/Members.core.ts",
@@ -96042,6 +96076,11 @@
           "target": "~/src/ui/uicontext/components/Search.core.ts"
         },
         {
+          "path": "src/SettingList.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SettingList.core.ts"
+        },
+        {
           "path": "src/SnoozePicker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/SnoozePicker.core.ts"
@@ -96052,6 +96091,11 @@
           "target": "~/src/ui/uicontext/components/Suggest.core.ts"
         },
         {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
           "path": "src/Toast.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
@@ -96060,6 +96104,56 @@
           "path": "src/TriageActions.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/TriageActions.core.ts"
+        },
+        {
+          "path": "src/charts/Burn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Burn.ts"
+        },
+        {
+          "path": "src/charts/Chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Chart.ts"
+        },
+        {
+          "path": "src/charts/ChartLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Frame.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
+        },
+        {
+          "path": "src/charts/Shapes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
+        },
+        {
+          "path": "src/charts/chart.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
+        },
+        {
+          "path": "src/charts/slots.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/slots.ts"
         },
         {
           "path": "src/dates/DateMath.ts",
@@ -96140,6 +96234,11 @@
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
+        },
+        {
+          "path": "src/domain/Cycle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Cycle.ts"
         },
         {
           "path": "src/domain/DateWords.ts",
@@ -96342,6 +96441,16 @@
           "target": "~/src/ui/uicontext/components/locale/en/board.ts"
         },
         {
+          "path": "src/locale/en/burn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/burn.ts"
+        },
+        {
+          "path": "src/locale/en/chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
+        },
+        {
           "path": "src/locale/en/checkboxGroup.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/checkboxGroup.ts"
@@ -96370,6 +96479,11 @@
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/cycles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/cycles.ts"
         },
         {
           "path": "src/locale/en/datePicker.ts",
@@ -96417,19 +96531,24 @@
           "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
         },
         {
+          "path": "src/locale/en/frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/frame.ts"
+        },
+        {
           "path": "src/locale/en/inbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/inbox.ts"
         },
         {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
           "path": "src/locale/en/members.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/members.ts"
-        },
-        {
-          "path": "src/locale/en/meter.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/meter.ts"
         },
         {
           "path": "src/locale/en/notificationMatrix.ts",
@@ -96592,6 +96711,11 @@
           "target": "~/src/ui/uicontext/components/native/Button.ts"
         },
         {
+          "path": "src/native/Chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chart.ts"
+        },
+        {
           "path": "src/native/Checkbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Checkbox.ts"
@@ -96640,6 +96764,11 @@
           "path": "src/native/CountBadge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/CountBadge.ts"
+        },
+        {
+          "path": "src/native/Cycles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Cycles.ts"
         },
         {
           "path": "src/native/DatePicker.ts",
@@ -96737,11 +96866,6 @@
           "target": "~/src/ui/uicontext/components/native/Menu.ts"
         },
         {
-          "path": "src/native/Meter.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Meter.ts"
-        },
-        {
           "path": "src/native/NotificationMatrix.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/NotificationMatrix.ts"
@@ -96805,6 +96929,11 @@
           "path": "src/native/Separator.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Separator.ts"
+        },
+        {
+          "path": "src/native/SettingList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SettingList.ts"
         },
         {
           "path": "src/native/Settings.ts",
@@ -96890,6 +97019,11 @@
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/components/CycleProgress.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/CycleProgress.ts"
         },
         {
           "path": "src/templates/issue-tracker/components/ago.ts",
@@ -97010,6 +97144,11 @@
           "path": "src/templates/issue-tracker/native/main.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/main.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/native/screens/CycleSettings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/CycleSettings.ts"
         },
         {
           "path": "src/templates/issue-tracker/native/screens/Favorites.ts",
@@ -97225,6 +97364,16 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tints.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
           "path": "src/variants.ts",

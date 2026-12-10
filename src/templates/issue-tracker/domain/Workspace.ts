@@ -106,12 +106,6 @@ export const changeCycle = (cycles: ReadonlyArray<Cycle>, id: string, change: Cy
 	}
 }
 
-/** How full a cycle is: scope against capacity. */
-export const capacityUse = (capacity: number, scope: number) => ({
-	over: scope > capacity,
-	text: capacity === 0 ? `${scope} points, no capacity set` : `${scope} of ${capacity} points${scope > capacity ? `, ${scope - capacity} over` : ""}`,
-})
-
 export { Health }
 export const healthLabel: Record<Health, string> = { onTrack: "On track", atRisk: "At risk", offTrack: "Off track" }
 export const healthColor: Record<Health, string> = { onTrack: "#22c55e", atRisk: "#eab308", offTrack: "#ef4444" }
@@ -445,16 +439,6 @@ export const latestUpdate = (project: Project): ProjectUpdate | undefined => pro
 export const cycleDates = (cycle: Cycle, locale = "en-US") => {
 	const day = (iso: string) => formatTime(`${iso}T12:00:00.000Z`, { locale }, { month: "short", day: "numeric", timeZone: "UTC" })
 	return `${day(cycle.start)} → ${day(cycle.end)}`
-}
-
-/** Weekdays left in a current cycle, "Upcoming" or "Completed" otherwise. */
-export const cycleWhen = (cycle: Cycle, now: string) => {
-	const state = cycleState(cycle, now)
-	if (state === "current") {
-		const left = weekdaysLeft(cycle, now)
-		return left === 1 ? "1 weekday left" : `${left} weekdays left`
-	}
-	return state === "upcoming" ? "Upcoming" : "Completed"
 }
 
 /** "Jan 29", or "Jan 29, 2027" in another year than `now`'s. */

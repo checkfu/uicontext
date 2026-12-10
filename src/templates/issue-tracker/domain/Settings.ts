@@ -10,10 +10,54 @@ import type { NewIssue } from "./Issue.ts"
 import { firstOf, stateOptions, type WorkflowState } from "../../../domain/Workflow.ts"
 import { labelOptions, priorityOptions, teamOptions } from "./Issue.ts"
 import { people } from "./Workspace.ts"
+import { CycleSchedule } from "../../../domain/Cycle.ts"
+import type { SettingItem } from "../../../SettingList.core.ts"
 
 // The workspace's settings, for the browser's Settings page and the phone's Settings screen: who's
 // here and who's invited, what each person hears about and where, the API keys, and turning a
 // spreadsheet's rows into issues. Pure: the service keeps the values, the hosts draw them.
+
+/** Where an issue goes when it reaches a status type: nowhere, or into the current or next cycle. */
+export const CycleAutoAdd = /* @__PURE__ */ Schema.Literals(["none", "current", "next"])
+export type CycleAutoAdd = typeof CycleAutoAdd.Type
+
+/** A team's cycles: on or off, their schedule, and which issues join one on their own. */
+export const TeamCycles = /* @__PURE__ */ Schema.Struct({
+	enabled: Schema.Boolean,
+	schedule: CycleSchedule,
+	/** by status type: "started", "completed" */
+	autoAdd: Schema.Record(Schema.String, CycleAutoAdd),
+})
+export type TeamCycles = typeof TeamCycles.Type
+
+/** A team's cycles before anyone sets them up: off, two weeks from a Monday, two planned ahead. */
+export const noCycles: TeamCycles = { enabled: false, schedule: { weeks: 2, cooldown: 0, start: "2026-11-23", ahead: 2 }, autoAdd: { started: "current", completed: "current" } }
+
+export const teamCycles = (settings: Pick<WorkspaceSettings, "cycles">, team: string): TeamCycles => settings.cycles[team] ?? noCycles
+
+const autoAddTypes = [
+	{ id: "started", label: "Started issues", description: "An issue someone starts outside a cycle" },
+	{ id: "completed", label: "Completed issues", description: "An issue done outside a cycle" },
+] as const
+
+const autoAddOptions = [
+	{ value: "none", label: "Leave out" },
+	{ value: "current", label: "Current cycle" },
+	{ value: "next", label: "Next cycle" },
+]
+
+/** The on/off row for a team's cycles. */
+export const cyclesSwitch = (cycles: TeamCycles, readOnly?: string): ReadonlyArray<SettingItem> => [
+	{ id: "enabled", label: "Run cycles", description: "Plan this team's work in repeating stretches.", whenOff: "Turned off, no new cycles start; past ones keep their issues.", on: cycles.enabled, ...(readOnly === undefined ? {} : { readOnly }) },
+]
+
+/** A choice row per status type: where its issues go on their own. */
+export const autoAddItems = (cycles: TeamCycles, readOnly?: string): ReadonlyArray<SettingItem> =>
+	autoAddTypes.map((t) => ({ id: t.id, label: t.label, description: t.description, options: autoAddOptions, value: cycles.autoAdd[t.id] ?? "none", ...(readOnly === undefined ? {} : { readOnly }) }))
+
+/** The cycles after an auto-add pick; unchanged for a value it doesn't know. */
+export const withAutoAdd = (cycles: TeamCycles, id: string, value: string): TeamCycles =>
+	Schema.is(CycleAutoAdd)(value) ? { ...cycles, autoAdd: { ...cycles.autoAdd, [id]: value } } : cycles
 
 export const WorkspaceSettings = /* @__PURE__ */ Schema.Struct({
 	members: Schema.Array(Member),
@@ -26,6 +70,8 @@ export const WorkspaceSettings = /* @__PURE__ */ Schema.Struct({
 	personal: PersonalAppearance,
 	/** the teams, who's in each, and which are archived */
 	teams: Schema.Array(Team),
+	/** each team's cycles, by team id; a team not listed runs none */
+	cycles: Schema.Record(Schema.String, TeamCycles),
 })
 export type WorkspaceSettings = typeof WorkspaceSettings.Type
 
@@ -46,6 +92,7 @@ export const SettingsChange = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("RenameTeam", { team: Schema.String, name: Schema.String }),
 	Schema.TaggedStruct("ArchiveTeam", { team: Schema.String, archived: Schema.Boolean }),
 	Schema.TaggedStruct("TeamMember", { team: Schema.String, person: Schema.String, member: Schema.Boolean }),
+	Schema.TaggedStruct("TeamCycles", { team: Schema.String, cycles: TeamCycles }),
 ])
 export type SettingsChange = typeof SettingsChange.Type
 

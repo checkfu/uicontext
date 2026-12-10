@@ -16,14 +16,15 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { FormField, Input } from "../../../../FormControls.ts"
 import { liveRegion, sx } from "../../../../Sx.ts"
 import { showToast, Toaster, ToastProvider } from "../../../../Toast.ts"
-import { color, corner, density, font, space, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
-import { CapacityMeter, cycleDates, cycleWhen, CycleProgress } from "../../components/CycleProgress.ts"
+import { cycleBreakdowns, cycleEntry } from "../../components/CycleProgress.ts"
+import { CyclePanel } from "../../../../Cycles.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { issueFieldsFor, IssuesTag, issueShortcuts, quietFields } from "../../domain/Issue.ts"
-import { changeCycle, type Cycle, type CycleChange, cycleName, cycleState, type CycleState, cycleTotals, points, type Workspace, emptyWorkspace } from "../../domain/Workspace.ts"
+import { changeCycle, type Cycle, type CycleChange, cycleName, cycleState, type CycleState, cycleTotals, burnUp, points, type Workspace, emptyWorkspace } from "../../domain/Workspace.ts"
 import { ChangeCycle } from "../../writes.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
@@ -58,6 +59,7 @@ export const CyclePageMessage = UiSchema.TaggedEnum({
 	ClickedStartNow: {},
 	ClickedEndToday: {},
 	SucceededChangeCycle: { said: Schema.String },
+	PickedBreakdown: { id: Schema.String },
 	FailedChangeCycle: { reason: Schema.String },
 })
 type CyclePageMessage = typeof CyclePageMessage.Type
@@ -97,10 +99,6 @@ const styles = stylex.create({
 		borderBottomWidth: { default: 1, [wide]: 0 }, borderBottomStyle: "solid", borderBottomColor: color.line,
 		maxHeight: { default: "45dvh", [wide]: "none" },
 	},
-	head: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
-	tag: { display: "inline-flex", alignItems: "center", height: density.chip, paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: color.selected, color: color.muted, fontSize: font.xs, fontWeight: weight.medium, whiteSpace: "nowrap" },
-	title: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
-	meta: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, color: color.muted, fontSize: font.sm },
 	rollover: { display: "grid", gap: space.sm, padding: space.md, borderRadius: corner.control, backgroundColor: color.raised },
 	rolloverText: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	loading: { padding: space.xl },
@@ -129,7 +127,7 @@ const IssueListColumns = [
 /** The edit form while it's open: the fields as typed, and why the last save didn't go through. */
 const CycleDraft = Schema.Struct({ name: Schema.String, start: Schema.String, end: Schema.String, capacity: Schema.String, problem: Schema.NullOr(Schema.String), saving: Schema.Boolean })
 
-const CyclePageModel = Schema.Struct({ outcomes: Schema.Array(Outcome), confirming: Schema.Boolean, moving: Schema.Boolean, editing: Schema.NullOr(CycleDraft), changing: Schema.Boolean })
+const CyclePageModel = Schema.Struct({ outcomes: Schema.Array(Outcome), confirming: Schema.Boolean, moving: Schema.Boolean, editing: Schema.NullOr(CycleDraft), changing: Schema.Boolean, breakdown: Schema.NullOr(Schema.String) })
 
 const cycleView = defaultView("list", { groupBy: "status", sort: [{ key: "priority", direction: "asc" }], hidden: [...quietFields, "cycle", "due"] })
 
@@ -147,7 +145,7 @@ export const CyclePageNoDeps = Html.component({
 	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 	restore: (model) => ({ ...model, outcomes: [], confirming: false, moving: false, editing: null, changing: false }),
 }).make({
-	init: () => ({ outcomes: [], confirming: false, moving: false, editing: null, changing: false }),
+	init: () => ({ outcomes: [], confirming: false, moving: false, editing: null, changing: false, breakdown: null }),
 	update: {
 		RequestedEdit: ($, { request, item, key, value }) =>
 			$.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] })
@@ -185,6 +183,7 @@ export const CyclePageNoDeps = Html.component({
 			if ("problem" in checked) return $.evolve({ editing: { ...d, problem: checked.problem } })
 			return $.evolve({ editing: { ...d, saving: true } }).run(changeCommand($.props.id, change, "Saved the cycle"))
 		},
+		PickedBreakdown: ($, { id }) => $.evolve({ breakdown: id }),
 		ClickedStartNow: ($) => ($.model.changing ? $.model : $.evolve({ changing: true }).run(changeCommand($.props.id, { _tag: "StartNow" }, "The cycle started today"))),
 		ClickedEndToday: ($) => ($.model.changing ? $.model : $.evolve({ changing: true }).run(changeCommand($.props.id, { _tag: "EndToday" }, "The cycle ends today"))),
 		SucceededChangeCycle: ($, { said }) =>
@@ -233,20 +232,22 @@ export const CyclePageNoDeps = Html.component({
 					}),
 				})),
 				h.aside.attrs({ "aria-label": `${cycleName(cycle)} progress`, ...sx(styles.side) }).children(
-					h.div.attrs(sx(styles.head)).children(
-						h.span.attrs(sx(styles.tag)).children(state === "current" ? "Current" : state === "upcoming" ? "Upcoming" : "Completed"),
-						h.span.attrs(sx(styles.tag)).children(cycleDates(cycle, localeOf(h, undefined) ?? "en-US")),
-					),
-					h.h1.attrs(sx(styles.title)).children(cycleName(cycle)),
-					h.div.attrs(sx(styles.actions)).children(
+					CyclePanel(h, {
+						cycle: cycleEntry(cycle, all, workspace.states),
+						now,
+						days: burnUp(cycle, all, now, workspace.states),
+						breakdowns: cycleBreakdowns(cycle, all, workspace),
+						breakdown: model.breakdown,
+						onBreakdown: (id) => CyclePageMessage.PickedBreakdown({ id }),
+						locale: localeOf(h, undefined) ?? "en-US",
+						actions: h.div.attrs(sx(styles.actions)).children(
 						Button(h, { size: "sm", emphasis: "outline" }).attr("type", "button").on("click", CyclePageMessage.ClickedEdit()).children("Edit cycle"),
 						state === "upcoming" && Button(h, { size: "sm", emphasis: "outline" }).attrs({ type: "button", "aria-busy": model.changing ? "true" : undefined })
 							.on("click", CyclePageMessage.ClickedStartNow()).children("Start now"),
 						state === "current" && cycle.end > now.slice(0, 10) && Button(h, { size: "sm", emphasis: "outline" }).attrs({ type: "button", "aria-busy": model.changing ? "true" : undefined })
 							.on("click", CyclePageMessage.ClickedEndToday()).children("End today"),
-					),
-					h.div.attrs(sx(styles.meta)).children(CapacityMeter(h, cycle, all, workspace.states), h.span.children(cycleWhen(cycle, now))),
-					CycleProgress(h, { cycle, issues: all, states: workspace.states, now }),
+						),
+					}),
 					totals.unfinished.length > 0 && next !== undefined && state !== "upcoming" &&
 						h.div.attrs(sx(styles.rollover)).children(
 							h.p.attrs(sx(styles.rolloverText)).children(
@@ -268,7 +269,7 @@ export const CyclePageNoDeps = Html.component({
 			ready,
 		})
 		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Cycles", href: IssueTrackerRoute.print(IssueTrackerRoute.Cycles()) }, { label: cycle === undefined ? "Cycle" : cycleName(cycle) }],
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Cycles", href: IssueTrackerRoute.print(IssueTrackerRoute.Cycles()) }, { label: cycle === undefined ? "Cycle" : cycleName(cycle) }],
 				actions: cycle === undefined ? [] : [FavoriteStar(h, { key: `favorite:${cycle.id}`, props: { kind: "cycle", target: cycle.id, label: cycleName(cycle) } })] }),
 			body(),
 			Dialog(h, { key: "rollover", open: model.confirming, title: "Move unfinished issues?", size: "sm", onOpenChange: () => CyclePageMessage.ClosedRollover(), children: [
