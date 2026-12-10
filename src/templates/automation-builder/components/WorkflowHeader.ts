@@ -12,6 +12,7 @@ import { runsHref, workflowHref } from "../routes.ts"
 // its details), what it does, its status and live version, its own controls, and the two tabs.
 
 const narrow = "@container (max-width: 639px)"
+const fine = "@media (hover: hover) and (pointer: fine)"
 const styles = stylex.create({
 	head: { display: "flex", flexWrap: "wrap", alignItems: "end", justifyContent: "space-between", columnGap: space.md, rowGap: space.sm,
 		paddingTop: space.lg, paddingInline: { default: space.xl, [narrow]: space.lg },
@@ -21,21 +22,22 @@ const styles = stylex.create({
 	wrap: { minWidth: 0, overflowWrap: "anywhere" },
 	titleRow: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm, minWidth: 0 },
 	titleButton: { padding: 0, margin: 0, borderWidth: 0, backgroundColor: "transparent", color: "inherit", font: "inherit", textAlign: "start", cursor: "pointer",
-		borderRadius: `calc(${corner.control} - 2px)`, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textDecorationColor: color.lineStrong, textUnderlineOffset: 4,
+		borderRadius: corner.control, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textDecorationColor: color.lineStrong, textUnderlineOffset: 4,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap, overflowWrap: "anywhere",
 		// a finger gets 44px of height on the one-line name
 		position: { default: null, "@media (pointer: coarse)": "relative" },
 		"::after": { content: touchArea.content, position: "absolute", insetInline: 0, insetBlock: touchArea.reach } },
 	right: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", columnGap: space.lg, rowGap: space.xs },
 	aside: { display: "flex", alignItems: "center", gap: space.sm, paddingBottom: space.sm },
-	tabs: { display: "flex", gap: space.lg, alignSelf: "end" },
-	tab: { display: "inline-flex", alignItems: "center", gap: space.xs, paddingBlock: space.sm, minHeight: { default: null, "@media (pointer: coarse)": density.control },
-		minWidth: { default: null, "@media (pointer: coarse)": density.control }, justifyContent: "center",
-		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
-		fontSize: font.sm, fontWeight: weight.medium, textDecoration: "none", borderBottomWidth: 2, borderBottomStyle: "solid", borderBottomColor: "transparent",
-		marginBottom: -1, transitionProperty: "color, border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, borderStartStartRadius: `calc(${corner.control} - 2px)`, borderStartEndRadius: `calc(${corner.control} - 2px)` },
-	current: { color: color.fg, borderBottomColor: color.fg },
+	// the workflow's views are pills, as every page's views are
+	tabs: { display: "flex", gap: space.xxs, alignSelf: "end", paddingBottom: space.sm },
+	tab: { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: space.xs, minHeight: density.control, paddingInline: space.md, borderRadius: corner.pill,
+		color: { default: color.muted, [fine]: { default: color.muted, ":hover": color.fg } },
+		backgroundColor: { default: "transparent", ":active": color.pressed, [fine]: { default: "transparent", ":hover": color.hover, ":active": color.pressed } },
+		fontSize: font.meta, fontWeight: weight.medium, textDecoration: "none",
+		transitionProperty: "background-color, color", transitionDuration: { default: motion.hover, [fine]: { default: motion.hover, ":hover": "0s" } }, transitionTimingFunction: motion.ease,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})` },
+	current: { color: color.fg, backgroundColor: { default: color.selected, [fine]: { default: color.selected, ":hover": color.selected } } },
 	count: { color: color.faint, fontVariantNumeric: "tabular-nums" },
 	on: { color: color.success },
 	changed: { color: color.warning },

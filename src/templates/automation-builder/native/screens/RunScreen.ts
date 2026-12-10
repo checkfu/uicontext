@@ -57,7 +57,7 @@ const styles = themed((t) => ({
 	change: { ...t.type.meta, color: t.color.muted },
 	after: { color: t.color.fg, fontWeight: t.weight.semibold },
 	offer: { ...t.type.meta, color: t.color.muted },
-	link: { minHeight: 44, justifyContent: "center", gap: 2 },
+	link: { minHeight: t.density.listRow, justifyContent: "center", gap: t.space.xxs },
 	linkText: { ...t.type.body, color: t.color.accent, fontWeight: t.weight.medium },
 	pressed: { opacity: 0.6 },
 } as const))

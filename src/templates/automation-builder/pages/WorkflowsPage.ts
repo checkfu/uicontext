@@ -14,7 +14,7 @@ import { SkeletonList } from "../../../Skeleton.ts"
 import { formatDateTime } from "../../../domain/Time.ts"
 import { sx } from "../../../Sx.ts"
 import { tint } from "../../../tints.stylex.ts"
-import { color, corner, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { since, timeZone } from "../../shared/clock.ts"
 import { frame, PageBar, FrameIcon } from "../../../AppFrame.ts"
 import { builder, type Folder, FolderChange, FoldersTag, mayEdit, readWorkflowFile, statusLabel, viewOnlyReason, type WorkflowSummary, WorkflowsTag } from "../domain/Workflow.ts"
@@ -109,21 +109,20 @@ const styles = stylex.create({
 	alertList: { margin: 0, paddingInlineStart: space.lg, display: "grid", gap: space.xxs, fontSize: font.sm },
 	link: { color: color.fg, textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: { default: color.lineStrong, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		transitionProperty: "text-decoration-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, borderRadius: corner.control },
 	group: { display: "grid", gap: space.sm },
-	groupHead: { display: "flex", alignItems: "center", gap: space.sm, margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.muted },
-	groupCount: { color: color.faint, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },
-	list: { display: "grid", margin: 0, padding: 0, listStyle: "none", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
-		borderRadius: corner.card, overflow: "hidden", backgroundColor: color.panel },
+	// a group sits under a filled band, as the tracker groups its rows
+	groupHead: { display: "flex", alignItems: "center", gap: space.sm, margin: 0, minHeight: density.row, paddingInline: space.md, borderRadius: corner.control, backgroundColor: color.raised, fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
+	groupCount: { color: color.faint, fontSize: font.meta, fontWeight: weight.regular, fontVariantNumeric: "tabular-nums" },
+	list: { display: "grid", gap: 1, margin: 0, padding: 0, listStyle: "none" },
 	row: { position: "relative", display: "grid", gridTemplateColumns: { default: columns, [narrow]: "minmax(0, 1fr) auto" }, alignItems: "center",
-		gap: space.lg, paddingBlock: space.md, paddingInline: space.lg, color: color.fg,
-		borderTopWidth: { default: 1, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line,
-		// pressed rows darken on every pointer, hovered ones only where a mouse hovers
-		backgroundColor: { default: "transparent", [hover]: { default: "transparent", ":hover": color.hover }, ":active": color.selected },
-		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut },
+		gap: space.lg, minHeight: density.listRow, paddingBlock: space.sm, paddingInline: space.md, borderRadius: corner.control, color: color.fg,
+		// no lines between rows: an inset band, held with a fill; it arrives at once and lingers as it leaves
+		backgroundColor: { default: "transparent", ":active": color.pressed, [hover]: { default: "transparent", ":hover": color.hover, ":active": color.pressed } },
+		transitionProperty: "background-color", transitionDuration: { default: motion.hover, [hover]: { default: motion.hover, ":hover": "0s" } }, transitionTimingFunction: motion.ease },
 	name: { display: "grid", gap: space.xxs, minWidth: 0 },
 	// the whole row opens the workflow: the title's link stretches over it
-	title: { fontWeight: weight.semibold, fontSize: font.base, color: color.fg, textDecoration: "none", overflowWrap: "anywhere",
+	title: { fontWeight: weight.medium, fontSize: font.sm, color: color.fg, textDecoration: "none", overflowWrap: "anywhere",
 		display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, borderRadius: corner.tag,
 		"::after": { content: "''", position: "absolute", inset: 0 } },
@@ -136,12 +135,11 @@ const styles = stylex.create({
 	on: { backgroundColor: color.success },
 	draft: { backgroundColor: color.caution },
 	failed: { color: color.danger },
-	sub: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+	sub: { color: color.faint, fontSize: font.meta, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	// above the stretched link, so it takes its own presses
-	move: { position: "relative", zIndex: 1, width: "100%", minWidth: 0, height: 28, fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" } },
+	move: { position: "relative", zIndex: 1, width: "100%", minWidth: 0, height: density.control, fontSize: { default: font.meta, "@media (pointer: coarse)": "1rem" } },
 	head: { display: { default: "grid", [narrow]: "none" }, gridTemplateColumns: columns, gap: space.lg,
-		paddingBlock: space.sm, paddingInline: space.lg, color: color.faint, fontSize: font.xs, fontWeight: weight.medium, backgroundColor: color.raised,
-		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
+		paddingBlock: space.xs, paddingInline: space.md, color: color.faint, fontSize: font.meta, fontWeight: weight.medium },
 	label: { display: { default: "inline", "@container (max-width: 639px)": "none" } },
 	dialogBody: { paddingInline: space.xxl, paddingBlock: space.xl },
 	importBody: { display: "grid", gap: space.md },
