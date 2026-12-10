@@ -479,7 +479,7 @@ describe("agent studio template: inside an app", () => {
 	it("shows Nothing spent yet under Models before any agent ran", async () => {
 		const root = mountWith({ route: StudioRoute.Usage() }, Layer.succeed(WorkspacesFixture, "empty"))
 		await until(() => root.querySelector('[aria-labelledby="usage-models"]') !== null, "the usage page shows")
-		expect(root.querySelector('[aria-labelledby="usage-models"]')?.textContent).toContain("Nothing spent yet.")
+		expect(root.querySelector('[aria-labelledby="usage-models"]')?.textContent).toContain("Nothing spent yet")
 		expect(root.querySelector('ul[aria-label="Usage by model"]')).toBeNull()
 	})
 

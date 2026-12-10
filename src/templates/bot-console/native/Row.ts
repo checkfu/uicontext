@@ -1,4 +1,5 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
+import { EmptyState } from "../../../native/EmptyState.ts"
 import type * as Native from "@effect/ui-native/Native"
 import { PersonaAvatar } from "../../../native/Persona.ts"
 import { RowSeparator } from "../../../native/Separator.ts"
@@ -21,7 +22,6 @@ const styles = themed((t) => ({
 	// unread is blue, as in the platform's own lists
 	unreadDot: { width: 8, height: 8, borderRadius: t.corner.pill, backgroundColor: t.color.info },
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold, paddingHorizontal: t.space.xl, paddingTop: t.space.xl, paddingBottom: t.space.sm },
-	empty: { ...t.type.body, color: t.color.faint, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm },
 } as const))
 
 export interface RowOptions<M> {
@@ -75,4 +75,4 @@ export const Heading = <M>(h: Native.H<M>, key: string, title: string, count?: n
 	h.text.key(key).style(styles(themeOf(h)).heading).prop("role", "heading").children(count !== undefined && count > 0 ? `${title} · ${count}` : title)
 
 /** What a section says when it has no rows. */
-export const Empty = <M>(h: Native.H<M>, key: string, text: string) => h.text.key(key).style(styles(themeOf(h)).empty).children(text)
+export const Empty = <M>(h: Native.H<M>, key: string, title: string, hint: string) => h.view.key(key).children(EmptyState(h, { title, hint, density: "compact" }))

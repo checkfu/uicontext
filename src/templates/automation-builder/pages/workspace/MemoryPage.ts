@@ -1,4 +1,5 @@
 import { Command, Component, UiSchema } from "effect/ui"
+import { EmptyState } from "../../../../States.ts"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
@@ -66,7 +67,7 @@ export const MemoryPageNoDeps = Html.component({
 					copy: { Unreachable: "Couldn’t load what the agents remember." },
 					retry: MemoryPageMessage.ClickedRetry(),
 					ready: (all) => all.length === 0
-						? h.p.attrs(sx(styles.none)).children("No agent step remembers anything yet. Turn on “Remember across runs” on an agent step.")
+						? EmptyState(h, { title: "Nothing remembered yet", hint: "Turn on “Remember across runs” on an agent step.", density: "compact" })
 						: all.map((memory) =>
 							SettingsSection(h, {
 								title: memory.title,
@@ -100,7 +101,6 @@ export const MemoryPageNoDeps = Html.component({
 const styles = stylex.create({
 	scroll: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", containerType: "inline-size" },
 	open: { color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontSize: font.sm, textUnderlineOffset: 3, whiteSpace: "nowrap" },
-	none: { margin: 0, color: color.muted },
 })
 
 export const MemoryPage = MemoryPageNoDeps.pipe(Component.provide(Layer.mergeAll(GetMemory.layer, ForgetNotes.layer).pipe(Layer.provide(WorkflowsLive))))
