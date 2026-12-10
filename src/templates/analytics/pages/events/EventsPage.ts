@@ -13,7 +13,7 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { tint } from "../../../../tints.stylex.ts"
-import { color, corner, font, motion, space, stroke, weight, family } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, family } from "../../../../tokens.stylex.ts"
 import { frame } from "../../../../AppFrame.ts"
 import { compact, dateTime, number, signedPercent } from "../../components/format.ts"
 import { Dimension, dimensionLabel, Segment } from "../../domain/Analytics.ts"
@@ -64,14 +64,14 @@ const styles = stylex.create({
 	title: { margin: 0, fontFamily: family.mono, fontSize: font.lg, fontWeight: weight.semibold, overflowWrap: "anywhere" },
 	sub: { margin: 0, fontSize: font.sm, color: color.muted },
 	figures: { display: "flex", gap: space.xl, flexWrap: "wrap" },
-	figure: { display: "grid", gap: 2 },
+	figure: { display: "grid", gap: space.xxs },
 	figureLabel: { fontSize: font.xs, color: color.muted },
 	figureValue: { fontSize: font.xl, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" },
 	breakdowns: { display: "grid", gap: space.lg, gridTemplateColumns: "repeat(auto-fit, minmax(12rem, 1fr))" },
 	breakdown: { display: "grid", gap: space.xs, alignContent: "start" },
 	breakdownTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
-	bar: { position: "relative", display: "flex", justifyContent: "space-between", gap: space.sm, width: "100%", minHeight: 32, paddingInline: space.sm, alignItems: "center", borderWidth: 0,
-		borderRadius: corner.tag, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer", isolation: "isolate",
+	bar: { position: "relative", display: "flex", justifyContent: "space-between", gap: space.sm, width: "100%", minHeight: density.menuRow, paddingInline: space.sm, alignItems: "center", borderWidth: 0,
+		borderRadius: corner.control, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer", isolation: "isolate",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, transform: { default: "none", ":active": `scale(calc((1 + ${motion.press}) / 2))` },
 		transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },
 	fill: { position: "absolute", insetBlock: 3, insetInlineStart: 0, zIndex: -1, borderRadius: corner.tag, backgroundColor: { default: tint.accentSoft, ":is(button:hover *)": { default: null, "@media (hover: hover) and (pointer: fine)": tint.accentStrong } } },

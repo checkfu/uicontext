@@ -53,24 +53,25 @@ const styles = stylex.create({
 	search: { flexGrow: 1, flexBasis: "14rem", maxWidth: "22rem", minWidth: 0 },
 	sort: { width: "11rem" },
 	total: { marginInlineStart: "auto", color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
-	list: { listStyle: "none", margin: 0, padding: 0, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel, overflow: "hidden" },
-	row: { borderTopWidth: { default: 1, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line },
+	// no card and no lines between people: inset bands, as every list
+	list: { listStyle: "none", margin: 0, padding: 0 },
 	link: { display: "grid", gridTemplateColumns: { default: "minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1fr) 6rem 7rem", [narrow]: "minmax(0, 1fr) auto" },
-		alignItems: "center", gap: space.md, minHeight: 52, paddingInline: space.lg, paddingBlock: space.sm, color: color.fg, textDecoration: "none",
-		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
+		alignItems: "center", gap: space.md, minHeight: density.listRow, paddingInline: space.md, paddingBlock: space.xs, borderRadius: corner.control, color: color.fg, textDecoration: "none",
+		backgroundColor: { default: "transparent", ":active": color.pressed, ["@media (hover: hover) and (pointer: fine)"]: { default: "transparent", ":hover": color.hover, ":active": color.pressed } },
+		transitionProperty: "background-color", transitionDuration: { default: motion.hover, ["@media (hover: hover) and (pointer: fine)"]: { default: motion.hover, ":hover": "0s" } }, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})` },
 	current: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	who: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
 	whoText: { display: "grid", minWidth: 0, lineHeight: 1.35 },
 	name: { fontSize: font.sm, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	email: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	email: { fontSize: font.meta, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	cell: { fontSize: font.sm, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: { default: "block", [narrow]: "none" } },
 	num: { fontSize: font.sm, textAlign: "end", fontVariantNumeric: "tabular-nums", display: { default: "block", [narrow]: "none" } },
-	seen: { fontSize: font.xs, color: color.muted, textAlign: "end", whiteSpace: "nowrap" },
-	headRow: { display: { default: "grid", [narrow]: "none" }, gridTemplateColumns: "minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1fr) 6rem 7rem", gap: space.md, paddingInline: space.lg, color: color.faint, fontSize: font.xs,
+	seen: { fontSize: font.meta, color: color.muted, textAlign: "end", whiteSpace: "nowrap" },
+	headRow: { display: { default: "grid", [narrow]: "none" }, gridTemplateColumns: "minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1fr) 6rem 7rem", gap: space.md, paddingInline: space.md, color: color.faint, fontSize: font.meta,
 		fontWeight: weight.medium },
 	headEnd: { textAlign: "end" },
-	skeletonRow: { display: "flex", alignItems: "center", gap: space.md, minHeight: `calc(${density.row} + 16px)`, paddingInline: space.lg },
+	skeletonRow: { display: "flex", alignItems: "center", gap: space.md, minHeight: density.listRow, paddingInline: space.md },
 	avatar: { inlineSize: 32, blockSize: 32 },
 	sheet: { display: "grid", gap: space.xl, alignContent: "start" },
 	profile: { display: "flex", alignItems: "center", gap: space.lg, minWidth: 0 },
@@ -140,7 +141,7 @@ export const UsersPageNoDeps = Html.component({
 		const open = h.props.user
 		const headings = h.div.attrs({ "aria-hidden": "true", ...sx(styles.headRow) }).children(
 			h.span.children("User"), h.span.children("Country"), h.span.children("Plan"), h.span.attrs(sx(styles.headEnd)).children("Revenue"), h.span.attrs(sx(styles.headEnd)).children("Last seen"))
-		const row = (u: User) => h.li.key(u.id).attrs(sx(styles.row)).children(h.a.attrs({ href: userHref(u.id), "aria-current": u.id === open ? "page" : undefined, ...sx(styles.link, u.id === open && styles.current) }).children(
+		const row = (u: User) => h.li.key(u.id).children(h.a.attrs({ href: userHref(u.id), "aria-current": u.id === open ? "page" : undefined, ...sx(styles.link, u.id === open && styles.current) }).children(
 			h.span.attrs(sx(styles.who)).children(
 				Avatar(h, { id: u.id, name: u.name, size: "md", decorative: true }),
 				h.span.attrs(sx(styles.whoText)).children(h.span.attrs(sx(styles.name)).children(u.name), h.span.attrs(sx(styles.email)).children(u.email)),
