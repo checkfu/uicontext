@@ -116,7 +116,8 @@ const styles = stylex.create({
 
 /**
  * The grid's keyboard: one Tab stop, arrows move by the columns the layout draws, Home and End go
- * to the ends. Down from the search field enters the grid, and Up from its first row goes back.
+ * to the ends. Down from the search field enters the grid, and Up from its first row goes back; a
+ * letter typed in the grid goes to the search field.
  * Focus is DOM state, so it lives in a mount.
  */
 const RoveEmoji = /* @__PURE__ */ Mount.makeStream("Emoji.Rove", { args: {} }, (node: HTMLElement) =>
@@ -144,6 +145,11 @@ const RoveEmoji = /* @__PURE__ */ Mount.makeStream("Emoji.Rove", { args: {} }, (
 					}
 					const at = all.indexOf(target as HTMLButtonElement)
 					if (at < 0) return
+					// a letter typed in the grid searches: focus moves to the field, and the letter lands there
+					if (event.key.length === 1 && event.key !== " " && !event.ctrlKey && !event.metaKey && !event.altKey && !event.isComposing) {
+						node.querySelector<HTMLInputElement>("input")?.focus()
+						return
+					}
 					const step: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: columns(), ArrowUp: -columns() }
 					if (event.key === "ArrowUp" && at < columns()) {
 						event.preventDefault()

@@ -16110,6 +16110,11 @@
           "target": "~/src/ui/uicontext/components/TransferList.ts"
         },
         {
+          "path": "src/Typeahead.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Typeahead.core.ts"
+        },
+        {
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
