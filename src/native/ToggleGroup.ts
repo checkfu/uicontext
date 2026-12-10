@@ -1,7 +1,7 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
 import type { View } from "effect/ui"
-import { themed, themeOf, pressFeedback } from "./Theme.ts"
+import { themed, themeOf, pressFeedback, nested } from "./Theme.ts"
 
 // ToggleGroup on a phone: a row of buttons that stay pressed and share one value, such as Bold,
 // Italic and Underline. With `multiple` any number can be on; without it, at most one, and pressing
@@ -66,7 +66,7 @@ const styles = themed((t) => ({
 		minWidth: t.density.control,
 		height: t.density.control,
 		paddingHorizontal: t.space.md,
-		borderRadius: t.corner.control - 2,
+		borderRadius: nested(t.corner.control, t.space.xxs),
 	},
 	iconOnly: { paddingHorizontal: 0 },
 	on: { backgroundColor: t.color.selected },

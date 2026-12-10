@@ -1273,7 +1273,7 @@ const statusStyles = stylex.create({
 		height: { default: 22, [narrowQuery]: density.control },
 		paddingInline: space.xs,
 		borderWidth: 0,
-		borderRadius: `calc(${corner.control} - 2px)`,
+		borderRadius: corner.tag,
 		backgroundColor: "transparent",
 		color: "inherit",
 		fontFamily: "inherit",

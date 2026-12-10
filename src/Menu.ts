@@ -71,7 +71,7 @@ const styles = stylex.create({
 	// a menu button with words is a full touch target on a phone
 	touchTarget: { minHeight: { default: null, "@media (pointer: coarse)": density.control } },
 	// a chip's height (24px) by pointer, a control's by touch
-	xs: { height: { default: density.chip, "@media (pointer: coarse)": density.control }, minWidth: { default: density.chip, "@media (pointer: coarse)": density.control }, paddingInline: 0, borderRadius: `calc(${corner.control} - 2px)`, fontSize: font.sm, color: color.faint },
+	xs: { height: { default: density.chip, "@media (pointer: coarse)": density.control }, minWidth: { default: density.chip, "@media (pointer: coarse)": density.control }, paddingInline: 0, borderRadius: corner.tag, fontSize: font.sm, color: color.faint },
 	// the browser's popover box, reset: the popup inside carries the look
 	positioner: {
 		margin: 0,

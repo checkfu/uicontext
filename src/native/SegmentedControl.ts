@@ -4,7 +4,7 @@ import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { formatNumber } from "../domain/Format.ts"
-import { type Theme, themed, themeOf, themeSource, pressFeedback } from "./Theme.ts"
+import { type Theme, themed, themeOf, themeSource, pressFeedback, nested } from "./Theme.ts"
 
 // SegmentedControl on a phone: a row of exclusive choices, the picked one raised on a panel that
 // slides to the next pick (it jumps with reduced motion). A press picks; the caller keeps `value`.
@@ -78,7 +78,7 @@ const styles = themed((t) => ({
 		paddingHorizontal: t.space.lg,
 		borderWidth: t.stroke.hairline,
 		borderColor: "transparent",
-		borderRadius: t.corner.control - 2,
+		borderRadius: nested(t.corner.control, t.space.xxs),
 	},
 	fit: { flexGrow: 0, flexBasis: "auto" },
 	// segments that share the width center their labels in equal parts: a small inset leaves the
@@ -93,7 +93,7 @@ const styles = themed((t) => ({
 		bottom: 2,
 		start: 2,
 		borderWidth: t.stroke.hairline,
-		borderRadius: t.corner.control - 2,
+		borderRadius: nested(t.corner.control, t.space.xxs),
 		backgroundColor: t.color.panel,
 		borderColor: t.color.lineStrong,
 		...t.shadow.control,

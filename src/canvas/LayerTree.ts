@@ -229,7 +229,7 @@ const styles = stylex.create({
 	search: {
 		boxSizing: "border-box", height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		marginInline: space.xs, marginBottom: space.xs, paddingInline: space.sm,
-		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: { default: color.line, ":focus": color.focusRing }, borderRadius: `calc(${corner.control} - 2px)`,
+		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: { default: color.line, ":focus": color.focusRing }, borderRadius: corner.tag,
 		backgroundColor: color.panel, color: color.fg, fontFamily: "inherit", fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" },
 		outline: { default: "none", ":focus": "2px solid transparent" },
 	},

@@ -249,7 +249,7 @@ const styles = stylex.create({
 		minInlineSize: { default: null, "@media (pointer: coarse)": density.control },
 		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: `calc(${corner.control} - 2px)`,
+		borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
@@ -452,7 +452,7 @@ const styles = stylex.create({
 		minWidth: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.xs,
 		borderWidth: 0,
-		borderRadius: `calc(${corner.control} - 2px)`,
+		borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
@@ -467,7 +467,7 @@ const styles = stylex.create({
 	addInBar: {
 		width: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
-		borderRadius: `calc(${corner.control} - 2px)`,
+		borderRadius: corner.tag,
 		borderWidth: 0,
 	},
 	// where the unread messages start

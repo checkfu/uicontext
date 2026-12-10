@@ -139,7 +139,7 @@ const styles = stylex.create({
 		justifyContent: "center",
 		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: `calc(${corner.control} - 2px)`,
+		borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":is([aria-pressed=true])": color.selected },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg }, ":is([aria-pressed=true])": color.fg, ":disabled": color.faint },
 		fontFamily: family.sans,

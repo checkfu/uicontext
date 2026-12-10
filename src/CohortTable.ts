@@ -106,7 +106,7 @@ const styles = stylex.create({
 		minInlineSize: { default: null, "@media (pointer: coarse)": 44 },
 		paddingInline: space.md,
 		borderWidth: 0,
-		borderRadius: `calc(${corner.control} - 2px)`,
+		borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", ":is([aria-pressed=true])": color.panel },
 		boxShadow: { default: "none", ":is([aria-pressed=true])": `0 0 0 ${stroke.hairline} ${color.line}` },
 		color: { default: color.muted, ":is([aria-pressed=true])": color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },

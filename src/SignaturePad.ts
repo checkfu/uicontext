@@ -138,7 +138,7 @@ const styles = stylex.create({
 		minInlineSize: { default: 0, "@media (pointer: coarse)": 56 },
 		paddingInline: space.md,
 		borderWidth: 0,
-		borderRadius: `calc(${corner.control} - 2px)`,
+		borderRadius: corner.tag,
 		backgroundColor: "transparent",
 		color: color.muted,
 		fontFamily: "inherit",

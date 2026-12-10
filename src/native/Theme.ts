@@ -266,6 +266,13 @@ const resolve = (value: ThemeValue): Theme => {
 /** A line height in points for text of `size`, at the theme's leading for `role`. */
 export const lineOf = (t: Theme, role: keyof Theme["leading"], size: number): number => Math.round(size * t.leading[role])
 
+/**
+ * The corner of a piece set `gap` inside another, so the two curves stay concentric: the outer corner
+ * less the gap. A segment in a segmented track is `nested(t.corner.control, t.space.xxs)`. The web
+ * writes the same as `calc(${corner.control} - ${space.xxs})`.
+ */
+export const nested = (outer: number, gap: number): number => Math.max(0, outer - gap)
+
 /** Letter-spacing in points for text of `size`, at the theme's tracking for `role`. */
 export const trackOf = (t: Theme, role: keyof Theme["tracking"], size: number): number => Math.round(size * t.tracking[role] * 100) / 100
 

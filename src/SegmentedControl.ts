@@ -59,7 +59,7 @@ const styles = stylex.create({
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.lineStrong,
-		borderRadius: `calc(${corner.control} - 2px)`,
+		borderRadius: `calc(${corner.control} - ${space.xxs})`,
 		backgroundColor: color.panel,
 		boxShadow: elevation.control,
 		// slides to the picked segment; with reduced motion, or when arrow keys pick (a focus-visible
@@ -78,7 +78,7 @@ const styles = stylex.create({
 		margin: 0,
 		paddingInline: space.lg,
 		borderWidth: 0,
-		borderRadius: `calc(${corner.control} - 2px)`,
+		borderRadius: `calc(${corner.control} - ${space.xxs})`,
 		backgroundColor: "transparent",
 		color: { default: color.muted, ":hover:not(:disabled, [data-readonly])": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg }, ":is([data-checked])": color.fg },
 		fontFamily: "inherit",

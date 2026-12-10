@@ -814,7 +814,7 @@ const switchStyles = stylex.create({
 		height: `calc(${density.control} - 6px)`,
 		paddingInline: space.md,
 		borderWidth: 0,
-		borderRadius: `calc(${corner.control} - 2px)`,
+		borderRadius: corner.tag,
 		backgroundColor: "transparent",
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		font: "inherit",

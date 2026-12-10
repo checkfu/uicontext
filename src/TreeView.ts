@@ -46,7 +46,7 @@ const styles = stylex.create({
 		minInlineSize: 0,
 		blockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 44 },
 		paddingInlineEnd: space.sm,
-		borderRadius: `calc(${corner.control} - 2px)`,
+		borderRadius: corner.tag,
 		fontSize: font.base,
 		color: color.fg,
 		cursor: "default",
