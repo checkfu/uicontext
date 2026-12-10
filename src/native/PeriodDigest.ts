@@ -50,7 +50,7 @@ const styles = themed((t) => ({
 	heading: { ...t.type.control, fontSize: t.font.lg, fontWeight: t.weight.semibold, color: t.color.fg, flex: 1, fontVariant: ["tabular-nums"] },
 	soFar: { ...t.type.meta, color: t.color.muted },
 	counts: { flexDirection: "row", gap: t.space.sm },
-	count: { flex: 1, gap: 2, padding: t.space.md, borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
+	count: { flex: 1, gap: t.space.xxs, padding: t.space.md, borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	countValue: { ...t.type.control, fontSize: t.font.lg, fontWeight: t.weight.semibold, color: t.color.fg, fontVariant: ["tabular-nums"] },
 	countName: { ...t.type.meta, color: t.color.muted },
 	summary: { ...t.type.body, color: t.color.fg },
