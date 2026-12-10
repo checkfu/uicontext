@@ -18,7 +18,7 @@ import { Menu } from "../../../../native/Menu.ts"
 import { Board } from "../../../../native/Board.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { accepted, Outcome, refused } from "../../../../domain/Outcome.ts"
-import { projectBoardCard, projectBoardFields, projectBoardRecords } from "../../domain/ProjectBoard.ts"
+import { isOverdue, nextMilestone, projectBoardCard, projectBoardFields, projectBoardRecords } from "../../domain/ProjectBoard.ts"
 import { only } from "../../../../Emit.ts"
 import { Progress } from "../../../../native/Progress.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
@@ -80,6 +80,7 @@ const styles = themed((t) => ({
 	dot: { width: 10, height: 10, borderRadius: t.corner.pill },
 	name: { ...t.type.cardTitle, color: t.color.fg, flex: 1, minWidth: 0 },
 	meta: { ...t.type.meta, color: t.color.muted },
+	late: { color: t.color.danger },
 	summary: { ...t.type.body, color: t.color.fg },
 	head: { gap: t.space.sm, padding: t.space.xl, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	title: { ...t.type.pageTitle, color: t.color.fg },
@@ -292,11 +293,13 @@ const projectCard = <M>(h: Native.H<M>, s: S, project: Project, issues: Readonly
 	const status = projectStatusName(project, workspace.projectStatuses)
 	const labels = projectLabelsOf(project, workspace.projectLabels)
 	const health = latestUpdate(project)?.health
+	const next = nextMilestone(project, now)
+	const late = isOverdue(project, now)
 	return Pressable(h, { onPress, props: { ...pressFeedback(s.pressed) } })
 		.key(project.id)
 		.style(s.card)
 		.prop("role", "button")
-		.prop("accessibilityLabel", [project.name, status, ...labels.map((l) => l.label), health === undefined ? undefined : healthLabel[health], `Target ${targetLabel(project, now)}`, doneOf(progress.done, progress.issues)].filter((x) => x !== undefined).join(". "))
+		.prop("accessibilityLabel", [project.name, status, ...labels.map((l) => l.label), health === undefined ? undefined : healthLabel[health], `Target ${targetLabel(project, now)}${late ? ", overdue" : ""}`, next === undefined ? undefined : `Next milestone ${next.name}`, doneOf(progress.done, progress.issues)].filter((x) => x !== undefined).join(". "))
 		.prop("testID", `project-${project.id}`)
 		.children(
 			h.view.style(s.top).children(
@@ -304,7 +307,8 @@ const projectCard = <M>(h: Native.H<M>, s: S, project: Project, issues: Readonly
 				h.text.style(s.name).prop("numberOfLines", 1).children(project.name),
 				health !== undefined && h.text.style({ ...s.meta, color: healthColor[health] }).children(healthLabel[health]),
 			),
-			h.text.style(s.meta).children(`${status} · ${personName(project.lead)} · Target ${targetLabel(project, now)}`),
+			h.text.style(s.meta).children(`${status} · ${personName(project.lead)} · `, h.text.style(late ? s.late : {}).children(`Target ${targetLabel(project, now)}${late ? " · Overdue" : ""}`)),
+			next !== undefined && h.text.style(s.meta).children(`◇ ${next.name} · ${shortDate(next.target)}`),
 			labels.length > 0 && h.view.style(s.pills).children(...labels.map((l) => h.view.key(l.value).children(Pill(h, l)))),
 			Progress(h, { label: "Done", hideLabel: true, value: progress.share * 100, size: "sm", tone: "success" }),
 		)

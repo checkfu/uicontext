@@ -8,6 +8,12 @@ import { healthColor, healthLabel, latestUpdate, type Project, projectProgress, 
 
 const onItsPage = "Change it on the project's page."
 
+/** The first milestone not yet past, or undefined. */
+export const nextMilestone = (project: Project, now: string) => project.milestones.find((m) => m.target.slice(0, 10) >= now.slice(0, 10))
+
+/** Past its target and not finished. */
+export const isOverdue = (project: Project, now: string) => project.status !== "completed" && project.target.slice(0, 10) < now.slice(0, 10)
+
 export const projectBoardFields = (workspace: Pick<Workspace, "projectStatuses">): ReadonlyArray<Property> => [
 	{ key: "status", label: "Status", kind: "select", options: workspace.projectStatuses.map((st) => ({ value: st.id, label: st.name })) },
 	{ key: "health", label: "Health", kind: "select", empty: "No updates", readOnly: onItsPage, options: (["onTrack", "atRisk", "offTrack"] as const).map((v) => ({ value: v, label: healthLabel[v], glyph: { _tag: "Swatch" as const, color: healthColor[v] } })) },
@@ -23,7 +29,7 @@ export const projectBoardCard = [{ key: "lead", at: "corner" as const }, { key: 
 export const projectBoardRecords = (projects: ReadonlyArray<Project>, issues: ReadonlyArray<Item>, workspace: Pick<Workspace, "states">, now: string, href: (id: string) => string): ReadonlyArray<Item> =>
 	projects.filter((p) => p.trashed !== true).map((p) => {
 		const progress = projectProgress(p.id, issues, workspace.states)
-		const next = p.milestones.find((m) => m.target.slice(0, 10) >= now.slice(0, 10))
+		const next = nextMilestone(p, now)
 		return {
 			id: p.id, title: p.name, href: href(p.id),
 			...(p.summary === "" ? {} : { summary: p.summary }),
