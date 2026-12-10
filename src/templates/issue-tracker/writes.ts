@@ -259,10 +259,11 @@ export class ChangeFavorites extends Command.Service<ChangeFavorites>()("issue-t
 
 /** Saves a view (over a saved one, or as a new one when `id` is null), renames one, or deletes one. */
 export const ViewChange = /* @__PURE__ */ Schema.Union([
-	Schema.TaggedStruct("Save", { id: Schema.NullOr(Schema.String), label: Schema.String, view: View }),
+	Schema.TaggedStruct("Save", { id: Schema.NullOr(Schema.String), label: Schema.String, view: View, of: Schema.optional(Schema.Literal("projects")) }),
 	Schema.TaggedStruct("Rename", { id: Schema.String, label: Schema.String }),
 	Schema.TaggedStruct("Delete", { id: Schema.String }),
 	Schema.TaggedStruct("Mark", { id: Schema.String, mark: ViewMark }),
+	Schema.TaggedStruct("Share", { id: Schema.String, shared: Schema.Boolean }),
 ])
 export type ViewChange = typeof ViewChange.Type
 
@@ -275,14 +276,17 @@ export class ChangeView extends Command.Service<ChangeView>()("issue-tracker/Cha
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ change }) =>
 		change._tag === "Save"
-			? Effect.map(issues.saveView({ id: change.id, label: change.label, view: change.view }), (saved) => saved.id)
+			? Effect.map(issues.saveView({ id: change.id, label: change.label, view: change.view, ...(change.of === undefined ? {} : { of: change.of }) }), (saved) => saved.id)
 			: change._tag === "Delete"
 			? Effect.as(issues.deleteView(change.id), change.id)
 			: change._tag === "Mark"
 			? Effect.as(issues.markView(change.id, change.mark), change.id)
-			: Effect.flatMap(issues.views, (all) => {
-					const saved = all.find((v) => v.id === change.id)
-					return saved === undefined ? Effect.succeed(change.id) : Effect.as(issues.saveView({ id: saved.id, label: change.label, view: saved.view }), change.id)
+			: change._tag === "Share"
+			? Effect.as(issues.shareView(change.id, change.shared), change.id)
+			: Effect.gen(function* () {
+					const saved = [...(yield* issues.views), ...(yield* issues.projectViews)].find((v) => v.id === change.id)
+					if (saved !== undefined) yield* issues.saveView({ id: saved.id, label: change.label, view: saved.view })
+					return change.id
 				})))
 }
 

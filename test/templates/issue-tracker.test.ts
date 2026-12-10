@@ -911,6 +911,22 @@ describe("issue tracker: settings", () => {
 			expect((yield* issues.views).find((v) => v.id === "urgent-bugs")?.shared).toBeUndefined()
 		})))
 
+	it("keeps the projects list's saved views apart from the issues'", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const before = (yield* issues.views).length
+			const made = yield* issues.saveView({ id: null, label: "Mobile work", view: defaultView("board"), of: "projects" })
+			expect(made.id).toBe("projects-mobile-work")
+			expect((yield* issues.views).length).toBe(before)
+			yield* issues.saveView({ id: made.id, label: "Phone work", view: made.view })
+			yield* issues.markView(made.id, { icon: "star", tone: "blue" })
+			const kept = (yield* issues.projectViews).find((v) => v.id === made.id)
+			expect([kept?.label, kept?.icon, kept?.tone]).toEqual(["Phone work", "star", "blue"])
+			yield* issues.deleteView(made.id)
+			expect((yield* issues.projectViews).some((v) => v.id === made.id)).toBe(false)
+			expect((yield* issues.views).length).toBe(before)
+		})))
+
 	it("gives a saved view an icon and a color, and takes them off", () =>
 		run(Effect.gen(function* () {
 			const issues = yield* Issues

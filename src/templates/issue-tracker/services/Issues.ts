@@ -60,6 +60,7 @@ import {
 	seedSettings,
 	seedThreads,
 	seedViews,
+	seedProjectViews,
 	hugeCounters,
 	hugeIssues,
 	hugeLinks,
@@ -132,6 +133,8 @@ export class Issues extends Context.Service<Issues, {
 	readonly removeFile: (issue: string, file: string) => Effect.Effect<void, IssueNotFound>
 	readonly reactToComment: (issue: string, comment: string, emoji: string, on: boolean) => Effect.Effect<void, IssueNotFound>
 	readonly views: Effect.Effect<ReadonlyArray<SavedView>, Unreachable>
+	/** the projects list's saved views */
+	readonly projectViews: Effect.Effect<ReadonlyArray<SavedView>, Unreachable>
 	readonly saveView: (draft: ViewDraft) => Effect.Effect<SavedView>
 	readonly deleteView: (id: string) => Effect.Effect<void>
 	/** share a saved view with everyone, or make it private again */
@@ -218,6 +221,9 @@ export class Issues extends Context.Service<Issues, {
 		const changePull = (issue: string, pr: string, f: (p: IssuePullRequest) => IssuePullRequest) =>
 			Ref.update(pulls, (all) => ({ ...all, [issue]: (all[issue] ?? []).map((p) => (p.id === pr ? f(p) : p)) }))
 		const views = yield* Ref.make(seedViews)
+		const projectViews = yield* Ref.make(seedProjectViews)
+		// a change by id reaches whichever list holds the view
+		const eachViews = (f: (all: ReadonlyArray<SavedView>) => ReadonlyArray<SavedView>) => Effect.andThen(Ref.update(views, f), Ref.update(projectViews, f))
 		const workspace = yield* Ref.make<Workspace>({ teams: startingTeams, states: defaultStates, templates: defaultTemplates, cycles: seedCycles(time), projects: seedProjects(time), labels: defaultLabels, projectStatuses: seedProjectStatuses, projectLabels: defaultProjectLabels })
 		const states = Effect.map(Ref.get(workspace), (w) => w.states)
 		/** the first state of a category: where accepted, finished or declined issues go */
@@ -571,22 +577,24 @@ export class Issues extends Context.Service<Issues, {
 					.filter((t) => t.comments.length > 0))
 			})),
 			views: read(Ref.get(views)),
-			saveView: ({ id, label, view }) => roundTrip(Effect.gen(function* () {
-				const all = yield* Ref.get(views)
+			projectViews: read(Ref.get(projectViews)),
+			saveView: ({ id, label, view, of }) => roundTrip(Effect.gen(function* () {
+				const store = id !== null && (yield* Ref.get(projectViews)).some((v) => v.id === id) ? projectViews : id === null && of === "projects" ? projectViews : views
+				const all = yield* Ref.get(store)
 				const existing = id === null ? undefined : all.find((v) => v.id === id)
 				if (existing !== undefined) {
 					const saved = { ...existing, label: label.trim() || existing.label, view }
-					yield* Ref.set(views, all.map((v) => (v.id === existing.id ? saved : v)))
+					yield* Ref.set(store, all.map((v) => (v.id === existing.id ? saved : v)))
 					return saved
 				}
-				const slug = label.toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "") || "view"
+				const slug = `${of === "projects" ? "projects-" : ""}${label.toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "") || "view"}`
 				const fresh = { id: all.some((v) => v.id === slug) ? `${slug}-${all.length + 1}` : slug, label, view }
-				yield* Ref.set(views, [...all, fresh])
+				yield* Ref.set(store, [...all, fresh])
 				return fresh
 			})),
-			deleteView: (id) => roundTrip(Ref.update(views, (all) => all.filter((v) => v.id !== id))),
-			markView: (id, mark) => roundTrip(Ref.update(views, (all) => all.map((v) => (v.id === id ? markView(v, mark) : v)))),
-			shareView: (id, shared) => roundTrip(Ref.update(views, (all) => all.map((v) => (v.id !== id ? v : shared ? { ...v, shared: true } : (({ shared: _, ...rest }) => rest)(v))))),
+			deleteView: (id) => roundTrip(eachViews((all) => all.filter((v) => v.id !== id))),
+			markView: (id, mark) => roundTrip(eachViews((all) => all.map((v) => (v.id === id ? markView(v, mark) : v)))),
+			shareView: (id, shared) => roundTrip(eachViews((all) => all.map((v) => (v.id !== id ? v : shared ? { ...v, shared: true } : (({ shared: _, ...rest }) => rest)(v))))),
 			workspace: read(Effect.gen(function* () {
 				const w = yield* Ref.get(workspace)
 				const { teams: kept } = yield* Ref.get(settings)

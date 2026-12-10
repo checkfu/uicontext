@@ -163,7 +163,8 @@ export const IssueEdit = /* @__PURE__ */ Schema.Struct({ id: Schema.String, key:
 export type IssueEdit = typeof IssueEdit.Type
 
 /** A saved view to store: a new one (id null) or a change to an existing one. */
-export const ViewDraft = /* @__PURE__ */ Schema.Struct({ id: Schema.NullOr(Schema.String), label: Schema.String, view: View })
+/** A saved view to keep: a new one (`id` null) or one saved over. `of: "projects"` makes a new one the projects list's. */
+export const ViewDraft = /* @__PURE__ */ Schema.Struct({ id: Schema.NullOr(Schema.String), label: Schema.String, view: View, of: Schema.optional(Schema.Literal("projects")) })
 export type ViewDraft = typeof ViewDraft.Type
 
 /** What triage decides about an incoming issue. */

@@ -430,6 +430,16 @@ describe("issue tracker template: projects", () => {
 		await until(() => column("In progress")?.textContent?.includes("Self-serve signup") === true && column("Planned")?.textContent?.includes("Self-serve signup") !== true, "the move was saved")
 	})
 
+	it("shows a saved view of the projects from its tab", async () => {
+		const root = start(IssueTrackerRoute.Projects())
+		await until(() => text(root).includes("Checkout redesign"), "the list shows")
+		const tab = await found(() => [...root.querySelectorAll<HTMLElement>("nav button")].find((b) => b.textContent?.trim() === "Needs attention"), "the Needs attention tab")
+		await userEvent.click(tab)
+		await until(() => tab.getAttribute("aria-current") === "true", "the view is shown")
+		// only projects whose latest update says at risk or off track
+		await until(() => !(root.querySelector("main")?.textContent ?? "").includes("Self-serve signup"), "a project with no updates leaves")
+	})
+
 	it("keeps the inbox off a phone's edges", async () => {
 		const mounted = mount(IssueTracker, { route: IssueTrackerRoute.Inbox() }, { width: 390, height: 800, layer: Layer.succeed(SampleLatency, 0) })
 		dispose = mounted.dispose

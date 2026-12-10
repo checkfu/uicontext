@@ -76,7 +76,8 @@ const chip = <M, R = never>(h: Native.H<M>, options: ChipOptions<M, R>) => {
 	const toggle = (options.onPress !== undefined || options.disabled === true) && options.selected === true
 	const ink = toggle ? theme.color.panel : theme.color.fg
 	const inner = [
-		toggle ? Icon(h, "check", { size: 12, color: ink }) : null,
+		// a chip with its own icon says it's on by its fill alone, not with a second mark
+		toggle && options.icon === undefined ? Icon(h, "check", { size: 12, color: ink }) : null,
 		options.icon === undefined ? null : h.view.style(s.icon).prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true).children(options.icon),
 		h.text.style({ ...s.label, ...(toggle ? s.labelSelected : {}) }).prop("numberOfLines", 1).children(options.label),
 	]

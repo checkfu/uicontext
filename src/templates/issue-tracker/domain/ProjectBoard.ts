@@ -1,5 +1,5 @@
 import type { Completion } from "../../../domain/Completion.ts"
-import type { Item, Property, ViewInput } from "../../../domain/Record.ts"
+import { type Item, type Property, type SavedView, type View, type ViewInput, viewOf } from "../../../domain/Record.ts"
 import { personOptions, priorityOptions } from "./Issue.ts"
 import { healthColor, healthLabel, latestUpdate, type Project, projectProgress, type Workspace } from "./Workspace.ts"
 
@@ -55,3 +55,13 @@ export const projectRecords = (projects: ReadonlyArray<Project>, issues: Readonl
 			},
 		}
 	})
+
+/**
+ * The saved view the projects list shows: the one `id` names, else the first. `draft` is a change not
+ * saved yet, made on the view it names; it shows while that view does.
+ */
+export const shownProjectView = (views: ReadonlyArray<SavedView>, id: string | null, draft: { readonly view: string; readonly value: View } | null) => {
+	const saved = (id === null ? undefined : views.find((v) => v.id === id)) ?? views[0]
+	const view = saved !== undefined && draft?.view === saved.id ? draft.value : (saved?.view ?? viewOf(defaultProjectsView, "list"))
+	return { saved, view }
+}
