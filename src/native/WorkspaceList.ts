@@ -9,6 +9,7 @@ import { workspaceListLabels } from "../locale/en/workspaceList.ts"
 import { actionsOf, displayEntries, displayPicked, foldWorking, statusWords, type WorkspaceDisplay, WorkspaceListEvents, WorkspaceListProps, type WorkspaceRow, type WorkspaceStatus } from "../WorkspaceList.core.ts"
 import type { Tone } from "../variants.ts"
 import { a11yState } from "./AccessibilityState.ts"
+import { EmptyState } from "./EmptyState.ts"
 import { ContextMenu, contextMenuClosed, ContextMenuState } from "./ContextMenu.ts"
 import { Icon } from "./Icon.ts"
 import { Menu } from "./Menu.ts"
@@ -69,7 +70,6 @@ const styles = themed((t) => ({
 	ring: { width: t.density.chip - t.space.xs, height: t.density.chip - t.space.xs, borderRadius: t.corner.pill, borderWidth: t.stroke.control, borderColor: t.color.lineStrong, alignItems: "center", justifyContent: "center" },
 	quiet: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.lg },
 	quietText: { ...t.type.meta, color: t.color.muted },
-	empty: { ...t.type.meta, color: t.color.faint, paddingHorizontal: t.space.lg, paddingVertical: t.space.md },
 } as const))
 
 const findRow = (groups: WorkspaceListProps["groups"], id: string) => groups.flatMap((g) => g.workspaces).find((w) => w.id === id)
@@ -178,7 +178,7 @@ export const WorkspaceList = /* @__PURE__ */ Native.component({
 							.style(s.quiet).prop("role", "button").prop("testID", `workspace-working-${group.id}`)
 							.prop("accessibilityLabel", t(h, "workspaceList.showWorking", { agents }))
 							.children(Icon(h, "pulse", { size: 14, color: theme.color.info }), h.text.style(s.quietText).children(t(h, "workspaceList.working", { agents }))),
-						!collapsed && group.workspaces.length === 0 && h.text.style(s.empty).children(t(h, "workspaceList.noWorkspacesYet")),
+						!collapsed && group.workspaces.length === 0 && EmptyState(h, { title: t(h, "workspaceList.noWorkspacesYet"), density: "compact" }),
 						!collapsed && group.readOnly !== true && Pressable(h, { onPress: Message.PressedNew({ group: group.id }), props: { ...pressFeedback(s.pressed) } })
 							.style(s.quiet).prop("role", "button").prop("testID", `workspace-new-${group.id}`)
 							.children(Icon(h, "plus", { size: 14, color: theme.color.muted }), h.text.style(s.quietText).children(t(h, "workspaceList.newWorkspace"))),

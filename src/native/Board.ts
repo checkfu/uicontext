@@ -217,7 +217,9 @@ const styles = themed((t) => ({
 	refusalText: { ...t.type.meta, color: t.color.danger, flex: 1 },
 	dismiss: { ...t.type.meta, color: t.color.fg, fontWeight: t.weight.semibold, paddingVertical: t.space.xs },
 	drop: { height: 3, borderRadius: t.corner.pill, backgroundColor: alpha(t.color.accent, 0.6), marginHorizontal: t.space.sm },
-	empty: { ...t.type.meta, color: t.color.faint, textAlign: "center", paddingVertical: t.space.lg },
+	// an empty column is a drop zone, as on the web: a dashed hairline around the words
+	empty: { marginHorizontal: t.space.xs, paddingVertical: t.space.xl, borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderStyle: "dashed", borderColor: t.color.line, alignItems: "center" },
+	emptyText: { ...t.type.meta, color: t.color.faint, textAlign: "center" },
 	more: { minHeight: t.density.control, alignItems: "center", justifyContent: "center", borderRadius: t.corner.control },
 	moreText: { ...t.type.control, color: t.color.muted },
 	option: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.md, borderRadius: t.corner.control },
@@ -549,7 +551,7 @@ export const Board = Native.component({
 									.prop("testID", `more-${group || "none"}`)
 									.children(h.text.style(s.moreText).children(t(h, "board.showMore", { n: formatNumber(Math.min(hidden, COLUMN_PAGE), locale) }))),
 							over && target.before === null && marker("drop-end"),
-							c.items.length === 0 && h.text.style(s.empty).children(model.drag === null ? t(h, "board.noCards") : t(h, "board.dropACardHere")),
+							c.items.length === 0 && h.view.key("empty").style(s.empty).children(h.text.style(s.emptyText).children(model.drag === null ? t(h, "board.noCards") : t(h, "board.dropACardHere"))),
 						),
 					over &&
 						target.sorted &&

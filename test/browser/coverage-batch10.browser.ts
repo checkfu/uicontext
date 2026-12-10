@@ -63,7 +63,7 @@ it("filters a busy log by words and levels", async () => {
 	expect(m.root.querySelectorAll("mark")).toHaveLength(7)
 	const errors = [...m.root.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")].find((b) => b.textContent?.startsWith("Errors") === true)!
 	await userEvent.click(errors)
-	await until(() => m.root.textContent?.includes("No lines match.") === true, "hiding errors leaves nothing")
+	await until(() => m.root.textContent?.includes("No lines match") === true, "hiding errors leaves nothing")
 	expect(errors.getAttribute("aria-pressed")).toBe("false")
 	await userEvent.keyboard("{Escape}")
 })

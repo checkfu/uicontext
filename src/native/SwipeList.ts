@@ -6,6 +6,7 @@ import * as Native from "@effect/ui-native/Native"
 import { labels } from "../locale/labels.ts"
 import { swipeListLabels } from "../locale/en/swipeList.ts"
 import { actionOn, SWIPE_DISTANCE, type SwipeAction, type SwipeItem, SwipeListLogic, SwipeListMessage, type SwipeSide } from "../SwipeList.core.ts"
+import { EmptyState } from "./EmptyState.ts"
 import { GlyphView } from "./Glyph.ts"
 import { type Theme, themed, themeOf } from "./Theme.ts"
 
@@ -37,7 +38,6 @@ const styles = themed((t) => ({
 	titleUnread: { fontWeight: t.weight.semibold },
 	description: { ...t.type.body, color: t.color.muted },
 	meta: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
-	empty: { ...t.type.body, color: t.color.muted, textAlign: "center", paddingVertical: t.space.xl, paddingHorizontal: t.space.lg },
 } as const))
 
 const toneOf = (t: Theme, action: SwipeAction) => (action.tone === "neutral" ? t.color.muted : t.color[action.tone])
@@ -52,7 +52,7 @@ export const SwipeList = Native.component(SwipeListLogic).make({
 		const theme = themeOf(h)
 		const s = styles(theme)
 		if (props.items.length === 0) {
-			return h.view.style(s.list).children(h.text.style(s.empty).prop("role", "status").children(props.empty ?? t(h, "swipeList.nothingHere")))
+			return h.view.style(s.list).prop("role", "status").children(EmptyState(h, { title: props.empty ?? t(h, "swipeList.nothingHere"), density: "compact" }))
 		}
 		const sides = (["left", "right"] as const).filter((side) => actionOn(props, side) !== undefined)
 		// a row slides out by the list's width; before the list is laid out, by far enough

@@ -8,6 +8,7 @@ import { localeSource } from "../locale/key.ts"
 import { treeViewLabels } from "../locale/en/treeView.ts"
 import { themeSource } from "../theme/key.ts"
 import { pressRow, type TreeRow, TreeViewEvents, TreeViewProps, visibleRows } from "../TreeView.core.ts"
+import { EmptyState } from "./EmptyState.ts"
 import { GlyphView } from "./Glyph.ts"
 import { PathIcon } from "./Icon.ts"
 import { themed, themeOf, pressFeedback } from "./Theme.ts"
@@ -48,7 +49,6 @@ const styles = themed((t) => ({
 	spacer: { flex: 1 },
 	meta: { ...t.type.body, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	loading: { ...t.type.body, color: t.color.muted, minHeight: t.density.row, textAlignVertical: "center", paddingVertical: t.space.md },
-	empty: { ...t.type.body, color: t.color.muted, paddingVertical: t.space.md, paddingHorizontal: t.space.sm },
 } as const))
 
 export const TreeView = Native.component({
@@ -71,7 +71,7 @@ export const TreeView = Native.component({
 		const theme = themeOf(h)
 		const s = styles(theme)
 		const rows = visibleRows(props.nodes, props.expanded)
-		if (rows.length === 0) return h.text.style(s.empty).children(t(h, "treeView.nothingHereYet"))
+		if (rows.length === 0) return EmptyState(h, { title: t(h, "treeView.nothingHereYet"), density: "compact" })
 
 		const item = ({ node, level, open }: TreeRow) => {
 			const selected = node.id === props.selected

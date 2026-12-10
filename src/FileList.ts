@@ -1,6 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { formatBytes } from "./domain/Upload.ts"
+import { EmptyState } from "./States.ts"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { choice, color, corner, font, motion, space, stroke, density, weight } from "./tokens.stylex.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
@@ -98,7 +99,6 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
-	empty: { margin: 0, paddingBlock: 40, paddingInline: space.xl, color: color.muted, fontSize: font.sm, textAlign: "center", lineHeight: 1.5 },
 })
 
 const tones = stylex.create({
@@ -156,7 +156,7 @@ export const FileList = <M>(h: Html.H<M>, options: {
 	readonly locale?: string
 }) =>
 	options.files.length === 0
-		? h.p.attrs(sx(styles.empty)).children(options.empty ?? t(h, "fileList.noFilesYet"))
+		? EmptyState(h, { title: t(h, "fileList.noFilesYet"), ...(options.empty === undefined ? {} : { hint: options.empty }), density: "compact" })
 		: h.ul.attrs({ "aria-label": options.label, ...sx(styles.list) }).children(options.files.map((file) => {
 			const meta = [file.source, metaOf(file, localeOf(h, options.locale))].filter((part) => part !== undefined && part !== "").join(" · ")
 			const body = [KindTile(h, file.name), h.span.attrs(sx(styles.text)).children(FileName(h, file.name), meta !== "" && h.span.attrs(sx(styles.meta)).children(meta))]

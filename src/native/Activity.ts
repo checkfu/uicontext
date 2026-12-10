@@ -22,6 +22,7 @@ import { countLabel, labels, localeRead } from "../locale/labels.ts"
 import { activityLabels } from "../locale/en/activity.ts"
 import { Avatar } from "./Avatar.ts"
 import { Button } from "./Button.ts"
+import { EmptyState } from "./EmptyState.ts"
 import { Skeleton } from "./Skeleton.ts"
 import { themed, themeOf, themeSource } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
@@ -55,7 +56,6 @@ const styles = themed((t) => ({
 	detail: { ...t.type.body, color: t.color.muted, paddingStart: t.space.md, borderStartWidth: t.stroke.hairline, borderColor: t.color.line },
 	actions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.xs },
 	note: { ...t.type.meta, color: t.color.muted },
-	empty: { ...t.type.body, color: t.color.muted },
 } as const))
 
 export const Activity = Native.component({
@@ -153,7 +153,7 @@ export const Activity = Native.component({
 		return h.view.style(s.root).prop("accessibilityLabel", props.label).children(
 			restoreOff && h.text.key("restore-why").style(s.note).children(props.restoreDisabled ?? ""),
 			!newestFirst && earlier,
-			props.entries.length === 0 && h.text.key("empty").style(s.empty).children(t(h, "activity.nothingHasHappenedHere")),
+			props.entries.length === 0 && h.view.key("empty").children(EmptyState(h, { title: t(h, "activity.nothingHasHappenedHere"), hint: t(h, "activity.nothingHasHappenedHereHint"), density: "compact" })),
 			...(compact
 				? [h.view.key("all").children(...list(visible))]
 				: byDay(visible, props.timeZone).map(({ day, entries }) =>

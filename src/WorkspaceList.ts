@@ -6,6 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Kbd } from "./Kbd.ts"
 import { Menu } from "./Menu.ts"
 import { only } from "./Emit.ts"
+import { EmptyState } from "./States.ts"
 import { type Style, sx } from "./Sx.ts"
 import { workspaceRow } from "./workspaceList.stylex.ts"
 import { color, corner, density, font, motion, space, weight, family, stroke } from "./tokens.stylex.ts"
@@ -231,7 +232,8 @@ const styles = stylex.create({
 	},
 	newLabel: { flexGrow: 1 },
 	kbd: { display: { default: "inline-flex", "@media (pointer: coarse)": "none" } },
-	empty: { margin: 0, paddingInline: space.md, paddingBlock: space.sm, fontSize: font.xs, color: color.faint },
+	// an empty group sits in the sidebar: it keeps the rows' inset, not a region's
+	empty: { paddingBlock: space.md, paddingInline: space.md },
 })
 
 const paths = {
@@ -377,7 +379,7 @@ export const WorkspaceList = /* @__PURE__ */ Html.component({
 								.children(Spinner(h, ""), h.span.attrs(sx(styles.newLabel)).children(t(h, "workspaceList.working", { agents: countLabel(h, folded, "agent") }))),
 						),
 					),
-					!collapsed && group.workspaces.length === 0 && h.p.attrs(sx(styles.empty)).children(t(h, "workspaceList.noWorkspacesYet")),
+					!collapsed && group.workspaces.length === 0 && EmptyState(h, { title: t(h, "workspaceList.noWorkspacesYet"), density: "compact", style: styles.empty }),
 					!collapsed && group.readOnly !== true && h.button.attrs({ type: "button", ...sx(styles.newRow) })
 						.on("click", WorkspaceListMessage.ClickedNew({ group: group.id }))
 						.children(
