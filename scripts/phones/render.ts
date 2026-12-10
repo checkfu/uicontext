@@ -1,5 +1,5 @@
 import type { Locator } from "effect/ui/testing"
-import { css, lines, pictureTint, type Props, sans, textBlock } from "../../www/src/phone/css.ts"
+import { css, lines, pictureTint, type Props, resting, sans, textBlock } from "../../www/src/phone/css.ts"
 
 // Draws a native view's TestHost tree as static HTML: its styles as the live phone draws them
 // (www/src/phone/css.ts), and the few platform views a piece uses (switch, text input, modal, icon)
@@ -16,7 +16,7 @@ const draw = (node: Locator.Node, inText: boolean, layers: Array<string>): strin
 		if (node.text !== undefined) return esc(node.text)
 		return (node.children ?? []).map((c) => draw(c, inText, layers)).join("")
 	}
-	const p = (node.props ?? {}) as Props
+	const p = resting((node.props ?? {}) as Props)
 	if (hidden(p)) return ""
 	const kids = (text = inText) => (node.children ?? []).map((c) => draw(c, text, layers)).join("")
 	switch (node.tag) {
