@@ -1073,6 +1073,10 @@ describe("automation builder on a phone", () => {
 				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
 				yield* play.fire(Locator.testId("workflow-row-lead-intake"), "press", press)
 				yield* play.fire(Locator.testId("more-has-email"), "press", press)
+				// its actions sit in one inset group, a hairline between each two, and Delete in red on its own
+				const hairlines = Locator.make("a group's hairlines", (root) => Locator.elements(root).filter((n) => n.props?.importantForAccessibility === "no-hide-descendants" && styleOf(n).marginStart !== undefined && styleOf(n).position !== "absolute"))
+				expect(Locator.all(play.root.container, hairlines).length).toBeGreaterThan(0)
+				yield* play.expect(role("button", { name: "Delete step" })).toExist()
 				yield* play.fire(Locator.testId("action-duplicate"), "press", press)
 				yield* play.expect(Locator.testId("step-has-email-copy-1")).toExist()
 				yield* play.fire(Locator.testId("more-has-email-copy-1"), "press", press)

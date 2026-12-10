@@ -17,6 +17,7 @@ import { assistant, changesBetween, findPath, findStep, flatten, handlerLabel, h
 import { ROOT } from "../../../../domain/Flow.ts"
 import { addPath, addStep, dropPlace, duplicateStep, freshId, moveStep, removeStep, setDisabled } from "../../flowEdits.ts"
 import { editPath, heldReason } from "../../domain/Workflow.ts"
+import { GroupedRow, GroupedSection } from "../../../../native/GroupedList.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
@@ -116,7 +117,6 @@ const styles = themed((t) => ({
 	drop: { height: 3, borderRadius: 2, backgroundColor: alpha(t.color.accent, 0.6), marginHorizontal: t.space.sm },
 	step: { flex: 1, minWidth: 0, flexDirection: "row", gap: t.space.md, paddingVertical: t.space.md },
 	add: { paddingVertical: t.space.xs, alignItems: "flex-start" },
-	sheetActions: { gap: t.space.xs, alignItems: "flex-start" },
 	versionsRow: { marginTop: t.space.lg },
 	versions: { gap: t.space.sm },
 	version: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingVertical: t.space.sm },
@@ -417,8 +417,15 @@ export const WorkflowScreen = Native.component({
 		const acting = target === null ? undefined : actionsFor(workflow.steps, target)
 		const actingPath = target === null ? undefined : findPath(workflow.steps, target)
 		const targetName = acting !== undefined ? titleOf(acting.step, workflow.steps) : (actingPath?.label ?? "")
+		const moves = [
+			acting?.up === true && GroupedRow(h, { key: "up", label: "Move up", role: "button", onPress: WorkflowMessage.PressedMove({ by: -1 }), testID: "action-up" }),
+			acting?.down === true && GroupedRow(h, { key: "down", label: "Move down", role: "button", onPress: WorkflowMessage.PressedMove({ by: 1 }), testID: "action-down" }),
+			acting !== undefined && !acting.trigger && GroupedRow(h, { key: "duplicate", label: "Duplicate", role: "button", onPress: WorkflowMessage.PressedDuplicate(), testID: "action-duplicate" }),
+			acting !== undefined && !acting.trigger && GroupedRow(h, { key: "off", label: acting.step.disabled ? "Turn on" : "Turn off", role: "button", onPress: WorkflowMessage.PressedTurnOff({ off: !acting.step.disabled }), testID: "action-off" }),
+		].filter((row) => row !== false)
 		const sheet = Sheet(h, {
 			key: "actions",
+			...(model.confirming ? {} : { ground: "grouped" as const }),
 			open: acting !== undefined || actingPath !== undefined,
 			title: model.confirming ? `Delete ${targetName}?` : targetName,
 			onOpenChange: (open) => (open ? undefined : WorkflowMessage.ClosedActions()),
@@ -427,16 +434,15 @@ export const WorkflowScreen = Native.component({
 					actingPath !== undefined ? `Its rules go, and the ${actingPath.steps.length === 1 ? "step" : `${actingPath.steps.length} steps`} on it.`
 						: acting !== undefined && acting.under > 0 ? `The ${acting.under === 1 ? "step" : `${acting.under} steps`} on its paths go too.` : "Runs no longer take this step.",
 				))]
-				: [h.view.style(s.sheetActions).children(
-					acting?.up === true && Button(h, { label: "Move up", emphasis: "ghost", onPress: WorkflowMessage.PressedMove({ by: -1 }), testID: "action-up" }),
-					acting?.down === true && Button(h, { label: "Move down", emphasis: "ghost", onPress: WorkflowMessage.PressedMove({ by: 1 }), testID: "action-down" }),
-					acting !== undefined && !acting.trigger && Button(h, { label: "Duplicate", emphasis: "ghost", onPress: WorkflowMessage.PressedDuplicate(), testID: "action-duplicate" }),
-					acting !== undefined && !acting.trigger && Button(h, { label: acting.step.disabled ? "Turn on" : "Turn off", emphasis: "ghost", onPress: WorkflowMessage.PressedTurnOff({ off: !acting.step.disabled }), testID: "action-off" }),
+				// the step's actions in an inset group, and Delete alone in red, as the system's action sheets are
+				: [
+					moves.length > 0 && GroupedSection(h, { key: "step", rows: moves }),
 					acting?.trigger === true && h.text.style(s.note).children("The trigger starts each run, so it stays first. Change what it listens for in its setup."),
-				)],
-			footer: model.confirming
-				? [Button(h, { label: "Delete", tone: "danger", onPress: WorkflowMessage.ConfirmedDelete(), testID: "action-confirm-delete" })]
-				: acting?.trigger === true ? [] : [Button(h, { label: actingPath !== undefined ? "Delete path" : "Delete step", tone: "danger", emphasis: "soft", onPress: WorkflowMessage.PressedDelete(), testID: "action-delete" })],
+					acting?.trigger !== true && GroupedSection(h, { key: "delete", rows: [
+						GroupedRow(h, { label: actingPath !== undefined ? "Delete path" : "Delete step", tone: "danger", role: "button", onPress: WorkflowMessage.PressedDelete(), testID: "action-delete" }),
+					] }),
+				],
+			...(model.confirming ? { footer: [Button(h, { label: "Delete", tone: "danger", onPress: WorkflowMessage.ConfirmedDelete(), testID: "action-confirm-delete" })] } : {}),
 		})
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
 			// the bar above names the workflow
