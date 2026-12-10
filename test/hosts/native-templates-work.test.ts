@@ -2,6 +2,7 @@ import { TestDevice } from "@effect/ui-native/testing"
 import { Router, RouterStack } from "effect/ui"
 import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, type Scope } from "effect"
+import { TestClock } from "effect/testing"
 import { describe, expect, it } from "vitest"
 import { isImportant } from "../../src/templates/email/components/listing.ts"
 import { displayName, inBox, sortTime } from "../../src/templates/email/domain/Mail.ts"
@@ -310,6 +311,26 @@ describe("email on native", () => {
 				yield* (yield* Router.Router).navigate("/mail/scheduled")
 				yield* play.expect(Locator.make("listed", (root) => Locator.elements(root).filter((n) => Locator.textOf(n).startsWith("Monday plan · goes tomorrow")))).toExist()
 			}),
+			{ routes: MailRoute },
+		))
+
+	// the shell draws the toasts, so it can't send its own to them: an Undo that fails must still say so
+	it("says when a toast's Undo can't take the send back", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(EmailNative, RouterStack.props(MailRoute))
+				yield* play.fire(role("button", { name: "Compose" }), "press", press)
+				yield* play.fire(Locator.testId("compose-to"), "input", { value: "ada@example.com" })
+				yield* play.fire(Locator.testId("compose-subject"), "input", { value: "Monday plan" })
+				yield* play.fire(role("button", { name: "Send later" }), "press", press)
+				yield* play.fire(role("menuitem", { name: /^Tomorrow · / }), "press", press)
+				// canceled from Scheduled first, so the toast's Undo finds nothing to take back
+				yield* (yield* Router.Router).navigate("/mail/scheduled")
+				yield* play.fire(Locator.make("cancel", (root) => Locator.elements(root).filter((n) => String(n.props?.testID ?? "").startsWith("cancel-send-") && n.props?.testID !== `cancel-send-${invited.scheduled}`)), "press", press)
+				yield* play.expect(Locator.text("Send canceled")).toExist()
+				yield* play.fire(role("button", { name: "Undo" }), "press", press)
+				yield* play.expect(Locator.text("Couldn't undo it")).toExist()
+			}).pipe(Effect.provide(TestClock.layer())),
 			{ routes: MailRoute },
 		))
 
