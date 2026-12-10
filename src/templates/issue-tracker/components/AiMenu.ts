@@ -15,7 +15,7 @@ import { CreditsLive } from "../services/Credits.ts"
 // The AI menu on a page in the browser. What it does is in ../ai-menu.ts, shared with the phone: a
 // heading with the page's actions, then the draft the AI writes, to edit and put somewhere.
 
-const nouns = { issue: "issue", project: "project", initiative: "initiative", document: "document", customer: "customer", cycle: "cycle", release: "release", team: "team", view: "view", inbox: "Inbox" } as const
+const nouns = { issue: "issue", project: "project", initiative: "initiative", document: "document", cycle: "cycle", release: "release", team: "team", view: "view", inbox: "Inbox" } as const
 
 const styles = stylex.create({
 	section: { display: "grid", gap: space.sm, paddingTop: space.lg, minWidth: 0 },

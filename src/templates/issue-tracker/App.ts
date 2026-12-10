@@ -37,8 +37,6 @@ import { IssuesPage } from "./pages/IssuesPage.ts"
 import { DocumentPage } from "./pages/documents/DocumentPage.ts"
 import { DocumentsPage } from "./pages/documents/DocumentsPage.ts"
 import { InsightsPage } from "./pages/insights/InsightsPage.ts"
-import { CustomerPage } from "./pages/customers/CustomerPage.ts"
-import { CustomersPage } from "./pages/customers/CustomersPage.ts"
 import { SettingsPage } from "./pages/settings/SettingsPage.ts"
 import { InitiativePage } from "./pages/initiatives/InitiativePage.ts"
 import { InitiativesPage } from "./pages/initiatives/InitiativesPage.ts"
@@ -66,10 +64,8 @@ import { ListFavorites } from "./queries/Favorites.ts"
 import { favoriteKey } from "../../domain/Favorites.ts"
 import { favoriteHref, favoriteIcon } from "./domain/Favorites.ts"
 import { AssistLive } from "./services/Assist.ts"
-import { ThemesLive } from "./services/Themes.ts"
 import { CreditsLive } from "./services/Credits.ts"
 import { LoopsLive } from "./services/Loops.ts"
-import { ThemesPage } from "./pages/customers/ThemesPage.ts"
 
 // The issue tracker's root: it holds the route and the clock, draws the app frame (Inbox, My issues
 // and Triage with their counts, the workspace's screens, saved views and teams) and picks the page.
@@ -218,7 +214,7 @@ const goKeys: ReadonlyArray<readonly [string, string, IssueTrackerRoute]> = [
 ]
 
 /** Screens with no command menu of their own: the root mounts the shared one there, so Mod+K works everywhere. */
-const menuless: ReadonlySet<IssueTrackerRoute["_tag"]> = new Set(["Documents", "Document", "Customers", "Customer", "Insights", "Drafts", "IssueDrafts", "Favorites", "Releases", "Release", "Roadmap", "Loops", "Ask", "Digest", "Themes", "Settings", "SettingsTab"])
+const menuless: ReadonlySet<IssueTrackerRoute["_tag"]> = new Set(["Documents", "Document", "Insights", "Drafts", "IssueDrafts", "Favorites", "Releases", "Release", "Roadmap", "Loops", "Ask", "Digest", "Settings", "SettingsTab"])
 
 /** The keyboard shortcut sheet's groups: what each key does, where. */
 const sheet: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, ReadonlyArray<string>]>]> = [
@@ -380,7 +376,6 @@ export const IssueTrackerNoDeps = Html.component({
 				case "Releases": case "Release": return "releases"
 				case "Roadmap": return "roadmap"
 				case "Loops": return "loops"
-				case "Customers": case "Customer": case "Themes": return "customers"
 				case "Search": return "search"
 				case "Ask": return "ask"
 				case "Digest": return "digest"
@@ -424,8 +419,6 @@ export const IssueTrackerNoDeps = Html.component({
 			Initiative: (r) => InitiativePage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now }, onEmit: onCreate }),
 			Documents: (r) => DocumentsPage(h, { key: "documents", props: { team: r.search.team ?? null, now } }),
 			Document: (r) => DocumentPage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now } }),
-			Customers: () => CustomersPage(h, { key: "customers", props: {} }),
-			Customer: (r) => CustomerPage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now } }),
 			Insights: (r) => InsightsPage(h, { key: "insights", props: { team: r.search.team ?? null, now } }),
 			Drafts: () => DraftsPage(h, { key: "drafts", props: { now } }),
 			IssueDrafts: () => IssueDraftsPage(h, { key: "issue-drafts", props: { now }, onEmit: { RequestedOpenDraft: ({ id }) => IssueTrackerMessage.RequestedOpenDraft({ id }) } }),
@@ -434,7 +427,6 @@ export const IssueTrackerNoDeps = Html.component({
 			Loops: () => LoopsPage(h, { key: "loops", props: { now } }),
 			Releases: () => ReleasesPage(h, { key: "releases", props: { now } }),
 			Release: (r) => ReleasePage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now } }),
-			Themes: () => ThemesPage(h, { key: "themes", props: {} }),
 			Digest: (r) => DigestPage(h, { key: "digest", props: { ...(r.search.team === undefined ? {} : { team: r.search.team }), now } }),
 			Ask: (r) => AskPage(h, { key: `ask:${r.search.chat ?? ""}:${r.search.scope ?? ""}:${r.search.ref ?? ""}`, props: { scope: scopeOf(r.search.scope, r.search.ref), chat: r.search.chat ?? null, now } }),
 			Search: (r) => SearchPage(h, { key: "search", props: { query: r.search.q ?? "", now }, onEmit: onCreate }),
@@ -468,7 +460,6 @@ export const IssueTrackerNoDeps = Html.component({
 			{ id: "releases", label: "Releases", href: IssueTrackerRoute.print(IssueTrackerRoute.Releases()), icon: "tag" },
 			{ id: "documents", label: "Documents", href: IssueTrackerRoute.print(IssueTrackerRoute.Documents({ search: {} })), icon: "doc" },
 			{ id: "loops", label: "Loops", href: IssueTrackerRoute.print(IssueTrackerRoute.Loops()), icon: "flow" },
-			{ id: "customers", label: "Customers", href: IssueTrackerRoute.print(IssueTrackerRoute.Customers()), icon: "building" },
 			{ id: "insights", label: "Insights", href: IssueTrackerRoute.print(IssueTrackerRoute.Insights({ search: {} })), icon: "pulse" },
 			{ id: "digest", label: "Weekly digest", href: IssueTrackerRoute.print(IssueTrackerRoute.Digest({ search: {} })), icon: "doc" },
 			{ id: "settings", label: "Settings", href: IssueTrackerRoute.print(IssueTrackerRoute.Settings()), icon: "settings" },
@@ -565,7 +556,7 @@ export const IssueTrackerNoDeps = Html.component({
 	},
 })
 
-const rootLayers = Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, ListIssueDrafts.layer, CreateIssue.layer, TrashProject.layer, SetIssueValues.layer).pipe(Layer.provideMerge(Layer.mergeAll(AssistLive, ThemesLive, IssuesLive, CreditsLive, LoopsLive)))
+const rootLayers = Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, ListIssueDrafts.layer, CreateIssue.layer, TrashProject.layer, SetIssueValues.layer).pipe(Layer.provideMerge(Layer.mergeAll(AssistLive, IssuesLive, CreditsLive, LoopsLive)))
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const IssueTrackerApp = IssueTrackerNoDeps.pipe(Component.provide(rootLayers))

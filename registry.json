@@ -760,6 +760,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/csvImport.ts"
         },
         {
+          "path": "src/locale/en/customerRequests.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/customerRequests.ts"
+        },
+        {
           "path": "src/locale/en/datePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/datePicker.ts"
@@ -2178,6 +2183,11 @@
           "path": "src/locale/en/csvImport.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/csvImport.ts"
+        },
+        {
+          "path": "src/locale/en/customerRequests.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/customerRequests.ts"
         },
         {
           "path": "src/locale/en/datePicker.ts",
@@ -3605,6 +3615,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/csvImport.ts"
         },
         {
+          "path": "src/locale/en/customerRequests.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/customerRequests.ts"
+        },
+        {
           "path": "src/locale/en/datePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/datePicker.ts"
@@ -5028,6 +5043,11 @@
           "path": "src/locale/en/csvImport.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/csvImport.ts"
+        },
+        {
+          "path": "src/locale/en/customerRequests.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/customerRequests.ts"
         },
         {
           "path": "src/locale/en/datePicker.ts",
@@ -6458,6 +6478,11 @@
           "path": "src/locale/en/csvImport.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/csvImport.ts"
+        },
+        {
+          "path": "src/locale/en/customerRequests.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/customerRequests.ts"
         },
         {
           "path": "src/locale/en/datePicker.ts",
@@ -21406,6 +21431,97 @@
           "path": "src/upload/Receive.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/upload/Receive.ts"
+        }
+      ]
+    },
+    {
+      "name": "customer-requests",
+      "type": "registry:item",
+      "title": "Customer Requests",
+      "description": "Who asked for a record and what they said, with how many customers want it and what they pay, and a form to log another.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/input"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/CustomerRequests.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CustomerRequests.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/CustomerRequests.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/CustomerRequests.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/customerRequests.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/customerRequests.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         }
       ]
     },
@@ -43491,6 +43607,11 @@
           "target": "~/src/ui/uicontext/components/domain/Csv.ts"
         },
         {
+          "path": "src/domain/CustomerRequests.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/CustomerRequests.ts"
+        },
+        {
           "path": "src/domain/Database.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Database.ts"
@@ -44411,6 +44532,11 @@
           "path": "src/CsvImport.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CsvImport.ts"
+        },
+        {
+          "path": "src/CustomerRequests.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CustomerRequests.ts"
         },
         {
           "path": "src/DataGrid.ts",
@@ -46568,6 +46694,11 @@
           "target": "~/src/ui/uicontext/components/domain/Csv.ts"
         },
         {
+          "path": "src/domain/CustomerRequests.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/CustomerRequests.ts"
+        },
+        {
           "path": "src/domain/Database.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Database.ts"
@@ -47346,6 +47477,11 @@
           "path": "src/locale/en/csvImport.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/csvImport.ts"
+        },
+        {
+          "path": "src/locale/en/customerRequests.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/customerRequests.ts"
         },
         {
           "path": "src/locale/en/datePicker.ts",
@@ -53129,6 +53265,250 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "customer-requests-native",
+      "type": "registry:item",
+      "title": "Customer Requests for Effect UI Native",
+      "description": "The customer requests for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/CustomerRequests.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CustomerRequests.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/FieldMessage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FieldMessage.ts"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
+        },
+        {
+          "path": "src/Picker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Picker.core.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/Truncated.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Truncated.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/CustomerRequests.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/CustomerRequests.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/layout/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/customerRequests.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/customerRequests.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/picker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/picker.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/BarActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/BarActions.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/CustomerRequests.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CustomerRequests.ts"
+        },
+        {
+          "path": "src/native/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Picker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Picker.ts"
+        },
+        {
+          "path": "src/native/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Separator.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tints.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -81260,11 +81640,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/Credits.ts"
         },
         {
-          "path": "src/templates/issue-tracker/components/CustomerRequests.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/CustomerRequests.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/components/CycleProgress.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/CycleProgress.ts"
@@ -81405,11 +81780,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Credits.ts"
         },
         {
-          "path": "src/templates/issue-tracker/domain/Customers.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Customers.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/domain/Digest.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Digest.ts"
@@ -81500,11 +81870,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Team.ts"
         },
         {
-          "path": "src/templates/issue-tracker/domain/Themes.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Themes.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/domain/Workspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Workspace.ts"
@@ -81553,21 +81918,6 @@
           "path": "src/templates/issue-tracker/pages/ask/AskPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/ask/AskPage.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/pages/customers/CustomerPage.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/customers/CustomerPage.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/pages/customers/CustomersPage.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/customers/CustomersPage.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/pages/customers/ThemesPage.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/customers/ThemesPage.ts"
         },
         {
           "path": "src/templates/issue-tracker/pages/cycles/CyclePage.ts",
@@ -81705,11 +82055,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Credits.ts"
         },
         {
-          "path": "src/templates/issue-tracker/queries/Customers.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Customers.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/queries/Digest.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Digest.ts"
@@ -81800,11 +82145,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Settings.ts"
         },
         {
-          "path": "src/templates/issue-tracker/queries/Themes.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Themes.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/queries/TrackerEvents.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/TrackerEvents.ts"
@@ -81868,11 +82208,6 @@
           "path": "src/templates/issue-tracker/services/Proposals.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/Proposals.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/services/Themes.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/Themes.ts"
         },
         {
           "path": "src/templates/issue-tracker/services/seed.ts",
@@ -92405,11 +92740,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Credits.ts"
         },
         {
-          "path": "src/templates/issue-tracker/domain/Customers.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Customers.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/domain/Digest.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Digest.ts"
@@ -92500,11 +92830,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Team.ts"
         },
         {
-          "path": "src/templates/issue-tracker/domain/Themes.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Themes.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/domain/Workspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Workspace.ts"
@@ -92593,11 +92918,6 @@
           "path": "src/templates/issue-tracker/native/screens/Credits.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Credits.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/native/screens/Customers.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Customers.ts"
         },
         {
           "path": "src/templates/issue-tracker/native/screens/Digest.ts",
@@ -92700,11 +93020,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/TeamRules.ts"
         },
         {
-          "path": "src/templates/issue-tracker/native/screens/Themes.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Themes.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/native/screens/Triage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Triage.ts"
@@ -92753,11 +93068,6 @@
           "path": "src/templates/issue-tracker/queries/Credits.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Credits.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/queries/Customers.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Customers.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/Digest.ts",
@@ -92850,11 +93160,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Settings.ts"
         },
         {
-          "path": "src/templates/issue-tracker/queries/Themes.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Themes.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/queries/TrackerEvents.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/TrackerEvents.ts"
@@ -92918,11 +93223,6 @@
           "path": "src/templates/issue-tracker/services/Proposals.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/Proposals.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/services/Themes.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/Themes.ts"
         },
         {
           "path": "src/templates/issue-tracker/services/seed.ts",

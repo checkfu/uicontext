@@ -21,6 +21,8 @@ export const countLabels = {
 	"count.comment.other": "{n} comments",
 	"count.commit.one": "{n} commit",
 	"count.commit.other": "{n} commits",
+	"count.customer.one": "{n} customer",
+	"count.customer.other": "{n} customers",
 	"count.day.one": "{n} day",
 	"count.day.other": "{n} days",
 	"count.earlierLine.one": "{n} earlier line",

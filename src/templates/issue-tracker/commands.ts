@@ -58,7 +58,6 @@ export const navigationCommands = (issues: ReadonlyArray<Item>, views: ReadonlyA
 		{ id: go(IssueTrackerRoute.Roadmap()), label: "Go to Roadmap", group: "Go to", keywords: ["timeline", "plan", "dependencies"] },
 		{ id: go(IssueTrackerRoute.Initiatives()), label: "Go to Initiatives", group: "Go to", keywords: ["goal", "initiative"] },
 		{ id: go(IssueTrackerRoute.Documents({ search: {} })), label: "Go to Documents", group: "Go to", keywords: ["doc", "spec", "notes"], shortcut: ["G", "D"] },
-		{ id: go(IssueTrackerRoute.Customers()), label: "Go to Customers", group: "Go to", keywords: ["customer", "request", "account"] },
 		{ id: go(IssueTrackerRoute.Digest({ search: {} })), label: "Go to Weekly digest", group: "Go to", keywords: ["week", "summary", "recap", "shipped"] },
 		{ id: go(IssueTrackerRoute.Insights({ search: {} })), label: "Go to Insights", group: "Go to", keywords: ["chart", "velocity", "workload", "cycle time"] },
 		{ id: go(IssueTrackerRoute.Settings()), label: "Go to Settings", group: "Go to", keywords: ["members", "invite", "workflow", "sla", "templates", "keys", "import"], shortcut: ["G", "S"] },

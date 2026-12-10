@@ -50,7 +50,6 @@ import { changeFavorites, type Favorite, type FavoriteChange } from "../../../do
 import { changeReleases, type ReleaseChange, type Releases } from "../../../domain/Release.ts"
 import { changeWorkflow, categoryOf, firstOf, isStartedCategory, stateOf, stateOptions, type StateCategory, type WorkflowChange, type WorkflowState } from "../../../domain/Workflow.ts"
 import { sampleClock } from "../../shared/clock.ts"
-import { type Customers, requestProblem } from "../domain/Customers.ts"
 import {
 	seedActivity,
 	seedAiLog,
@@ -59,7 +58,6 @@ import {
 	seedCounters,
 	seedCycles,
 	seedDescriptions,
-	seedCustomers,
 	seedFavorites,
 	seedReleases,
 	seedDocuments,
@@ -215,11 +213,6 @@ export class Issues extends Context.Service<Issues, {
 	readonly favorites: Effect.Effect<ReadonlyArray<Favorite>, Unreachable>
 	/** stars, unstars or moves one, by `changeFavorites`'s rules */
 	readonly changeFavorites: (change: FavoriteChange) => Effect.Effect<void, IssueRefused>
-	/** the customers and every request they made */
-	readonly customers: Effect.Effect<Customers, Unreachable>
-	/** logs what a customer asked for against an issue */
-	readonly addRequest: (add: { readonly issue: string; readonly customer: string; readonly body: string }) => Effect.Effect<void, IssueRefused>
-	readonly removeRequest: (id: string) => Effect.Effect<void>
 	/** members, invitations, API keys and the reader's notification choices */
 	readonly settings: Effect.Effect<WorkspaceSettings, Unreachable>
 	/** changes one of them; a new API key's value comes back, once */
@@ -277,7 +270,6 @@ export class Issues extends Context.Service<Issues, {
 		const counters = yield* Ref.make(huge ? hugeCounters : seedCounters)
 		const ids = yield* Ref.make(0)
 		const documents = yield* Ref.make(seedDocuments(time))
-		const customers = yield* Ref.make(seedCustomers(time))
 		const favorites = yield* Ref.make<ReadonlyArray<Favorite>>(seedFavorites)
 		const issueDrafts = yield* Ref.make<ReadonlyArray<Draft>>([])
 		const releases = yield* Ref.make<Releases>(seedReleases(time))
@@ -904,17 +896,6 @@ export class Issues extends Context.Service<Issues, {
 			discardIssueDrafts: (ids) => roundTrip(Ref.update(issueDrafts, (all) => changeDrafts(all, { _tag: "Discard", ids }))),
 			favorites: read(Ref.get(favorites)),
 			changeFavorites: (change) => roundTrip(Ref.update(favorites, (all) => changeFavorites(all, change))),
-			customers: read(Ref.get(customers)),
-			addRequest: ({ issue, customer, body }) => roundTrip(Effect.gen(function* () {
-				const problem = requestProblem(customer, body)
-				if (problem !== null) return yield* new IssueRefused({ reason: problem })
-				if (!(yield* Ref.get(issues)).some((i) => i.id === issue)) return yield* new IssueRefused({ reason: "This issue no longer exists." })
-				if (!(yield* Ref.get(customers)).customers.some((c) => c.id === customer)) return yield* new IssueRefused({ reason: "That customer isn’t in the workspace." })
-				const id = yield* freshId("request")
-				const at = yield* now
-				yield* Ref.update(customers, (all) => ({ ...all, requests: [...all.requests, { id, customer, issue, body: body.trim(), author: meActor.id, at }] }))
-			})),
-			removeRequest: (id) => roundTrip(Ref.update(customers, (all) => ({ ...all, requests: all.requests.filter((r) => r.id !== id) }))),
 			settings: read(Ref.get(settings)),
 			changeSettings: (change) => roundTrip(Effect.gen(function* () {
 				const current = yield* Ref.get(settings)
