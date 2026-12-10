@@ -48,6 +48,7 @@ import { type IssueScope, IssueTrackerRoute, MINE, searchRoute, SIDEBAR, viewHre
 import { IssuesLive } from "./services/Issues.ts"
 import { isSnoozed } from "./components/triage.ts"
 import { arrangeSections, SidebarCustomizer, SidebarLayout } from "../../SidebarCustomizer.ts"
+import { Preferences } from "./components/Preferences.ts"
 import { pageKeys } from "../../PageKeys.ts"
 import { labels, localeOf, localeSource } from "../../Locale.ts"
 import { CreateIssue, SetIssueValues, TrashProject } from "./writes.ts"
@@ -98,6 +99,7 @@ export const IssueTrackerMessage = UiSchema.TaggedEnum({
 	RequestedCommand: { id: Schema.String },
 	ClosedShortcuts: {},
 	ToggledCustomize: { open: Schema.Boolean },
+	ToggledPreferences: { open: Schema.Boolean },
 	ChangedSidebar: { layout: SidebarLayout },
 	/** g then a letter: go to a screen */
 	PressedGoKeys: { to: Schema.String },
@@ -142,6 +144,8 @@ const IssueTrackerModel = Schema.Struct({
 	/** how the person arranged the sidebar, and whether the window for it is open */
 	sidebar: SidebarLayout,
 	customizing: Schema.Boolean,
+	/** your own preferences' window is open */
+	preferring: Schema.Boolean,
 })
 type IssueTrackerModel = typeof IssueTrackerModel.Type
 
@@ -242,9 +246,9 @@ export const IssueTrackerNoDeps = Html.component({
 		favorites: { query: ListFavorites, args: () => ({}) },
 		drafts: { query: ListIssueDrafts, args: () => ({}) },
 	},
-	restore: (model) => ({ ...model, overlay: null, fresh: null, customizing: false }),
+	restore: (model) => ({ ...model, overlay: null, fresh: null, customizing: false, preferring: false }),
 }).make({
-	init: ($) => ({ route: $.props.route ?? IssueTrackerRoute.Issues(), now: sampleNow, overlay: null, opened: 0, fresh: null, origin: null, history: emptyHistory, undoable: null, sidebar: {}, customizing: false }),
+	init: ($) => ({ route: $.props.route ?? IssueTrackerRoute.Issues(), now: sampleNow, overlay: null, opened: 0, fresh: null, origin: null, history: emptyHistory, undoable: null, sidebar: {}, customizing: false, preferring: false }),
 	subscriptions: ($) => [
 		Router.subscription(IssueTrackerRoute, $.model.route, (route) => IssueTrackerMessage.ChangedRoute({ route })),
 		clock((now) => IssueTrackerMessage.Ticked({ now })),
@@ -315,6 +319,7 @@ export const IssueTrackerNoDeps = Html.component({
 			}
 		},
 		ToggledCustomize: ($, { open }) => $.evolve({ customizing: open }),
+		ToggledPreferences: ($, { open }) => $.evolve({ preferring: open }),
 		ChangedSidebar: ($, { layout }) => $.evolve({ sidebar: layout }),
 		ClosedShortcuts: ($) => $.evolve({ overlay: null }),
 		ChangedIssues: ($, { change, toast }) => $.evolve({ history: pushChange($.model.history, change), undoable: toast }),
@@ -474,15 +479,15 @@ export const IssueTrackerNoDeps = Html.component({
 						app: { name: "Northstar", mark: "N", href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) },
 						agentId: "issue-tracker-shell",
 						sidebarId: SIDEBAR,
-						// the account row opens a menu: your settings, then Sign out
+						// the account row opens a menu: the workspace's settings, your preferences, then Sign out
 						account: {
 							...(h.props.account ?? { id: me.id, name: me.name, meta: me.meta }),
 							items: [
 								{ id: "settings", label: "Settings", href: IssueTrackerRoute.print(IssueTrackerRoute.Settings()) },
-								{ id: "appearance", label: "Appearance", href: IssueTrackerRoute.print(IssueTrackerRoute.SettingsTab({ params: { tab: "appearance" } })) },
+								{ id: "preferences", label: "Preferences" },
 								{ id: "customize", label: "Customize sidebar" },
 							],
-							picked: (id) => (id === "customize" ? IssueTrackerMessage.ToggledCustomize({ open: true }) : undefined),
+							picked: (id) => (id === "customize" ? IssueTrackerMessage.ToggledCustomize({ open: true }) : id === "preferences" ? IssueTrackerMessage.ToggledPreferences({ open: true }) : undefined),
 							signOut: IssueTrackerMessage.FollowedLink({ href: IssueTrackerRoute.print(IssueTrackerRoute.SignIn({ search: { out: "1" } })) }),
 						},
 						current,
@@ -494,6 +499,11 @@ export const IssueTrackerNoDeps = Html.component({
 				menuless.has(route._tag) && TrackerCommands(h, {
 					commands: navigationCommands(issues, views, workspace, now),
 					onCommand: (id) => IssueTrackerMessage.RequestedCommand({ id }),
+				}),
+				Preferences(h, {
+					key: "preferences",
+					props: { open: model.preferring },
+					onEmit: { RequestedClose: () => IssueTrackerMessage.ToggledPreferences({ open: false }) },
 				}),
 				SidebarCustomizer(h, {
 					key: "customize-sidebar",

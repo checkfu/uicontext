@@ -4,14 +4,12 @@ import * as stylex from "@stylexjs/stylex"
 import { Layer, Redacted, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { ApiKeys } from "../../../../blocks/saas/ApiKeys.ts"
-import { Appearance } from "../../../../Appearance.ts"
 import { mayChange, standingOfRole } from "../../../../domain/ChangePolicy.ts"
 import { CsvImport } from "../../../../CsvImport.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { only } from "../../../../Emit.ts"
 import { Members } from "../../../../Members.ts"
 import { Teams } from "../../../../Teams.ts"
-import { NotificationMatrix } from "../../../../NotificationMatrix.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { Select } from "../../../../FormControls.ts"
 import { SettingsBody, SettingsSection } from "../../../../Settings.ts"
@@ -24,7 +22,7 @@ import { me, type NewIssue } from "../../domain/Issue.ts"
 import { CycleSettings } from "../../components/CycleSettings.ts"
 import { localeOf } from "../../../../Locale.ts"
 import { sampleNow } from "../../../shared/clock.ts"
-import { importedIssue, importFields, importSample, inviteRoles, notifyChannels, notifyGroups, roles, SettingsChange } from "../../domain/Settings.ts"
+import { importedIssue, importFields, importSample, inviteRoles, roles, SettingsChange } from "../../domain/Settings.ts"
 import { emptyWorkspace, teams, activeTeams } from "../../domain/Workspace.ts"
 import { WorkflowStates } from "../../components/WorkflowStates.ts"
 import { LabelSettings } from "../../components/LabelSettings.ts"
@@ -37,11 +35,12 @@ import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
 import { ChangeLabels, ChangeSettings, ChangeTemplates, ChangeWorkflow, ImportIssues } from "../../writes.ts"
 
-// `/settings/:tab`: who's in the workspace and who's invited, the workflow's states and templates, what each event tells you and where,
-// how the workspace looks, the API keys, and bringing issues in from a spreadsheet. Each tab is a kit piece; this page wires
-// their requests to the service and passes back how each one settled.
+// `/settings/:tab`: the workspace's settings. Who's in it and who's invited, its teams, cycles, workflow, labels and
+// templates, the API keys, and bringing issues in from a spreadsheet. Each tab is a kit piece; this page wires their
+// requests to the service and passes back how each one settled. Your own look and notifications are Preferences, a
+// window over the app (components/Preferences.ts).
 
-const Tab = Schema.Literals(["members", "teams", "cycles", "workflow", "labels", "templates", "notifications", "appearance", "keys", "import"])
+const Tab = Schema.Literals(["members", "teams", "cycles", "workflow", "labels", "templates", "keys", "import"])
 type Tab = typeof Tab.Type
 
 const SettingsPageMessage = UiSchema.TaggedEnum({
@@ -140,11 +139,6 @@ export const SettingsPageNoDeps = Html.component({
 							}),
 						}) })
 					}
-					case "notifications": return SettingsBody(h, { title: "Notifications", headingLevel: 1, lead: "What you hear about, and where. Changes save as you make them.", children: NotificationMatrix(h, {
-						key: "notify",
-						props: { label: "Events by channel", channels: notifyChannels, groups: notifyGroups, value: w.notify.value, cadence: w.notify.cadence },
-						onEmit: { RequestedChange: ({ value, cadence }) => ask("notify", { _tag: "Notify", value, cadence }) },
-					}) })
 					case "teams": {
 						const manager = mayChange("managers", standingOfRole(w.members.find((m) => m.id === me.id)?.role ?? "member"))
 						return SettingsBody(h, { title: "Teams", headingLevel: 1, lead: "Each team has its own issues, workflow and cycles.", children: Teams(h, {
@@ -173,17 +167,6 @@ export const SettingsPageNoDeps = Html.component({
 							onTeam: (team) => SettingsPageMessage.PickedCyclesTeam({ team }),
 							onChange: (team, cycles) => ask(`cycles:${team}`, { _tag: "TeamCycles", team, cycles }),
 						})
-					}
-					case "appearance": {
-						const admin = mayChange("managers", standingOfRole(w.members.find((m) => m.id === me.id)?.role ?? "member"))
-						return SettingsBody(h, { title: "Appearance", headingLevel: 1, children: Appearance(h, {
-							key: "appearance",
-							props: { workspace: w.appearance, personal: w.personal, outcome: model.outcome, ...(admin ? {} : { readOnly: "Only owners and admins can change this." }) },
-							onEmit: {
-								RequestedWorkspace: ({ appearance }) => ask("workspace", { _tag: "Appearance", appearance }),
-								RequestedPersonal: ({ personal }) => ask("personal", { _tag: "PersonalAppearance", personal }),
-							},
-						}) })
 					}
 					case "keys": return ApiKeys(h, {
 						props: { headingLevel: 1, keys: w.keys, created: model.created, outcome: model.outcome },
@@ -222,7 +205,7 @@ export const SettingsPageNoDeps = Html.component({
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(Tabs(h, {
 				label: "Settings",
 				value: tab,
-				items: [{ value: "members", label: "Members" }, { value: "teams", label: "Teams" }, { value: "cycles", label: "Cycles" }, { value: "workflow", label: "Workflow" }, { value: "labels", label: "Labels" }, { value: "templates", label: "Templates" }, { value: "notifications", label: "Notifications" }, { value: "appearance", label: "Appearance" }, { value: "keys", label: "API keys" }, { value: "import", label: "Import" }],
+				items: [{ value: "members", label: "Members" }, { value: "teams", label: "Teams" }, { value: "cycles", label: "Cycles" }, { value: "workflow", label: "Workflow" }, { value: "labels", label: "Labels" }, { value: "templates", label: "Templates" }, { value: "keys", label: "API keys" }, { value: "import", label: "Import" }],
 				onChange: (tab) => SettingsPageMessage.SelectedTab({ tab }),
 				panel,
 			}))),

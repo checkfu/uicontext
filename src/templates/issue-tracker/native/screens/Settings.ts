@@ -11,19 +11,17 @@ import { Badge } from "../../../../native/Badge.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Chip, ChipList } from "../../../../native/Chip.ts"
 import { Members } from "../../../../native/Members.ts"
-import { NotificationMatrix } from "../../../../native/NotificationMatrix.ts"
 import { PageProp } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { SettingsBody, SettingsSection } from "../../../../native/Settings.ts"
-import { Appearance } from "../../../../native/Appearance.ts"
 import { mayChange, standingOfRole } from "../../../../domain/ChangePolicy.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { me } from "../../domain/Issue.ts"
-import { inviteRoles, notifyChannels, notifyGroups, roles, SettingsChange } from "../../domain/Settings.ts"
+import { inviteRoles, roles, SettingsChange } from "../../domain/Settings.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { GetSettings } from "../../queries/Settings.ts"
 import { IssuesLive } from "../../services/Issues.ts"
@@ -35,17 +33,15 @@ import { WorkflowStates } from "./Workflow.ts"
 import { CycleSettings } from "./CycleSettings.ts"
 import { LabelSettings } from "./Labels.ts"
 
-// Settings on a phone: members and invitations, the team's workflow, cycles, labels and templates, notifications, appearance and API keys, one tab at a time as in
-// the browser. A new key shows once in its sheet, with the system's share sheet to send it where it's
-// needed; revoking one asks first. Importing from a spreadsheet is on the web.
+// The workspace's settings on a phone: members and invitations, the team's workflow, cycles, labels and templates, and API keys,
+// one tab at a time as in the browser. A new key shows once in its sheet, with the system's share sheet to send it where it's
+// needed; revoking one asks first. Importing from a spreadsheet is on the web. Your own look and notifications are
+// Preferences, a sheet from the account menu (Preferences.ts).
 
-// short labels: five fit across a phone
 const tabs = [
 	{ value: "members", label: "People" },
 	{ value: "workflow", label: "Team" },
-	{ value: "notifications", label: "Alerts" },
-	{ value: "appearance", label: "Theme" },
-	{ value: "keys", label: "Keys" },
+	{ value: "keys", label: "API keys" },
 ] as const
 
 const accessOptions = [
@@ -196,30 +192,6 @@ export const SettingsScreenNoDeps = Native.component({
 						RequestedResend: ({ invitation }) => ask(invitation, { _tag: "Resend", id: invitation }),
 						RequestedRevoke: ({ invitation }) => ask(invitation, { _tag: "Revoke", id: invitation }),
 					}),
-				}),
-			})
-			: tab === "appearance"
-			? Appearance(h, {
-				key: "appearance",
-				props: {
-					workspace: w.appearance, personal: w.personal,
-					...(outcome === null ? {} : { outcome }),
-					...(mayChange("managers", standingOfRole(w.members.find((m) => m.id === me.id)?.role ?? "member")) ? {} : { readOnly: "Only owners and admins can change this." }),
-				},
-				onEmit: {
-					RequestedWorkspace: ({ appearance }) => ask("workspace", { _tag: "Appearance", appearance }),
-					RequestedPersonal: ({ personal }) => ask("personal", { _tag: "PersonalAppearance", personal }),
-				},
-			})
-			: tab === "notifications"
-			? SettingsSection(h, {
-				title: "Notifications",
-				description: "What you hear about, and where. Changes save as you make them.",
-				card: false,
-				children: NotificationMatrix(h, {
-					key: "notify",
-					props: { label: "Events by channel", channels: notifyChannels, groups: notifyGroups, value: w.notify.value, cadence: w.notify.cadence },
-					onEmit: { RequestedChange: ({ value, cadence }) => ask("notify", { _tag: "Notify", value, cadence }) },
 				}),
 			})
 			: SettingsSection(h, {

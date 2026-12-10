@@ -578,7 +578,7 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
-	it("opens Settings: members, an API key shown once, and notifications", () =>
+	it("opens Settings: members and an API key shown once", () =>
 		run(
 			Effect.gen(function* () {
 				yield* (yield* Router.Router).navigate(IssueTrackerRoute.print(IssueTrackerRoute.Settings()))
@@ -591,7 +591,20 @@ describe("issue tracker on native", () => {
 				yield* play.fire(Locator.testId("create-key"), "press", press)
 				yield* play.expect(Locator.text("Release script is ready")).toExist()
 				yield* play.expect(Locator.testId("new-key-value")).toExist()
-				yield* play.fire(Locator.testId("settings-tabs-notifications"), "press", press)
+				yield* play.expect(Locator.testId("settings-tabs-notifications")).toBeAbsent()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
+	it("opens your preferences over the app from the account menu: appearance, then notifications", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
+				yield* play.fire(role("button", { name: /account menu$/u }), "press", press)
+				yield* play.fire(Locator.text("Preferences"), "press", press)
+				yield* play.expect(Locator.text("On this device")).toExist()
+				yield* play.fire(role("tab", { name: "Notifications" }), "press", press)
 				yield* play.expect(Locator.text("Assigned to me")).toExist()
 			}),
 			{ routes: IssueTrackerRoute },
