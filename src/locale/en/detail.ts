@@ -16,4 +16,5 @@ export const detailLabels = {
 	"detail.title": "Title",
 	"detail.titleTitletextEdit": "Title: {titleText}. Edit",
 	"detail.trail": "Trail",
+	"detail.moreActions": "More actions",
 } as const

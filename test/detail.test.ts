@@ -92,6 +92,14 @@ const kinds = (): DetailProps =>
 		},
 	})
 
+describe("Detail's More actions menu", () => {
+	it("asks for the action an item of the menu names", () => {
+		const s = Story.start(Detail, { ...kinds(), more: [{ _tag: "Item", value: "copy", label: "Make a copy" }] })
+		s.send(DetailMessage.PickedMore({ action: "copy" }))
+		s.emitted(DetailEvents.RequestedAction({ action: "copy", items: ["t1"] }))
+	})
+})
+
 describe("Detail edits every field kind", () => {
 	it("types a URL, an email, a phone number and file URLs in inputs of their type", () => {
 		const s = Story.start(Detail, kinds())

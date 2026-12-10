@@ -162,6 +162,8 @@ export class Issues extends Context.Service<Issues, {
 	readonly snooze: (id: string, until: string | null) => Effect.Effect<void>
 	/** clears it from the inbox */
 	readonly archive: (id: string) => Effect.Effect<void>
+	/** puts the issue in the signed-in person's inbox at `until`, an ISO time */
+	readonly remind: (issue: string, until: string) => Effect.Effect<void, IssueNotFound>
 	/** what the model suggests for the issues waiting in triage */
 	readonly suggestions: Effect.Effect<ReadonlyArray<TriageSuggestion>, Unreachable>
 	/** accepts a suggestion, with its value or another the model considered, or dismisses it */
@@ -685,6 +687,12 @@ export class Issues extends Context.Service<Issues, {
 				return until === null ? rest : { ...rest, snoozedUntil: until }
 			}))),
 			archive: (id) => roundTrip(Ref.update(inbox, (all) => all.filter((n) => n.id !== id))),
+			// a reminder is a notification asleep until its time: the inbox shows it then
+			remind: (issue, until) => roundTrip(Effect.gen(function* () {
+				const found = yield* find(issue)
+				const id = yield* freshId("note")
+				yield* Ref.update(inbox, (all) => [...all.filter((n) => !(n.issue === found.id && n.kind === "reminder")), { id, issue: found.id, kind: "reminder", actor: meActor.id, text: "You asked to be reminded", at: until, read: false, snoozedUntil: until }])
+			})),
 			suggestions: read(currentSuggestions),
 			decideSuggestion: (id, { accept, value }) => roundTrip(Effect.gen(function* () {
 				const suggestion = (yield* currentSuggestions).find((s) => s.id === id)

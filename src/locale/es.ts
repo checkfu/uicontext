@@ -1228,6 +1228,7 @@ export const es: Translation = {
 	"detail.title": "Título",
 	"detail.titleTitletextEdit": "Título: {titleText}. Editar",
 	"detail.trail": "Historial",
+	"detail.moreActions": "Más acciones",
 	"dialog.cancel": "Cancelar",
 	"dialog.expand": "Ampliar",
 	"dialog.shrink": "Reducir",

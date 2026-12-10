@@ -498,6 +498,28 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("copies an issue, sets a reminder and deletes it from the issue's More actions menu", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* (yield* Router.Router).navigate("/issues/WEB-40")
+				yield* play.expect(role("button", { name: "More actions" })).toExist()
+				yield* play.fire(role("button", { name: "More actions" }), "press", press)
+				yield* play.fire(role("menuitem", { name: "Remind me" }), "press", press)
+				yield* play.fire(role("menuitem", { name: "Tomorrow" }), "press", press)
+				yield* play.expect(Locator.text("Back in your inbox tomorrow")).toExist()
+				yield* play.fire(role("button", { name: "More actions" }), "press", press)
+				yield* play.fire(role("menuitem", { name: "Delete issue" }), "press", press)
+				yield* play.expect(role("button", { name: "Restore" })).toExist()
+				yield* play.fire(role("button", { name: "Restore" }), "press", press)
+				yield* play.fire(role("button", { name: "More actions" }), "press", press)
+				yield* play.fire(role("menuitem", { name: "Make a copy" }), "press", press)
+				yield* play.expect(Locator.text("Made a copy: WEB-")).toExist()
+				yield* play.expect(Locator.text("Pay button stays disabled after a retry (copy)")).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("changes a project's blockers", () =>
 		run(
 			Effect.gen(function* () {

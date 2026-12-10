@@ -1,6 +1,8 @@
 import { Option, Schema } from "effect"
 import { type Item, type Property, type PropertyOption, type SavedView, Value } from "../../domain/Record.ts"
 import type { CommandItem } from "../../CommandMenu.ts"
+import type { MenuEntry } from "../../Menu.core.ts"
+import { snoozeChoices } from "./domain/Inbox.ts"
 import { issueShortcuts, relationLabels, relationsOf, type RelationKey, relationKeys, statusGlyph } from "./domain/Issue.ts"
 import { cycleName, cycleState, type Workspace, activeTeams, emptyWorkspace, isDeleted } from "./domain/Workspace.ts"
 import { IssueTrackerRoute, MINE, searchRoute } from "./routes.ts"
@@ -23,6 +25,10 @@ export const TrackerCommand = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("archive", { on: Schema.Boolean }),
 	/** deletes an issue, or restores a deleted one */
 	Schema.TaggedStruct("delete", { on: Schema.Boolean }),
+	/** a new issue like this one */
+	Schema.TaggedStruct("copy", {}),
+	/** back in the inbox at `until` */
+	Schema.TaggedStruct("remind", { until: Schema.String, label: Schema.String }),
 	Schema.TaggedStruct("create", {}),
 	Schema.TaggedStruct("shortcuts", {}),
 ])
@@ -168,11 +174,20 @@ export const issueCommands: (issue: Item, fields: ReadonlyArray<Property>, issue
 	if (typeof duplicate === "string") out.push({ id: idOf({ _tag: "unrelate", key: "duplicateOf", target: duplicate }), label: "Remove duplicate", hint: duplicate, group: "Relations", keywords: ["duplicate", "unmark", "undo"] })
 	if (archive === "archive") out.push({ id: idOf({ _tag: "archive", on: true }), label: "Archive issue", group: "This issue", keywords: ["archive", "hide", "done"] })
 	if (archive === "unarchive") out.push({ id: idOf({ _tag: "archive", on: false }), label: "Unarchive issue", group: "This issue", keywords: ["archive", "restore"] })
+	if (!isDeleted(issue)) out.push({ id: idOf({ _tag: "copy" }), label: "Make a copy", group: "This issue", keywords: ["duplicate", "clone", "copy"] })
 	out.push(isDeleted(issue)
 		? { id: idOf({ _tag: "delete", on: false }), label: "Restore issue", group: "This issue", keywords: ["undelete", "trash", "restore"] }
 		: { id: idOf({ _tag: "delete", on: true }), label: "Delete issue", group: "This issue", keywords: ["remove", "trash"] })
 	return out
 })
+
+/** The issue's "…" menu: a copy, a reminder, and Delete last, apart. A deleted issue has none: its banner restores it. */
+export const issueMore: (issue: Item, now: string) => ReadonlyArray<MenuEntry> = /* @__PURE__ */ once(0, (issue: Item, now: string): ReadonlyArray<MenuEntry> => isDeleted(issue) ? [] : [
+	{ _tag: "Item", value: idOf({ _tag: "copy" }), label: "Make a copy" },
+	{ _tag: "Submenu", value: "remind", label: "Remind me", entries: snoozeChoices(now).map((c) => ({ _tag: "Item" as const, value: idOf({ _tag: "remind", until: c.until, label: c.label }), label: c.label })) },
+	{ _tag: "Separator" },
+	{ _tag: "Item", value: idOf({ _tag: "delete", on: true }), label: "Delete issue", tone: "danger" },
+])
 
 /** Each relation's page of issues to pick, made once for a list of issues; the issue itself is left out where it's shown. */
 const relationChoices = /* @__PURE__ */ once(
