@@ -48,6 +48,11 @@ export interface Theme {
 	readonly scheme: "light" | "dark"
 	/** the platform the app runs on, for the few looks that differ: "android", or "ios" otherwise */
 	readonly os: "ios" | "android"
+	/**
+	 * the reader's text size, as a multiple of the default (1). Past `LARGE_TEXT` a row's pieces stack,
+	 * as the system's do at the accessibility sizes, rather than squeeze its words
+	 */
+	readonly textScale: number
 	/** a monospace family the platform has, or the app's own `fonts.mono` */
 	readonly monospace: string
 	/**
@@ -117,6 +122,7 @@ const resolve = (value: ThemeValue): Theme => {
 		name,
 		scheme: value.scheme,
 		os: value.os === "android" ? "android" : "ios",
+		textScale: value.textScale ?? 1,
 		monospace,
 		color: surfaces(pick(l.color, dark), dark, value.os),
 		status: pick(l.status, dark),
@@ -148,6 +154,9 @@ const resolve = (value: ThemeValue): Theme => {
 	}
 }
 
+/** The reader's text size past which a row stacks its pieces: the system's accessibility sizes. */
+export const LARGE_TEXT = 1.4
+
 /** The default language in light, with the system's fonts: what a piece draws in without a provider. */
 export const defaultTheme: ThemeValue = { name: "default", scheme: "light", reduceMotion: false, fonts: {} }
 
@@ -155,7 +164,7 @@ const resolved = new Map<string, Theme>()
 
 /** A theme value's resolved values, made once per value. */
 export const themeFor = (value: ThemeValue): Theme => {
-	const key = JSON.stringify([value.name, value.scheme, value.reduceMotion, value.os === "android", value.scale, value.fonts.sans, value.fonts.mono, value.fonts.serif])
+	const key = JSON.stringify([value.name, value.scheme, value.reduceMotion, value.os === "android", value.scale, value.textScale ?? 1, value.fonts.sans, value.fonts.mono, value.fonts.serif])
 	let theme = resolved.get(key)
 	if (theme === undefined) {
 		theme = resolve(value)
@@ -238,9 +247,10 @@ const ThemeMessage = UiSchema.TaggedEnum({
 	ChangedSystemScheme: { scheme: Schema.Literals(["light", "dark"]) },
 	ChangedReduceMotion: { enabled: Schema.Boolean },
 	FoundDevice: { os: Schema.String, scale: Schema.Number },
+	ChangedTextScale: { scale: Schema.Number },
 })
 
-const ThemeModel = Schema.Struct({ system: Schema.Literals(["light", "dark"]), reduceMotion: Schema.Boolean, os: Schema.String, scale: Schema.Number })
+const ThemeModel = Schema.Struct({ system: Schema.Literals(["light", "dark"]), reduceMotion: Schema.Boolean, os: Schema.String, scale: Schema.Number, textScale: Schema.Number })
 
 const valueOf = (props: ThemeProviderProps, model: typeof ThemeModel.Type): ThemeValue => ({
 	name: props.name ?? "default",
@@ -248,6 +258,7 @@ const valueOf = (props: ThemeProviderProps, model: typeof ThemeModel.Type): Them
 	reduceMotion: model.reduceMotion,
 	os: model.os,
 	scale: model.scale,
+	textScale: model.textScale,
 	fonts: props.fonts ?? {},
 })
 
@@ -261,11 +272,12 @@ const ThemeOwner = Native.component({
 	message: ThemeMessage,
 	shares: { key: ThemeKey, value: ({ props, model }) => valueOf(props, model), schema: ThemeValue },
 }).make({
-	init: () => ({ system: "light", reduceMotion: false, os: "unknown", scale: 1 }),
+	init: () => ({ system: "light", reduceMotion: false, os: "unknown", scale: 1, textScale: 1 }),
 	update: {
 		ChangedSystemScheme: ($, { scheme }) => $.evolve({ system: scheme }),
 		ChangedReduceMotion: ($, { enabled }) => $.evolve({ reduceMotion: enabled }),
 		FoundDevice: ($, { os, scale }) => $.evolve({ os, scale }),
+		ChangedTextScale: ($, { scale }) => $.evolve({ textScale: scale }),
 	},
 	subscriptions: ({ props, model }) => [
 		// the status bar's text and icons in the scheme's contrast; Android draws the app under them
@@ -275,6 +287,8 @@ const ThemeOwner = Native.component({
 			: Appearance.onChange((scheme) => ThemeMessage.ChangedSystemScheme({ scheme })),
 		AccessibilityInfo.onChange("reduceMotion", (enabled) => ThemeMessage.ChangedReduceMotion({ enabled })),
 		platform,
+		// the reader's text size, now and as they change it in Settings
+		Dimensions.onChange(({ window }) => ThemeMessage.ChangedTextScale({ scale: window.fontScale })),
 	],
 	parts: (p, model) => themeFor(valueOf(p.props, model)),
 })

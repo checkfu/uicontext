@@ -178,6 +178,19 @@ describe("native lists and records", () => {
 		expect(styleOf(s.get(rule)).marginStart).toBe(light.space.xl + avatarBox("md") + light.space.lg)
 	})
 
+	it("GroupedRow: at the largest text sizes a value goes under its label, so neither breaks mid-word", () => {
+		const valueBeside = (textScale: number) => {
+			const s = start("grouped")
+			s.shared(themeSource.provider, { name: "default", scheme: "light", reduceMotion: false, fonts: {}, textScale })
+			const row = s.get(role("link", { name: "Notifications, On" }))
+			const value = Locator.elements(row).find((n) => n.tag === "text" && Locator.textOf(n) === "On")
+			expect(value).toBeDefined()
+			return (row.children ?? []).includes(value)
+		}
+		expect(valueBeside(1)).toBe(true)
+		expect(valueBeside(1.65)).toBe(false)
+	})
+
 	it("GroupedRow: a choice is a radio, checked when picked, its glyph where an icon would sit", () => {
 		const s = start("choices")
 		expect(styleOf(s.get(role("radio", { name: "Urgent" }))).accessibilityState).toMatchObject({ checked: true })
