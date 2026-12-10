@@ -241,6 +241,19 @@ describe("native lists and records", () => {
 			}),
 		))
 
+	it("SettingList: a row that opens its own page shows its summary and status, and a press asks to open it", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(SettingList, {
+					label: "Notifications",
+					items: [{ id: "slack", label: "Slack", opens: true, summary: "#eng-alerts", status: "attention" as const }],
+				})
+				yield* play.expect(Locator.testId("setting-slack-attention")).toExist()
+				yield* play.fire(role("button", { name: "Slack: #eng-alerts" }), "press", press)
+				expect(play.root.emitted).toEqual([SettingListEvents.RequestedOpen({ id: "slack" })])
+			}),
+		))
+
 	it("SettingList: Back closes the options without asking", () =>
 		run(
 			Effect.gen(function* () {

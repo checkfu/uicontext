@@ -34,6 +34,10 @@ const styles = themed((t) => ({
 	value: { ...t.type.body, fontSize: t.font.lg, color: t.color.muted, flexShrink: 1, maxWidth: "45%" },
 	options: { marginHorizontal: -t.space.md },
 	option: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.md, borderRadius: t.corner.control, borderCurve: "continuous" },
+	dot: { width: 8, height: 8, borderRadius: t.corner.pill },
+	dot_on: { backgroundColor: t.color.success },
+	dot_off: { backgroundColor: t.color.lineStrong },
+	dot_attention: { backgroundColor: t.color.caution },
 	optionLabel: { ...t.type.control, fontSize: t.font.lg, color: t.color.fg, flex: 1, minWidth: 0 },
 } as const))
 
@@ -61,8 +65,28 @@ export const SettingList = Native.component(SettingListLogic).make({
 			// the control says the label and hint itself, so the row is one stop for a screen reader
 			const text = h.view.style(s.text).prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true).children(label, ...details)
 			const options = item.options
+			// a row that opens its own page: dot, summary and ›, and a press asks to open it
+			const opening =
+				item.opens === true &&
+				Pressable(h, { onPress: SettingListCoreMessage.PressedOpen({ id: item.id }), props: { ...pressFeedback(s.pressed) } })
+					.style(s.choice)
+					.prop("role", "button")
+					.prop("accessibilityLabel", item.summary === undefined ? item.label : `${item.label}: ${item.summary}`)
+					.prop("accessibilityHint", hint)
+					.prop("testID", `setting-${item.id}`)
+					.children(
+						h.view.style(s.head).children(
+							h.view.style(s.text).prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true).children(label),
+							item.status !== undefined && h.view.style({ ...s.dot, ...s[`dot_${item.status}`] }).prop("testID", `setting-${item.id}-${item.status}`),
+							item.summary !== undefined && h.text.style(s.value).prop("numberOfLines", 1).prop("importantForAccessibility", "no").children(item.summary),
+							Icon(h, "forward", { size: 16, color: theme.color.faint }),
+						),
+						h.view.prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true).children(...details),
+					)
 			const control =
-				options === undefined
+				opening !== false
+					? opening
+					: options === undefined
 					? h.view.style(s.row).children(
 							text,
 							Switch(h, {
