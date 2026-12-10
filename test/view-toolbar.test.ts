@@ -354,6 +354,7 @@ const Page = Html.component({
 					RequestedRenameView: () => undefined,
 					RequestedShareView: () => undefined,
 					RequestedEditField: () => undefined,
+					RequestedMakeDefault: () => undefined,
 				},
 			}),
 			h.output.children(`saved=${model.saved.join("|")} layout=${model.view.layout}`),
