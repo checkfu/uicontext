@@ -112,6 +112,7 @@ import { inboxLabels } from "./en/inbox.ts"
 import { favoriteButtonLabels } from "./en/favoriteButton.ts"
 import { similarListLabels } from "./en/similarList.ts"
 import { draftListLabels } from "./en/draftList.ts"
+import { saveConflictLabels } from "./en/saveConflict.ts"
 import { customerRequestsLabels } from "./en/customerRequests.ts"
 import { periodDigestLabels } from "./en/periodDigest.ts"
 import { releasePipelineLabels } from "./en/releasePipeline.ts"
@@ -393,6 +394,7 @@ export const en = {
 	...favoriteButtonLabels,
 	...similarListLabels,
 	...draftListLabels,
+	...saveConflictLabels,
 	...customerRequestsLabels,
 	...periodDigestLabels,
 	...releasePipelineLabels,

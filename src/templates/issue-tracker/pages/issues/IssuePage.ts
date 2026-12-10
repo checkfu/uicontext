@@ -50,7 +50,6 @@ import { RecordLinks } from "../../../../RecordLinks.ts"
 import { PullRequestCard } from "../../../../PullRequest.ts"
 import { Summary } from "../../../../Summary.ts"
 import { TriageSuggestions } from "../../components/TriageSuggestions.ts"
-import { DocumentList } from "../../components/DocumentList.ts"
 import { similarIssues } from "../../domain/Similar.ts"
 import { SimilarList } from "../../../../SimilarList.ts"
 import { Reacting, withReacting } from "../../domain/Reacting.ts"
@@ -570,7 +569,6 @@ export const IssuePageNoDeps = Html.component({
 								}),
 							}),
 						),
-						DocumentList(h, { key: `docs:${issue.id}`, props: { home: { _tag: "Issue", issue: issue.id }, now: h.props.now } }),
 						CopyButton(h, { key: `branch:${issue.id}`, props: { value: branchName(issue.id, issue.title, me.name), label: "Copy branch name", emphasis: "ghost" } }),
 						h.section.attrs({ "aria-labelledby": `issue-${issue.id}-activity`, ...sx(styles.section) }).children(
 							h.div.attrs(sx(styles.sectionHead)).children(

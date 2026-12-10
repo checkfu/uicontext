@@ -398,7 +398,7 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
-	it("renames, deletes and stars a view, and opens a team's documents, from a long press in the drawer", () =>
+	it("renames, deletes and stars a view from a long press in the drawer", () =>
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
@@ -423,9 +423,6 @@ describe("issue tracker on native", () => {
 				yield* play.fire(views, "longPress", press)
 				yield* play.fire(role("menuitem", { name: "Remove from favorites" }), "press", press)
 				yield* play.expect(views).toBeAbsent()
-				yield* play.fire(role("link", { name: "Web" }), "longPress", press)
-				yield* play.fire(role("menuitem", { name: "Documents" }), "press", press)
-				yield* play.expect(role("heading", { name: "Documents" })).toExist()
 			}),
 			{ routes: IssueTrackerRoute },
 		))
@@ -563,28 +560,6 @@ describe("issue tracker on native", () => {
 				yield* play.expect(role("heading", { name: "Holiday freeze" })).toExist()
 				yield* play.fire(Locator.testId("start-cycle"), "press", press)
 				yield* play.expect(Locator.text("Cycle 24 is still running. End it first.")).toExist()
-			}),
-			{ routes: IssueTrackerRoute },
-		))
-
-	it("opens a project's document, writes a new one, and restores one from the trash", () =>
-		run(
-			Effect.gen(function* () {
-				yield* (yield* Router.Router).navigate("/projects/checkout")
-				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
-				yield* play.expect(Locator.testId("document-row-doc-checkout-spec")).toExist()
-				yield* play.fire(Locator.testId("document-trash"), "press", press)
-				yield* play.fire(Locator.testId("restore-doc-checkout-old"), "press", press)
-				yield* play.expect(Locator.testId("document-row-doc-checkout-old")).toExist()
-				yield* play.fire(Locator.testId("new-document"), "press", press)
-				yield* play.fire(Locator.testId("create-document"), "press", press)
-				yield* play.expect(Locator.text("Give the document a title.")).toExist()
-				yield* play.fire(Locator.testId("new-document-title"), "input", { value: "Launch plan" })
-				yield* play.fire(Locator.testId("create-document"), "press", press)
-				yield* play.expect(Locator.testId("document-title")).toExist()
-				yield* play.expect(Locator.text("No comments yet.")).toExist()
-				yield* play.fire(Locator.testId("trash-document"), "press", press)
-				yield* play.expect(Locator.text("This document is in the trash. Restore it to edit.")).toExist()
 			}),
 			{ routes: IssueTrackerRoute },
 		))

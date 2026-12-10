@@ -9,15 +9,15 @@ import { IssueTrackerRoute, MINE, viewHref } from "../routes.ts"
 
 export const FavoritesTag = /* @__PURE__ */ Query.Tag("issue-tracker/favorites")
 
-export const FavoriteKind = /* @__PURE__ */ Schema.Literals(["issue", "project", "cycle", "view", "document", "team"])
+export const FavoriteKind = /* @__PURE__ */ Schema.Literals(["issue", "project", "cycle", "view", "team"])
 export type FavoriteKind = typeof FavoriteKind.Type
 
 const KIND_NAMES: Readonly<Record<FavoriteKind, string>> = {
-	issue: "Issue", project: "Project", cycle: "Cycle", view: "View", document: "Document", team: "Team",
+	issue: "Issue", project: "Project", cycle: "Cycle", view: "View", team: "Team",
 }
 
 const KIND_ICONS: Readonly<Record<FavoriteKind, IconName>> = {
-	issue: "issues", project: "target", cycle: "clock", view: "grid", document: "doc", team: "person",
+	issue: "issues", project: "target", cycle: "clock", view: "grid", team: "person",
 }
 
 const kindOf = (kind: string): FavoriteKind | undefined => (kind in KIND_NAMES ? (kind as FavoriteKind) : undefined)
@@ -33,7 +33,6 @@ export const favoriteHref = (favorite: Favorite, first?: string): string => {
 		case "project": return IssueTrackerRoute.print(IssueTrackerRoute.Project({ params: { id: target } }))
 		case "cycle": return IssueTrackerRoute.print(IssueTrackerRoute.Cycle({ params: { id: target } }))
 		case "view": return target.startsWith(MINE) ? viewHref(target, first, { _tag: "Mine" }) : viewHref(target, first)
-		case "document": return IssueTrackerRoute.print(IssueTrackerRoute.Document({ params: { id: target } }))
 		case "team": return IssueTrackerRoute.print(IssueTrackerRoute.Team({ params: { team: target } }))
 		default: return IssueTrackerRoute.print(IssueTrackerRoute.Issues())
 	}
