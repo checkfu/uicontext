@@ -21,7 +21,8 @@ import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/
 import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
 import { commentCount, editSaid, unrelatedValue, type IssueDetail, issueCopyActions, issueFieldsFor, issuePanel, meActor, members, mergeProblem, pullRequestLine } from "../../domain/Issue.ts"
-import { canArchive, emptyWorkspace, isArchived, teamIn } from "../../domain/Workspace.ts"
+import { canArchive, emptyWorkspace, isArchived, isDeleted, teamIn } from "../../domain/Workspace.ts"
+import { deletedBanner } from "../../archive.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
 import { SaveOnLeave } from "../../../shared/native/leave.ts"
 import { Issues } from "../../services/Issues.ts"
@@ -273,7 +274,9 @@ export const IssueScreen = Native.component({
 		const text = toMarkdown(description).trim()
 		const team = teamIn(workspace, String(issue.values["team"] ?? ""))
 		const duplicate = issue.values["duplicateOf"]
-		const banner = isArchived(issue)
+		const banner = isDeleted(issue)
+			? { tone: "danger" as const, text: deletedBanner(issue, h.props.now), action: { id: "restore", label: "Restore" } }
+			: isArchived(issue)
 			? { tone: "neutral" as const, text: "Archived. It's out of every list until it's unarchived.", action: { id: "unarchive", label: "Unarchive" } }
 			: typeof duplicate === "string" ? { tone: "neutral" as const, text: `Closed as a duplicate of ${duplicate}.`, action: { id: "unmark", label: "Remove duplicate" } }
 			: null
@@ -281,6 +284,7 @@ export const IssueScreen = Native.component({
 		const acted = (action: string) => {
 			const request = `action:${action}:${model.outcomes.length}`
 			return action === "archive" || action === "unarchive" ? IssueMessage.RequestedEdit({ request, item: issue.id, key: "archivedAt", value: action === "archive" ? h.props.now : null })
+				: action === "delete" || action === "restore" ? IssueMessage.RequestedEdit({ request, item: issue.id, key: "deletedAt", value: action === "delete" ? h.props.now : null })
 				: action === "unmark" && typeof duplicate === "string" ? IssueMessage.RequestedEdit({ request, item: issue.id, key: "duplicateOf", value: unrelatedValue(issue, "duplicateOf", duplicate) })
 				: undefined
 		}
@@ -296,7 +300,10 @@ export const IssueScreen = Native.component({
 					// the bar's title is already the issue's id: the trail names its team alone
 					...(team === undefined ? {} : { trail: [team.name] }),
 					banner,
-					...(canArchive(workspace.states, issue) ? { actions: [{ id: "archive", label: "Archive" }] } : {}),
+					actions: [
+						...(canArchive(workspace.states, issue) ? [{ id: "archive", label: "Archive" }] : []),
+						...(isDeleted(issue) ? [] : [{ id: "delete", label: "Delete", tone: "danger" as const }]),
+					],
 				},
 				// the screen shows no previous and next
 				onEmit: { RequestedNewChoice: ({ key, label }) => (key === "labels" ? IssueMessage.RequestedNewLabel({ label }) : undefined), RequestedEdit: (e) => IssueMessage.RequestedEdit(e), RequestedAction: ({ action }) => acted(action), RequestedOpen: () => undefined },

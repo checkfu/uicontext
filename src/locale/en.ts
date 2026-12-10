@@ -113,6 +113,7 @@ import { inboxLabels } from "./en/inbox.ts"
 import { favoriteButtonLabels } from "./en/favoriteButton.ts"
 import { similarListLabels } from "./en/similarList.ts"
 import { draftListLabels } from "./en/draftList.ts"
+import { trashListLabels } from "./en/trashList.ts"
 import { triageActionsLabels } from "./en/triageActions.ts"
 import { snoozePickerLabels } from "./en/snoozePicker.ts"
 import { saveConflictLabels } from "./en/saveConflict.ts"
@@ -402,6 +403,7 @@ export const en = {
 	...favoriteButtonLabels,
 	...similarListLabels,
 	...draftListLabels,
+	...trashListLabels,
 	...triageActionsLabels,
 	...snoozePickerLabels,
 	...saveConflictLabels,

@@ -68,6 +68,7 @@ const ProjectsPage = Component.lazy("ProjectsPage", () => import("./pages/later.
 const SearchPage = Component.lazy("SearchPage", () => import("./pages/later.ts").then((module) => module.SearchPage))
 const TriagePage = Component.lazy("TriagePage", () => import("./pages/later.ts").then((module) => module.TriagePage))
 const IssueDraftsPage = Component.lazy("IssueDraftsPage", () => import("./pages/later.ts").then((module) => module.IssueDraftsPage))
+const ArchivePage = Component.lazy("ArchivePage", () => import("./pages/later.ts").then((module) => module.ArchivePage))
 const FavoritesPage = Component.lazy("FavoritesPage", () => import("./pages/later.ts").then((module) => module.FavoritesPage))
 const Preferences = Component.lazy("Preferences", () => import("./pages/later.ts").then((module) => module.Preferences))
 
@@ -206,7 +207,7 @@ const goKeys: ReadonlyArray<readonly [string, string, IssueTrackerRoute]> = [
 ]
 
 /** Screens with no command menu of their own: the root mounts the shared one there, so Mod+K works everywhere. */
-const menuless: ReadonlySet<IssueTrackerRoute["_tag"]> = new Set(["IssueDrafts", "Favorites", "Settings", "SettingsTab"])
+const menuless: ReadonlySet<IssueTrackerRoute["_tag"]> = new Set(["IssueDrafts", "Favorites", "Archive", "Deleted", "Settings", "SettingsTab"])
 
 /** The keyboard shortcut sheet's groups: what each key does, where. */
 const sheet: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, ReadonlyArray<string>]>]> = [
@@ -366,6 +367,7 @@ export const IssueTrackerNoDeps = Html.component({
 				case "Projects": case "Project": return "projects"
 				case "IssueDrafts": return "issue-drafts"
 				case "Favorites": return "favorites"
+				case "Archive": case "Deleted": return "archive"
 				case "Search": return "search"
 				case "Settings": case "SettingsTab": return "settings"
 				default: return undefined
@@ -405,6 +407,8 @@ export const IssueTrackerNoDeps = Html.component({
 			Project: (r) => ProjectPage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now }, onEmit: onCreate }),
 			IssueDrafts: () => IssueDraftsPage(h, { key: "issue-drafts", props: { now }, onEmit: { RequestedOpenDraft: ({ id }) => IssueTrackerMessage.RequestedOpenDraft({ id }) } }),
 			Favorites: () => FavoritesPage(h, { key: "favorites", props: {} }),
+			Archive: () => ArchivePage(h, { key: "archive", props: { tab: "archived", now } }),
+			Deleted: () => ArchivePage(h, { key: "archive", props: { tab: "deleted", now } }),
 			Search: (r) => SearchPage(h, { key: "search", props: { query: r.search.q ?? "", now }, onEmit: onCreate }),
 			Settings: () => SettingsPage(h, { key: "settings", props: { tab: "members" } }),
 			SettingsTab: (r) => SettingsPage(h, { key: "settings", props: { tab: r.params.tab } }),
@@ -429,6 +433,7 @@ export const IssueTrackerNoDeps = Html.component({
 			{ id: "issues", label: teamViews[0]?.label ?? "All issues", href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()), icon: "issues" },
 			{ id: "cycles", label: "Cycles", href: IssueTrackerRoute.print(IssueTrackerRoute.Cycles()), icon: "clock" },
 			{ id: "projects", label: "Projects", href: IssueTrackerRoute.print(IssueTrackerRoute.Projects()), icon: "target" },
+			{ id: "archive", label: "Archive", href: IssueTrackerRoute.print(IssueTrackerRoute.Archive()), icon: "archive" },
 			{ id: "settings", label: "Settings", href: IssueTrackerRoute.print(IssueTrackerRoute.Settings()), icon: "settings" },
 		] }
 		// what the person starred, in their order, then the way to reorder them

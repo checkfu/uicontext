@@ -1740,6 +1740,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/transferList.ts"
         },
         {
+          "path": "src/locale/en/trashList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/trashList.ts"
+        },
+        {
           "path": "src/locale/en/treeSelect.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/treeSelect.ts"
@@ -3218,6 +3223,11 @@
           "path": "src/locale/en/transferList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/transferList.ts"
+        },
+        {
+          "path": "src/locale/en/trashList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/trashList.ts"
         },
         {
           "path": "src/locale/en/treeSelect.ts",
@@ -4705,6 +4715,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/transferList.ts"
         },
         {
+          "path": "src/locale/en/trashList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/trashList.ts"
+        },
+        {
           "path": "src/locale/en/treeSelect.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/treeSelect.ts"
@@ -6188,6 +6203,11 @@
           "path": "src/locale/en/transferList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/transferList.ts"
+        },
+        {
+          "path": "src/locale/en/trashList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/trashList.ts"
         },
         {
           "path": "src/locale/en/treeSelect.ts",
@@ -7678,6 +7698,11 @@
           "path": "src/locale/en/transferList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/transferList.ts"
+        },
+        {
+          "path": "src/locale/en/trashList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/trashList.ts"
         },
         {
           "path": "src/locale/en/treeSelect.ts",
@@ -21465,6 +21490,112 @@
           "path": "src/locale/en/locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "trash-list",
+      "type": "registry:item",
+      "title": "Trash List",
+      "description": "Deleted records kept for a while, each with Restore and the days it has left; archived ones too, kept until brought back.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/glyphs"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/TrashList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TrashList.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Trash.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Trash.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/trashList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/trashList.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -46291,6 +46422,11 @@
           "target": "~/src/ui/uicontext/components/domain/ToolCall.ts"
         },
         {
+          "path": "src/domain/Trash.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Trash.ts"
+        },
+        {
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
@@ -48413,6 +48549,11 @@
           "target": "~/src/ui/uicontext/components/TransferList.ts"
         },
         {
+          "path": "src/TrashList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TrashList.ts"
+        },
+        {
           "path": "src/TreeSelect.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/TreeSelect.ts"
@@ -49606,6 +49747,11 @@
           "path": "src/domain/ToolCall.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/ToolCall.ts"
+        },
+        {
+          "path": "src/domain/Trash.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Trash.ts"
         },
         {
           "path": "src/domain/Upload.ts",
@@ -51051,6 +51197,11 @@
           "path": "src/locale/en/transferList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/transferList.ts"
+        },
+        {
+          "path": "src/locale/en/trashList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/trashList.ts"
         },
         {
           "path": "src/locale/en/treeSelect.ts",
@@ -56225,6 +56376,124 @@
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/custom.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/custom.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "trash-list-native",
+      "type": "registry:item",
+      "title": "Trash List for Effect UI Native",
+      "description": "The trash list for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Trash.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Trash.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/trashList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/trashList.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Separator.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/TrashList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TrashList.ts"
         },
         {
           "path": "src/native/tokens.ts",
@@ -88017,6 +88286,7 @@
         "checkfu/uicontext/teams",
         "checkfu/uicontext/timeline",
         "checkfu/uicontext/toast",
+        "checkfu/uicontext/trash-list",
         "checkfu/uicontext/triage-actions",
         "checkfu/uicontext/view-toolbar",
         "checkfu/uicontext/viewing-now"
@@ -88438,6 +88708,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/agent.ts"
         },
         {
+          "path": "src/templates/issue-tracker/archive.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/archive.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/commands.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/commands.ts"
@@ -88638,6 +88913,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/IssuesPage.ts"
         },
         {
+          "path": "src/templates/issue-tracker/pages/archive/ArchivePage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/archive/ArchivePage.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/pages/cycles/CyclePage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/cycles/CyclePage.ts"
@@ -88731,6 +89011,11 @@
           "path": "src/templates/issue-tracker/queries/ListNotifications.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ListNotifications.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/ListPutAway.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ListPutAway.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/ListSuggestions.ts",
@@ -97037,6 +97322,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Trash.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Trash.ts"
+        },
+        {
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
@@ -97295,6 +97585,11 @@
           "path": "src/locale/en/toast.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/toast.ts"
+        },
+        {
+          "path": "src/locale/en/trashList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/trashList.ts"
         },
         {
           "path": "src/locale/en/triageActions.ts",
@@ -97662,6 +97957,11 @@
           "target": "~/src/ui/uicontext/components/native/Toast.ts"
         },
         {
+          "path": "src/native/TrashList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TrashList.ts"
+        },
+        {
           "path": "src/native/TriageActions.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TriageActions.ts"
@@ -97680,6 +97980,11 @@
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/archive.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/archive.ts"
         },
         {
           "path": "src/templates/issue-tracker/components/ago.ts",
@@ -97810,6 +98115,11 @@
           "path": "src/templates/issue-tracker/native/main.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/main.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/native/screens/Archive.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Archive.ts"
         },
         {
           "path": "src/templates/issue-tracker/native/screens/CycleSettings.ts",
@@ -97945,6 +98255,11 @@
           "path": "src/templates/issue-tracker/queries/ListNotifications.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ListNotifications.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/ListPutAway.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ListPutAway.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/ListSuggestions.ts",

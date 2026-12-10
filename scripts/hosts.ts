@@ -187,6 +187,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	"sla-badge": { title: "SLA Badge", views: { native: ["src/native/SlaBadge.ts"] } },
 	"favorite-button": { title: "Favorite Button", views: { native: ["src/native/FavoriteButton.ts"] } },
 	"draft-list": { title: "Draft List", views: { native: ["src/native/DraftList.ts"] } },
+	"trash-list": { title: "Trash List", views: { native: ["src/native/TrashList.ts"] } },
 	"save-conflict": { title: "Save Conflict", views: { native: ["src/native/SaveConflict.ts"] } },
 	"triage-actions": {
 		title: "Triage Actions",

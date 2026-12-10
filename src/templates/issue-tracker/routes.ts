@@ -24,6 +24,10 @@ export const IssueTrackerRoute = Route.union({
 	Favorites: Route.make("/favorites"),
 	/** new issues closed before they were created, kept to pick up again */
 	IssueDrafts: Route.make("/drafts"),
+	/** finished issues put away by hand, each with Unarchive */
+	Archive: Route.make("/archive"),
+	/** deleted issues and projects, restorable for 30 days */
+	Deleted: Route.make("/archive/deleted"),
 	/** questions about the workspace, or one issue, cycle or project (`scope` and `ref`); `chat` opens a past one */
 	/** issues whose words match `q`, narrowed by is:, team: and assignee: */
 	Search: Route.make("/search", { search: { q: Schema.optional(Schema.String) } }),

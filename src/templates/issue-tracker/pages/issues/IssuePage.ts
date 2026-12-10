@@ -34,7 +34,8 @@ import { commandId, commandOf, issueCommands, joinCommands, navigationCommands, 
 import { changeToast, PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { commentCount, editSaid, unrelatedValue, type IssueDetail, issueCopyActions, issueFieldsFor, type IssueNotFound, issuePanel, type IssueRefused, IssuesTag, issueShortcuts, me, meActor, members, statusGlyph, TriageDecision } from "../../domain/Issue.ts"
-import { canArchive, emptyWorkspace, inTriage, isArchived, isClosed, personName, teamIn } from "../../domain/Workspace.ts"
+import { canArchive, emptyWorkspace, inTriage, isArchived, isClosed, isDeleted, personName, teamIn } from "../../domain/Workspace.ts"
+import { deletedBanner } from "../../archive.ts"
 import type { WorkflowState } from "../../../../domain/Workflow.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
@@ -448,6 +449,7 @@ export const IssuePageNoDeps = Html.component({
 				case "unrelate": return issue === undefined ? $.model
 					: write(command.key, unrelatedValue(issue, command.key, command.target))
 				case "archive": return issue === undefined ? $.model : write("archivedAt", command.on ? $.props.now : null)
+				case "delete": return issue === undefined ? $.model : write("deletedAt", command.on ? $.props.now : null)
 				default: return $.model
 			}
 		},
@@ -472,7 +474,9 @@ export const IssuePageNoDeps = Html.component({
 			const subscribers = issueValues(issue).subscribers ?? []
 			const subscribed = subscribers.includes(me.id)
 			const duplicate = typeof issue.values["duplicateOf"] === "string" ? issue.values["duplicateOf"] : null
-			const banner = isArchived(issue)
+			const banner = isDeleted(issue)
+				? { tone: "danger" as const, text: deletedBanner(issue, h.props.now), action: { id: commandId({ _tag: "delete", on: false }), label: "Restore" } }
+				: isArchived(issue)
 				? { tone: "neutral" as const, text: "Archived. It's out of every list until it's unarchived.", action: { id: commandId({ _tag: "archive", on: false }), label: "Unarchive" } }
 				: inTriage(states, issue)
 				? { tone: "warning" as const, text: `Waiting in triage${issueValues(issue).source == null ? "" : `, from ${issueValues(issue).source}`}.`, action: { id: "accept", label: "Accept" } }

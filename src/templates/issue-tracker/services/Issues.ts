@@ -39,7 +39,7 @@ import {
 	type ViewDraft,
 } from "../domain/Issue.ts"
 import { changeTemplates, defaultTemplates, type TemplateChange } from "../domain/Team.ts"
-import { activeTeams, blockerChoices, byTarget, changeCycle, people, type Cycle, type CycleChange, cycleName, defaultStates, inTriage, isArchived, isClosed, liveProjects, liveTeams, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, startingTeams, statusCategory, teamOf, defaultLabels, defaultProjectLabels, type ProjectStatus, type ProjectStatusDef, projectStatusProblem, seedProjectStatuses, type Workspace } from "../domain/Workspace.ts"
+import { activeTeams, blockerChoices, byTarget, changeCycle, people, type Cycle, type CycleChange, cycleName, defaultStates, inTriage, isArchived, isClosed, isDeleted, liveProjects, liveTeams, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, startingTeams, statusCategory, teamOf, defaultLabels, defaultProjectLabels, type ProjectStatus, type ProjectStatusDef, projectStatusProblem, type PutAway, seedProjectStatuses, type Workspace } from "../domain/Workspace.ts"
 import { changeLabels, keepLabels, type Label, labelChoices, type LabelChange, labelTones } from "../../../domain/Labels.ts"
 import { changeDrafts, type Draft, type DraftSave } from "../../../domain/Drafts.ts"
 import { changeFavorites, type Favorite, type FavoriteChange } from "../../../domain/Favorites.ts"
@@ -95,6 +95,8 @@ export const IssuesFixture: Context.Reference<"sample" | "huge"> = Context.Refer
 export class Issues extends Context.Service<Issues, {
 	readonly list: Effect.Effect<ReadonlyArray<Item>, Unreachable>
 	readonly get: (id: string) => Effect.Effect<IssueDetail, IssueNotFound | Unreachable>
+	/** archived and deleted issues, and projects in the trash: the Archive page's. An issue's page still opens */
+	readonly putAway: Effect.Effect<PutAway, Unreachable>
 	readonly create: (issue: NewIssue) => Effect.Effect<Item, IssueRefused>
 	readonly update: (edit: IssueEdit) => Effect.Effect<Item, IssueRefused | IssueNotFound>
 	/** puts an issue just above `before` in the workspace's own order (last for null): the order a view keeps among equals */
@@ -288,8 +290,13 @@ export class Issues extends Context.Service<Issues, {
 		})
 
 		return Issues.of({
-			// an archived issue leaves the lists; its page and search still find it
-			list: read(Effect.map(Ref.get(issues), (all) => all.filter((i) => !isArchived(i)))),
+			// an archived issue leaves the lists; its page and search still find it. A deleted one leaves the search too
+			list: read(Effect.map(Ref.get(issues), (all) => all.filter((i) => !isArchived(i) && !isDeleted(i)))),
+			putAway: read(Effect.gen(function* () {
+				const all = yield* Ref.get(issues)
+				const { projects } = yield* Ref.get(workspace)
+				return { issues: all.filter((i) => isArchived(i) || isDeleted(i)), projects: projects.filter((p) => p.trashed === true) }
+			})),
 			get: (id) => read(Effect.gen(function* () {
 				const issue = yield* find(id)
 				return {
@@ -446,7 +453,7 @@ export class Issues extends Context.Service<Issues, {
 			})),
 			search: (query) => read(Effect.gen(function* () {
 				if (query.trim().length < 2) return []
-				const all = yield* Ref.get(issues)
+				const all = (yield* Ref.get(issues)).filter((i) => !isDeleted(i))
 				const texts = yield* Ref.get(descriptions)
 				const discussions = yield* Ref.get(threads)
 				const hits: Array<SearchHit> = []
@@ -635,7 +642,8 @@ export class Issues extends Context.Service<Issues, {
 			trashProject: ({ id, trashed }) => roundTrip(Effect.gen(function* () {
 				const { projects } = yield* Ref.get(workspace)
 				if (!projects.some((p) => p.id === id)) return yield* new IssueRefused({ reason: "This project no longer exists." })
-				yield* Ref.update(workspace, (w) => ({ ...w, projects: w.projects.map((p) => (p.id !== id ? p : trashed ? { ...p, trashed: true } : (({ trashed: _, ...rest }) => rest)(p))) }))
+				const at = yield* now
+				yield* Ref.update(workspace, (w) => ({ ...w, projects: w.projects.map((p) => (p.id !== id ? p : trashed ? { ...p, trashed: true, trashedAt: at } : (({ trashed: _, trashedAt: _at, ...rest }) => rest)(p))) }))
 			})),
 			events: Stream.fromPubSub(hub),
 			presence: (issue) => {
@@ -870,6 +878,7 @@ const keyLabels: Readonly<Record<string, string>> = {
 const changeEntry = (key: string, before: Value, after: Value, workspace: Workspace): Omit<ActivityEntry, "id" | "actor" | "at"> => {
 	if (key === "assignee") return after === null ? { action: "removed the assignee", from: shown(key, before) } : { action: "assigned", to: shown(key, after) }
 	if (key === "archivedAt") return { action: after === null ? "unarchived the issue" : "archived the issue" }
+	if (key === "deletedAt") return { action: after === null ? "restored the issue" : "deleted the issue" }
 	// a relation names what was added or taken out, not the whole list before and after
 	if ((relationKeys as ReadonlyArray<string>).includes(key)) {
 		const list = (v: Value) => (Array.isArray(v) ? v : typeof v === "string" ? [v] : [])
