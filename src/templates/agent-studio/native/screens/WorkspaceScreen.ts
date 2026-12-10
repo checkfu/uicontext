@@ -989,8 +989,9 @@ export const WorkspaceScreen = Native.component({
 						},
 						onEmit: only({ RequestedChoice: ({ value }) => (isChangePolicy(value) ? act({ _tag: "SetPolicy", policy: value }) : undefined) }),
 					}),
-					// the panes are views of one workspace: tabs on Android, as its apps draw them; a segmented control on iOS
-					themeOf(h).os === "android"
+					// the panes are views of one workspace: tabs on Android, as its apps draw them; a segmented control on
+					// iOS, until a fifth pane (Pages) needs the row to scroll
+					themeOf(h).os === "android" || panes.length > 4
 						? TabRow(h, { label: "Workspace", value: pane, items: panes, onChange: pickedPane })
 						: SegmentedControl(h, { value: pane, label: "Workspace", fullWidth: true, options: panes, onChange: pickedPane }),
 				),
