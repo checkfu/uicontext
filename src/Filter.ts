@@ -57,6 +57,8 @@ import {
 	operatorLabel,
 	operatorsFor,
 	operatorsOf,
+	displayChanged,
+	resetDisplay,
 	showsEmptyGroups,
 	sortable,
 	TITLE_FIELD,
@@ -1273,6 +1275,9 @@ export const ViewToolbarMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PickedFinished: { window: CompletedWindow },
 	ToggledLatestFinishedFirst: { on: Schema.Boolean },
 	ToggledEmptyGroups: { on: Schema.Boolean },
+	/** Display's footer, while the view's display differs from `defaultView` */
+	ClickedResetDisplay: {},
+	ClickedMakeDefault: {},
 	/** the Display panel opened or closed */
 	ToggledDisplayPanel: { open: Schema.Boolean },
 	ToggledField: { key: Schema.String, shown: Schema.Boolean },
@@ -1621,6 +1626,19 @@ const bar = stylex.create({
 		transitionProperty: "background-color, color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap,
 	},
+	// a dot on Display while the view's display differs from the page's default
+	displayTrigger: { position: "relative" },
+	changedDot: {
+		position: "absolute",
+		insetBlockStart: -3,
+		insetInlineEnd: -3,
+		inlineSize: 8,
+		blockSize: 8,
+		borderRadius: corner.pill,
+		backgroundColor: color.accent,
+		boxShadow: `0 0 0 2px ${color.panel}`,
+	},
+	displayFoot: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: space.sm, paddingTop: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	displayChipOn: { backgroundColor: color.selected, color: color.fg, borderColor: color.controlLine },
 	sortList: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
 	sortRow: {
@@ -1791,6 +1809,9 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 			PickedFinished: ({ window }) => change(withDisplay(view, { completed: window })),
 			ToggledLatestFinishedFirst: ({ on }) => change(withDisplay(view, { completedByRecency: on })),
 			ToggledEmptyGroups: ({ on }) => change(withDisplay(view, { emptyGroups: on })),
+			ClickedResetDisplay: () => change(resetDisplay(props)),
+			ClickedMakeDefault: () =>
+				allows(props.can, "makeDefault") && displayChanged(props) ? $.emit(ViewToolbarEvents.RequestedMakeDefault({ view })) : $.model,
 			ToggledDisplayPanel: ({ open }) => (open === (model.displaying === true) ? $.model : $.evolve({ displaying: open })),
 			ToggledField: ({ key, shown }) =>
 				props.fields.every((f) => f.key !== key)
@@ -2107,12 +2128,18 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 					h.option.attrs({ value: "" }).children(t(h, "filter.noGrouping")),
 					...groupFields.filter((f) => f.key !== exclude).map((f) => h.option.key(f.key).attrs({ value: f.key }).children(f.label)),
 				)
+		const changedDisplay = displayChanged(props)
 		const displayPanel =
 			props.display === true &&
 			h.div.key("display").attrs(sx(bar.saveAs)).children(
-				PopoverTrigger(h, { target: displayId, style: buttonStyle({ size: "sm", emphasis: "outline" }) })
-					.attrs({ "aria-label": t(h, "filter.displayOptions") })
-					.children(h.span.attrs({ "aria-hidden": "true" }).children("☰"), h.span.attrs(sx(bar.wideOnly)).children(t(h, "filter.display"))),
+				PopoverTrigger(h, { target: displayId, style: [...buttonStyle({ size: "sm", emphasis: "outline" }), bar.displayTrigger] })
+					.attrs({ "aria-label": changedDisplay ? t(h, "filter.displayChanged") : t(h, "filter.displayOptions") })
+					.children(
+						h.span.attrs({ "aria-hidden": "true" }).children("☰"),
+						h.span.attrs(sx(bar.wideOnly)).children(t(h, "filter.display")),
+						// the view's display differs from the page's default
+						changedDisplay && h.span.attrs({ "aria-hidden": "true", "data-changed": "", ...sx(bar.changedDot) }),
+					),
 				Popover(h, {
 					id: displayId,
 					open: model.displaying === true,
@@ -2212,6 +2239,18 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 									}),
 								),
 							),
+							changedDisplay &&
+								h.div.attrs(sx(bar.displayFoot)).children(
+									h.button
+										.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+										.on("click", ViewToolbarMessage.ClickedResetDisplay())
+										.children(t(h, "filter.resetDisplay")),
+									allows(props.can, "makeDefault") &&
+										h.button
+											.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
+											.on("click", ViewToolbarMessage.ClickedMakeDefault())
+											.children(t(h, "filter.makeDefault")),
+								),
 						),
 					],
 				}),

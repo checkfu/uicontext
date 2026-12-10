@@ -14,7 +14,8 @@ import { space } from "../../../../src/tokens.stylex.ts"
 
 // One Display button holds the layout, grouping, ordering and fields. With `completion` it also
 // picks which finished issues show (all, the past day, week or month, none) and can put the latest
-// finished first. Grouped lists and boards can show or hide their empty groups.
+// finished first. Grouped lists and boards can show or hide their empty groups. Change anything and
+// Display gets a dot, with Reset and Make default at the bottom of the panel.
 
 const styles = stylex.create({
 	frame: { display: "flex", flexDirection: "column", gap: space.md, inlineSize: "100%" },
@@ -31,21 +32,30 @@ const records: ReadonlyArray<Item> = issues.map((issue) => {
 const completion: Completion = { key: "status", values: ["done"], at: "finished" }
 const today = "2026-12-10"
 
-const Message = UiSchema.TaggedEnum({ ChangedView: { view: View } })
+const Message = UiSchema.TaggedEnum({ ChangedView: { view: View }, MadeDefault: { view: View } })
 
 export const DisplayedIssues = Html.component({
 	name: "DisplayedIssues",
-	model: Schema.Struct({ view: View }),
+	model: Schema.Struct({ view: View, standard: View }),
 	message: Message,
 }).make({
-	init: () => ({ view: viewOf({ groupBy: "status", completed: "week", hidden: ["finished", "customer", "impact", "due"] }, "list") }),
-	update: { ChangedView: ($, { view }) => $.evolve({ view }) },
-	view: (h, { view }) => {
+	init: () => {
+		const view = viewOf({ groupBy: "status", completed: "week", hidden: ["finished", "customer", "impact", "due"] }, "list")
+		return { view, standard: view }
+	},
+	update: {
+		ChangedView: ($, { view }) => $.evolve({ view }),
+		MadeDefault: ($, { view }) => $.evolve({ standard: view }),
+	},
+	view: (h, { view, standard }) => {
 		const shared = { label: "Issues", records, fields, view, completion, today, noun: { one: "issue", other: "issues" } } as const
 		return h.div.attrs(sx(styles.frame)).children(
 			ViewToolbar(h, {
-				props: { label: "Issues", agentId: "issues-display", fields, view, layouts: ["list", "board"], completion, display: true },
-				onEmit: only({ RequestedView: ({ view }) => Message.ChangedView({ view }) }),
+				props: { label: "Issues", agentId: "issues-display", fields, view, defaultView: standard, can: ["makeDefault"], layouts: ["list", "board"], completion, display: true },
+				onEmit: only({
+					RequestedView: ({ view }) => Message.ChangedView({ view }),
+					RequestedMakeDefault: ({ view }) => Message.MadeDefault({ view }),
+				}),
 			}),
 			h.div.attrs(sx(styles.body)).children(
 				view.layout === "board"
@@ -58,7 +68,7 @@ export const DisplayedIssues = Html.component({
 
 export const example = {
 	title: "Display options",
-	description: "One Display button for layout, grouping, ordering and fields. With `completion`, it also sets which finished records show and whether the latest come first. Lists and boards can show their empty groups.",
+	description: "One Display button for layout, grouping, ordering and fields. With `completion`, it also sets which finished records show and whether the latest come first. Lists and boards can show their empty groups. With `defaultView`, a changed display gets a dot, Reset and Make default.",
 	order: 6,
 	stage: "fill",
 	uses: "board record-list",
