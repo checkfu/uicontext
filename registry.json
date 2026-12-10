@@ -19453,6 +19453,98 @@
       ]
     },
     {
+      "name": "page-outline",
+      "type": "registry:item",
+      "title": "Page Outline",
+      "description": "A long page's sections as marks at its edge that open into their names on hover or focus, the one being read lit, each a jump; a menu of them on a phone.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/PageOutline.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PageOutline.core.ts"
+        },
+        {
+          "path": "src/PageOutline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PageOutline.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/custom.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/custom.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "sortable-list",
       "type": "registry:item",
       "title": "Sortable List",
@@ -49040,6 +49132,16 @@
           "target": "~/src/ui/uicontext/components/PageKeys.ts"
         },
         {
+          "path": "src/PageOutline.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PageOutline.core.ts"
+        },
+        {
+          "path": "src/PageOutline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PageOutline.ts"
+        },
+        {
           "path": "src/PageTitle.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/PageTitle.ts"
@@ -62205,6 +62307,215 @@
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/custom.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/custom.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "page-outline-core",
+      "type": "registry:item",
+      "title": "Page Outline core",
+      "description": "The page outline's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/PageOutline.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PageOutline.core.ts"
+        },
+        {
+          "path": "src/theme/custom.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/custom.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "page-outline-native",
+      "type": "registry:item",
+      "title": "Page Outline for Effect UI Native",
+      "description": "The page outline for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
+          "path": "src/PageOutline.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PageOutline.core.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/AiFill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/layout/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/BarActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/BarActions.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Menu.ts"
+        },
+        {
+          "path": "src/native/PageOutline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/PageOutline.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -93930,6 +94241,7 @@
         "checkfu/uicontext/menu",
         "checkfu/uicontext/notification-matrix",
         "checkfu/uicontext/page-keys",
+        "checkfu/uicontext/page-outline",
         "checkfu/uicontext/progress",
         "checkfu/uicontext/pull-request",
         "checkfu/uicontext/query-view",
@@ -94051,6 +94363,11 @@
           "path": "src/NotificationMatrix.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/NotificationMatrix.core.ts"
+        },
+        {
+          "path": "src/PageOutline.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PageOutline.core.ts"
         },
         {
           "path": "src/RecordFiles.core.ts",
@@ -102847,6 +103164,11 @@
           "target": "~/src/ui/uicontext/components/NotificationMatrix.core.ts"
         },
         {
+          "path": "src/PageOutline.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PageOutline.core.ts"
+        },
+        {
           "path": "src/Picker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Picker.core.ts"
@@ -103705,6 +104027,11 @@
           "path": "src/native/OneTimeCode.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/OneTimeCode.ts"
+        },
+        {
+          "path": "src/native/PageOutline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/PageOutline.ts"
         },
         {
           "path": "src/native/Picker.ts",

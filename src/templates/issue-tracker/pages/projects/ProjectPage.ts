@@ -45,8 +45,10 @@ import { Menu } from "../../../../Menu.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { ColorDot } from "../../../../ColorDot.ts"
 import { Prose } from "../../../../Prose.ts"
+import { PageOutline } from "../../../../PageOutline.ts"
+import { projectSections } from "../../projectForm.ts"
 
-// `/projects/:id`: one project. Its summary, description and properties (status, priority, lead, members, dates,
+// `/projects/:id`: one project, with an outline of its sections at the edge. Its summary, description and properties (status, priority, lead, members, dates,
 // teams), the latest update with its health, what changed, reactions and replies, a composer for
 // the next one, its resources, its milestones, how
 // its issues split by assignee, label and priority, and below, its issues by milestone, edited in
@@ -122,6 +124,10 @@ const styles = stylex.create({
 	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: tracking.title, lineHeight: leading.title },
 	summary: { margin: 0, color: color.muted, fontSize: font.base, lineHeight: leading.body, maxWidth: "70ch" },
 	description: { maxWidth: "70ch", minWidth: 0 },
+	// where the outline's jump leaves a section: a little below the top
+	anchor: { scrollMarginBlockStart: space.xl },
+	// the outline's marks hang in the start gutter, until the page is wide enough to have one
+	outlined: { paddingInlineStart: { default: `calc(${space.xxl} + ${space.md})`, [narrow]: space.lg, "@container (min-width: 1040px)": space.xl } },
 	props: { display: "grid", gridTemplateColumns: { default: "110px minmax(0, 1fr)", [narrow]: "minmax(0, 1fr)" }, gap: space.md, alignItems: "center", margin: 0 },
 	propLabel: { color: color.muted, fontSize: font.sm, margin: 0 },
 	propValue: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, margin: 0, fontSize: font.sm, minWidth: 0 },
@@ -307,13 +313,13 @@ export const ProjectPageNoDeps = Html.component({
 				onDelete: (request, comment) => ProjectPageMessage.RequestedDeleteReply({ request, update: update.id, comment }),
 			})
 			const prop = (label: string, value: unknown) => [h.dt.key(`${label}:l`).attrs(sx(styles.propLabel)).children(label), h.dd.key(`${label}:v`).attrs(sx(styles.propValue)).children(value as never)]
-			return h.div.attrs(sx(styles.body)).children(
+			return h.div.attrs(sx(styles.body, styles.outlined)).children(
 				model.editing && ProjectEditor(h, {
 					key: `edit:${project.id}`,
 					props: { project, projects: workspace.projects, me: "kwame", now },
 					onEmit: { Saved: () => ProjectPageMessage.SavedProject(), Kept: () => ProjectPageMessage.ClosedEdit(), Trashed: ({ name }) => ProjectPageMessage.TrashedProject({ name }), Closed: () => ProjectPageMessage.ClosedEdit() },
 				}),
-				h.header.attrs(sx(styles.section)).children(
+				h.header.attrs({ id: "project-overview", ...sx(styles.section, styles.anchor) }).children(
 					h.div.attrs(sx(styles.headRow)).children(
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon, styles.iconColor(project.color)) }).children(project.name.charAt(0)),
 						Button(h, { size: "sm" }).attr("type", "button").on("click", ProjectPageMessage.ClickedEdit()).children("Edit project"),
@@ -357,13 +363,13 @@ export const ProjectPageNoDeps = Html.component({
 				),
 				// before the first update, one ask to write it; after, the latest with a way to add the next
 				shownUpdate === undefined && !writing
-					? h.button.attrs({ type: "button", ...sx(styles.firstUpdate) }).on("click", ProjectPageMessage.ClickedWriteUpdate()).children(
+					? h.button.attrs({ type: "button", id: "project-update", ...sx(styles.firstUpdate, styles.anchor) }).on("click", ProjectPageMessage.ClickedWriteUpdate()).children(
 						h.span.attrs(sx(styles.cardTitle)).children("Write the first update"),
 						h.span.attrs(sx(styles.firstHint)).children("Say how it’s going. Everyone on the project sees it in their inbox."),
 					)
 					: h.section.attrs({ "aria-labelledby": "project-update", ...sx(styles.card) }).children(
 						h.div.attrs(sx(styles.cardHead)).children(
-							h.h2.attrs({ id: "project-update", ...sx(styles.cardTitle) }).children(shownUpdate === undefined ? "First update" : "Latest update"),
+							h.h2.attrs({ id: "project-update", ...sx(styles.anchor, styles.cardTitle) }).children(shownUpdate === undefined ? "First update" : "Latest update"),
 							shownUpdate !== undefined && HealthBadge(h, shownUpdate.health),
 							shownUpdate !== undefined && h.span.children(`${personName(shownUpdate.author)} · ${model.posting === null ? ago(shownUpdate.at, now) : "Posting…"}`),
 							!writing && h.span.attrs(sx(styles.cardAction)).children(Button(h, { size: "sm", emphasis: "ghost" }).attr("type", "button").on("click", ProjectPageMessage.ClickedWriteUpdate()).children("Write an update")),
@@ -389,7 +395,7 @@ export const ProjectPageNoDeps = Html.component({
 						}),
 					),
 				h.section.attrs({ "aria-labelledby": "project-resources", ...sx(styles.section) }).children(
-					h.h2.attrs({ id: "project-resources", ...sx(styles.sectionTitle) }).children("Resources"),
+					h.h2.attrs({ id: "project-resources", ...sx(styles.anchor, styles.sectionTitle) }).children("Resources"),
 					RecordLinks(h, {
 						key: `resources:${project.id}`,
 						props: { id: project.id, links: project.resources ?? [], can: ["attach", "detach"], outcome: model.resourcesOutcome },
@@ -400,7 +406,7 @@ export const ProjectPageNoDeps = Html.component({
 					}),
 				),
 				h.section.attrs({ "aria-labelledby": "project-milestones", ...sx(styles.section) }).children(
-					h.h2.attrs({ id: "project-milestones", ...sx(styles.sectionTitle) }).children("Milestones"),
+					h.h2.attrs({ id: "project-milestones", ...sx(styles.anchor, styles.sectionTitle) }).children("Milestones"),
 					h.ul.attrs(sx(styles.milestones)).children(...project.milestones.map((m) => {
 						const mine = projectProgress(project.id, all, workspace.states, m.id)
 						return h.li.key(m.id).attrs(sx(styles.milestone)).children(
@@ -413,16 +419,16 @@ export const ProjectPageNoDeps = Html.component({
 						)
 					})),
 				),
-				progress.issues > 0 && Breakdown(h, {
+				progress.issues > 0 && h.div.attrs({ id: "project-progress", ...sx(styles.anchor) }).children(Breakdown(h, {
 					title: "Progress",
 					headingLevel: 2,
 					breakdowns: projectBreakdowns(project.id, all, workspace),
 					breakdown: model.breakdown,
 					onBreakdown: (id) => ProjectPageMessage.PickedBreakdown({ id }),
 					locale: localeOf(h, undefined) ?? "en-US",
-				}),
+				})),
 				h.section.attrs({ "aria-labelledby": "project-issues", ...sx(styles.section) }).children(
-					h.h2.attrs({ id: "project-issues", ...sx(styles.sectionTitle) }).children(`Issues · ${progress.done} of ${progress.issues} done`),
+					h.h2.attrs({ id: "project-issues", ...sx(styles.anchor, styles.sectionTitle) }).children(`Issues · ${progress.done} of ${progress.issues} done`),
 					h.div.attrs(sx(styles.issues)).children(RecordList(h, {
 						key: `project:${project.id}`,
 						props: {
@@ -439,7 +445,7 @@ export const ProjectPageNoDeps = Html.component({
 				),
 				// what happened to it, newest last; the earlier ones wait behind Show earlier
 				h.section.attrs({ "aria-labelledby": "project-activity", ...sx(styles.section) }).children(
-					h.h2.attrs({ id: "project-activity", ...sx(styles.sectionTitle) }).children("Activity"),
+					h.h2.attrs({ id: "project-activity", ...sx(styles.anchor, styles.sectionTitle) }).children("Activity"),
 					Activity(h, { key: `activity:${project.id}`, props: {
 						label: `History of ${project.name}`, entries: AsyncResult.getOrElse(h.queries.activity, () => []), now, presentation: "compact", locale: localeOf(h, undefined) ?? "en-US",
 					} }),
@@ -457,7 +463,10 @@ export const ProjectPageNoDeps = Html.component({
 		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Projects", href: IssueTrackerRoute.print(IssueTrackerRoute.Projects()) }, { label: project?.name ?? "Project" }],
 				actions: project === undefined ? [] : [FavoriteStar(h, { key: `favorite:${project.id}`, props: { kind: "project", target: project.id, label: project.name } })] }),
-			h.div.attrs(sx(frame.scroll)).children(body()),
+			h.div.attrs(sx(frame.scroll)).children(
+				project !== undefined && AsyncResult.isSuccess(h.queries.issues) && PageOutline(h, { key: `outline:${project.id}`, props: { label: `Sections of ${project.name}`, sections: projectSections(project, AsyncResult.getOrElse(h.queries.issues, () => [])) } }),
+				body(),
+			),
 			TrackerCommands(h, {
 				commands: navigationCommands(all, AsyncResult.getOrElse(h.queries.views, () => []), workspace, now),
 				onCommand: (id) => ProjectPageMessage.RequestedCommand({ id }),

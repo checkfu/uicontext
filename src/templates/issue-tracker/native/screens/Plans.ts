@@ -1,7 +1,7 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
-import { Command, Component, Router, UiSchema } from "effect/ui"
-import { Schema } from "effect"
+import { Command, Component, Renderer, Router, UiSchema } from "effect/ui"
+import { Effect, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { type Item, View } from "../../../../domain/Record.ts"
 import { filterItems, groupItems, sortItems } from "../../../../domain/RecordQuery.ts"
@@ -41,6 +41,8 @@ import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { ChangeCycle, ChangeView, SaveProject, SetBlockers, ViewChange } from "../../writes.ts"
 import { ProjectSheet } from "./ProjectSheet.ts"
 import { Prose } from "../../../../native/Prose.ts"
+import { PageOutline } from "../../../../native/PageOutline.ts"
+import { projectSections } from "../../projectForm.ts"
 import { IssueRow } from "./rows.ts"
 import { Breakdown, CyclePanel, CycleTimeline, timelineOrder } from "../../../../native/Cycles.ts"
 import { cycleBreakdowns, cycleEntry, projectBreakdowns } from "../../domain/CycleEntry.ts"
@@ -80,7 +82,30 @@ const ProjectsMessage = UiSchema.TaggedEnum({
 	/** a card moved to another column, or a priority picked: the project as changed */
 	RequestedStatus: { request: Schema.String, project: Schema.String, draft: ProjectDraft },
 	SettledStatus: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
+	/** a part of a project's screen laid out this far down; `in` the head, or the screen itself */
+	LaidOutSection: { id: Schema.String, y: Schema.Number },
+	/** the outline asked for a section */
+	PickedSection: { id: Schema.String },
 })
+
+const ProjectScroll = Native.ref("TrackerProject.scroll")
+
+/** Where a section starts in a project's scroll: the head's parts lay out inside the head. Null before it has. */
+const sectionY = (tops: Readonly<Record<string, number>>, id: string): number | null => {
+	if (id === "project-overview") return 0
+	const top = tops[id]
+	if (top === undefined) return null
+	return id === "project-issues" ? top : (tops["head"] ?? 0) + top
+}
+
+/** Scrolls a project's screen to `y`. */
+const ScrollProject = Command.make("TrackerProject.scroll", { args: { y: Schema.Number } }, ({ y }) =>
+	Effect.gen(function* () {
+		const node = yield* Renderer.Refs.use((refs) => refs.lookup(ProjectScroll))
+		const host = yield* Effect.serviceOption(Native.Host)
+		if (Option.isSome(node) && Option.isSome(host)) host.value.scrollTo(node.value, 0, y, true)
+		return Component.noop
+	}))
 
 const push = pushTo(IssueTrackerRoute)
 
@@ -397,9 +422,11 @@ export const ProjectsScreen = Native.component({
 			.send(ToastProvider, showToast({ id: `project:${id}`, title: `Created ${name}`, variant: "success" }))
 			.run(push(IssueTrackerRoute.Project({ params: { id } }))),
 		TrashedProject: ($) => $.evolve({ editing: false }),
-		// blockers are set on a project's own screen
+		// blockers are set on a project's own screen, and only it has an outline
 		ToggledBlocker: ($) => $.model,
 		FailedBlockers: ($) => $.model,
+		LaidOutSection: ($) => $.model,
+		PickedSection: ($) => $.model,
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
@@ -487,7 +514,8 @@ export const ProjectsScreen = Native.component({
 export const ProjectScreen = Native.component({
 	name: "TrackerProject",
 	props: Schema.Struct({ id: Schema.String, now: Schema.String, page: Schema.optional(PageProp) }),
-	model: Schema.Struct({ editing: Schema.Boolean, breakdown: Schema.NullOr(Schema.String) }),
+	/** `tops`: where the outline's sections laid out, the head's parts from the head's top ("head" is the head's own) */
+	model: Schema.Struct({ editing: Schema.Boolean, breakdown: Schema.NullOr(Schema.String), tops: Schema.Record(Schema.String, Schema.Number) }),
 	message: ProjectsMessage,
 	reads: { theme: themeSource, toast: { provider: ToastProvider, optional: true } },
 	queries: {
@@ -496,7 +524,7 @@ export const ProjectScreen = Native.component({
 		activity: { query: GetProjectActivity, args: ({ props }) => ({ id: props.id }) },
 	},
 }).make({
-	init: () => ({ editing: false, breakdown: null }),
+	init: () => ({ editing: false, breakdown: null, tops: {} }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadIssues.make()),
 		PressedCycle: ($, { id }) => $.run(push(IssueTrackerRoute.Cycle({ params: { id } }))),
@@ -525,6 +553,11 @@ export const ProjectScreen = Native.component({
 		PickedBreakdown: ($, { id }) => $.evolve({ breakdown: id }),
 		RequestedStatus: ($) => $.model,
 		SettledStatus: ($) => $.model,
+		LaidOutSection: ($, { id, y }) => ($.model.tops[id] === y ? $.model : $.evolve({ tops: (tops) => ({ ...tops, [id]: y }) })),
+		PickedSection: ($, { id }) => {
+			const y = sectionY($.model.tops, id)
+			return y === null ? $.model : $.run(ScrollProject.make({ y }))
+		},
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
@@ -541,13 +574,20 @@ export const ProjectScreen = Native.component({
 		const blockers = (project.blockedBy ?? []).flatMap((b) => workspace.projects.filter((p) => p.id === b))
 		const choices = blockerChoices(workspace.projects, project.id)
 		const priority = priorityOptions.find((o) => o.value === project.priority)
+		const laidOut = (id: string) => ({ layout }: { readonly layout: { readonly y: number } }) => ProjectsMessage.LaidOutSection({ id, y: layout.y })
+		const groups = issuesByStatus(h, s, mine, all, workspace, (issue) => ProjectsMessage.PressedIssue({ id: issue }))
+		// the outline lists a section once it has laid out somewhere to scroll to
+		const sections = projectSections(project, all, true).filter((section) => sectionY(model.tops, section.id) !== null)
 		return h.view.style(s.screen).children(
-			h.scroll.style(s.list).contentContainerStyle(s.issues).pipe(pageScroll(h, h.props.page)).children(
-				h.view.style(s.head).children(
+			h.scroll.ref(ProjectScroll).style(s.list).contentContainerStyle(s.issues).pipe(pageScroll(h, h.props.page)).children(
+				h.view.style(s.head).on("layout", laidOut("head")).children(
 					h.text.style(s.title).prop("role", "heading").children(project.name),
 					h.text.style(s.meta).children(`${projectStatusName(project, workspace.projectStatuses)}${priority === undefined ? "" : ` · ${priority.label} priority`} · Led by ${personName(project.lead)} · Target ${targetLabel(project, now)}`),
 					(project.labels?.length ?? 0) > 0 && h.view.style(s.pills).prop("testID", "project-labels").children(...projectLabelsOf(project, workspace.projectLabels).map((l) => h.view.key(l.value).children(Pill(h, l)))),
-					h.view.style(s.actions).children(Button(h, { label: "Edit project", emphasis: "outline", size: "sm", onPress: ProjectsMessage.PressedEditProject(), testID: "edit-project" })),
+					h.view.style(s.actions).children(
+						Button(h, { label: "Edit project", emphasis: "outline", size: "sm", onPress: ProjectsMessage.PressedEditProject(), testID: "edit-project" }),
+						sections.length > 2 && PageOutline(h, { key: `outline:${project.id}`, props: { label: "Jump to a section", sections }, onEmit: { RequestedSection: ({ id }) => ProjectsMessage.PickedSection({ id }) } }),
+					),
 					project.summary !== "" && h.text.style(s.summary).children(project.summary),
 					project.description !== undefined && Prose(h, { key: `description:${project.id}`, props: { text: project.description, size: "body" } }),
 					(blockers.length > 0 || choices.length > 0) && h.view.style(s.blockers).children(
@@ -562,7 +602,7 @@ export const ProjectScreen = Native.component({
 						}),
 					),
 					Progress(h, { label: "Done", value: progress.share * 100, valueText: doneOf(progress.done, progress.issues), tone: "success" }),
-					update !== undefined && h.view.style(s.card).children(
+					update !== undefined && h.view.style(s.card).on("layout", laidOut("project-update")).children(
 						h.view.style(s.top).children(
 							h.view.style({ ...s.dot, backgroundColor: healthColor[update.health] }),
 							h.text.style(s.name).children(healthLabel[update.health]),
@@ -572,8 +612,8 @@ export const ProjectScreen = Native.component({
 						UpdateTalk(h, { key: `talk:${update.id}`, props: { project: project.id, update, previous: project.updates.at(-2) ?? null, now } }),
 					),
 					UpdateComposer(h, { key: `compose:${project.id}`, props: { project: project.id, first: update === undefined } }),
-					ProjectResources(h, { key: `resources:${project.id}`, props: { project: project.id, links: project.resources ?? [] } }),
-					project.milestones.length > 0 && h.text.style(s.section).prop("role", "heading").children("Milestones"),
+					h.view.on("layout", laidOut("project-resources")).children(ProjectResources(h, { key: `resources:${project.id}`, props: { project: project.id, links: project.resources ?? [] } })),
+					project.milestones.length > 0 && h.text.style(s.section).prop("role", "heading").on("layout", laidOut("project-milestones")).children("Milestones"),
 					project.milestones.length > 0 && h.view.style(s.milestones).prop("role", "list").prop("accessibilityLabel", "Milestones").children(
 						...project.milestones.map((m) => {
 							const of = projectProgress(project.id, all, workspace.states, m.id)
@@ -583,11 +623,11 @@ export const ProjectScreen = Native.component({
 							)
 						}),
 					),
-					progress.issues > 0 && Breakdown(h, { title: "Progress", breakdowns: projectBreakdowns(project.id, all, workspace), breakdown: model.breakdown, onBreakdown: (id) => ProjectsMessage.PickedBreakdown({ id }) }),
-					h.text.style(s.section).prop("role", "heading").children("Activity"),
+					progress.issues > 0 && h.view.on("layout", laidOut("project-progress")).children(Breakdown(h, { title: "Progress", breakdowns: projectBreakdowns(project.id, all, workspace), breakdown: model.breakdown, onBreakdown: (id) => ProjectsMessage.PickedBreakdown({ id }) })),
+					h.text.style(s.section).prop("role", "heading").on("layout", laidOut("project-activity")).children("Activity"),
 					Activity(h, { key: `activity:${project.id}`, props: { label: `History of ${project.name}`, entries: AsyncResult.getOrElse(h.queries.activity, () => []), now, presentation: "compact" } }),
 				),
-				...issuesByStatus(h, s, mine, all, workspace, (issue) => ProjectsMessage.PressedIssue({ id: issue })),
+				...groups.map((group, i) => (i === 0 ? group.on("layout", laidOut("project-issues")) : group)),
 			),
 			model.editing && ProjectSheet(h, {
 				key: `edit:${project.id}`,

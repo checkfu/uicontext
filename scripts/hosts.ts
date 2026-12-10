@@ -230,6 +230,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	"code-block": { title: "Code Block", core: "src/CodeBlock.core.ts", views: { native: ["src/native/CodeBlock.ts"] }, props: "CodeBlockProps", skips: { native: { code: "read through the core's shownCode", tab: "read through the core's shownCode" } } },
 	"copy-button": { title: "Copy Button", core: "src/CopyButton.core.ts", views: { native: ["src/native/CopyButton.ts"] }, props: "CopyButtonProps", skips: { native: { value: "the core copies it; the button never shows it" } } },
 	"copy-actions": { title: "Copy Actions", core: "src/CopyActions.core.ts", views: { native: ["src/native/CopyActions.ts"] }, props: "CopyActionsProps" },
+	"page-outline": { title: "Page Outline", core: "src/PageOutline.core.ts", views: { native: ["src/native/PageOutline.ts"] }, props: "PageOutlineProps" },
 	"date-range-picker": { title: "Date Range Picker", core: "src/DateRangePicker.core.ts", views: { native: ["src/native/DateRangePicker.ts"] }, props: "DateRangePickerProps", skips: { native: { id: "the browser's element id; a phone names it by its label" } } },
 	"activity-feed": { title: "Activity Feed", core: "src/Activity.core.ts", views: { native: ["src/native/Activity.ts"] }, props: "ActivityProps", skips: { native: { agentId: "agents reach the browser's feed; a phone has no WebMCP" } } },
 	call: {

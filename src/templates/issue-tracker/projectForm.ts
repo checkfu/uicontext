@@ -1,7 +1,8 @@
 import { Schema } from "effect"
 import { type Label } from "../../domain/Labels.ts"
 import { draftPreview, type DraftCard } from "../../domain/Drafts.ts"
-import { type KeptProjectDraft, type ProjectDraft, ProjectStatus, type ProjectStatusDef, projectStatusLabel, projectStatusName, withStatus } from "./domain/Workspace.ts"
+import type { OutlineSection } from "../../PageOutline.core.ts"
+import { type KeptProjectDraft, type Project, type ProjectDraft, ProjectStatus, type ProjectStatusDef, projectStatusLabel, projectStatusName, withStatus } from "./domain/Workspace.ts"
 
 // What the project form does beside its fields, on both hosts: a status from the workspace's, and a
 // new status or label made in place, picked as soon as it exists.
@@ -39,4 +40,23 @@ export const projectDraftCard = ({ id, draft }: KeptProjectDraft, statuses: Read
 	// a title keeps the body's first line in the preview
 	const words = draftPreview({ title: name === "" ? "Untitled" : name, body: [draft.summary, draft.description ?? ""].join("\n") })
 	return { id, heading: name === "" ? null : name, meta, preview: [projectStatusName(draft, statuses), words].filter((x) => x !== "").join(" · ") }
+}
+
+/**
+ * A project page's sections for its outline, in the page's order: the browser lists its issues
+ * before the activity, the phone after it. Milestones and Progress only once there's something in them.
+ */
+export const projectSections = (project: Project, issues: ReadonlyArray<{ readonly values: Readonly<Record<string, unknown>> }>, issuesLast = false): ReadonlyArray<OutlineSection> => {
+	const has = issues.some((i) => i.values["project"] === project.id)
+	const issuesSection = { id: "project-issues", label: "Issues" }
+	return [
+		{ id: "project-overview", label: "Overview" },
+		{ id: "project-update", label: "Updates" },
+		{ id: "project-resources", label: "Resources" },
+		...(project.milestones.length > 0 ? [{ id: "project-milestones", label: "Milestones" }] : []),
+		...(has ? [{ id: "project-progress", label: "Progress" }] : []),
+		...(issuesLast ? [] : [issuesSection]),
+		{ id: "project-activity", label: "Activity" },
+		...(issuesLast ? [issuesSection] : []),
+	]
 }
