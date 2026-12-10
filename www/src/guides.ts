@@ -362,6 +362,10 @@ const componentsJson = `{
   }
 }`
 
+const themeApply = `import { theme } from "./ui/uicontext/components/theme.stylex.ts"
+
+h.div.attrs(sx(...theme)).children(app)`
+
 export const installation: Guide = {
 	path: "/docs/installation",
 	title: "Installation",
@@ -410,6 +414,14 @@ export const installation: Guide = {
 			{ words: "Put the `overrides` in the root `package.json`. Add this `components.json` to the app's package, then pass `--cwd`. The CLI needs `style` and `tailwind` in it; UiContext ignores them." },
 			{ code: componentsJson, label: "apps/web/components.json", lang: "json" },
 			{ command: "npx shadcn@latest add --cwd apps/web https://uicontext.com/r/app-setup.json https://uicontext.com/r/app-bootstrap.json", label: "Copy the workspace install command" },
+		] },
+		{ id: "theme", title: "Set your own primary and feel", blocks: [
+			{ words: "The accent is your primary: buttons, links, selection, the focus ring and the first chart series. Maroon is the default. In the theme editor, pick a base gray and your accent, and a design language for the feel, such as Roomy for more air. Export, then install the file it gives you:" },
+			{ links: [{ href: "/themes/editor", label: "Open the theme editor" }] },
+			{ command: "npx shadcn@latest add https://uicontext.com/r/themes.json ./uicontext-theme.json", label: "Copy the theme install command" },
+			{ words: "Apply it where your app renders. Everything inside follows, in light and dark:" },
+			{ code: themeApply, label: "src/app.ts" },
+			{ words: "A language as it ships applies the same way: `sx(...roomy)` from `themes.stylex.ts`. On Native, `ThemeProvider` takes a language by name: `name: \"roomy\"`." },
 		] },
 		{ id: "native", title: "Effect UI Native", blocks: [
 			{ words: "Renders native views through Fabric, in Expo or any React Native app." },
