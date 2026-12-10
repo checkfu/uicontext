@@ -118,7 +118,7 @@ export const AskLogic = AskDefinition.logic({
 				const current = message.message in $.model.rated ? $.model.rated[message.message] : turn.rating
 				const rating = current === message.action ? null : message.action
 				return $.evolve({ rated: (all) => ({ ...all, [message.message]: rating }) })
-					.run(ChangeChat.make({ change: { _tag: "Rate", chat: chat.id, turn: turn.id, rating } }).pipe(Command.asNoop))
+					.run(ChangeChat.make({ change: { _tag: "Rate", chat: chat.id, turn: turn.id, rating } }).pipe(Command.match({ onSuccess: () => Component.noop, onFailure: () => Component.noop })))
 			}
 			case "Picked": {
 				const { chat, turn } = split(message.approval)
@@ -132,7 +132,8 @@ export const AskLogic = AskDefinition.logic({
 			case "Settled": return $.evolve({ outcome: null })
 			case "RefusedChange": return $.evolve({ outcome: refused(message.approval, message.reason) })
 			case "Deleted": {
-				const deleting = ChangeChat.make({ change: { _tag: "Delete", chat: message.chat } }).pipe(Command.asNoop)
+				// a chat already gone leaves nothing to show
+				const deleting = ChangeChat.make({ change: { _tag: "Delete", chat: message.chat } }).pipe(Command.match({ onSuccess: () => Component.noop, onFailure: () => Component.noop }))
 				if (message.chat !== $.model.chat) return $.run(deleting)
 				return $.evolve({ chat: null }).run(deleting, Router.replace(IssueTrackerRoute, askRoute($.props.scope, null)).pipe(Command.asNoop))
 			}
@@ -144,7 +145,7 @@ export const AskLogic = AskDefinition.logic({
 })
 
 const assistant = { id: "assistant", name: "Assistant", kind: "agent" as const }
-const you = { id: me.id, name: me.name, kind: "human" as const }
+const you = { id: me.id, name: me.name, kind: "person" as const }
 
 /** A proposed change's end, said under its answer. */
 const writeNote = (turn: AskTurn) => {

@@ -445,9 +445,9 @@ export const ConversationView = Native.component({
 })
 
 /** A chat screen: the conversation fills it, and the composer stays at the bottom, above the keyboard. */
-export const ChatScreen = <M, R = never>(
+export const ChatScreen = <M, T = never, C = never>(
 	h: Native.H<M>,
-	options: { readonly thread: Native.NoTextInput<M, R>; readonly composer: Native.NoTextInput<M, R>; readonly offset?: number },
+	options: { readonly thread: Native.NoTextInput<M, T>; readonly composer: Native.NoTextInput<M, C>; readonly offset?: number },
 ) => {
 	const s = styles(themeOf(h))
 	return KeyboardAvoidingView(h, {
