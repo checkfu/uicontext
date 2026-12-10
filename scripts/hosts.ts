@@ -118,7 +118,6 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 				quickAdd: "the + asks the app for a record; a phone has no inline title field yet",
 				selectable: "a long press picks a card up to move it, not to select it",
 				actions: "bulk actions wait for selection on a phone",
-				shortcuts: "a phone has no keys to press",
 			},
 		},
 	},
@@ -605,7 +604,6 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		skips: {
 			native: {
 				agentId: "agents reach the browser's list; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
-				shortcuts: "a phone has no hardware keyboard",
 				reorderable: "rows move by drag in the browser; a phone reorders on its own screen for now",
 				noun: "it names the rows in the selection bar's field buttons, which only the browser has",
 			},
