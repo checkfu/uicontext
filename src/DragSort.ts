@@ -13,6 +13,10 @@ import { color, elevation, motion } from "./tokens.stylex.ts"
 // - `data-drag-list` on the element inside a zone that holds its items, when it scrolls
 // - `data-drag-item="<id>"` on each item; add `data-drag-fixed` to one that can't be picked up
 // - `data-drag-unordered` on a zone whose order the owner decides, so nothing makes room in it
+// - `data-drag-sorted` on a zone that sorts what comes in from another zone (a board sorted by
+//   priority): nothing makes room and the drop says `sorted`. With `data-drag-sorted="hold"`, holding
+//   mod (⌘ or Ctrl) lets the person place it after all. The owner hears `sorted` as the pointer
+//   enters or leaves such a zone, or the key changes, to draw its own hint.
 // - `data-drag-scope="<id>"` on items that move only among themselves (rows of one group)
 // - `data-drag-into="<id>"` on something an item drops onto rather than among, like a tree's row
 //   (before it, inside it or after it, by where on it the pointer is). The owner hears `over`, `leave`
@@ -23,7 +27,10 @@ import { color, elevation, motion } from "./tokens.stylex.ts"
 
 export type DragSortEvent =
 	| { readonly phase: "start"; readonly item: string }
-	| { readonly phase: "drop"; readonly item: string; readonly zone: string; readonly before: string | null }
+	/** `sorted` when the zone put it in its own order (`data-drag-sorted`), not where it was let go */
+	| { readonly phase: "drop"; readonly item: string; readonly zone: string; readonly before: string | null; readonly sorted?: boolean }
+	/** the zone now under the item that will sort it (null when none will) */
+	| { readonly phase: "sorted"; readonly item: string; readonly zone: string | null }
 	| { readonly phase: "cancel"; readonly item: string }
 	/** the pointer is `y` down a drop target `height` tall */
 	| { readonly phase: "over"; readonly item: string; readonly into: string; readonly y: number; readonly height: number }
@@ -33,7 +40,11 @@ export type DragSortEvent =
 /** The attributes that mark an item and a zone. */
 export const dragSortAttrs = {
 	item: (id: string, fixed = false, scope?: string) => ({ "data-drag-item": id, "data-drag-fixed": fixed ? "" : undefined, "data-drag-scope": scope }),
-	zone: (id: string, ordered = true) => ({ "data-drag-zone": id, "data-drag-unordered": ordered ? undefined : "" }),
+	zone: (id: string, ordered = true, sorted?: "fixed" | "hold") => ({
+		"data-drag-zone": id,
+		"data-drag-unordered": ordered ? undefined : "",
+		"data-drag-sorted": sorted === undefined ? undefined : sorted === "hold" ? "hold" : "",
+	}),
 	list: { "data-drag-list": "" },
 	into: (id: string) => ({ "data-drag-into": id }),
 	outerScroll: { "data-drag-outer-scroll": "" },
@@ -60,6 +71,8 @@ interface Measure {
 interface Target {
 	readonly zone: HTMLElement
 	readonly index: number | null
+	/** the zone sorts the item itself */
+	readonly sorted: boolean
 }
 
 /** a drop target under the pointer, and the pointer's height on it */
@@ -136,6 +149,10 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 						y: number
 						target: Target | null
 						into: Into | null
+						/** mod is down: a sorted zone that allows it lets the item be placed */
+						hold: boolean
+						/** the sorted zone the owner last heard about */
+						hinted: string | null
 						/** what the pointer was last over, whose scroller the edges scroll */
 						near: HTMLElement | null
 						/** the scroller the edges last scrolled: a virtual list may drop the row that found it */
@@ -216,7 +233,9 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 								return d.x >= r.left && d.x <= r.right && d.y >= r.top && d.y <= r.bottom
 							}) ?? d.target?.zone
 						if (zone === undefined) return null
-						if (zone.hasAttribute("data-drag-unordered")) return { zone, index: null }
+						const sorting = zone !== d.from ? zone.getAttribute("data-drag-sorted") : null
+						const sorted = sorting !== null && !(sorting === "hold" && d.hold)
+						if (sorted || zone.hasAttribute("data-drag-unordered")) return { zone, index: null, sorted }
 						const list = listOf(zone)
 						const top = list.getBoundingClientRect().top
 						const others = itemsIn(zone).filter((el) => el !== d.source)
@@ -229,7 +248,7 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 							const at = top + m.offset - (after !== -1 && k >= after ? lift : 0)
 							if (at + m.height / 2 < middle) index = k + 1
 						})
-						return { zone, index }
+						return { zone, index, sorted: false }
 					}
 
 					const edgeScroll = (d: Drag) => {
@@ -280,12 +299,21 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 						const middle = place(d)
 						if (overInto(d)) return
 						const target = targetAt(d, middle)
+						hint(d, target)
 						if (target?.zone === d.target?.zone && target?.index === d.target?.index) return
 						d.target?.zone.removeAttribute("data-drag-over")
 						target?.zone.setAttribute("data-drag-over", "")
 						d.target = target
 						if (target !== null) d.near = target.zone
 						shiftAll(d, target)
+					}
+
+					/** Tells the owner which zone, if any, will sort the item, as that changes. */
+					const hint = (d: Drag, target: Target | null) => {
+						const zone = target?.sorted === true ? (target.zone.getAttribute("data-drag-zone") ?? "") : null
+						if (zone === d.hinted) return
+						d.hinted = zone
+						emit({ phase: "sorted", item: d.id, zone })
 					}
 
 					/** Tracks the drop target under the pointer; true while there is one. */
@@ -378,6 +406,8 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 							y,
 							target: null,
 							into: null,
+							hold: false,
+							hinted: null,
 							near: null,
 							down: null,
 							scrolled: false,
@@ -462,7 +492,7 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 							return finish(d, true)
 						}
 						const before = target.index === null ? null : (others[target.index]?.getAttribute("data-drag-item") ?? null)
-						emit({ phase: "drop", item: d.id, zone: target.zone.getAttribute("data-drag-zone") ?? "", before })
+						emit({ phase: "drop", item: d.id, zone: target.zone.getAttribute("data-drag-zone") ?? "", before, ...(target.sorted ? { sorted: true } : {}) })
 						settleAfter(d)
 					}
 
@@ -517,6 +547,7 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 							if (event.pointerId !== drag.pointer) return
 							drag.x = event.clientX
 							drag.y = event.clientY
+							drag.hold = event.metaKey || event.ctrlKey
 							return
 						}
 						const p = press
@@ -538,7 +569,10 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 					}
 
 					const key = (event: KeyboardEvent) => {
-						if (drag === null || event.key !== "Escape") return
+						if (drag === null) return
+						// the next frame looks again, with or without mod
+						if (event.key === "Meta" || event.key === "Control") drag.hold = event.type === "keydown"
+						if (event.key !== "Escape" || event.type !== "keydown") return
 						event.preventDefault()
 						event.stopPropagation()
 						end(true)
@@ -570,6 +604,7 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 					node.addEventListener("dragstart", nativeDrag)
 					doc.addEventListener("selectstart", select)
 					doc.addEventListener("keydown", key, { capture: true })
+					doc.addEventListener("keyup", key, { capture: true })
 					return () => {
 						clearPress()
 						if (drag !== null) {
@@ -589,6 +624,7 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 						node.removeEventListener("dragstart", nativeDrag)
 						doc.removeEventListener("selectstart", select)
 						doc.removeEventListener("keydown", key, { capture: true })
+						doc.removeEventListener("keyup", key, { capture: true })
 					}
 				}),
 				(cleanup) => Effect.sync(cleanup),
