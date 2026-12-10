@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { FieldMessage } from "./FieldMessage.ts"
+import { touch } from "./Touch.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { formControlsLabels } from "./locale/en/formControls.ts"
 
@@ -123,16 +124,12 @@ const styles = stylex.create({
 	plainHint: { fontSize: font.sm, color: color.faint },
 	// an input with fixed text at its start or end ("app.example.com/", "USD"): the frame is the
 	// group's, so the text sits inside the field and the focus ring goes around both
+	// its height and border are touch.fieldFrame's; the input inside stretches to fill it
 	group: {
-		boxSizing: "border-box",
 		display: "flex",
 		alignItems: "stretch",
 		inlineSize: "100%",
 		minInlineSize: 0,
-		// a field's height, which the input inside stretches to fill
-		minBlockSize: density.field,
-		borderWidth: stroke.hairline,
-		borderStyle: "solid",
 		borderColor: {
 			default: color.controlLine,
 			":has(:focus-visible)": color.focusRing,
@@ -230,7 +227,7 @@ export const InputGroup = <M, C extends View.Input<M, unknown>>(
 	},
 	input: C,
 ) =>
-	h.div.attrs({ "data-control-frame": "", ...sx(styles.group, stylex.defaultMarker(), options.style) }).children(
+	h.div.attrs({ "data-control-frame": "", ...sx(touch.fieldFrame, styles.group, stylex.defaultMarker(), options.style) }).children(
 		options.start === undefined ? null : h.span.attrs({ "aria-hidden": "true", ...sx(styles.addon, styles.addonStart) }).children(options.start),
 		input,
 		options.end === undefined ? null : h.span.attrs({ "aria-hidden": "true", ...sx(styles.addon, styles.addonEnd) }).children(options.end),

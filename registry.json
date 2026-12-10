@@ -8556,6 +8556,9 @@
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.1"
       ],
+      "registryDependencies": [
+        "checkfu/uicontext/inline-notice"
+      ],
       "files": [
         {
           "path": "LICENSE",
@@ -8606,6 +8609,11 @@
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/Touch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Touch.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -11142,6 +11150,9 @@
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.1"
       ],
+      "registryDependencies": [
+        "checkfu/uicontext/inline-notice"
+      ],
       "files": [
         {
           "path": "LICENSE",
@@ -11177,6 +11188,11 @@
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/Touch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Touch.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -11283,6 +11299,11 @@
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/Touch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Touch.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -13303,6 +13324,9 @@
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.1"
       ],
+      "registryDependencies": [
+        "checkfu/uicontext/inline-notice"
+      ],
       "files": [
         {
           "path": "LICENSE",
@@ -13348,6 +13372,11 @@
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/Touch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Touch.ts"
         },
         {
           "path": "src/agent/Agent.ts",
@@ -15468,6 +15497,11 @@
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/Touch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Touch.ts"
         },
         {
           "path": "src/direction/key.ts",

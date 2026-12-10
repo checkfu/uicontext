@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { iconStroke } from "./IconStroke.ts"
 import { formatKeys } from "./Kbd.ts"
 import { type Style, sx } from "./Sx.ts"
+import { touch } from "./Touch.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 
@@ -39,15 +40,12 @@ export type InputAddon<M> =
 	| { readonly content: View.Content<M> }
 
 const styles = stylex.create({
+	// a field's height and border, from touch.fieldFrame
 	group: {
-		boxSizing: "border-box",
 		display: "flex",
 		alignItems: "center",
 		inlineSize: "100%",
 		minInlineSize: 0,
-		blockSize: density.control,
-		borderWidth: stroke.control,
-		borderStyle: "solid",
 		borderColor: {
 			default: color.controlLine,
 			":has(input:focus-visible, textarea:focus-visible, select:focus-visible)": color.focusRing,
@@ -161,7 +159,7 @@ export interface InputAddonsOptions<M> {
 
 /** An input with icons, words, key hints or buttons inside its frame. */
 export const InputAddons = <M, C extends View.Input<M, unknown>>(h: Html.H<M>, options: InputAddonsOptions<M>, input: C) =>
-	h.div.attrs({ dir: options.dir, "data-control-frame": "", ...sx(styles.group, stylex.defaultMarker(), options.style) }).children(
+	h.div.attrs({ dir: options.dir, "data-control-frame": "", ...sx(touch.fieldFrame, styles.group, stylex.defaultMarker(), options.style) }).children(
 		...(options.start ?? []).map((item, i) => addon(h, item, "start", `start-${i}`)),
 		input,
 		...(options.end ?? []).map((item, i) => addon(h, item, "end", `end-${i}`)),

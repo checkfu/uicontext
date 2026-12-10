@@ -2,8 +2,9 @@ import type { Html } from "effect/ui/html"
 import { NumberField } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { touch } from "./Touch.ts"
 import { given, labels, localeOf, localeSource } from "./Locale.ts"
 import { numberInputLabels } from "./locale/en/numberInput.ts"
 
@@ -24,15 +25,12 @@ const styles = stylex.create({
 	label: { justifySelf: "start", fontSize: font.sm, fontWeight: weight.medium, color: color.fg, userSelect: "none" },
 	// a label you can drag says so with its cursor
 	scrub: { cursor: { default: "ew-resize", ":is([data-disabled], [data-readonly])": "default" }, touchAction: "none" },
+	// its height and border are touch.fieldFrame's
 	group: {
-		boxSizing: "border-box",
 		display: "flex",
 		alignItems: "stretch",
 		inlineSize: "100%",
 		minInlineSize: 0,
-		blockSize: density.field,
-		borderWidth: stroke.hairline,
-		borderStyle: "solid",
 		borderColor: {
 			default: color.controlLine,
 			":has(:focus-visible)": color.focusRing,
@@ -172,7 +170,7 @@ export const NumberInput = <M>(h: Html.H<M>, options: NumberInputOptions<M>) => 
 			)
 			return numberField.root(h.div).attrs(sx(styles.root, options.style)).children(
 				options.scrub === false ? label : numberField.scrubArea({ element: label }),
-				numberField.group(h.div).attrs({ "data-invalid": options.error === undefined ? undefined : "", ...sx(styles.group) }).children(
+				numberField.group(h.div).attrs({ "data-invalid": options.error === undefined ? undefined : "", ...sx(touch.fieldFrame, styles.group) }).children(
 					buttons ? numberField.decrement({ element: h.button.attrs({ type: "button", "aria-label": t(h, "numberInput.decreaseLabel", { label: options.label }), ...sx(styles.button) }).children(Icon(h, "M3 7h8")) }) : null,
 					numberField.input(h.input.attrs({
 						id,

@@ -10,6 +10,7 @@ import { countLabel, labels } from "./Locale.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke, state } from "./tokens.stylex.ts"
 import { searchLabels } from "./locale/en/search.ts"
+import { touch } from "./Touch.ts"
 
 const { t } = labels(searchLabels)
 
@@ -57,10 +58,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.sm,
-		blockSize: density.field,
 		paddingInline: space.md,
-		borderWidth: stroke.control,
-		borderStyle: "solid",
 		borderColor: { default: color.controlLine, ":has(input:focus-visible)": color.focusRing },
 		borderRadius: corner.control,
 		backgroundColor: color.panel,
@@ -149,7 +147,7 @@ export const SearchList = /* @__PURE__ */ Html.component(SearchListLogic).make({
 			}),
 			view: (box) =>
 				h.div.attrs(sx(styles.root)).children(
-					box.inputGroup(h.div).attrs(sx(styles.group)).children(
+					box.inputGroup(h.div).attrs(sx(touch.fieldFrame, styles.group)).children(
 						searchIcon(h),
 						box.input(h.input).attrs({ type: "text", enterkeyhint: "go", "aria-label": props.label, placeholder: props.placeholder, autofocus: "", ...sx(styles.input) }),
 					),
