@@ -41,7 +41,7 @@ export interface BarListOptions<M> {
 }
 
 const styles = themed((t) => ({
-	list: { gap: 2 },
+	list: { gap: t.space.xxs },
 	head: { flexDirection: "row", gap: t.space.md, paddingHorizontal: t.space.sm, paddingBottom: t.space.xs },
 	headText: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.medium },
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.sm, borderRadius: t.corner.tag, overflow: "hidden" },

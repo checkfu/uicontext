@@ -67,7 +67,7 @@ const styles = themed((t) => ({
 	body: { gap: t.space.xs },
 	busy: { opacity: 0.5 },
 	loading: { gap: t.space.sm, paddingVertical: t.space.xs },
-	bar: { height: 14, borderRadius: 4, backgroundColor: t.color.selected },
+	bar: { height: 14, borderRadius: t.corner.tag, backgroundColor: t.color.selected },
 	empty: { alignItems: "flex-start", gap: t.space.sm, paddingVertical: t.space.md },
 	emptyText: { ...t.type.body, color: t.color.muted },
 } as const))

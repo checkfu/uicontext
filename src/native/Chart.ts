@@ -85,8 +85,9 @@ const styles = themed((t) => ({
 	keyPressed: { opacity: 0.6 },
 	keyOff: { opacity: 0.45 },
 	keyLabel: { ...t.type.body, fontSize: t.font.sm, color: t.color.fg },
+	// fixed shape: a legend key, the shape of the chart's mark
 	swatch: { width: 10, height: 10, borderRadius: 3 },
-	swatchLine: { width: 12, height: 3, borderRadius: 2 },
+	swatchLine: { width: 12, height: 3, borderRadius: t.corner.pill },
 	state: { alignItems: "center", justifyContent: "center", gap: t.space.sm, borderRadius: t.corner.card, padding: t.space.lg },
 	stateText: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted, textAlign: "center" },
 	stateDanger: { ...t.type.control, color: t.color.danger, textAlign: "center" },

@@ -38,8 +38,8 @@ const MARK = 28
 const styles = themed((t) => ({
 	row: { flexDirection: "row", alignItems: "center" },
 	column: { gap: 0 },
-	line: { flex: 1, height: 2, marginHorizontal: t.space.xs, borderRadius: 1, backgroundColor: t.color.line },
-	lineV: { width: 2, flex: 1, minHeight: t.space.lg, marginVertical: t.space.xs, borderRadius: 1, backgroundColor: t.color.line },
+	line: { flex: 1, height: 2, marginHorizontal: t.space.xs, borderRadius: t.corner.pill, backgroundColor: t.color.line },
+	lineV: { width: 2, flex: 1, minHeight: t.space.lg, marginVertical: t.space.xs, borderRadius: t.corner.pill, backgroundColor: t.color.line },
 	done: { backgroundColor: t.color.accent },
 	mark: { width: MARK, height: MARK, borderRadius: MARK / 2, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
 	upcoming: { borderColor: t.color.lineStrong, backgroundColor: t.color.panel },

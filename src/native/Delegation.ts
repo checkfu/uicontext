@@ -47,7 +47,7 @@ const styles = themed((t) => ({
 	list: { gap: t.space.sm },
 	listLabel: { ...t.type.meta, color: t.color.faint },
 	row: { flexDirection: "row", alignItems: "flex-start", gap: t.space.sm },
-	ring: { paddingTop: 2 },
+	ring: { paddingTop: t.space.xxs },
 	rowText: { ...t.type.body, flex: 1, minWidth: 0, color: t.color.fg },
 	done: { color: t.color.muted, textDecorationLine: "line-through" },
 	later: { color: t.color.muted },
@@ -94,7 +94,7 @@ export const Delegation = Native.component(DelegationLogic).make({
 		const step = (st: DelegationStep) =>
 			h.view.key(st.id).style(s.row).children(
 				h.view.style(s.ring).children(GlyphView(h, stepRing(theme, st.status, plan.t(h, STEP_WORDS[st.status])))),
-				h.view.style({ flex: 1, minWidth: 0, gap: 2 }).children(
+				h.view.style({ flex: 1, minWidth: 0, gap: themeOf(h).space.xxs }).children(
 					h.text.style(s.rowText).children(st.fromPerson === true ? `${t(h, "delegation.you")}: ${st.title}` : st.title),
 					st.duration !== undefined && h.text.style(s.meta).children(st.duration),
 					st.error !== undefined && h.text.style(s.error).children(st.error),

@@ -100,7 +100,7 @@ export const ClientGrants = /* @__PURE__ */ Native.component(ClientGrantsLogic).
 						returnKey: "done",
 						onChange: (text) => ClientGrantsMessage.TypedReach({ text }),
 					}),
-					h.view.prop("role", "radiogroup").prop("accessibilityLabel", t(h, "clientGrants.lifetime")).style({ gap: 8 }).children(
+					h.view.prop("role", "radiogroup").prop("accessibilityLabel", t(h, "clientGrants.lifetime")).style({ gap: themeOf(h).space.md }).children(
 						h.text.style(s.label).prop("importantForAccessibility", "no").children(t(h, "clientGrants.lifetime")),
 						h.view.style(s.chips).children(grantLifetimes.map((ms) => {
 							const words = lifetimeWords(ms)
@@ -110,7 +110,7 @@ export const ClientGrants = /* @__PURE__ */ Native.component(ClientGrantsLogic).
 					Button(h, { label: t(h, "clientGrants.make"), tone: "accent", busy: busy === "make", busyLabel: t(h, "clientGrants.making"), disabled: busy !== null, onPress: ClientGrantsMessage.ClickedMake(), testID: "client-grant-make" }),
 					refusal !== null && props.outcome?.request === "make" && h.text.style(s.refused).prop("role", "alert").children(refusal),
 				),
-			h.view.style({ gap: 8 }).children(
+			h.view.style({ gap: themeOf(h).space.md }).children(
 				h.text.style(s.heading).prop("role", "heading").children(t(h, "clientGrants.standing")),
 				props.grants.length === 0
 					? h.text.style(s.hint).children(t(h, "clientGrants.none"))

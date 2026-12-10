@@ -21,7 +21,7 @@ export { AssistantPanelEvents, AssistantPanelLogic, AssistantPanelProps } from "
 const styles = themed((t) => ({
 	root: { flex: 1, backgroundColor: t.color.app },
 	header: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
-	headings: { flex: 1, minWidth: 0, gap: 2 },
+	headings: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	title: { ...t.type.control, color: t.color.fg },
 	context: { ...t.type.meta, color: t.color.muted },
 	thread: { flex: 1, minHeight: 72 },
@@ -71,11 +71,11 @@ export const AssistantPanel = Native.component(AssistantPanelLogic).make({
 			const status = change.status
 			const state = dismissing ? words.dismissing : busy ? words.applying : status === "accepted" ? words.applied : status === "undone" ? words.undone : status === "dismissed" ? words.dismissed : ""
 			const body = change.change._tag === "Diff"
-				? h.view.style({ gap: 2 }).children(
+				? h.view.style({ gap: themeOf(h).space.xxs }).children(
 					h.text.style(s.before).prop("numberOfLines", isValueChange(change.change.before, change.change.after) ? 2 : 6).children(change.change.before || " "),
 					h.text.style(s.after).prop("numberOfLines", isValueChange(change.change.before, change.change.after) ? 2 : 6).children(change.change.after || " "),
 				)
-				: h.view.style({ gap: 2 }).children(
+				: h.view.style({ gap: themeOf(h).space.xxs }).children(
 					h.text.style(s.field).children(change.change.field),
 					h.text.style(s.value).children(change.change.value.label),
 					change.change.reason !== undefined && h.text.style(s.reason).children(change.change.reason),

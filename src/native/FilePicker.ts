@@ -42,7 +42,7 @@ const styles = themed((t) => ({
 	photo: { width: "100%", height: "100%" },
 	// the tile's remove button: a round mark in the corner, with a full touch target around it
 	tileRemove: { position: "absolute", top: 0, end: 0, width: t.density.control, height: t.density.control, alignItems: "flex-end", padding: t.space.xs },
-	tileMark: { width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.55)" },
+	tileMark: { width: 22, height: 22, borderRadius: t.corner.pill, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.55)" },
 	row: {
 		flexDirection: "row",
 		alignItems: "center",

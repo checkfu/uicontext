@@ -30,7 +30,7 @@ const styles = themed((t) => ({
 	underEnd: { justifyContent: "flex-end" },
 	underText: { ...t.type.control, fontWeight: t.weight.semibold, color: t.color.accentFg },
 	front: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: 64, paddingVertical: t.space.sm, paddingHorizontal: t.space.lg, backgroundColor: t.color.panel },
-	dot: { width: 8, height: 8, borderRadius: 4 },
+	dot: { width: 8, height: 8, borderRadius: t.corner.pill },
 	dotOn: { backgroundColor: t.color.info },
 	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	title: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },

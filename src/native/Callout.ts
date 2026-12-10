@@ -41,7 +41,7 @@ const styles = themed((t) => ({
 	// a refusal is a hairline card with a red edge, never a red-filled box
 	danger: { backgroundColor: t.color.panel, borderColor: mix(t.color.danger, t.color.line, 0.35) },
 	// centered on the first line
-	dot: { width: 6, height: 6, borderRadius: 3, marginTop: (t.type.body.lineHeight - 6) / 2, marginEnd: -2 },
+	dot: { width: 6, height: 6, borderRadius: t.corner.pill, marginTop: (t.type.body.lineHeight - 6) / 2, marginEnd: -t.space.xxs },
 	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	title: { ...t.type.body, fontWeight: t.weight.semibold, color: t.color.fg },
 	message: { ...t.type.body, color: t.color.fg },

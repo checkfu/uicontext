@@ -32,7 +32,7 @@ const styles = themed((t) => ({
 	line: { position: "absolute", top: 0, bottom: 0, width: t.stroke.hairline, backgroundColor: t.color.line },
 	lineFirst: { top: 14 },
 	lineLast: { position: "absolute", top: 0, height: 14, width: t.stroke.hairline, backgroundColor: t.color.line },
-	dot: { marginTop: 8, width: 10, height: 10, borderRadius: 5, borderWidth: 1.5, borderColor: t.color.lineStrong, backgroundColor: t.color.panel },
+	dot: { marginTop: t.space.md, width: 10, height: 10, borderRadius: t.corner.pill, borderWidth: 1.5, borderColor: t.color.lineStrong, backgroundColor: t.color.panel },
 	dotCurrent: { borderColor: t.color.accent, backgroundColor: t.color.accent },
 	body: { flex: 1, minWidth: 0, gap: t.space.xxs, paddingTop: t.space.xs, paddingBottom: t.space.lg },
 	head: { flexDirection: "row", alignItems: "center", gap: t.space.sm },

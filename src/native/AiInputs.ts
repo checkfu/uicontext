@@ -26,7 +26,7 @@ const styles = themed((t) => ({
 	root: { gap: t.space.sm, alignSelf: "stretch" },
 	bar: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.sm },
 	recording: { flexDirection: "row", alignItems: "center", gap: t.space.xs },
-	dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: t.color.danger },
+	dot: { width: 8, height: 8, borderRadius: t.corner.pill, backgroundColor: t.color.danger },
 	recordingText: { ...t.type.meta, color: t.color.fg },
 	clock: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	problem: { ...t.type.meta, color: t.color.danger },

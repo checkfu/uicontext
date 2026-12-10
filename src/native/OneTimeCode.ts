@@ -62,7 +62,7 @@ const styles = themed((t) => ({
 	next: { borderColor: t.color.accent, borderWidth: 2 },
 	invalid: { borderColor: t.color.danger },
 	char: { ...t.type.section, fontSize: t.font.xl, color: t.color.fg, fontVariant: ["tabular-nums"] },
-	dash: { width: t.space.md, height: t.stroke.control * 2, borderRadius: 1, backgroundColor: t.color.lineStrong },
+	dash: { width: t.space.md, height: t.stroke.control * 2, borderRadius: t.corner.pill, backgroundColor: t.color.lineStrong },
 	// the input lies over the boxes and draws nothing itself
 	input: { position: "absolute", top: 0, bottom: 0, start: 0, end: 0, color: "transparent", backgroundColor: "transparent", fontSize: 1 },
 	disabled: { opacity: 0.5 },

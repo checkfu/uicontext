@@ -31,7 +31,7 @@ const styles = themed((t) => ({
 		borderColor: t.color.line,
 	},
 	text: { fontSize: t.font.xs, fontWeight: t.weight.medium, fontVariant: ["tabular-nums"] },
-	dot: { width: 6, height: 6, borderRadius: 3 },
+	dot: { width: 6, height: 6, borderRadius: t.corner.pill },
 } as const))
 
 export const StatusBadge = <M>(h: Native.H<M>, options: StatusBadgeOptions) => {

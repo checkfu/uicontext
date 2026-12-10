@@ -75,7 +75,7 @@ const styles = themed((t) => ({
 		borderColor: t.color.line,
 		backgroundColor: t.color.raised,
 	},
-	text: { flex: 1, minWidth: 0, gap: 2 },
+	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	name: { ...t.type.control, fontWeight: t.weight.medium, color: t.color.fg },
 	description: { ...t.type.body, color: t.color.muted },
 	plugin: { ...t.type.meta, color: t.color.faint },

@@ -41,6 +41,7 @@ export const AvatarGroup = Native.component(AvatarGroupLogic).make({
 		const { folded, shown, hidden } = groupFold(people, h.props.max)
 		const box = avatarBox(size)
 		const overlap = { marginStart: -Math.round(box / 4) }
+		// fixed shape: a 2px ring of the page around each overlapping face
 		const tile = { width: box + 4, height: box + 4, margin: -2 }
 		const counted = countLabel(h, people.length, "person")
 		const more = h.text.style(s.moreText).prop("importantForAccessibility", "no").children(moreText(hidden))

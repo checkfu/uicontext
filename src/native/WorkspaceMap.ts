@@ -23,7 +23,7 @@ const styles = themed((t) => ({
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, minHeight: 56 },
 	rule: { borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 	pressed: { backgroundColor: t.color.hover },
-	bar: { width: 3, alignSelf: "stretch", borderRadius: 2 },
+	bar: { width: 3, alignSelf: "stretch", borderRadius: t.corner.pill },
 	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	label: { ...t.type.body, color: t.color.fg },
 	muted: { color: t.color.muted },

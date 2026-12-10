@@ -134,7 +134,7 @@ const styles = themed((t) => ({
 	spots: { position: "absolute", top: 0, bottom: 0, start: 0, end: 0, flexDirection: "row" },
 	spot: { flexGrow: 1, flexBasis: 0 },
 	spotEnd: { flexGrow: 0.5 },
-	tick: { position: "absolute", top: -2, width: 2, height: 8, marginStart: -1, borderRadius: 1, backgroundColor: t.color.lineStrong },
+	tick: { position: "absolute", top: -2, width: 2, height: 8, marginStart: -1, borderRadius: t.corner.pill, backgroundColor: t.color.lineStrong },
 	tickIn: { backgroundColor: t.color.accentFg },
 	thumb: {
 		position: "absolute",

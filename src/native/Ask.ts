@@ -36,7 +36,7 @@ const styles = themed((t) => ({
 	busy: { opacity: 0.6 },
 	box: { width: 20, height: 20, marginTop: 1, alignItems: "center", justifyContent: "center", borderRadius: t.corner.tag, borderWidth: 1.5, borderColor: t.color.lineStrong },
 	boxOn: { borderColor: t.color.accent, backgroundColor: t.color.accent },
-	optionText: { flex: 1, minWidth: 0, gap: 2 },
+	optionText: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	optionLabel: { ...t.type.body, fontWeight: t.weight.semibold, color: t.color.fg },
 	optionDetail: { ...t.type.meta, color: t.color.muted },
 	row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: t.space.sm },

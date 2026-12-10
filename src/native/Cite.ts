@@ -26,7 +26,7 @@ const styles = themed((t) => ({
 	number: { ...t.type.meta, width: 20, textAlign: "right", color: t.color.faint, fontWeight: t.weight.semibold, fontVariant: ["tabular-nums"] },
 	body: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	host: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
-	mark: { width: 16, height: 16, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: t.color.selected },
+	mark: { width: 16, height: 16, borderRadius: t.corner.pill, alignItems: "center", justifyContent: "center", backgroundColor: t.color.selected },
 	markText: { fontSize: t.font.xxs, fontWeight: t.weight.bold, color: t.color.fg, textTransform: "uppercase" },
 	hostName: { ...t.type.meta, color: t.color.muted, flexShrink: 1 },
 	title: { ...t.type.body, fontWeight: t.weight.semibold, color: t.color.fg },

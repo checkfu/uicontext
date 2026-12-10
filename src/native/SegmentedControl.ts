@@ -59,7 +59,7 @@ const styles = themed((t) => ({
 		alignSelf: "flex-start",
 		alignItems: "stretch",
 		height: t.density.control,
-		padding: 2,
+		padding: t.space.xxs,
 		borderWidth: t.stroke.hairline,
 		borderColor: t.color.line,
 		borderRadius: t.corner.control,

@@ -94,7 +94,7 @@ const styles = themed((t) => ({
 	rolePick: { flexDirection: "row", alignItems: "center", gap: t.space.xs, minHeight: t.density.control, paddingHorizontal: t.space.md, borderRadius: t.corner.control, borderWidth: t.stroke.control, borderColor: t.color.line },
 	rolePickText: { ...t.type.control, color: t.color.fg },
 	pressed: { backgroundColor: t.color.hover },
-	invitee: { width: 28, height: 28, borderRadius: 14, borderWidth: t.stroke.hairline, borderStyle: "dashed", borderColor: t.color.lineStrong, alignItems: "center", justifyContent: "center" },
+	invitee: { width: 28, height: 28, borderRadius: t.corner.pill, borderWidth: t.stroke.hairline, borderStyle: "dashed", borderColor: t.color.lineStrong, alignItems: "center", justifyContent: "center" },
 	inviteeText: { ...t.type.meta, color: t.color.faint },
 	// a ghost button's words start past its padding: pull the row back so they line up with the email above
 	actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.sm, paddingStart: 28 + t.space.lg - t.space.md },

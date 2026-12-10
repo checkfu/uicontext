@@ -109,11 +109,11 @@ const styles = themed((t) => ({
 	options: { marginHorizontal: -t.space.md },
 	option: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.md, borderRadius: t.corner.control, borderCurve: "continuous" },
 	optionMark: { width: 20, alignItems: "center", justifyContent: "center" },
-	optionDot: { width: 8, height: 8, borderRadius: 4 },
+	optionDot: { width: 8, height: 8, borderRadius: t.corner.pill },
 	optionLabel: { ...t.type.control, fontSize: t.font.lg, color: t.color.fg, flex: 1, minWidth: 0 },
 	optionLead: { color: t.color.muted },
-	skeleton: { height: 14, borderRadius: 4, backgroundColor: t.color.selected },
-	skeletonTitle: { height: 28, width: "60%", borderRadius: 6, backgroundColor: t.color.selected },
+	skeleton: { height: 14, borderRadius: t.corner.tag, backgroundColor: t.color.selected },
+	skeletonTitle: { height: 28, width: "60%", borderRadius: t.corner.control, backgroundColor: t.color.selected },
 } as const))
 
 export const Detail = Native.component({

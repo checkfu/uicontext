@@ -61,11 +61,13 @@ const styles = themed((t) => ({
 const swatch = <M>(h: Native.H<M>, name: string, scheme: "light" | "dark") => {
 	const t = themeFor({ name, scheme, reduceMotion: false, fonts: {} })
 	return h.view
-		.style({ width: 44, height: 32, borderRadius: 6, backgroundColor: t.color.app, borderWidth: 1, borderColor: t.color.line, padding: 5, gap: 4, overflow: "hidden" })
+		// fixed shape: a small drawing of a screen in the theme
+		.style({ width: 44, height: 32, borderRadius: 6, backgroundColor: t.color.app, borderWidth: 1, borderColor: t.color.line, padding: 5, gap: t.space.xs, overflow: "hidden" })
 		.prop("importantForAccessibility", "no-hide-descendants")
 		.children(
+			// fixed shape: a small drawing of a screen in the theme
 			h.view.style({ height: 10, borderRadius: 3, backgroundColor: t.color.panel, borderWidth: 1, borderColor: t.color.line }),
-			h.view.style({ width: 16, height: 5, borderRadius: 3, backgroundColor: t.color.accent }),
+			h.view.style({ width: 16, height: 5, borderRadius: t.corner.pill, backgroundColor: t.color.accent }),
 		)
 }
 

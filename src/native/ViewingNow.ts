@@ -30,7 +30,7 @@ export interface ViewingNowOptions {
 const styles = themed((t) => ({
 	root: { flexDirection: "row", alignItems: "center", gap: t.space.sm, minWidth: 0 },
 	faces: { flexDirection: "row", alignItems: "center" },
-	face: { marginStart: -4, borderRadius: t.corner.pill, borderWidth: 2, borderColor: t.color.panel },
+	face: { marginStart: -t.space.xs, borderRadius: t.corner.pill, borderWidth: 2, borderColor: t.color.panel },
 	first: { marginStart: 0 },
 	busy: { borderColor: t.color.accent },
 	more: { ...t.type.meta, color: t.color.faint, marginStart: t.space.xxs, fontVariant: ["tabular-nums"] },

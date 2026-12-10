@@ -30,12 +30,13 @@ const HUES = [215, 255, 330, 15, 38, 150, 185, 280]
 
 const styles = themed((t) => ({
 	box: { width: 14, height: 14, flexShrink: 0, alignItems: "center", justifyContent: "center" },
-	ring: { position: "absolute", width: 13.5, height: 13.5, borderRadius: 7, borderWidth: 1.5 },
-	fill: { position: "absolute", width: 13.5, height: 13.5, borderRadius: 7 },
+	ring: { position: "absolute", width: 13.5, height: 13.5, borderRadius: t.corner.pill, borderWidth: 1.5 },
+	fill: { position: "absolute", width: 13.5, height: 13.5, borderRadius: t.corner.pill },
 	layer: { position: "absolute", top: 0, start: 0 },
-	bars: { width: 14, height: 14, flexShrink: 0, flexDirection: "row", alignItems: "flex-end", justifyContent: "center", gap: 1.2, paddingBottom: 2 },
-	bar: { width: 2.4, borderRadius: 0.8 },
-	dash: { width: 2, height: 1.2, borderRadius: 0.6, marginBottom: 4.4, backgroundColor: t.color.faint },
+	bars: { width: 14, height: 14, flexShrink: 0, flexDirection: "row", alignItems: "flex-end", justifyContent: "center", gap: 1.2, paddingBottom: t.space.xxs },
+	bar: { width: 2.4, borderRadius: t.corner.pill },
+	dash: { width: 2, height: 1.2, borderRadius: t.corner.pill, marginBottom: 4.4, backgroundColor: t.color.faint },
+	// fixed shape: an icon
 	alert: { width: 12, height: 12, borderRadius: 3, alignItems: "center", justifyContent: "center", backgroundColor: t.color.warning },
 	swatch: { width: 8, height: 8, margin: 3, borderRadius: t.corner.pill, flexShrink: 0 },
 	text: { width: 14, flexShrink: 0, textAlign: "center", fontSize: t.font.sm, color: t.color.faint },

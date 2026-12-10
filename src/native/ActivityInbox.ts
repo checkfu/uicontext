@@ -62,7 +62,7 @@ const styles = themed((t) => ({
 		bottom: -4,
 		width: 18,
 		height: 18,
-		borderRadius: 9,
+		borderRadius: t.corner.pill,
 		alignItems: "center",
 		justifyContent: "center",
 		backgroundColor: t.color.panel,
@@ -76,7 +76,7 @@ const styles = themed((t) => ({
 	snippet: { ...t.type.body, color: t.color.fg },
 	side: { alignItems: "flex-end", gap: t.space.xs },
 	time: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
-	dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: t.color.info },
+	dot: { width: 8, height: 8, borderRadius: t.corner.pill, backgroundColor: t.color.info },
 	empty: { ...t.type.body, color: t.color.muted, textAlign: "center", paddingVertical: t.space.xxl, paddingHorizontal: t.space.xl },
 } as const))
 
