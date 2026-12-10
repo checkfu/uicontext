@@ -77,7 +77,9 @@ export const menuRows = <M>(h: Native.H<M>, entries: ReadonlyArray<MenuEntry | F
 		readonly submenu?: boolean
 		readonly onPress: M | undefined
 	}) =>
-		Pressable(h, { ...(o.onPress === undefined || o.disabled === true ? {} : { onPress: o.onPress }), props: { disabled: o.disabled === true, ...pressFeedback(s.pressed) } })
+		// a disabled row has no handler and no feedback; its state says disabled itself, since Pressable's
+		// own `disabled` would replace the state and drop whether a radio or checkbox row is checked
+		Pressable(h, o.onPress === undefined || o.disabled === true ? {} : { onPress: o.onPress, props: pressFeedback(s.pressed) })
 			.key(o.key)
 			.style({ ...s.row, ...(o.disabled === true ? s.disabled : {}) })
 			.prop("role", o.role)

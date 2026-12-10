@@ -122,7 +122,11 @@ export const WorkspaceList = /* @__PURE__ */ Native.component({
 			const here = w.id === props.current
 			const words = shows("activity") ? w.activity ?? statusWords[w.status] : ""
 			const change = shows("change") && (w.additions ?? 0) + (w.deletions ?? 0) > 0 ? `+${w.additions ?? 0} −${w.deletions ?? 0}` : ""
-			const spoken = [w.title, shows("owner") ? w.owner : undefined, statusWords[w.status] || undefined, w.activity, w.unread === true ? "unread" : undefined, change || undefined].filter((p) => p !== undefined).join(", ")
+			const said = words !== "" && words !== statusWords[w.status] ? words : shows("branch") ? w.branch : undefined
+			// the words the row shows, in its order, then the unread dot's
+			const spoken = [
+				w.title, shows("age") ? w.age : undefined, w.status !== "idle" ? statusWords[w.status] : undefined, shows("owner") ? w.owner : undefined, said, change || undefined, w.unread === true ? "unread" : undefined,
+			].filter((p) => p !== undefined && p !== "").join(", ")
 			return h.view.key(w.id).children(
 				h.view.style({ ...s.row, ...(here ? s.current : {}) }).children(
 					Pressable(h, { onPress: Message.PressedRow({ workspace: w.id }), ...(entries.length > 0 ? { onLongPress: Message.ChangedMenu({ menu: { open: true, target: w.id, submenu: null } }) } : {}), props: { ...pressFeedback(s.pressed) } })
@@ -140,9 +144,7 @@ export const WorkspaceList = /* @__PURE__ */ Native.component({
 							h.view.style(s.sub).children(
 								w.status !== "idle" && StatusBadge(h, { tone: toneOf(w.status), label: statusWords[w.status] }),
 								shows("owner") && w.owner !== undefined && h.text.style(s.meta).prop("numberOfLines", 1).children(w.owner),
-								words !== "" && words !== statusWords[w.status]
-									? h.text.style(s.meta).prop("numberOfLines", 1).children(words)
-									: shows("branch") && h.text.style(s.meta).prop("numberOfLines", 1).children(w.branch),
+								said !== undefined && h.text.style(s.meta).prop("numberOfLines", 1).children(said),
 								change !== "" && h.text.style(s.change).children(change),
 							),
 						),
