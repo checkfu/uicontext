@@ -645,7 +645,7 @@ const styles = stylex.create({
 		paddingBlockStart: space.lg,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
-	weekdayName: { fontSize: font.xs, textTransform: "uppercase", letterSpacing: tracking.caps },
+	weekdayName: { fontSize: font.meta },
 	dateNumber: {
 		display: "inline-grid", placeItems: "center", minInlineSize: 26, blockSize: 26, borderRadius: corner.pill, paddingInline: space.xxs,
 		fontSize: font.lg, fontWeight: weight.semibold, color: color.fg, fontVariantNumeric: "tabular-nums",

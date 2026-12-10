@@ -4,7 +4,7 @@ import type * as Native from "@effect/ui-native/Native"
 import type { Persona, PersonaState } from "../domain/Persona.ts"
 import { PersonaAvatar } from "./Persona.ts"
 import { RowSeparator } from "./Separator.ts"
-import { pressFeedback, themed, themeOf, trackOf } from "./Theme.ts"
+import { pressFeedback, themed, themeOf } from "./Theme.ts"
 
 // Agent List on a phone: agents as a list of conversations, as the browser's (../AgentList.ts). Each
 // row is one agent: its face, its name, when it last spoke, and its latest status in up to two lines.
@@ -47,7 +47,7 @@ export interface AgentRowOptions<M> {
 
 const styles = themed((t) => ({
 	list: { backgroundColor: t.color.panel, borderRadius: t.corner.card, borderCurve: "continuous", overflow: "hidden" },
-	groupLabel: { ...t.type.meta, color: t.color.faint, paddingHorizontal: t.space.lg, paddingTop: t.space.lg, paddingBottom: t.space.xs, textTransform: "uppercase", letterSpacing: trackOf(t, "caps", t.font.meta) },
+	groupLabel: { ...t.type.meta, color: t.color.faint, paddingHorizontal: t.space.lg, paddingTop: t.space.lg, paddingBottom: t.space.xs, fontWeight: t.weight.medium },
 	row: { flexDirection: "row", alignItems: "flex-start", gap: t.space.md, minHeight: t.density.row, paddingVertical: t.space.md, paddingHorizontal: t.space.lg },
 	pressed: { backgroundColor: t.color.hover },
 	current: { backgroundColor: t.color.selected },

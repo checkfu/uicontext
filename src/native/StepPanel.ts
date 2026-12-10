@@ -92,7 +92,7 @@ const styles = themed((t) => ({
 	rule: { gap: t.space.sm },
 	ruleEnd: { marginStart: "auto" },
 	ruleValue: { ...t.type.body, color: t.color.fg, paddingHorizontal: t.space.md },
-	joiner: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.muted, textTransform: "uppercase" },
+	joiner: { ...t.type.meta, fontWeight: t.weight.medium, color: t.color.faint },
 	row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.sm },
 	result: { gap: t.space.xs, padding: t.space.md, borderRadius: t.corner.control, backgroundColor: t.color.raised },
 	resultRow: { flexDirection: "row", justifyContent: "space-between", gap: t.space.md },

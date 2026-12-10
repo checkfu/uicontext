@@ -48,7 +48,7 @@ const { t } = labels(runsLabels)
 
 const styles = themed((t) => ({
 	wrap: { gap: t.space.md },
-	label: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.muted, textTransform: "uppercase", paddingHorizontal: t.space.lg },
+	label: { ...t.type.meta, fontWeight: t.weight.medium, color: t.color.faint, paddingHorizontal: t.space.lg },
 	bulk: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: t.space.sm, paddingHorizontal: t.space.lg },
 	bulkText: { ...t.type.meta, color: t.color.fg, flexGrow: 1 },
 	card: { borderRadius: t.corner.card, backgroundColor: t.color.panel, overflow: "hidden" },

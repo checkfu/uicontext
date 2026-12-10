@@ -735,7 +735,7 @@ const styles = stylex.create({
 	},
 	ruleCell: { minWidth: 0, gridColumn: { default: "auto", "@container (max-width: 480px)": "1 / 2" } },
 	ruleRemove: { gridColumn: { default: "auto", "@container (max-width: 480px)": "2 / 3" }, gridRow: { default: "auto", "@container (max-width: 480px)": "1 / 2" } },
-	ruleJoin: { fontSize: font.xs, fontWeight: weight.semibold, color: color.faint, textTransform: "uppercase", letterSpacing: tracking.caps },
+	ruleJoin: { fontSize: font.meta, fontWeight: weight.medium, color: color.faint },
 	// one "or" group: its rules must all hold
 	ruleGroup: { display: "flex", flexDirection: "column", alignItems: "stretch", gap: space.sm, minWidth: 0 },
 	orDivider: {

@@ -24,7 +24,7 @@ import { Avatar } from "./Avatar.ts"
 import { Button } from "./Button.ts"
 import { EmptyState } from "./EmptyState.ts"
 import { Skeleton } from "./Skeleton.ts"
-import { themed, themeOf, themeSource, trackOf } from "./Theme.ts"
+import { themed, themeOf, themeSource } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 const { t } = labels(activityLabels)
@@ -41,7 +41,7 @@ const MARK = 22
 const styles = themed((t) => ({
 	root: { gap: t.space.md },
 	day: { gap: t.space.xs },
-	dayLabel: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.faint, textTransform: "uppercase", letterSpacing: trackOf(t, "caps", t.font.meta) },
+	dayLabel: { ...t.type.meta, fontWeight: t.weight.medium, color: t.color.faint },
 	group: { flexDirection: "row", gap: t.space.md, paddingVertical: t.space.xs },
 	compact: { borderBottomWidth: t.stroke.hairline, borderColor: t.color.line, paddingVertical: t.space.sm },
 	mark: { width: MARK, height: MARK, borderRadius: MARK / 2, alignItems: "center", justifyContent: "center", backgroundColor: t.color.panel },
