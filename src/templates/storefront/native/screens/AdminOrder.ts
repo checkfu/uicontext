@@ -14,6 +14,7 @@ import { Stepper } from "../../../../native/Stepper.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { carriers, changeSummary, fulfillmentFlow, fulfillmentStatus, nextStep, type OrderChange, paymentStatus, refundable } from "../../domain/Orders.ts"
 import { addressLines, count, moneyExact, refundAmount, shippingRefunded, variantLabel } from "../../domain/Shop.ts"
@@ -94,7 +95,7 @@ const at = (iso: string) => formatTime(iso, {}, { month: "short", day: "numeric"
 
 export const AdminOrderScreen = Native.component({
 	name: "AdminOrderScreen",
-	props: Schema.Struct({ id: Schema.String }),
+	props: Schema.Struct({ id: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ sheet: Schema.NullOr(Sheets), busy: Schema.Boolean, error: Schema.NullOr(Schema.String), note: Schema.String }),
 	message: AdminOrderMessage,
 	reads: { theme: themeSource },
@@ -174,7 +175,7 @@ export const AdminOrderScreen = Native.component({
 			)
 
 		return h.view.style(s.screen).children(
-			h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").prop("testID", `admin-order-screen-${order.id}`).children(
+			h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").prop("testID", `admin-order-screen-${order.id}`).pipe(pageScroll(h, h.props.page)).children(
 				h.view.style(s.head).children(
 					h.text.style(s.title).prop("role", "heading").children(order.number),
 					h.text.style(s.meta).children(`${at(order.placedAt)} · ${order.address.name}`),

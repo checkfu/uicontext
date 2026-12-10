@@ -6,8 +6,9 @@ import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../native/Button.ts"
 import { Chip } from "../../../../native/Chip.ts"
 import { NumberInput } from "../../../../native/NumberInput.ts"
-import { layoutOf, layoutSource } from "../../../../native/Layout.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { type LayoutValue, layoutOf, layoutSource } from "../../../../native/Layout.ts"
+import { PageProp, pageScroll, pastPageTitle } from "../../../../native/LargeTitle.ts"
+import { type Theme, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { ReviewSummary } from "../../../../native/ReviewSummary.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
@@ -60,6 +61,20 @@ const ProductModel = Schema.Struct({
 
 const REVIEWS = 5
 
+// a picture is this much as wide as it is tall
+const PHOTO_ASPECT = 0.8
+
+/**
+ * How far a product scrolls before its title is under the bar: on a phone the title sits under the
+ * pictures, a full width tall; on a tablet it heads the column beside them. The bar's title shows from there.
+ */
+export const productTitlePast = (t: Theme, layout: LayoutValue, pictures: number) =>
+	layout.size !== "compact" ? pastPageTitle(t, t.space.xl)
+		: pastPageTitle(t, t.space.xl + (layout.width - 2 * t.space.xl) / PHOTO_ASPECT + (pictures > 1 ? t.space.md + 6 : 0) + t.space.xl)
+
+/** How many pictures a product shows: the merchant's photos, else the drawn views. */
+export const picturesOf = (product: { readonly media: ReadonlyArray<unknown> }) => (product.media.length > 0 ? product.media.length : artViews.length)
+
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	content: { padding: t.space.xl, gap: t.space.xl, paddingBottom: t.space.xxl * 2 },
@@ -67,7 +82,7 @@ const styles = themed((t) => ({
 	wide: { flexDirection: "row", alignItems: "flex-start", gap: t.space.xxl, width: "100%", maxWidth: 960, alignSelf: "center" },
 	hero: { flex: 1, minWidth: 0 },
 	gallery: { gap: t.space.md },
-	photo: { width: "100%", aspectRatio: 0.8, borderRadius: t.corner.card },
+	photo: { width: "100%", aspectRatio: PHOTO_ASPECT, borderRadius: t.corner.card },
 	dots: { flexDirection: "row", justifyContent: "center", gap: t.space.xs },
 	dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: t.color.lineStrong },
 	dotOn: { backgroundColor: t.color.fg },
@@ -100,7 +115,7 @@ const picked = (product: ProductRecord, model: { readonly color: string | null; 
 
 export const ProductScreen = Native.component({
 	name: "ProductScreen",
-	props: Schema.Struct({ handle: Schema.String }),
+	props: Schema.Struct({ handle: Schema.String, page: Schema.optional(PageProp) }),
 	model: ProductModel,
 	message: ProductMessage,
 	reads: { theme: themeSource, layout: layoutSource },
@@ -205,7 +220,8 @@ export const ProductScreen = Native.component({
 				id: "product-reviews",
 			}),
 		)
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+		// the bar's title, the product's, fades in once this one is under the bar
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).pipe(pageScroll(h, h.props.page)).children(
 			layoutOf(h).size === "compact"
 				? [hero, ...info, reviews]
 				: [h.view.key("wide").style(s.wide).children(h.view.style(s.hero).children(hero), h.view.style(s.info).children(...info)), reviews],
