@@ -8,7 +8,7 @@ import { QueryView } from "../../QueryView.ts"
 import { EmptyState } from "../../States.ts"
 import { SkeletonList } from "../../Skeleton.ts"
 import { sx } from "../../Sx.ts"
-import { color, space, stroke } from "../../tokens.stylex.ts"
+import { color, density, space, stroke } from "../../tokens.stylex.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { frame } from "../../AppFrame.ts"
 import { followLinks, inMemory } from "../shared/links.ts"
@@ -60,7 +60,7 @@ const DesignToolAgent = Agent.contract({
 })
 
 const styles = stylex.create({
-	loading: { display: "grid", gridTemplateRows: "48px minmax(0, 1fr)", height: "100%", backgroundColor: color.panel },
+	loading: { display: "grid", gridTemplateRows: `${density.header} minmax(0, 1fr)`, height: "100%", backgroundColor: color.panel },
 	loadingBar: { minWidth: 0, overflow: "hidden", borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, padding: space.md },
 	// the file's own shape as it opens: layers, canvas and properties; on a phone, the canvas alone
 	loadingBody: { display: "grid", gridTemplateColumns: { default: "240px minmax(0, 1fr) 272px", "@media (max-width: 1099px)": "240px minmax(0, 1fr)", "@media (max-width: 699px)": "minmax(0, 1fr)" }, gap: space.lg, padding: space.lg, minWidth: 0, overflow: "hidden" },
