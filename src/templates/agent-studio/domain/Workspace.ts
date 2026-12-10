@@ -12,6 +12,10 @@ import { Run } from "./Run.ts"
 import { relayedPrompt } from "../../../domain/Relayed.ts"
 import { Artifact } from "./Artifact.ts"
 import { ToolCall } from "../../../domain/ToolCall.ts"
+import { Effort } from "../../../domain/AgentDefault.ts"
+
+/** How hard the agent thinks before it acts: more effort, more tokens. "default" leaves it to the agent. */
+export { Effort, effortName } from "../../../domain/AgentDefault.ts"
 import type { WorkspaceStatus } from "../../../domain/Workspace.ts"
 
 // The agent studio's nouns. A repository holds workspaces; a workspace is one agent on one task, in
@@ -20,7 +24,14 @@ import type { WorkspaceStatus } from "../../../domain/Workspace.ts"
 // opened with that pull request's checks.
 
 /** A model an agent can run on, and its price per million tokens in and out. */
-export const ModelInfo = /* @__PURE__ */ Schema.Struct({ id: Schema.String, name: Schema.String, price: Schema.Struct({ input: Schema.Number, output: Schema.Number }) })
+export const ModelInfo = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	name: Schema.String,
+	price: Schema.Struct({ input: Schema.Number, output: Schema.Number }),
+	/** the effort levels the provider reports for it, and whether it has a fast mode; none reported: none offered */
+	efforts: Schema.optional(Schema.Array(Effort)),
+	fast: Schema.optional(Schema.Boolean),
+})
 export type ModelInfo = typeof ModelInfo.Type
 
 /**
@@ -29,8 +40,8 @@ export type ModelInfo = typeof ModelInfo.Type
  * picker, price and usage row reads it.
  */
 export const models: Array<ModelInfo> = [
-	{ id: "quill-4", name: "Quill 4", price: { input: 3, output: 15 } },
-	{ id: "quill-4-deep", name: "Quill 4 Deep", price: { input: 15, output: 75 } },
+	{ id: "quill-4", name: "Quill 4", price: { input: 3, output: 15 }, efforts: ["low", "medium", "high"], fast: true },
+	{ id: "quill-4-deep", name: "Quill 4 Deep", price: { input: 15, output: 75 }, efforts: ["low", "medium", "high", "xhigh", "max"] },
 	{ id: "ember-pro", name: "Ember Pro", price: { input: 2.5, output: 10 } },
 ]
 
@@ -71,10 +82,6 @@ export const Model = /* @__PURE__ */ Schema.String
 export type Model = typeof Model.Type
 export const modelName = (id: string) => models.find((m) => m.id === id)?.name ?? id
 
-/** How hard the agent thinks before it acts: more effort, more tokens. */
-export const Effort = /* @__PURE__ */ Schema.Literals(["low", "medium", "high"])
-export type Effort = typeof Effort.Type
-export const effortName: Record<Effort, string> = { low: "Low", medium: "Medium", high: "High" }
 
 /** Code changes files; Ask only reads and answers; Plan reads, proposes a plan and waits for an OK. */
 export const Mode = /* @__PURE__ */ Schema.Literals(["code", "ask", "plan"])
@@ -309,6 +316,8 @@ export const Workspace = /* @__PURE__ */ Schema.Struct({
 	updatedAt: Schema.String,
 	model: Model,
 	effort: Effort,
+	/** runs the model in its fast mode: quicker answers at a higher price */
+	fast: Schema.optional(Schema.Boolean),
 	/** the routine whose run started it: on its schedule, on an event on the code host ("#512 opened"), or by hand */
 	routine: Schema.optional(Schema.Struct({ id: Schema.String, name: Schema.String, cause: Schema.optional(Schema.Literals(["schedule", "event", "manual"])), event: Schema.optional(Schema.String) })),
 	/** this workspace's agent held tighter than its repository allows; left out, the repository's mode */

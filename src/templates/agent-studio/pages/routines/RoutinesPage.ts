@@ -19,7 +19,8 @@ import { formatCount } from "../../../../domain/Format.ts"
 import { relativeTime } from "../../../../domain/Time.ts"
 import { cronProblem, cronWords, nextCrons } from "../../../../domain/Cron.ts"
 import { CAUSE_WORDS, draftOf, draftProblem, emptyDraft, EVENT_WORDS, HostEvent, mayChange, mayStop, MAX_NAME, MAX_PROMPT, nextRunOf, OFF_WORDS, type Routine, RoutineAct, RoutineDraft, type RoutineRun, RUN_WORDS, runningOf, SCHEDULE_PRESETS, triggerWords } from "../../domain/Routine.ts"
-import { Effort, me } from "../../domain/Workspace.ts"
+import { Effort, effortName, me, type ModelInfo, models as sampleModels } from "../../domain/Workspace.ts"
+import { effortsOf, tuned } from "../../../../domain/AgentDefault.ts"
 import { ActOnRoutine, GetRoutines, SaveRoutine } from "../../queries/GetRoutines.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListModels } from "../../queries/ListModels.ts"
@@ -143,7 +144,9 @@ const RoutinesPageNoDeps = Html.component({
 			const next: RoutineDraft = field === "kind" ? { ...d, kind: value === "Event" ? "Event" : "Schedule" }
 				: field === "on" ? { ...d, on: Schema.is(HostEvent)(value) ? value : d.on }
 					: field === "effort" ? { ...d, effort: Schema.is(Effort)(value) ? value : d.effort }
-						: { ...d, [field]: value }
+						// a model that doesn't take the effort picked falls back to Default
+						: field === "model" ? { ...d, model: value, effort: tuned(AsyncResult.getOrElse($.queries.models, () => sampleModels), value, d.effort, false).effort }
+							: { ...d, [field]: value }
 			return $.evolve({ draft: next, problem: null })
 		},
 		ToggledReuse: ($, { on }) => ($.model.draft === null ? $.model : $.evolve({ draft: { ...$.model.draft, reuse: on } })),
@@ -268,7 +271,7 @@ const form = (
 	model: Model,
 	repos: ReadonlyArray<{ readonly id: string; readonly name: string }>,
 	prompts: ReadonlyArray<{ readonly name: string }>,
-	models: ReadonlyArray<{ readonly id: string; readonly name: string }>,
+	models: ReadonlyArray<ModelInfo>,
 	now: string,
 ) => {
 	const edit = (field: typeof Field.Type) => ({ value }: { readonly value: string }) => RoutinesPageMessage.EditedDraft({ field, value })
@@ -319,9 +322,9 @@ const form = (
 				FormField(h, { id: "routine-model", label: "Model" }, (attrs) =>
 					Select(h).attrs(attrs).on("change", edit("model")).children(
 						models.map((m) => h.option.key(m.id).attrs({ value: m.id, selected: m.id === d.model ? "" : undefined }).children(m.name)))),
-				FormField(h, { id: "routine-effort", label: "Effort" }, (attrs) =>
+				effortsOf(models, d.model).length > 1 && FormField(h, { id: "routine-effort", label: "Effort" }, (attrs) =>
 					Select(h).attrs(attrs).on("change", edit("effort")).children(
-						Effort.literals.map((e) => h.option.key(e).attrs({ value: e, selected: e === d.effort ? "" : undefined }).children(e[0]!.toUpperCase() + e.slice(1))))),
+						effortsOf(models, d.model).map((e) => h.option.key(e).attrs({ value: e, selected: e === d.effort ? "" : undefined }).children(effortName[e])))),
 			),
 			Checkbox(h, { checked: d.reuse, label: "Run in its last workspace while that one is idle", onToggle: (on) => RoutinesPageMessage.ToggledReuse({ on }) }),
 			h.p.attrs({ role: "alert", ...sx(liveRegion.quiet, styles.error) }).children(model.problem),

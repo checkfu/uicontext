@@ -10,7 +10,10 @@ import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themeSource } from "../../../../native/Theme.ts"
 import { only } from "../../../../Emit.ts"
-import { harnesses, Mode, models } from "../../domain/Workspace.ts"
+import { Effort, harnesses, Mode, type ModelInfo, models } from "../../domain/Workspace.ts"
+import { type AgentChoice, type DefaultAgent, startingChoice, tuned } from "../../../../domain/AgentDefault.ts"
+import { AgentFields } from "../AgentFields.ts"
+import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListModels } from "../../queries/ListModels.ts"
 import { ListRepos } from "../../queries/ListRepos.ts"
 import { ListBranches } from "../../queries/ListBranches.ts"
@@ -30,6 +33,8 @@ const NewWorkspaceMessage = UiSchema.TaggedEnum({
 	PickedMode: { mode: Mode },
 	PickedModel: { model: Schema.String },
 	PickedHarness: { harness: Schema.String },
+	PickedEffort: { effort: Schema.String },
+	ToggledFast: { fast: Schema.Boolean },
 	PressedStart: {},
 	RequestedClose: {},
 	Started: { id: Schema.String },
@@ -50,16 +55,24 @@ const styles = themed((t) => ({
 	hint: { ...t.type.meta, color: t.color.faint },
 } as const))
 
+/** What's in force: the person's picks, or until they pick, their default, the repository's, else the first model. */
+const choiceOf = (model: { readonly chosen: boolean; readonly harness: string; readonly model: string | null; readonly effort: Effort; readonly fast: boolean }, list: ReadonlyArray<ModelInfo>, defaults: ReadonlyArray<DefaultAgent>, repo: string | undefined): AgentChoice => {
+	if (!model.chosen) return startingChoice(defaults, list, harnesses.map((x) => x.id), repo)
+	const picked = list.some((m) => m.id === model.model) ? model.model ?? "" : list[0]?.id ?? ""
+	return { harness: model.harness, model: picked, ...tuned(list, picked, model.effort, model.fast) }
+}
+
 export const NewWorkspace = Native.component({
 	name: "NewWorkspace",
 	props: Schema.Struct({}),
-	model: Schema.Struct({ repo: Schema.NullOr(Schema.String), base: Schema.NullOr(Schema.String), existing: Schema.Boolean, branchOpen: Schema.Boolean, branchQuery: Schema.String, task: Schema.String, mode: Mode, model: Schema.NullOr(Schema.String), harness: Schema.String, error: Schema.NullOr(Schema.String), starting: Schema.Boolean }),
+	model: Schema.Struct({ repo: Schema.NullOr(Schema.String), base: Schema.NullOr(Schema.String), existing: Schema.Boolean, branchOpen: Schema.Boolean, branchQuery: Schema.String, task: Schema.String, mode: Mode, model: Schema.NullOr(Schema.String), harness: Schema.String, effort: Effort, fast: Schema.Boolean, chosen: Schema.Boolean, error: Schema.NullOr(Schema.String), starting: Schema.Boolean }),
 	message: NewWorkspaceMessage,
 	events: NewWorkspaceEvents,
 	reads: { theme: themeSource },
 	queries: {
 		repos: { query: ListRepos, args: () => ({}) },
 		models: { query: ListModels, args: () => ({}) },
+		settings: { query: GetSettings, args: () => ({}) },
 		// read as the person types, while the branch search is open
 		branches: { query: ListBranches, args: ({ model, queries }) => {
 			const repo = model.repo ?? (AsyncResult.isSuccess(queries.repos) ? queries.repos.value[0]?.id : undefined)
@@ -67,33 +80,44 @@ export const NewWorkspace = Native.component({
 		} },
 	},
 }).make({
-	init: () => ({ repo: null, base: null, existing: false, branchOpen: false, branchQuery: "", task: "", mode: "code" as const, model: null, harness: harnesses[0]?.id ?? "", error: null, starting: false }),
-	update: {
-		PickedRepo: ($, { repo }) => $.evolve({ repo, base: null, existing: false }),
-		ToggledBranches: ($) => $.evolve({ branchOpen: !$.model.branchOpen, branchQuery: "" }),
-		SearchedBranches: ($, { query }) => $.evolve({ branchQuery: query }),
-		PickedBranch: ($, { name, existing }) => $.evolve({ base: name, existing, branchOpen: false, branchQuery: "" }),
-		ChangedTask: ($, { task }) => $.evolve({ task, error: null }),
-		PickedMode: ($, { mode }) => $.evolve({ mode }),
-		PickedModel: ($, { model }) => $.evolve({ model }),
-		PickedHarness: ($, { harness }) => $.evolve({ harness }),
-		PressedStart: ($) => {
-			if ($.model.starting) return $.model
-			const repos = AsyncResult.getOrElse($.queries.repos, () => [])
-			const repo = repos.find((r) => r.id === $.model.repo) ?? repos[0]
-			if (repo === undefined) return $.evolve({ error: "Connect a repository first." })
-			const task = $.model.task.trim()
-			if (task === "") return $.evolve({ error: "Say what the agent should do." })
-			const model = $.model.model ?? AsyncResult.getOrElse($.queries.models, () => models)[0]?.id ?? "quill-4"
-			return $.evolve({ starting: true, error: null }).run(StartWorkspace.make({ repo: repo.id, base: $.model.base ?? repo.base, ...($.model.existing && $.model.base !== null ? { branch: $.model.base } : {}), task, model, effort: "medium", mode: $.model.mode, ...($.model.harness === "" ? {} : { harness: $.model.harness }) }).pipe(Command.match({
-				onSuccess: (id) => NewWorkspaceMessage.Started({ id }),
-				onFailure: (e) => NewWorkspaceMessage.Failed({ reason: e.reason }),
-			})))
-		},
-		RequestedClose: ($) => $.emit(NewWorkspaceEvents.Closed()),
-		Started: ($, { id }) => $.emit(NewWorkspaceEvents.Created({ id })),
-		Failed: ($, { reason }) => $.evolve({ starting: false, error: reason }),
-	},
+	init: () => ({ repo: null, base: null, existing: false, branchOpen: false, branchQuery: "", task: "", mode: "code" as const, model: null, harness: harnesses[0]?.id ?? "", effort: "default" as const, fast: false, chosen: false, error: null, starting: false }),
+	update: (($, message) => {
+		const list = AsyncResult.getOrElse($.queries.models, () => models)
+		const repoId = $.model.repo ?? AsyncResult.getOrElse($.queries.repos, () => [])[0]?.id
+		const now = choiceOf($.model, list, AsyncResult.isSuccess($.queries.settings) ? $.queries.settings.value.defaults ?? [] : [], repoId)
+		// picking one starts from what's in force, so the others don't jump
+		const pick = (next: Partial<AgentChoice>) => {
+			const c = { ...now, ...next }
+			return $.evolve({ harness: c.harness, model: c.model, ...tuned(list, c.model, c.effort, c.fast), chosen: true })
+		}
+		return NewWorkspaceMessage.match(message, {
+			PickedRepo: ({ repo }) => $.evolve({ repo, base: null, existing: false }),
+			ToggledBranches: () => $.evolve({ branchOpen: !$.model.branchOpen, branchQuery: "" }),
+			SearchedBranches: ({ query }) => $.evolve({ branchQuery: query }),
+			PickedBranch: ({ name, existing }) => $.evolve({ base: name, existing, branchOpen: false, branchQuery: "" }),
+			ChangedTask: ({ task }) => $.evolve({ task, error: null }),
+			PickedMode: ({ mode }) => $.evolve({ mode }),
+			PickedModel: ({ model }) => (list.some((m) => m.id === model) ? pick({ model }) : $.model),
+			PickedHarness: ({ harness }) => (harnesses.some((x) => x.id === harness) ? pick({ harness }) : $.model),
+			PickedEffort: ({ effort }) => (Schema.is(Effort)(effort) ? pick({ effort }) : $.model),
+			ToggledFast: ({ fast }) => pick({ fast }),
+			PressedStart: () => {
+				if ($.model.starting) return $.model
+				const repos = AsyncResult.getOrElse($.queries.repos, () => [])
+				const repo = repos.find((r) => r.id === $.model.repo) ?? repos[0]
+				if (repo === undefined) return $.evolve({ error: "Connect a repository first." })
+				const task = $.model.task.trim()
+				if (task === "") return $.evolve({ error: "Say what the agent should do." })
+				return $.evolve({ starting: true, error: null }).run(StartWorkspace.make({ repo: repo.id, base: $.model.base ?? repo.base, ...($.model.existing && $.model.base !== null ? { branch: $.model.base } : {}), task, model: now.model, effort: now.effort, ...(now.fast ? { fast: true } : {}), mode: $.model.mode, ...(now.harness === "" ? {} : { harness: now.harness }) }).pipe(Command.match({
+					onSuccess: (id) => NewWorkspaceMessage.Started({ id }),
+					onFailure: (e) => NewWorkspaceMessage.Failed({ reason: e.reason }),
+				})))
+			},
+			RequestedClose: () => $.emit(NewWorkspaceEvents.Closed()),
+			Started: ({ id }) => $.emit(NewWorkspaceEvents.Created({ id })),
+			Failed: ({ reason }) => $.evolve({ starting: false, error: reason }),
+		})
+	}),
 	view: (h, model) => {
 		const repos = AsyncResult.getOrElse(h.queries.repos, () => [])
 		const list = AsyncResult.getOrElse(h.queries.models, () => models)
@@ -101,6 +125,7 @@ export const NewWorkspace = Native.component({
 		const s = styles(themeOf(h))
 		const base = model.base ?? repos.find((r) => r.id === repo)?.base ?? "main"
 		const found = AsyncResult.getOrElse(h.queries.branches, () => ({ branches: [], truncated: false }))
+		const choice = choiceOf(model, list, AsyncResult.isSuccess(h.queries.settings) ? h.queries.settings.value.defaults ?? [] : [], repo ?? undefined)
 		return h.view.children(Sheet(h, {
 			open: true,
 			title: "New workspace",
@@ -154,19 +179,10 @@ export const NewWorkspace = Native.component({
 					options: [{ value: "code", label: "Code" }, { value: "plan", label: "Plan" }, { value: "ask", label: "Ask" }],
 					onChange: (value) => NewWorkspaceMessage.PickedMode({ mode: value === "ask" || value === "plan" ? value : "code" }),
 				}),
-				harnesses.length > 1 && RadioGroup(h, {
-					key: "harness",
-					label: "Agent",
-					value: model.harness,
-					options: harnesses.map((x) => ({ value: x.id, label: x.name, ...(x.hint === undefined ? {} : { description: x.hint }) })),
-					onChange: (value) => NewWorkspaceMessage.PickedHarness({ harness: value }),
-				}),
-				RadioGroup(h, {
-					key: "model",
-					label: "Model",
-					value: model.model ?? list[0]?.id ?? null,
-					options: list.map((m) => ({ value: m.id, label: m.name, description: `$${m.price.input} in · $${m.price.output} out per million tokens` })),
-					onChange: (value) => NewWorkspaceMessage.PickedModel({ model: value }),
+				...AgentFields(h, {
+					choice, list, prices: true,
+					picked: (field, value) => field === "harness" ? NewWorkspaceMessage.PickedHarness({ harness: value }) : field === "model" ? NewWorkspaceMessage.PickedModel({ model: value }) : NewWorkspaceMessage.PickedEffort({ effort: value }),
+					toggledFast: (fast) => NewWorkspaceMessage.ToggledFast({ fast }),
 				}),
 			],
 			footer: [

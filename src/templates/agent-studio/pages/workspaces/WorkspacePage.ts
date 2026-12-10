@@ -33,6 +33,7 @@ import { FindBar, FindHighlights, findMatches, FindShortcut, newestMatch, stepMa
 import { TurnPlan } from "../../components/TurnPlan.ts"
 import { CatchUp, catchUpScope, mayCatchUp, newSince } from "../../domain/CatchUp.ts"
 import { effortOptions, modelOptions, ModeSwitch, PillSelect } from "../../components/Pickers.ts"
+import { effortsOf, tuned } from "../../../../domain/AgentDefault.ts"
 import { BrowserPreview } from "../../components/BrowserPreview.ts"
 import { Prose } from "../../../../Prose.ts"
 import { Attachment, changedFiles, findPartsOf, sentIn, harnesses, harnessOf, chatOf, chatRunning, chatsOf, diffSize, Effort, MAIN_CHAT, Mode, Model, models, planWaiting, running, statusOf, tasksOf, type Workspace } from "../../domain/Workspace.ts"
@@ -661,7 +662,7 @@ const heldSend = (w: Workspace | undefined, model: Pick<WorkspacePageModel, "upl
 	})
 	if (held.text.trim() === "" && attachments.length === 0) return null
 	return {
-		_tag: "Send", text: held.text, mode: chat.mode ?? model.mode ?? chat.turns.at(-1)?.mode ?? "code", model: model.model ?? w.model, effort: model.effort ?? w.effort,
+		_tag: "Send", text: held.text, mode: chat.mode ?? model.mode ?? chat.turns.at(-1)?.mode ?? "code", model: model.model ?? w.model, effort: tuned(models, model.model ?? w.model, model.effort ?? w.effort, false).effort,
 		...(held.chat === MAIN_CHAT ? {} : { chat: held.chat }),
 		...(attachments.length === 0 ? {} : { attachments }),
 		...(held.mentions.length === 0 ? {} : { mentions: held.mentions }),
@@ -1273,7 +1274,7 @@ export const WorkspacePageNoDeps = Html.component({
 						tools: mayChange && h.span.attrs(sx(styles.tools)).children(
 							chat.mode === undefined && ModeSwitch(h, { value: mode, plan: onMain, picked: (m) => WorkspacePageMessage.PickedMode({ mode: m }) }),
 							PillSelect(h, { label: "Model", value: model.model ?? w.model, options: modelOptions(modelList), picked: (m) => WorkspacePageMessage.PickedModel({ model: m }) }),
-							PillSelect(h, { label: "Effort", value: model.effort ?? w.effort, options: effortOptions, picked: (e) => WorkspacePageMessage.PickedEffort({ effort: e }) }),
+							effortsOf(modelList, model.model ?? w.model).length > 1 && PillSelect(h, { label: "Effort", value: tuned(modelList, model.model ?? w.model, model.effort ?? w.effort, false).effort, options: effortOptions(model.model ?? w.model, modelList), picked: (e) => WorkspacePageMessage.PickedEffort({ effort: e }) }),
 							// what the agent may do alone, for this workspace only: the repository's mode or tighter
 							PillSelect(h, {
 								label: "Permissions",

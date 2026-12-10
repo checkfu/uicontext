@@ -43050,6 +43050,11 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/AgentDefault.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AgentDefault.ts"
+        },
+        {
           "path": "src/domain/AgentOption.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/AgentOption.ts"
@@ -46100,6 +46105,11 @@
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/AgentDefault.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AgentDefault.ts"
         },
         {
           "path": "src/domain/AgentOption.ts",
@@ -85933,6 +85943,11 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/AgentDefault.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AgentDefault.ts"
+        },
+        {
           "path": "src/domain/Arrangement.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Arrangement.ts"
@@ -86061,6 +86076,11 @@
           "path": "src/templates/agent-studio/components/Conversation.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/components/Conversation.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/components/DefaultAgents.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/components/DefaultAgents.ts"
         },
         {
           "path": "src/templates/agent-studio/components/HomeList.ts",
@@ -86281,6 +86301,11 @@
           "path": "src/templates/agent-studio/queries/Reload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/Reload.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/queries/SaveDefaultAgent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/SaveDefaultAgent.ts"
         },
         {
           "path": "src/templates/agent-studio/routes.ts",
@@ -100441,6 +100466,11 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/AgentDefault.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AgentDefault.ts"
+        },
+        {
           "path": "src/domain/AiFill.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
@@ -101131,6 +101161,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Workspace.ts"
         },
         {
+          "path": "src/templates/agent-studio/native/AgentFields.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/native/AgentFields.ts"
+        },
+        {
           "path": "src/templates/agent-studio/native/App.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/native/App.ts"
@@ -101264,6 +101299,11 @@
           "path": "src/templates/agent-studio/queries/Reload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/Reload.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/queries/SaveDefaultAgent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/SaveDefaultAgent.ts"
         },
         {
           "path": "src/templates/agent-studio/routes.ts",

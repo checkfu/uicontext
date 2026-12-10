@@ -18,7 +18,9 @@ import { Switch } from "../../../../native/Switch.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { CAUSE_WORDS, draftOf, draftProblem, emptyDraft, EVENT_WORDS, HostEvent, mayChange, mayStop, MAX_PROMPT, nextRunOf, OFF_WORDS, type Routine, RoutineAct, RoutineDraft, RUN_WORDS, runningOf, SCHEDULE_PRESETS, triggerWords } from "../../domain/Routine.ts"
-import { Effort, me } from "../../domain/Workspace.ts"
+import { Effort, effortName, me, type ModelInfo } from "../../domain/Workspace.ts"
+import { tuned } from "../../../../domain/AgentDefault.ts"
+import { AgentFields } from "../AgentFields.ts"
 import { ActOnRoutine, GetRoutines, SaveRoutine } from "../../queries/GetRoutines.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListModels } from "../../queries/ListModels.ts"
@@ -212,7 +214,7 @@ export const RoutinesScreen = Native.component({
 					rows: [
 						GroupedRow(h, { key: "when", label: "When", value: triggerWords(r.trigger), ...(r.trigger._tag === "Schedule" ? { detail: `${r.trigger.cron} · UTC` } : {}) }),
 						GroupedRow(h, { key: "model", label: "Model", value: AsyncResult.getOrElse(h.queries.models, () => []).find((m) => m.id === r.model)?.name ?? r.model }),
-						GroupedRow(h, { key: "effort", label: "Effort", value: r.effort[0]!.toUpperCase() + r.effort.slice(1) }),
+						GroupedRow(h, { key: "effort", label: "Effort", value: effortName[r.effort] }),
 						GroupedRow(h, { key: "reuse", label: "Workspace", value: r.reuse ? "Its last, while idle" : "A new one each run" }),
 					],
 				}),
@@ -249,7 +251,7 @@ const RoutineEditor = (
 	saving: boolean,
 	problem: string | null,
 	repos: ReadonlyArray<{ readonly id: string; readonly name: string }>,
-	models: ReadonlyArray<{ readonly id: string; readonly name: string }>,
+	models: ReadonlyArray<ModelInfo>,
 	now: string,
 ) => {
 	const s = styles(themeOf(h))
@@ -283,11 +285,12 @@ const RoutineEditor = (
 			next !== undefined && h.text.key("next").style(s.hint).children(`${cronWords(d.cron)} · next ${relativeTime(new Date(next).toISOString(), now)}`),
 			d.kind === "Event" && RadioGroup(h, { key: "event", label: "Event", value: d.on, options: HostEvent.literals.map((e) => ({ value: e, label: EVENT_WORDS[e] })), onChange: (on) => set({ on: Schema.is(HostEvent)(on) ? on : d.on }) }),
 			d.kind === "Event" && d.on === "issue_labelled" && TextField(h, { key: "label", label: "Label", optional: true, description: "Any label when empty.", value: d.label, autoCapitalize: "none", onChange: (label) => set({ label }) }),
-			models.length > 1 && RadioGroup(h, { key: "model", label: "Model", value: d.model, options: models.map((m) => ({ value: m.id, label: m.name })), onChange: (model) => set({ model }) }),
-			SegmentedControl(h, {
-				key: "effort", label: "Effort", value: d.effort,
-				options: Effort.literals.map((e) => ({ value: e, label: e[0]!.toUpperCase() + e.slice(1) })),
-				onChange: (effort) => set({ effort: Schema.is(Effort)(effort) ? effort : d.effort }),
+			...AgentFields(h, {
+				// a routine runs on the first agent: it picks a model and effort only
+				choice: { harness: "", model: d.model, effort: d.effort, fast: false }, list: models,
+				picked: (field, value) => field === "model" ? set({ model: value, effort: tuned(models, value, d.effort, false).effort }) : field === "effort" && Schema.is(Effort)(value) ? set({ effort: value }) : set({}),
+				toggledFast: () => set({}),
+				only: ["model", "effort"],
 			}),
 			Switch(h, { key: "reuse", checked: d.reuse, label: "Reuse its last workspace", description: "While that one is idle, instead of a new branch each run.", onToggle: (reuse) => set({ reuse }) }),
 			problem !== null && h.text.key("problem").style(s.error).prop("accessibilityLiveRegion", "polite").children(problem),

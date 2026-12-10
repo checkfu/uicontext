@@ -2,7 +2,8 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight, family } from "../../../tokens.stylex.ts"
-import { type Effort, effortName, type Mode, type ModelInfo, models } from "../domain/Workspace.ts"
+import { effortName, type Mode, type ModelInfo, models } from "../domain/Workspace.ts"
+import { effortsOf } from "../../../domain/AgentDefault.ts"
 import { iconStroke } from "../../../IconStroke.ts"
 
 // The small pickers a workspace starts with and a message carries: repository, base branch, model,
@@ -77,7 +78,9 @@ export const PillSelect = <M>(h: Html.H<M>, o: {
 )
 
 export const modelOptions = (list: ReadonlyArray<ModelInfo> = models): ReadonlyArray<PillOption> => list.map((m) => ({ value: m.id, label: m.name }))
-export const effortOptions: ReadonlyArray<PillOption> = (["low", "medium", "high"] as const).map((e: Effort) => ({ value: e, label: effortName[e] }))
+/** The effort levels a model takes, Default first. */
+export const effortOptions = (model: string, list: ReadonlyArray<ModelInfo> = models): ReadonlyArray<PillOption> =>
+	effortsOf(list, model).map((e) => ({ value: e, label: e === "default" ? "Default effort" : `${effortName[e]} effort` }))
 
 const modeChoices: ReadonlyArray<readonly [Mode, string, string]> = [
 	["code", "Code", "Reads, edits and runs code"],

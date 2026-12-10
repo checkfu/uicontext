@@ -12,6 +12,8 @@ import { Switch } from "../../../Switch.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, elevation, font, space, stroke, family } from "../../../tokens.stylex.ts"
 import { Effort, harnesses, Mode, Model, type ModelInfo, models } from "../domain/Workspace.ts"
+import { type AgentChoice, type ChoiceSource, type DefaultAgent, effortsOf, hasFast, startingChoice, tuned } from "../../../domain/AgentDefault.ts"
+import { GetSettings } from "../queries/GetSettings.ts"
 import { EmptyState } from "../../../States.ts"
 import { GetCapabilities } from "../queries/GetCapabilities.ts"
 import { ListModels } from "../queries/ListModels.ts"
@@ -33,6 +35,7 @@ export const NewWorkspaceMessage = UiSchema.TaggedEnum({
 	PickedModel: { model: Schema.String },
 	PickedEffort: { effort: Schema.String },
 	PickedHarness: { harness: Schema.String },
+	ToggledFast: { fast: Schema.Boolean },
 	ToggledBranchSearch: { open: Schema.Boolean },
 	PickedBranch: { name: Schema.String, existing: Schema.Boolean },
 	SearchedBranches: { query: Schema.String },
@@ -50,7 +53,7 @@ export const NewWorkspaceEvents = UiSchema.TaggedEnum({
 })
 
 export class CreateWorkspace extends Command.Service<CreateWorkspace>()("agent-studio/CreateWorkspace", {
-	args: { repo: Schema.String, base: Schema.String, task: Schema.String, model: Model, effort: Effort, mode: Mode, harness: Schema.optional(Schema.String), branch: Schema.optional(Schema.String), draft: Schema.optional(Schema.Boolean) },
+	args: { repo: Schema.String, base: Schema.String, task: Schema.String, model: Model, effort: Effort, fast: Schema.optional(Schema.Boolean), mode: Mode, harness: Schema.optional(Schema.String), branch: Schema.optional(Schema.String), draft: Schema.optional(Schema.Boolean) },
 	success: NewWorkspaceMessage,
 }) {
 	static readonly layer = this.toLayer(Workspaces.useSync((workspaces) => (input) =>
@@ -79,6 +82,10 @@ const NewWorkspaceModel = Schema.Struct({
 	effort: Effort,
 	/** the agent it runs; fixed once the workspace starts */
 	harness: Schema.String,
+	/** the model's fast mode */
+	fast: Schema.Boolean,
+	/** the person picked the agent, model, effort or fast mode: until then the workspace starts where their default (or the repository's) says */
+	chosen: Schema.Boolean,
 	/** the branch search is open, and what was typed in it */
 	branchOpen: Schema.Boolean,
 	branchQuery: Schema.String,
@@ -110,6 +117,9 @@ const NewWorkspaceAgent = Agent.contract({
 		DraftedTask: { description: "Write what the agent should work on" },
 		PickedMode: { description: "Code (edits files), Plan (proposes a plan and waits) or Ask (reads and answers)" },
 		PickedHarness: { description: "Choose the agent the workspace runs; it can't change once started" },
+		PickedModel: { description: "Choose the model; new workspaces start on your default, else the repository's" },
+		PickedEffort: { description: "Choose how hard the agent thinks: the levels the model takes" },
+		ToggledFast: { description: "Run the model in its fast mode, where it has one" },
 		SubmittedTask: { description: "Create the workspace and start the agent" },
 	},
 })
@@ -150,6 +160,7 @@ const styles = stylex.create({
 	spacer: { flexGrow: 1 },
 	// a setting, not an action: it stands off from Cancel and Create
 	draft: { display: "inline-flex", marginInlineEnd: space.lg },
+	fast: { display: "inline-flex", paddingInline: space.sm },
 	error: { margin: 0, paddingInline: space.lg, paddingBlockEnd: space.sm, fontSize: font.sm, color: color.danger },
 	create: { gap: space.sm },
 	branchButton: { fontFamily: family.mono, fontSize: font.xs },
@@ -164,8 +175,15 @@ const BranchGlyph = <M>(h: Html.H<M>) =>
 		stroke: "currentColor", "stroke-width": "1.4", "stroke-linecap": "round", "stroke-linejoin": "round",
 	}))
 
-/** The model the person picked, or the provider's default when the list changed under it. */
-const pickedModel = (picked: string, list: ReadonlyArray<ModelInfo>) => (list.some((m) => m.id === picked) ? picked : list[0]?.id ?? picked)
+/**
+ * The agent, model, effort and fast mode in force: what the person picked, or until they pick, where a new
+ * workspace starts (their default, the repository's, else the first model), which can arrive after the form does.
+ */
+const choiceOf = (model: NewWorkspaceModel, list: ReadonlyArray<ModelInfo>, defaults: ReadonlyArray<DefaultAgent>, repo: string | undefined): AgentChoice & { readonly from: ChoiceSource } => {
+	if (!model.chosen) return startingChoice(defaults, list, harnesses.map((x) => x.id), repo)
+	const picked = list.some((m) => m.id === model.model) ? model.model : list[0]?.id ?? model.model
+	return { harness: model.harness, model: picked, ...tuned(list, picked, model.effort, model.fast), from: "person" }
+}
 
 /** A Create held while the repositories loaded goes as soon as they're in. */
 const sendQueued = (ready: boolean) =>
@@ -186,48 +204,65 @@ export const NewWorkspaceNoDeps = Html.component({
 			return model.branchOpen && repo !== undefined ? { repo, query: model.branchQuery } : undefined
 		} },
 		capabilities: { query: GetCapabilities, args: () => ({}) }, models: { query: ListModels, args: () => ({}) },
+		// where a new workspace starts: the person's default, else the repository's
+		settings: { query: GetSettings, args: () => ({}) },
 	},
 	restore: (model) => ({ ...model, branchOpen: false, branchQuery: "", creating: false, queued: false, error: null }),
 }).make({
-	init: () => ({ repo: null, base: null, task: "", mode: "code" as const, model: models[0]?.id ?? "", effort: "medium" as const, harness: harnesses[0]?.id ?? "", branchOpen: false, branchQuery: "", existing: false, draft: true, creating: false, queued: false, error: null }),
+	init: () => ({ repo: null, base: null, task: "", mode: "code" as const, model: models[0]?.id ?? "", effort: "default" as const, harness: harnesses[0]?.id ?? "", fast: false, chosen: false, branchOpen: false, branchQuery: "", existing: false, draft: true, creating: false, queued: false, error: null }),
 	subscriptions: ($) => [NewWorkspaceAgent($), sendQueued($.model.queued && !AsyncResult.isInitial($.queries.repos))],
-	update: {
-		PickedRepo: ($, { repo }) => $.evolve({ repo, base: null, existing: false, error: null }),
-		PickedBase: ($, { base }) => $.evolve({ base, existing: false }),
-		ToggledBranchSearch: ($, { open }) => $.evolve({ branchOpen: open, branchQuery: open ? $.model.branchQuery : "" }),
-		PickedBranch: ($, { name, existing }) => $.evolve({ base: name, existing, branchOpen: false, branchQuery: "", error: null }),
-		SearchedBranches: ($, { query }) => $.evolve({ branchQuery: query }),
-		ToggledDraft: ($, { draft }) => $.evolve({ draft }),
-		DraftedTask: ($, { task }) => $.evolve({ task, error: null }),
-		PickedMode: ($, { mode }) => $.evolve({ mode }),
-		PickedModel: ($, { model }) => Schema.is(Model)(model) ? $.evolve({ model }) : $.model,
-		PickedEffort: ($, { effort }) => Schema.is(Effort)(effort) ? $.evolve({ effort }) : $.model,
-		PickedHarness: ($, { harness }) => (harnesses.some((x) => x.id === harness) ? $.evolve({ harness }) : $.model),
-		SubmittedTask: ($) => {
-			if ($.model.creating) return $.model
-			if ($.model.task.trim() === "") return $.evolve({ error: "Say what the agent should work on.", queued: false })
-			// the repositories are still loading: hold the submit and send it once they're in
-			if (AsyncResult.isInitial($.queries.repos)) return $.model.queued ? $.model : $.evolve({ queued: true, error: null })
-			if (AsyncResult.isFailure($.queries.repos)) return $.evolve({ queued: false, error: "The repositories didn’t load. Try again in a moment." })
-			const repos = AsyncResult.getOrElse($.queries.repos, () => [])
-			const repo = repos.find((r) => r.id === ($.model.repo ?? $.props.initialRepo)) ?? repos[0]
-			if (repo === undefined) return $.evolve({ queued: false, error: "Connect a repository first." })
-			return $.evolve({ creating: true, queued: false, error: null }).run(CreateWorkspace.make({
-				repo: repo.id, base: $.model.base ?? repo.base, task: $.model.task, model: pickedModel($.model.model, models), effort: $.model.effort, mode: $.model.mode,
-				...($.model.harness === "" ? {} : { harness: $.model.harness }),
-				...($.model.existing && $.model.base !== null ? { branch: $.model.base } : {}),
-				...(AsyncResult.isSuccess($.queries.capabilities) && $.queries.capabilities.value.draftPullRequests ? { draft: $.model.draft } : {}),
-			}))
-		},
-		ClickedCancel: ($) => $.emit(NewWorkspaceEvents.RequestedCancel()),
-		// stays Creating… until the new workspace opens in its place, so keys typed meanwhile don't start another
-		SucceededCreateWorkspace: ($, { id }) => $.emit(NewWorkspaceEvents.RequestedCreate({ id })),
-		FailedCreateWorkspace: ($, { reason }) => $.evolve({ creating: false, error: reason }),
-	},
+	update: (($, message) => {
+		const list = AsyncResult.getOrElse($.queries.models, () => models)
+		const defaults = AsyncResult.isSuccess($.queries.settings) ? $.queries.settings.value.defaults ?? [] : []
+		const repoId = $.model.repo ?? $.props.initialRepo ?? (AsyncResult.isSuccess($.queries.repos) ? $.queries.repos.value[0]?.id : undefined)
+		const now = choiceOf($.model, list, defaults, repoId)
+		// picking any of the four starts from what's in force, so the others don't jump
+		const pick = (next: Partial<AgentChoice>) => {
+			const c = { ...now, ...next }
+			return $.evolve({ harness: c.harness, model: c.model, ...tuned(list, c.model, c.effort, c.fast), chosen: true })
+		}
+		return NewWorkspaceMessage.match(message, {
+			PickedRepo: ({ repo }) => $.evolve({ repo, base: null, existing: false, error: null }),
+			PickedBase: ({ base }) => $.evolve({ base, existing: false }),
+			ToggledBranchSearch: ({ open }) => $.evolve({ branchOpen: open, branchQuery: open ? $.model.branchQuery : "" }),
+			PickedBranch: ({ name, existing }) => $.evolve({ base: name, existing, branchOpen: false, branchQuery: "", error: null }),
+			SearchedBranches: ({ query }) => $.evolve({ branchQuery: query }),
+			ToggledDraft: ({ draft }) => $.evolve({ draft }),
+			DraftedTask: ({ task }) => $.evolve({ task, error: null }),
+			PickedMode: ({ mode }) => $.evolve({ mode }),
+			PickedModel: ({ model }) => list.some((m) => m.id === model) ? pick({ model }) : $.model,
+			PickedEffort: ({ effort }) => Schema.is(Effort)(effort) ? pick({ effort }) : $.model,
+			PickedHarness: ({ harness }) => (harnesses.some((x) => x.id === harness) ? pick({ harness }) : $.model),
+			ToggledFast: ({ fast }) => pick({ fast }),
+			SubmittedTask: () => {
+				if ($.model.creating) return $.model
+				if ($.model.task.trim() === "") return $.evolve({ error: "Say what the agent should work on.", queued: false })
+				// the repositories are still loading: hold the submit and send it once they're in
+				if (AsyncResult.isInitial($.queries.repos)) return $.model.queued ? $.model : $.evolve({ queued: true, error: null })
+				if (AsyncResult.isFailure($.queries.repos)) return $.evolve({ queued: false, error: "The repositories didn’t load. Try again in a moment." })
+				const repos = AsyncResult.getOrElse($.queries.repos, () => [])
+				const repo = repos.find((r) => r.id === ($.model.repo ?? $.props.initialRepo)) ?? repos[0]
+				if (repo === undefined) return $.evolve({ queued: false, error: "Connect a repository first." })
+				return $.evolve({ creating: true, queued: false, error: null }).run(CreateWorkspace.make({
+					repo: repo.id, base: $.model.base ?? repo.base, task: $.model.task, model: now.model, effort: now.effort, mode: $.model.mode,
+					...(now.fast ? { fast: true } : {}),
+					...(now.harness === "" ? {} : { harness: now.harness }),
+					...($.model.existing && $.model.base !== null ? { branch: $.model.base } : {}),
+					...(AsyncResult.isSuccess($.queries.capabilities) && $.queries.capabilities.value.draftPullRequests ? { draft: $.model.draft } : {}),
+				}))
+			},
+			ClickedCancel: () => $.emit(NewWorkspaceEvents.RequestedCancel()),
+			// stays Creating… until the new workspace opens in its place, so keys typed meanwhile don't start another
+			SucceededCreateWorkspace: ({ id }) => $.emit(NewWorkspaceEvents.RequestedCreate({ id })),
+			FailedCreateWorkspace: ({ reason }) => $.evolve({ creating: false, error: reason }),
+		})
+	}),
 	view: (h, model) => {
 		const repos = AsyncResult.getOrElse(h.queries.repos, () => [])
 		const list = AsyncResult.getOrElse(h.queries.models, () => models)
 		const repo = repos.find((r) => r.id === (model.repo ?? h.props.initialRepo)) ?? repos[0]
+		const choice = choiceOf(model, list, AsyncResult.isSuccess(h.queries.settings) ? h.queries.settings.value.defaults ?? [] : [], repo?.id)
+		const efforts = effortsOf(list, choice.model)
 		const errorId = h.id("error")
 		const busy = model.creating || model.queued
 		const caps = AsyncResult.isSuccess(h.queries.capabilities) ? h.queries.capabilities.value : null
@@ -298,9 +333,12 @@ export const NewWorkspaceNoDeps = Html.component({
 			model.error !== null && h.p.attrs({ id: errorId, role: "alert", ...sx(styles.error) }).children(model.error),
 			h.div.attrs(sx(styles.bottom)).children(
 				ModeSwitch(h, { value: model.mode, picked: (mode) => NewWorkspaceMessage.PickedMode({ mode }), disabled: busy }),
-				harnesses.length > 1 && PillSelect(h, { label: "Agent", value: model.harness, options: harnesses.map((x) => ({ value: x.id, label: x.name })), picked: (x) => NewWorkspaceMessage.PickedHarness({ harness: x }), disabled: busy }),
-				PillSelect(h, { label: "Model", value: pickedModel(model.model, list), options: modelOptions(list), picked: (m) => NewWorkspaceMessage.PickedModel({ model: m }), disabled: busy }),
-				PillSelect(h, { label: "Effort", value: model.effort, options: effortOptions, picked: (e) => NewWorkspaceMessage.PickedEffort({ effort: e }), disabled: busy }),
+				harnesses.length > 1 && PillSelect(h, { label: "Agent", value: choice.harness, options: harnesses.map((x) => ({ value: x.id, label: x.name })), picked: (x) => NewWorkspaceMessage.PickedHarness({ harness: x }), disabled: busy }),
+				PillSelect(h, { label: "Model", value: choice.model, options: modelOptions(list), picked: (m) => NewWorkspaceMessage.PickedModel({ model: m }), disabled: busy }),
+				efforts.length > 1 && PillSelect(h, { label: "Effort", value: choice.effort, options: effortOptions(choice.model, list), picked: (e) => NewWorkspaceMessage.PickedEffort({ effort: e }), disabled: busy }),
+				hasFast(list, choice.model) && h.span.attrs(sx(styles.fast)).children(
+					Switch(h, { key: "fast", checked: choice.fast, label: "Fast mode", size: "sm", disabled: busy, onToggle: (fast) => NewWorkspaceMessage.ToggledFast({ fast }) }),
+				),
 				h.span.attrs(sx(styles.spacer)),
 				caps?.draftPullRequests === true && h.span.attrs(sx(styles.draft)).children(
 					Switch(h, { key: "draft", checked: model.draft, label: "Draft pull request", size: "sm", disabled: busy, onToggle: (draft) => NewWorkspaceMessage.ToggledDraft({ draft }) }),
@@ -313,4 +351,4 @@ export const NewWorkspaceNoDeps = Html.component({
 	},
 })
 
-export const NewWorkspace = NewWorkspaceNoDeps.pipe(Component.provide(Layer.mergeAll(Layer.mergeAll(CreateWorkspace.layer, ListRepos.layer, ListBranches.layer, GetCapabilities.layer).pipe(Layer.provide(WorkspacesLive)), ListModels.layer)))
+export const NewWorkspace = NewWorkspaceNoDeps.pipe(Component.provide(Layer.mergeAll(Layer.mergeAll(CreateWorkspace.layer, ListRepos.layer, ListBranches.layer, GetCapabilities.layer, GetSettings.layer).pipe(Layer.provide(WorkspacesLive)), ListModels.layer)))
