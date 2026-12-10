@@ -50,7 +50,7 @@ const styles = stylex.create({
 	paused: { color: color.muted, backgroundColor: color.selected },
 	idle: { color: color.success },
 	status: { margin: 0, fontSize: font.sm, lineHeight: 1.45, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" },
-	foot: { display: "flex", flexDirection: "column", gap: 2, marginTop: "auto", paddingTop: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, color: color.faint, fontSize: font.xs },
+	foot: { display: "flex", flexDirection: "column", gap: space.xxs, marginTop: "auto", paddingTop: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, color: color.faint, fontSize: font.xs },
 	footLine: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	unread: { position: "absolute", top: space.lg, insetInlineEnd: space.lg, width: 8, height: 8, borderRadius: corner.pill, backgroundColor: color.info },
 	add: { alignItems: "center", justifyContent: "center", textAlign: "center", borderStyle: "dashed", color: color.muted, minHeight: 180 },

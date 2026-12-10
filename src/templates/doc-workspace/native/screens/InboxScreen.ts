@@ -35,7 +35,7 @@ const InboxMessage = UiSchema.TaggedEnum({
 const styles = themed((t) => ({
 	ask: { gap: t.space.sm, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel },
 	askTop: { flexDirection: "row", alignItems: "flex-start", gap: t.space.md },
-	askText: { flex: 1, minWidth: 0, gap: 2 },
+	askText: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	askTitle: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	note: { ...t.type.body, color: t.color.muted },
 	when: { ...t.type.meta, color: t.color.muted },

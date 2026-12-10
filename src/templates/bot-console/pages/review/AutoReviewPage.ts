@@ -34,7 +34,7 @@ const styles = stylex.create({
 	list: { margin: 0, padding: 0, listStyle: "none", borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	rule: { display: "flex", gap: space.lg, alignItems: "flex-start", paddingBlock: space.md,
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	badge: { fontSize: font.xs, fontWeight: weight.semibold, paddingBlock: 2, paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: color.raised, color: color.fg, whiteSpace: "nowrap" },
+	badge: { fontSize: font.xs, fontWeight: weight.semibold, paddingBlock: space.xxs, paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: color.raised, color: color.fg, whiteSpace: "nowrap" },
 	ask: { backgroundColor: `color-mix(in srgb, ${color.warning} 16%, ${color.panel})` },
 	text: { display: "flex", flexDirection: "column", gap: space.xs, flexGrow: 1, minWidth: 0 },
 	meta: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },

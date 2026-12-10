@@ -36,7 +36,7 @@ const styles = themed((t) => ({
 	pressed: { backgroundColor: t.color.hover },
 	// a set width, so every row's hairline starts where its name does
 	icon: { fontSize: 28, lineHeight: 34, width: ICON, textAlign: "center" },
-	text: { flex: 1, minWidth: 0, gap: 2 },
+	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	nameRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
 	name: { ...t.type.body, fontSize: t.font.lg, fontWeight: t.weight.semibold, color: t.color.fg, flexShrink: 1 },
 	description: { ...t.type.body, color: t.color.muted },

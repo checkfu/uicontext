@@ -511,7 +511,7 @@ const styles = stylex.create({
 	teamspaceText: { display: "grid", gap: space.xxs, minWidth: 0, flexBasis: 240, flexGrow: 1 },
 	teamspaceMeta: { color: color.muted, fontSize: font.xs },
 	faces: { display: "flex", alignItems: "center", flexShrink: 0 },
-	face: { marginInlineStart: -6, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.raised}` },
+	face: { marginInlineStart: `calc(-1 * ${space.sm})`, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.raised}` },
 })
 
 const Glyph = <M>(h: Html.H<M>, d: string) =>

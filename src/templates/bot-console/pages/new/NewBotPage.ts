@@ -66,7 +66,7 @@ const styles = stylex.create({
 	sentence: { minHeight: 120, fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" }, lineHeight: 1.5 },
 	suggestions: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
 	suggestion: {
-		display: "flex", flexDirection: "column", gap: 2, width: "100%", padding: space.md, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
+		display: "flex", flexDirection: "column", gap: space.xxs, width: "100%", padding: space.md, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
 		backgroundColor: { default: color.panel, [fine]: { default: color.panel, ":hover": color.hover } }, color: color.fg, fontFamily: "inherit", textAlign: "start", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap,
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
@@ -92,7 +92,7 @@ const styles = stylex.create({
 		transitionProperty: "transform", transitionDuration: motion.fast, transform: { default: "none", ":active": `scale(${motion.press})` } },
 	faceBadge: { position: "absolute", insetBlockEnd: -2, insetInlineEnd: -2, display: "grid", placeItems: "center", width: 20, height: 20, borderRadius: corner.pill,
 		backgroundColor: color.panel, color: color.muted, boxShadow: `0 0 0 ${stroke.hairline} ${color.line}` },
-	cardText: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 },
+	cardText: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0 },
 	cardName: { fontSize: font.lg, fontWeight: weight.semibold, overflowWrap: "anywhere" },
 	cardMeta: { color: color.muted, fontSize: font.sm },
 	section: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, borderWidth: 0, minWidth: 0 },

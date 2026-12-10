@@ -304,7 +304,7 @@ const styles = stylex.create({
 	h2: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, color: color.fg },
 	list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: space.xxs },
 	row: {
-		display: "grid", gap: 2, justifyItems: "start", inlineSize: "100%", textAlign: "start", padding: space.sm, borderRadius: corner.control,
+		display: "grid", gap: space.xxs, justifyItems: "start", inlineSize: "100%", textAlign: "start", padding: space.sm, borderRadius: corner.control,
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: "transparent", backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg, font: "inherit", cursor: "pointer", minWidth: 0,
 		// a wide row presses half as far as a button

@@ -25,7 +25,7 @@ const styles = themed((t) => ({
 	title: { ...t.type.cardTitle, fontSize: t.font.xl, color: t.color.fg },
 	summary: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	metrics: { flexDirection: "row", flexWrap: "wrap", gap: t.space.md },
-	metric: { minWidth: 140, flexGrow: 1, gap: 2, padding: t.space.md, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
+	metric: { minWidth: 140, flexGrow: 1, gap: t.space.xxs, padding: t.space.md, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	value: { ...t.type.cardTitle, fontSize: t.font.xl, color: t.color.fg, fontVariant: ["tabular-nums"] },
 	good: { ...t.type.meta, color: t.color.success },
 	bad: { ...t.type.meta, color: t.color.danger },

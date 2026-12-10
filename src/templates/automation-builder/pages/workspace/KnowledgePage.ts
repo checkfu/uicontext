@@ -125,7 +125,7 @@ const styles = stylex.create({
 		display: "flex", alignItems: "center", gap: space.md, minWidth: 0, paddingBlock: space.sm, paddingInline: space.md,
 		borderTopWidth: { default: stroke.hairline, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line,
 	},
-	text: { display: "grid", gap: 2, flexGrow: 1, minWidth: 0 },
+	text: { display: "grid", gap: space.xxs, flexGrow: 1, minWidth: 0 },
 	meta: { fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 })
 

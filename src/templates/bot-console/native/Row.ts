@@ -12,14 +12,14 @@ import type { Bot } from "../domain/Bot.ts"
 const styles = themed((t) => ({
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + 12, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel },
 	pressed: { backgroundColor: t.color.hover },
-	text: { flex: 1, minWidth: 0, gap: 2 },
+	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	title: { ...t.type.body, fontSize: t.font.lg, fontWeight: t.weight.medium, color: t.color.fg },
 	line: { ...t.type.body, color: t.color.muted },
 	when: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
 	end: { alignItems: "flex-end", gap: t.space.xs },
 	unreadTitle: { fontWeight: t.weight.semibold },
 	// unread is blue, as in the platform's own lists
-	unreadDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: t.color.info },
+	unreadDot: { width: 8, height: 8, borderRadius: t.corner.pill, backgroundColor: t.color.info },
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold, paddingHorizontal: t.space.xl, paddingTop: t.space.xl, paddingBottom: t.space.sm },
 	empty: { ...t.type.body, color: t.color.faint, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm },
 } as const))

@@ -42,7 +42,7 @@ const styles = themed((t) => ({
 	newGroup: { alignItems: "flex-start", paddingHorizontal: t.space.md, paddingVertical: t.space.xs },
 	hint: { ...t.type.meta, color: t.color.muted },
 	shared: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingVertical: t.space.sm },
-	sharedText: { flex: 1, gap: 2 },
+	sharedText: { flex: 1, gap: t.space.xxs },
 	sharedName: { ...t.type.body, fontWeight: t.weight.semibold, color: t.color.fg },
 	refusal: { ...t.type.meta, color: t.color.danger },
 } as const))
