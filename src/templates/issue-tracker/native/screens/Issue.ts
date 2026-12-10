@@ -34,7 +34,7 @@ import { Issues } from "../../services/Issues.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
-import { CopyIssue, RemindAbout, AddLabelTo, CreateIssue, ChangeComment, ChangeFiles, DescribeIssue, ChangeLinks, ChangePullRequest, SummarizeDiscussion, DecideSuggestion, EditIssue } from "../../writes.ts"
+import { ConvertToProject, CopyIssue, RemindAbout, AddLabelTo, CreateIssue, ChangeComment, ChangeFiles, DescribeIssue, ChangeLinks, ChangePullRequest, SummarizeDiscussion, DecideSuggestion, EditIssue } from "../../writes.ts"
 import { RecordLinks } from "../../../../native/RecordLinks.ts"
 import { Open } from "@effect/ui-native/kit/Linking"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
@@ -44,6 +44,7 @@ import { ListSuggestions } from "../../queries/ListSuggestions.ts"
 import { TriageSuggestions } from "../suggestions.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
 import { commandOf, issueMore } from "../../commands.ts"
+import { DescriptionHistory } from "./DescriptionHistory.ts"
 import { similarIssues } from "../../domain/Similar.ts"
 import { SimilarList } from "../../../../native/SimilarList.ts"
 
@@ -95,6 +96,11 @@ const IssueMessage = UiSchema.TaggedEnum({
 	SucceededCopy: { id: Schema.String },
 	PressedRemind: { until: Schema.String, label: Schema.String },
 	SucceededRemind: { label: Schema.String },
+	PressedConvert: {},
+	SucceededConvert: { id: Schema.String, name: Schema.String },
+	PressedHistory: {},
+	ClosedHistory: {},
+	RestoredDescription: { blocks: Schema.Array(Block) },
 	FailedWrite: { reason: Schema.String },
 	SucceededSuggestion: {},
 	FailedSuggestion: { id: Schema.String, reason: Schema.String },
@@ -173,6 +179,8 @@ export const IssueScreen = Native.component({
 		summarizing: Schema.Boolean, summaryError: Schema.NullOr(Schema.String), notices: Schema.Record(Schema.String, Schema.String),
 		/** the description as typed, until it's saved and read back; `edits` keys the autosave's pause */
 		description: Schema.NullOr(Schema.Array(Block)), unsaved: Schema.Boolean, edits: Schema.Number, saveError: Schema.NullOr(Schema.String),
+		/** the description's history is open; `restored` counts versions put back, each drawing the editor again */
+		history: Schema.Boolean, restored: Schema.Number,
 		/** sub-issues on their way, and the answers to each */
 		subPending: Schema.Array(Schema.Struct({ request: Schema.String, title: Schema.String })), subOutcomes: Schema.Array(Outcome) }),
 	message: IssueMessage,
@@ -184,7 +192,7 @@ export const IssueScreen = Native.component({
 		suggestions: { query: ListSuggestions, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ outcomes: [], reacting: [], linksOutcome: null, filesOutcome: null, merging: null, mergeError: null, summarizing: false, summaryError: null, notices: {}, description: null, unsaved: false, edits: 0, saveError: null, subPending: [], subOutcomes: [] }),
+	init: () => ({ outcomes: [], reacting: [], linksOutcome: null, filesOutcome: null, merging: null, mergeError: null, summarizing: false, summaryError: null, notices: {}, description: null, unsaved: false, edits: 0, saveError: null, history: false, restored: 0, subPending: [], subOutcomes: [] }),
 	subscriptions: ({ model }) => [
 		model.unsaved && Subscription.make("IssueScreen/autosave", model.edits, () =>
 			Stream.fromEffect(Effect.as(Effect.sleep("1 second"), IssueMessage.PausedDescription()))),
@@ -300,6 +308,20 @@ export const IssueScreen = Native.component({
 		}))),
 		SucceededRemind: ($, { label }) => $.send(ToastProvider, showToast({ id: `remind:${$.props.id}`, title: `Back in your inbox ${label.toLowerCase()}` })),
 		FailedWrite: ($, { reason }) => $.send(ToastProvider, showToast({ id: "issue-write", title: reason, variant: "danger" })),
+		PressedConvert: ($) => $.run(ConvertToProject.make({ id: $.props.id }).pipe(Command.match({
+			onSuccess: (project) => IssueMessage.SucceededConvert({ id: project.id, name: project.name }),
+			onFailure: (e) => IssueMessage.FailedWrite({ reason: reasonOf(e) }),
+		}))),
+		SucceededConvert: ($, { id, name }) => $.send(ToastProvider, showToast({ id: `converted:${$.props.id}`, title: `${$.props.id} is now the project ${name}` }))
+			.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Project({ params: { id } })).pipe(Command.asNoop)),
+		PressedHistory: ($) => $.evolve({ history: true }),
+		ClosedHistory: ($) => $.evolve({ history: false }),
+		RestoredDescription: ($, { blocks }) => $.evolve({ history: false, description: blocks, unsaved: false, saveError: null, restored: (n) => n + 1 })
+			.run(DescribeIssue.make({ id: $.props.id, blocks }).pipe(Command.match({
+				onSuccess: () => IssueMessage.SavedDescription(),
+				onFailure: () => IssueMessage.FailedDescription({ reason: "This issue no longer exists, so the description wasn’t restored." }),
+			})))
+			.send(ToastProvider, showToast({ id: `restored:${$.props.id}`, title: "Restored an earlier description" })),
 		PressedIssue: ($, { id }) => $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id } })).pipe(Command.asNoop)),
 		RequestedDeleteComment: ($, { request, comment }) => $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(answer(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "Delete", comment } }))),
 	},
@@ -332,6 +354,8 @@ export const IssueScreen = Native.component({
 		const acted = (picked: string) => {
 			const command = commandOf(picked)
 			if (command?._tag === "copy") return IssueMessage.PressedCopy()
+			if (command?._tag === "convert") return IssueMessage.PressedConvert()
+			if (command?._tag === "history") return IssueMessage.PressedHistory()
 			if (command?._tag === "remind") return IssueMessage.PressedRemind({ until: command.until, label: command.label })
 			const action = command?._tag === "delete" ? (command.on ? "delete" : "restore") : picked
 			const request = `action:${action}:${model.outcomes.length}`
@@ -362,7 +386,7 @@ export const IssueScreen = Native.component({
 					body: h.view.style(s.section).onMount(SaveDescriptionOnLeave({ id: issue.id, blocks: model.unsaved ? model.description : null })).children(
 						h.text.style(s.heading).prop("role", "heading").children("Description"),
 						RichEditor(h, {
-							key: `description:${issue.id}`,
+							key: `description:${issue.id}:${model.restored}`,
 							id: `issue-${issue.id}-description`,
 							label: "Description",
 							blocks: model.description ?? description,
@@ -480,6 +504,11 @@ export const IssueScreen = Native.component({
 						}),
 					),
 				},
+			}),
+			model.history && DescriptionHistory(h, {
+				key: `history:${issue.id}`,
+				props: { issue: issue.id, now: h.props.now },
+				onEmit: { RequestedClose: () => IssueMessage.ClosedHistory(), RequestedRestore: ({ blocks }) => IssueMessage.RestoredDescription({ blocks }) },
 			}),
 		)
 	},

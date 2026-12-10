@@ -92627,6 +92627,7 @@
         "checkfu/uicontext/toast",
         "checkfu/uicontext/trash-list",
         "checkfu/uicontext/triage-actions",
+        "checkfu/uicontext/version-history",
         "checkfu/uicontext/view-toolbar",
         "checkfu/uicontext/viewing-now"
       ],
@@ -92807,6 +92808,11 @@
           "target": "~/src/ui/uicontext/components/blocks/saas/form.ts"
         },
         {
+          "path": "src/canvas/VersionHistory.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/VersionHistory.core.ts"
+        },
+        {
           "path": "src/charts/chart.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
@@ -92900,6 +92906,11 @@
           "path": "src/domain/EditHistory.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/EditHistory.ts"
+        },
+        {
+          "path": "src/domain/FileVersion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/FileVersion.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -93037,6 +93048,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
+          "path": "src/locale/en/versionHistory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/versionHistory.ts"
+        },
+        {
           "path": "src/locale/en/viewMark.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/viewMark.ts"
@@ -93080,6 +93096,11 @@
           "path": "src/templates/issue-tracker/components/CycleSettings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/CycleSettings.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/components/DescriptionHistory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/DescriptionHistory.ts"
         },
         {
           "path": "src/templates/issue-tracker/components/FavoriteStar.ts",
@@ -93350,6 +93371,11 @@
           "path": "src/templates/issue-tracker/queries/Favorites.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Favorites.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/GetDescriptionHistory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/GetDescriptionHistory.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/GetIssue.ts",
@@ -101466,6 +101492,11 @@
           "target": "~/src/ui/uicontext/components/ViewToolbar.core.ts"
         },
         {
+          "path": "src/canvas/VersionHistory.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/VersionHistory.core.ts"
+        },
+        {
           "path": "src/charts/ChartLayout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
@@ -101604,6 +101635,11 @@
           "path": "src/domain/Favorites.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Favorites.ts"
+        },
+        {
+          "path": "src/domain/FileVersion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/FileVersion.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -101996,6 +102032,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
+          "path": "src/locale/en/versionHistory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/versionHistory.ts"
+        },
+        {
           "path": "src/locale/en/viewMark.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/viewMark.ts"
@@ -102381,6 +102422,11 @@
           "target": "~/src/ui/uicontext/components/native/ViewToolbar.ts"
         },
         {
+          "path": "src/native/canvas/VersionHistory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/canvas/VersionHistory.ts"
+        },
+        {
           "path": "src/native/polyfills.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/polyfills.ts"
@@ -102541,6 +102587,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/CycleSettings.ts"
         },
         {
+          "path": "src/templates/issue-tracker/native/screens/DescriptionHistory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/DescriptionHistory.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/native/screens/Favorites.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Favorites.ts"
@@ -102659,6 +102710,11 @@
           "path": "src/templates/issue-tracker/queries/Favorites.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Favorites.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/GetDescriptionHistory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/GetDescriptionHistory.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/GetIssue.ts",

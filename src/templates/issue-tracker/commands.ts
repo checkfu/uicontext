@@ -27,6 +27,10 @@ export const TrackerCommand = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("delete", { on: Schema.Boolean }),
 	/** a new issue like this one */
 	Schema.TaggedStruct("copy", {}),
+	/** a project made of the issue, which goes to the trash */
+	Schema.TaggedStruct("convert", {}),
+	/** the description's earlier versions */
+	Schema.TaggedStruct("history", {}),
 	/** back in the inbox at `until` */
 	Schema.TaggedStruct("remind", { until: Schema.String, label: Schema.String }),
 	Schema.TaggedStruct("create", {}),
@@ -174,17 +178,23 @@ export const issueCommands: (issue: Item, fields: ReadonlyArray<Property>, issue
 	if (typeof duplicate === "string") out.push({ id: idOf({ _tag: "unrelate", key: "duplicateOf", target: duplicate }), label: "Remove duplicate", hint: duplicate, group: "Relations", keywords: ["duplicate", "unmark", "undo"] })
 	if (archive === "archive") out.push({ id: idOf({ _tag: "archive", on: true }), label: "Archive issue", group: "This issue", keywords: ["archive", "hide", "done"] })
 	if (archive === "unarchive") out.push({ id: idOf({ _tag: "archive", on: false }), label: "Unarchive issue", group: "This issue", keywords: ["archive", "restore"] })
-	if (!isDeleted(issue)) out.push({ id: idOf({ _tag: "copy" }), label: "Make a copy", group: "This issue", keywords: ["duplicate", "clone", "copy"] })
+	if (!isDeleted(issue)) out.push(
+		{ id: idOf({ _tag: "copy" }), label: "Make a copy", group: "This issue", keywords: ["duplicate", "clone", "copy"] },
+		{ id: idOf({ _tag: "convert" }), label: "Convert to project", group: "This issue", keywords: ["project", "promote", "convert"] },
+		{ id: idOf({ _tag: "history" }), label: "Show description history", group: "This issue", keywords: ["versions", "history", "restore", "description"] },
+	)
 	out.push(isDeleted(issue)
 		? { id: idOf({ _tag: "delete", on: false }), label: "Restore issue", group: "This issue", keywords: ["undelete", "trash", "restore"] }
 		: { id: idOf({ _tag: "delete", on: true }), label: "Delete issue", group: "This issue", keywords: ["remove", "trash"] })
 	return out
 })
 
-/** The issue's "…" menu: a copy, a reminder, and Delete last, apart. A deleted issue has none: its banner restores it. */
+/** The issue's "…" menu: a copy, a reminder, a project made of it, its description's history, and Delete last, apart. A deleted issue has none: its banner restores it. */
 export const issueMore: (issue: Item, now: string) => ReadonlyArray<MenuEntry> = /* @__PURE__ */ once(0, (issue: Item, now: string): ReadonlyArray<MenuEntry> => isDeleted(issue) ? [] : [
 	{ _tag: "Item", value: idOf({ _tag: "copy" }), label: "Make a copy" },
 	{ _tag: "Submenu", value: "remind", label: "Remind me", entries: snoozeChoices(now).map((c) => ({ _tag: "Item" as const, value: idOf({ _tag: "remind", until: c.until, label: c.label }), label: c.label })) },
+	{ _tag: "Item", value: idOf({ _tag: "convert" }), label: "Convert to project" },
+	{ _tag: "Item", value: idOf({ _tag: "history" }), label: "Show description history" },
 	{ _tag: "Separator" },
 	{ _tag: "Item", value: idOf({ _tag: "delete", on: true }), label: "Delete issue", tone: "danger" },
 ])

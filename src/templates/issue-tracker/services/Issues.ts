@@ -37,6 +37,7 @@ import {
 	relationKeys,
 	type TriageDecision,
 	type ViewDraft,
+	type DescriptionVersion,
 } from "../domain/Issue.ts"
 import { changeTemplates, defaultTemplates, type TemplateChange } from "../domain/Team.ts"
 import { newlyMentioned } from "../rich-text.ts"
@@ -82,6 +83,31 @@ export const withSummary = (issue: Item, blocks: ReadonlyArray<Block> | undefine
 }
 
 /** A project without what its form may take away: the form's draft puts them back when it has them. */
+/** How long one person's edits keep folding into the same version. */
+const SESSION_MS = 10 * 60_000
+
+/** The versions a description starts with: a long one was written in two sittings, a day apart. */
+const firstVersions = (issue: Item, blocks: ReadonlyArray<Block>): ReadonlyArray<DescriptionVersion> => {
+	if (blocks.length === 0) return []
+	const values = issueValues(issue)
+	const author = typeof issue.values["creator"] === "string" ? issue.values["creator"] : "kwame"
+	const at = values.created ?? "2026-11-01T09:00:00.000Z"
+	if (blocks.length < 3) return [{ id: `${issue.id}-v1`, author, at, blocks }]
+	return [
+		{ id: `${issue.id}-v1`, author, at, blocks: blocks.slice(0, Math.ceil(blocks.length / 2)) },
+		{ id: `${issue.id}-v2`, author, at: new Date(Date.parse(at) + 86_400_000).toISOString(), blocks },
+	]
+}
+
+/** `next` after `history`: the same person's edits in one session fold into their last version; no change adds nothing. */
+export const withVersion = (history: ReadonlyArray<DescriptionVersion>, next: DescriptionVersion): ReadonlyArray<DescriptionVersion> => {
+	const last = history.at(-1)
+	if (last !== undefined && JSON.stringify(last.blocks) === JSON.stringify(next.blocks)) return history
+	return last !== undefined && last.author === next.author && Date.parse(next.at) - Date.parse(last.at) < SESSION_MS
+		? [...history.slice(0, -1), { ...last, at: next.at, blocks: next.blocks }]
+		: [...history, next]
+}
+
 const unsetOf = ({ priority: _p, completedAt: _c, ...rest }: Project): Omit<Project, "priority" | "completedAt"> => rest
 
 /** Which sample the in-memory service starts from; tests provide `Layer.succeed(IssuesFixture, "huge")`. */
@@ -109,6 +135,8 @@ export class Issues extends Context.Service<Issues, {
 	readonly rollover: (from: string, to: string) => Effect.Effect<number, IssueRefused>
 	/** replaces the issue's description */
 	readonly describe: (id: string, blocks: ReadonlyArray<Block>) => Effect.Effect<void, IssueNotFound>
+	/** the description's versions, newest first: the newest is the description as it is */
+	readonly descriptionHistory: (id: string) => Effect.Effect<ReadonlyArray<DescriptionVersion>, IssueNotFound | Unreachable>
 	/** saves the description as the person leaves: it can't wait for an answer, so a real service sends it with `keepalive` */
 	readonly keepDescription: (id: string, blocks: ReadonlyArray<Block>) => Effect.Effect<void>
 	readonly comment: (comment: NewComment) => Effect.Effect<Comment, IssueRefused | IssueNotFound>
@@ -152,6 +180,8 @@ export class Issues extends Context.Service<Issues, {
 	readonly changeCycle: (id: string, change: CycleChange) => Effect.Effect<Cycle, IssueRefused>
 	/** creates a project (`id` null) or changes one, by `projectProblem`'s rules */
 	readonly saveProject: (save: { readonly id: string | null; readonly draft: ProjectDraft }) => Effect.Effect<Project, IssueRefused>
+	/** makes a project of an issue: its title, description and lead; its sub-issues join the project, and the issue goes to the trash */
+	readonly convertToProject: (id: string) => Effect.Effect<Project, IssueRefused | IssueNotFound>
 	/** names a new project status, a kind of planned, in progress, paused or completed */
 	readonly defineProjectStatus: (status: { readonly name: string; readonly category: ProjectStatus }) => Effect.Effect<ProjectStatusDef, IssueRefused>
 	/** makes a project label, its color the next in turn */
@@ -208,6 +238,8 @@ export class Issues extends Context.Service<Issues, {
 		const huge = (yield* Effect.service(IssuesFixture)) === "huge"
 		const issues = yield* Ref.make((huge ? hugeIssues(time) : seedIssues(time)).map((i) => withSummary(i, seedDescriptions[i.id])))
 		const descriptions = yield* Ref.make<Readonly<Record<string, ReadonlyArray<Block>>>>(seedDescriptions)
+		// each description's versions, oldest first; an issue not here yet has only its first
+		const versions = yield* Ref.make<Readonly<Record<string, ReadonlyArray<DescriptionVersion>>>>({})
 		const threads = yield* Ref.make(huge ? { ...seedThreads(time), ...hugeThreads(time) } : seedThreads(time))
 		const activity = yield* Ref.make(seedActivity(time))
 		const links = yield* Ref.make<Readonly<Record<string, ReadonlyArray<RecordLink>>>>(huge ? { ...seedLinks, ...hugeLinks } : seedLinks)
@@ -254,11 +286,22 @@ export class Issues extends Context.Service<Issues, {
 			const issue = all.find((i) => i.id.toUpperCase() === id.toUpperCase())
 			return issue === undefined ? Effect.fail(new IssueNotFound({ id })) : Effect.succeed(issue)
 		})
-		/** a new description, and the summary the issue carries in lists for a peek */
-		const describe = (id: string, blocks: ReadonlyArray<Block>) => Effect.andThen(
-			Ref.update(descriptions, (all) => ({ ...all, [id]: blocks })),
-			Ref.update(issues, (all) => all.map((i) => (i.id === id ? withSummary(i, blocks) : i))),
-		)
+		/** the versions an issue has, oldest first: kept ones, else the description it started with */
+		const versionsOf = (issue: Item) => Effect.gen(function* () {
+			const kept = (yield* Ref.get(versions))[issue.id]
+			if (kept !== undefined) return kept
+			const blocks = (yield* Ref.get(descriptions))[issue.id] ?? []
+			return firstVersions(issue, blocks)
+		})
+		/** a new description, the summary the issue carries in lists for a peek, and a version */
+		const describe = (id: string, blocks: ReadonlyArray<Block>) => Effect.gen(function* () {
+			const issue = yield* Effect.orDie(find(id))
+			const history = yield* versionsOf(issue)
+			const at = yield* now
+			yield* Ref.update(versions, (all) => ({ ...all, [id]: withVersion(history, { id: `${id}-v${history.length + 1}`, author: meActor.id, at, blocks }) }))
+			yield* Ref.update(descriptions, (all) => ({ ...all, [id]: blocks }))
+			yield* Ref.update(issues, (all) => all.map((i) => (i.id === id ? withSummary(i, blocks) : i)))
+		})
 		const record = (issue: string, entry: Omit<ActivityEntry, "id" | "actor" | "at">) => Effect.gen(function* () {
 			const id = yield* freshId("activity")
 			const at = yield* now
@@ -317,7 +360,7 @@ export class Issues extends Context.Service<Issues, {
 			for (const other of named) yield* record(id, { action: `linked ${other} as related` })
 		})
 
-		return Issues.of({
+		const service: Issues["Service"] = Issues.of({
 			// an archived issue leaves the lists; its page and search still find it. A deleted one leaves the search too
 			list: read(Effect.map(Ref.get(issues), (all) => all.filter((i) => !isArchived(i) && !isDeleted(i)))),
 			putAway: read(Effect.gen(function* () {
@@ -451,6 +494,9 @@ export class Issues extends Context.Service<Issues, {
 				const before = toMarkdown((yield* Ref.get(descriptions))[issue.id] ?? [])
 				yield* describe(issue.id, blocks)
 				yield* relateMentioned(issue.id, before, toMarkdown(blocks))
+			})),
+			descriptionHistory: (id) => read(Effect.gen(function* () {
+				return [...(yield* versionsOf(yield* find(id)))].reverse()
 			})),
 			// no round trip: the page that sends it may be gone before an answer would come
 			keepDescription: (id, blocks) => Effect.ignore(Effect.gen(function* () {
@@ -922,7 +968,30 @@ export class Issues extends Context.Service<Issues, {
 					...(v.view.filter.groups === undefined ? {} : { groups: v.view.filter.groups.map((g) => ({ ...g, conditions: g.conditions.map(swap) })) }),
 				} } })))
 			})),
+			convertToProject: (id) => Effect.gen(function* () {
+				const issue = yield* find(id)
+				const values = issueValues(issue)
+				const at = yield* now
+				const today = at.slice(0, 10)
+				const due = typeof issue.values["due"] === "string" && issue.values["due"] >= today ? issue.values["due"] : new Date(Date.parse(at) + 42 * 86_400_000).toISOString().slice(0, 10)
+				const blocks = (yield* Ref.get(descriptions))[issue.id] ?? []
+				const priority = issue.values["priority"]
+				const project = yield* service.saveProject({ id: null, draft: {
+					name: issue.title.slice(0, 60), summary: toMarkdown(blocks).split("\n").find((line) => line.trim() !== "")?.slice(0, 255) ?? "",
+					status: "planned", lead: typeof issue.values["assignee"] === "string" ? issue.values["assignee"] : meActor.id,
+					teams: [values.team ?? "web"], start: today, target: due,
+					...(priority === "urgent" || priority === "high" || priority === "medium" || priority === "low" ? { priority } : {}),
+				} })
+				// its sub-issues carry on in the project, on their own
+				const children = (yield* Ref.get(issues)).filter((i) => i.values["parent"] === issue.id)
+				yield* Ref.update(issues, (all) => all.map((i) => (children.some((c) => c.id === i.id) ? { ...i, values: { ...i.values, project: project.id, parent: null } } : i)))
+				for (const child of children) yield* record(child.id, { action: `moved it to the project ${project.name}` })
+				yield* setValues(issue.id, { deletedAt: at })
+				yield* record(issue.id, { action: `converted it to the project ${project.name}` })
+				return project
+			}),
 		})
+		return service
 	}))
 }
 

@@ -46,7 +46,7 @@ import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { CopyIssue, RemindAbout, AddLabelTo, ChangeComment, ChangeFiles, ChangeLinks, ChangePullRequest, SummarizeDiscussion, DecideSuggestion, EditIssue } from "../../writes.ts"
+import { ConvertToProject, CopyIssue, RemindAbout, AddLabelTo, ChangeComment, ChangeFiles, ChangeLinks, ChangePullRequest, SummarizeDiscussion, DecideSuggestion, EditIssue } from "../../writes.ts"
 import { RecordLinks } from "../../../../RecordLinks.ts"
 import { PullRequestCard } from "../../../../PullRequest.ts"
 import { Summary } from "../../../../Summary.ts"
@@ -58,6 +58,9 @@ import { ListSuggestions } from "../../queries/ListSuggestions.ts"
 import { issueValues } from "../../domain/IssueValues.ts"
 import { CopyActions } from "../../../../CopyActions.ts"
 import { InlineCreate } from "../../../../InlineCreate.ts"
+
+// the history opens rarely: its list and preview load when it does
+const DescriptionHistory = Component.lazy("DescriptionHistory", () => import("../../components/DescriptionHistory.ts").then((module) => module.DescriptionHistory))
 
 /** Who a comment can mention: everyone but the reader. One array, so the comments at rest aren't built again. */
 const mentionable = members.filter((m) => m.id !== meActor.id)
@@ -97,6 +100,11 @@ export const IssuePageMessage = UiSchema.TaggedEnum({
 	FailedWrite: { reason: Schema.String },
 	/** a reminder is set: back in the inbox at `label` */
 	SucceededRemind: { label: Schema.String },
+	/** the issue is a project now: open it */
+	SucceededConvert: { id: Schema.String, name: Schema.String },
+	ClosedHistory: {},
+	/** an earlier description, put back from its history */
+	RestoredDescription: { blocks: Schema.Array(Block) },
 	RequestedSubIssue: { request: Schema.String, title: Schema.String, description: Schema.String, values: Schema.Record(Schema.String, Schema.NullOr(Schema.String)) },
 	SucceededCreateSubIssue: { request: Schema.String },
 	FailedCreateSubIssue: { request: Schema.String, reason: Schema.String },
@@ -234,6 +242,10 @@ const IssuePageModel = Schema.Struct({
 	unsaved: Schema.Boolean,
 	/** changes to the description so far: each one restarts the autosave's wait */
 	edits: Schema.Number,
+	/** the description's history is open */
+	history: Schema.Boolean,
+	/** versions put back from the history: each draws the editor again from the restored blocks */
+	restored: Schema.Number,
 	saveError: Schema.NullOr(Schema.String),
 	commentOutcomes: Schema.Array(Outcome),
 	/** sub-issues created here and not yet listed, and the answers to each */
@@ -285,7 +297,7 @@ export const IssuePageNoDeps = Html.component({
 	},
 	restore: (model) => ({ ...model, outcomes: [], reacting: [], commentOutcomes: [], subPending: [], subOutcomes: [], linksOutcome: null, filesOutcome: null, pullOutcomes: {}, summarizing: false, summaryError: null, notices: {}, viewers: [] }),
 }).make({
-	init: () => ({ outcomes: [], reacting: [], description: null, unsaved: false, edits: 0, saveError: null, commentOutcomes: [], subPending: [], subOutcomes: [], linksOutcome: null, filesOutcome: null, pullOutcomes: {}, summarizing: false, summaryError: null, notices: {}, viewers: [] }),
+	init: () => ({ outcomes: [], reacting: [], description: null, unsaved: false, edits: 0, history: false, restored: 0, saveError: null, commentOutcomes: [], subPending: [], subOutcomes: [], linksOutcome: null, filesOutcome: null, pullOutcomes: {}, summarizing: false, summaryError: null, notices: {}, viewers: [] }),
 	// autosave while the description has unsaved changes; `edits` in the key makes it a debounce
 	subscriptions: ({ model, props }) => [
 		model.unsaved && Subscription.make("IssuePage/autosave", model.edits, () =>
@@ -345,6 +357,12 @@ export const IssuePageNoDeps = Html.component({
 			.run(push(IssueTrackerRoute.Issue({ params: { id } }))),
 		FailedWrite: ($, { reason }) => $.send(ToastProvider, showToast({ id: "issue-write", title: reason })),
 		SucceededRemind: ($, { label }) => $.send(ToastProvider, showToast({ id: `remind:${$.props.id}`, title: `Back in your inbox ${label.toLowerCase()}` })),
+		SucceededConvert: ($, { id, name }) => $.send(ToastProvider, showToast({ id: `converted:${$.props.id}`, title: `${$.props.id} is now the project ${name}` }))
+			.run(push(IssueTrackerRoute.Project({ params: { id } }))),
+		ClosedHistory: ($) => $.evolve({ history: false }),
+		RestoredDescription: ($, { blocks }) => $.evolve({ history: false, description: blocks, unsaved: false, saveError: null, restored: (n) => n + 1 })
+			.run(SaveDescription.make({ id: $.props.id, blocks }))
+			.send(ToastProvider, showToast({ id: `restored:${$.props.id}`, title: "Restored an earlier description" })),
 		FailedTriageIssue: ($, { reason }) => $.evolve({ saveError: reason }),
 		// the row shows at once, and settles when the list comes back
 		RequestedSubIssue: ($, { request, title, description, values }) =>
@@ -448,6 +466,11 @@ export const IssuePageNoDeps = Html.component({
 					onSuccess: (copy) => IssuePageMessage.SucceededCopy({ id: copy.id }),
 					onFailure: (e) => IssuePageMessage.FailedWrite({ reason: reasonOf(e) }),
 				})))
+				case "convert": return issue === undefined ? $.model : $.run(ConvertToProject.make({ id: issue.id }).pipe(Command.match({
+					onSuccess: (project) => IssuePageMessage.SucceededConvert({ id: project.id, name: project.name }),
+					onFailure: (e) => IssuePageMessage.FailedWrite({ reason: reasonOf(e) }),
+				})))
+				case "history": return $.evolve({ history: true })
 				case "remind": return issue === undefined ? $.model : $.run(RemindAbout.make({ issue: issue.id, until: command.until }).pipe(Command.match({
 					onSuccess: () => IssuePageMessage.SucceededRemind({ label: command.label }),
 					onFailure: (e) => IssuePageMessage.FailedWrite({ reason: reasonOf(e) }),
@@ -496,7 +519,7 @@ export const IssuePageNoDeps = Html.component({
 					body: h.div.onMount(SaveDescriptionOnLeave({ id: issue.id, blocks: model.unsaved ? model.description : null })).children(
 						ViewingNow(h, { viewers: model.viewers }),
 						RichEditor(h, {
-							key: `description:${issue.id}`,
+							key: `description:${issue.id}:${model.restored}`,
 							id: `issue-${issue.id}-description`,
 							label: "Description",
 							blocks: model.description ?? description,
@@ -687,6 +710,11 @@ export const IssuePageNoDeps = Html.component({
 					: joinCommands(issueCommands(issue, fields, issues, canArchive(states, issue) ? "archive" : isArchived(issue) ? "unarchive" : null), navigationCommands(issues, views, workspace, h.props.now)),
 				onCommand: (id) => IssuePageMessage.RequestedCommand({ id }),
 			}),
+			model.history && DescriptionHistory(h, {
+				key: `history:${h.props.id}`,
+				props: { issue: h.props.id, now: h.props.now },
+				onEmit: { RequestedClose: () => IssuePageMessage.ClosedHistory(), RequestedRestore: ({ blocks }) => IssuePageMessage.RestoredDescription({ blocks }) },
+			}),
 		)] }))
 	},
 })
@@ -704,5 +732,5 @@ const SubIssueRow = (h: Html.H<IssuePageMessage>, issue: Item, states: ReadonlyA
 }
 
 export const IssuePage = IssuePageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(GetIssue.layer, ListIssues.layer, ListViews.layer, GetWorkspace.layer, EditIssue.layer, CreateSubIssue.layer, TriageFromPage.layer, SaveDescription.layer, ChangeComment.layer, ChangeLinks.layer, ChangeFiles.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer, AddLabelTo.layer, CopyIssue.layer, RemindAbout.layer).pipe(Layer.provideMerge(IssuesLive)),
+	Layer.mergeAll(GetIssue.layer, ListIssues.layer, ListViews.layer, GetWorkspace.layer, EditIssue.layer, CreateSubIssue.layer, TriageFromPage.layer, SaveDescription.layer, ChangeComment.layer, ChangeLinks.layer, ChangeFiles.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer, AddLabelTo.layer, CopyIssue.layer, RemindAbout.layer, ConvertToProject.layer).pipe(Layer.provideMerge(IssuesLive)),
 ))

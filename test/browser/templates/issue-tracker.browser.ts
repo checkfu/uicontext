@@ -382,6 +382,20 @@ describe("issue tracker template: dialogs", () => {
 	})
 })
 
+describe("issue tracker template: description history", () => {
+	it("lists the description's versions and puts an earlier one back", async () => {
+		const root = start(IssueTrackerRoute.Issue({ params: { id: "WEB-47" } }))
+		await userEvent.click(await find(root, 'button[aria-label="More actions"]'))
+		await userEvent.click(await found(() => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((m) => m.textContent?.includes("Show description history")), "the history item"))
+		const dialog = await find(document.body, 'dialog[open], [role="dialog"]')
+		await until(() => dialog.textContent?.includes("Current version") === true, "the versions show")
+		const older = await found(() => [...dialog.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")].find((b) => b.textContent?.includes("Autosave")), "an earlier version")
+		await userEvent.click(older)
+		await userEvent.click(await found(() => [...dialog.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.trim() === "Restore"), "Restore"))
+		await until(() => document.body.textContent?.includes("Restored an earlier description") === true, "the toast says so")
+	})
+})
+
 describe("issue tracker template: projects", () => {
 	// Display's layout tiles: List, Board, Timeline
 	const pickLayout = async (root: HTMLElement, name: string) => {
