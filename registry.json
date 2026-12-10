@@ -30355,7 +30355,7 @@
       "name": "model-picker",
       "type": "registry:item",
       "title": "Model Picker",
-      "description": "Pick the model that answers. Each shows what it's good at and a cost hint.",
+      "description": "Pick or switch the model that answers. Each shows what it's good at and a cost hint.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.1"
