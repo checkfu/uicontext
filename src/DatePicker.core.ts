@@ -1,6 +1,7 @@
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
-import { boundsOf, clampDate, IsoDate, startOfMonth, UnavailableDates } from "./dates/DateMath.ts"
+import { boundsOf, clampDate, IsoDate, parseDate, startOfMonth, UnavailableDates } from "./dates/DateMath.ts"
+import { DatePeriod, parsePeriod } from "./dates/Periods.ts"
 
 // What a date picker is, on any host: its props, the change it asks for, and the rules a day meets.
 // The browser's view is DatePicker.ts, the phone's native/DatePicker.ts.
@@ -39,12 +40,22 @@ export const DatePickerProps = /* @__PURE__ */ Schema.Struct({
 	clearable: Schema.optional(Schema.Boolean),
 	/** show the box that takes typed words such as "next fri"; on by default */
 	typing: Schema.optional(Schema.Boolean),
+	/** what the value stands for: the day, or the last day of its month, quarter, half or year */
+	period: Schema.optional(DatePeriod),
+	/**
+	 * The spans a person can pick, such as ["day", "month", "quarter", "half", "year"]. With more
+	 * than one, a switch shows them, and the box takes "Q4" and "May 2027". The field then shows the
+	 * value as a button: "Q4 2026".
+	 */
+	periods: Schema.optional(Schema.Array(DatePeriod)),
+	/** quick picks above the calendar: a label and the words it stands for, such as "end of week" */
+	presets: Schema.optional(Schema.Array(Schema.Struct({ label: Schema.String, words: Schema.String }))),
 })
 export type DatePickerProps = typeof DatePickerProps.Type
 
 export const DatePickerEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** a day was picked, typed or cleared (null): store it and pass it back as `value` */
-	RequestedChange: { value: Schema.NullOr(IsoDate) },
+	RequestedChange: { value: Schema.NullOr(IsoDate), period: Schema.optional(DatePeriod) },
 })
 
 export const rulesOf = (props: DatePickerProps) => ({ min: props.min, max: props.max, unavailable: props.unavailable })
@@ -53,4 +64,14 @@ export const rulesOf = (props: DatePickerProps) => ({ min: props.min, max: props
 export const openingMonth = (props: DatePickerProps) => {
 	const { min, max } = boundsOf(rulesOf(props))
 	return startOfMonth(clampDate(props.value ?? props.today, min, max))
+}
+
+/** What a person typed, as a span the picker takes ("Q4", "May 2027") or a day, or null. */
+export const typedValue = (text: string, props: DatePickerProps): { readonly value: IsoDate; readonly period: DatePeriod } | null => {
+	if ((props.periods ?? []).length > 0) {
+		const span = parsePeriod(text, { today: props.today, locale: props.locale })
+		if (span !== null && props.periods!.includes(span.period)) return span
+	}
+	const day = parseDate(text, { locale: props.locale, today: props.today, firstDay: props.firstDayOfWeek })
+	return day === null ? null : { value: day, period: "day" }
 }

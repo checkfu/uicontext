@@ -326,13 +326,13 @@ export const timeSlots = (step: number): ReadonlyArray<IsoTime> => {
 const weekdayWords = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]
 const englishMonths = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
 
-const normalize = (text: string) =>
+export const normalize = (text: string) =>
 	text.normalize("NFKC").toLocaleLowerCase().replaceAll(/[‎‏  ]/gu, " ").replaceAll(/\s+/gu, " ").trim()
 
 const strip = (word: string) => word.normalize("NFD").replaceAll(/\p{M}/gu, "").replaceAll(".", "")
 
 /** Which month a word names, in the locale or in English: "mar", "March", "März" → 3. */
-const monthOfWord = (word: string, locale?: string): number | null => {
+export const monthOfWord = (word: string, locale?: string): number | null => {
 	const w = strip(word)
 	if (w.length < 3) return null
 	const names = [...monthNames(locale, "long"), ...monthNames(locale, "short")].map((n) => strip(n.toLocaleLowerCase()))
