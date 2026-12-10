@@ -30,7 +30,7 @@ const Host = Native.component({
 		Closed: ($) => $.evolve({ open: () => false }),
 	},
 	view: (h, model) =>
-		SettingsDialog(h, {
+		h.view.children(SettingsDialog(h, {
 			open: model.open,
 			onOpenChange: () => Message.Closed(),
 			title: "Settings",
@@ -40,7 +40,7 @@ const Host = Native.component({
 			query: model.query,
 			onQuery: (query) => Message.Typed({ query }),
 			children: h.text.children(`Page: ${model.page}`),
-		}),
+		})),
 })
 
 describe("native settings window", () => {

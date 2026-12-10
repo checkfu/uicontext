@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { type Goal, goalHealth, goalProgress, GoalTree, goalTree, Health } from "../../../../src/GoalTree.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, density, font, space } from "../../../../src/tokens.stylex.ts"
 
 // a city library's goals for the year, and the programs that get there
 const goals: ReadonlyArray<Goal> = [
@@ -30,6 +30,7 @@ const Message = UiSchema.TaggedEnum({ PickedVan: { health: Schema.String } })
 const styles = stylex.create({
 	stack: { display: "grid", gap: space.lg },
 	pick: { display: "flex", alignItems: "center", gap: space.sm, color: color.muted, fontSize: font.sm },
+	select: { minBlockSize: density.control },
 })
 
 export const GoalTreeDemo = Html.component({
@@ -46,7 +47,7 @@ export const GoalTreeDemo = Html.component({
 		return h.div.attrs(sx(styles.stack)).children(
 			h.label.attrs(sx(styles.pick)).children(
 				"The van's repairs",
-				h.select.value(model.van).on("change", ({ value }) => Message.PickedVan({ health: value })).children(
+				h.select.attrs(sx(styles.select)).value(model.van).on("change", ({ value }) => Message.PickedVan({ health: value })).children(
 					h.option.attrs({ value: "onTrack" }).children("On track"),
 					h.option.attrs({ value: "atRisk" }).children("At risk"),
 					h.option.attrs({ value: "offTrack" }).children("Off track"),

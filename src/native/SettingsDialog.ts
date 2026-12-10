@@ -48,7 +48,7 @@ export interface SettingsDialogOptions<M, R = never> {
 	readonly onPick: (value: string) => M
 	readonly query?: string | undefined
 	readonly onQuery?: ((query: string) => M) | undefined
-	readonly children: Native.NoTextInput<M, R>
+	readonly children: Exclude<Native.NoTextInput<M, R>, ReadonlyArray<unknown>>
 }
 
 export const SettingsDialog = <M, R = never>(h: Native.H<M>, options: SettingsDialogOptions<M, R>) => {
