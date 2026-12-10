@@ -28,6 +28,7 @@ import { MergeDetails } from "./MergeDetails.ts"
 import { PullRequestOverview } from "../../../../native/PullRequestOverview.ts"
 import { ChangesToolbar } from "../../../../native/ChangesToolbar.ts"
 import { overviewOf } from "../../domain/Reviews.ts"
+import { ListIssues } from "../../queries/ListIssues.ts"
 import { ToolCallGroup } from "../../../../native/ToolCallGroup.ts"
 import { ChangeSummary } from "../../../../native/ChangeSummary.ts"
 import { TurnFooter } from "../../../../native/TurnFooter.ts"
@@ -290,7 +291,7 @@ export const WorkspaceScreen = Native.component({
 	}),
 	message: WorkspaceScreenMessage,
 	reads: { theme: themeSource },
-	queries: { workspace: { query: GetWorkspace, args: ({ props }) => ({ id: props.id }) }, capabilities: { query: GetCapabilities, args: () => ({}) }, settings: { query: GetSettings, args: () => ({}) }, arrangement: { query: GetArrangement, args: () => ({}) }, actions: { query: GetRepoActions, args: ({ props }) => ({ id: props.id }) } },
+	queries: { workspace: { query: GetWorkspace, args: ({ props }) => ({ id: props.id }) }, capabilities: { query: GetCapabilities, args: () => ({}) }, settings: { query: GetSettings, args: () => ({}) }, arrangement: { query: GetArrangement, args: () => ({}) }, actions: { query: GetRepoActions, args: ({ props }) => ({ id: props.id }) }, issues: { query: ListIssues, args: () => ({}) } },
 }).make({
 	init: ($) => $.set({ busy: null }).run(MarkSeen.make({ id: $.props.id })),
 	subscriptions: ($) => [watchUnread($.props.id, AsyncResult.isSuccess($.queries.workspace) && $.queries.workspace.value.unread)],
@@ -778,6 +779,7 @@ export const WorkspaceScreen = Native.component({
 			)
 
 		const summary = pr === null ? null : checksSummary(pr.checks)
+		const issues = AsyncResult.isSuccess(h.queries.issues) ? h.queries.issues.value : null
 		const checks = h.scroll.key("checks").style(s.body).contentContainerStyle(s.content).children(
 			pr === null
 				? EmptyState(h, {
@@ -786,7 +788,12 @@ export const WorkspaceScreen = Native.component({
 						...(changed.length > 0 && mayChange ? { actions: Button(h, { label: "Create pull request", tone: "accent", busy: model.busy === "CreatePullRequest", onPress: act({ _tag: "CreatePullRequest" }) }) } : {}),
 					})
 				: h.view.style(s.turn).children(
-						PullRequestOverview(h, { key: `overview-${w.id}`, pullRequest: overviewOf(w, pr, me.name), testID: "pull-request-overview" }),
+						PullRequestOverview(h, {
+							key: `overview-${w.id}`, pullRequest: overviewOf(w, pr, me.name, issues !== null), testID: "pull-request-overview",
+							...(issues !== null && mayChange && (pr.state === "open" || pr.state === "draft") ? {
+								issues, onLinkIssue: (key: string) => act({ _tag: "LinkIssue", key }), onWriteIssue: act({ _tag: "WriteIssue" }), onUnlinkIssue: act({ _tag: "LinkIssue", key: null }),
+							} : {}),
+						}),
 						(pr.state === "open" || pr.state === "draft") && MergeDetails(h, {
 							key: `merge-${w.id}`,
 							props: {

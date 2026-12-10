@@ -2704,6 +2704,8 @@ export const ar: Translation = {
 	"pullRequestOverview.noIssue": "لا توجد مشكلة مرتبطة",
 	"pullRequestOverview.issue": "يغلق",
 	"pullRequestOverview.linkIssue": "ربط مشكلة",
+	"pullRequestOverview.findIssue": "ابحث عن مشكلة…",
+	"pullRequestOverview.noIssues": "لا توجد مشكلة مطابقة",
 	"pullRequestOverview.writeIssue": "اكتب واحدة",
 	"pullRequestOverview.unlinkIssue": "فك ربط {key}",
 	"pullRequestOverview.issueDone": "منجزة",

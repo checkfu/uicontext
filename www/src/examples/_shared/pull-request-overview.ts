@@ -30,3 +30,5 @@ export const issues = [
 	{ key: "FW-431", title: "Invoice totals take seconds on large accounts", state: "open" as const },
 	{ key: "FW-418", title: "Customer page loads slowly", state: "open" as const },
 ]
+
+export const written = { key: "FW-512", title: "Cache invoice totals per customer", state: "open" as const }

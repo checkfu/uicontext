@@ -79,6 +79,22 @@ describe("agent studio: sample Workspaces service", () => {
 			expect(status["date-picker-zone"]).toBe("merged")
 		})))
 
+	it("links a pull request to an issue in the connected tracker, writes one, and refuses without the tracker", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			expect((yield* ws.listIssues!())!.map((i) => i.key)).toContain("FW-431")
+			expect((yield* ws.linkIssue!({ id: "invoices-paging", key: "FW-436" })).pullRequest!.issue).toMatchObject({ key: "FW-436" })
+			expect((yield* ws.linkIssue!({ id: "invoices-paging", key: null })).pullRequest!.issue).toBeNull()
+			const written = (yield* ws.writeIssue!("invoices-paging")).pullRequest!.issue!
+			expect(written.title).toBe("Paginate the invoices table")
+			expect((yield* ws.listIssues!())!.map((i) => i.key)).toContain(written.key)
+			// a workspace with no pull request has nothing to link
+			expect(reasonOf(yield* Effect.flip(ws.linkIssue!({ id: "reminders-twice", key: "FW-431" })))).toBe("Open a pull request first.")
+			yield* ws.setConnection!({ id: "issues", connected: false })
+			expect(yield* ws.listIssues!()).toBeNull()
+			expect(reasonOf(yield* Effect.flip(ws.linkIssue!({ id: "invoices-paging", key: "FW-431" })))).toBe("Connect the issue tracker in Settings to link issues.")
+		})))
+
 	it("lists the pull requests that concern you: a teammate's that waits on your review, and the ones you opened", () =>
 		run(Effect.gen(function* () {
 			const ws = yield* Workspaces

@@ -5,7 +5,7 @@ import type { TerminalEntry } from "../../../domain/Terminal.ts"
 import type { ToolCall } from "../../../domain/ToolCall.ts"
 import { samplePages } from "./pages.ts"
 import type { SampleTime } from "../../shared/sample.ts"
-import { AI_REVIEWER, type HostRepo, me, type Preview, type Repo, type Turn, type Workspace, type WorkspaceFile } from "../domain/Workspace.ts"
+import { AI_REVIEWER, type HostRepo, me, type TrackerIssue, type Preview, type Repo, type Turn, type Workspace, type WorkspaceFile } from "../domain/Workspace.ts"
 import type { StudioSettings } from "../domain/Settings.ts"
 import type { Routine } from "../domain/Routine.ts"
 
@@ -502,7 +502,7 @@ const seedCode = (t: SampleTime): ReadonlyArray<Workspace> => [
 		files: [file("src/webhooks/send.ts", sendBefore, sendAfter), file("src/config.ts", configBefore, configWithRetry), file("src/webhooks/send.test.ts", null, sendTest)],
 		comments: [],
 		terminal: [term("t1", "~/fieldwork/api", "bun test src/webhooks", "✓ retries a 503, then delivers\n✓ gives up on a 404 at once\n\n2 passed · 0 failed")],
-		pullRequest: { number: 509, reviewers: [{ name: "Sam Ortiz", state: "changes" }], title: "Retry webhook deliveries with backoff", body: "## Summary\n\nA 5xx or a network error no longer drops a delivery: it tries again after 1s, 2s and 4s, up to `config.webhookAttempts`.\n\n## Changes\n\n- `src/webhooks/send.ts`\n- `src/config.ts`\n- `src/webhooks/send.test.ts` (new)\n", state: "open", commitMessage: { state: "edited", text: "Retry webhook deliveries with backoff (#509)\n\nA 5xx or a network error tries again after 1s, 2s and 4s, up to config.webhookAttempts." }, checks: checks(false, false), autoFix: true, autoMerge: false },
+		pullRequest: { number: 509, issue: { key: "FW-434", title: "Webhook deliveries drop on a 503", state: "open" }, reviewers: [{ name: "Sam Ortiz", state: "changes" }], title: "Retry webhook deliveries with backoff", body: "## Summary\n\nA 5xx or a network error no longer drops a delivery: it tries again after 1s, 2s and 4s, up to `config.webhookAttempts`.\n\n## Changes\n\n- `src/webhooks/send.ts`\n- `src/config.ts`\n- `src/webhooks/send.test.ts` (new)\n", state: "open", commitMessage: { state: "edited", text: "Retry webhook deliveries with backoff (#509)\n\nA 5xx or a network error tries again after 1s, 2s and 4s, up to config.webhookAttempts." }, checks: checks(false, false), autoFix: true, autoMerge: false },
 	},
 	{
 		id: "date-picker-zone", repo: "fieldwork/web", title: "Fix the date picker’s time zone", branch: "sam/date-picker-zone", owner: "Sam Ortiz", base: "main",
@@ -746,3 +746,11 @@ export const sampleRoutines = (list: ReadonlyArray<Repo>): Array<Routine> => {
 		},
 	]
 }
+
+/** The open issues the connected issue tracker offers to link. */
+export const sampleIssues: ReadonlyArray<TrackerIssue> = [
+	{ key: "FW-431", title: "Invoices over 10,000 rows time out on export", state: "open" },
+	{ key: "FW-432", title: "The invoice filter resets on reload", state: "open" },
+	{ key: "FW-434", title: "Webhook deliveries drop on a 503", state: "open" },
+	{ key: "FW-436", title: "Invoices table is slow past a few hundred rows", state: "open" },
+]

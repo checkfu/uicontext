@@ -1,13 +1,15 @@
 import type * as Native from "@effect/ui-native/Native"
+import { only } from "../Emit.ts"
 import { formatNumber } from "../domain/Format.ts"
 import { iconPaths } from "../icons/paths.ts"
 import { countLabel, labels } from "../locale/labels.ts"
 import { pullRequestOverviewLabels } from "../locale/en/pullRequestOverview.ts"
 import {
-	checksProgress, issueActions, type OverviewReviewer, type PullRequestOverviewData, REVIEWER_TONES, reviewerGroups, STATE_TONES,
+	checksProgress, issueActions, issueEntries, type LinkedIssue, type OverviewReviewer, type PullRequestOverviewData, REVIEWER_TONES, reviewerGroups, STATE_TONES,
 } from "../PullRequestOverview.core.ts"
 import { Avatar } from "./Avatar.ts"
 import { Button } from "./Button.ts"
+import { Menu } from "./Menu.ts"
 import { PathIcon } from "./Icon.ts"
 import { Progress } from "./Progress.ts"
 import { StatusBadge } from "./StatusBadge.ts"
@@ -24,7 +26,7 @@ const { t } = labels(pullRequestOverviewLabels)
 // Write one / Link issue), then where it stands, who reviews it (people and agents apart) and what
 // stands between it and a merge. The facts stack in grouped sections, one under another.
 //
-//   PullRequestOverview(h, { pullRequest, onLinkIssue: Msg.PressedLinkIssue(), onWriteIssue: Msg.PressedWriteIssue() })
+//   PullRequestOverview(h, { pullRequest, issues, onLinkIssue: (key) => Msg.PickedIssue({ key }), onWriteIssue: Msg.PressedWriteIssue() })
 
 export interface PullRequestOverviewOptions<M, R = never> {
 	readonly key?: string
@@ -33,7 +35,9 @@ export interface PullRequestOverviewOptions<M, R = never> {
 	readonly headingLevel?: 1 | 2 | 3
 	/** buttons at the title's end */
 	readonly actions?: Native.NoTextInput<M, R>
-	readonly onLinkIssue?: M
+	readonly onLinkIssue?: (key: string) => M
+	/** the issues Link issue offers, in a menu that searches them */
+	readonly issues?: ReadonlyArray<LinkedIssue>
 	readonly onWriteIssue?: M
 	readonly onUnlinkIssue?: M
 	readonly testID?: string
@@ -74,7 +78,12 @@ export const PullRequestOverview = <M, R = never>(h: Native.H<M>, o: PullRequest
 	const pr = o.pullRequest
 	const { people, agents } = reviewerGroups(pr.reviewers)
 	const progress = checksProgress(pr.checks)
-	const actions = issueActions(pr.issue, { link: o.onLinkIssue !== undefined, write: o.onWriteIssue !== undefined, unlink: o.onUnlinkIssue !== undefined })
+	const actions = issueActions(pr.issue, { link: o.onLinkIssue !== undefined && (o.issues ?? []).length > 0, write: o.onWriteIssue !== undefined, unlink: o.onUnlinkIssue !== undefined })
+	const linkMenu = (link: (key: string) => M) => Menu(h, {
+		key: "link-issue",
+		props: { label: t(h, "pullRequestOverview.linkIssue"), emphasis: "ghost", size: "sm", entries: issueEntries(o.issues ?? []), search: { placeholder: t(h, "pullRequestOverview.findIssue"), empty: t(h, "pullRequestOverview.noIssues") } },
+		onEmit: only({ RequestedPick: ({ value }) => link(value) }),
+	})
 	const sync = pr.sync
 	const syncWords = sync === undefined ? null
 		: sync.state === "clean" ? { text: t(h, "pullRequestOverview.clean"), color: theme.color.success }
@@ -112,7 +121,7 @@ export const PullRequestOverview = <M, R = never>(h: Native.H<M>, o: PullRequest
 			PathIcon(h, iconPaths.target, { size: theme.icon.size, color: theme.color.faint }),
 			issue === null && h.text.style(s.issueNone).children(t(h, "pullRequestOverview.noIssue")),
 			issue === null && actions.includes("write") && o.onWriteIssue !== undefined && Button(h, { label: t(h, "pullRequestOverview.writeIssue"), size: "sm", emphasis: "ghost", onPress: o.onWriteIssue, testID: "write-issue" }),
-			issue === null && actions.includes("link") && o.onLinkIssue !== undefined && Button(h, { label: t(h, "pullRequestOverview.linkIssue"), size: "sm", emphasis: "ghost", onPress: o.onLinkIssue, testID: "link-issue" }),
+			issue === null && actions.includes("link") && o.onLinkIssue !== undefined && linkMenu(o.onLinkIssue),
 			issue !== null && h.text.style(s.issueKey).children(issue.key),
 			issue !== null && h.text.style(s.issueTitle).prop("numberOfLines", 1).children(issue.title),
 			issue?.state === "done" && StatusBadge(h, { tone: "success", label: t(h, "pullRequestOverview.issueDone") }),

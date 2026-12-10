@@ -10,6 +10,8 @@ export const pullRequestOverviewLabels = {
 	"pullRequestOverview.noIssue": "No linked issue",
 	"pullRequestOverview.issue": "Closes",
 	"pullRequestOverview.linkIssue": "Link issue",
+	"pullRequestOverview.findIssue": "Find an issue…",
+	"pullRequestOverview.noIssues": "No issue matches",
 	"pullRequestOverview.writeIssue": "Write one",
 	"pullRequestOverview.unlinkIssue": "Unlink {key}",
 	"pullRequestOverview.issueDone": "Done",

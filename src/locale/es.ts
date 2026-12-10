@@ -2403,6 +2403,8 @@ export const es: Translation = {
 	"pullRequestOverview.noIssue": "Sin incidencia vinculada",
 	"pullRequestOverview.issue": "Cierra",
 	"pullRequestOverview.linkIssue": "Vincular incidencia",
+	"pullRequestOverview.findIssue": "Buscar una incidencia…",
+	"pullRequestOverview.noIssues": "Ninguna incidencia coincide",
 	"pullRequestOverview.writeIssue": "Escribir una",
 	"pullRequestOverview.unlinkIssue": "Desvincular {key}",
 	"pullRequestOverview.issueDone": "Hecha",

@@ -1,17 +1,19 @@
 import type { View } from "effect/ui"
+import { only } from "./Emit.ts"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Avatar } from "./Avatar.ts"
 import { buttonStyle } from "./Button.ts"
 import { DiffStat } from "./DiffStat.ts"
 import { iconPaths } from "./icons/paths.ts"
+import { Menu } from "./Menu.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeOf } from "./Locale.ts"
 import { pullRequestOverviewLabels } from "./locale/en/pullRequestOverview.ts"
 import { countLabel } from "./locale/labels.ts"
 import { Progress } from "./Progress.ts"
 import {
-	checksProgress, issueActions, type OverviewReviewer, type PullRequestOverviewData, REVIEWER_TONES, reviewerGroups, STATE_TONES,
+	checksProgress, issueActions, issueEntries, type LinkedIssue, type OverviewReviewer, type PullRequestOverviewData, REVIEWER_TONES, reviewerGroups, STATE_TONES,
 } from "./PullRequestOverview.core.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { sx } from "./Sx.ts"
@@ -31,7 +33,7 @@ const { t } = labels(pullRequestOverviewLabels)
 // Unlink send the app's messages.
 //
 //   PullRequestOverview(h, { pullRequest, actions: [editButton],
-//     onLinkIssue: Msg.ClickedLinkIssue(), onWriteIssue: Msg.ClickedWriteIssue(), onUnlinkIssue: Msg.ClickedUnlink() })
+//     issues, onLinkIssue: (key) => Msg.PickedIssue({ key }), onWriteIssue: Msg.ClickedWriteIssue(), onUnlinkIssue: Msg.ClickedUnlink() })
 
 export interface PullRequestOverviewOptions<M> {
 	readonly key?: string
@@ -40,8 +42,10 @@ export interface PullRequestOverviewOptions<M> {
 	readonly headingLevel?: 1 | 2 | 3
 	/** buttons at the title's end: Edit, a link to the code host */
 	readonly actions?: View.Input<M, unknown>
-	/** with no linked issue: pick one to link */
-	readonly onLinkIssue?: M
+	/** with no linked issue: link the one picked from `issues` */
+	readonly onLinkIssue?: (key: string) => M
+	/** the issues Link issue offers, in a menu that searches them */
+	readonly issues?: ReadonlyArray<LinkedIssue>
 	/** with no linked issue: have one written from the change */
 	readonly onWriteIssue?: M
 	/** take the linked issue off */
@@ -104,9 +108,14 @@ export const PullRequestOverview = <M>(h: Html.H<M>, o: PullRequestOverviewOptio
 	const locale = localeOf(h, undefined)
 	const { people, agents } = reviewerGroups(pr.reviewers)
 	const progress = checksProgress(pr.checks)
-	const actions = issueActions(pr.issue, { link: o.onLinkIssue !== undefined, write: o.onWriteIssue !== undefined, unlink: o.onUnlinkIssue !== undefined })
+	const actions = issueActions(pr.issue, { link: o.onLinkIssue !== undefined && (o.issues ?? []).length > 0, write: o.onWriteIssue !== undefined, unlink: o.onUnlinkIssue !== undefined })
 	const button = (label: string, message: M | undefined, aria?: string) =>
 		message !== undefined && h.button.key(label).attrs({ type: "button", ...(aria === undefined ? {} : { "aria-label": aria }), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", message).children(label)
+	const linkMenu = (link: (key: string) => M) => Menu(h, {
+		key: "link-issue",
+		props: { label: t(h, "pullRequestOverview.linkIssue"), emphasis: "ghost", size: "sm", align: "end", entries: issueEntries(o.issues ?? []), search: { placeholder: t(h, "pullRequestOverview.findIssue"), empty: t(h, "pullRequestOverview.noIssues") } },
+		onEmit: only({ RequestedPick: ({ value }) => link(value) }),
+	})
 	const sync = pr.sync
 	const syncWords = sync === undefined ? null
 		: sync.state === "clean" ? { text: t(h, "pullRequestOverview.clean"), style: styles.success }
@@ -134,7 +143,7 @@ export const PullRequestOverview = <M>(h: Html.H<M>, o: PullRequestOverviewOptio
 			issue === null
 				? [h.span.key("none").attrs(sx(styles.issueNone)).children(t(h, "pullRequestOverview.noIssue")),
 					actions.includes("write") && button(t(h, "pullRequestOverview.writeIssue"), o.onWriteIssue),
-					actions.includes("link") && button(t(h, "pullRequestOverview.linkIssue"), o.onLinkIssue)]
+					actions.includes("link") && o.onLinkIssue !== undefined && linkMenu(o.onLinkIssue)]
 				: [h.span.key("label").attrs(sx(styles.issueLabel)).children(t(h, "pullRequestOverview.issue")),
 					h.span.key("key").attrs(sx(styles.issueKey)).children(issue.key),
 					h.span.key("title").attrs({ title: issue.title, ...sx(styles.issueTitle) }).children(issue.href === undefined ? issue.title : h.a.attrs({ href: issue.href, ...sx(styles.issueLink) }).children(issue.title)),

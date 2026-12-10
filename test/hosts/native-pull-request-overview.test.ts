@@ -7,7 +7,7 @@ import { type PullRequestOverviewData, PullRequestOverview } from "../../src/nat
 import type { PullRequestOverviewOptions } from "../../src/native/PullRequestOverview.ts"
 import type { PullRequestOverviewOptions as WebOptions } from "../../src/PullRequestOverview.ts"
 import { themeSource } from "../../src/native/Theme.ts"
-import { type Accepts, parity, run } from "./native.ts"
+import { type Accepts, parity, role, run } from "./native.ts"
 
 parity<Accepts<Omit<PullRequestOverviewOptions<never>, "actions">, Omit<WebOptions<never>, "actions">>>(true)
 
@@ -32,7 +32,7 @@ const Overview = Native.component({
 	update: { Linked: ($) => $.evolve({ issue: "FW-431" }), Unlinked: ($) => $.evolve({ issue: null }) },
 	view: (h, model) => h.view.children(PullRequestOverview(h, {
 		pullRequest: { ...pr, issue: model.issue === null ? null : { key: model.issue, title: "Totals are slow" } },
-		onLinkIssue: { _tag: "Linked" as const }, onWriteIssue: { _tag: "Linked" as const }, onUnlinkIssue: { _tag: "Unlinked" as const },
+		issues: [{ key: "FW-431", title: "Totals are slow" }], onLinkIssue: () => ({ _tag: "Linked" as const }), onWriteIssue: { _tag: "Linked" as const }, onUnlinkIssue: { _tag: "Unlinked" as const },
 	})),
 })
 
@@ -45,9 +45,10 @@ describe("pull request overview on native", () => {
 			yield* play.expect(Locator.text("Failing")).toExist()
 			yield* play.expect(Locator.text("Behind by 3 commits")).toExist()
 			yield* play.expect(Locator.text("No linked issue")).toExist()
-			yield* play.fire(Locator.testId("link-issue"), "press", press)
+			yield* play.fire(role("button", { name: "Link issue" }), "press", press)
+			yield* play.fire(Locator.text("FW-431 Totals are slow"), "press", press)
 			yield* play.expect(Locator.text("FW-431")).toExist()
-			yield* play.expect(Locator.testId("link-issue")).toBeAbsent()
+			yield* play.expect(role("button", { name: "Link issue" })).toBeAbsent()
 			yield* play.fire(Locator.testId("unlink-issue"), "press", press)
 			yield* play.expect(Locator.text("No linked issue")).toExist()
 		})))

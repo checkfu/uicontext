@@ -24,6 +24,8 @@ export const PhoneAction = Schema.Union([
 	Schema.TaggedStruct("SetAutoMerge", { on: Schema.Boolean }),
 	Schema.TaggedStruct("FixChecks", {}),
 	Schema.TaggedStruct("Merge", {}),
+	Schema.TaggedStruct("LinkIssue", { key: Schema.NullOr(Schema.String) }),
+	Schema.TaggedStruct("WriteIssue", {}),
 	Schema.TaggedStruct("ChangeBase", { base: Schema.String }),
 	Schema.TaggedStruct("EditCommitMessage", { message: Schema.String }),
 	Schema.TaggedStruct("UpdateBranch", {}),
@@ -78,6 +80,8 @@ const act = (ws: WorkspacesShape, id: string, action: Exclude<PhoneAction, { rea
 	case "SetAutoMerge": return Effect.asVoid(ws.setAutoMerge({ id, on: action.on }))
 	case "FixChecks": return Effect.asVoid(ws.fixChecks(id))
 	case "Merge": return Effect.asVoid(ws.merge(id))
+	case "LinkIssue": return ws.linkIssue === undefined ? missing : Effect.asVoid(ws.linkIssue({ id, key: action.key }))
+	case "WriteIssue": return ws.writeIssue === undefined ? missing : Effect.asVoid(ws.writeIssue(id))
 	case "ChangeBase": return ws.changeBase === undefined ? missing : Effect.asVoid(ws.changeBase({ id, base: action.base }))
 	case "EditCommitMessage": return ws.editCommitMessage === undefined ? missing : Effect.asVoid(ws.editCommitMessage({ id, message: action.message }))
 	case "UpdateBranch": return Effect.asVoid(ws.updateBranch(id))

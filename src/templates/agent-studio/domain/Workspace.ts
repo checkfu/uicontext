@@ -259,8 +259,22 @@ export const Reviewer = /* @__PURE__ */ Schema.Struct({
 })
 export type Reviewer = typeof Reviewer.Type
 
+/** An issue in the connected issue tracker. */
+export const TrackerIssue = /* @__PURE__ */ Schema.Struct({
+	key: Schema.String,
+	title: Schema.String,
+	state: Schema.optional(Schema.Literals(["open", "done", "closed"])),
+})
+export type TrackerIssue = typeof TrackerIssue.Type
+
+/** Linking issues needs the issue tracker connected in Settings. */
+export const ISSUES_APP = "issues"
+export const NO_TRACKER = "Connect the issue tracker in Settings to link issues."
+
 export const PullRequest = /* @__PURE__ */ Schema.Struct({
 	number: Schema.Number,
+	/** the issue it closes; absent or null when none is linked */
+	issue: Schema.optional(Schema.NullOr(TrackerIssue)),
 	/** who is asked to review it, and how each answered */
 	reviewers: Schema.optional(Schema.Array(Reviewer)),
 	/** the base the host is being asked to move it onto, until it answers; the workspace's `base` is where it merges now */

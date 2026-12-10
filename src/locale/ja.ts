@@ -2403,6 +2403,8 @@ export const ja: Translation = {
 	"pullRequestOverview.noIssue": "リンクされた課題はありません",
 	"pullRequestOverview.issue": "完了させる課題",
 	"pullRequestOverview.linkIssue": "課題をリンク",
+	"pullRequestOverview.findIssue": "課題を検索…",
+	"pullRequestOverview.noIssues": "一致する課題はありません",
 	"pullRequestOverview.writeIssue": "作成する",
 	"pullRequestOverview.unlinkIssue": "{key} のリンクを解除",
 	"pullRequestOverview.issueDone": "完了",

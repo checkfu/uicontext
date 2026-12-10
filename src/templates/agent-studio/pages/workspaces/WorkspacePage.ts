@@ -42,6 +42,7 @@ import { Prose } from "../../../../Prose.ts"
 import { overviewOf } from "../../domain/Reviews.ts"
 import { PullRequestOverview } from "../../../../PullRequestOverview.ts"
 import { ChangesToolbar } from "../../../../ChangesToolbar.ts"
+import { ListIssues } from "../../queries/ListIssues.ts"
 import { Attachment, changedFiles, findPartsOf, sentIn, harnesses, harnessOf, chatOf, chatRunning, chatsOf, diffSize, Effort, MAIN_CHAT, Mode, Model, models, planWaiting, running, statusOf, tasksOf, type Workspace, me } from "../../domain/Workspace.ts"
 import { type Capabilities, GetCapabilities, noCapabilities } from "../../queries/GetCapabilities.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
@@ -118,6 +119,8 @@ export const WorkspaceAction = Schema.Union([
 	Schema.TaggedStruct("Restore", { checkpoint: Schema.String }),
 	Schema.TaggedStruct("Fork", { checkpoint: Schema.String }),
 	Schema.TaggedStruct("SetPolicy", { policy: ChangePolicy }),
+	Schema.TaggedStruct("LinkIssue", { key: Schema.NullOr(Schema.String) }),
+	Schema.TaggedStruct("WriteIssue", {}),
 ])
 export type WorkspaceAction = typeof WorkspaceAction.Type
 
@@ -294,6 +297,8 @@ export class ApplyWorkspaceAction extends Command.Service<ApplyWorkspaceAction>(
 				case "SetAutoFix": return ws.setAutoFix({ id, on: action.on })
 				case "SetAutoMerge": return ws.setAutoMerge({ id, on: action.on })
 				case "Merge": return ws.merge(id)
+				case "LinkIssue": return ws.linkIssue === undefined ? missing : ws.linkIssue({ id, key: action.key })
+				case "WriteIssue": return ws.writeIssue === undefined ? missing : ws.writeIssue(id)
 				case "UpdateBranch": return ws.updateBranch(id)
 				case "Archive": return ws.archive({ id, archived: action.archived })
 				case "Reopen": return ws.reopen === undefined ? missing : ws.reopen(id)
@@ -707,6 +712,8 @@ export const WorkspacePageNoDeps = Html.component({
 		settings: { query: GetSettings, args: () => ({}) },
 		arrangement: { query: GetArrangement, args: () => ({}) },
 		models: { query: ListModels, args: () => ({}) },
+		// the connected issue tracker's issues, for the pull request's issue bar
+		issues: { query: ListIssues, args: () => ({}) },
 		// the slash commands the composer offers, from the repository's saved prompts
 		actions: { query: GetRepoActions, args: ({ props }) => ({ id: props.id }) },
 		commands: { query: ListCommands, args: ({ queries }) => {
@@ -1345,6 +1352,7 @@ export const WorkspacePageNoDeps = Html.component({
 
 		const paneBody = (p: Pane) => {
 		// the commits behind the change: a checkpoint after each turn
+		const issues = AsyncResult.isSuccess(h.queries.issues) ? h.queries.issues.value : null
 		const toolbar = ChangesToolbar(h, {
 			key: "changes-toolbar", view: model.changesView ?? "files", files: changed.length, commits: (w.checkpoints ?? []).filter((c) => c.turn > 0).length,
 			// the review under it says the size
@@ -1414,7 +1422,10 @@ export const WorkspacePageNoDeps = Html.component({
 							)
 							: PullRequestOverview(h, {
 								key: "pr-head",
-								pullRequest: overviewOf(w, pr, me.name),
+								pullRequest: overviewOf(w, pr, me.name, issues !== null),
+								...(issues !== null && mayChange && (pr.state === "open" || pr.state === "draft") ? {
+									issues, onLinkIssue: (key: string) => act({ _tag: "LinkIssue", key }), onWriteIssue: act({ _tag: "WriteIssue" }), onUnlinkIssue: act({ _tag: "LinkIssue", key: null }),
+								} : {}),
 								actions: [can.editPullRequest && mayChange && (pr.state === "open" || pr.state === "draft") && h.button.key("edit").attrs({ type: "button", "aria-label": "Edit title and description", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 									.on("click", WorkspacePageMessage.ClickedEditPullRequest()).children("Edit")],
 							}),
@@ -1681,6 +1692,6 @@ export const WorkspacePageNoDeps = Html.component({
 
 /** The page with its query and Commands, over the root's `Workspaces`. */
 export const WorkspacePage = WorkspacePageNoDeps.pipe(Component.provide(Layer.mergeAll(
-	Layer.mergeAll(GetWorkspace.layer, GetSettings.layer, GetRepoActions.layer, GetCapabilities.layer, GetArrangement.layer, Arrange.layer, ListCommands.layer, ListFiles.layer, ReadFile.layer, ApplyWorkspaceAction.layer, UploadFiles.layer, MarkRead.layer, RunCatchUp.layer).pipe(Layer.provide(WorkspacesLive)),
+	Layer.mergeAll(GetWorkspace.layer, GetSettings.layer, GetRepoActions.layer, GetCapabilities.layer, GetArrangement.layer, Arrange.layer, ListCommands.layer, ListFiles.layer, ReadFile.layer, ApplyWorkspaceAction.layer, ListIssues.layer, UploadFiles.layer, MarkRead.layer, RunCatchUp.layer).pipe(Layer.provide(WorkspacesLive)),
 	ListModels.layer,
 )))
