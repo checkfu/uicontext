@@ -516,8 +516,11 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 					side: "top",
 					signOut: account.signOut !== undefined,
 					...(account.items === undefined ? {} : { items: account.items }),
+					...(account.workspace === undefined ? {} : { workspace: account.workspace }),
+					...(account.workspaces === undefined ? {} : { workspaces: account.workspaces }),
 				},
-				onEmit: (event) => event._tag === "RequestedSignOut" ? account.signOut : event._tag === "RequestedItem" ? account.picked?.(event.id) : undefined,
+				onEmit: (event) => event._tag === "RequestedSignOut" ? account.signOut : event._tag === "RequestedItem" ? account.picked?.(event.id) : account.switched?.(event.id),
+
 			}))
 			: h.view.style(s.account).children(
 					h.view.style(s.avatar).prop("importantForAccessibility", "no-hide-descendants").children(h.text.style(s.initials).children(initials(account.name))),

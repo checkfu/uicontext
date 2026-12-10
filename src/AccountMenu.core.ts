@@ -21,7 +21,10 @@ export const AccountMenuItem = /* @__PURE__ */ Schema.Struct({
 	glyph: Schema.optional(Glyph),
 	/** its shortcut, shown on the right: "G S" */
 	shortcut: Schema.optional(Schema.String),
+	/** items run in groups: one whose group differs from the item before starts after a line */
+	group: Schema.optional(Schema.String),
 })
+
 export type AccountMenuItem = typeof AccountMenuItem.Type
 
 export const AccountWorkspace = /* @__PURE__ */ Schema.Struct({

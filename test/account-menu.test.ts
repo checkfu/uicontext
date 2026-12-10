@@ -27,7 +27,7 @@ const base: AccountMenuProps = {
 
 const Host = Html.component({
 	name: "Host",
-	props: Schema.Struct({ plain: Schema.optional(Schema.Boolean) }),
+	props: Schema.Struct({ plain: Schema.optional(Schema.Boolean), grouped: Schema.optional(Schema.Boolean) }),
 	model: Schema.Struct({ heard: Schema.Array(Schema.String) }),
 	message: HostMessage,
 }).make({
@@ -36,7 +36,11 @@ const Host = Html.component({
 	view: (h, model) =>
 		h.div.children(
 			AccountMenu(h, {
-				props: h.props.plain === true ? { person: base.person } : base,
+				props: h.props.plain === true
+					? { person: base.person }
+					: h.props.grouped === true
+						? { ...base, items: [{ ...base.items![0]!, group: "you" }, { ...base.items![1]!, group: "look" }] }
+						: base,
 				onEmit: {
 					RequestedItem: ({ id }) => HostMessage.Heard({ event: `item:${id}` }),
 					RequestedWorkspace: ({ id }) => HostMessage.Heard({ event: `workspace:${id}` }),
@@ -109,7 +113,23 @@ describe("K-SHELL account menu", () => {
 			}),
 		))
 
+	it("draws a line between items of different groups", () =>
+		run(
+			Effect.gen(function* () {
+				const lines = function* (grouped: boolean) {
+					const root = yield* TestHost.mount(Host, { grouped })
+					yield* TestHost.settle
+					Locator.fire(trigger(root), "keydown", key("ArrowDown"))
+					yield* TestHost.settle
+					return root.all(Locator.attr("role", "separator")).length
+				}
+				const plain = yield* lines(false)
+				expect(yield* lines(true)).toBe(plain + 1)
+			}),
+		))
+
 	it("opens on ArrowUp at the last entry, and reports the item, workspace or sign-out chosen", () =>
+
 		run(
 			Effect.gen(function* () {
 				const root = yield* TestHost.mount(Host, {})
