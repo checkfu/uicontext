@@ -112,7 +112,7 @@ const side = stylex.create({
 	end: { marginTop: "auto" },
 	label: { color: color.faint, fontSize: font.xs, fontWeight: weight.medium, paddingInline: space.md, paddingBlock: space.xs },
 	link: {
-		display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: density.control, paddingInline: space.md, borderRadius: corner.control,
+		display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: density.navRow, paddingInline: space.md, borderRadius: corner.control,
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		fontSize: font.sm, fontWeight: weight.medium, textDecoration: "none",
 		transitionProperty: "background-color, color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
@@ -122,7 +122,7 @@ const side = stylex.create({
 	linkLabel: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	count: { marginInlineStart: "auto", fontSize: font.xs, fontVariantNumeric: "tabular-nums", color: color.faint },
 	// a loading row: the link's box, with a bar where its icon and its words will be
-	holding: { display: "flex", alignItems: "center", gap: space.md, minHeight: density.control, paddingInline: space.md },
+	holding: { display: "flex", alignItems: "center", gap: space.md, minHeight: density.navRow, paddingInline: space.md },
 	bar: { blockSize: "0.75em", borderRadius: corner.tag, backgroundColor: color.hover, fontSize: font.sm },
 	barIcon: { inlineSize: 16, blockSize: 16 },
 	barWide: { inlineSize: "60%" },

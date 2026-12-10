@@ -262,7 +262,7 @@ const styles = themed((t) => ({
 		flexDirection: "row",
 		alignItems: "center",
 		gap: t.space.md,
-		minHeight: t.density.row,
+		minHeight: t.density.navRow,
 		paddingHorizontal: t.space.md,
 		borderRadius: t.corner.control,
 	},
