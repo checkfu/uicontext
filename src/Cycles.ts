@@ -85,8 +85,6 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.md,
 		minWidth: 0,
-		// a link a finger can hit: the row's height on a touch screen
-		minBlockSize: { default: null, "@media (pointer: coarse)": density.control },
 		color: color.fg,
 		fontSize: font.base,
 		fontWeight: weight.medium,

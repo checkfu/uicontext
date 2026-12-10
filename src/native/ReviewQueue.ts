@@ -87,9 +87,10 @@ export const ReviewQueue = <M>(h: Native.H<M>, o: ReviewQueueOptions<M>) => {
 				.style(current ? { ...s.row, ...s.current } : s.row)
 				.prop("role", "button")
 				.prop("accessibilityState", a11yState({ selected: current }))
+				// the words the row shows, in its order, then what its marks and its group say
 				.prop("accessibilityLabel", [
-					item.title, t(h, `reviewQueue.${stage}`), meta,
-					checks === null ? null : t(h, `reviewQueue.${checks}`), item.unread === true ? t(h, "reviewQueue.unread") : null, age,
+					item.title, meta, age, t(h, `reviewQueue.${stage}`),
+					checks === null ? null : t(h, `reviewQueue.${checks}`), item.unread === true ? t(h, "reviewQueue.unread") : null,
 				].filter((x) => x !== null).join(", "))
 				.prop("testID", `queue-${item.id}`)
 				.children(

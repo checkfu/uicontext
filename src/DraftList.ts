@@ -64,7 +64,8 @@ export const DraftList = <M>(h: Html.H<M>, options: DraftListOptions<M>) => {
 	return h.ul.attrs({ "aria-label": options.label, ...sx(styles.grid) }).children(...options.drafts.map((draft) => {
 		const name = draft.heading ?? t(h, "draftList.untitled")
 		return h.li.key(draft.id).attrs(sx(styles.card, stylex.defaultMarker())).children(
-			h.button.attrs({ type: "button", "aria-label": t(h, "draftList.open", { name }), ...sx(styles.open) }).on("click", options.onOpen(draft.id)).children(
+			// named by what it shows, heading first, so a voice command can say what's on screen
+			h.button.attrs({ type: "button", ...sx(styles.open) }).on("click", options.onOpen(draft.id)).children(
 				h.span.attrs(sx(styles.top)).children(
 					draft.glyph !== undefined && GlyphView(h, draft.glyph, 14),
 					h.span.attrs(sx(styles.heading, draft.heading === null && styles.untitled)).children(name),
