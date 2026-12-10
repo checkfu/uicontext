@@ -86,7 +86,7 @@ const styles = stylex.create({
 		fontFamily: family.sans,
 		// enters from its target's side; leaves faster
 		opacity: { default: 0, ":popover-open": { default: 1, "@starting-style": 0 } },
-		transform: { default: "translateY(-4px) scale(0.98)", ":popover-open": { default: "none", "@starting-style": "translateY(-4px) scale(0.98)" } },
+		transform: { default: `translateY(calc(-1 * ${motion.shift})) scale(${motion.pop})`, ":popover-open": { default: "none", "@starting-style": `translateY(calc(-1 * ${motion.shift})) scale(${motion.pop})` } },
 		transitionProperty: "opacity, transform, display, overlay",
 		transitionDuration: { default: motion.exit, ":popover-open": motion.enter },
 		transitionTimingFunction: motion.easeOut,

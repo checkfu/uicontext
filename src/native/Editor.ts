@@ -95,7 +95,7 @@ import { editorLabels } from "../locale/en/editor.ts"
 import { Button } from "./Button.ts"
 import { Icon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
-import { alpha, themed, themeOf, themeSource, pressFeedback } from "./Theme.ts"
+import { alpha, themed, themeOf, themeSource, pressFeedback, holdDelay } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 import { fieldTargets, targetKey } from "../domain/Automation.ts"
 import { type ButtonStep, stepFields } from "../domain/BlockButton.ts"
@@ -1004,7 +1004,7 @@ export const Editor = Native.component({
 			if (!own && model.target !== block.id && block.content.length > 0 && block.type !== "code") {
 				const text = h.text.style({ ...s.field, ...s.shown, ...style }).children(...runs(block))
 				return editable
-					? Pressable(h, { onPress: EditorMessage.PressedBlock({ block: block.id }), onLongPress: EditorMessage.StartedDrag({ block: block.id }), onPressOut: EditorMessage.ReleasedBlock({ block: block.id }), props: { delayLongPress: 300 } })
+					? Pressable(h, { onPress: EditorMessage.PressedBlock({ block: block.id }), onLongPress: EditorMessage.StartedDrag({ block: block.id }), onPressOut: EditorMessage.ReleasedBlock({ block: block.id }), props: { delayLongPress: holdDelay } })
 							.style(s.grow)
 							.prop("accessibilityActions", moves)
 							.on("accessibilityAction", ({ actionName }) => moved(block.id, actionName))
@@ -1046,7 +1046,7 @@ export const Editor = Native.component({
 		/** A row with no field: a long press picks it up. */
 		const held = (block: Block, label: string, child: Native.ViewElement<EditorMessage, never, Native.ViewEvents, string> | Native.TextElement<EditorMessage, never, Native.TextEvents, string>) =>
 			editable
-				? Pressable(h, { onLongPress: EditorMessage.StartedDrag({ block: block.id }), onPressOut: EditorMessage.ReleasedBlock({ block: block.id }), props: { delayLongPress: 300 } })
+				? Pressable(h, { onLongPress: EditorMessage.StartedDrag({ block: block.id }), onPressOut: EditorMessage.ReleasedBlock({ block: block.id }), props: { delayLongPress: holdDelay } })
 						.style(s.row)
 						.prop("accessibilityLabel", label)
 						.prop("accessibilityActions", moves)
@@ -1091,7 +1091,7 @@ export const Editor = Native.component({
 					const face = h.text.style(s.buttonText).prop("numberOfLines", 1).children(label)
 					return editable
 						? h.view.style(s.row).children(
-								Pressable(h, { onPress: EditorMessage.PressedButton({ block: block.id }), onLongPress: EditorMessage.StartedDrag({ block: block.id }), onPressOut: EditorMessage.ReleasedBlock({ block: block.id }), props: { delayLongPress: 300, ...pressFeedback(s.pressed) } })
+								Pressable(h, { onPress: EditorMessage.PressedButton({ block: block.id }), onLongPress: EditorMessage.StartedDrag({ block: block.id }), onPressOut: EditorMessage.ReleasedBlock({ block: block.id }), props: { delayLongPress: holdDelay, ...pressFeedback(s.pressed) } })
 									.style(s.buttonFace)
 									.prop("role", "button")
 									.prop("accessibilityLabel", label)

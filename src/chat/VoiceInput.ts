@@ -231,7 +231,7 @@ const styles = stylex.create({
 		borderRadius: "inherit",
 		backgroundColor: color.panel,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.lineStrong}`,
-		animationName: { default: stylex.keyframes({ from: { opacity: 0, transform: "scale(0.98)" } }), "@media (prefers-reduced-motion: reduce)": stylex.keyframes({ from: { opacity: 0 } }) },
+		animationName: { default: stylex.keyframes({ from: { opacity: 0, transform: `scale(${motion.pop})` } }), "@media (prefers-reduced-motion: reduce)": stylex.keyframes({ from: { opacity: 0 } }) },
 		animationDuration: motion.enter,
 		animationTimingFunction: motion.easeOut,
 		outline: "none",

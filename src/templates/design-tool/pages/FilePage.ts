@@ -2678,7 +2678,7 @@ const enterStyle = (animation: Animation | undefined) =>
 
 const fadeIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } })
 const slideIn = stylex.keyframes({ from: { transform: "translateX(24%)", opacity: 0.4 }, to: { transform: "none", opacity: 1 } })
-const settleIn = stylex.keyframes({ from: { transform: "scale(0.97)", opacity: 0 }, to: { transform: "none", opacity: 1 } })
+const settleIn = stylex.keyframes({ from: { transform: `scale(${motion.pop})`, opacity: 0 }, to: { transform: "none", opacity: 1 } })
 
 const enter = stylex.create({
 	dissolve: { animationName: fadeIn, animationDuration: motion.enter, animationTimingFunction: motion.easeOut },

@@ -39,7 +39,7 @@ import { deviceClipboard } from "./Clipboard.ts"
 import { Reactions } from "./Reactions.ts"
 import { Receipt, SeenBy } from "./ReadReceipts.ts"
 import { Sheet } from "./Sheet.ts"
-import { alpha, themed, themeOf, pressFeedback } from "./Theme.ts"
+import { alpha, themed, themeOf, pressFeedback, holdDelay } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 import type { MessageAttachment } from "../Conversation.core.ts"
 import { Video } from "./Video.ts"
@@ -373,7 +373,7 @@ export const Channel = Native.component({
 			const readers = readersAt(props, m)
 			const marks = [m.pinned === true && t(h, "channel.pinned"), m.saved === true && t(h, "channel.savedForLater")].filter((x) => x !== false).join(" · ")
 			const reactions = m.reactions ?? []
-			return Pressable(h, { ...(actionable(m) ? { onLongPress: ChannelMessages.LongPressed({ message: m.id }) } : {}), props: { ...pressFeedback(s.rowPressed), delayLongPress: 350 } })
+			return Pressable(h, { ...(actionable(m) ? { onLongPress: ChannelMessages.LongPressed({ message: m.id }) } : {}), props: { ...pressFeedback(s.rowPressed), delayLongPress: holdDelay } })
 				.key(m.id)
 				.style({ ...s.row, ...(g.first ? s.rowFirst : {}), ...(m.mentioned === true ? s.mentioned : {}), ...(props.focus === m.id ? s.linked : {}), ...(m.delivery === "pending" ? s.pending : {}) })
 				.prop("testID", `message-${m.id}`)

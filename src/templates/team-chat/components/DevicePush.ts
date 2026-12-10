@@ -12,7 +12,7 @@ import { browserPushLayers, PushLogic, PushMessage, showsPrompt } from "../push.
 // Push to this device in the browser: the prompt in the sidebar (`place: "prompt"`), each push in a
 // corner (`banner`). The settings for this browser are ./DevicePushSettings.ts. What both do is in ../push.ts, shared with the phone.
 
-const enter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-8px) scale(0.98)" }, to: { opacity: 1, transform: "none" } })
+const enter = stylex.keyframes({ from: { opacity: 0, transform: `translateY(-8px) scale(${motion.pop})` }, to: { opacity: 1, transform: "none" } })
 
 const styles = stylex.create({
 	stack: {

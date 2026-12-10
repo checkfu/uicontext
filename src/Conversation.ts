@@ -355,7 +355,7 @@ const styles = stylex.create({
 		height: 8,
 		borderRadius: corner.pill,
 		backgroundColor: color.fg,
-		animationName: { default: stylex.keyframes({ "0%, 100%": { opacity: 0.25, transform: "scale(0.9)" }, "50%": { opacity: 1, transform: "none" } }), "@media (prefers-reduced-motion: reduce)": "none" },
+		animationName: { default: stylex.keyframes({ "0%, 100%": { opacity: 0.25, transform: `scale(${motion.pop})` }, "50%": { opacity: 1, transform: "none" } }), "@media (prefers-reduced-motion: reduce)": "none" },
 		animationDuration: "1s",
 		animationIterationCount: "infinite",
 	},
