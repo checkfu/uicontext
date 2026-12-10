@@ -1350,6 +1350,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/retrievalResults.ts"
         },
         {
+          "path": "src/locale/en/reviewQueue.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/reviewQueue.ts"
+        },
+        {
           "path": "src/locale/en/reviewSummary.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/reviewSummary.ts"
@@ -2783,6 +2788,11 @@
           "path": "src/locale/en/retrievalResults.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/retrievalResults.ts"
+        },
+        {
+          "path": "src/locale/en/reviewQueue.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/reviewQueue.ts"
         },
         {
           "path": "src/locale/en/reviewSummary.ts",
@@ -4225,6 +4235,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/retrievalResults.ts"
         },
         {
+          "path": "src/locale/en/reviewQueue.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/reviewQueue.ts"
+        },
+        {
           "path": "src/locale/en/reviewSummary.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/reviewSummary.ts"
@@ -5663,6 +5678,11 @@
           "path": "src/locale/en/retrievalResults.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/retrievalResults.ts"
+        },
+        {
+          "path": "src/locale/en/reviewQueue.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/reviewQueue.ts"
         },
         {
           "path": "src/locale/en/reviewSummary.ts",
@@ -7108,6 +7128,11 @@
           "path": "src/locale/en/retrievalResults.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/retrievalResults.ts"
+        },
+        {
+          "path": "src/locale/en/reviewQueue.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/reviewQueue.ts"
         },
         {
           "path": "src/locale/en/reviewSummary.ts",
@@ -37733,6 +37758,132 @@
       ]
     },
     {
+      "name": "review-queue",
+      "type": "registry:item",
+      "title": "Review Queue",
+      "description": "The pull requests that concern one person: the ones asked of them and the ones they opened, grouped by where each stands, with checks and age.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/empty-state",
+        "checkfu/uicontext/group-header"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
+          "path": "src/ReviewQueue.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ReviewQueue.core.ts"
+        },
+        {
+          "path": "src/ReviewQueue.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ReviewQueue.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/ViewPill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ViewPill.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Checks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Checks.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/reviewQueue.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/reviewQueue.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tints.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "flow-diagram",
       "type": "registry:item",
       "title": "Flow Diagram",
@@ -45817,6 +45968,16 @@
           "target": "~/src/ui/uicontext/components/RetrievalResults.ts"
         },
         {
+          "path": "src/ReviewQueue.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ReviewQueue.core.ts"
+        },
+        {
+          "path": "src/ReviewQueue.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ReviewQueue.ts"
+        },
+        {
           "path": "src/ReviewSummary.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ReviewSummary.ts"
@@ -48560,6 +48721,11 @@
           "path": "src/locale/en/retrievalResults.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/retrievalResults.ts"
+        },
+        {
+          "path": "src/locale/en/reviewQueue.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/reviewQueue.ts"
         },
         {
           "path": "src/locale/en/reviewSummary.ts",
@@ -58332,6 +58498,119 @@
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "review-queue-native",
+      "type": "registry:item",
+      "title": "Review Queue for Effect UI Native",
+      "description": "The review queue for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
+        },
+        {
+          "path": "src/ReviewQueue.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ReviewQueue.core.ts"
+        },
+        {
+          "path": "src/domain/Checks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Checks.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/reviewQueue.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/reviewQueue.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/ReviewQueue.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ReviewQueue.ts"
+        },
+        {
+          "path": "src/native/Tabs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Tabs.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         }
       ]
     },

@@ -242,6 +242,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	"environment-picker": { title: "Environment Picker", views: { native: ["src/native/EnvironmentPicker.ts"] } },
 	"setting-card": { title: "Setting Card", views: { native: ["src/native/SettingCard.ts"] } },
 	"artifact-tabs": { title: "Artifact Tabs", views: { native: ["src/native/ArtifactTabs.ts"] } },
+	"review-queue": { title: "Review Queue", views: { native: ["src/native/ReviewQueue.ts"] } },
 	"workspace-list": {
 		title: "Workspace List", core: "src/WorkspaceList.core.ts", views: { native: ["src/native/WorkspaceList.ts"] }, props: "WorkspaceListProps",
 		skips: { native: { newShortcut: "a phone has no key to start a workspace", agentId: "agents read the browser's list" } },
