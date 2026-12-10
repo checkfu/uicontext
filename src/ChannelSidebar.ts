@@ -183,7 +183,8 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.sm,
-		minBlockSize: density.chip,
+		// a chip under a mouse, a control's height under a finger
+		minBlockSize: { default: density.chip, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",

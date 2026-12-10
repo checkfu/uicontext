@@ -70,8 +70,8 @@ const styles = stylex.create({
 	iconRoot: { display: "flex" },
 	// a menu button with words is a full touch target on a phone
 	touchTarget: { minHeight: { default: null, "@media (pointer: coarse)": density.control } },
-	// 24px by pointer, 40px by touch
-	xs: { height: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": density.control }, minWidth: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": density.control }, paddingInline: 0, borderRadius: `calc(${corner.control} - 2px)`, fontSize: font.sm, color: color.faint },
+	// a chip's height (24px) by pointer, a control's by touch
+	xs: { height: { default: density.chip, "@media (pointer: coarse)": density.control }, minWidth: { default: density.chip, "@media (pointer: coarse)": density.control }, paddingInline: 0, borderRadius: `calc(${corner.control} - 2px)`, fontSize: font.sm, color: color.faint },
 	// the browser's popover box, reset: the popup inside carries the look
 	positioner: {
 		margin: 0,

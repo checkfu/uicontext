@@ -560,7 +560,7 @@ const styles = stylex.create({
 		gap: space.xs,
 		maxWidth: "100%",
 		minWidth: 0,
-		height: 22,
+		height: density.chip,
 		paddingInlineStart: space.xxs,
 		paddingInlineEnd: 0,
 		borderRadius: corner.tag,
@@ -595,8 +595,9 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		justifyContent: "center",
-		width: { default: `calc(${density.control} - 12px)`, [coarse]: 32 },
-		height: { default: `calc(${density.control} - 10px)`, [coarse]: 32 },
+		// a chip's size, the least a pointer's target gets
+		width: { default: density.chip, [coarse]: 32 },
+		height: { default: density.chip, [coarse]: 32 },
 		// a finger gets 44px around it
 		position: { default: null, [coarse]: "relative" },
 		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
