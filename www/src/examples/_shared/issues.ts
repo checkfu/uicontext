@@ -103,10 +103,9 @@ export const issueShortcuts = [
  */
 export const issueMenu = {
 	entries: [
-		{ _tag: "Item" as const, value: "copy-id", label: "Copy ID", shortcut: "mod+." },
-		{ _tag: "Item" as const, value: "archive", label: "Archive" },
+		{ _tag: "Item" as const, value: "archive", label: "Put away" },
 		{ _tag: "Separator" as const },
-		{ _tag: "Item" as const, value: "trash", label: "Delete", tone: "danger" as const, shortcut: "mod+backspace" },
+		{ _tag: "Item" as const, value: "trash", label: "Move to trash", tone: "danger" as const, shortcut: "shift+delete" },
 	],
 }
 

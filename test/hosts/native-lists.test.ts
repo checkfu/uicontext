@@ -556,10 +556,10 @@ describe("native lists and records", () => {
 	it("RecordList: with the app's menu, a long press opens it: Select, each field's choices, then the app's entries", () =>
 		run(
 			Effect.gen(function* () {
-				const menu = { entries: [{ _tag: "Item" as const, value: "copy-id", label: "Copy ID" }] }
+				const menu = { entries: [{ _tag: "Item" as const, value: "pin", label: "Pin to top" }] }
 				const play = yield* Play.make(RecordList, { ...listProps, outcomes: [], shortcuts: [{ key: "s", field: "status" }], menu })
 				yield* play.fire(role("button", { name: /^ENG-1 Crash on save/ }), "longPress", press)
-				yield* play.fire(role("menuitem", { name: "Copy ID" }), "press", press)
+				yield* play.fire(role("menuitem", { name: "Pin to top" }), "press", press)
 				yield* play.fire(role("button", { name: /^ENG-3 Slow search/ }), "longPress", press)
 				yield* play.fire(role("menuitem", { name: "Status" }), "press", press)
 				yield* play.fire(role("radio", { name: "Done" }), "press", press)
@@ -568,7 +568,7 @@ describe("native lists and records", () => {
 				yield* play.expect(Locator.text("1 selected")).toExist()
 				const [, edit] = play.root.emitted
 				expect(play.root.emitted).toEqual([
-					RecordListEvents.RequestedAction({ action: "copy-id", items: ["i1"] }),
+					RecordListEvents.RequestedAction({ action: "pin", items: ["i1"] }),
 					RecordListEvents.RequestedEdit({ request: edit?._tag === "RequestedEdit" ? edit.request : "", item: "i3", key: "status", value: "done" }),
 					RecordListEvents.Selected({ items: ["i1"] }),
 				])

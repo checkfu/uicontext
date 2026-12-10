@@ -12,7 +12,7 @@ import {
 	visibleFields,
 } from "./domain/Record.ts"
 import { GlyphView } from "./Glyph.ts"
-import { sx, visuallyHidden } from "./Sx.ts"
+import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { motionStyles } from "./Motion.ts"
 import { dragSort, dragSortAttrs } from "./DragSort.ts"
@@ -1296,7 +1296,7 @@ export const Board = /* @__PURE__ */ Html.component({
 						// read-only reason shows once, not on every card)
 						const lockNote = locked !== undefined && locked !== props.readOnly ? locked : undefined
 						const lockHint = lockNote === undefined ? undefined : cellHintId(hintId, item.id)
-						const cardStyle = [
+						const cardStyle: ReadonlyArray<Style> = [
 							...cellHintHost,
 							styles.card,
 							compact && styles.cardCompact,
@@ -1328,7 +1328,8 @@ export const Board = /* @__PURE__ */ Html.component({
 								tabindex: isFocus ? "0" : "-1",
 								...(area === undefined ? sx(cardStyle) : {}),
 							})
-						const card = (area === undefined ? base : area(base, `${cardMenuPrefix}${item.id}`, cardStyle))
+						// one builder type either way, so the chained handlers below type against it
+						const card = (area === undefined ? base : (area(base, `${cardMenuPrefix}${item.id}`, cardStyle) as typeof base))
 							.on("focusin", BoardMessage.FocusedCard({ item: item.id }))
 							.on("click", ({ shift, ctrl, meta }) => BoardMessage.ClickedCard({ item: item.id, shift, mod: ctrl || meta }))
 							.children(

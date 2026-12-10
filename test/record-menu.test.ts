@@ -27,7 +27,7 @@ const fields: ReadonlyArray<Property> = [
 const record = (n: number, status: string, labels: ReadonlyArray<string> = []): Item => ({ id: `i${n}`, title: `Task ${n}`, values: { status, priority: null, labels: [...labels] } })
 const records = [record(1, "todo", ["bug"]), record(2, "todo", ["bug", "ui"]), record(3, "doing")]
 const shortcuts = [{ key: "s", field: "status" }, { key: "p", field: "priority" }, { key: "l", field: "labels" }]
-const menu = { entries: [{ _tag: "Item" as const, value: "copy-id", label: "Copy ID", shortcut: "mod+." }] }
+const menu = { entries: [{ _tag: "Item" as const, value: "pin", label: "Pin to top", shortcut: "shift+p" }] }
 const shown = (item: Item, key: string) => item.values[key] ?? null
 
 describe("record menu entries", () => {
@@ -61,7 +61,7 @@ describe("record menu entries", () => {
 			{ item: "i2", value: "done" },
 			{ item: "i3", value: "done" },
 		])
-		expect(recordMenuPick(MenuEvents.RequestedPick({ value: "copy-id" }))).toEqual({ _tag: "Action", action: "copy-id" })
+		expect(recordMenuPick(MenuEvents.RequestedPick({ value: "pin" }))).toEqual({ _tag: "Action", action: "pin" })
 	})
 })
 
@@ -84,8 +84,8 @@ describe("List right-click menu", () => {
 	it("applies to the row alone when it isn't selected, and asks the app for its own entries", () => {
 		const s = Story.start(RecordList, listProps())
 		s.send(RecordListMessage.RequestedSelection({ items: ["i1"] })).emitted(RecordListEvents.Selected({ items: ["i1"] }))
-		s.send(RecordListMessage.PickedRowMenu({ item: "i2", event: MenuEvents.RequestedPick({ value: "copy-id" }) }))
-		s.emitted(RecordListEvents.RequestedAction({ action: "copy-id", items: ["i2"] }))
+		s.send(RecordListMessage.PickedRowMenu({ item: "i2", event: MenuEvents.RequestedPick({ value: "pin" }) }))
+		s.emitted(RecordListEvents.RequestedAction({ action: "pin", items: ["i2"] }))
 	})
 
 	it("keeps the menu open while labels are ticked", () => {
@@ -109,7 +109,7 @@ describe("Board right-click menu", () => {
 			BoardEvents.RequestedEdit({ request: first!.request, item: "i1", key: "priority", value: "high" }),
 			BoardEvents.RequestedEdit({ request: second!.request, item: "i2", key: "priority", value: "high" }),
 		)
-		s.send(BoardMessage.PickedCardMenu({ item: "i3", event: MenuEvents.RequestedPick({ value: "copy-id" }) }))
-		s.emitted(BoardEvents.RequestedAction({ action: "copy-id", items: ["i3"] }))
+		s.send(BoardMessage.PickedCardMenu({ item: "i3", event: MenuEvents.RequestedPick({ value: "pin" }) }))
+		s.emitted(BoardEvents.RequestedAction({ action: "pin", items: ["i3"] }))
 	})
 })

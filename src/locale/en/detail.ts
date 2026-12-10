@@ -2,7 +2,7 @@ export const detailLabels = {
 	"detail.dismiss": "Dismiss",
 	"detail.fileUrlsSeparatedBy": "File URLs, separated by spaces",
 	"detail.filter": "Filter",
-	"detail.changeLabel": "Change {label}…",
+	"detail.changeLabel": "Set {label}…",
 	"detail.filterLabel": "Filter {label}",
 	"detail.labelChanged": "{label} changed",
 	"detail.nOfCount": "{n} of {count}",
