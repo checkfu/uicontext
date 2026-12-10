@@ -5,6 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { sx } from "../Sx.ts"
+import { EmptyState } from "../States.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { touchArea } from "../touch.stylex.ts"
 import { canvasColor } from "./canvas.stylex.ts"
@@ -286,7 +287,7 @@ export const LayerTree = /* @__PURE__ */ Html.component(LayerTreeLogic).make({
 		const tabStop = model.focus !== null && rows.some((r) => r.shape.id === model.focus) ? model.focus : p.selection.find((id) => rows.some((r) => r.shape.id === id)) ?? rows[0]?.shape.id
 		const drag = model.drag
 		const revealId = p.selection.length > 0 ? p.selection[p.selection.length - 1]! : null
-		if (p.shapes.length === 0) return h.div.attrs(sx(styles.root)).children(h.p.attrs(sx(styles.empty)).children(t(h, "layerTree.noLayersYetDraw")))
+		if (p.shapes.length === 0) return h.div.attrs(sx(styles.root)).children(EmptyState(h, { title: t(h, "layerTree.noLayersYet"), hint: t(h, "layerTree.drawToStart"), density: "compact" }))
 		const searching = model.query.trim() !== ""
 		const search = h.div.key("search").attrs(sx(styles.searchShell)).children(
 			h.input.attrs({ type: "search", "aria-label": t(h, "layerTree.search"), placeholder: t(h, "layerTree.search"), autocomplete: "off", spellcheck: "false", ...sx(styles.search) })
