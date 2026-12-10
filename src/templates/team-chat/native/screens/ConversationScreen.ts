@@ -12,6 +12,7 @@ import { Avatar } from "../../../../native/Avatar.ts"
 import { AvatarGroup } from "../../../../native/AvatarGroup.ts"
 import { formatCount, formatList } from "../../../../domain/Format.ts"
 import { Button } from "../../../../native/Button.ts"
+import { GroupedRow, GroupedSection } from "../../../../native/GroupedList.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { Composer } from "../../../../native/Composer.ts"
 import { CheckboxGroup } from "../../../../native/CheckboxGroup.ts"
@@ -763,15 +764,28 @@ export const ConversationScreen = Native.component({
 			.sort((a, b) => (a.id === me?.id ? -1 : b.id === me?.id ? 1 : a.name.localeCompare(b.name)))
 		const inCallOf = (c: Conversation) => new Set(AsyncResult.isSuccess(h.queries.workspace) && h.queries.workspace.value.call?.conversation === c.id ? h.queries.workspace.value.call.participants.map((p) => p.id) : [])
 		// a DM's details: its files and what it tells the reader about; a group's also lists who's in it
-		const dmSheet = (c: Conversation, files: number, notify: NotifyLevel, push: NotifyLevel | null) => Sheet(h, {
+		const dmSheet = (c: Conversation, files: number, notify: NotifyLevel, push: NotifyLevel | null, inCall = inCallOf(c)) => Sheet(h, {
 			key: "dm-details",
 			open: model.details !== null,
 			title: conversationTitle(c),
 			onOpenChange: (open) => (open ? undefined : ConversationScreenMessage.ClosedDetails()),
+			// inset groups, as the system's details sheets are: who's in it, its files, then what it tells the reader
+			ground: "grouped",
 			children: [h.view.style(s.sheet).prop("testID", "dm-details").children(
-				c.kind === "group" && h.text.style(s.detailsHeading).prop("role", "heading").children(formatCount(c.members.length, "person", "people")),
-				c.kind === "group" && h.view.prop("testID", "group-members").children(...memberRows(membersOf(c), inCallOf(c))),
-				Button(h, { label: files === 0 ? "Files" : `Files · ${files}`, emphasis: "outline", icon: Icon(h, "files", 16), onPress: ConversationScreenMessage.PressedFiles(), testID: "dm-files" }),
+				c.kind === "group" && h.view.prop("testID", "group-members").children(GroupedSection(h, {
+					key: "members",
+					title: formatCount(c.members.length, "person", "people"),
+					avatars: true,
+					rows: membersOf(c).map((p) => GroupedRow(h, {
+						key: p.id,
+						label: p.id === me?.id ? `${p.name} (you)` : p.name,
+						...(p.title === undefined ? {} : { detail: p.title }),
+						avatar: { id: p.id, name: p.name, presence: p.presence, inCall: inCall.has(p.id) },
+					})),
+				})),
+				GroupedSection(h, { key: "files", icons: true, rows: [
+					GroupedRow(h, { label: "Files", icon: "files", ...(files === 0 ? {} : { value: String(files) }), onPress: ConversationScreenMessage.PressedFiles(), testID: "dm-files" }),
+				] }),
 				...levelPickers(notify, push),
 			)],
 		})

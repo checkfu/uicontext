@@ -4,8 +4,8 @@ import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { CallLayout } from "../../../Call.core.ts"
 import { Call } from "../../../native/Call.ts"
-import { Avatar } from "../../../native/Avatar.ts"
 import { Button } from "../../../native/Button.ts"
+import { GroupedRow, GroupedSection } from "../../../native/GroupedList.ts"
 import { Sheet } from "../../../native/Sheet.ts"
 import { themed, themeOf, themeSource } from "../../../native/Theme.ts"
 import { conversationLabel, Device } from "../domain/Chat.ts"
@@ -54,10 +54,6 @@ const styles = themed((t) => ({
 	strip: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, borderTopWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	live: { width: 8, height: 8, borderRadius: t.corner.pill, backgroundColor: t.color.success },
 	stripText: { flex: 1, minWidth: 0, ...t.type.meta, color: t.color.fg },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: 44 },
-	who: { flex: 1, minWidth: 0 },
-	name: { ...t.type.body, color: t.color.fg },
-	note: { ...t.type.meta, color: t.color.muted },
 	problem: { ...t.type.body, color: t.color.danger },
 } as const))
 
@@ -155,19 +151,20 @@ const HuddleNoDeps = Native.component({
 				open: model.inviting !== null,
 				title: "Invite to the huddle",
 				onOpenChange: (open) => (open ? HuddleMessage.RequestedInvite() : HuddleMessage.ClosedInvite()),
+				ground: "grouped",
 				children: [
 					inviteProblem !== null && h.text.style(s.problem).prop("role", "alert").children(inviteProblem),
-					...ws.people.filter((p) => p.id !== ME && p.kind === "person").map((p) => {
+					// people in grouped rows, as the system's pickers list them; who's in or ringing says so
+					GroupedSection(h, { key: "people", avatars: true, rows: ws.people.filter((p) => p.id !== ME && p.kind === "person").map((p) => {
 						const state = callInviteState(p.id, call)
-						return h.view.key(p.id).style(s.row).children(
-							Avatar(h, { id: p.id, name: p.name, presence: p.presence, size: "sm" }),
-							h.view.style(s.who).children(
-								h.text.style(s.name).prop("numberOfLines", 1).children(p.name),
-								state !== "free" && h.text.style(s.note).children(state === "in" ? "In the huddle" : "Ringing"),
-							),
-							state === "free" && Button(h, { label: "Invite", size: "sm", emphasis: "outline", onPress: HuddleMessage.PickedInvite({ person: p.id }), testID: `invite-${p.id}` }),
-						)
-					}),
+						return GroupedRow(h, {
+							key: p.id,
+							label: p.name,
+							avatar: { id: p.id, name: p.name, presence: p.presence },
+							...(state === "free" ? {} : { detail: state === "in" ? "In the huddle" : "Ringing" }),
+							...(state === "free" ? { end: Button(h, { label: "Invite", size: "sm", emphasis: "outline", onPress: HuddleMessage.PickedInvite({ person: p.id }), testID: `invite-${p.id}` }) } : {}),
+						})
+					}) }),
 				],
 			}),
 		)

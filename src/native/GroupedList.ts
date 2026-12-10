@@ -1,5 +1,6 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
+import { Avatar, avatarBox, avatarLabel, type AvatarOptions } from "./Avatar.ts"
 import { Icon, type IconName } from "./Icon.ts"
 import { drawsLargeTitle, LargeTitle, type Page, pageScroll } from "./LargeTitle.ts"
 import { themed, themeOf, pressFeedback } from "./Theme.ts"
@@ -7,7 +8,7 @@ import { themed, themeOf, pressFeedback } from "./Theme.ts"
 // Grouped list on a phone: the inset groups of a settings or profile screen. Rows sit in rounded
 // groups on a gray ground, a hairline between them from where their text starts, each group under a
 // short heading and over a note. A row names a setting and its value, opens a screen (a chevron at
-// its end), or acts (in the accent or the danger color).
+// its end), or acts (in the accent or the danger color). A row of people leads with their avatars.
 //
 //   GroupedList(h, { page, label: "You", children: [
 //     GroupedSection(h, { title: "Account", rows: [
@@ -16,6 +17,9 @@ import { themed, themeOf, pressFeedback } from "./Theme.ts"
 //     ] }),
 //     GroupedSection(h, { rows: [GroupedRow(h, { label: "Sign out", tone: "danger", onPress: Msg.PressedSignOut() })] }),
 //   ] })
+//
+//   GroupedSection(h, { title: "Members", avatars: true, rows: people.map((p) =>
+//     GroupedRow(h, { key: p.id, label: p.name, detail: p.title, avatar: { id: p.id, name: p.name, presence: p.presence } })) })
 
 const styles = themed((t) => ({
 	list: { flex: 1, backgroundColor: t.color.grouped },
@@ -40,8 +44,9 @@ const styles = themed((t) => ({
 	danger: { color: t.color.danger },
 } as const))
 
-// a row's text starts after its padding, and after an icon and the gap beside it
+// a row's text starts after its padding, and after an icon or an avatar and the gap beside it
 const ICON = 28
+const AVATAR = avatarBox("md")
 
 export interface GroupedListOptions<M, R = never> {
 	/** the screen's sections: GroupedSection, or anything else that sits on the ground */
@@ -79,6 +84,8 @@ export interface GroupedSectionOptions<M, R = never> {
 	readonly rows: ReadonlyArray<Native.NoTextInput<M, R> | null | false>
 	/** where the hairlines start: past an icon when the rows have them */
 	readonly icons?: boolean | undefined
+	/** where the hairlines start: past an avatar when the rows have them */
+	readonly avatars?: boolean | undefined
 	/** names it among others in the same view */
 	readonly key?: string | undefined
 }
@@ -88,7 +95,7 @@ export const GroupedSection = <M, R = never>(h: Native.H<M>, options: GroupedSec
 	const t = themeOf(h)
 	const s = styles(t)
 	const rows = options.rows.filter((row): row is Native.NoTextInput<M, R> => row !== null && row !== false)
-	const inset = t.space.xl + (options.icons === true ? ICON + t.space.lg : 0)
+	const inset = t.space.xl + (options.avatars === true ? AVATAR + t.space.lg : options.icons === true ? ICON + t.space.lg : 0)
 	const section = h.view.style(s.section).children(
 		options.title !== undefined && h.text.style(s.heading).prop("role", "heading").children(options.title),
 		h.view.style(s.group).prop("accessibilityLabel", options.title).children(
@@ -107,6 +114,8 @@ export interface GroupedRowOptions<M, R = never> {
 	readonly value?: string | undefined
 	/** an icon on a tinted tile before the label */
 	readonly icon?: IconName | undefined
+	/** a person or an agent before the label, in place of an icon; the label names them, so the avatar is silent */
+	readonly avatar?: Omit<AvatarOptions, "size" | "decorative" | "key"> | undefined
 	/** a control at the end in place of the value: a switch, a button */
 	readonly end?: Native.NoTextInput<M, R>
 	/** what a press sends; a row that opens a screen shows a chevron */
@@ -130,7 +139,9 @@ export const GroupedRow = <M, R = never>(h: Native.H<M>, options: GroupedRowOpti
 	const role = options.onPress === undefined ? undefined : (options.role ?? "link")
 	const tone = options.tone === "danger" ? s.danger : options.tone === "accent" ? s.accent : {}
 	const children = [
-		options.icon !== undefined && h.view.style(s.icon).children(Icon(h, options.icon, { size: 16, color: t.color.fg })),
+		options.avatar !== undefined
+			? Avatar(h, { ...options.avatar, size: "md", decorative: true })
+			: options.icon !== undefined && h.view.style(s.icon).children(Icon(h, options.icon, { size: 16, color: t.color.fg })),
 		h.view.style(s.text).children(
 			h.text.style({ ...s.label, ...tone }).prop("numberOfLines", 2).children(options.label),
 			options.detail !== undefined && h.text.style(s.detail).children(options.detail),
@@ -139,7 +150,9 @@ export const GroupedRow = <M, R = never>(h: Native.H<M>, options: GroupedRowOpti
 		options.end,
 		role === "link" && Icon(h, "forward", { size: 14, color: t.color.faint }),
 	]
-	const label = options.accessibilityLabel ?? [options.label, options.detail, options.value].filter((x) => x !== undefined).join(", ")
+	// a person's row says whether they're here, as their avatar would: "Ada Lovelace, away"
+	const name = options.avatar === undefined ? options.label : avatarLabel({ ...options.avatar, name: options.label })
+	const label = options.accessibilityLabel ?? [name, options.detail, options.value].filter((x) => x !== undefined).join(", ")
 	const row = options.onPress === undefined
 		? h.view.style(s.row).prop("accessible", options.end === undefined).prop("accessibilityLabel", options.end === undefined ? label : undefined).children(...children)
 		: Pressable(h, { onPress: options.onPress, props: { ...pressFeedback(s.pressed) } })
