@@ -57,8 +57,9 @@ describe("pull request overview", () => {
 })
 
 // On a phone: the state leads the byline, and the size is one element a screen reader hears in words.
-const NativeOverview = Native.component({ name: "Overview", props: Schema.Struct({}), model: Schema.Struct({}), reads: { theme: themeSource } }).make({
+const NativeOverview = Native.component({ name: "Overview", props: Schema.Struct({}), model: Schema.Struct({}), message: Schema.Never, reads: { theme: themeSource } }).make({
 	init: () => ({}),
+	update: ($) => $.model,
 	view: (h) => PullRequestOverviewNative(h, { pullRequest: { ...pr, additions: 28, deletions: 1 } }),
 })
 

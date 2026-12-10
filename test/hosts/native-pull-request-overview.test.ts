@@ -6,10 +6,14 @@ import { describe, it } from "vitest"
 import { type PullRequestOverviewData, PullRequestOverview } from "../../src/native/PullRequestOverview.ts"
 import type { PullRequestOverviewOptions } from "../../src/native/PullRequestOverview.ts"
 import type { PullRequestOverviewOptions as WebOptions } from "../../src/PullRequestOverview.ts"
+import type { DiffStatOptions } from "../../src/native/DiffStat.ts"
+import type { DiffStatOptions as WebDiffStatOptions } from "../../src/DiffStat.ts"
 import { themeSource } from "../../src/native/Theme.ts"
 import { type Accepts, parity, role, run } from "./native.ts"
 
 parity<Accepts<Omit<PullRequestOverviewOptions<never>, "actions">, Omit<WebOptions<never>, "actions">>>(true)
+// the size the overview shows takes the browser's options
+parity<Accepts<DiffStatOptions, WebDiffStatOptions>>(true)
 
 // A pull request's overview on a phone: reviewers by kind, the checks and branch, and the issue bar's
 // Write one, Link issue and Unlink.
