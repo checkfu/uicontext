@@ -5,7 +5,7 @@ import type { Glyph } from "./domain/Glyph.ts"
 import { GlyphView } from "./Glyph.ts"
 import { Kbd } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, elevation, font, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
 
 // ChoicePicker: the popup a field's key or chip opens: Status, Priority, Assignee, Labels. A search
 // field across the top, with the field's key in a box at its end; then the choices, 32px each with a
@@ -100,7 +100,7 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		flexGrow: 1,
 		minWidth: 0,
-		height: 36,
+		height: `calc(${density.control} + 4px)`,
 		paddingInline: space.lg,
 		borderWidth: 0,
 		backgroundColor: "transparent",
@@ -116,9 +116,9 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.sm,
-		height: 32,
+		height: density.control,
 		paddingInline: space.sm,
-		borderRadius: 8,
+		borderRadius: corner.control,
 		fontSize: font.sm,
 		cursor: "default",
 		outline: { default: "none", ":focus": "2px solid transparent" },
@@ -137,7 +137,7 @@ const styles = stylex.create({
 		width: 14,
 		height: 14,
 		flexShrink: 0,
-		borderRadius: 4,
+		borderRadius: `calc(${corner.control} - 4px)`,
 		borderWidth: stroke.control,
 		borderStyle: "solid",
 		borderColor: color.lineStrong,
