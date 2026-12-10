@@ -7,9 +7,11 @@ import { sampleClock } from "../../src/templates/shared/clock.ts"
 import { scopeIssues, viewOrder } from "../../src/templates/issue-tracker/components/scope.ts"
 import { issueFieldsFor } from "../../src/templates/issue-tracker/domain/Issue.ts"
 import { issueValues } from "../../src/templates/issue-tracker/domain/IssueValues.ts"
-import { addDays, blankProject, blockerChoices, burnUp, changeCycle, targetLabel, draftOf, projectProblem, projectStatusName, cycleName, cycleState, cycleTotals, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
+import { addDays, blankProject, withPriority, blockerChoices, burnUp, changeCycle, targetLabel, draftOf, projectProblem, projectStatusName, cycleName, cycleState, cycleTotals, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { IssueTrackerRoute, viewRoute } from "../../src/templates/issue-tracker/routes.ts"
-import { isOverdue, nextMilestone } from "../../src/templates/issue-tracker/domain/ProjectBoard.ts"
+import { isOverdue, nextMilestone, projectCompletion, projectFields, projectRecords } from "../../src/templates/issue-tracker/domain/ProjectBoard.ts"
+import { withinCompleted } from "../../src/domain/Completion.ts"
+import { filterItems, sortItems } from "../../src/domain/RecordQuery.ts"
 import { seedProjects } from "../../src/templates/issue-tracker/services/seed.ts"
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
 import { likeness } from "../../src/templates/issue-tracker/domain/Suggestions.ts"
@@ -42,7 +44,7 @@ describe("issue tracker: sample workspace", () => {
 			expect(all.filter((i) => i.values["status"] === "triage").length).toBe(9)
 			const { cycles, projects } = yield* issues.workspace
 			expect(cycles.map((c) => c.number)).toEqual([24, 25])
-			expect(projects.map((p) => p.id)).toEqual(["checkout", "offline", "api", "onboarding"])
+			expect(projects.map((p) => p.id)).toEqual(["checkout", "offline", "api", "onboarding", "magic-links"])
 			expect((yield* issues.views).map((v) => v.id)).toContain("timeline")
 		})))
 
@@ -604,6 +606,13 @@ describe("issue tracker: projects", () => {
 			expect(made).toMatchObject({ name: "Search", lead: "noor", members: ["noor"], milestones: [], updates: [] })
 			const moved = yield* issues.saveProject({ id: made.id, draft: { ...draftOf(made), status: "started", lead: "ada" } })
 			expect(moved).toMatchObject({ status: "started", lead: "ada", members: ["noor", "ada"] })
+			// a priority, then none; completing stamps the day, reopening clears it
+			const urgent = yield* issues.saveProject({ id: made.id, draft: withPriority(draftOf(moved), "urgent") })
+			expect(urgent.priority).toBe("urgent")
+			expect((yield* issues.saveProject({ id: made.id, draft: withPriority(draftOf(urgent), "") })).priority).toBeUndefined()
+			const done = yield* issues.saveProject({ id: made.id, draft: { ...draftOf(moved), status: "completed", statusId: "completed" } })
+			expect(done.completedAt).toBeTypeOf("string")
+			expect((yield* issues.saveProject({ id: made.id, draft: { ...draftOf(done), status: "started", statusId: "started" } })).completedAt).toBeUndefined()
 			// a target can stand for the end of a quarter, and reads as one
 			const quarter = yield* issues.saveProject({ id: made.id, draft: { ...draftOf(moved), target: "2027-03-31", targetPeriod: "quarter" } })
 			expect(draftOf(quarter)).toMatchObject({ target: "2027-03-31", targetPeriod: "quarter" })
@@ -849,5 +858,18 @@ describe("projects list", () => {
 		expect(isOverdue(signup, signup.target)).toBe(false)
 		expect(isOverdue(signup, addDays(signup.target, 1))).toBe(true)
 		expect(isOverdue({ ...signup, status: "completed" }, addDays(signup.target, 1))).toBe(false)
+	})
+	it("hides finished projects, orders by priority and flags an overdue one, as Display asks", () => {
+		const now = "2026-12-01T09:00:00.000Z"
+		const projects = seedProjects(sampleTimeAt(Date.parse(now)))
+		const workspace = { ...emptyWorkspace, projects }
+		const fields = projectFields(workspace)
+		const records = projectRecords(projects, [], workspace, now, (id) => `/projects/${id}`)
+		expect(withinCompleted(records, { completed: "all" }, projectCompletion, now.slice(0, 10)).map((r) => r.id)).toContain("magic-links")
+		expect(withinCompleted(records, { completed: "none" }, projectCompletion, now.slice(0, 10)).map((r) => r.id)).not.toContain("magic-links")
+		expect(sortItems(records, fields, [{ key: "priority", direction: "asc" }], "en-US").map((r) => r.values["priority"])).toEqual(["urgent", "high", "medium", "medium", "low"])
+		expect(filterItems(records, { match: "all", conditions: [{ key: "priority", op: "is", value: ["low"] }] }, fields).map((r) => r.id)).toEqual(["onboarding"])
+		const late = projectRecords([{ ...signup, target: "2026-11-01" }], [], workspace, now, (id) => id)[0]!
+		expect(late).toMatchObject({ note: "Overdue", attention: true })
 	})
 })

@@ -3,8 +3,11 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import type { Item } from "../../../../domain/Record.ts"
-import { groupItems } from "../../../../domain/RecordQuery.ts"
+import { type Item, View, viewOf } from "../../../../domain/Record.ts"
+import { filterItems, groupItems, sortItems } from "../../../../domain/RecordQuery.ts"
+import { completedByRecency, withinCompleted } from "../../../../domain/Completion.ts"
+import { ViewToolbar } from "../../../../native/ViewToolbar.ts"
+import { GlyphView } from "../../../../native/Glyph.ts"
 import { addDays } from "../../../../dates/DateMath.ts"
 import { Button } from "../../../../native/Button.ts"
 import { DatePicker } from "../../../../native/DatePicker.ts"
@@ -16,16 +19,15 @@ import { TextField } from "../../../../native/TextField.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { Menu } from "../../../../native/Menu.ts"
 import { Board } from "../../../../native/Board.ts"
-import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { accepted, Outcome, refused } from "../../../../domain/Outcome.ts"
-import { isOverdue, nextMilestone, projectBoardCard, projectBoardFields, projectBoardRecords } from "../../domain/ProjectBoard.ts"
+import { defaultProjectsView, isOverdue, nextMilestone, projectBoardCard, projectCompletion, projectFields, projectRecords } from "../../domain/ProjectBoard.ts"
 import { only } from "../../../../Emit.ts"
 import { Progress } from "../../../../native/Progress.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { pushTo } from "../../../../layout/stack.ts"
-import { issueFieldsFor } from "../../domain/Issue.ts"
-import { blockerChoices, burnUp, changeCycle, targetLabel, type CycleChange, cycleName, cycleState, draftOf, healthColor, healthLabel, latestUpdate, personName, type Project, ProjectDraft, projectLabelsOf, projectProgress, projectStatusName, shortDate, type Workspace, emptyWorkspace, withStatus } from "../../domain/Workspace.ts"
+import { issueFieldsFor, priorityOptions } from "../../domain/Issue.ts"
+import { blockerChoices, burnUp, changeCycle, targetLabel, type CycleChange, cycleName, cycleState, draftOf, healthColor, healthLabel, latestUpdate, personName, type Project, ProjectDraft, projectLabelsOf, projectProgress, projectStatusName, shortDate, type Workspace, emptyWorkspace, withPriority, withStatus } from "../../domain/Workspace.ts"
 import { Pill } from "../../../../native/Fields.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
@@ -60,8 +62,9 @@ const ProjectsMessage = UiSchema.TaggedEnum({
 	/** a project checked or unchecked under Blocked by */
 	ToggledBlocker: { project: Schema.String, on: Schema.Boolean },
 	FailedBlockers: { reason: Schema.String },
-	PickedLayout: { layout: Schema.Literals(["list", "board"]) },
-	/** a card moved to another column: the project's new status */
+	/** Display or a filter changed how the projects show */
+	ChangedView: { view: View },
+	/** a card moved to another column, or a priority picked: the project as changed */
 	RequestedStatus: { request: Schema.String, project: Schema.String, draft: ProjectDraft },
 	SettledStatus: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
 })
@@ -90,6 +93,7 @@ const styles = themed((t) => ({
 	linkText: { ...t.type.meta, color: t.color.accent, fontWeight: t.weight.semibold },
 	actions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm, paddingTop: t.space.xs },
 	// New project, then the layout at the row's end
+	toolbar: { gap: t.space.sm },
 	tools: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: t.space.sm, paddingTop: t.space.xs },
 	boardActions: { paddingHorizontal: t.space.xl, paddingBottom: t.space.md },
 	problem: { ...t.type.body, color: t.color.danger },
@@ -288,36 +292,42 @@ export const CycleScreen = Native.component({
 
 // --- projects -------------------------------------------------------------------------------------
 
-const projectCard = <M>(h: Native.H<M>, s: S, project: Project, issues: ReadonlyArray<Item>, workspace: Pick<Workspace, "states" | "projectStatuses" | "projectLabels">, now: string, onPress: M) => {
+/** A project's card; `hidden` holds the properties Display leaves out. */
+const projectCard = <M>(h: Native.H<M>, s: S, project: Project, issues: ReadonlyArray<Item>, workspace: Pick<Workspace, "states" | "projectStatuses" | "projectLabels">, now: string, hidden: ReadonlyArray<string>, onPress: M) => {
+	const shows = (key: string) => !hidden.includes(key)
 	const progress = projectProgress(project.id, issues, workspace.states)
 	const status = projectStatusName(project, workspace.projectStatuses)
-	const labels = projectLabelsOf(project, workspace.projectLabels)
-	const health = latestUpdate(project)?.health
-	const next = nextMilestone(project, now)
+	const labels = shows("labels") ? projectLabelsOf(project, workspace.projectLabels) : []
+	const health = shows("health") ? latestUpdate(project)?.health : undefined
+	const next = shows("milestone") ? nextMilestone(project, now) : undefined
+	const priority = shows("priority") ? priorityOptions.find((o) => o.value === project.priority) : undefined
 	const late = isOverdue(project, now)
+	const target = shows("target") ? `Target ${targetLabel(project, now)}${late ? " · Overdue" : ""}` : late ? "Overdue" : undefined
+	const meta = [shows("status") ? status : undefined, shows("lead") ? personName(project.lead) : undefined].filter((x) => x !== undefined)
 	return Pressable(h, { onPress, props: { ...pressFeedback(s.pressed) } })
 		.key(project.id)
 		.style(s.card)
 		.prop("role", "button")
-		.prop("accessibilityLabel", [project.name, status, ...labels.map((l) => l.label), health === undefined ? undefined : healthLabel[health], `Target ${targetLabel(project, now)}${late ? ", overdue" : ""}`, next === undefined ? undefined : `Next milestone ${next.name}`, doneOf(progress.done, progress.issues)].filter((x) => x !== undefined).join(". "))
+		.prop("accessibilityLabel", [project.name, status, priority === undefined ? undefined : `${priority.label} priority`, ...labels.map((l) => l.label), health === undefined ? undefined : healthLabel[health], target === undefined ? undefined : `Target ${targetLabel(project, now)}${late ? ", overdue" : ""}`, next === undefined ? undefined : `Next milestone ${next.name}`, doneOf(progress.done, progress.issues)].filter((x) => x !== undefined).join(". "))
 		.prop("testID", `project-${project.id}`)
 		.children(
 			h.view.style(s.top).children(
 				h.view.style({ ...s.dot, backgroundColor: project.color }),
 				h.text.style(s.name).prop("numberOfLines", 1).children(project.name),
+				priority?.glyph !== undefined && GlyphView(h, priority.glyph),
 				health !== undefined && h.text.style({ ...s.meta, color: healthColor[health] }).children(healthLabel[health]),
 			),
-			h.text.style(s.meta).children(`${status} · ${personName(project.lead)} · `, h.text.style(late ? s.late : {}).children(`Target ${targetLabel(project, now)}${late ? " · Overdue" : ""}`)),
+			(meta.length > 0 || target !== undefined) && h.text.style(s.meta).children(meta.map((m) => `${m} · `).join(""), target !== undefined && h.text.style(late ? s.late : {}).children(target)),
 			next !== undefined && h.text.style(s.meta).children(`◇ ${next.name} · ${shortDate(next.target)}`),
 			labels.length > 0 && h.view.style(s.pills).children(...labels.map((l) => h.view.key(l.value).children(Pill(h, l)))),
-			Progress(h, { label: "Done", hideLabel: true, value: progress.share * 100, size: "sm", tone: "success" }),
+			shows("progress") && Progress(h, { label: "Done", hideLabel: true, value: progress.share * 100, size: "sm", tone: "success" }),
 		)
 }
 
 export const ProjectsScreen = Native.component({
 	name: "TrackerProjects",
 	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
-	model: Schema.Struct({ editing: Schema.Boolean, layout: Schema.Literals(["list", "board"]), outcomes: Schema.Array(Outcome) }),
+	model: Schema.Struct({ editing: Schema.Boolean, view: View, outcomes: Schema.Array(Outcome) }),
 	message: ProjectsMessage,
 	reads: { theme: themeSource, toast: { provider: ToastProvider, optional: true } },
 	queries: {
@@ -325,9 +335,9 @@ export const ProjectsScreen = Native.component({
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ editing: false, layout: "list" as const, outcomes: [] }),
+	init: () => ({ editing: false, view: viewOf(defaultProjectsView, "list"), outcomes: [] }),
 	update: {
-		PickedLayout: ($, { layout }) => $.evolve({ layout }),
+		ChangedView: ($, { view }) => $.evolve({ view }),
 		RequestedStatus: ($, { request, project, draft }) =>
 			$.run(SaveProject.make({ id: project, draft }).pipe(Command.match({
 				onSuccess: () => ProjectsMessage.SettledStatus({ request, reason: null }),
@@ -356,56 +366,63 @@ export const ProjectsScreen = Native.component({
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const { projects } = workspace
-		const order = ["started", "planned", "paused", "completed"] as const
-		const actions = h.view.key("actions").style(s.tools).children(
-			Button(h, { label: "New project", emphasis: "outline", size: "sm", onPress: ProjectsMessage.PressedNewProject(), testID: "new-project" }),
-			SegmentedControl(h, {
-				key: "layout",
-				label: "Layout",
-				value: model.layout,
-				options: [{ value: "list", label: "List" }, { value: "board", label: "Board" }],
-				onChange: (layout) => ProjectsMessage.PickedLayout({ layout: layout === "board" ? "board" : "list" }),
-				testID: "projects-layout",
+		const { view } = model
+		const today = now.slice(0, 10)
+		const fields = projectFields(workspace)
+		const all = projectRecords(projects, issues, workspace, now, (id) => IssueTrackerRoute.print(IssueTrackerRoute.Project({ params: { id } })))
+		const records = filterItems(withinCompleted(all, view, projectCompletion, today), view.filter, fields)
+		// New project, then Display and the filters in a row of their own
+		const toolbar = h.view.key("actions").style(s.toolbar).children(
+			h.view.style(s.tools).children(Button(h, { label: "New project", emphasis: "outline", size: "sm", onPress: ProjectsMessage.PressedNewProject(), testID: "new-project" })),
+			ViewToolbar(h, {
+				key: "projects-view",
+				props: {
+					label: "Projects", fields, view, layouts: ["list", "board"], defaultView: defaultProjectsView, completion: projectCompletion, items: all, today,
+					count: { shown: records.length, total: all.length, noun: { one: "project", other: "projects" } },
+				},
+				onEmit: only({ RequestedView: ({ view }) => ProjectsMessage.ChangedView({ view }) }),
 			}),
 		)
+		const edit = ({ request, item, key, value }: { readonly request: string; readonly item: string; readonly key: string; readonly value: unknown }) => {
+			const project = projects.find((p) => p.id === item)
+			if (project === undefined) return undefined
+			if (key === "status" && typeof value === "string") return ProjectsMessage.RequestedStatus({ request, project: item, draft: withStatus(draftOf(project), workspace.projectStatuses, value) })
+			if (key === "priority") return ProjectsMessage.RequestedStatus({ request, project: item, draft: withPriority(draftOf(project), typeof value === "string" ? value : "") })
+			return undefined
+		}
+		// the list's order and sections, as Display says: workspace order and a section per status by default
+		const sorted = completedByRecency(sortItems(records, fields, view.sort, undefined), view, projectCompletion)
+		const by = view.groupBy == null ? undefined : fields.find((f) => f.key === view.groupBy)
+		const groups = by === undefined ? [{ value: "all", label: "", items: sorted }] : groupItems(sorted, by, {})
 		return h.view.style(s.screen).children(
 			projects.length === 0
 				? h.view.key("empty").style(s.list).children(LargeTitle(h, page), EmptyState(h, { title: "No projects yet", hint: "Projects gather issues toward an outcome and a date.", actions: Button(h, { label: "New project", size: "sm", onPress: ProjectsMessage.PressedNewProject() }) }))
-				: model.layout === "board"
+				: view.layout === "board"
 				? h.view.key("board").style(s.list).children(
 					LargeTitle(h, page),
-					h.view.style(s.boardActions).children(actions),
+					h.view.style(s.boardActions).children(toolbar),
 					Board(h, {
 						key: "projects-board",
 						props: {
 							label: "Projects", agentId: "issue-tracker-projects-board", noun: { one: "project", other: "projects" },
-							records: projectBoardRecords(projects, issues, workspace, now, (id) => IssueTrackerRoute.print(IssueTrackerRoute.Project({ params: { id } }))),
-							fields: projectBoardFields(workspace), view: { groupBy: "status" }, card: projectBoardCard,
+							records, fields, view: { ...view, groupBy: view.groupBy ?? "status" }, card: projectBoardCard.filter((c) => !view.hidden.includes(c.key)),
 							columnWidth: "narrow", outcomes: model.outcomes,
 						},
 						onEmit: only({
 							RequestedOpen: ({ item }) => ProjectsMessage.PressedProject({ id: item }),
-							RequestedEdit: ({ request, item, key, value }) => {
-								const project = projects.find((p) => p.id === item)
-								return key === "status" && typeof value === "string" && project !== undefined
-									? ProjectsMessage.RequestedStatus({ request, project: item, draft: withStatus(draftOf(project), workspace.projectStatuses, value) })
-									: undefined
-							},
+							RequestedEdit: edit,
 						}),
 					}),
 				)
 				: h.scroll.style(s.list).pipe(pageScroll(h, page)).children(
 					LargeTitle(h, page),
 					h.view.key("projects").style(s.content).children(
-						actions,
-						// a section per named status, the kinds in working order: In review follows In progress
-						...order.flatMap((kind) => workspace.projectStatuses.filter((st) => st.category === kind)).flatMap((status) => {
-							const these = projects.filter((p) => p.trashed !== true && (p.statusId ?? p.status) === status.id)
-							return these.length === 0 ? [] : [
-								h.text.key(`h-${status.id}`).style(s.section).prop("role", "heading").children(status.name),
-								...these.map((p) => projectCard(h, s, p, issues, workspace, now, ProjectsMessage.PressedProject({ id: p.id }))),
-							]
-						}),
+						toolbar,
+						records.length === 0 && EmptyState(h, { title: "No projects match", hint: "Change the filter, or show finished projects in Display." }),
+						...groups.flatMap((group) => [
+							by !== undefined && h.text.key(`h-${group.value}`).style(s.section).prop("role", "heading").children(group.label),
+							...group.items.flatMap((item) => projects.filter((p) => p.id === item.id)).map((p) => projectCard(h, s, p, issues, workspace, now, view.hidden, ProjectsMessage.PressedProject({ id: p.id }))),
+						]),
 					),
 				),
 			model.editing && ProjectSheet(h, {
@@ -435,9 +452,6 @@ export const ProjectScreen = Native.component({
 		PressedProject: ($, { id }) => $.run(push(IssueTrackerRoute.Project({ params: { id } }))),
 		PressedIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id } }))),
 		PressedNewProject: ($) => $.model,
-		PickedLayout: ($) => $.model,
-		RequestedStatus: ($) => $.model,
-		SettledStatus: ($) => $.model,
 		PressedEditProject: ($) => $.evolve({ editing: true }),
 		ClosedProjectSheet: ($) => $.evolve({ editing: false }),
 		SavedProject: ($) => $.evolve({ editing: false }).send(ToastProvider, showToast({ id: `project:${$.props.id}`, title: "Saved the project", variant: "success" })),
@@ -451,6 +465,10 @@ export const ProjectScreen = Native.component({
 			return $.run(SetBlockers.make({ id: $.props.id, blockedBy }).pipe(Command.match({ onSuccess: () => Component.noop, onFailure: ({ reason }) => ProjectsMessage.FailedBlockers({ reason }) })))
 		},
 		FailedBlockers: ($, { reason }) => $.send(ToastProvider, showToast({ id: `blockers:${$.props.id}`, title: reason, variant: "danger" })),
+		// the list's Display and board moves; a project's own screen has neither
+		ChangedView: ($) => $.model,
+		RequestedStatus: ($) => $.model,
+		SettledStatus: ($) => $.model,
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))

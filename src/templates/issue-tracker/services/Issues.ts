@@ -79,6 +79,9 @@ export const withSummary = (issue: Item, blocks: ReadonlyArray<Block> | undefine
 	return { ...rest, summary: text.length > SUMMARY_LENGTH ? `${text.slice(0, SUMMARY_LENGTH).trimEnd()}…` : text }
 }
 
+/** A project without what its form may take away: the form's draft puts them back when it has them. */
+const unsetOf = ({ priority: _p, completedAt: _c, ...rest }: Project): Omit<Project, "priority" | "completedAt"> => rest
+
 /** Which sample the in-memory service starts from; tests provide `Layer.succeed(IssuesFixture, "huge")`. */
 export const IssuesFixture: Context.Reference<"sample" | "huge"> = Context.Reference<"sample" | "huge">("issue-tracker/IssuesFixture", {
 	defaultValue: () => (sampleFixture() === "huge" ? "huge" : "sample"),
@@ -582,9 +585,12 @@ export class Issues extends Context.Service<Issues, {
 				const fields = { ...draft, name: draft.name.trim(), summary: draft.summary.trim(), status: status.category, statusId: status.id, labels: draft.labels ?? [] }
 				const existing = id === null ? undefined : projects.find((p) => p.id === id && p.trashed !== true)
 				if (id !== null && existing === undefined) return yield* new IssueRefused({ reason: "This project no longer exists." })
+				// a draft without a priority takes it away; completing stamps the day, reopening clears it
+				const was = existing?.status === "completed" ? existing.completedAt : undefined
+				const completedAt = status.category !== "completed" ? {} : { completedAt: was ?? (yield* now) }
 				const project: Project = existing === undefined
-					? { id: yield* freshId("project"), color: teamOf(draft.teams[0] ?? "")?.color ?? "#6366f1", members: [draft.lead], milestones: [], updates: [], ...fields }
-					: { ...existing, ...fields, members: existing.members.includes(draft.lead) ? existing.members : [...existing.members, draft.lead] }
+					? { id: yield* freshId("project"), color: teamOf(draft.teams[0] ?? "")?.color ?? "#6366f1", members: [draft.lead], milestones: [], updates: [], ...fields, ...completedAt }
+					: { ...unsetOf(existing), ...fields, ...completedAt, members: existing.members.includes(draft.lead) ? existing.members : [...existing.members, draft.lead] }
 				yield* Ref.update(workspace, (w) => ({ ...w, projects: existing === undefined ? [...w.projects, project] : w.projects.map((p) => (p.id === project.id ? project : p)) }))
 				return project
 			})),

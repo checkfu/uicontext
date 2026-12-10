@@ -332,19 +332,40 @@ describe("issue tracker template: dialogs", () => {
 })
 
 describe("issue tracker template: projects", () => {
-	it("switches between the list and the timeline from a radio group", async () => {
+	// Display's layout tiles: List, Board, Timeline
+	const pickLayout = async (root: HTMLElement, name: string) => {
+		await userEvent.click(await find(root, 'button[aria-label^="Display"]'))
+		const tile = await found(() => [...document.querySelectorAll<HTMLElement>('[role="group"][aria-label="Layout"] button')].find((b) => b.textContent?.includes(name)), `the ${name} tile`)
+		await userEvent.click(tile)
+		await until(() => tile.getAttribute("aria-pressed") === "true", `${name} is chosen`)
+		await userEvent.keyboard("{Escape}")
+	}
+
+	it("switches between the list and the timeline from Display", async () => {
 		const root = start(IssueTrackerRoute.Projects())
-		const group = await find(root, '[role="radiogroup"][aria-label="Layout"]')
-		const timeline = [...group.querySelectorAll<HTMLElement>('[role="radio"]')].find((r) => r.textContent === "Timeline")!
-		expect(timeline.getAttribute("aria-checked")).toBe("false")
-		await userEvent.click(timeline)
-		await until(() => timeline.getAttribute("aria-checked") === "true", "Timeline is chosen")
+		await until(() => text(root).includes("Checkout redesign"), "the list shows")
+		await pickLayout(root, "Timeline")
+	})
+
+	it("leaves finished projects out and orders by priority, as Display asks", async () => {
+		const root = start(IssueTrackerRoute.Projects())
+		await until(() => text(root).includes("Sign in by email link"), "a finished project shows by default")
+		await userEvent.click(await find(root, 'button[aria-label^="Display"]'))
+		const finished = await found(() => [...document.querySelectorAll<HTMLSelectElement>("select")].find((s) => [...s.options].some((o) => o.value === "none")), "the Finished choice")
+		await userEvent.selectOptions(finished, "none")
+		await until(() => !text(root).includes("Sign in by email link"), "the finished project leaves")
+		const order = await find<HTMLSelectElement>(document.body, 'select[aria-label="Order by"]')
+		await userEvent.selectOptions(order, "priority")
+		await until(() => {
+			// the page, not the sidebar, which stars Checkout redesign
+			const t = root.querySelector("main")?.textContent ?? ""
+			return t.indexOf("Public API v2") >= 0 && t.indexOf("Public API v2") < t.indexOf("Checkout redesign") && t.indexOf("Checkout redesign") < t.indexOf("Self-serve signup")
+		}, "urgent first, low last")
 	})
 
 	it("lays projects on a board by status, and a move changes the status", async () => {
 		const root = start(IssueTrackerRoute.Projects())
-		const group = await find(root, '[role="radiogroup"][aria-label="Layout"]')
-		await userEvent.click([...group.querySelectorAll<HTMLElement>('[role="radio"]')].find((r) => r.textContent === "Board")!)
+		await pickLayout(root, "Board")
 		const column = (name: string) => [...root.querySelectorAll<HTMLElement>('[role="list"][aria-labelledby]')].find((c) => document.getElementById(c.getAttribute("aria-labelledby")!)?.textContent?.startsWith(name) === true)
 		const card = await found(() => [...root.querySelectorAll<HTMLElement>('[role="article"]')].find((c) => c.textContent?.includes("Self-serve signup")), "the planned card")
 		expect(card.textContent).toContain("No issues yet")
@@ -352,9 +373,9 @@ describe("issue tracker template: projects", () => {
 		await userEvent.keyboard("{Control>}{ArrowRight}{/Control}")
 		await until(() => column("In progress")?.textContent?.includes("Self-serve signup") === true, "the card moves to In progress")
 		// drawn again from the saved projects, it stays where it was put
-		await userEvent.click([...group.querySelectorAll<HTMLElement>('[role="radio"]')].find((r) => r.textContent === "List")!)
+		await pickLayout(root, "List")
 		await until(() => column("In progress") === undefined, "the list shows")
-		await userEvent.click([...group.querySelectorAll<HTMLElement>('[role="radio"]')].find((r) => r.textContent === "Board")!)
+		await pickLayout(root, "Board")
 		await until(() => column("In progress")?.textContent?.includes("Self-serve signup") === true && column("Planned")?.textContent?.includes("Self-serve signup") !== true, "the move was saved")
 	})
 
