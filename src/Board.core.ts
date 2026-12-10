@@ -12,6 +12,7 @@ import {
 	type Group,
 	groupItems,
 	groupValue,
+	isEmptyFilter,
 	ItemAction,
 	readValue,
 	recordName,
@@ -72,6 +73,8 @@ export const BoardProps = /* @__PURE__ */ Schema.Struct({
 	hiddenColumns: Schema.optional(Schema.Array(Schema.String)),
 	/** a "+" on each column header, emitting `RequestedCreate` with the column's value */
 	create: Schema.optional(Schema.String),
+	/** what the cards are, for counts: { one: "issue", other: "issues" }; cards by default */
+	noun: Schema.optional(Schema.Struct({ one: Schema.String, other: Schema.String })),
 	/**
 	 * the "+" opens a title field at the top of the column instead: Enter asks for a record with that
 	 * title (`RequestedCreate` with `group` and `title`) and leaves the field open for the next one
@@ -132,6 +135,8 @@ export interface BoardState {
 export interface BoardColumn {
 	readonly group: Group
 	readonly items: ReadonlyArray<Item>
+	/** while the filter hides some of the column's records: how many it has in all ("2 / 3") */
+	readonly total?: number
 }
 
 export interface BoardLayout {
@@ -144,6 +149,8 @@ export interface BoardLayout {
 	readonly property: Property | undefined
 	/** the field the columns come from */
 	readonly groupBy: string
+	/** how many records the view's filter hides: "8 hidden by filters" */
+	readonly hidden: number
 	/** the records the view's filter lets through */
 	readonly count: number
 }
@@ -226,6 +233,15 @@ export const layoutOf = (model: BoardState, props: BoardProps): BoardLayout => {
 						!(props.hiddenColumns ?? []).includes(g.value) &&
 						(g.value !== "" || (props.showEmptyGroup ?? property.empty !== undefined) || g.items.length > 0),
 				)
+	// while the filter hides records, each column says how many it has in all
+	const hidden = isEmptyFilter(view.filter) ? 0 : props.records.length - records.length
+	const totals = new Map<string, number>()
+	if (hidden > 0 && property !== undefined) {
+		for (const item of props.records) {
+			const value = groupValue(item.values[property.key])
+			totals.set(value, (totals.get(value) ?? 0) + 1)
+		}
+	}
 	const columns = groups.map((group) => {
 		let items = [...group.items]
 		for (const { item, before } of model.placed) {
@@ -235,7 +251,8 @@ export const layoutOf = (model: BoardState, props: BoardProps): BoardLayout => {
 			const to = before === null ? -1 : items.findIndex((i) => i.id === before)
 			items = to < 0 ? [...items, card!] : [...items.slice(0, to), card!, ...items.slice(to)]
 		}
-		return { group, items }
+		const total = totals.get(group.value)
+		return total === undefined || total <= items.length ? { group, items } : { group, items, total }
 	})
 	const at = new Map<string, readonly [number, number]>()
 	columns.forEach((c, ci) => c.items.forEach((item, ri) => at.set(item.id, [ci, ri])))
@@ -247,9 +264,16 @@ export const layoutOf = (model: BoardState, props: BoardProps): BoardLayout => {
 		property,
 		groupBy,
 		count: records.length,
+		hidden,
 	}
 	layouts.set(props.records, { key: cacheKey, fields: props.fields, outcomes: props.outcomes, layout })
 	return layout
+}
+
+/** The view with its filter cleared, for "Clear filters" under a filtered board. */
+export const unfilteredBoard = (props: Pick<BoardProps, "view">) => {
+	const view = viewOf(props.view, "board")
+	return { ...view, filter: { conditions: [], match: view.filter.match } }
 }
 
 /** Why a card's field can't change here, or undefined when it can. */

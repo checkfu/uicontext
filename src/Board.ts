@@ -13,7 +13,7 @@ import {
 } from "./domain/Record.ts"
 import { GlyphView } from "./Glyph.ts"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
-import { formatNumber } from "./domain/Format.ts"
+import { formatCount, formatNumber } from "./domain/Format.ts"
 import { motionStyles } from "./Motion.ts"
 import { dragSort, dragSortAttrs } from "./DragSort.ts"
 import { Kbd } from "./Kbd.ts"
@@ -23,6 +23,7 @@ import { slot } from "./Slot.ts"
 import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
+import { buttonStyle } from "./Button.ts"
 import { Peek } from "./Peek.ts"
 import { SelectionBar } from "./SelectionBar.ts"
 import { ChoicePicker, type ChoicePickerItem, choicePickerStyle, digitPick, NEW_CHOICE, newChoiceItem } from "./ChoicePicker.ts"
@@ -82,6 +83,7 @@ import {
 	shownValue,
 	sortedDrop,
 	sumOf,
+	unfilteredBoard,
 } from "./Board.core.ts"
 
 export { BoardCardProperty, BoardEvents, boardGroupBy, BoardProps, sortedDrop } from "./Board.core.ts"
@@ -157,6 +159,8 @@ export const BoardMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedClearSelection: {},
 	ClickedAction: { action: Schema.String },
 	ClickedCreate: { group: Schema.String },
+	/** "Clear filters" under a board the filter thins out */
+	ClickedClearFilters: {},
 	ToggledColumn: { group: Schema.String },
 	UpdatedQuickAdd: { text: Schema.String },
 	SubmittedQuickAdd: {},
@@ -430,6 +434,22 @@ const styles = stylex.create({
 		color: color.muted,
 	},
 	notice: { color: color.danger, fontSize: font.sm },
+	// under the columns: what the filter hides and Clear filters
+	hiddenFooter: {
+		display: "flex",
+		flexShrink: 0,
+		alignItems: "center",
+		flexWrap: "wrap",
+		gap: space.sm,
+		minHeight: density.row,
+		paddingInline: space.lg,
+		borderTopWidth: stroke.hairline,
+		borderTopStyle: "solid",
+		borderTopColor: color.line,
+		color: color.muted,
+		fontSize: font.sm,
+		fontVariantNumeric: "tabular-nums",
+	},
 	board: {
 		display: "flex",
 		alignItems: "stretch",
@@ -1140,6 +1160,7 @@ export const Board = /* @__PURE__ */ Html.component({
 					? $.model
 					: $.emit(BoardEvents.RequestedAction({ action, items }))
 			},
+			ClickedClearFilters: () => $.emit(BoardEvents.RequestedView({ view: unfilteredBoard(props) })),
 			ClickedCreate: ({ group }) => {
 				if (props.create === undefined || props.readOnly !== undefined) return $.model
 				if (props.quickAdd !== true) return $.emit(BoardEvents.RequestedCreate({ group }))
@@ -1622,8 +1643,19 @@ export const Board = /* @__PURE__ */ Html.component({
 									group.glyph !== undefined && GlyphView(h, group.glyph),
 									h.h3.attrs({ id: headingId, ...sx(styles.headerLabel) }).children(group.label),
 									h.span
-										.attrs({ "aria-label": cardsLabel, ...sx(styles.count, overLimit && styles.countOver) })
-										.children(limit === undefined ? String(items.length) : `${items.length} / ${limit}`),
+										.attrs({
+											"aria-label": limit === undefined && column.total !== undefined
+												? t(h, "board.shownOfTotal", { shown: formatNumber(items.length, localeOf(h, props.locale)), total: countLabel(h, column.total, "card", localeOf(h, props.locale)) })
+												: cardsLabel,
+											...sx(styles.count, overLimit && styles.countOver),
+										})
+										.children(
+											limit !== undefined
+												? `${items.length} / ${limit}`
+												: column.total !== undefined
+													? `${formatNumber(items.length, localeOf(h, props.locale))} / ${formatNumber(column.total, localeOf(h, props.locale))}`
+													: String(items.length),
+										),
 									totalField !== undefined &&
 										h.span
 											.attrs({ "aria-label": `${totalField.label} ${formatValue(totalField, sumOf(items, totalField.key), localeOf(h, props.locale))}`, ...sx(styles.total) })
@@ -1788,6 +1820,19 @@ export const Board = /* @__PURE__ */ Html.component({
 				onStep: (by) => BoardMessage.SteppedPeek({ by }),
 				variant: props.peek ?? "card",
 			}),
+			// what the filter hides, and the way back: "8 issues hidden by filters · Clear filters"
+			layout.hidden > 0 &&
+				h.div.key("hidden").attrs(sx(styles.hiddenFooter)).children(
+					h.span.children(
+						t(h, "board.hiddenByFilters", {
+							count: props.noun === undefined ? countLabel(h, layout.hidden, "card", localeOf(h, props.locale)) : formatCount(layout.hidden, props.noun.one, props.noun.other, localeOf(h, props.locale)),
+						}),
+					),
+					h.button
+						.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+						.on("click", BoardMessage.ClickedClearFilters())
+						.children(t(h, "board.clearFilters")),
+				),
 		)
 	},
 })

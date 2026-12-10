@@ -3,22 +3,23 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
-import { type BoardCardProperty, BoardEvents, BoardProps, type BoardLayout, columnMenuEntries, columnMenuPick, hiddenColumnsOf, layoutOf, lockedReason, planMove, shortTotal, shownValue, sortedDrop, sumOf } from "../Board.core.ts"
+import { type BoardCardProperty, BoardEvents, BoardProps, type BoardLayout, columnMenuEntries, columnMenuPick, hiddenColumnsOf, layoutOf, lockedReason, planMove, shortTotal, shownValue, sortedDrop, sumOf, unfilteredBoard } from "../Board.core.ts"
 import { Menu } from "./Menu.ts"
 import { type Item, viewOf, visibleFields } from "../domain/Record.ts"
 import { Edit, formatValue, isEmpty, prunePending, recordName, shownEdit } from "../domain/RecordQuery.ts"
-import { labels, localeRead } from "../locale/labels.ts"
+import { countLabel, labels, localeRead } from "../locale/labels.ts"
 import { boardLabels } from "../locale/en/board.ts"
 import { makeRequestNonce } from "../RequestNonce.ts"
 import { themeSource } from "../theme/key.ts"
 import { localeSource } from "../locale/key.ts"
 import { GlyphView } from "./Glyph.ts"
 import { Icon } from "./Icon.ts"
+import { Button } from "./Button.ts"
 import { Sheet } from "./Sheet.ts"
 import { Skeleton } from "./Skeleton.ts"
 import { alpha, themed, themeOf, pressFeedback, holdDelay } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
-import { formatNumber } from "../domain/Format.ts"
+import { formatCount, formatNumber } from "../domain/Format.ts"
 import { ContextMenu, contextMenuClosed, ContextMenuState } from "./ContextMenu.ts"
 import { type MenuEntry, MenuEvents } from "../Menu.core.ts"
 import { choiceEdits, recordMenuEntries, recordMenuPick } from "../RecordMenu.core.ts"
@@ -38,6 +39,8 @@ const { t } = labels(boardLabels)
 
 const BoardMessage = UiSchema.TaggedEnum({
 	MeasuredColumn: { group: Schema.String, x: Schema.Number, width: Schema.Number },
+	/** "Clear filters" under a board the filter thins out */
+	PressedClearFilters: {},
 	MeasuredCard: { item: Schema.String, x: Schema.Number, y: Schema.Number, width: Schema.Number, height: Schema.Number },
 	MeasuredList: { group: Schema.String, y: Schema.Number },
 	MeasuredRow: { y: Schema.Number },
@@ -149,6 +152,8 @@ const dropTarget = (
 const styles = themed((t) => ({
 	root: { flex: 1, gap: t.space.sm },
 	notice: { ...t.type.body, color: t.color.warning, paddingHorizontal: t.space.lg },
+	hiddenFooter: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: t.space.sm, minHeight: t.density.row, paddingHorizontal: t.space.lg, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
+	hiddenText: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	// the columns fill the height left, so each column's cards have room to scroll; a row, as a
 	// horizontal scroll view is, so its content takes the full height (Android doesn't stretch it)
 	columns: { flex: 1, flexDirection: "row" },
@@ -312,6 +317,7 @@ export const Board = Native.component({
 			PressedCard: ({ item }) => $.emit(BoardEvents.RequestedOpen({ item })),
 			OpenedMove: ({ item }) => $.evolve({ moving: item }),
 			ClosedMove: () => $.evolve({ moving: null }),
+			PressedClearFilters: () => $.emit(BoardEvents.RequestedView({ view: unfilteredBoard(props) })),
 			PickedColumn: ({ group }) => (model.moving === null ? $.model : move(model.moving, group, undefined)),
 			ClickedCreate: ({ group }) => $.emit(BoardEvents.RequestedCreate({ group })),
 			PickedColumnMenu: ({ group, event }) => {
@@ -511,8 +517,8 @@ export const Board = Native.component({
 						h.text.style(s.headText).prop("role", "heading").prop("numberOfLines", 1).children(c.group.label),
 						h.text
 							.style({ ...s.headCount, ...(overLimit ? s.over : {}) })
-							.prop("accessibilityLabel", limit === undefined ? undefined : overLimit ? t(h, "board.nOfLimitOver", { n: c.items.length, limit }) : t(h, "board.nOfLimit", { n: c.items.length, limit }))
-							.children(limit === undefined ? String(c.items.length) : `${c.items.length}/${limit}`),
+							.prop("accessibilityLabel", limit === undefined ? (c.total === undefined ? undefined : t(h, "board.shownOfTotal", { shown: formatNumber(c.items.length, locale), total: formatNumber(c.total, locale) })) : overLimit ? t(h, "board.nOfLimitOver", { n: c.items.length, limit }) : t(h, "board.nOfLimit", { n: c.items.length, limit }))
+							.children(limit !== undefined ? `${c.items.length}/${limit}` : c.total !== undefined ? `${formatNumber(c.items.length, locale)} / ${formatNumber(c.total, locale)}` : String(c.items.length)),
 						total !== undefined && h.text.style(s.total).children(total),
 						h.view.style(s.spacer),
 						Menu(h, {
@@ -615,6 +621,14 @@ export const Board = Native.component({
 						.on("scrollEndDrag", ({ x }) => BoardMessage.ScrolledRow({ x }))
 						.on("momentumScrollEnd", ({ x }) => BoardMessage.ScrolledRow({ x }))
 						.children(...layout.columns.map(column), rail),
+			// what the filter hides, and the way back: "8 issues hidden by filters · Clear filters"
+			layout.hidden > 0 &&
+				h.view.style(s.hiddenFooter).children(
+					h.text.style(s.hiddenText).children(
+						t(h, "board.hiddenByFilters", { count: props.noun === undefined ? countLabel(h, layout.hidden, "card", locale) : formatCount(layout.hidden, props.noun.one, props.noun.other, locale) }),
+					),
+					Button(h, { label: t(h, "board.clearFilters"), size: "sm", emphasis: "ghost", onPress: BoardMessage.PressedClearFilters() }),
+				),
 			carried(),
 			Sheet(h, {
 				key: "move",

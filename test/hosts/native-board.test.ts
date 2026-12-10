@@ -44,6 +44,20 @@ const lay = (play: Play.Play<any, any, any, any>) =>
 	})
 
 describe("board on native", () => {
+	it("counts each column in all while the filter hides cards, and offers Clear filters under the columns", () =>
+		run(
+			Effect.gen(function* () {
+				const filtered = { ...props, view: { groupBy: "status", filter: { match: "all" as const, conditions: [{ key: "points", op: "lt" as const, value: 5 }] } }, noun: { one: "task", other: "tasks" } }
+				const play = yield* Play.make(Board, filtered)
+				yield* play.expect(Locator.text("1 / 2")).toExist()
+				yield* play.expect(Locator.text("2 tasks hidden by filters")).toExist()
+				yield* play.fire(role("button", { name: "Clear filters" }), "press", press)
+				const [cleared] = play.root.emitted
+				expect(cleared?._tag === "RequestedView" && cleared.view.filter.conditions).toEqual([])
+				expect(cleared?._tag === "RequestedView" && cleared.view.groupBy).toBe("status")
+			}),
+		))
+
 	it("hides a column from its menu, and the rail after the last column shows it again", () =>
 		run(
 			Effect.gen(function* () {
