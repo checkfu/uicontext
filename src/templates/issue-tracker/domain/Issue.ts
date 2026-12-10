@@ -183,6 +183,8 @@ export class IssueRefused extends Schema.TaggedError<IssueRefused>()("IssueRefus
 
 /** Every query of issues carries this tag; a write invalidates it. */
 export const IssuesTag = Query.Tag("issue-tracker/issues")
+/** the new issues closed before they were created */
+export const IssueDraftsTag = Query.Tag("issue-tracker/issue-drafts")
 /** Every query of saved views carries this tag. */
 export const ViewsTag = Query.Tag("issue-tracker/views")
 

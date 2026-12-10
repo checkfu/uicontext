@@ -112,6 +112,7 @@ import { imageCropLabels } from "./en/imageCrop.ts"
 import { inboxLabels } from "./en/inbox.ts"
 import { favoriteButtonLabels } from "./en/favoriteButton.ts"
 import { similarListLabels } from "./en/similarList.ts"
+import { draftListLabels } from "./en/draftList.ts"
 import { aiInputsLabels } from "./en/aiInputs.ts"
 import { recordFilesLabels } from "./en/recordFiles.ts"
 import { thumbsLabels } from "./en/thumbs.ts"
@@ -388,6 +389,7 @@ export const en = {
 	...inboxLabels,
 	...favoriteButtonLabels,
 	...similarListLabels,
+	...draftListLabels,
 	...aiInputsLabels,
 	...recordFilesLabels,
 	...thumbsLabels,

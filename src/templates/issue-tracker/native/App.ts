@@ -33,7 +33,7 @@ import { ListNotifications } from "../queries/ListNotifications.ts"
 import { ListViews } from "../queries/ListViews.ts"
 import { askRoute, IssueTrackerRoute, MINE, searchRoute } from "../routes.ts"
 import { IssuesLive } from "../services/Issues.ts"
-import { ChangeFavorites, ChangeView, ChangeAgentWork, ChangeCycle, ChangeInitiative, TrashProject, ChangeComment, ChangeFiles, DescribeIssue, ScheduleProject, SetBlockers, ChangeLinks, ChangeNotifications, ChangePullRequest, SummarizeDiscussion, CreateIssue, DecideSuggestion, EditIssue, SetIssueValues, TriageIssue } from "../writes.ts"
+import { ChangeFavorites, DiscardIssueDrafts, SaveIssueDraft, ChangeView, ChangeAgentWork, ChangeCycle, ChangeInitiative, TrashProject, ChangeComment, ChangeFiles, DescribeIssue, ScheduleProject, SetBlockers, ChangeLinks, ChangeNotifications, ChangePullRequest, SummarizeDiscussion, CreateIssue, DecideSuggestion, EditIssue, SetIssueValues, TriageIssue } from "../writes.ts"
 import { ListSuggestions } from "../queries/ListSuggestions.ts"
 import { SearchIssues } from "../queries/SearchIssues.ts"
 import { GetAgentWork } from "../queries/GetAgentWork.ts"
@@ -45,6 +45,8 @@ import { CycleScreen, CyclesScreen, InitiativeScreen, InitiativesScreen, Project
 import { DocumentScreen, DocumentsScreen } from "./screens/Documents.ts"
 import { InsightsScreen } from "./screens/Insights.ts"
 import { DraftsScreen } from "./screens/Drafts.ts"
+import { IssueDraftsScreen } from "./screens/IssueDrafts.ts"
+import { ListIssueDrafts } from "../queries/IssueDrafts.ts"
 import { FavoritesScreen } from "./screens/Favorites.ts"
 import { ReleaseScreen, ReleasesScreen, releaseTitlePast } from "./screens/Releases.ts"
 import { ListCustomers } from "../queries/Customers.ts"
@@ -95,6 +97,8 @@ const TrackerMessage = UiSchema.TaggedEnum({
 	CreatedIssue: { id: Schema.String },
 	/** the toast's Open, on a new issue */
 	PressedOpenIssue: { id: Schema.String },
+	/** a saved draft's toast's Open: the sheet again, filled */
+	PressedOpenDraft: { id: Schema.String },
 	PressedRestoreProject: { id: Schema.String },
 	/** an edit's toast's Undo: the value it had */
 	PressedUndoEdit: { item: Schema.String, key: Schema.String, value: Value },
@@ -117,7 +121,7 @@ const TrackerModel = Schema.Struct({
 	now: Schema.String,
 	drawer: Schema.Boolean,
 	/** the new issue's starting values while its sheet is open, with a count that names each opening */
-	creating: Schema.NullOr(Schema.Struct({ values: Schema.Record(Schema.String, Value), n: Schema.Number })),
+	creating: Schema.NullOr(Schema.Struct({ values: Schema.Record(Schema.String, Value), n: Schema.Number, draft: Schema.optional(Schema.String) })),
 	opened: Schema.Number,
 	/** a drawer view's or team's long-press menu */
 	linkMenu: ContextMenuState,
@@ -166,6 +170,7 @@ const currentLink = (route: IssueTrackerRoute): string | undefined => {
 		case "Documents": case "Document": return "documents"
 		case "Insights": return "insights"
 		case "Drafts": return "drafts"
+		case "IssueDrafts": return "issue-drafts"
 		case "Favorites": return "favorites"
 		case "Releases": case "Release": return "releases"
 		case "Roadmap": return "roadmap"
@@ -192,6 +197,7 @@ const titleOf = (route: IssueTrackerRoute, workspace: Workspace): string => {
 		case "Documents": case "Document": return "Documents"
 		case "Insights": return "Insights"
 		case "Drafts": return "AI drafts"
+		case "IssueDrafts": return "Drafts"
 		case "Favorites": return "Favorites"
 		case "Releases": case "Release": return "Releases"
 		case "Roadmap": return "Roadmap"
@@ -263,7 +269,7 @@ const askAbout = (route: IssueTrackerRoute): AskScope | undefined => {
 const scrollsTitle = (route: IssueTrackerRoute) => {
 	switch (route._tag) {
 		case "Issues": case "View": case "Team": case "TeamView": case "MyIssues": case "MyView":
-		case "Triage": case "Cycles": case "Projects": case "Initiatives": case "Documents": case "Customers": case "Insights": case "Drafts": case "Favorites": case "Releases": case "Roadmap": case "Loops": case "Digest": case "Themes": case "Settings": case "SettingsTab":
+		case "Triage": case "Cycles": case "Projects": case "Initiatives": case "Documents": case "Customers": case "Insights": case "Drafts": case "IssueDrafts": case "Favorites": case "Releases": case "Roadmap": case "Loops": case "Digest": case "Themes": case "Settings": case "SettingsTab":
 			return true
 		default: return false
 	}
@@ -298,6 +304,7 @@ const screen = (s: Native.H<never>, route: IssueTrackerRoute, now: string, page?
 		Customer: ({ params }) => CustomerScreen(s, { key: `customer:${params.id}`, props: { id: params.id, now, ...withPage(page) } }),
 		Insights: ({ search }) => InsightsScreen(s, { key: "insights", props: { team: search.team ?? null, now, ...withPage(page) } }),
 		Drafts: () => DraftsScreen(s, { key: "drafts", props: { now, ...withPage(page) } }),
+		IssueDrafts: () => IssueDraftsScreen(s, { key: "issue-drafts", props: { now, ...withPage(page) } }),
 		Favorites: () => FavoritesScreen(s, { key: "favorites", props: { ...withPage(page) } }),
 		Releases: () => ReleasesScreen(s, { key: "releases", props: { now, ...withPage(page) } }),
 		Roadmap: () => RoadmapScreen(s, { key: "roadmap", props: { now, ...withPage(page) } }),
@@ -341,6 +348,7 @@ const TrackerShell = Native.component({
 		inbox: { query: ListNotifications, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
 		favorites: { query: ListFavorites, args: () => ({}) },
+		drafts: { query: ListIssueDrafts, args: () => ({}) },
 		releases: { query: ListReleases, args: () => ({}) },
 		documents: { query: ListDocuments, args: () => ({}) },
 		// a customer heads its own page; the bar names them as that title scrolls under
@@ -373,6 +381,7 @@ const TrackerShell = Native.component({
 		ClosedNewIssue: ($) => $.evolve({ creating: null }),
 		CreatedIssue: ($) => $.evolve({ creating: null }),
 		PressedOpenIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id } }))),
+		PressedOpenDraft: ($, { id }) => $.evolve({ creating: { values: {}, n: $.model.opened, draft: id }, opened: (n) => n + 1, drawer: false }),
 		PressedUndoEdit: ($, { item, key, value }) => $.run(SetIssueValues.make({ edits: [{ item, key, value }] }).pipe(Command.asNoop)),
 		PressedRestoreProject: ($, { id }) => $.run(TrashProject.make({ id, trashed: false }).pipe(Command.match({ onSuccess: () => Component.noop, onFailure: () => Component.noop }))),
 		ChangedLinkMenu: ($, { menu }) => $.evolve({ linkMenu: menu }),
@@ -472,6 +481,8 @@ const TrackerShell = Native.component({
 		const unread = AsyncResult.getOrElse(h.queries.inbox, () => []).filter((n) => !n.read && (n.snoozedUntil === undefined || n.snoozedUntil <= model.now)).length
 		const states = workspace.states
 		const triage = AsyncResult.getOrElse(h.queries.issues, () => []).filter((i) => inTriage(states, i)).length
+		const drafts = AsyncResult.getOrElse(h.queries.drafts, () => [])
+		const current = currentLink(topOf(model.stack))
 		const places: FrameSection = { items: [
 			{ id: "inbox", label: "Inbox", href: link(IssueTrackerRoute.Inbox()), icon: "inbox", ...(unread > 0 ? { count: unread } : {}) },
 			{ id: "issues", label: views[0]?.label ?? "All issues", href: link(IssueTrackerRoute.Issues()), icon: "issues" },
@@ -493,6 +504,8 @@ const TrackerShell = Native.component({
 			{ label: "Plan", items: [
 				{ id: "triage", label: "Triage", href: link(IssueTrackerRoute.Triage()), icon: "funnel", ...(triage > 0 ? { count: triage } : {}) },
 				{ id: "ask", label: "Ask", href: link(askRoute(workspaceScope)), icon: "chat" },
+				// shown while there are drafts, or on their screen
+				...(drafts.length > 0 || current === "issue-drafts" ? [{ id: "issue-drafts", label: "Drafts", href: link(IssueTrackerRoute.IssueDrafts()), icon: "pencil" as const, ...(drafts.length > 0 ? { count: drafts.length } : {}) }] : []),
 				{ id: "drafts", label: "AI drafts", href: link(IssueTrackerRoute.Drafts()), icon: "spark" },
 				{ id: "cycles", label: "Cycles", href: link(IssueTrackerRoute.Cycles()), icon: "clock" },
 				{ id: "projects", label: "Projects", href: link(IssueTrackerRoute.Projects()), icon: "target" },
@@ -510,7 +523,9 @@ const TrackerShell = Native.component({
 			{ label: "Teams", items: activeTeams(workspace).map((t) => ({ id: `team:${t.id}`, label: t.name, href: link(IssueTrackerRoute.Team({ params: { team: t.id } })), dot: t.color })) },
 		]
 		return Toaster(h, {
-			action: (toast) => toast.id.startsWith("created:")
+			action: (toast) => toast.id.startsWith("draft-saved:")
+				? { label: "Resume", message: TrackerMessage.PressedOpenDraft({ id: toast.id.slice("draft-saved:".length) }) }
+				: toast.id.startsWith("created:")
 				? { label: "Open", message: TrackerMessage.PressedOpenIssue({ id: toast.id.slice("created:".length) }) }
 				: toast.id.startsWith("trashed-project:")
 				? { label: "Undo", message: TrackerMessage.PressedRestoreProject({ id: toast.id.slice("trashed-project:".length) }) }
@@ -528,7 +543,7 @@ const TrackerShell = Native.component({
 					},
 					sections,
 					tabBar: places.items,
-					current: currentLink(topOf(model.stack)),
+					current,
 					title: nameOf(top),
 					// a list's large title on a first screen; a record's own title on any
 					page: first !== undefined ? pageFor(first) : panes.list.length === 0 ? undefined : headed(panes.list.at(-1)!),
@@ -568,8 +583,9 @@ const TrackerShell = Native.component({
 					onConfirm: TrackerMessage.ConfirmedDeleteView(),
 				}),
 				model.creating !== null && NewIssue(h, {
-					key: `new:${model.creating.n}`,
-					props: { values: model.creating.values },
+					// a draft that arrives after the sheet opened starts it afresh, filled
+					key: `new:${model.creating.n}:${drafts.some((d) => d.id === model.creating?.draft) ? "draft" : ""}`,
+					props: { values: model.creating.values, draft: drafts.find((d) => d.id === model.creating?.draft) ?? null },
 					onEmit: { Created: ({ id }) => TrackerMessage.CreatedIssue({ id }), Closed: () => TrackerMessage.ClosedNewIssue() },
 				}),
 			),
@@ -599,7 +615,7 @@ const TrackerNoDeps = Native.component({
 const services = Layer.mergeAll(
 	SwitchTab.layer,
 	splitPush(isRecord),
-	ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, ChangeFavorites.layer, ChangeView.layer, ListReleases.layer, ListDocuments.layer, ListCustomers.layer, GetAiActivity.layer, RevertAi.layer, AnswerHeld.layer, RateAi.layer, GetCredits.layer, ChangeCredits.layer,
+	ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, ChangeFavorites.layer, ListIssueDrafts.layer, SaveIssueDraft.layer, DiscardIssueDrafts.layer, ChangeView.layer, ListReleases.layer, ListDocuments.layer, ListCustomers.layer, GetAiActivity.layer, RevertAi.layer, AnswerHeld.layer, RateAi.layer, GetCredits.layer, ChangeCredits.layer,
 	EditIssue.layer, CreateIssue.layer, TriageIssue.layer, ChangeNotifications.layer, ChangeComment.layer,
 	GetAgentWork.layer, ChangeAgentWork.layer, ChangeCycle.layer, ChangeInitiative.layer, TrashProject.layer, SetIssueValues.layer, SearchIssues.layer, ChangeLinks.layer, ChangeFiles.layer, DescribeIssue.layer, SetBlockers.layer, ScheduleProject.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer,
 	// the sample's photos and a recorder of short silent notes, for Create with AI; an app gives its own

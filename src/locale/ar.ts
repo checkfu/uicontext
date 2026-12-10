@@ -4561,4 +4561,8 @@ export const ar: Translation = {
 	"similarList.alikeClosed": "متشابهة بنسبة {percent}%، مغلقة",
 	"similarList.markDuplicate": "وضع علامة كمكررة",
 	"similarList.markDuplicateOf": "وضع علامة كمكررة لـ {key}",
+	"draftList.untitled": "بلا عنوان",
+	"draftList.open": "فتح {name}",
+	"draftList.discard": "تجاهل {name}",
+	"draftList.discardShort": "تجاهل المسودة",
 }

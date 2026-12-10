@@ -4268,4 +4268,8 @@ export const es: Translation = {
 	"similarList.alikeClosed": "{percent} % parecida, cerrada",
 	"similarList.markDuplicate": "Marcar como duplicada",
 	"similarList.markDuplicateOf": "Marcar como duplicada de {key}",
+	"draftList.untitled": "Sin título",
+	"draftList.open": "Abrir {name}",
+	"draftList.discard": "Descartar {name}",
+	"draftList.discardShort": "Descartar borrador",
 }

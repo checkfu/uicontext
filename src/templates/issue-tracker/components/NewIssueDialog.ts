@@ -30,6 +30,8 @@ import { categoryOf, type WorkflowState } from "../../../domain/Workflow.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListIssues } from "../queries/ListIssues.ts"
 import { Issues, IssuesLive } from "../services/Issues.ts"
+import { Draft, isBlankDraft } from "../../../domain/Drafts.ts"
+import { DiscardIssueDrafts, SaveIssueDraft } from "../writes.ts"
 import { only } from "../../../Emit.ts"
 import { localeSource } from "../../../Locale.ts"
 
@@ -55,7 +57,14 @@ export const NewIssueDialogMessage = UiSchema.TaggedEnum({
 	SubmittedIssue: {},
 	SucceededCreateDraftIssue: { id: Schema.String },
 	FailedCreateDraftIssue: { reason: Schema.String },
+	/** ✕, Escape or a press outside: something typed is kept as a draft */
 	ClickedCancel: {},
+	/** Mod+Shift+S: keep it as a draft and close */
+	PressedSaveDraft: {},
+	SavedDraft: { id: Schema.String },
+	/** the reopened draft's trash: throw it away and close */
+	ClickedDiscardDraft: {},
+	DiscardedDraft: {},
 	PickedMode: { mode: Schema.Literals(["write", "ai"]) },
 	CreatedWithAi: { keys: Schema.Array(Schema.String) },
 })
@@ -64,6 +73,7 @@ type NewIssueDialogMessage = typeof NewIssueDialogMessage.Type
 export const NewIssueDialogEvents = UiSchema.TaggedEnum({
 	/** an issue was created; `more` when the dialog stays open for the next */
 	RequestedCreate: { id: Schema.String, more: Schema.Boolean },
+	/** closed: with nothing typed, or after what was typed is kept as a draft */
 	RequestedClose: {},
 })
 
@@ -80,6 +90,11 @@ export class CreateDraftIssue extends Command.Service<CreateDraftIssue>()("issue
 }
 
 const Title = Html.ref("NewIssueDialog.title", "input")
+
+/** Keeps what's typed as a draft, replacing the one it was reopened from. */
+const saveDraft = (model: { readonly draft: string | null; readonly title: string; readonly description: string; readonly values: Readonly<Record<string, Value>>; readonly template: string | null }) =>
+	SaveIssueDraft.make({ save: { id: model.draft, title: model.title, body: model.description, values: model.values, template: model.template } })
+		.pipe(Command.map((draft) => NewIssueDialogMessage.SavedDraft({ id: draft.id })))
 const silent = () => Component.noop
 
 const styles = stylex.create({
@@ -109,13 +124,15 @@ const NewIssueDialogModel = Schema.Struct({
 	createMore: Schema.Boolean,
 	/** writing it by hand, or handing the AI what you have */
 	mode: Schema.Literals(["write", "ai"]),
-	/** where the form stands: being edited, sent and waiting, or refused with why */
-	status: UiSchema.TaggedEnum({ Editing: {}, Sending: {}, Refused: { reason: Schema.String } }),
+	/** where the form stands: being edited, sent and waiting, refused with why, or closed and keeping a draft */
+	status: UiSchema.TaggedEnum({ Editing: {}, Sending: {}, Refused: { reason: Schema.String }, Closing: {} }),
+	/** the draft it was reopened from, which a save replaces and a create clears */
+	draft: Schema.NullOr(Schema.String),
 })
 
 export const NewIssueDialogNoDeps = Html.component({
 	name: "NewIssueDialog",
-	props: Schema.Struct({ initialValues: Schema.Record(Schema.String, Value) }),
+	props: Schema.Struct({ initialValues: Schema.Record(Schema.String, Value), draft: Schema.optional(Schema.NullOr(Draft)) }),
 	model: NewIssueDialogModel,
 	message: NewIssueDialogMessage,
 	events: NewIssueDialogEvents,
@@ -126,7 +143,14 @@ export const NewIssueDialogNoDeps = Html.component({
 	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 	restore: false,
 }).make({
-	init: ($) => ({ title: "", description: "", body: null, fresh: 0, values: $.props.initialValues, template: null, createMore: false, mode: "write" as const, status: { _tag: "Editing" as const } }),
+	init: ($) => {
+		const draft = $.props.draft ?? null
+		return {
+			title: draft?.title ?? "", description: draft?.body ?? "", body: null, fresh: 0,
+			values: draft === null ? $.props.initialValues : { ...$.props.initialValues, ...draft.values },
+			template: draft?.template ?? null, createMore: false, mode: "write" as const, status: { _tag: "Editing" as const }, draft: draft?.id ?? null,
+		}
+	},
 	update: {
 		UpdatedTitle: ($, { title }) => $.evolve({ title, status: (s) => (s._tag === "Refused" ? { _tag: "Editing" as const } : s) }),
 		UpdatedDescription: ($, { blocks }) => $.evolve({ body: blocks, description: toMarkdown(blocks) }),
@@ -150,13 +174,26 @@ export const NewIssueDialogNoDeps = Html.component({
 		SucceededCreateDraftIssue: ($, { id }) => {
 			// the next one starts from the same template
 			const template = AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).templates.find((t) => t.id === $.model.template)
-			const posted = $.evolve({ status: { _tag: "Editing" }, title: template?.title ?? "", description: template?.description ?? "", body: null, fresh: $.model.fresh + 1 })
+			const reset = $.evolve({ status: { _tag: "Editing" }, title: template?.title ?? "", description: template?.description ?? "", body: null, fresh: $.model.fresh + 1, draft: null })
+			// a draft that became an issue is done with
+			const posted = ($.model.draft === null ? reset : reset.run(DiscardIssueDrafts.make({ ids: [$.model.draft] }).pipe(Command.asNoop)))
 				.send(ToastProvider, showToast({ id: `created:${id}`, title: `Created ${id}`, variant: "success" }))
 				.emit(NewIssueDialogEvents.RequestedCreate({ id, more: $.model.createMore }))
 			return $.model.createMore ? posted.run(HtmlCommand.focus(Title, silent)) : posted
 		},
 		FailedCreateDraftIssue: ($, { reason }) => $.evolve({ status: { _tag: "Refused", reason } }),
-		ClickedCancel: ($) => $.emit(NewIssueDialogEvents.RequestedClose()),
+		ClickedCancel: ($) => {
+			if ($.model.status._tag === "Closing") return $.model
+			// nothing typed, or already on its way to being an issue: nothing to keep
+			if (isBlankDraft({ title: $.model.title, body: $.model.description }) || $.model.status._tag === "Sending" || $.model.mode === "ai") return $.emit(NewIssueDialogEvents.RequestedClose())
+			return $.evolve({ status: { _tag: "Closing" } }).run(saveDraft($.model))
+		},
+		PressedSaveDraft: ($) => (isBlankDraft({ title: $.model.title, body: $.model.description }) || ($.model.status._tag !== "Editing" && $.model.status._tag !== "Refused") ? $.model : $.evolve({ status: { _tag: "Closing" } }).run(saveDraft($.model))),
+		SavedDraft: ($, { id }) =>
+			$.send(ToastProvider, showToast({ id: `draft-saved:${id}`, title: "Kept in Drafts", variant: "success" })).emit(NewIssueDialogEvents.RequestedClose()),
+		ClickedDiscardDraft: ($) => $.model.draft === null ? $.emit(NewIssueDialogEvents.RequestedClose())
+			: $.evolve({ status: { _tag: "Closing" } }).run(DiscardIssueDrafts.make({ ids: [$.model.draft] }).pipe(Command.map(() => NewIssueDialogMessage.DiscardedDraft()))),
+		DiscardedDraft: ($) => $.send(ToastProvider, showToast({ id: "draft-discarded", title: "Draft discarded" })).emit(NewIssueDialogEvents.RequestedClose()),
 		PickedMode: ($, { mode }) => $.evolve({ mode }),
 		CreatedWithAi: ($, { keys }) => $.send(ToastProvider, showToast({ id: `created:${keys.join(",")}`, title: keys.length === 1 ? `Created ${keys[0]} in triage` : `Created ${formatCount(keys.length, "issue")} in triage`, variant: "success" })),
 	},
@@ -164,8 +201,11 @@ export const NewIssueDialogNoDeps = Html.component({
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const fields = issueFieldsFor(workspace, issues)
-		return Dialog(h, { open: true, title: "New issue", onSubmit: NewIssueDialogMessage.SubmittedIssue(), size: "md", onOpenChange: () => NewIssueDialogMessage.ClickedCancel(), children: [
-			DialogBody(h, [h.div.attrs(sx(styles.body)).children(
+		return Dialog(h, { open: model.status._tag !== "Closing", title: model.draft === null ? "New issue" : "Draft issue", onSubmit: NewIssueDialogMessage.SubmittedIssue(), size: "md", onOpenChange: () => NewIssueDialogMessage.ClickedCancel(), children: [
+			DialogBody(h, [h.div.attrs(sx(styles.body)).on("keydown", HtmlKeyboard.shortcuts([
+				{ key: "s", mod: true, shift: true, whileTyping: true, message: NewIssueDialogMessage.PressedSaveDraft() },
+				{ key: "S", mod: true, shift: true, whileTyping: true, message: NewIssueDialogMessage.PressedSaveDraft() },
+			]), { preventDefault: true }).children(
 						SegmentedControl(h, { key: "mode", label: "How", size: "sm", value: model.mode, options: [{ value: "write", label: "Write it" }, { value: "ai", label: "Create with AI" }], onChange: (mode) => NewIssueDialogMessage.PickedMode({ mode: mode === "ai" ? "ai" : "write" }) }),
 						model.mode === "ai" && CreateWithAi(h, { key: "ai", props: { team: typeof model.values["team"] === "string" ? model.values["team"] : (workspace.teams[0]?.id ?? "web") }, onEmit: { Created: ({ keys }) => NewIssueDialogMessage.CreatedWithAi({ keys }), Opened: () => NewIssueDialogMessage.ClickedCancel() } }),
 						model.mode === "write" && [
@@ -200,7 +240,8 @@ export const NewIssueDialogNoDeps = Html.component({
 						checked: model.createMore, size: "sm", label: "Create more",
 						onToggle: (on) => NewIssueDialogMessage.ToggledCreateMore({ on }),
 					})),
-					Button(h).attr("type", "button").on("click", NewIssueDialogMessage.ClickedCancel()).children("Cancel"),
+					model.draft !== null && Button(h, { emphasis: "ghost" }).attr("type", "button").on("click", NewIssueDialogMessage.ClickedDiscardDraft()).children("Discard draft"),
+					Button(h).attrs({ type: "button", "aria-keyshortcuts": "Meta+Shift+S Control+Shift+S", title: isBlankDraft({ title: model.title, body: model.description }) ? undefined : "Keeps it in Drafts" }).on("click", NewIssueDialogMessage.ClickedCancel()).children(isBlankDraft({ title: model.title, body: model.description }) ? "Cancel" : "Save draft"),
 					Button(h, { tone: "primary" }).attrs({ type: "submit", "aria-keyshortcuts": "Meta+Enter Control+Enter" })
 						.children("Create issue", Kbd(h, "mod+enter", { size: "sm", tone: "inherit" })),
 				] })
@@ -264,5 +305,5 @@ const LabelsChip = (h: Html.H<NewIssueDialogMessage>, fields: ReadonlyArray<Prop
 }
 
 export const NewIssueDialog = NewIssueDialogNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListIssues.layer, GetWorkspace.layer, CreateDraftIssue.layer).pipe(Layer.provide(IssuesLive)),
+	Layer.mergeAll(ListIssues.layer, GetWorkspace.layer, CreateDraftIssue.layer, SaveIssueDraft.layer, DiscardIssueDrafts.layer).pipe(Layer.provide(IssuesLive)),
 ))

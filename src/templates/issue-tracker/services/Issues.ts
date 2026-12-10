@@ -45,6 +45,7 @@ import type { SlaLength } from "../../../domain/Sla.ts"
 import { changeTemplates, defaultSlaRules, defaultTemplates, slaRulesOf, type TemplateChange } from "../domain/Team.ts"
 import { activeTeams, changeCycle, changeInitiative, people, type Cycle, type InitiativeChange, type CycleChange, cycleName, defaultStates, inTriage, isArchived, isClosed, liveProjects, liveTeams, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, startingTeams, statusCategory, teamOf, defaultLabels, defaultProjectLabels, type ProjectStatus, type ProjectStatusDef, projectStatusProblem, seedProjectStatuses, type Workspace } from "../domain/Workspace.ts"
 import { changeLabels, keepLabels, type Label, labelChoices, type LabelChange, labelTones } from "../../../domain/Labels.ts"
+import { changeDrafts, type Draft, type DraftSave } from "../../../domain/Drafts.ts"
 import { changeFavorites, type Favorite, type FavoriteChange } from "../../../domain/Favorites.ts"
 import { changeReleases, type ReleaseChange, type Releases } from "../../../domain/Release.ts"
 import { changeWorkflow, categoryOf, firstOf, isStartedCategory, stateOf, stateOptions, type StateCategory, type WorkflowChange, type WorkflowState } from "../../../domain/Workflow.ts"
@@ -204,6 +205,12 @@ export class Issues extends Context.Service<Issues, {
 	readonly releases: Effect.Effect<Releases, Unreachable>
 	/** creates, moves, schedules or fills a release, by `changeReleases`'s rules; a new one's id comes back */
 	readonly changeRelease: (change: ReleaseChange) => Effect.Effect<string, IssueRefused>
+	/** the new issues the signed-in person closed before creating, newest first */
+	readonly issueDrafts: Effect.Effect<ReadonlyArray<Draft>, Unreachable>
+	/** keeps a draft, or replaces the one `save.id` names; answers it as saved */
+	readonly saveIssueDraft: (save: DraftSave) => Effect.Effect<Draft>
+	/** throws drafts away: these, or (null) every one */
+	readonly discardIssueDrafts: (ids: ReadonlyArray<string> | null) => Effect.Effect<void>
 	/** what the signed-in person starred, in the order they chose */
 	readonly favorites: Effect.Effect<ReadonlyArray<Favorite>, Unreachable>
 	/** stars, unstars or moves one, by `changeFavorites`'s rules */
@@ -272,6 +279,7 @@ export class Issues extends Context.Service<Issues, {
 		const documents = yield* Ref.make(seedDocuments(time))
 		const customers = yield* Ref.make(seedCustomers(time))
 		const favorites = yield* Ref.make<ReadonlyArray<Favorite>>(seedFavorites)
+		const issueDrafts = yield* Ref.make<ReadonlyArray<Draft>>([])
 		const releases = yield* Ref.make<Releases>(seedReleases(time))
 		const settings = yield* Ref.make(seedSettings)
 		// WEB-40 was handed to the agent as the workspace opened, so its page shows the agent at work
@@ -886,6 +894,14 @@ export class Issues extends Context.Service<Issues, {
 				yield* Ref.set(releases, next)
 				return "release" in ask ? ask.release : ask.id
 			})),
+			issueDrafts: read(Ref.get(issueDrafts)),
+			saveIssueDraft: (save) => roundTrip(Effect.gen(function* () {
+				const id = save.id ?? (yield* freshId("draft"))
+				const kept = changeDrafts(yield* Ref.get(issueDrafts), { _tag: "Keep", id, save, at: yield* now })
+				yield* Ref.set(issueDrafts, kept)
+				return kept[0]!
+			})),
+			discardIssueDrafts: (ids) => roundTrip(Ref.update(issueDrafts, (all) => changeDrafts(all, { _tag: "Discard", ids }))),
 			favorites: read(Ref.get(favorites)),
 			changeFavorites: (change) => roundTrip(Ref.update(favorites, (all) => changeFavorites(all, change))),
 			customers: read(Ref.get(customers)),

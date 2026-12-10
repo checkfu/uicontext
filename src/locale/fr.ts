@@ -4268,4 +4268,8 @@ export const fr: Translation = {
 	"similarList.alikeClosed": "Similaire à {percent} %, fermé",
 	"similarList.markDuplicate": "Marquer comme doublon",
 	"similarList.markDuplicateOf": "Marquer comme doublon de {key}",
+	"draftList.untitled": "Sans titre",
+	"draftList.open": "Ouvrir {name}",
+	"draftList.discard": "Supprimer {name}",
+	"draftList.discardShort": "Supprimer le brouillon",
 }

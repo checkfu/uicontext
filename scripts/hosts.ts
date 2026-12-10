@@ -184,6 +184,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	"count-badge": { title: "Count Badge", views: { native: ["src/native/CountBadge.ts"] } },
 	"sla-badge": { title: "SLA Badge", views: { native: ["src/native/SlaBadge.ts"] } },
 	"favorite-button": { title: "Favorite Button", views: { native: ["src/native/FavoriteButton.ts"] } },
+	"draft-list": { title: "Draft List", views: { native: ["src/native/DraftList.ts"] } },
 	thumbs: { title: "Thumbs", views: { native: ["src/native/Thumbs.ts"] } },
 	handoff: { title: "Handoff", core: "src/Handoff.core.ts", views: { native: ["src/native/Handoff.ts"] }, props: "HandoffProps", skips: { native: { outcome: "read through the core's handing and handRefusal" } } },
 	"similar-list": { title: "Similar List", views: { native: ["src/native/SimilarList.ts"] } },

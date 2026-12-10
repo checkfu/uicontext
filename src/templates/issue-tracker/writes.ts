@@ -9,13 +9,14 @@ import { ReleaseChange } from "../../domain/Release.ts"
 import { ReleasesTag } from "./domain/Releases.ts"
 import { DocumentCommentChange, DocumentHome, DocumentsTag } from "./domain/Documents.ts"
 import { InboxTag } from "./domain/Inbox.ts"
+import { Draft, DraftSave } from "../../domain/Drafts.ts"
 import { Block } from "../../Blocks.ts"
 import { RecordFile } from "../../RecordFiles.core.ts"
 import { SuggestionsTag } from "./domain/Suggestions.ts"
 import { Cycle, CycleChange, InitiativeChange, Project, ProjectDraft, ProjectStatus, ProjectStatusDef, WorkspaceTag } from "./domain/Workspace.ts"
 import { Issues } from "./services/Issues.ts"
 import { Item, Value } from "../../domain/Record.ts"
-import { IssueNotFound, IssueRefused, IssuesTag, NewIssue, TriageDecision, ViewsTag } from "./domain/Issue.ts"
+import { IssueDraftsTag, IssueNotFound, IssueRefused, IssuesTag, NewIssue, TriageDecision, ViewsTag } from "./domain/Issue.ts"
 import { Unreachable } from "../shared/sample.ts"
 import { SettingsChange, SettingsTag } from "./domain/Settings.ts"
 import { WorkflowChange } from "../../domain/Workflow.ts"
@@ -59,6 +60,23 @@ export class CreateIssue extends Command.Service<CreateIssue>()("issue-tracker/C
 	invalidates: () => [IssuesTag],
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ issue }) => issues.create(issue)))
+}
+
+/** Keeps a new issue that was closed before it was created, or updates the draft it was reopened from. */
+export class SaveIssueDraft extends Command.Service<SaveIssueDraft>()("issue-tracker/SaveIssueDraft", {
+	args: { save: DraftSave },
+	success: Draft,
+	invalidates: () => [IssueDraftsTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ save }) => issues.saveIssueDraft(save)))
+}
+
+/** Throws drafts away: these, or (null) every one. */
+export class DiscardIssueDrafts extends Command.Service<DiscardIssueDrafts>()("issue-tracker/DiscardIssueDrafts", {
+	args: { ids: Schema.NullOr(Schema.Array(Schema.String)) },
+	invalidates: () => [IssueDraftsTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ ids }) => issues.discardIssueDrafts(ids)))
 }
 
 /** Accepts or declines an issue waiting in triage. */
