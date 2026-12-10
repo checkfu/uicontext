@@ -42,7 +42,7 @@ const styles = themed((t) => ({
 	list: { borderWidth: t.stroke.hairline, borderColor: t.color.line, borderRadius: t.corner.card, overflow: "hidden", backgroundColor: t.color.panel },
 	hit: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.md, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm },
 	pressed: { backgroundColor: t.color.hover },
-	text: { flex: 1, minWidth: 0, gap: 2 },
+	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	label: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.medium },
 	hint: { ...t.type.meta, color: t.color.muted },
 	glyph: { width: 28, alignItems: "center" },

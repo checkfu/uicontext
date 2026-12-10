@@ -38,13 +38,13 @@ const styles = themed((t) => ({
 	content: { paddingBottom: t.space.xxl },
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, backgroundColor: t.color.panel },
 	rowPressed: { backgroundColor: t.color.hover },
-	text: { flex: 1, minWidth: 0, gap: 2 },
+	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	name: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	meta: { ...t.type.meta, color: t.color.muted },
-	end: { alignItems: "flex-end", gap: 2 },
+	end: { alignItems: "flex-end", gap: t.space.xxs },
 	mrr: { ...t.type.body, color: t.color.fg, fontVariant: ["tabular-nums"] },
 	health: { flexDirection: "row", alignItems: "center", gap: t.space.xs },
-	dot: { width: 8, height: 8, borderRadius: 4 },
+	dot: { width: 8, height: 8, borderRadius: t.corner.pill },
 } as const))
 
 /** The health dot: green from 70, amber from 50, red under. */

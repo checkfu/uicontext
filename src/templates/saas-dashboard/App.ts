@@ -151,7 +151,7 @@ const styles = stylex.create({
 	sidebar: { display: "grid", gap: space.xs, alignContent: "start", minHeight: 0 },
 	count: { margin: 0, paddingInline: space.md, paddingBlock: space.xs, color: color.faint, fontSize: font.xs, fontWeight: weight.medium },
 	list: { display: "grid", gap: 1, margin: 0, padding: 0, listStyle: "none" },
-	row: { display: "flex", alignItems: "center", gap: space.md, width: "100%", minWidth: 0, minHeight: `calc(${density.row} + 8px)`, paddingInline: space.md, paddingBlock: space.xs,
+	row: { display: "flex", alignItems: "center", gap: space.md, width: "100%", minWidth: 0, minHeight: density.listRow, paddingInline: space.md, paddingBlock: space.xs,
 		borderWidth: 0, borderRadius: corner.control, backgroundColor: { default: "transparent", [hover]: { default: "transparent", ":hover": color.hover } },
 		color: color.fg, fontFamily: "inherit", textAlign: "start", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})`,

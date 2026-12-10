@@ -41,7 +41,7 @@ const styles = themed((t) => ({
 	section: { gap: t.space.md },
 	title: { ...t.type.control, fontWeight: t.weight.semibold, color: t.color.fg },
 	item: { flexDirection: "row", gap: t.space.md, alignItems: "flex-start" },
-	itemText: { flex: 1, minWidth: 0, gap: 2 },
+	itemText: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	body: { ...t.type.body, color: t.color.fg },
 	meta: { ...t.type.meta, color: t.color.muted },
 	amount: { ...t.type.body, color: t.color.fg, fontVariant: ["tabular-nums"] },
