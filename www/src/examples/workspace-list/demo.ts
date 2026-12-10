@@ -47,7 +47,8 @@ const styles = stylex.create({
 	side: { padding: space.sm, borderRadius: corner.card, backgroundColor: color.raised, borderWidth: 1, borderStyle: "solid", borderColor: color.line },
 	status: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm, margin: 0, minBlockSize: 28, fontSize: font.sm, color: color.muted },
 	tools: { display: "flex", alignItems: "center", gap: space.xs },
-	undo: { borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: 600, cursor: "pointer", textDecoration: "underline" },
+	// 44px tall for a finger
+	undo: { minBlockSize: { default: null, "@media (pointer: coarse)": 44 }, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: 600, cursor: "pointer", textDecoration: "underline" },
 })
 
 export const ParallelAgents = Html.component({
