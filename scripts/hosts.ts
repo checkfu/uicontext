@@ -187,6 +187,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	"favorite-button": { title: "Favorite Button", views: { native: ["src/native/FavoriteButton.ts"] } },
 	"draft-list": { title: "Draft List", views: { native: ["src/native/DraftList.ts"] } },
 	"save-conflict": { title: "Save Conflict", views: { native: ["src/native/SaveConflict.ts"] } },
+	"triage-actions": { title: "Triage Actions", views: { native: ["src/native/TriageActions.ts"] } },
 	"snooze-picker": { title: "Snooze Picker", views: { native: ["src/native/SnoozePicker.ts"] } },
 	"sidebar-customizer": { title: "Sidebar Customizer", views: { native: ["src/native/SidebarCustomizer.ts"] } },
 	"customer-requests": { title: "Customer Requests", views: { native: ["src/native/CustomerRequests.ts"] } },
