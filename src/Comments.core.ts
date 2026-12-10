@@ -52,6 +52,11 @@ export const CommentsProps = /* @__PURE__ */ Schema.Struct({
 	timeZone: Schema.optional(Schema.String),
 	/** ⌘ on a Mac, Ctrl elsewhere, for the keycaps; true by default */
 	mac: Schema.optional(Schema.Boolean),
+	/**
+	 * the boxes are the kit's editor (lists, quotes, code, "@" chips), loaded with the first box; a
+	 * plain text box stands in until it arrives. False keeps the plain box. True by default
+	 */
+	rich: Schema.optional(Schema.Boolean),
 })
 export type CommentsProps = typeof CommentsProps.Type
 
@@ -83,6 +88,8 @@ export const CommentsModel = /* @__PURE__ */ Schema.Struct({
 	picker: Schema.NullOr(Schema.String),
 	/** threads whose folded replies are showing */
 	unfolded: Schema.Array(Schema.String),
+	/** the box whose plain field had focus last: the editor that takes its place takes it, if nothing else has */
+	focusedBox: Schema.optional(Schema.NullOr(Schema.String)),
 	/** the comment whose box or confirm just closed: a host gives focus back to its Edit or Delete */
 	returnFocus: Schema.optional(Schema.NullOr(Schema.String)),
 })
@@ -91,6 +98,10 @@ export type CommentsModel = typeof CommentsModel.Type
 export const CommentsMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedDraft: { box: Schema.String, text: Schema.String, caret: Schema.optional(Schema.NullOr(Schema.Number)) },
 	MovedCaret: { box: Schema.String, caret: Schema.NullOr(Schema.Number) },
+	/** a plain field took focus */
+	FocusedPlainBox: { box: Schema.String },
+	/** the rich box's text, as Markdown; its editor offers its own mentions */
+	WroteDraft: { box: Schema.String, text: Schema.String },
 	PressedBoxKey: { box: Schema.String, key: Schema.String, mod: Schema.Boolean },
 	PickedMention: { box: Schema.String, actor: Schema.String },
 	PostedComment: { thread: Schema.NullOr(Schema.String), body: Schema.optional(Schema.String) },
@@ -160,7 +171,7 @@ const CommentsDefinition = /* @__PURE__ */ Component.define({
 	events: CommentsEvents,
 	// the browser's styles come from the cascade; native reads the theme its provider shares
 	reads: { locale: localeSource, theme: themeSource },
-	restore: (model) => ({ ...model, nonce: makeRequestNonce(), mention: null, deleting: null, picker: null }),
+	restore: (model) => ({ ...model, nonce: makeRequestNonce(), mention: null, deleting: null, picker: null, focusedBox: null }),
 })
 
 /** The comments with no view: `Html.component(CommentsLogic)` and `Native.component(CommentsLogic)` draw it. */
@@ -236,6 +247,9 @@ export const CommentsLogic = CommentsDefinition.logic({
 					mention: open ? { box, index: model.mention?.box === box ? Math.min(model.mention.index, 5) : 0 } : null,
 				})
 			},
+			FocusedPlainBox: ({ box }) => (model.focusedBox === box ? $.model : $.evolve({ focusedBox: box })),
+			WroteDraft: ({ box, text }) =>
+				$.evolve({ drafts: { ...model.drafts, [box]: text }, mention: model.mention?.box === box ? null : model.mention }),
 			MovedCaret: ({ box, caret }) => {
 				const draft = model.drafts[box] ?? ""
 				const at = caret ?? draft.length

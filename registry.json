@@ -7895,6 +7895,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -7990,6 +7995,11 @@
           "path": "src/domain/Thumb.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Thumb.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -8462,9 +8472,9 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
-          "path": "src/icons/paths.ts",
+          "path": "src/icons/agent.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -9173,6 +9183,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -11015,6 +11030,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -11124,6 +11144,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -12892,9 +12917,9 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
-          "path": "src/icons/paths.ts",
+          "path": "src/icons/agent.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -16508,6 +16533,11 @@
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -20913,6 +20943,11 @@
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -21038,6 +21073,11 @@
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -25392,6 +25432,11 @@
           "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
@@ -25400,6 +25445,11 @@
           "path": "src/editor.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/editor.stylex.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -25560,6 +25610,11 @@
           "path": "src/domain/RecordChartConfig.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
+        },
+        {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
         },
         {
           "path": "src/domain/Upload.ts",
@@ -26818,6 +26873,7 @@
         "checkfu/uicontext/activity-feed",
         "checkfu/uicontext/button",
         "checkfu/uicontext/document-blocks",
+        "checkfu/uicontext/editor",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/kbd",
         "checkfu/uicontext/markdown",
@@ -26828,6 +26884,16 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/CommentEditor.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CommentEditor.core.ts"
+        },
+        {
+          "path": "src/CommentEditor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CommentEditor.ts"
         },
         {
           "path": "src/Comments.core.ts",
@@ -26843,6 +26909,11 @@
           "path": "src/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Editor.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Editor.core.ts"
         },
         {
           "path": "src/Emit.ts",
@@ -26885,9 +26956,29 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/AiFill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
+        },
+        {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
+        },
+        {
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
+        },
+        {
+          "path": "src/domain/DateWords.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/DateWords.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -26895,9 +26986,19 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -26910,6 +27011,31 @@
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
         },
         {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
+        },
+        {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
           "path": "src/locale/en/comments.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/comments.ts"
@@ -26918,6 +27044,11 @@
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/editor.ts"
         },
         {
           "path": "src/locale/en/locale.ts",
@@ -29187,7 +29318,6 @@
       "registryDependencies": [
         "checkfu/uicontext/conversation",
         "checkfu/uicontext/conversation-viewport",
-        "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/emoji-picker",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/inline-notice",
@@ -29326,6 +29456,11 @@
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -29495,7 +29630,6 @@
         "effect@4.2.1"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/emoji-picker",
         "checkfu/uicontext/popover"
       ],
@@ -29559,6 +29693,11 @@
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -31188,7 +31327,6 @@
         "effect@4.2.1"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/glyphs"
       ],
       "files": [
@@ -31313,9 +31451,19 @@
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -31440,6 +31588,11 @@
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -31492,7 +31645,6 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/channel-sidebar",
-        "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/menu"
       ],
@@ -31606,6 +31758,11 @@
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -31865,7 +32022,6 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/channel-sidebar",
-        "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/emoji-picker",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/popover"
@@ -31982,6 +32138,11 @@
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -32033,7 +32194,6 @@
         "effect@4.2.1"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/themes"
       ],
@@ -32147,6 +32307,11 @@
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -34160,6 +34325,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -34284,6 +34454,11 @@
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -35598,6 +35773,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -43188,6 +43368,11 @@
           "target": "~/src/ui/uicontext/components/domain/Terminal.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/TextSearch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/TextSearch.ts"
@@ -43728,6 +43913,16 @@
           "path": "src/CommandMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CommandMenu.ts"
+        },
+        {
+          "path": "src/CommentEditor.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CommentEditor.core.ts"
+        },
+        {
+          "path": "src/CommentEditor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CommentEditor.ts"
         },
         {
           "path": "src/Comments.core.ts",
@@ -46215,6 +46410,11 @@
           "target": "~/src/ui/uicontext/components/domain/Terminal.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/TextSearch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/TextSearch.ts"
@@ -46328,6 +46528,11 @@
           "path": "src/hint.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/hint.stylex.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -48072,6 +48277,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -48302,6 +48512,11 @@
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -48584,6 +48799,11 @@
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -48933,6 +49153,11 @@
           "target": "~/src/ui/uicontext/components/domain/Team.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -49137,6 +49362,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -49324,6 +49554,11 @@
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -49515,6 +49750,11 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -49593,11 +49833,6 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
-          "path": "src/Blocks.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Blocks.ts"
-        },
-        {
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
@@ -49606,21 +49841,6 @@
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
-        },
-        {
-          "path": "src/domain/AiFill.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
-        },
-        {
-          "path": "src/domain/Automation.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
-        },
-        {
-          "path": "src/domain/BlockButton.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
         },
         {
           "path": "src/domain/Comment.ts",
@@ -49633,39 +49853,19 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
-          "path": "src/domain/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
-        },
-        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
-          "path": "src/domain/OptionTone.ts",
+          "path": "src/domain/TextRange.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
         },
         {
-          "path": "src/domain/Outcome.ts",
+          "path": "src/icons/agent.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
-        },
-        {
-          "path": "src/domain/Record.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Record.ts"
-        },
-        {
-          "path": "src/domain/RecordChartConfig.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
-        },
-        {
-          "path": "src/domain/Upload.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -49691,11 +49891,6 @@
           "path": "src/locale/en/sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
-        },
-        {
-          "path": "src/locale/en/upload.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -49786,6 +49981,11 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -49842,6 +50042,11 @@
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -49925,6 +50130,11 @@
           "path": "src/domain/Viewers.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Viewers.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -50114,6 +50324,11 @@
           "path": "src/domain/RecordQuery.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -50335,6 +50550,11 @@
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -50426,6 +50646,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -50682,6 +50907,11 @@
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -50690,6 +50920,11 @@
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -50826,9 +51061,6 @@
       "dependencies": [
         "effect@4.2.1"
       ],
-      "registryDependencies": [
-        "checkfu/uicontext/document-blocks"
-      ],
       "files": [
         {
           "path": "LICENSE",
@@ -50901,6 +51133,11 @@
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -50959,6 +51196,11 @@
           "path": "src/Emoji.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emoji.core.ts"
+        },
+        {
+          "path": "src/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Mention.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -51051,6 +51293,11 @@
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -51059,6 +51306,11 @@
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -51230,9 +51482,6 @@
       "dependencies": [
         "effect@4.2.1"
       ],
-      "registryDependencies": [
-        "checkfu/uicontext/document-blocks"
-      ],
       "files": [
         {
           "path": "LICENSE",
@@ -51280,6 +51529,11 @@
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -51313,14 +51567,49 @@
           "target": "~/src/ui/uicontext/components/Blocks.ts"
         },
         {
+          "path": "src/CommentEditor.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CommentEditor.core.ts"
+        },
+        {
           "path": "src/Comments.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Comments.core.ts"
         },
         {
+          "path": "src/Composer.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Composer.core.ts"
+        },
+        {
+          "path": "src/Editor.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Editor.core.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emoji.core.ts"
+        },
+        {
+          "path": "src/FilePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
+        },
+        {
           "path": "src/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Mention.ts"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
         },
         {
           "path": "src/RequestNonce.ts",
@@ -51353,9 +51642,19 @@
           "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
         },
         {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
+        },
+        {
+          "path": "src/domain/DateWords.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/DateWords.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -51398,6 +51697,11 @@
           "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -51406,6 +51710,11 @@
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -51426,6 +51735,16 @@
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/editor.ts"
+        },
+        {
+          "path": "src/locale/en/filePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/filePicker.ts"
         },
         {
           "path": "src/locale/en/reactions.ts",
@@ -51473,6 +51792,11 @@
           "target": "~/src/ui/uicontext/components/native/Button.ts"
         },
         {
+          "path": "src/native/CommentEditor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CommentEditor.ts"
+        },
+        {
           "path": "src/native/Comments.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Comments.ts"
@@ -51481,6 +51805,11 @@
           "path": "src/native/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Editor.ts"
         },
         {
           "path": "src/native/Icon.ts",
@@ -51493,6 +51822,11 @@
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
         },
         {
+          "path": "src/native/Prose.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Prose.ts"
+        },
+        {
           "path": "src/native/Reactions.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Reactions.ts"
@@ -51501,6 +51835,11 @@
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -51972,6 +52311,11 @@
           "target": "~/src/ui/uicontext/components/domain/Sla.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -52043,6 +52387,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -52136,6 +52485,11 @@
           "path": "src/domain/Thumb.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Thumb.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -52494,6 +52848,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -52770,6 +53129,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -52826,6 +53190,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -52909,6 +53278,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -53124,6 +53498,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -53197,6 +53576,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -53248,6 +53632,11 @@
           "path": "src/domain/Persona.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Persona.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -53363,6 +53752,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -53497,6 +53891,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -53698,6 +54097,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -53782,9 +54186,6 @@
       "dependencies": [
         "effect@4.2.1"
       ],
-      "registryDependencies": [
-        "checkfu/uicontext/document-blocks"
-      ],
       "files": [
         {
           "path": "LICENSE",
@@ -53860,6 +54261,11 @@
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -53891,11 +54297,6 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
-          "path": "src/Blocks.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Blocks.ts"
-        },
-        {
           "path": "src/Call.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Call.core.ts"
@@ -53921,21 +54322,6 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
-          "path": "src/domain/AiFill.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
-        },
-        {
-          "path": "src/domain/Automation.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
-        },
-        {
-          "path": "src/domain/BlockButton.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
-        },
-        {
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
@@ -53956,11 +54342,6 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
-          "path": "src/domain/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
-        },
-        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -53969,11 +54350,6 @@
           "path": "src/domain/MessageCard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
-        },
-        {
-          "path": "src/domain/OptionTone.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -53986,19 +54362,14 @@
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
         },
         {
-          "path": "src/domain/Record.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Record.ts"
-        },
-        {
-          "path": "src/domain/RecordChartConfig.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
-        },
-        {
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -54006,9 +54377,9 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
-          "path": "src/domain/Upload.ts",
+          "path": "src/icons/agent.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -54024,11 +54395,6 @@
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
-        },
-        {
-          "path": "src/locale/en/upload.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -54148,6 +54514,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -54442,6 +54813,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -54646,6 +55022,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -54759,6 +55140,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -54832,6 +55218,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -54893,6 +55284,11 @@
           "path": "src/domain/Review.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Review.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -54981,6 +55377,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -55081,6 +55482,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -55179,6 +55585,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -55275,6 +55686,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -55413,6 +55829,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -55580,6 +56001,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -55743,6 +56169,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -55970,6 +56401,11 @@
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
         },
         {
+          "path": "src/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Mention.ts"
+        },
+        {
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
@@ -56040,9 +56476,19 @@
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -56213,6 +56659,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -56395,6 +56846,11 @@
           "path": "src/domain/RecordQuery.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -56789,6 +57245,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -56910,6 +57371,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -57038,6 +57504,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -57210,6 +57681,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -57312,6 +57788,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -57681,6 +58162,11 @@
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -57889,6 +58375,11 @@
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -58106,6 +58597,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -58283,6 +58779,11 @@
           "path": "src/domain/RunPolicy.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RunPolicy.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -58582,6 +59083,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -58764,6 +59270,11 @@
           "path": "src/domain/WorkspaceMap.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/WorkspaceMap.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -59009,6 +59520,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -59246,6 +59762,11 @@
           "path": "src/domain/StepCatalog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/StepCatalog.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -59510,6 +60031,11 @@
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -59789,6 +60315,11 @@
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -59965,6 +60496,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -60188,6 +60724,11 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -60342,6 +60883,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -60481,6 +61027,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -60615,6 +61166,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -60722,6 +61278,11 @@
           "path": "src/domain/Terminal.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Terminal.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -60868,6 +61429,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -60974,6 +61540,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -61217,6 +61788,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -61416,6 +61992,11 @@
           "target": "~/src/ui/uicontext/components/domain/ToolCall.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -61574,6 +62155,11 @@
           "path": "src/domain/Syntax.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Syntax.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -62177,6 +62763,11 @@
           "target": "~/src/ui/uicontext/components/domain/ToolCall.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -62401,6 +62992,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -62563,6 +63159,11 @@
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -62733,6 +63334,11 @@
           "target": "~/src/ui/uicontext/components/domain/Persona.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -62850,6 +63456,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -63124,6 +63735,11 @@
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -64024,6 +64640,11 @@
           "target": "~/src/ui/uicontext/components/domain/Share.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -64219,6 +64840,11 @@
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -64371,6 +64997,11 @@
           "path": "src/domain/Share.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Share.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -64582,6 +65213,11 @@
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -64734,6 +65370,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -64900,6 +65541,11 @@
           "target": "~/src/ui/uicontext/components/domain/Question.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -65062,6 +65708,11 @@
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -65293,6 +65944,11 @@
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -65485,6 +66141,11 @@
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -65681,6 +66342,11 @@
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -65863,6 +66529,11 @@
           "path": "src/domain/Proposal.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Proposal.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -66167,6 +66838,11 @@
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
         },
         {
+          "path": "src/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Mention.ts"
+        },
+        {
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
@@ -66237,9 +66913,19 @@
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -66474,6 +67160,11 @@
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -66668,6 +67359,11 @@
           "target": "~/src/ui/uicontext/components/InlineAi.core.ts"
         },
         {
+          "path": "src/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Mention.ts"
+        },
+        {
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
@@ -66743,6 +67439,11 @@
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -66751,6 +67452,11 @@
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -66980,9 +67686,19 @@
           "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -67114,6 +67830,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -67243,6 +67964,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -67354,6 +68080,11 @@
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -67727,6 +68458,11 @@
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -67944,6 +68680,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -68168,6 +68909,11 @@
           "path": "src/domain/RecordTree.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RecordTree.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -68409,6 +69155,11 @@
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -68646,6 +69397,11 @@
           "path": "src/domain/RecordQuery.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -68910,6 +69666,11 @@
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -69216,6 +69977,11 @@
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -69468,6 +70234,11 @@
           "path": "src/domain/RecordQuery.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -69727,6 +70498,11 @@
           "path": "src/domain/RecordQuery.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -70204,6 +70980,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -70439,6 +71220,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -70738,6 +71524,11 @@
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -70877,6 +71668,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -70999,6 +71795,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -71163,6 +71964,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -71339,6 +72145,16 @@
           "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -71492,9 +72308,19 @@
           "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -71672,6 +72498,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -71807,6 +72638,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -71923,6 +72759,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -72043,6 +72884,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -72161,6 +73007,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -72277,6 +73128,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -72407,6 +73263,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -72510,6 +73371,16 @@
           "target": "~/src/ui/uicontext/components/Blocks.ts"
         },
         {
+          "path": "src/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Mention.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
           "path": "src/domain/AiFill.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
@@ -72560,9 +73431,19 @@
           "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -72626,6 +73507,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -72694,6 +73580,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -72807,6 +73698,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -72949,6 +73845,11 @@
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -73060,6 +73961,11 @@
           "path": "src/domain/Saas.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Saas.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -73355,6 +74261,11 @@
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -73363,6 +74274,11 @@
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -73566,6 +74482,11 @@
           "path": "src/domain/Saas.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Saas.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -79341,6 +80262,11 @@
           "target": "~/src/ui/uicontext/components/domain/Team.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -79364,6 +80290,11 @@
           "path": "src/editor.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/editor.stylex.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -80635,6 +81566,11 @@
           "target": "~/src/ui/uicontext/components/domain/Team.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -80663,6 +81599,11 @@
           "path": "src/editor.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/editor.stylex.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -83064,6 +84005,11 @@
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -83072,6 +84018,11 @@
           "path": "src/editor.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/editor.stylex.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -85328,7 +86279,6 @@
         "checkfu/uicontext/button",
         "checkfu/uicontext/channel",
         "checkfu/uicontext/composer",
-        "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/empty-state",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/input",
@@ -85434,6 +86384,11 @@
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -85849,6 +86804,11 @@
           "path": "src/domain/Team.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Team.ts"
+        },
+        {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -87122,7 +88082,6 @@
         "checkfu/uicontext/comments",
         "checkfu/uicontext/connections",
         "checkfu/uicontext/context-menu",
-        "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/empty-state",
         "checkfu/uicontext/event-triggers",
         "checkfu/uicontext/file-library",
@@ -87376,6 +88335,11 @@
           "target": "~/src/ui/uicontext/components/domain/Team.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -87616,7 +88580,6 @@
         "checkfu/uicontext/context-menu",
         "checkfu/uicontext/copy-button",
         "checkfu/uicontext/dialog",
-        "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/empty-state",
         "checkfu/uicontext/file-library",
         "checkfu/uicontext/glyphs",
@@ -87766,6 +88729,11 @@
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -88079,6 +89047,11 @@
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -88729,6 +89702,11 @@
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -88742,6 +89720,11 @@
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -89198,6 +90181,11 @@
           "target": "~/src/ui/uicontext/components/CommandMenu.core.ts"
         },
         {
+          "path": "src/CommentEditor.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CommentEditor.core.ts"
+        },
+        {
           "path": "src/Comments.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Comments.core.ts"
@@ -89573,6 +90561,11 @@
           "target": "~/src/ui/uicontext/components/domain/Team.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/TextSearch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/TextSearch.ts"
@@ -89606,6 +90599,11 @@
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -90036,6 +91034,11 @@
           "path": "src/native/ColorDot.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/ColorDot.ts"
+        },
+        {
+          "path": "src/native/CommentEditor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CommentEditor.ts"
         },
         {
           "path": "src/native/Comments.ts",
@@ -91072,6 +92075,11 @@
           "target": "~/src/ui/uicontext/components/Clipboard.ts"
         },
         {
+          "path": "src/CommentEditor.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CommentEditor.core.ts"
+        },
+        {
           "path": "src/Comments.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Comments.core.ts"
@@ -91572,6 +92580,11 @@
           "target": "~/src/ui/uicontext/components/domain/Team.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -91600,6 +92613,11 @@
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -92000,6 +93018,11 @@
           "path": "src/native/Clipboard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Clipboard.ts"
+        },
+        {
+          "path": "src/native/CommentEditor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CommentEditor.ts"
         },
         {
           "path": "src/native/Comments.ts",
@@ -93026,6 +94049,11 @@
           "target": "~/src/ui/uicontext/components/domain/Team.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/TextSearch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/TextSearch.ts"
@@ -93054,6 +94082,11 @@
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -94224,6 +95257,11 @@
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -94237,6 +95275,11 @@
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -94952,6 +95995,11 @@
           "target": "~/src/ui/uicontext/components/frame.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -95630,6 +96678,11 @@
           "target": "~/src/ui/uicontext/components/frame.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -96153,6 +97206,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Mention.ts"
+        },
+        {
           "path": "src/Menu.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Menu.core.ts"
@@ -96238,6 +97296,11 @@
           "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -96251,6 +97314,11 @@
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -96779,6 +97847,11 @@
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -97387,6 +98460,11 @@
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -98235,6 +99313,11 @@
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -99096,6 +100179,11 @@
           "target": "~/src/ui/uicontext/components/domain/Terminal.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/TextSearch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/TextSearch.ts"
@@ -99124,6 +100212,11 @@
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -100009,6 +101102,11 @@
           "target": "~/src/ui/uicontext/components/frame.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -100642,6 +101740,11 @@
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -100655,6 +101758,11 @@
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -101363,6 +102471,11 @@
           "target": "~/src/ui/uicontext/components/domain/Team.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -101386,6 +102499,11 @@
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -102757,6 +103875,11 @@
           "target": "~/src/ui/uicontext/components/domain/Team.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -102775,6 +103898,11 @@
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -103702,9 +104830,19 @@
           "target": "~/src/ui/uicontext/components/Clipboard.ts"
         },
         {
+          "path": "src/CommentEditor.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CommentEditor.core.ts"
+        },
+        {
           "path": "src/Comments.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Comments.core.ts"
+        },
+        {
+          "path": "src/Composer.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Composer.core.ts"
         },
         {
           "path": "src/Connect.core.ts",
@@ -103717,14 +104855,29 @@
           "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
         },
         {
+          "path": "src/Editor.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Editor.core.ts"
+        },
+        {
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emoji.core.ts"
+        },
+        {
           "path": "src/EventTriggers.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/EventTriggers.core.ts"
+        },
+        {
+          "path": "src/FilePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
         },
         {
           "path": "src/Members.core.ts",
@@ -103952,6 +105105,11 @@
           "target": "~/src/ui/uicontext/components/domain/ChangePolicy.ts"
         },
         {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
           "path": "src/domain/ClientGrant.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/ClientGrant.ts"
@@ -103965,6 +105123,11 @@
           "path": "src/domain/Csv.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Csv.ts"
+        },
+        {
+          "path": "src/domain/DateWords.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/DateWords.ts"
         },
         {
           "path": "src/domain/EventTrigger.ts",
@@ -104042,6 +105205,11 @@
           "target": "~/src/ui/uicontext/components/domain/Team.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -104060,6 +105228,11 @@
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -104142,6 +105315,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/dialog.ts"
         },
         {
+          "path": "src/locale/en/editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/editor.ts"
+        },
+        {
           "path": "src/locale/en/eventTriggers.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/eventTriggers.ts"
@@ -104150,6 +105328,11 @@
           "path": "src/locale/en/fileLibrary.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/fileLibrary.ts"
+        },
+        {
+          "path": "src/locale/en/filePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/filePicker.ts"
         },
         {
           "path": "src/locale/en/formControls.ts",
@@ -104317,6 +105500,11 @@
           "target": "~/src/ui/uicontext/components/native/Clipboard.ts"
         },
         {
+          "path": "src/native/CommentEditor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CommentEditor.ts"
+        },
+        {
           "path": "src/native/Comments.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Comments.ts"
@@ -104360,6 +105548,11 @@
           "path": "src/native/EdgeFade.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EdgeFade.ts"
+        },
+        {
+          "path": "src/native/Editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Editor.ts"
         },
         {
           "path": "src/native/EmptyState.ts",
@@ -104415,6 +105608,11 @@
           "path": "src/native/NumberInput.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/NumberInput.ts"
+        },
+        {
+          "path": "src/native/Prose.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Prose.ts"
         },
         {
           "path": "src/native/QueryView.ts",
@@ -104480,6 +105678,11 @@
           "path": "src/native/TextField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -104765,9 +105968,39 @@
           "target": "~/src/ui/uicontext/components/Blocks.ts"
         },
         {
+          "path": "src/CommentEditor.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CommentEditor.core.ts"
+        },
+        {
           "path": "src/Comments.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Comments.core.ts"
+        },
+        {
+          "path": "src/Composer.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Composer.core.ts"
+        },
+        {
+          "path": "src/Editor.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Editor.core.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emoji.core.ts"
+        },
+        {
+          "path": "src/FilePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
         },
         {
           "path": "src/Mention.ts",
@@ -104940,9 +106173,19 @@
           "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
         },
         {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
+        },
+        {
+          "path": "src/domain/DateWords.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/DateWords.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -104990,6 +106233,11 @@
           "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
         },
         {
+          "path": "src/domain/TextRange.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -105003,6 +106251,11 @@
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -105055,9 +106308,19 @@
           "target": "~/src/ui/uicontext/components/locale/en/dialog.ts"
         },
         {
+          "path": "src/locale/en/editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/editor.ts"
+        },
+        {
           "path": "src/locale/en/fileLibrary.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/fileLibrary.ts"
+        },
+        {
+          "path": "src/locale/en/filePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/filePicker.ts"
         },
         {
           "path": "src/locale/en/formControls.ts",
@@ -105145,6 +106408,11 @@
           "target": "~/src/ui/uicontext/components/native/Button.ts"
         },
         {
+          "path": "src/native/CommentEditor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CommentEditor.ts"
+        },
+        {
           "path": "src/native/Comments.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Comments.ts"
@@ -105180,6 +106448,11 @@
           "target": "~/src/ui/uicontext/components/native/EdgeFade.ts"
         },
         {
+          "path": "src/native/Editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Editor.ts"
+        },
+        {
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
@@ -105203,6 +106476,11 @@
           "path": "src/native/Menu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Menu.ts"
+        },
+        {
+          "path": "src/native/Prose.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Prose.ts"
         },
         {
           "path": "src/native/QueryView.ts",
@@ -105238,6 +106516,11 @@
           "path": "src/native/TextField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
         },
         {
           "path": "src/native/Theme.ts",

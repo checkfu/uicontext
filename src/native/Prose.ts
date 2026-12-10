@@ -7,6 +7,8 @@ import { Icon } from "./Icon.ts"
 import { themed, themeOf, themeSource } from "./Theme.ts"
 import { TextLink } from "./TextLink.ts"
 import { Citation, citationName, splitCitations } from "../domain/Citation.ts"
+import { Actor } from "../domain/Actor.ts"
+import { mentionSegments } from "../Mention.ts"
 
 // Prose on a phone: Markdown from people and agents as native text. Bold, italics, code, links,
 // headings, lists, task lists, quotes, code blocks and tables each draw as the platform's own; a link
@@ -58,6 +60,8 @@ const styles = themed((t) => {
 		cell: { width: 140, paddingHorizontal: t.space.md, paddingVertical: t.space.sm },
 		headCell: { fontWeight: t.weight.semibold },
 		caret: { color: t.color.faint },
+		mention: { color: t.color.info, fontWeight: t.weight.medium },
+		mentionAgent: { color: t.color.agent },
 		cite: { ...t.type.meta, fontSize: 12, fontWeight: t.weight.semibold, color: t.color.accent, backgroundColor: t.color.selected, fontVariant: ["tabular-nums"] },
 	} as const
 })
@@ -86,6 +90,8 @@ export const ProseProps = /* @__PURE__ */ Schema.Struct({
 	streaming: Schema.optional(Schema.Boolean),
 	/** what an answer cites: each `[n]` marker naming one draws as a small number to press */
 	citations: Schema.optional(Schema.Array(Citation)),
+	/** who "@Name" in the words can be: each one named draws in the mention color (an agent's own) */
+	mentions: Schema.optional(Schema.Array(Actor)),
 })
 export type ProseProps = typeof ProseProps.Type
 
@@ -131,16 +137,26 @@ export const Prose = Native.component({
 
 		const citations = h.props.citations ?? []
 		// plain words with their `[n]` markers drawn as numbers
-		const cited = (text: string, i: number) =>
+		const cited = (text: string, i: number | string) =>
 			citations.length === 0 ? [text] : splitCitations(text, citations).map((part, j) => {
 				if (typeof part === "string") return part
 				const marker = h.text.key(`c${i}:${j}`).style(s.cite).prop("accessibilityLabel", citationName(part)).children(`\u2009${part.label}\u2009`)
 				return part.unavailable === true ? marker : TextLink(h, marker, () => ProseMessage.PressedCitation({ id: part.id }))
 			})
+		const mentions = h.props.mentions ?? []
+		// plain words with their "@Name" mentions picked out
+		const named = (text: string, i: number) =>
+			mentions.length === 0
+				? cited(text, i)
+				: mentionSegments(text, mentions).flatMap((part, j) =>
+						part._tag === "Text"
+							? cited(part.text, `${i}.${j}`)
+							: [h.text.key(`m${i}:${j}`).style({ ...s.mention, ...(part.actor.kind === "person" ? {} : s.mentionAgent) }).children(part.text)],
+					)
 		const inline = (content: ReadonlyArray<Inline>) =>
 			withAddresses(content).flatMap((run, i) => {
 				const marks = run.marks ?? []
-				if (marks.length === 0 && run.href === undefined) return cited(run.text, i)
+				if (marks.length === 0 && run.href === undefined) return named(run.text, i)
 				const style = Object.assign({}, ...marks.map((mark) => s[mark]), run.href === undefined ? {} : s.link)
 				const href = run.href
 				// code pads with narrow no-break spaces: a line can't end on its padding, an empty chip

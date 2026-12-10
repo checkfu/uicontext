@@ -5,7 +5,7 @@ import { initials } from "./domain/Format.ts"
 import { Glyph } from "./domain/Glyph.ts"
 import { color, corner, font, stroke, weight } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { agentMark, agentSpark } from "./icons/paths.ts"
+import { agentMark, agentSpark } from "./icons/agent.ts"
 
 const styles = stylex.create({
 	icon: { flexShrink: 0 },

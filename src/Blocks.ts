@@ -2,6 +2,7 @@ import { Schema } from "effect"
 import { BlockButton } from "./domain/BlockButton.ts"
 import { OptionTone } from "./domain/OptionTone.ts"
 import { formatBytes } from "./domain/Upload.ts"
+import type { Point, Range } from "./domain/TextRange.ts"
 
 // The block model behind Editor: a page is a flat list of blocks, each with an id, a type, inline
 // content and an indent (nesting is the indent, as in an outline). Everything here is plain data and
@@ -156,12 +157,7 @@ export type Block = typeof Block.Type
 export const BlockColor = OptionTone
 export type BlockColor = typeof OptionTone.Type
 
-export const Point = /* @__PURE__ */ Schema.Struct({ block: Schema.String, offset: Schema.Number })
-export type Point = typeof Point.Type
-
-/** A selection: where it started and where it ends, in either order. */
-export const Range = /* @__PURE__ */ Schema.Struct({ anchor: Point, focus: Point })
-export type Range = typeof Range.Type
+export { Point, Range } from "./domain/TextRange.ts"
 
 /** The result of an edit: the new blocks and where the caret goes. */
 export interface Edit {
