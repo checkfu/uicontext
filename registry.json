@@ -22818,6 +22818,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Calendar.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Calendar.core.ts"
+        },
+        {
           "path": "src/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Direction.ts"
@@ -22866,6 +22871,11 @@
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -77658,6 +77668,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Calendar.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Calendar.core.ts"
+        },
+        {
           "path": "src/FilterValues.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FilterValues.core.ts"
@@ -77666,6 +77681,11 @@
           "path": "src/ViewToolbar.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ViewToolbar.core.ts"
+        },
+        {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
         },
         {
           "path": "src/direction/key.ts",

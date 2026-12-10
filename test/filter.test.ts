@@ -18,7 +18,7 @@ import {
 	type SavedView,
 } from "../src/Filter.ts"
 import { viewOf } from "../src/domain/Record.ts"
-import { arrangeChoices, choiceCounts, withoutCondition } from "../src/FilterValues.core.ts"
+import { arrangeChoices, choiceCounts, countWith, datePresets, findChoices, presetOf, typedDate, withoutCondition } from "../src/FilterValues.core.ts"
 import { operatorLabel, operatorsOf } from "../src/ViewToolbar.core.ts"
 import type { Item, Property } from "../src/Property.ts"
 
@@ -524,6 +524,60 @@ describe("value lists", () => {
 		expect(html).toMatch(/Todo<\/span><span[^>]*>2<\/span>/u)
 		expect(html).not.toContain(">Done<")
 		expect(html).toContain("Show 1 with no matches")
+	})
+})
+
+describe("date quick picks and finding values", () => {
+	const today = "2026-12-10"
+
+	it("offers today, spans back from today and no date, each with how many it keeps", () => {
+		const presets = datePresets(today)
+		expect(presets.map((p) => [p.id, p.op, p.value])).toEqual([
+			["today", "is", "2026-12-10"],
+			["week", "after", "2026-12-03"],
+			["month", "after", "2026-11-10"],
+			["quarter", "after", "2026-09-10"],
+			["year", "after", "2025-12-10"],
+			["none", "isEmpty", null],
+		])
+		const none = { match: "all" as const, conditions: [] }
+		const count = (id: string) => {
+			const p = presets.find((x) => x.id === id)!
+			return countWith(items, none, properties, { key: "due", op: p.op, value: p.value })
+		}
+		expect([count("today"), count("week"), count("month"), count("none")]).toEqual([1, 1, 2, 1])
+		expect(presetOf(presets, { key: "due", op: "after", value: "2026-12-03" })?.id).toBe("week")
+		expect(presetOf(presets, { key: "due", op: "isEmpty", value: null })?.id).toBe("none")
+		expect(presetOf(presets, { key: "due", op: "after", value: "2026-12-04" })).toBeUndefined()
+	})
+
+	it("reads a typed date: words back from today keep what's after, a day keeps the operator", () => {
+		expect(typedDate("10 days ago", "is", { today })).toEqual({ op: "after", value: "2026-11-30" })
+		expect(typedDate("2026-12-01", "before", { today })).toEqual({ op: "before", value: "2026-12-01" })
+		expect(typedDate("Dec 1", "isEmpty", { today, locale: "en-US" })).toEqual({ op: "is", value: "2026-12-01" })
+		expect(typedDate("soon-ish", "is", { today })).toBeNull()
+	})
+
+	it("finds choices by name across fields, those starting with the words first", () => {
+		const fields: ReadonlyArray<Property> = [
+			...properties,
+			{ key: "team", label: "Team", kind: "select", options: [{ value: "web", label: "Web" }, { value: "docs", label: "Docs site" }] },
+		]
+		expect(findChoices(fields, "do").map((f) => `${f.property.label} › ${f.option.label}`)).toEqual(["Status › Done", "Labels › Docs", "Team › Docs site", "Status › Todo"])
+		expect(findChoices(fields, "")).toEqual([])
+	})
+
+	it("adds a found choice as a whole condition, picks a quick pick, and takes typed words", () => {
+		const s = Story.start(FilterBar, props({ filter: { match: "all", conditions: [] } }))
+		s.send(FilterBarMessage.AddedChoice({ key: "labels", choice: "bug" }))
+		s.emitted(FilterBarEvents.RequestedChangeFilter({ filter: { match: "all", conditions: [{ key: "labels", op: "hasAny", value: ["bug"] }] } }))
+		const dated = Story.start(FilterBar, props({ filter: { match: "all", conditions: [{ key: "due", op: "is", value: null }] } }))
+		dated.send(FilterBarMessage.PickedCondition({ index: 0, op: "after", value: "2026-12-03" }))
+		dated.emitted(FilterBarEvents.RequestedChangeFilter({ filter: { match: "all", conditions: [{ key: "due", op: "after", value: "2026-12-03" }] } }))
+		dated.send(FilterBarMessage.UpdatedQuery({ query: "2 weeks ago" }))
+		dated.send(FilterBarMessage.SubmittedDateText({ index: 0, today }))
+		dated.emitted(FilterBarEvents.RequestedChangeFilter({ filter: { match: "all", conditions: [{ key: "due", op: "after", value: "2026-11-26" }] } }))
+		expect(dated.model.query).toBe("")
 	})
 })
 

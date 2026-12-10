@@ -211,6 +211,8 @@ export const ViewToolbarProps = /* @__PURE__ */ Schema.Struct({
 	 * it (under the rest of the filter), and choices none hold fold away
 	 */
 	items: Schema.optional(Schema.Array(Item)),
+	/** today in the reader's time zone, an ISO day, for a date field's quick picks; the device's by default */
+	today: Schema.optional(Schema.String),
 	/** the locale numbers and dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
 	/**
