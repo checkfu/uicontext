@@ -35327,7 +35327,7 @@
       "name": "workspace-list",
       "type": "registry:item",
       "title": "Workspace List",
-      "description": "Parallel agents' workspaces grouped by repository, each with its status and branch.",
+      "description": "Parallel agents’ workspaces grouped by repository or status, each with its status and branch; mark one done, fold working agents, archive finished ones.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.1"
