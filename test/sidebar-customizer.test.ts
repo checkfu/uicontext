@@ -4,7 +4,7 @@ import { Locator, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import type { FrameSection } from "../src/frame.ts"
-import { arrangeSections, isShown, orderedLinks, sectionKey, withMove, withShow } from "../src/domain/SidebarLayout.ts"
+import { arrangeSections, isShown, orderedLinks, sectionKey, withDrop, withMove, withShow } from "../src/domain/SidebarLayout.ts"
 import { SidebarCustomizer, SidebarLayout } from "../src/SidebarCustomizer.ts"
 import { run } from "./kit-harness.ts"
 
@@ -30,6 +30,15 @@ describe("sidebar layout", () => {
 		const moved = withMove({}, sections[0]!, 0, 2, 0)
 		expect(moved.order).toEqual({ you: ["drafts", "inbox", "mine"] })
 		expect(withMove(moved, sections[0]!, 0, 0, 3)).toBe(moved)
+	})
+
+	it("drops a dragged link before another, or last, and ignores a section or link it doesn't know", () => {
+		expect(withDrop({}, sections, { section: "you", item: "drafts", before: "inbox" }).order).toEqual({ you: ["drafts", "inbox", "mine"] })
+		expect(withDrop({}, sections, { section: "you", item: "inbox", before: "drafts" }).order).toEqual({ you: ["mine", "inbox", "drafts"] })
+		expect(withDrop({}, sections, { section: "you", item: "inbox", before: null }).order).toEqual({ you: ["mine", "drafts", "inbox"] })
+		const layout = { badge: "dot" as const }
+		expect(withDrop(layout, sections, { section: "nowhere", item: "inbox", before: null })).toBe(layout)
+		expect(withDrop(layout, sections, { section: "you", item: "gone", before: null })).toBe(layout)
 	})
 
 	it("shows badged links only while they have a count, hides never, and drops a section left empty", () => {

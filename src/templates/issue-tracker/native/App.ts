@@ -35,7 +35,7 @@ import { IssuesLive } from "../services/Issues.ts"
 import { isSnoozed } from "../components/triage.ts"
 import { SidebarCustomizer } from "../../../native/SidebarCustomizer.ts"
 import { Preferences } from "./screens/Preferences.ts"
-import { arrangeSections, SidebarLayout } from "../../../domain/SidebarLayout.ts"
+import { arrangeSections, SidebarLayout, withDrop } from "../../../domain/SidebarLayout.ts"
 import { AddLabelTo, ArchiveIssues, ConvertToProject, DeleteIssues, ChangeFavorites, DiscardIssueDrafts, FavoriteIssues, SaveIssueDraft, ChangeView, ChangeCycle, SaveProject, TrashProject, ChangeComment, ChangeFiles, DescribeIssue, SetBlockers, ChangeLinks, ChangeNotifications, ChangePullRequest, SummarizeDiscussion, CreateIssue, CopyIssue, RemindAbout, ChangeUpdate, ChangeResources, PostProjectUpdate, DecideSuggestion, EditIssue, SetIssueValues, TriageIssue } from "../writes.ts"
 import { ListSuggestions } from "../queries/ListSuggestions.ts"
 import { SearchIssues } from "../queries/SearchIssues.ts"
@@ -76,6 +76,8 @@ const TrackerMessage = UiSchema.TaggedEnum({
 	ToggledCustomize: { open: Schema.Boolean },
 	ToggledPreferences: { open: Schema.Boolean },
 	ChangedSidebar: { layout: SidebarLayout },
+	/** a Plan link dragged: where the finger is, and the order it dropped into */
+	LiftedLink: { lift: Schema.Struct({ item: Schema.NullOr(Schema.String), dy: Schema.Number }), layout: SidebarLayout },
 	PressedBack: {},
 	Opened: { href: Schema.String },
 	PressedNewIssue: {},
@@ -306,6 +308,7 @@ const TrackerShell = Native.component({
 		ToggledCustomize: ($, { open }) => $.evolve({ customizing: open, drawer: open ? false : $.model.drawer }),
 		ToggledPreferences: ($, { open }) => $.evolve({ preferring: open, drawer: open ? false : $.model.drawer }),
 		ChangedSidebar: ($, { layout }) => $.evolve({ sidebar: layout }),
+		LiftedLink: ($, { lift, layout }) => $.evolve({ lift, sidebar: layout }),
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
 		// a place from the drawer or the tab bar takes the place of the one showing; over an issue, a
@@ -444,7 +447,8 @@ const TrackerShell = Native.component({
 		const sections: ReadonlyArray<FrameSection> = [
 			places,
 			favoriteLinks,
-			{ id: "plan", label: "Plan", items: [
+			// dragged into the person's order, as Favorites are
+			{ id: "plan", label: "Plan", reorderable: true, items: [
 				{ id: "triage", label: "Triage", href: link(IssueTrackerRoute.Triage()), icon: "funnel", ...(triage > 0 ? { count: triage } : {}) },
 				// shown while there are drafts, or on their screen
 				...(drafts.length > 0 || current === "issue-drafts" ? [{ id: "issue-drafts", label: "Drafts", href: link(IssueTrackerRoute.IssueDrafts()), icon: "pencil" as const, ...(drafts.length > 0 ? { count: drafts.length } : {}) }] : []),
@@ -480,7 +484,7 @@ const TrackerShell = Native.component({
 						onSelect: (event, l) => (event._tag === "RequestedPick" ? TrackerMessage.PickedLinkAction({ link: l, value: event.value }) : undefined),
 					},
 					sections: arrangeSections(sections, model.sidebar),
-					reorder: { lift: model.lift, onChange: (lift, move) => TrackerMessage.LiftedFavorite({ lift, move }) },
+					reorder: { lift: model.lift, onChange: (lift, move) => (move === null || move.section === "favorites" ? TrackerMessage.LiftedFavorite({ lift, move }) : TrackerMessage.LiftedLink({ lift, layout: withDrop(model.sidebar, sections, move) })) },
 					...(model.sidebar.badge === undefined ? {} : { badge: model.sidebar.badge }),
 					tabBar: places.items,
 					current,

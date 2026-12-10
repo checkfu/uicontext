@@ -42,6 +42,7 @@ import { type IssueScope, IssueTrackerRoute, MINE, searchRoute, SIDEBAR, viewHre
 import { IssuesLive } from "./services/Issues.ts"
 import { isSnoozed } from "./components/triage.ts"
 import { arrangeSections, SidebarCustomizer, SidebarLayout } from "../../SidebarCustomizer.ts"
+import { withDrop } from "../../domain/SidebarLayout.ts"
 import { pageKeys } from "../../PageKeys.ts"
 import { labels, localeOf, localeSource } from "../../Locale.ts"
 import { ChangeFavorites, CreateIssue, SetIssueValues, TrashProject } from "./writes.ts"
@@ -440,7 +441,8 @@ export const IssueTrackerNoDeps = Html.component({
 			// shown while there are drafts, or on their page
 			...(drafts.length > 0 || current === "issue-drafts" ? [{ id: "issue-drafts", label: "Drafts", href: IssueTrackerRoute.print(IssueTrackerRoute.IssueDrafts()), icon: "pencil" as const, count: drafts.length > 0 ? drafts.length : undefined }] : []),
 		] }
-		const screens: FrameSection = { id: "workspace", label: "Workspace", items: [
+		// dragged into the person's order, as Favorites are
+		const screens: FrameSection = { id: "workspace", label: "Workspace", reorderable: true, items: [
 			{ id: "issues", label: teamViews[0]?.label ?? "All issues", href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()), icon: "issues" },
 			{ id: "cycles", label: "Cycles", href: IssueTrackerRoute.print(IssueTrackerRoute.Cycles()), icon: "clock" },
 			{ id: "projects", label: "Projects", href: IssueTrackerRoute.print(IssueTrackerRoute.Projects()), icon: "target" },
@@ -517,7 +519,7 @@ export const IssueTrackerNoDeps = Html.component({
 						current,
 						create: { label: "New issue", key: "c", pressed: IssueTrackerMessage.RequestedCreate({ values: {} }) },
 						sections: arrangeSections(sections, model.sidebar),
-						reorder: (move) => IssueTrackerMessage.MovedFavorite(move),
+						reorder: (move) => (move.section === "favorites" ? IssueTrackerMessage.MovedFavorite(move) : IssueTrackerMessage.ChangedSidebar({ layout: withDrop(model.sidebar, sections, move) })),
 						...(model.sidebar.badge === undefined ? {} : { badge: model.sidebar.badge }),
 						main: page,
 					}),

@@ -1101,6 +1101,23 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("moves a Plan link up the drawer, as Favorites move", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
+				const plan = () => Locator.elements(play.root.container).flatMap((n) => {
+					const id = String(n.props?.["testID"] ?? "")
+					return id.startsWith("frame-link-") && ["triage", "cycles", "projects", "views", "archive", "settings"].includes(id.slice(11)) ? [id.slice(11)] : []
+				})
+				expect(plan()).toEqual(["triage", "cycles", "projects", "views", "archive", "settings"])
+				yield* play.fire(Locator.testId("frame-link-settings"), "accessibilityAction", { actionName: "moveUp" })
+				yield* play.expect(Locator.testId("frame-link-settings")).toExist()
+				expect(plan()).toEqual(["triage", "cycles", "projects", "views", "settings", "archive"])
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("snoozes an issue out of triage until the next cycle, and brings it back", () =>
 		run(
 			Effect.gen(function* () {
