@@ -10,6 +10,8 @@ export interface FrameLink {
 	/** a printed route */
 	readonly href: string
 	readonly icon?: IconName | undefined
+	/** the icon's color, as `dot` takes one (a saved view's) */
+	readonly tint?: string | undefined
 	/** a colored dot in place of the icon (a channel, a project) */
 	readonly dot?: string | undefined
 	readonly count?: number | undefined

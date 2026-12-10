@@ -19,12 +19,17 @@ import {
 	View,
 	ViewInput,
 	ViewLayout,
+	ViewIcon,
+	ViewMark,
 	viewOf,
 } from "./domain/Record.ts"
+import { OptionTone } from "./domain/OptionTone.ts"
 import { allows } from "./domain/Permission.ts"
 import { GlyphView } from "./Glyph.ts"
 import { Menu, type MenuEntry } from "./Menu.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
+import { anchorName, withAttr } from "./Anchor.ts"
+import { ViewMarkGlyph, ViewMarkPicker } from "./ViewMark.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, elevation, font, icon, leading, motion, space, stroke, tracking, weight, state } from "./tokens.stylex.ts"
@@ -41,6 +46,7 @@ import { only } from "./Emit.ts"
 import { Rating } from "./Rating.ts"
 import { given, labels, localeOf, localeSource } from "./Locale.ts"
 import { filterLabels } from "./locale/en/filter.ts"
+import { viewMarkLabels } from "./locale/en/viewMark.ts"
 import {
 	activeViewOf,
 	copyName,
@@ -96,6 +102,7 @@ const finishedLabel = {
 } as const satisfies Record<CompletedWindow, string>
 
 const { t } = labels(filterLabels)
+const markLabels = labels(viewMarkLabels)
 
 export {
 	copyName,
@@ -1258,6 +1265,8 @@ export const ViewToolbarModel = /* @__PURE__ */ Schema.Struct({
 	rename: Schema.optional(Schema.String),
 	/** the saved view waiting for its delete to be confirmed */
 	deleting: Schema.optional(Schema.NullOr(Schema.String)),
+	/** the saved view whose icon and color are open to change */
+	marking: Schema.optional(Schema.NullOr(Schema.String)),
 	/** the sort panel is open */
 	sorting: Schema.optional(Schema.Boolean),
 	/** the Display panel is open */
@@ -1325,6 +1334,12 @@ export const ViewToolbarMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	CancelledRename: {},
 	ClickedDuplicateView: { view: Schema.String },
 	ClickedShareView: { view: Schema.String, shared: Schema.Boolean },
+	/** "Icon and color" in a view's menu: opens the picker beside its tab */
+	PickedMarkView: { view: Schema.String },
+	/** the icon and color picker opened or closed */
+	ToggledMarkPanel: { open: Schema.Boolean },
+	/** a new icon or color for a saved view: from the picker, or an agent */
+	ChangedViewMark: { view: Schema.String, mark: ViewMark },
 })
 export type ViewToolbarMessage = typeof ViewToolbarMessage.Type
 
@@ -1470,6 +1485,12 @@ const ViewToolbarAgent = Agent.contract({
 			check: (_model, props, message: { readonly view: string }) =>
 				(props.views ?? []).some((v) => v.id === message.view) ? undefined : `There's no view ${message.view}.`,
 			targetOf: (_model, _props, message: { readonly view: string }) => ({ view: message.view }),
+		},
+		ChangedViewMark: {
+			description: `Give a saved view an icon and a color: { view: its id, mark: { icon: one of ${ViewIcon.literals.join(", ")} or null, tone: one of ${OptionTone.literals.join(", ")} or null } }`,
+			enabled: (_model, props) => props.locked === undefined && (props.views ?? []).length > 0,
+			check: (_model, props, message: { readonly view: string }) =>
+				(props.views ?? []).some((v) => v.id === message.view) ? undefined : `There's no view ${message.view}.`,
 		},
 		PickedEditField: {
 			description: "Open the field editor on a field by key, or on a new field (null)",
@@ -1726,6 +1747,7 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 		saving: null,
 		renaming: null,
 		deleting: null,
+		marking: null,
 		sorting: false,
 		displaying: false,
 		nonce: makeRequestNonce(),
@@ -1927,6 +1949,14 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 				if (saved === undefined || props.locked !== undefined || !allows(props.can, "shareViews")) return $.model
 				return (saved.shared === true) === shared ? $.model : $.emit(ViewToolbarEvents.RequestedShareView({ view: id, shared }))
 			},
+			PickedMarkView: ({ view: id }) =>
+				props.locked !== undefined || id !== props.active ? $.model : $.evolve({ marking: id, deleting: null, renaming: null }),
+			ToggledMarkPanel: ({ open }) => (open || model.marking == null ? $.model : $.evolve({ marking: null })),
+			ChangedViewMark: ({ view: id, mark }) => {
+				const saved = (props.views ?? []).find((v) => v.id === id)
+				if (saved === undefined || props.locked !== undefined) return $.model
+				return (saved.icon ?? null) === mark.icon && (saved.tone ?? null) === mark.tone ? $.model : $.emit(ViewToolbarEvents.RequestedMarkView({ view: id, mark }))
+			},
 		})
 	},
 	view: (h, model) => {
@@ -1938,6 +1968,7 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 		const editable = props.locked === undefined
 		const saving = model.saving !== null
 		const saveAsId = h.id("save-as")
+		const markId = h.id("mark")
 		const canEditFields = allows(props.can, "editFields")
 		const primary = view.sort[0]
 		const sortField = primary === undefined ? undefined : fieldIn(props, primary.key)
@@ -2112,6 +2143,7 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 					entries: [
 						{ _tag: "Item", value: "rename-view", label: t(h, "filter.rename") },
 						{ _tag: "Item", value: "duplicate-view", label: t(h, "filter.duplicate") },
+						{ _tag: "Item", value: "mark-view", label: markLabels.t(h, "viewMark.title") },
 						...(allows(props.can, "shareViews")
 							? [
 									active.shared === true
@@ -2131,10 +2163,31 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 								? ViewToolbarMessage.ClickedRenameView({ view: active.id })
 								: value === "duplicate-view"
 									? ViewToolbarMessage.ClickedDuplicateView({ view: active.id })
+									: value === "mark-view"
+										? ViewToolbarMessage.PickedMarkView({ view: active.id })
 									: value === "share-view" || value === "unshare-view"
 										? ViewToolbarMessage.ClickedShareView({ view: active.id, shared: value === "share-view" })
 										: undefined,
 				}),
+			})
+
+		const marking = model.marking == null ? undefined : (props.views ?? []).find((v) => v.id === model.marking && v.id === props.active)
+		const markPanel =
+			editable &&
+			active !== undefined &&
+			Popover(h, {
+				id: markId,
+				open: marking !== undefined,
+				anchor: withAttr("data-mark-anchor", markId),
+				onOpenChange: (open) => ViewToolbarMessage.ToggledMarkPanel({ open }),
+				label: markLabels.t(h, "viewMark.title"),
+				children: [
+					ViewMarkPicker(h, {
+						name: markId,
+						mark: { icon: active.icon ?? null, tone: active.tone ?? null },
+						onChange: (mark) => ViewToolbarMessage.ChangedViewMark({ view: active.id, mark }),
+					}),
+				],
 			})
 
 		// with no saved views the switcher has the first row to itself
@@ -2360,11 +2413,14 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 										type: "button",
 										"aria-current": v.id === props.active ? "true" : undefined,
 										title: v.id === props.active && editable ? t(h, "filter.doubleClickToRename") : undefined,
-										...sx(viewPill.pill, bar.tab, v.id === props.active && viewPill.current),
+										// the icon and color picker opens against the shown view's tab
+										"data-mark-anchor": v.id === props.active ? markId : undefined,
+										...sx(viewPill.pill, bar.tab, v.id === props.active && viewPill.current, v.id === props.active && anchorName(markId)),
 									})
 									.on("click", ViewToolbarMessage.ClickedView({ view: v.id }))
 									.on("dblclick", () => (v.id === props.active && editable ? ViewToolbarMessage.ClickedRenameView({ view: v.id }) : undefined))
 									.children(
+										ViewMarkGlyph(h, v),
 										v.label,
 										v.shared === true &&
 											h.svg
@@ -2397,6 +2453,7 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 						)
 					: h.div.attrs(sx(bar.actions)).children(...saveActions(), saveAs),
 				viewMenu,
+				markPanel,
 				props.locked !== undefined && h.span.attrs(sx(bar.locked)).children(props.locked),
 				layouts.length > 1 && !alone && h.span.attrs({ "aria-hidden": "true", ...sx(bar.divider, bar.wide) }),
 				...(layoutSwitch || []),

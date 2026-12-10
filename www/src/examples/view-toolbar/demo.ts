@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
-import { SavedView, View, viewOf } from "../../../../src/domain/Record.ts"
+import { markView, SavedView, View, ViewMark, viewOf } from "../../../../src/domain/Record.ts"
 import { Board } from "../../../../src/Board.ts"
 import { filterItems, ViewToolbar } from "../../../../src/Filter.ts"
 import { RecordList } from "../../../../src/RecordList.ts"
@@ -18,11 +18,13 @@ import { only } from "../../../../src/Emit.ts"
 // takes the same `records`, `fields` and `view`, so switching the layout is swapping the component.
 
 const savedViews: ReadonlyArray<SavedView> = [
-	{ id: "triage", label: "Triage", shared: true, view: viewOf({ groupBy: "status", sort: [{ key: "priority", direction: "asc" }] }, "list") },
-	{ id: "board", label: "By status", shared: true, view: viewOf({ groupBy: "status", hidden: ["customer", "impact"] }, "board") },
+	{ id: "triage", label: "Triage", shared: true, icon: "inbox", view: viewOf({ groupBy: "status", sort: [{ key: "priority", direction: "asc" }] }, "list") },
+	{ id: "board", label: "By status", shared: true, icon: "board", tone: "blue", view: viewOf({ groupBy: "status", hidden: ["customer", "impact"] }, "board") },
 	{
 		id: "customers",
 		label: "Customer asks",
+		icon: "star",
+		tone: "orange",
 		view: viewOf(
 			{
 				filter: { match: "all", conditions: [{ key: "customer", op: "isNotEmpty", value: null }] },
@@ -45,6 +47,7 @@ const Message = UiSchema.TaggedEnum({
 	RequestedSaveIssueView: { view: Schema.NullOr(Schema.String), label: Schema.String, config: View },
 	RequestedRenameIssueView: { view: Schema.String, label: Schema.String },
 	RequestedShareIssueView: { view: Schema.String, shared: Schema.Boolean },
+	RequestedMarkIssueView: { view: Schema.String, mark: ViewMark },
 	RequestedDeleteIssueView: { view: Schema.String },
 })
 
@@ -79,6 +82,8 @@ export const IssueViews = Html.component({
 			$.evolve({ views: (all) => all.map((v) => (v.id === view ? { ...v, label } : v)) }),
 		RequestedShareIssueView: ($, { view, shared }) =>
 			$.evolve({ views: (all) => all.map((v) => (v.id === view ? { ...v, shared } : v)) }),
+		RequestedMarkIssueView: ($, { view, mark }) =>
+			$.evolve({ views: (all) => all.map((v) => (v.id === view ? markView(v, mark) : v)) }),
 		// deleting the view on screen moves to the first one left
 		RequestedDeleteIssueView: ($, { view }) => {
 			const views = $.model.views.filter((v) => v.id !== view)
@@ -121,6 +126,7 @@ export const IssueViews = Html.component({
 					RequestedDeleteView: ({ view }) => Message.RequestedDeleteIssueView({ view }),
 					RequestedRenameView: ({ view, label }) => Message.RequestedRenameIssueView({ view, label }),
 					RequestedShareView: ({ view, shared }) => Message.RequestedShareIssueView({ view, shared }),
+					RequestedMarkView: ({ view, mark }) => Message.RequestedMarkIssueView({ view, mark }),
 				}),
 			}),
 			h.div.attrs(sx(styles.frame)).children(
@@ -157,7 +163,7 @@ export const IssueViews = Html.component({
 export const example = {
 	title: "Saved views",
 	description:
-		"Switch views as tabs. Change the filter, sort or grouping and Save or Reset; rename, duplicate, share or delete a view from its menu.",
+		"Switch views as tabs. Change the filter, sort or grouping and Save or Reset; rename, duplicate, mark, share or delete a view from its menu.",
 	stage: "fill",
 	uses: "board record-list data-grid",
 }

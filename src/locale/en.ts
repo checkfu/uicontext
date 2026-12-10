@@ -278,6 +278,7 @@ import { uploadQueueLabels } from "./en/uploadQueue.ts"
 import { usageLabels } from "./en/usage.ts"
 import { versionHistoryLabels } from "./en/versionHistory.ts"
 import { videoPlayerLabels } from "./en/videoPlayer.ts"
+import { viewMarkLabels } from "./en/viewMark.ts"
 import { viewportLabels } from "./en/viewport.ts"
 import { voiceInputLabels } from "./en/voiceInput.ts"
 import { wizardLabels } from "./en/wizard.ts"
@@ -569,6 +570,7 @@ export const en = {
 	...usageLabels,
 	...versionHistoryLabels,
 	...videoPlayerLabels,
+	...viewMarkLabels,
 	...viewportLabels,
 	...voiceInputLabels,
 	...wizardLabels,

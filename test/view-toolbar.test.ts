@@ -5,7 +5,7 @@ import { Effect, Layer, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import * as Agent from "../src/agent/Agent.ts"
 import { makeTools } from "../src/agent/AgentPage.ts"
-import { defaultView, type SavedView, sameView, View, type ViewInput, viewOf } from "../src/domain/Record.ts"
+import { defaultView, markOf, markView, type SavedView, sameView, View, type ViewInput, viewOf } from "../src/domain/Record.ts"
 import {
 	copyName,
 	suggestViewName,
@@ -319,6 +319,32 @@ describe("ViewToolbar manages saved views", () => {
 		t.emitted(ViewToolbarEvents.RequestedShareView({ view: "all", shared: false }))
 	})
 
+	it("marks a view with an icon and a color, and takes them off", () => {
+		const s = Story.start(ViewToolbar, props())
+		// only the shown view's picker opens
+		s.send(ViewToolbarMessage.PickedMarkView({ view: "all" }))
+		expect(s.model.marking ?? null).toBe(null)
+		s.send(ViewToolbarMessage.PickedMarkView({ view: "open" }))
+		expect(s.model.marking).toBe("open")
+		s.send(ViewToolbarMessage.ChangedViewMark({ view: "open", mark: { icon: "flag", tone: "red" } }))
+		s.emitted(ViewToolbarEvents.RequestedMarkView({ view: "open", mark: { icon: "flag", tone: "red" } }))
+		s.send(ViewToolbarMessage.ToggledMarkPanel({ open: false }))
+		expect(s.model.marking).toBe(null)
+		// the mark it already wears asks for nothing
+		const marked = views.map((v) => (v.id === "open" ? markView(v, { icon: "flag", tone: "red" }) : v))
+		const t = Story.start(ViewToolbar, props({ views: marked }))
+		t.send(ViewToolbarMessage.ChangedViewMark({ view: "open", mark: { icon: "flag", tone: "red" } }))
+		expect(t.current.emitted).toEqual([])
+		expect(markOf(marked[1]!)).toEqual({ icon: "flag", tone: "red" })
+		expect(markView(marked[1]!, { icon: null, tone: null })).toEqual(views[1])
+		// locked views keep their marks
+		const u = Story.start(ViewToolbar, props({ locked: "Views are locked" }))
+		u.send(ViewToolbarMessage.PickedMarkView({ view: "open" }))
+		u.send(ViewToolbarMessage.ChangedViewMark({ view: "open", mark: { icon: "star", tone: null } }))
+		expect(u.current.emitted).toEqual([])
+		expect(u.model.marking ?? null).toBe(null)
+	})
+
 	it("asks before deleting from the menu", () => {
 		const s = Story.start(ViewToolbar, props())
 		s.send(ViewToolbarMessage.PickedDeleteView({ view: "open" }))
@@ -376,6 +402,7 @@ const Page = Html.component({
 					RequestedDeleteView: () => undefined,
 					RequestedRenameView: () => undefined,
 					RequestedShareView: () => undefined,
+					RequestedMarkView: () => undefined,
 					RequestedEditField: () => undefined,
 					RequestedMakeDefault: () => undefined,
 				},
