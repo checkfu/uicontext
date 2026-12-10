@@ -80,16 +80,17 @@ const CohortTableMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 const CellRef = /* @__PURE__ */ Html.ref("CohortTable.cell", "td")
 const silent = () => Component.noop
 
-// eight steps of shade: shares from 0 to 100% land in one, and text turns light from the sixth on
+// eight steps of shade: shares from 0 to 100% land in one. From the sixth on the cell is the accent,
+// then deeper toward the text color, so its text keeps the accent's own contrast
 const heat = stylex.create({
 	h0: { backgroundColor: tint.accentWash },
 	h1: { backgroundColor: tint.accentWash },
 	h2: { backgroundColor: tint.accentStrong },
 	h3: { backgroundColor: tint.accentStrong },
 	h4: { backgroundColor: tint.accentEdge },
-	h5: { backgroundColor: `color-mix(in srgb, ${color.accent} 64%, transparent)`, color: color.accentFg },
-	h6: { backgroundColor: `color-mix(in srgb, ${color.accent} 74%, transparent)`, color: color.accentFg },
-	h7: { backgroundColor: `color-mix(in srgb, ${color.accent} 90%, transparent)`, color: color.accentFg },
+	h5: { backgroundColor: color.accent, color: color.accentFg },
+	h6: { backgroundColor: `color-mix(in srgb, ${color.accent} 88%, ${color.fg})`, color: color.accentFg },
+	h7: { backgroundColor: `color-mix(in srgb, ${color.accent} 76%, ${color.fg})`, color: color.accentFg },
 })
 const shades = [heat.h0, heat.h1, heat.h2, heat.h3, heat.h4, heat.h5, heat.h6, heat.h7] as const
 const shade = (share: number) => shades[Math.max(0, Math.min(7, Math.floor(share * 8)))]!
