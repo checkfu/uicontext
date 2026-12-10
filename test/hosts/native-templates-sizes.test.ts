@@ -15,8 +15,6 @@ import { DashboardNative } from "../../src/templates/saas-dashboard/native/App.t
 import { DashboardRoute } from "../../src/templates/saas-dashboard/routes.ts"
 import { TablesNative } from "../../src/templates/tables/native/App.ts"
 import { TablesRoute } from "../../src/templates/tables/routes.ts"
-import { TeamAssistantNative } from "../../src/templates/team-assistant/native/App.ts"
-import { TeamAssistantRoute } from "../../src/templates/team-assistant/routes.ts"
 import { WorkNative } from "../../src/templates/work/native/App.ts"
 import { WorkRoute } from "../../src/templates/work/routes.ts"
 import { type Hinge, LayoutProvider, LayoutReport } from "../../src/native/Layout.ts"
@@ -303,7 +301,6 @@ describe("every template on a tablet", () => {
 		["design tool", DesignToolNative, DesignRoute],
 		["dashboard", DashboardNative, DashboardRoute],
 		["tables", TablesNative, TablesRoute],
-		["team assistant", TeamAssistantNative, TeamAssistantRoute],
 		["work", WorkNative, WorkRoute],
 	]
 	for (const [name, App, routes] of apps) {

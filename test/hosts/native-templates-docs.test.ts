@@ -15,8 +15,6 @@ import { Docs } from "../../src/templates/doc-workspace/services/Docs.ts"
 import { inboxBadge } from "../../src/templates/doc-workspace/domain/Doc.ts"
 import { WorkNative } from "../../src/templates/work/native/App.ts"
 import { WorkRoute } from "../../src/templates/work/routes.ts"
-import { TeamAssistantNative } from "../../src/templates/team-assistant/native/App.ts"
-import { TeamAssistantRoute } from "../../src/templates/team-assistant/routes.ts"
 import { role } from "./native.ts"
 import { languages } from "../../src/native/tokens.ts"
 
@@ -135,95 +133,6 @@ describe("work on a phone", () => {
 				yield* play.expect(Locator.make("the scheduled toast", (root) => Locator.elements(root).filter((n) => Locator.textOf(n).startsWith("Scheduled ")).slice(-1))).toExist()
 			}),
 			{ routes: WorkRoute },
-		))
-})
-
-describe("team assistant on a phone", () => {
-	it("saves a new name from Save in the bar, live only while there's a change", () =>
-		run(
-			Effect.gen(function* () {
-				yield* (yield* Router.Router).navigate("/settings")
-				const play = yield* Play.make(TeamAssistantNative, RouterStack.props(TeamAssistantRoute))
-				yield* play.expect(Locator.testId("settings-name")).toExist()
-				expect(play.root.all(Locator.testId("bar-save"))[0]?.props?.["accessibilityState"]).toMatchObject({ disabled: true })
-				yield* play.fire(Locator.testId("settings-name"), "input", { value: "Wren" })
-				yield* play.expect(Locator.text("Members ask it with @Wren.")).toExist()
-				yield* play.fire(Locator.testId("bar-discard"), "press", press)
-				yield* play.expect(Locator.text("Members ask it with @Scout.")).toExist()
-				yield* play.fire(Locator.testId("settings-name"), "input", { value: "Wren" })
-				yield* play.fire(Locator.testId("bar-save"), "press", press)
-				yield* play.expect(Locator.text("The agent uses these from its next reply.")).toExist()
-			}),
-			{ routes: TeamAssistantRoute },
-		))
-
-	it("opens #triage, approves Scout's request, asks it for a summary, and replies in a thread", () =>
-		run(
-			Effect.gen(function* () {
-				const play = yield* Play.make(TeamAssistantNative, RouterStack.props(TeamAssistantRoute))
-				yield* play.fire(Locator.testId("channel-row-triage"), "press", press)
-				yield* play.expect(Locator.text("Move 3 issues to Payments")).toExist()
-				yield* play.fire(role("button", { name: "Approve" }), "press", press)
-				yield* play.expect(Locator.text("✓ Moved 3 issues to Payments")).toExist()
-				yield* play.expect(role("button", { name: "Approve" })).toBeAbsent()
-
-				const channel = Locator.testId("channel-triage")
-				yield* play.fire(Locator.testId("composer-field").pipe(Locator.inside(channel)), "input", { value: "@Scout summarize this channel" })
-				yield* play.fire(role("button", { name: "Send" }).pipe(Locator.inside(channel)), "press", press)
-				yield* play.expect(Locator.text("Here's #triage since yesterday")).toExist()
-
-				// the list lays out on a screen tall enough for the whole channel
-				yield* play.fire(Locator.tag("scroll").pipe(Locator.inside(channel)), "layout", { layout: { x: 0, y: 0, width: 390, height: 2000 } })
-				yield* play.fire(role("button", { name: "3 replies to Yuna Sato" }), "press", press)
-				yield* play.expect(Locator.text("I'm rolling it back now")).toExist()
-				const thread = Locator.testId("thread-t2")
-				yield* play.fire(Locator.testId("composer-field").pipe(Locator.inside(thread)), "input", { value: "Thanks all" })
-				yield* play.fire(role("button", { name: "Send" }).pipe(Locator.inside(thread)), "press", press)
-				yield* play.expect(Locator.text("4 replies")).toExist()
-				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
-				yield* play.expect(channel).toExist()
-			}),
-			{ routes: TeamAssistantRoute },
-		))
-
-	it("attaches a photo from the picker, removes another, and sends it with a message", () =>
-		run(
-			Effect.gen(function* () {
-				const play = yield* Play.make(TeamAssistantNative, RouterStack.props(TeamAssistantRoute))
-				yield* play.fire(Locator.testId("channel-row-triage"), "press", press)
-				const channel = Locator.testId("channel-triage")
-				yield* play.fire(role("button", { name: "Attach files" }).pipe(Locator.inside(channel)), "press", press)
-				yield* play.fire(role("menuitem", { name: "Photos" }), "press", press)
-				yield* play.expect(role("button", { name: "Remove IMG_2042.jpg" })).toExist()
-				yield* play.fire(role("button", { name: "Remove IMG_2042.jpg" }), "press", press)
-				yield* play.fire(Locator.testId("composer-field").pipe(Locator.inside(channel)), "input", { value: "The mug, for the shop page" })
-				yield* play.fire(role("button", { name: "Send" }).pipe(Locator.inside(channel)), "press", press)
-				yield* play.expect(Locator.text("The mug, for the shop page")).toExist()
-				yield* play.expect(role("list", { name: "Attachments" })).toExist()
-				yield* play.expect(role("button", { name: "Remove IMG_2041.jpg" })).toBeAbsent()
-			}),
-			{ routes: TeamAssistantRoute },
-		))
-
-	it("joins a reaction, adds one from the sheet, and takes it back", () =>
-		run(
-			Effect.gen(function* () {
-				const play = yield* Play.make(TeamAssistantNative, RouterStack.props(TeamAssistantRoute))
-				yield* play.fire(Locator.testId("channel-row-triage"), "press", press)
-				yield* play.fire(Locator.tag("scroll").pipe(Locator.inside(Locator.testId("channel-triage"))), "layout", { layout: { x: 0, y: 0, width: 390, height: 2000 } })
-				const message = Locator.testId("message-t1")
-				yield* play.fire(role("button", { name: /^👀 2: /u }), "press", press)
-				yield* play.expect(role("button", { name: /^👀 3: .*including you$/u })).toExist()
-				// a message without reactions offers them on a long press
-				yield* play.expect(role("button", { name: "Add a reaction" }).pipe(Locator.inside(message))).toBeAbsent()
-				yield* play.fire(message, "longPress", press)
-				yield* play.fire(role("button", { name: "React with 🚀" }), "press", press)
-				const mine = role("button", { name: /^🚀 1: .*including you$/u })
-				yield* play.expect(mine).toExist()
-				yield* play.fire(mine, "press", press)
-				yield* play.expect(mine).toBeAbsent()
-			}),
-			{ routes: TeamAssistantRoute },
 		))
 })
 

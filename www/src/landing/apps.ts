@@ -13,7 +13,6 @@ const icons: Readonly<Record<string, AppIconName>> = {
 	email: "mail",
 	scheduling: "calendar",
 	tables: "grid",
-	"team-assistant": "assistant",
 }
 
 export interface LandingApp {
