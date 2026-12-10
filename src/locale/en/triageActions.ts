@@ -13,4 +13,10 @@ export const triageActionsLabels = {
 	"triageActions.subscribe": "Follow updates",
 	"triageActions.cancel": "Cancel",
 	"triageActions.unsnooze": "Bring back now",
+	"triageActions.fields": "Where it lands",
+	"triageActions.chip": "{field}: {value}",
+	"triageActions.duplicateTitle": "Mark {subject} as a duplicate",
+	"triageActions.duplicateOf": "Duplicate of",
+	"triageActions.duplicateHint": "This one closes, and the original stays open.",
+	"triageActions.pickAnother": "Pick another",
 } as const

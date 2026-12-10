@@ -4,16 +4,20 @@ import { ActionToolbar, type ActionToolbarItem } from "./ActionToolbar.ts"
 import { Button } from "./Button.ts"
 import { Dialog, DialogBody } from "./Dialog.ts"
 import { Textarea } from "./FormControls.ts"
+import { only } from "./Emit.ts"
 import { iconPaths, type IconName } from "./icons/paths.ts"
+import { choicesOf, chosenLabel, NONE } from "./InlineCreate.core.ts"
 import { labels } from "./locale/labels.ts"
 import { triageActionsLabels } from "./locale/en/triageActions.ts"
 import { localeOf } from "./Locale.ts"
+import { Menu } from "./Menu.ts"
 import { type PageKey, pageKeys } from "./PageKeys.ts"
 import { SnoozePicker } from "./SnoozePicker.ts"
 import { Switch } from "./Switch.ts"
 import { sx } from "./Sx.ts"
-import { icon, space } from "./tokens.stylex.ts"
+import { color, corner, font, icon, space, stroke, weight } from "./tokens.stylex.ts"
 import {
+	acceptValues,
 	NOTE_MAX,
 	snoozedDay,
 	type TriageAction,
@@ -43,6 +47,14 @@ const styles = stylex.create({
 	body: { display: "grid", gap: space.md },
 	note: { resize: "vertical", minBlockSize: 96 },
 	unsnooze: { justifySelf: "start" },
+	chips: { display: "flex", flexWrap: "wrap", gap: space.xs },
+	pair: { display: "grid", gap: space.xs },
+	card: { display: "grid", gap: space.xxs, padding: space.md, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, minWidth: 0 },
+	original: { borderColor: color.accent },
+	eyebrow: { fontSize: font.xs, color: color.muted },
+	subject: { fontSize: font.sm, fontWeight: weight.medium, overflowWrap: "anywhere" },
+	meta: { fontSize: font.xs, color: color.muted },
+	hint: { margin: 0, fontSize: font.sm, color: color.muted },
 })
 
 const glyphs: Readonly<Record<TriageAction, IconName>> = { accept: "check", decline: "close", duplicate: "copy", snooze: "clock" }
@@ -84,6 +96,14 @@ export const TriageActions = /* @__PURE__ */ Html.component(TriageActionsLogic).
 		})
 		const deciding = p.open === "accept" || p.open === "decline" ? p.open : null
 		const subscribe = model.subscribe ?? p.subscribe ?? true
+		const values = acceptValues(p, model)
+		const original = p.duplicateOf ?? null
+		const card = (subject: string, meta: string | undefined, eyebrow: string | null) =>
+			h.div.attrs(sx(styles.card, eyebrow !== null && styles.original)).children(
+				eyebrow !== null && h.span.attrs(sx(styles.eyebrow)).children(eyebrow),
+				h.span.attrs(sx(styles.subject)).children(subject),
+				meta !== undefined && h.span.attrs(sx(styles.meta)).children(meta),
+			)
 		return h.div.children(
 			ActionToolbar(h, {
 				key: "triage",
@@ -103,6 +123,21 @@ export const TriageActions = /* @__PURE__ */ Html.component(TriageActionsLogic).
 						.attrs({ "aria-label": t(h, deciding === "decline" ? "triageActions.declineNote" : "triageActions.acceptNote"), placeholder: t(h, deciding === "decline" ? "triageActions.declineNote" : "triageActions.acceptNote"), rows: "3", maxlength: String(NOTE_MAX) })
 						.value(model.note)
 						.on("input", ({ value }) => TriageActionsMessage.EditedNote({ text: value })),
+					deciding === "accept" && (p.fields ?? []).length > 0 && h.div.attrs({ role: "group", "aria-label": t(h, "triageActions.fields"), ...sx(styles.chips) }).children(
+						...(p.fields ?? []).map((field) => {
+							const value = values[field.key] ?? null
+							return Menu(h, {
+								key: `chip:${field.key}`,
+								props: {
+									label: t(h, "triageActions.chip", { field: field.label, value: chosenLabel(field, value) }),
+									size: "sm",
+									title: field.label,
+									entries: [{ _tag: "Radio", group: field.key, label: field.label, value: value ?? NONE, options: choicesOf(field) }],
+								},
+								onEmit: only({ RequestedPickRadio: ({ group, value: picked }) => TriageActionsMessage.PickedValue({ key: group, value: picked }) }),
+							})
+						}),
+					),
 					Switch(h, { size: "sm", checked: subscribe, label: t(h, "triageActions.subscribe"), onToggle: (on) => TriageActionsMessage.ToggledSubscribe({ on }) }),
 				)),
 				footer: [
@@ -110,6 +145,28 @@ export const TriageActions = /* @__PURE__ */ Html.component(TriageActionsLogic).
 					Button(h, { tone: "primary" })
 						.attrs({ type: "submit", "aria-disabled": p.busy === true ? "true" : undefined })
 						.children(t(h, deciding === "decline" ? "triageActions.decline" : "triageActions.accept")),
+				],
+			}),
+			original !== null && Dialog(h, {
+				key: "duplicate",
+				open: p.open === "duplicate",
+				size: "sm",
+				title: t(h, "triageActions.duplicateTitle", { subject: p.subject }),
+				onOpenChange: (open) => TriageActionsMessage.ChangedOpen({ open }),
+				onSubmit: TriageActionsMessage.PressedConfirm(),
+				children: DialogBody(h, h.div.attrs(sx(styles.body)).children(
+					h.div.attrs(sx(styles.pair)).children(
+						card(p.subject, p.meta, null),
+						card(original.subject, original.meta, t(h, "triageActions.duplicateOf")),
+					),
+					h.p.attrs(sx(styles.hint)).children(t(h, "triageActions.duplicateHint")),
+				)),
+				footer: [
+					Button(h, { emphasis: "ghost" }).attrs({ type: "button" }).on("click", press("duplicate")).children(t(h, "triageActions.pickAnother")),
+					Button(h, { emphasis: "outline" }).attrs({ type: "button" }).on("click", TriageActionsMessage.ChangedOpen({ open: false })).children(t(h, "triageActions.cancel")),
+					Button(h, { tone: "primary" })
+						.attrs({ type: "submit", "aria-disabled": p.busy === true ? "true" : undefined })
+						.children(t(h, "triageActions.duplicate")),
 				],
 			}),
 			p.now !== undefined && Dialog(h, {

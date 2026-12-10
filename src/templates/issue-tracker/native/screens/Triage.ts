@@ -199,6 +199,7 @@ export const TriageScreen = Native.component({
 						Accepted: ({ note }) => TriageMessage.Decided({ id: issue.id, decision: { _tag: "Accept" }, note }),
 						Declined: ({ note }) => TriageMessage.Decided({ id: issue.id, decision: { _tag: "Decline" }, note }),
 						RequestedDuplicate: () => TriageMessage.PressedDuplicate({ id: issue.id }),
+						MarkedDuplicate: ({ of }) => TriageMessage.Decided({ id: issue.id, decision: { _tag: "Merge", into: of } }),
 						Snoozed: ({ until }) => TriageMessage.RequestedSnooze({ id: issue.id, until }),
 						Unsnoozed: () => TriageMessage.RequestedSnooze({ id: issue.id, until: null }),
 					},

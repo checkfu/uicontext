@@ -195,7 +195,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		core: "src/TriageActions.core.ts",
 		views: { native: ["src/native/TriageActions.ts"] },
 		props: "TriageActionsProps",
-		skips: { native: { shortcuts: "a phone has no page keys; each decision is a button" } },
+		skips: { native: { shortcuts: "a phone has no page keys; each decision is a button", values: "read through the core's acceptValues" } },
 	},
 	"snooze-picker": { title: "Snooze Picker", views: { native: ["src/native/SnoozePicker.ts"] } },
 	"sidebar-customizer": { title: "Sidebar Customizer", views: { native: ["src/native/SidebarCustomizer.ts"] } },

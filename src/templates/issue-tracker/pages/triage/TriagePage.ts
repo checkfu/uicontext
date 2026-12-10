@@ -304,6 +304,7 @@ export const TriagePageNoDeps = Html.component({
 				Accepted: ({ note }) => TriagePageMessage.RequestedDecision({ id: issue.id, decision: { _tag: "Accept" }, note }),
 				Declined: ({ note }) => TriagePageMessage.RequestedDecision({ id: issue.id, decision: { _tag: "Decline" }, note }),
 				RequestedDuplicate: () => TriagePageMessage.RequestedMerge({ id: issue.id }),
+				MarkedDuplicate: ({ of }) => TriagePageMessage.RequestedDecision({ id: issue.id, decision: { _tag: "Merge", into: of } }),
 				Snoozed: ({ until }) => TriagePageMessage.RequestedSnooze({ id: issue.id, until }),
 				Unsnoozed: () => TriagePageMessage.RequestedSnooze({ id: issue.id, until: null }),
 			},
