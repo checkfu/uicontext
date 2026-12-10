@@ -12,7 +12,7 @@ import { addDays, blankProject, burnUp, capacityUse, changeCycle, childInitiativ
 import { IssueTrackerRoute, viewRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
 import { paragraph } from "../../src/Blocks.ts"
-import { documentsIn } from "../../src/templates/issue-tracker/domain/Documents.ts"
+import { changedSince, DOCUMENT_CHANGED, documentsIn } from "../../src/templates/issue-tracker/domain/Documents.ts"
 import { customerSummary, demandFor, requestProblem, requestsOn } from "../../src/templates/issue-tracker/domain/Customers.ts"
 import { daysToDone, insightsOf } from "../../src/templates/issue-tracker/domain/Insights.ts"
 import { likeness } from "../../src/templates/issue-tracker/domain/Suggestions.ts"
@@ -700,6 +700,20 @@ describe("issue tracker: documents", () => {
 			yield* issues.trashDocument({ id, trashed: false })
 			expect((yield* issues.document(id)).trashed).toBe(false)
 			expect(IssueTrackerRoute.print(IssueTrackerRoute.Document({ params: { id } }))).toBe(`/documents/${id}`)
+		})))
+
+	it("refuses a save made against a version someone else has since saved over", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const id = "doc-checkout-spec"
+			const base = (yield* issues.document(id)).edits ?? 0
+			// someone saves first; a save from the version both started at would undo theirs
+			yield* issues.saveDocument({ id, title: "Checkout spec", icon: "", blocks: [paragraph("b1", "Theirs")], base })
+			expect((yield* Effect.flip(issues.saveDocument({ id, title: "Checkout spec", icon: "", blocks: [paragraph("b1", "Mine")], base }))).reason).toBe(DOCUMENT_CHANGED)
+			expect(changedSince(yield* issues.document(id), base)).toBe(true)
+			// saved against the newest, it goes
+			yield* issues.saveDocument({ id, title: "Checkout spec", icon: "", blocks: [paragraph("b1", "Mine")], base: base + 1 })
+			expect((yield* issues.document(id)).edits).toBe(base + 2)
 		})))
 })
 

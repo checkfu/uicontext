@@ -29,6 +29,8 @@ import { commentCount, editSaid, unrelatedValue, type IssueDetail, issueFieldsFo
 import { SlaBadge } from "../../../../native/SlaBadge.ts"
 import { canArchive, emptyWorkspace, isArchived, teamIn } from "../../domain/Workspace.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
+import { SaveOnLeave } from "../../../shared/native/leave.ts"
+import { Issues } from "../../services/Issues.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
@@ -132,6 +134,17 @@ const answer = (request: string, write: ReturnType<typeof ChangeComment.make>) =
 		onSuccess: () => IssueMessage.SucceededEdit({ request }),
 		onFailure: (e) => IssueMessage.FailedEdit({ request, reason: reasonOf(e) }),
 	}))
+
+/** Saves the description still waiting on the autosave as the person goes Back. */
+const SaveDescriptionOnLeave = SaveOnLeave(
+	"IssueScreen.SaveDescriptionOnLeave",
+	Schema.Struct({ id: Schema.String, blocks: Schema.NullOr(Schema.Array(Block)) }),
+	({ id, blocks }) => (blocks === null ? null : { id, blocks }),
+	({ id, blocks }) => Effect.gen(function* () {
+		yield* (yield* Issues).keepDescription(id, blocks)
+		yield* GetIssue.invalidate({ id })
+	}),
+)
 
 export const IssueScreen = Native.component({
 	name: "IssueScreen",
@@ -301,7 +314,7 @@ export const IssueScreen = Native.component({
 				// the screen shows no previous and next
 				onEmit: { RequestedEdit: (e) => IssueMessage.RequestedEdit(e), RequestedAction: ({ action }) => acted(action), RequestedOpen: () => undefined },
 				slots: {
-					body: h.view.style(s.section).children(
+					body: h.view.style(s.section).onMount(SaveDescriptionOnLeave({ id: issue.id, blocks: model.unsaved ? model.description : null })).children(
 						sla !== null && SlaBadge(h, { clock: sla, now: h.props.now, long: true, testID: `sla-${issue.id}` }),
 						ShipsIn(h, { key: `ships:${issue.id}`, props: { issue: issue.id, now: h.props.now } }),
 						h.text.style(s.heading).prop("role", "heading").children("Description"),

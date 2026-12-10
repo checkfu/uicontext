@@ -34,10 +34,21 @@ export type DocumentSummary = typeof DocumentSummary.Type
 export const DocumentDetail = /* @__PURE__ */ Schema.Struct({
 	...DocumentSummary.fields,
 	createdAt: Schema.String,
+	/** saves so far: a save names the count it started from, so it can't silently undo another's */
+	edits: Schema.optional(Schema.Number),
 	blocks: Schema.Array(Block),
 	threads: Schema.Array(CommentThread),
 })
 export type DocumentDetail = typeof DocumentDetail.Type
+
+/** Why a save didn't go: someone saved the document after the version it started from. */
+export const DOCUMENT_CHANGED = "Someone else saved this document while you were editing it."
+
+/** How many saves a document has had: the version a save starts from. */
+export const editsOf = (doc: { readonly edits?: number | undefined }) => doc.edits ?? 0
+
+/** Someone else saved since `base`, the version the person started editing from. */
+export const changedSince = (doc: { readonly edits?: number | undefined }, base: number | null) => base !== null && editsOf(doc) > base
 
 export class DocumentNotFound extends Schema.TaggedError<DocumentNotFound>()("DocumentNotFound", { id: Schema.String }) {}
 

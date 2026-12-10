@@ -14,7 +14,7 @@ import { normalizeUrl, type RecordLink, titleOf } from "../../../RecordLinks.cor
 import { read, roundTrip, sampleFixture, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import { formatCount } from "../../../domain/Format.ts"
 import type { Notification } from "../domain/Inbox.ts"
-import { type DocumentCommentChange, type DocumentDetail, type DocumentHome, DocumentNotFound, type DocumentSummary, titleProblem } from "../domain/Documents.ts"
+import { changedSince, DOCUMENT_CHANGED, type DocumentCommentChange, type DocumentDetail, type DocumentHome, DocumentNotFound, type DocumentSummary, editsOf, titleProblem } from "../domain/Documents.ts"
 import {
 	inverseRelation,
 	type IssueDetail,
@@ -191,7 +191,8 @@ export class Issues extends Context.Service<Issues, {
 	/** a new, empty document in `home`; answers its id */
 	readonly createDocument: (create: { readonly home: DocumentHome; readonly title: string }) => Effect.Effect<string, IssueRefused>
 	/** replaces a document's title, icon and content; a document in the trash can't change */
-	readonly saveDocument: (save: { readonly id: string; readonly title: string; readonly icon: string; readonly blocks: ReadonlyArray<Block> }) => Effect.Effect<void, IssueRefused>
+	/** saves a document; with `base`, the saves it started from, it refuses when someone saved since */
+	readonly saveDocument: (save: { readonly id: string; readonly title: string; readonly icon: string; readonly blocks: ReadonlyArray<Block>; readonly base?: number | undefined }) => Effect.Effect<void, IssueRefused>
 	/** moves a document to the trash, or brings it back */
 	readonly trashDocument: (trash: { readonly id: string; readonly trashed: boolean }) => Effect.Effect<void, IssueRefused>
 	readonly changeDocumentComment: (id: string, change: DocumentCommentChange) => Effect.Effect<void, IssueRefused>
@@ -758,12 +759,13 @@ export class Issues extends Context.Service<Issues, {
 				}])
 				return id
 			})),
-			saveDocument: ({ id, title, icon, blocks }) => roundTrip(Effect.gen(function* () {
+			saveDocument: ({ id, title, icon, blocks, base }) => roundTrip(Effect.gen(function* () {
 				const doc = yield* liveDocument(id)
 				const problem = titleProblem(title)
 				if (problem !== null) return yield* new IssueRefused({ reason: problem })
+				if (base !== undefined && changedSince(doc, base)) return yield* new IssueRefused({ reason: DOCUMENT_CHANGED })
 				const at = yield* now
-				yield* changeDocument(doc.id, (d) => ({ ...d, title: title.trim(), icon, blocks, updatedBy: meActor.id, updatedAt: at }))
+				yield* changeDocument(doc.id, (d) => ({ ...d, title: title.trim(), icon, blocks, updatedBy: meActor.id, updatedAt: at, edits: editsOf(d) + 1 }))
 			})),
 			trashDocument: ({ id, trashed }) => roundTrip(Effect.gen(function* () {
 				const doc = (yield* Ref.get(documents)).find((d) => d.id === id)
