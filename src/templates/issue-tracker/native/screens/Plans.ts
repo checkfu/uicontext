@@ -31,7 +31,7 @@ import { ChangeCycle, SetBlockers } from "../../writes.ts"
 import { ProjectSheet } from "./ProjectSheet.ts"
 import { IssueRow } from "./rows.ts"
 import { CyclePanel, CycleTimeline, timelineOrder } from "../../../../native/Cycles.ts"
-import { cycleBreakdowns, cycleEntry } from "../../components/CycleProgress.ts"
+import { cycleBreakdowns, cycleEntry } from "../../domain/CycleEntry.ts"
 
 // Cycles and projects on a phone. Each list is a column of cards with what to know at a glance (a
 // cycle's dates, days left and how much is done; a project's status, health, lead and target), and a
