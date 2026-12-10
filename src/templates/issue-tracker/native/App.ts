@@ -31,7 +31,7 @@ import { ListNotifications } from "../queries/ListNotifications.ts"
 import { ListViews } from "../queries/ListViews.ts"
 import { IssueTrackerRoute, MINE, searchRoute } from "../routes.ts"
 import { IssuesLive } from "../services/Issues.ts"
-import { ChangeFavorites, DiscardIssueDrafts, SaveIssueDraft, ChangeView, ChangeCycle, TrashProject, ChangeComment, ChangeFiles, DescribeIssue, SetBlockers, ChangeLinks, ChangeNotifications, ChangePullRequest, SummarizeDiscussion, CreateIssue, DecideSuggestion, EditIssue, SetIssueValues, TriageIssue } from "../writes.ts"
+import { AddLabelTo, ArchiveIssues, ChangeFavorites, DiscardIssueDrafts, FavoriteIssues, SaveIssueDraft, ChangeView, ChangeCycle, TrashProject, ChangeComment, ChangeFiles, DescribeIssue, SetBlockers, ChangeLinks, ChangeNotifications, ChangePullRequest, SummarizeDiscussion, CreateIssue, DecideSuggestion, EditIssue, SetIssueValues, TriageIssue } from "../writes.ts"
 import { ListSuggestions } from "../queries/ListSuggestions.ts"
 import { SearchIssues } from "../queries/SearchIssues.ts"
 import { InboxScreen } from "./screens/Inbox.ts"
@@ -509,7 +509,7 @@ const services = Layer.mergeAll(
 	SwitchTab.layer,
 	splitPush(isRecord),
 	ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, ChangeFavorites.layer, ListIssueDrafts.layer, SaveIssueDraft.layer, DiscardIssueDrafts.layer, ChangeView.layer,
-	EditIssue.layer, CreateIssue.layer, TriageIssue.layer, ChangeNotifications.layer, ChangeComment.layer,
+	EditIssue.layer, CreateIssue.layer, TriageIssue.layer, ChangeNotifications.layer, ChangeComment.layer, AddLabelTo.layer, ArchiveIssues.layer, FavoriteIssues.layer,
 	ChangeCycle.layer, TrashProject.layer, SetIssueValues.layer, SearchIssues.layer, ChangeLinks.layer, ChangeFiles.layer, DescribeIssue.layer, SetBlockers.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer,
 	// the sample's files to attach; an app gives its own picker with `filePickerLayer`
 	sampleFilePicker(),

@@ -22,7 +22,10 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { boardFields, issueCard } from "../../components/board.ts"
 import { scopeIssues, viewOrder } from "../../components/scope.ts"
-import { EditIssue } from "../../writes.ts"
+import { AddLabelTo, ArchiveIssues, EditIssue, FavoriteIssues } from "../../writes.ts"
+import { copiedToast, rowAction, rowMenu, withColumn } from "../../components/rowMenu.ts"
+import { CopyText } from "../../../../Clipboard.ts"
+import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { issueFieldsFor, issueShortcuts } from "../../domain/Issue.ts"
 import { emptyWorkspace, type Workspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
@@ -52,6 +55,13 @@ const IssueListMessage = UiSchema.TaggedEnum({
 	PressedField: { key: Schema.String },
 	PickedValue: { value: Schema.NullOr(Schema.String) },
 	ClosedPicker: {},
+	/** a card's menu: one of `rowMenu`'s entries for these issues */
+	RequestedRowAction: { action: Schema.String, items: Schema.Array(Schema.String) },
+	Copied: { copied: Schema.Boolean, what: Schema.String },
+	RequestedNewLabel: { label: Schema.String, items: Schema.Array(Schema.String) },
+	Refused: { reason: Schema.String },
+	Settled: {},
+	RequestedColumnVisibility: { group: Schema.String, hidden: Schema.Boolean },
 })
 
 const IssueListProps = Schema.Struct({
@@ -127,6 +137,8 @@ export const IssueList = Native.component({
 		/** the field whose choices are open for the picked issues */
 		field: Schema.NullOr(Schema.String),
 		seq: Schema.Number,
+		/** the board columns put away, by the field the board groups by */
+		hiddenColumns: Schema.Record(Schema.String, Schema.Array(Schema.String)),
 	}),
 	message: IssueListMessage,
 	reads: {
@@ -145,7 +157,7 @@ export const IssueList = Native.component({
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ outcomes: [], selected: [], field: null, seq: 0 }),
+	init: () => ({ outcomes: [], selected: [], field: null, seq: 0, hiddenColumns: {} }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadIssues.make()),
 		// the tabs swap the view in place, so Back leaves the list rather than walking its tabs
@@ -183,6 +195,29 @@ export const IssueList = Native.component({
 					onFailure: (e) => IssueListMessage.FailedEdit({ request, reason: e._tag === "IssueRefused" ? e.reason : "This issue is gone." }),
 				})),
 			),
+		RequestedRowAction: ($, { action, items }) => {
+			const all = AsyncResult.getOrElse($.queries.issues, () => [])
+			const picked = rowAction(action, items.flatMap((id) => all.filter((i) => i.id === id)), AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace), "")
+			switch (picked?._tag) {
+				case "Copy": return $.run(CopyText.make({ text: picked.text }).pipe(Command.map((ok) => IssueListMessage.Copied({ copied: ok, what: picked.what }))))
+				case "Favorite": return $.run(FavoriteIssues.make({ issues: picked.issues })).send(ToastProvider, showToast({ id: "favorited", title: picked.toast }))
+				case "Archive": return $.run(ArchiveIssues.make({ ids: picked.ids })).send(ToastProvider, showToast({ id: "archived", title: picked.toast }))
+				case "Refuse": return $.send(ToastProvider, showToast({ id: "archived", title: picked.toast }))
+				default: return $.model
+			}
+		},
+		Copied: ($, { copied, what }) => $.send(ToastProvider, showToast({ id: "copied", title: copiedToast(copied, what) })),
+		RequestedNewLabel: ($, { label, items }) => $.run(AddLabelTo.make({ name: label, items }).pipe(Command.match({
+			onSuccess: () => IssueListMessage.Settled(),
+			onFailure: ({ reason }) => IssueListMessage.Refused({ reason }),
+		}))),
+		Refused: ($, { reason }) => $.send(ToastProvider, showToast({ id: "refused", title: reason, variant: "danger" })),
+		Settled: ($) => $.model,
+		RequestedColumnVisibility: ($, { group, hidden }) => {
+			const views = AsyncResult.getOrElse($.queries.views, () => []).filter((v) => ($.props.scope._tag === "Mine") === v.id.startsWith(MINE))
+			const by = (views.find((v) => v.id === $.props.view) ?? views[0])?.view.groupBy
+			return by == null ? $.model : $.evolve({ hiddenColumns: (all) => withColumn(all, by, group, hidden) })
+		},
 		SucceededEdit: ($, { request }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
 		FailedEdit: ($, { request, reason }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), refused(request, reason)] }),
 	},
@@ -207,6 +242,7 @@ export const IssueList = Native.component({
 		// them here too cost 300 ms a view on an Android phone
 		const board: BoardProps | undefined = saved === undefined || loading || saved.view.layout !== "board" ? undefined : {
 			label: "Issues", records: scoped(all, scope, workspace), fields: boardFields(fields, saved.view, workspace.states), view: saved.view, card: issueCard, outcomes: model.outcomes, columnWidth: "narrow",
+			shortcuts: issueShortcuts, menu: rowMenu, hiddenColumns: saved.view.groupBy == null ? [] : (model.hiddenColumns[saved.view.groupBy] ?? []),
 		}
 		// the title and the views, over the list and scrolling with it
 		const header = h.view.key("header").children(
@@ -232,6 +268,9 @@ export const IssueList = Native.component({
 					onEmit: only({
 						RequestedEdit: (e) => IssueListMessage.RequestedEdit(e),
 						RequestedOpen: ({ item }) => IssueListMessage.PressedIssue({ id: item }),
+						RequestedAction: ({ action, items }) => IssueListMessage.RequestedRowAction({ action, items }),
+						RequestedNewChoice: ({ key, label, items }) => (key === "labels" ? IssueListMessage.RequestedNewLabel({ label, items }) : undefined),
+						RequestedColumnVisibility: ({ group, hidden }) => IssueListMessage.RequestedColumnVisibility({ group, hidden }),
 					}),
 				}))
 			}

@@ -1,6 +1,6 @@
-import { Label, LabelChange } from "../../domain/Labels.ts"
+import { Label, LabelChange, labelTones } from "../../domain/Labels.ts"
 import { Command } from "effect/ui"
-import { Effect, Redacted, Schema } from "effect"
+import { Clock, Effect, Redacted, Schema } from "effect"
 import { FavoriteChange } from "../../domain/Favorites.ts"
 import { FavoritesTag } from "./domain/Favorites.ts"
 import { InboxTag } from "./domain/Inbox.ts"
@@ -314,6 +314,54 @@ export class ChangeLabels extends Command.Service<ChangeLabels>()("issue-tracker
 	invalidates: () => [WorkspaceTag, IssuesTag],
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ change }) => issues.changeLabels(change)))
+}
+
+/** Stars issues for the reader, each at the end of their favorites. */
+export class FavoriteIssues extends Command.Service<FavoriteIssues>()("issue-tracker/FavoriteIssues", {
+	args: { issues: Schema.Array(Schema.Struct({ id: Schema.String, label: Schema.String })) },
+	invalidates: () => [FavoritesTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ issues: starred }) =>
+		Effect.forEach(starred, ({ id, label }) => Effect.ignore(issues.changeFavorites({ _tag: "Set", kind: "issue", target: id, label, on: true })), { discard: true })))
+}
+
+/** Puts closed issues away, out of every list until they're unarchived. */
+export class ArchiveIssues extends Command.Service<ArchiveIssues>()("issue-tracker/ArchiveIssues", {
+	args: { ids: Schema.Array(Schema.String) },
+	invalidates: () => [IssuesTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ ids }) => Effect.gen(function* () {
+		const at = new Date(yield* Clock.currentTimeMillis).toISOString()
+		yield* Effect.forEach(ids, (id) => Effect.ignore(issues.update({ id, key: "archivedAt", value: at })), { discard: true })
+	})))
+}
+
+/**
+ * A label typed into a picker that has none by that name: adds it, in the next color, and puts it on
+ * `items` with the labels they hold. Succeeds with its id.
+ */
+export class AddLabelTo extends Command.Service<AddLabelTo>()("issue-tracker/AddLabelTo", {
+	args: { name: Schema.String, items: Schema.Array(Schema.String) },
+	success: Schema.String,
+	error: IssueRefused,
+	mode: "queue",
+	invalidates: () => [WorkspaceTag, IssuesTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ name, items }) => Effect.gen(function* () {
+		const before = yield* Effect.orDie(issues.workspace)
+		const tone = labelTones[before.labels.labels.length % labelTones.length]!
+		yield* issues.changeLabels({ _tag: "Add", name, tone, group: null })
+		const after = yield* Effect.orDie(issues.workspace)
+		const added = after.labels.labels.find((l) => !before.labels.labels.some((b) => b.id === l.id))
+		if (added === undefined) return yield* new IssueRefused({ reason: "That label wasn't added." })
+		const all = yield* Effect.orDie(issues.list)
+		for (const id of items) {
+			const held = all.find((i) => i.id === id)?.values["labels"]
+			const labels = Array.isArray(held) ? held : []
+			if (!labels.includes(added.id)) yield* Effect.catchTag(issues.update({ id, key: "labels", value: [...labels, added.id] }), "IssueNotFound", () => Effect.void)
+		}
+		return added.id
+	})))
 }
 
 /** Saves or removes an issue template. */

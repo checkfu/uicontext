@@ -284,7 +284,7 @@ const buildFields = (workspace: Workspace, issues: ReadonlyArray<Item>): Readonl
 		{ key: "priority", label: "Priority", kind: "select", options: priorityOptions, empty: "No priority", emptyAs: "dash" },
 		{ key: "assignee", label: "Assignee", kind: "person", empty: "Unassigned", emptyAs: "ring", options: personOptions },
 		{ key: "estimate", label: "Estimate", kind: "select", options: estimateOptions, empty: "No estimate" },
-		{ key: "labels", label: "Labels", kind: "multiSelect", options: labelChoices(workspace.labels), empty: "No labels" },
+		{ key: "labels", label: "Labels", kind: "multiSelect", options: labelChoices(workspace.labels), empty: "No labels", create: "New label" },
 		{ key: "cycle", label: "Cycle", kind: "select", empty: "No cycle", options: workspace.cycles.map((c) => ({
 			value: c.id, label: cycleName(c), glyph: { _tag: "Ring", color: "#6366f1", progress: 0.5, label: cycleName(c) },
 		})) },

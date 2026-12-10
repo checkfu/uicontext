@@ -19,6 +19,7 @@ import { commandId, commandOf, issueCommands, navigationCommands, relatedValue }
 import { branchName, editSaid, unrelatedValue } from "../../src/templates/issue-tracker/domain/Issue.ts"
 import { changeDrafts, draftHeading, draftPreview, isBlankDraft } from "../../src/domain/Drafts.ts"
 import { undoOf, undoToastId } from "../../src/templates/issue-tracker/native/screens/Issue.ts"
+import { rowAction, rowMenu, withColumn } from "../../src/templates/issue-tracker/components/rowMenu.ts"
 
 // The issue tracker's sample service: what a backend must do for the template to work, checked
 // against the in-memory implementation; the measures its cycle and project pages draw; and the
@@ -744,5 +745,35 @@ describe("issue tracker: settings", () => {
 			const after = (yield* issues.settings).teams
 			expect(after.find((t) => t.id === made.id)?.members).toEqual(["kwame", "noor"])
 			expect(after.find((t) => t.id === "mob")?.archived).toBe(true)
+		})))
+})
+
+describe("issue tracker: row menus", () => {
+	it("copies, stars, and archives only closed issues, from a row's menu or the selection's", () =>
+		run(Effect.gen(function* () {
+			const all = yield* (yield* Issues).list
+			const open = all.find((i) => i.values["status"] === "todo")!
+			const done = all.find((i) => i.values["status"] === "done" && i.values["archivedAt"] === undefined)!
+			expect(rowMenu.entries.flatMap((e) => ("value" in e ? [e.value] : []))).toEqual(["copy-id", "copy-link", "copy-branch", "favorite", "archive"])
+			expect(rowAction("copy-id", [open, done], { states: S }, "")).toEqual({ _tag: "Copy", text: `${open.id}\n${done.id}`, what: "IDs" })
+			expect(rowAction("copy-link", [open], { states: S }, "https://x.test")).toEqual({ _tag: "Copy", text: `https://x.test/issues/${open.id}`, what: "link" })
+			expect(rowAction("favorite", [open], { states: S }, "")).toMatchObject({ _tag: "Favorite", issues: [{ id: open.id }], toast: `Added ${open.id} to favorites` })
+			expect(rowAction("archive", [open], { states: S }, "")).toEqual({ _tag: "Refuse", toast: "Only done or canceled issues can be archived." })
+			expect(rowAction("archive", [open, done], { states: S }, "")).toEqual({ _tag: "Archive", ids: [done.id], toast: `Archived ${done.id}` })
+			expect(rowAction("archive", [], { states: S }, "")).toBeNull()
+		})))
+
+	it("hides a board's columns per field it groups by, and shows them again", () => {
+		const hidden = withColumn(withColumn({}, "status", "review", true), "priority", "low", true)
+		expect(hidden).toEqual({ status: ["review"], priority: ["low"] })
+		expect(withColumn(hidden, "status", "review", false)).toEqual({ status: [], priority: ["low"] })
+		expect(withColumn(hidden, "status", "review", true)).toEqual(hidden)
+	})
+
+	it("offers a new label in the labels picker", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const labels = issueFieldsFor(yield* issues.workspace, yield* issues.list).find((f) => f.key === "labels")
+			expect(labels?.create).toBe("New label")
 		})))
 })
