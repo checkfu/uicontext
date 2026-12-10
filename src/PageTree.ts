@@ -18,6 +18,7 @@ import { only } from "./Emit.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { pageTreeLabels } from "./locale/en/pageTree.ts"
 import { dragSort, dragSortAttrs } from "./DragSort.ts"
+import { Typeahead, typeTo } from "./Typeahead.core.ts"
 
 const { t } = labels(pageTreeLabels)
 
@@ -134,7 +135,7 @@ const PageTreeModel = /* @__PURE__ */ Schema.Struct({
 	focus: Schema.NullOr(Schema.String),
 	renaming: Schema.NullOr(Schema.Struct({ key: Schema.String, draft: Schema.String })),
 	drop: Schema.NullOr(Schema.Struct({ key: Schema.String, place: Schema.Literals(["before", "inside", "after"]) })),
-	typed: Schema.String,
+	typeahead: Typeahead.State,
 	/** the page moved by keyboard: focus follows it */
 	following: Schema.NullOr(Schema.String),
 	/** the page being dragged, so a row it can't go into shows no drop place */
@@ -154,6 +155,7 @@ export const PageTreeMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedAddInside: { key: Schema.String },
 	FocusedRow: { key: Schema.String },
 	PressedRowKey: { key: Schema.String, press: Schema.String },
+	PausedTyping: {},
 	PickedRowAction: { key: Schema.String, action: Schema.String },
 	UpdatedRename: { value: Schema.String },
 	PressedRenameKey: { press: Schema.String },
@@ -532,7 +534,7 @@ export const PageTree = /* @__PURE__ */ Html.component({
 	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true }, direction },
 	restore: (model) => ({ ...model, drop: null, dragging: null, renaming: null }),
 }).make({
-	init: () => ({ expanded: [], shut: [], closed: [], focus: null, renaming: null, drop: null, typed: "", following: null, dragging: null }),
+	init: () => ({ expanded: [], shut: [], closed: [], focus: null, renaming: null, drop: null, typeahead: Typeahead.initial, following: null, dragging: null }),
 	subscriptions: ($) => [PageTreeAgent($)],
 	update: ($, message) => {
 		const props = $.props
@@ -589,6 +591,8 @@ export const PageTree = /* @__PURE__ */ Html.component({
 					PageTreeEvents.RequestedCreate({ parent: row.page.id, section: sectionOf(props.pages, row.page.id) }),
 				)
 			}
+			case "PausedTyping":
+				return $.evolve({ typeahead: Typeahead.reset($.model.typeahead) })
 			case "FocusedRow":
 				return $.model.focus === message.key && ($.model.following === null || $.model.following === pageOfKey(message.key))
 					? $.model
@@ -599,7 +603,7 @@ export const PageTree = /* @__PURE__ */ Html.component({
 				const rows = visibleRows(props, $.model, row.section)
 				const index = rows.findIndex((r) => r.key === row.key)
 				const moveTo = (target: Row | undefined) =>
-					target === undefined ? $.evolve({ typed: "" }) : $.evolve({ focus: target.key, typed: "" }).run(focusRow(target.key))
+					target === undefined ? $.evolve({ typeahead: Typeahead.initial }) : $.evolve({ focus: target.key, typeahead: Typeahead.initial }).run(focusRow(target.key))
 				const page = row.page
 				const parent = parentOf(page)
 				const section = sectionOf(props.pages, page.id)
@@ -617,10 +621,10 @@ export const PageTree = /* @__PURE__ */ Html.component({
 					case "End":
 						return moveTo(rows.at(-1))
 					case "ArrowRight":
-						if (row.expandable && !row.expanded) return $.evolve({ ...opened($.model, row.key), typed: "" }).emit(PageTreeEvents.RequestedExpand({ page: page.id }))
+						if (row.expandable && !row.expanded) return $.evolve({ ...opened($.model, row.key), typeahead: Typeahead.initial }).emit(PageTreeEvents.RequestedExpand({ page: page.id }))
 						return row.expanded ? moveTo(rows[index + 1]?.parentKey === row.key ? rows[index + 1] : undefined) : $.model
 					case "ArrowLeft":
-						if (row.expanded) return $.evolve({ ...shutting($.model, row.key), typed: "" })
+						if (row.expanded) return $.evolve({ ...shutting($.model, row.key), typeahead: Typeahead.initial })
 						return moveTo(rows.find((r) => r.key === row.parentKey))
 					case "Enter":
 						return open(page)
@@ -659,14 +663,10 @@ export const PageTree = /* @__PURE__ */ Html.component({
 					}
 					default: {
 						if (message.press.length !== 1) return $.model
-						// typeahead: the next row whose title starts with what was typed
-						const after = [...rows.slice(index + 1), ...rows.slice(0, index + 1)]
-						const find = (prefix: string) => after.find((r) => r.page.title.toLowerCase().startsWith(prefix))
-						const extended = $.model.typed + message.press.toLowerCase()
-						const hit = find(extended) ?? find(message.press.toLowerCase())
-						return hit === undefined
-							? $.evolve({ typed: "" })
-							: $.evolve({ focus: hit.key, typed: find(extended) === undefined ? message.press.toLowerCase() : extended }).run(focusRow(hit.key))
+						// type to jump: the next row whose title starts with what was typed; it clears after a pause
+						const { state, hit } = typeTo($.model.typeahead, message.press, rows, index, (r) => ({ label: r.page.title }))
+						const step = $.evolve({ typeahead: state }).run(Typeahead.waitReset(PageTreeMessage.PausedTyping))
+						return hit === undefined ? step : step.evolve({ focus: hit.key }).run(focusRow(hit.key))
 					}
 				}
 			}

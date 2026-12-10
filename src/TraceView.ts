@@ -9,6 +9,7 @@ import { sx, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
 import { choice, color, corner, density, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { treeKey, visibleRows, type TreeNode } from "./TreeView.ts"
+import { Typeahead } from "./Typeahead.core.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { traceViewLabels } from "./locale/en/traceView.ts"
 import { EnterNew } from "./EnterNew.ts"
@@ -69,6 +70,7 @@ const TraceViewMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedToggle: { id: Schema.String },
 	FocusedRow: { id: Schema.String },
 	PressedKey: { id: Schema.String, key: Schema.String },
+	PausedTyping: {},
 })
 
 /** "840 ms", "1.24 s", "2m 05s": a span's length, as short as reads clearly. */
@@ -259,12 +261,12 @@ const percent = (n: number) => `${Math.max(0, Math.min(100, n)).toFixed(3)}%`
 export const TraceView = /* @__PURE__ */ Html.component({
 	name: "TraceView",
 	props: TraceViewProps,
-	model: Schema.Struct({ open: Schema.NullOr(Schema.Array(Schema.String)), selected: Schema.NullOr(Schema.String), focus: Schema.NullOr(Schema.String), typed: Schema.String }),
+	model: Schema.Struct({ open: Schema.NullOr(Schema.Array(Schema.String)), selected: Schema.NullOr(Schema.String), focus: Schema.NullOr(Schema.String), typeahead: Typeahead.State }),
 	message: TraceViewMessage,
 	reads: { locale: localeSource, direction },
 }).make({
 	// open is null until a row is opened or closed: until then `depth` decides
-	init: () => ({ open: null, selected: null, focus: null, typed: "" }),
+	init: () => ({ open: null, selected: null, focus: null, typeahead: Typeahead.initial }),
 	update: {
 		ClickedRow: ($, { id }) => $.evolve({ selected: id, focus: id }),
 		ClickedToggle: ($, { id }) => {
@@ -272,16 +274,19 @@ export const TraceView = /* @__PURE__ */ Html.component({
 			return $.evolve({ open: open.includes(id) ? open.filter((x) => x !== id) : [...open, id] })
 		},
 		FocusedRow: ($, { id }) => ($.model.focus === id ? $.model : $.evolve({ focus: id })),
+		PausedTyping: ($) => $.evolve({ typeahead: Typeahead.reset($.model.typeahead) }),
 		PressedKey: ($, { id, key }) => {
 			const open = $.model.open ?? openAtDepth($.props.spans, $.props.depth)
 			const rows = visibleRows($.props.spans.map(asNode), open)
-			const result = treeKey(rows, open, id, inlineKey(key, $.reads.direction), $.model.typed)
+			const result = treeKey(rows, open, id, inlineKey(key, $.reads.direction), $.model.typeahead)
 			let step = $.evolve({
-				typed: result.typed ?? "",
+				typeahead: result.typeahead ?? Typeahead.reset($.model.typeahead),
 				focus: result.focus ?? $.model.focus,
 				open: result.expanded ?? open,
 				selected: result.select ?? $.model.selected,
 			})
+			// what was typed clears after a pause
+			if (result.typeahead !== undefined && Typeahead.isTyping(result.typeahead)) step = step.run(Typeahead.waitReset(TraceViewMessage.PausedTyping))
 			if (result.focus !== undefined && result.focus !== id) step = step.run(HtmlCommand.focus(Row.at(result.focus), silent))
 			return step
 		},

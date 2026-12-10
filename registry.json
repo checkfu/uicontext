@@ -16823,6 +16823,11 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
+          "path": "src/Typeahead.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Typeahead.core.ts"
+        },
+        {
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
@@ -16936,6 +16941,11 @@
           "path": "src/TreeView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/TreeView.ts"
+        },
+        {
+          "path": "src/Typeahead.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Typeahead.core.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -18636,6 +18646,11 @@
           "path": "src/TreeTable.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/TreeTable.ts"
+        },
+        {
+          "path": "src/Typeahead.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Typeahead.core.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -26130,6 +26145,11 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
+          "path": "src/Typeahead.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Typeahead.core.ts"
+        },
+        {
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
@@ -26822,6 +26842,11 @@
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/Typeahead.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Typeahead.core.ts"
         },
         {
           "path": "src/agent/Agent.ts",
@@ -36389,6 +36414,11 @@
           "path": "src/TraceView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/TraceView.ts"
+        },
+        {
+          "path": "src/Typeahead.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Typeahead.core.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -46128,6 +46158,11 @@
           "path": "src/TurnFooter.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/TurnFooter.ts"
+        },
+        {
+          "path": "src/Typeahead.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Typeahead.core.ts"
         },
         {
           "path": "src/Usage.core.ts",
@@ -69931,6 +69966,11 @@
           "target": "~/src/ui/uicontext/components/TreeView.core.ts"
         },
         {
+          "path": "src/Typeahead.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Typeahead.core.ts"
+        },
+        {
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
@@ -69957,6 +69997,11 @@
           "path": "src/TreeView.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/TreeView.core.ts"
+        },
+        {
+          "path": "src/Typeahead.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Typeahead.core.ts"
         },
         {
           "path": "src/domain/Format.ts",

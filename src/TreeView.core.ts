@@ -1,6 +1,7 @@
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { Glyph } from "./domain/Glyph.ts"
+import { Typeahead, typeTo } from "./Typeahead.core.ts"
 
 // What a tree is, on any host: its rows given flat, which of them show for the open folders, where
 // a key moves, and what a press asks for. The browser's view is TreeView.ts, the phone's
@@ -94,8 +95,8 @@ export const treeKey = (
 	expanded: ReadonlyArray<string>,
 	id: string,
 	key: string,
-	typed = "",
-): { readonly focus?: string; readonly expanded?: ReadonlyArray<string>; readonly select?: string; readonly typed?: string } => {
+	typeahead: Typeahead.State = Typeahead.initial,
+): { readonly focus?: string; readonly expanded?: ReadonlyArray<string>; readonly select?: string; readonly typeahead?: Typeahead.State } => {
 	const at = rows.findIndex((r) => r.node.id === id)
 	const row = rows[at]
 	if (row === undefined) return {}
@@ -125,12 +126,9 @@ export const treeKey = (
 		}
 		default: {
 			if (key.length !== 1 || key === " ") return {}
-			// typeahead: the next row that starts with what's been typed, then with this letter alone
-			const after = [...rows.slice(at + 1), ...rows.slice(0, at + 1)].filter(enabled)
-			const find = (prefix: string) => after.find((r) => r.node.label.toLowerCase().startsWith(prefix))
-			const longer = typed + key.toLowerCase()
-			const hit = find(longer) ?? find(key.toLowerCase())
-			return hit === undefined ? { typed: "" } : { focus: hit.node.id, typed: find(longer) === undefined ? key.toLowerCase() : longer }
+			// type to jump: the next row that starts with what's been typed
+			const { state, hit } = typeTo(typeahead, key, rows, at, (r) => ({ label: r.node.label, disabled: r.node.disabled }))
+			return hit === undefined ? { typeahead: state } : { focus: hit.node.id, typeahead: state }
 		}
 	}
 }

@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { direction, inlineKey, mirrorInRtl } from "./Direction.ts"
 import { GlyphView } from "./Glyph.ts"
 import { pressRow, type TreeNode, TreeViewEvents, TreeViewProps, treeKey, visibleRows } from "./TreeView.core.ts"
+import { Typeahead } from "./Typeahead.core.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
@@ -32,6 +33,7 @@ export const TreeViewMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedRow: { id: Schema.String },
 	FocusedRow: { id: Schema.String },
 	PressedKey: { id: Schema.String, key: Schema.String },
+	PausedTyping: {},
 })
 
 const styles = stylex.create({
@@ -168,12 +170,12 @@ const treeRow = (
 export const TreeView = /* @__PURE__ */ Html.component({
 	name: "TreeView",
 	props: TreeViewProps,
-	model: Schema.Struct({ focus: Schema.NullOr(Schema.String), typed: Schema.String }),
+	model: Schema.Struct({ focus: Schema.NullOr(Schema.String), typeahead: Typeahead.State }),
 	message: TreeViewMessage,
 	events: TreeViewEvents,
 	reads: { locale: localeSource, direction },
 }).make({
-	init: () => ({ focus: null, typed: "" }),
+	init: () => ({ focus: null, typeahead: Typeahead.initial }),
 	update: {
 		// a click selects the row, and opens or closes a folder
 		ClickedRow: ($, { id }) => {
@@ -181,10 +183,13 @@ export const TreeView = /* @__PURE__ */ Html.component({
 			return asks.length === 0 ? $.model : $.evolve({ focus: id }).emit(...asks)
 		},
 		FocusedRow: ($, { id }) => ($.model.focus === id ? $.model : $.evolve({ focus: id })),
+		PausedTyping: ($) => $.evolve({ typeahead: Typeahead.reset($.model.typeahead) }),
 		PressedKey: ($, { id, key }) => {
 			const rows = visibleRows($.props.nodes, $.props.expanded)
-			const result = treeKey(rows, $.props.expanded, id, inlineKey(key, $.reads.direction), $.model.typed)
-			let step = $.evolve({ typed: result.typed ?? "", focus: result.focus ?? $.model.focus })
+			const result = treeKey(rows, $.props.expanded, id, inlineKey(key, $.reads.direction), $.model.typeahead)
+			let step = $.evolve({ typeahead: result.typeahead ?? Typeahead.reset($.model.typeahead), focus: result.focus ?? $.model.focus })
+			// what was typed clears after a pause
+			if (result.typeahead !== undefined && Typeahead.isTyping(result.typeahead)) step = step.run(Typeahead.waitReset(TreeViewMessage.PausedTyping))
 			if (result.focus !== undefined && result.focus !== id) step = step.run(HtmlCommand.focus(Row.at(result.focus), silent))
 			if (result.expanded !== undefined) step = step.emit(TreeViewEvents.RequestedExpanded({ expanded: result.expanded }))
 			if (result.select !== undefined) step = step.emit(TreeViewEvents.RequestedSelect({ id: result.select }))
