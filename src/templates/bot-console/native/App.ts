@@ -6,10 +6,10 @@ import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
-import { type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
+import { headedPage, type Page, pageOf, pastPageTitle, withPage } from "../../../native/LargeTitle.ts"
 import { Icon } from "../../../native/Icon.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
-import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
+import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { pushTo, topOf, switchTab, SwitchTab } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
@@ -43,7 +43,7 @@ import { SearchScreen } from "./screens/Search.ts"
 import { UsageScreen } from "./screens/Usage.ts"
 import { MembersScreen } from "./screens/Members.ts"
 import { ActivityScreen } from "./screens/Activity.ts"
-import { RoutineScreen } from "./screens/Routine.ts"
+import { RoutineScreen, routineTitlePast } from "./screens/Routine.ts"
 import { AutoReviewScreen } from "./screens/AutoReview.ts"
 import { PolicyScreen } from "./screens/Policy.ts"
 import { JoinScreen } from "./screens/Join.ts"
@@ -55,7 +55,7 @@ import { ChangePolicy, WatchPolicy } from "../queries/Policy.ts"
 import { ChangeMembers, GetInvitation, GetMembers, JoinWorkspace } from "../queries/Members.ts"
 import { SearchWork } from "../queries/SearchWork.ts"
 import { SettingsScreen } from "./screens/Settings.ts"
-import { ReportScreen } from "./screens/ReportScreen.ts"
+import { ReportScreen, reportTitlePast } from "./screens/ReportScreen.ts"
 import { ScheduleScreen } from "./screens/Schedule.ts"
 import { Today } from "./screens/Today.ts"
 import { ChangeAppEvent, ChangeBotMemory, ChangeBotSkill, ChangeChannels, ChangePage, ChangeRoutine, ChangeWebhook, ChangeSecret, ChangeSettings, ChangeTeam, CreateBot, MarkReportRead, ShareAccount, AddTeamBot } from "../writes.ts"
@@ -127,8 +127,8 @@ const screen = (s: Native.H<never>, route: BotsRoute, now: string, page?: Page) 
 		Directory: () => Directory(s, { key: "bots", props: { now, ...withPage(page) } }),
 		Schedule: () => ScheduleScreen(s, { key: "routines", props: { now, ...withPage(page) } }),
 		Bot: ({ params }) => BotScreen(s, { key: `bot:${params.bot}`, props: { bot: params.bot, now } }),
-		Routine: ({ params }) => RoutineScreen(s, { key: `routine:${params.routine}`, props: { bot: params.bot, routine: params.routine, now } }),
-		Report: ({ params }) => ReportScreen(s, { key: `report:${params.report}`, props: { report: params.report } }),
+		Routine: ({ params }) => RoutineScreen(s, { key: `routine:${params.routine}`, props: { bot: params.bot, routine: params.routine, now, ...withPage(page) } }),
+		Report: ({ params }) => ReportScreen(s, { key: `report:${params.report}`, props: { report: params.report, ...withPage(page) } }),
 		Memory: ({ params }) => Learned(s, { key: `memory:${params.bot}`, props: { bot: params.bot, show: "memory" } }),
 		Skills: ({ params }) => Learned(s, { key: `skills:${params.bot}`, props: { bot: params.bot, show: "skills" } }),
 		Team: ({ params }) => TeamScreen(s, { key: `team:${params.bot}`, props: { bot: params.bot } }),
@@ -138,7 +138,7 @@ const screen = (s: Native.H<never>, route: BotsRoute, now: string, page?: Page) 
 		Group: ({ params }) => GroupScreen(s, { key: `group:${params.group}`, props: { group: params.group, now } }),
 		Pages: () => PagesScreen(s, { key: "pages", props: { page: null, now, ...(page === undefined ? {} : { titlePage: page }) } }),
 		Search: ({ search }) => SearchScreen(s, { key: "search", props: { query: search.q ?? "", now } }),
-		Page: ({ params }) => PagesScreen(s, { key: `page:${params.page}`, props: { page: params.page, now } }),
+		Page: ({ params }) => PagesScreen(s, { key: `page:${params.page}`, props: { page: params.page, now, ...(page === undefined ? {} : { titlePage: page }) } }),
 		// New bot and New group are sheets over the bots
 		NewGroup: () => Directory(s, { key: "bots", props: { now, ...withPage(page) } }),
 		Connections: () => WebOnly(s, { title: "Connections", href: webUrl("bot-console", BotsRoute.print(route)) }),
@@ -165,6 +165,10 @@ const BotsShell = Native.component({
 		bots: { query: WatchBots, args: () => ({}) },
 		waiting: { query: WatchWaiting, args: () => ({}) },
 		groups: { query: WatchGroups, args: () => ({}) },
+		// the records that head themselves, named in the bar as they scroll under it
+		routines: { query: WatchRoutines, args: () => ({}) },
+		reports: { query: WatchReports, args: () => ({}) },
+		pages: { query: ListPages, args: () => ({}) },
 	},
 }).make({
 	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, creating: null, opened: 0 }),
@@ -209,10 +213,10 @@ const BotsShell = Native.component({
 				case "Schedule": return "Routines"
 				case "Pages": return "Pages"
 				case "Search": return "Search"
-				case "Page": return "Page"
-				case "Routine": return "Routine"
+				case "Page": return AsyncResult.getOrElse(h.queries.pages, () => []).find((p) => p.id === route.params.page)?.title ?? "Page"
+				case "Routine": return AsyncResult.getOrElse(h.queries.routines, () => []).find((r) => r.id === route.params.routine)?.name ?? "Routine"
 				case "Bot": return nameOf(route.params.bot)
-				case "Report": return "Report"
+				case "Report": return AsyncResult.getOrElse(h.queries.reports, () => []).find((r) => r.id === route.params.report)?.title ?? "Report"
 				case "Memory": return `${nameOf(route.params.bot)}'s memory`
 				case "Skills": return `${nameOf(route.params.bot)}'s skills`
 				case "Team": return `${nameOf(route.params.bot)}'s team`
@@ -232,9 +236,19 @@ const BotsShell = Native.component({
 			{ items: [{ id: "pages", label: "Pages", href: pagesHref(), icon: "doc" }, { id: "search", label: "Search past work", href: searchHref(), icon: "search" }, { id: "usage", label: "Usage", href: usageHref(), icon: "chart" }, { id: "members", label: "Members", href: membersHref(), icon: "people" }, { id: "activity", label: "Activity", href: activityHref(), icon: "activity" }, { id: "review", label: "Auto Review", href: reviewHref(), icon: "lock" }, { id: "policy", label: "Policy", href: policyHref(), icon: "settings" }] },
 			{ label: "Bots", items: bots.map((b) => ({ id: `bot:${b.id}`, label: b.name, href: botHref(b.id), icon: "bot" as const })) },
 		]
+		// a routine, a report or a kept page heads itself: the bar's title waits until that is under the bar
+		const t = themeOf(h)
+		const headed = (entry: RouterStack.Entry<BotsRoute>): Page | undefined => {
+			switch (entry.route._tag) {
+				case "Routine": return headedPage(entry, titleOf(entry.route), routineTitlePast(t))
+				case "Report": return headedPage(entry, titleOf(entry.route), reportTitlePast(t))
+				case "Page": return headedPage(entry, titleOf(entry.route), pastPageTitle(t, t.space.xl))
+				default: return undefined
+			}
+		}
 		// a first screen draws its large title and scrolls it away
 		const pageFor = (entry: RouterStack.Entry<BotsRoute>): Page | undefined =>
-			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route)) : undefined
+			headed(entry) ?? (entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route)) : undefined)
 		const panes = stackPanes(h, {
 			entries: model.stack,
 			isRecord,
@@ -253,7 +267,8 @@ const BotsShell = Native.component({
 					tabBar: places.items,
 					current: currentLink(topOf(model.stack)),
 					title: titleOf(top),
-					page: panes.list.length === 1 ? pageFor(panes.list[0]!) : undefined,
+					// a list's large title on a first screen; a record's own title on any
+					page: panes.list.length === 1 ? pageFor(panes.list[0]!) : (panes.list.length === 0 ? undefined : headed(panes.list.at(-1)!)),
 					account: { name: me.name, meta: company },
 					navigate: (href) => BotsMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => BotsMessage.ChangedDrawer({ open }) },

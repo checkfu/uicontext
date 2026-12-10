@@ -4,7 +4,8 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { formatTime } from "../../../../domain/Time.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { type Theme, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { timeZone } from "../../domain/Bot.ts"
 import { WatchBots, WatchReports } from "../../queries/WatchBots.ts"
@@ -13,6 +14,9 @@ import { MarkReportRead } from "../../writes.ts"
 
 // A report on a phone: what the bot found, its numbers, then each section. Opening it marks it read.
 // The chart stays in the browser for now; its points read as a list.
+
+/** How far a report scrolls before its title, under its byline, is under the bar: the bar's title shows from there. */
+export const reportTitlePast = (t: Theme) => t.space.xl + t.type.meta.lineHeight + t.space.lg + t.type.cardTitle.lineHeight
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
@@ -35,7 +39,7 @@ const ReportScreenMessage = UiSchema.TaggedEnum({ PressedRetry: {} })
 
 export const ReportScreen = Native.component({
 	name: "ReportScreen",
-	props: Schema.Struct({ report: Schema.String }),
+	props: Schema.Struct({ report: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({}),
 	message: ReportScreenMessage,
 	reads: { theme: themeSource },
@@ -52,7 +56,7 @@ export const ReportScreen = Native.component({
 		const report = AsyncResult.getOrElse(h.queries.reports, () => []).find((r) => r.id === h.props.report)
 		if (report === undefined) return h.view.style(s.screen).children(EmptyState(h, { title: "This report is gone", hint: "It may have been deleted with its bot." }))
 		const bot = AsyncResult.getOrElse(h.queries.bots, () => []).find((b) => b.id === report.bot)
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).pipe(pageScroll(h, h.props.page)).children(
 			h.text.style(s.meta).children(`${bot?.name ?? "Bot"} · ${formatTime(report.at, { timeZone, locale: "en-US" })}`),
 			h.text.style(s.title).prop("role", "heading").children(report.title),
 			h.text.style(s.summary).prop("selectable", true).children(report.summary),

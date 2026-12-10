@@ -51,7 +51,7 @@ const push = (route: BotsRoute) => Router.push(BotsRoute, route).pipe(Command.as
 
 export const PagesScreen = Native.component({
 	name: "PagesScreen",
-	// `titlePage`: the list as a first screen (LargeTitle.ts); `page` is the kept page shown
+	// `titlePage`: the list as a first screen, or the kept page heading itself (LargeTitle.ts); `page` is the kept page shown
 	props: Schema.Struct({ page: Schema.NullOr(Schema.String), now: Schema.String, titlePage: Schema.optional(PageProp) }),
 	model: Schema.Struct({
 		pending: Schema.NullOr(Schema.Struct({ page: Schema.String, change: Change })),
@@ -110,7 +110,7 @@ export const PagesScreen = Native.component({
 		const busy = model.pending?.page === p.id ? model.pending.change : null
 		const refusal = model.refusal?.page === p.id ? model.refusal.reason : null
 		return h.view.style(s.screen).children(
-			h.scroll.style(s.screen).contentContainerStyle(s.page).children(
+			h.scroll.style(s.screen).contentContainerStyle(s.page).pipe(pageScroll(h, h.props.titlePage)).children(
 				h.text.style(s.title).prop("role", "heading").children(p.title),
 				h.view.style(s.byline).prop("accessible", true).children(
 					bot !== undefined && PersonaAvatar(h, { persona: bot.persona, size: "sm" }),

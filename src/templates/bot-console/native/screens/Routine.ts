@@ -13,7 +13,8 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { ScreenActions } from "../../../../native/BarActions.ts"
-import { pressFeedback, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { pressFeedback, type Theme, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { scheduleSentence } from "../../../../domain/Schedule.ts"
 import { Icon } from "../../../../native/Icon.ts"
@@ -77,6 +78,9 @@ const runWhen = (at: string, now: string) => {
 const savedOf = (r: Routine): Draft => ({ name: r.name, instruction: r.instruction, schedules: r.schedules.map((s) => scheduleSentence(s)) })
 const same = (a: Draft, b: Draft) => a.name === b.name && a.instruction === b.instruction && a.schedules.join("\n") === b.schedules.join("\n")
 
+/** How far a routine scrolls before its name, in the card at the top, is under the bar: the bar's title shows from there. */
+export const routineTitlePast = (t: Theme) => t.space.xl + t.space.lg + Math.max(t.type.cardTitle.lineHeight, 31)
+
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	content: { padding: t.space.xl, gap: t.space.lg, paddingBottom: t.space.xxl },
@@ -116,7 +120,7 @@ const triggerCommand = (routine: string, change: TriggerChange) => {
 
 export const RoutineScreen = Native.component({
 	name: "RoutineScreen",
-	props: Schema.Struct({ bot: Schema.String, routine: Schema.String, now: Schema.String }),
+	props: Schema.Struct({ bot: Schema.String, routine: Schema.String, now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({
 		draft: Schema.NullOr(Draft), busy: Schema.NullOr(Schema.String), refusal: Schema.NullOr(Schema.String), deleting: Schema.Boolean,
 		/** a change that stops a key or secret, waiting for an OK */
@@ -212,7 +216,8 @@ export const RoutineScreen = Native.component({
 					: confirming.change._tag === "Rotate"
 						? { title: "Make a new secret?", description: "The old secret stops working at once.", confirm: "Make new secret" }
 						: { title: `Switch to ${eventAppName(confirming.change.app)}?`, description: "The old app's secret stops working at once.", confirm: "Switch app" }
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
+		// the bar's title, the routine's name, fades in once this one is under the bar
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").pipe(pageScroll(h, h.props.page)).children(
 			h.view.style(s.card).children(
 				h.view.style(s.top).children(
 					h.text.style(s.title).prop("role", "heading").children(routine.name),
