@@ -877,6 +877,32 @@ describe("whiteboard on a phone", () => {
 			{ routes: BoardRoute },
 		))
 
+	it("renames, copies and trashes a board from a long press in the drawer, as its role allows", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(WhiteboardNative, RouterStack.props(BoardRoute))
+				yield* play.expect(role("button", { name: /^Sprint 14 retro, Edited/u })).toExist()
+				const drawer = () => play.fire(role("button", { name: "Show navigation" }), "press", press)
+				// a board the person may only view offers no rename or trash
+				yield* drawer()
+				yield* play.fire(role("link", { name: "Checkout flow" }), "longPress", press)
+				yield* play.expect(role("menuitem", { name: "Duplicate" })).toExist()
+				yield* play.expect(role("menuitem", { name: "Rename" })).toBeAbsent()
+				yield* play.fire(role("menuitem", { name: "Duplicate" }), "press", press)
+				yield* play.expect(role("link", { name: "Checkout flow copy" })).toExist()
+				yield* play.fire(role("link", { name: "Sprint 14 retro" }), "longPress", press)
+				yield* play.fire(role("menuitem", { name: "Rename" }), "press", press)
+				yield* play.fire(Locator.testId("board-name"), "input", { value: "Retro" })
+				yield* play.fire(Locator.testId("board-name-save"), "press", press)
+				yield* play.expect(role("button", { name: /^Retro, Edited/u })).toExist()
+				yield* drawer()
+				yield* play.fire(role("link", { name: "Retro" }), "longPress", press)
+				yield* play.fire(role("menuitem", { name: "Move to trash" }), "press", press)
+				yield* play.expect(role("button", { name: /^Retro, Edited/u })).toBeAbsent()
+			}),
+			{ routes: BoardRoute },
+		))
+
 	it("opens a board, selects a note, inspects it and comments on it", () =>
 		run(
 			Effect.gen(function* () {
