@@ -29,16 +29,9 @@ import { scopeIssues, viewOrder } from "./components/scope.ts"
 import { issueFieldsFor, me } from "./domain/Issue.ts"
 import { emptyWorkspace, inTriage, teamOf, teams } from "./domain/Workspace.ts"
 import { firstOf, type WorkflowState } from "../../domain/Workflow.ts"
-import { CyclePage } from "./pages/cycles/CyclePage.ts"
-import { CyclesPage } from "./pages/cycles/CyclesPage.ts"
 import { InboxPage } from "./pages/inbox/InboxPage.ts"
 import { IssuePage } from "./pages/issues/IssuePage.ts"
 import { IssuesPage } from "./pages/IssuesPage.ts"
-import { SettingsPage } from "./pages/settings/SettingsPage.ts"
-import { ProjectPage } from "./pages/projects/ProjectPage.ts"
-import { ProjectsPage } from "./pages/projects/ProjectsPage.ts"
-import { SearchPage } from "./pages/search/SearchPage.ts"
-import { TriagePage } from "./pages/triage/TriagePage.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { ListIssues } from "./queries/ListIssues.ts"
 import { ListNotifications } from "./queries/ListNotifications.ts"
@@ -48,13 +41,10 @@ import { type IssueScope, IssueTrackerRoute, MINE, searchRoute, SIDEBAR, viewHre
 import { IssuesLive } from "./services/Issues.ts"
 import { isSnoozed } from "./components/triage.ts"
 import { arrangeSections, SidebarCustomizer, SidebarLayout } from "../../SidebarCustomizer.ts"
-import { Preferences } from "./components/Preferences.ts"
 import { pageKeys } from "../../PageKeys.ts"
 import { labels, localeOf, localeSource } from "../../Locale.ts"
 import { CreateIssue, SetIssueValues, TrashProject } from "./writes.ts"
-import { IssueDraftsPage } from "./pages/drafts/IssueDraftsPage.ts"
 import { ListIssueDrafts } from "./queries/IssueDrafts.ts"
-import { FavoritesPage } from "./pages/favorites/FavoritesPage.ts"
 import { ListFavorites } from "./queries/Favorites.ts"
 import { favoriteKey } from "../../domain/Favorites.ts"
 import { favoriteHref, favoriteIcon } from "./domain/Favorites.ts"
@@ -67,6 +57,18 @@ import { favoriteHref, favoriteIcon } from "./domain/Favorites.ts"
 // workspace. `IssueTrackerApp` reads the route from the Router you provide (main.ts provides the
 // browser's); `IssueTracker` brings its own in-memory Router, for mounting inside another app or a
 // docs page, and takes the route to start on.
+
+// Pages past the first screen, and Preferences, load on their first visit.
+const CyclePage = Component.lazy("CyclePage", () => import("./pages/cycles/CyclePage.ts").then((module) => module.CyclePage))
+const CyclesPage = Component.lazy("CyclesPage", () => import("./pages/cycles/CyclesPage.ts").then((module) => module.CyclesPage))
+const SettingsPage = Component.lazy("SettingsPage", () => import("./pages/settings/SettingsPage.ts").then((module) => module.SettingsPage))
+const ProjectPage = Component.lazy("ProjectPage", () => import("./pages/projects/ProjectPage.ts").then((module) => module.ProjectPage))
+const ProjectsPage = Component.lazy("ProjectsPage", () => import("./pages/projects/ProjectsPage.ts").then((module) => module.ProjectsPage))
+const SearchPage = Component.lazy("SearchPage", () => import("./pages/search/SearchPage.ts").then((module) => module.SearchPage))
+const TriagePage = Component.lazy("TriagePage", () => import("./pages/triage/TriagePage.ts").then((module) => module.TriagePage))
+const IssueDraftsPage = Component.lazy("IssueDraftsPage", () => import("./pages/drafts/IssueDraftsPage.ts").then((module) => module.IssueDraftsPage))
+const FavoritesPage = Component.lazy("FavoritesPage", () => import("./pages/favorites/FavoritesPage.ts").then((module) => module.FavoritesPage))
+const Preferences = Component.lazy("Preferences", () => import("./components/Preferences.ts").then((module) => module.Preferences))
 
 /** Sign-in by email over a sample backend: any address, then 123456. Swap `sampleAuth()` for the app's `Auth`. */
 const SignInScreen = EmailSignIn.pipe(Component.provide(emailSignInLayer.pipe(Layer.provide(sampleAuth()))))
