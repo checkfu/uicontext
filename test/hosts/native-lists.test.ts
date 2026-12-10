@@ -568,6 +568,20 @@ describe("native lists and records", () => {
 			}),
 		))
 
+	it("RecordList: a text value, such as an AI summary, reads as a line under the chips, not a chip", () =>
+		run(
+			Effect.gen(function* () {
+				const summary = { key: "summary", label: "Summary", kind: "text" as const, ai: { preset: "summary" as const } }
+				const sentence = "Status Done, owner Theo Lambert, start Nov 30, due Dec 2."
+				const records = [{ ...issues[0]!, values: { ...issues[0]!.values, summary: sentence } }]
+				const play = yield* Play.make(RecordList, { ...listProps, records, fields: [...fields, summary], columns: [{ key: "summary" }] })
+				const line = play.root.get(Locator.testId("prose-i1-summary"))
+				expect(line.props?.["numberOfLines"]).toBe(2)
+				expect(styleOf(line).borderWidth).toBeUndefined()
+				yield* play.expect(Locator.text(`✦ ${sentence}`)).toExist()
+			}),
+		))
+
 	it("RecordList: with refreshing set, a pull asks for a reload, once until it's done", () =>
 		run(
 			Effect.gen(function* () {
