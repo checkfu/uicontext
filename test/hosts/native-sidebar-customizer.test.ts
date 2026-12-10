@@ -4,11 +4,14 @@ import { Locator, Play } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import type { FrameSection } from "../../src/frame.ts"
-import { SidebarCustomizer, SidebarLayout } from "../../src/native/SidebarCustomizer.ts"
+import { SidebarCustomizer, type SidebarCustomizerOptions, SidebarLayout } from "../../src/native/SidebarCustomizer.ts"
+import type { SidebarCustomizerOptions as WebSidebarCustomizerOptions } from "../../src/SidebarCustomizer.ts"
 import { themeSource } from "../../src/native/Theme.ts"
-import { role, run } from "./native.ts"
+import { type Accepts, parity, role, run } from "./native.ts"
 
 // The sidebar's arrangement on a phone: arrows move a link, a segmented control picks when it shows.
+
+parity<Accepts<SidebarCustomizerOptions<never>, WebSidebarCustomizerOptions<never>>>(true)
 
 const sections: ReadonlyArray<FrameSection> = [
 	{ id: "you", items: [{ id: "inbox", label: "Inbox", href: "/inbox" }, { id: "mine", label: "My issues", href: "/mine" }] },
