@@ -453,15 +453,16 @@ const styles = stylex.create({
 		rowGap: 2,
 		minHeight: `calc(${density.row} + 4px)`,
 		boxSizing: "border-box",
-		paddingInline: { default: space.lg, [NARROW]: space.md },
+		// no lines between rows: a row's hover, focus and selection are a rounded band, inset from the
+		// list's edges, and its content stays where it was
+		marginInline: { default: space.md, [NARROW]: space.xs },
+		borderRadius: corner.control,
+		paddingInline: space.xs,
 		paddingBlock: { default: 0, [NARROW]: space.xs },
-		borderBottomWidth: stroke.hairline,
-		borderBottomStyle: "solid",
-		borderBottomColor: color.line,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		// no fade: the highlight keeps up with the arrow keys
 	},
-	rowSelected: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
+	rowSelected: { backgroundColor: { default: tint.accentWash, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": tint.accentSoft } } },
 	rowPeeked: { boxShadow: `inset 2px 0 0 ${color.accent}` },
 	rowMenuOpen: { backgroundColor: color.hover },
 	// a row the app just added: tinted, then fading back as `fresh` lets go of it
@@ -477,11 +478,11 @@ const styles = stylex.create({
 		gap: space.sm,
 		height: 40,
 		boxSizing: "border-box",
-		paddingInline: { default: space.xl, [NARROW]: space.lg },
-		borderBottomWidth: stroke.hairline,
-		borderBottomStyle: "solid",
-		borderBottomColor: color.line,
-		backgroundColor: color.panel,
+		// a group's header is a filled band, inset like the rows under it
+		marginInline: { default: space.md, [NARROW]: space.xs },
+		borderRadius: corner.control,
+		paddingInline: { default: space.md, [NARROW]: space.md },
+		backgroundColor: color.raised,
 		fontSize: font.sm,
 		fontWeight: weight.medium,
 		color: color.fg,
@@ -490,7 +491,7 @@ const styles = stylex.create({
 		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	// a sub-group sits inside its group: indented, on the row color, its label quieter
-	subGroup: { paddingInlineStart: { default: `calc(${space.xl} + 20px)`, [NARROW]: `calc(${space.lg} + 16px)` }, backgroundColor: color.app, color: color.muted, height: 34 },
+	subGroup: { paddingInlineStart: { default: `calc(${space.md} + 20px)`, [NARROW]: `calc(${space.md} + 16px)` }, backgroundColor: "transparent", color: color.muted, height: 34 },
 	groupLabel: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	chevron: {
 		width: 12,
