@@ -898,17 +898,11 @@ export const themes = {
 export type ThemeName = keyof typeof themes
 export const themeNames = Object.keys(themes) as ReadonlyArray<ThemeName>
 
-/** The theme each app template starts in. Glass has no template of its own: it is for command surfaces. */
-export const templateThemes: Readonly<Record<string, ThemeName>> = {
-	"issue-tracker": "midnight",
-	"agent-studio": "ink",
-	"saas-dashboard": "slate",
-	"doc-workspace": "paper",
-	"ai-chat": "parchment",
-	// run history, step input and output, IDs and JSON: the data-heaviest template, and mono suits it
-	"automation-builder": "carbon",
-	whiteboard: "sunburst",
-}
+/**
+ * A template that starts in a theme other than the default. None do: every template speaks the
+ * default language, so they read as one app; the other themes are choices a person makes.
+ */
+export const templateThemes: Readonly<Record<string, ThemeName>> = {}
 
 /** Names the first themes shipped under, kept so existing imports work. */
 export const themeAliases = { tracker: "midnight", workspace: "paper", builder: "carbon" } as const satisfies Record<string, ThemeName>
