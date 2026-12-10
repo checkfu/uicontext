@@ -64,7 +64,7 @@ const Harness = Native.component({
 			customers: model.book.customers,
 			customer: model.draft.customer,
 			body: model.draft.body,
-			onPick: (customer) => Message.Pick({ customer }),
+			onCustomerChange: (customer) => Message.Pick({ customer }),
 			onEdit: (body) => Message.Edit({ body }),
 			onSubmit: Message.Submit(),
 			onCancel: Message.Cancel(),

@@ -33,7 +33,7 @@ import { ListNotifications } from "../queries/ListNotifications.ts"
 import { ListViews } from "../queries/ListViews.ts"
 import { askRoute, IssueTrackerRoute, MINE, searchRoute } from "../routes.ts"
 import { IssuesLive } from "../services/Issues.ts"
-import { ChangeFavorites, DiscardIssueDrafts, SaveIssueDraft, ChangeView, ChangeAgentWork, ChangeCycle, ChangeInitiative, TrashProject, ChangeComment, ChangeFiles, DescribeIssue, ScheduleProject, SetBlockers, ChangeLinks, ChangeNotifications, ChangePullRequest, SummarizeDiscussion, CreateIssue, DecideSuggestion, EditIssue, SetIssueValues, TriageIssue } from "../writes.ts"
+import { ChangeFavorites, DiscardIssueDrafts, SaveIssueDraft, ChangeView, ChangeAgentWork, ChangeCycle, TrashProject, ChangeComment, ChangeFiles, DescribeIssue, SetBlockers, ChangeLinks, ChangeNotifications, ChangePullRequest, SummarizeDiscussion, CreateIssue, DecideSuggestion, EditIssue, SetIssueValues, TriageIssue } from "../writes.ts"
 import { ListSuggestions } from "../queries/ListSuggestions.ts"
 import { SearchIssues } from "../queries/SearchIssues.ts"
 import { GetAgentWork } from "../queries/GetAgentWork.ts"
@@ -41,14 +41,13 @@ import { InboxScreen } from "./screens/Inbox.ts"
 import { IssueScreen, undoOf } from "./screens/Issue.ts"
 import { IssueList } from "./screens/IssueList.ts"
 import { NewIssue } from "./screens/NewIssue.ts"
-import { CycleScreen, CyclesScreen, InitiativeScreen, InitiativesScreen, ProjectScreen, ProjectsScreen } from "./screens/Plans.ts"
+import { CycleScreen, CyclesScreen, ProjectScreen, ProjectsScreen } from "./screens/Plans.ts"
 import { DocumentScreen, DocumentsScreen } from "./screens/Documents.ts"
 import { InsightsScreen } from "./screens/Insights.ts"
 import { DraftsScreen } from "./screens/Drafts.ts"
 import { IssueDraftsScreen } from "./screens/IssueDrafts.ts"
 import { ListIssueDrafts } from "../queries/IssueDrafts.ts"
 import { FavoritesScreen } from "./screens/Favorites.ts"
-import { RoadmapScreen } from "./screens/Roadmap.ts"
 import { LoopsScreen } from "./screens/Loops.ts"
 import { AskScreen } from "./screens/Ask.ts"
 import { DigestScreen } from "./screens/Digest.ts"
@@ -146,7 +145,7 @@ const push = pushTo(IssueTrackerRoute)
 
 
 /** A top-level screen, as opposed to one record's page. */
-const isPlace = (route: IssueTrackerRoute) => route._tag !== "Issue" && route._tag !== "Cycle" && route._tag !== "Project" && route._tag !== "Initiative" && route._tag !== "Document"
+const isPlace = (route: IssueTrackerRoute) => route._tag !== "Issue" && route._tag !== "Cycle" && route._tag !== "Project" && route._tag !== "Document"
 
 /** The link a route lights up, in the drawer and the tab bar. */
 const currentLink = (route: IssueTrackerRoute): string | undefined => {
@@ -159,13 +158,11 @@ const currentLink = (route: IssueTrackerRoute): string | undefined => {
 		case "Triage": return "triage"
 		case "Cycles": case "Cycle": return "cycles"
 		case "Projects": case "Project": return "projects"
-		case "Initiatives": case "Initiative": return "initiatives"
 		case "Documents": case "Document": return "documents"
 		case "Insights": return "insights"
 		case "Drafts": return "drafts"
 		case "IssueDrafts": return "issue-drafts"
 		case "Favorites": return "favorites"
-		case "Roadmap": return "roadmap"
 		case "Loops": return "loops"
 		case "Search": return "search"
 		case "Ask": return "ask"
@@ -184,13 +181,11 @@ const titleOf = (route: IssueTrackerRoute, workspace: Workspace): string => {
 		case "Triage": return "Triage"
 		case "Cycles": case "Cycle": return "Cycles"
 		case "Projects": case "Project": return "Projects"
-		case "Initiatives": case "Initiative": return "Initiatives"
 		case "Documents": case "Document": return "Documents"
 		case "Insights": return "Insights"
 		case "Drafts": return "AI drafts"
 		case "IssueDrafts": return "Drafts"
 		case "Favorites": return "Favorites"
-		case "Roadmap": return "Roadmap"
 		case "Loops": return "Loops"
 		case "Search": return "Search"
 		case "Ask": return "Ask"
@@ -219,10 +214,6 @@ const favoriteOn = (route: IssueTrackerRoute, workspace: Workspace, issues: Read
 		case "Cycle": {
 			const cycle = workspace.cycles.find((c) => c.id === route.params.id)
 			return cycle === undefined ? undefined : { kind: "cycle", target: cycle.id, label: cycleName(cycle) }
-		}
-		case "Initiative": {
-			const initiative = workspace.initiatives.find((i) => i.id === route.params.id)
-			return initiative === undefined ? undefined : { kind: "initiative", target: initiative.id, label: initiative.name }
 		}
 		case "Document": {
 			const doc = documents.find((d) => d.id === route.params.id)
@@ -253,7 +244,7 @@ const askAbout = (route: IssueTrackerRoute): AskScope | undefined => {
 const scrollsTitle = (route: IssueTrackerRoute) => {
 	switch (route._tag) {
 		case "Issues": case "View": case "Team": case "TeamView": case "MyIssues": case "MyView":
-		case "Triage": case "Cycles": case "Projects": case "Initiatives": case "Documents": case "Insights": case "Drafts": case "IssueDrafts": case "Favorites": case "Roadmap": case "Loops": case "Digest": case "Settings": case "SettingsTab":
+		case "Triage": case "Cycles": case "Projects": case "Documents": case "Insights": case "Drafts": case "IssueDrafts": case "Favorites": case "Loops": case "Digest": case "Settings": case "SettingsTab":
 			return true
 		default: return false
 	}
@@ -280,15 +271,12 @@ const screen = (s: Native.H<never>, route: IssueTrackerRoute, now: string, page?
 		Cycle: ({ params }) => CycleScreen(s, { key: `cycle:${params.id}`, props: { id: params.id, now, ...withPage(page) } }),
 		Projects: () => ProjectsScreen(s, { key: "projects", props: { now, ...withPage(page) } }),
 		Project: ({ params }) => ProjectScreen(s, { key: `project:${params.id}`, props: { id: params.id, now, ...withPage(page) } }),
-		Initiatives: () => InitiativesScreen(s, { key: "initiatives", props: { now, ...withPage(page) } }),
-		Initiative: ({ params }) => InitiativeScreen(s, { key: `initiative:${params.id}`, props: { id: params.id, now, ...withPage(page) } }),
 		Documents: ({ search }) => DocumentsScreen(s, { key: "documents", props: { team: search.team ?? null, now, ...withPage(page) } }),
 		Document: ({ params }) => DocumentScreen(s, { key: `document:${params.id}`, props: { id: params.id, now } }),
 		Insights: ({ search }) => InsightsScreen(s, { key: "insights", props: { team: search.team ?? null, now, ...withPage(page) } }),
 		Drafts: () => DraftsScreen(s, { key: "drafts", props: { now, ...withPage(page) } }),
 		IssueDrafts: () => IssueDraftsScreen(s, { key: "issue-drafts", props: { now, ...withPage(page) } }),
 		Favorites: () => FavoritesScreen(s, { key: "favorites", props: { ...withPage(page) } }),
-		Roadmap: () => RoadmapScreen(s, { key: "roadmap", props: { now, ...withPage(page) } }),
 		Loops: () => LoopsScreen(s, { key: "loops", props: { now, ...withPage(page) } }),
 		Digest: ({ search }) => DigestScreen(s, { key: "digest", props: { ...(search.team === undefined ? {} : { team: search.team }), now, ...withPage(page) } }),
 		Ask: ({ search }) => AskScreen(s, { key: `ask:${search.chat ?? ""}:${search.scope ?? ""}:${search.ref ?? ""}`, props: { scope: scopeOf(search.scope, search.ref), chat: search.chat ?? null, now } }),
@@ -418,12 +406,11 @@ const TrackerShell = Native.component({
 	],
 	view: (h, model) => {
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
-		// a cycle, a project or an initiative goes by its own name
+		// a cycle or a project goes by its own name
 		const named = (route: IssueTrackerRoute): string | undefined => {
 			switch (route._tag) {
 				case "Cycle": { const cycle = workspace.cycles.find((c) => c.id === route.params.id); return cycle === undefined ? undefined : cycleName(cycle) }
 				case "Project": return workspace.projects.find((p) => p.id === route.params.id)?.name
-				case "Initiative": return workspace.initiatives.find((i) => i.id === route.params.id)?.name
 				default: return undefined
 			}
 		}
@@ -432,7 +419,7 @@ const TrackerShell = Native.component({
 		const t = themeOf(h)
 		const headed = (entry: RouterStack.Entry<IssueTrackerRoute>): Page | undefined => {
 			switch (entry.route._tag) {
-				case "Cycle": case "Project": case "Initiative": return headedPage(entry, nameOf(entry.route), pastPageTitle(t, t.space.xl))
+				case "Cycle": case "Project": return headedPage(entry, nameOf(entry.route), pastPageTitle(t, t.space.xl))
 				default: return undefined
 			}
 		}
@@ -480,8 +467,6 @@ const TrackerShell = Native.component({
 				{ id: "drafts", label: "AI drafts", href: link(IssueTrackerRoute.Drafts()), icon: "spark" },
 				{ id: "cycles", label: "Cycles", href: link(IssueTrackerRoute.Cycles()), icon: "clock" },
 				{ id: "projects", label: "Projects", href: link(IssueTrackerRoute.Projects()), icon: "target" },
-				{ id: "roadmap", label: "Roadmap", href: link(IssueTrackerRoute.Roadmap()), icon: "timeline" },
-				{ id: "initiatives", label: "Initiatives", href: link(IssueTrackerRoute.Initiatives()), icon: "flag" },
 				{ id: "documents", label: "Documents", href: link(IssueTrackerRoute.Documents({ search: {} })), icon: "doc" },
 				{ id: "loops", label: "Loops", href: link(IssueTrackerRoute.Loops()), icon: "flow" },
 				{ id: "insights", label: "Insights", href: link(IssueTrackerRoute.Insights({ search: {} })), icon: "pulse" },
@@ -586,7 +571,7 @@ const services = Layer.mergeAll(
 	splitPush(isRecord),
 	ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, ChangeFavorites.layer, ListIssueDrafts.layer, SaveIssueDraft.layer, DiscardIssueDrafts.layer, ChangeView.layer, ListDocuments.layer, GetAiActivity.layer, RevertAi.layer, AnswerHeld.layer, RateAi.layer, GetCredits.layer, ChangeCredits.layer,
 	EditIssue.layer, CreateIssue.layer, TriageIssue.layer, ChangeNotifications.layer, ChangeComment.layer,
-	GetAgentWork.layer, ChangeAgentWork.layer, ChangeCycle.layer, ChangeInitiative.layer, TrashProject.layer, SetIssueValues.layer, SearchIssues.layer, ChangeLinks.layer, ChangeFiles.layer, DescribeIssue.layer, SetBlockers.layer, ScheduleProject.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer,
+	GetAgentWork.layer, ChangeAgentWork.layer, ChangeCycle.layer, TrashProject.layer, SetIssueValues.layer, SearchIssues.layer, ChangeLinks.layer, ChangeFiles.layer, DescribeIssue.layer, SetBlockers.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer,
 	// the sample's photos and a recorder of short silent notes, for Create with AI; an app gives its own
 	// pickers with `filePickerLayer` and its recorder with `voiceNotesLayer`
 	sampleFilePicker(sampleAiFiles), sampleVoiceNotes(),

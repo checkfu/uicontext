@@ -1,17 +1,16 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
 import { formatMoney, formatNumber } from "../domain/Format.ts"
-import { type RequestProblem, requestLimit } from "../domain/CustomerRequests.ts"
+import { type RequestProblem, requestLimit, type RequestRow } from "../domain/CustomerRequests.ts"
 import { countLabel, labels, localeRead } from "../locale/labels.ts"
 import { customerRequestsLabels } from "../locale/en/customerRequests.ts"
-import type { RequestRow } from "../CustomerRequests.ts"
 import { Button } from "./Button.ts"
 import { Combobox } from "./Picker.ts"
 import { RowSeparator } from "./Separator.ts"
 import { TextField } from "./TextField.ts"
 import { themed, themeOf } from "./Theme.ts"
 
-export type { RequestRow } from "../CustomerRequests.ts"
+export type { RequestRow } from "../domain/CustomerRequests.ts"
 
 const { t: say } = labels(customerRequestsLabels)
 
@@ -27,7 +26,7 @@ export interface RequestForm<M> {
 	readonly customer: string | null
 	readonly body: string
 	readonly busy?: boolean | undefined
-	readonly onPick: (customer: string) => M
+	readonly onCustomerChange: (customer: string) => M
 	readonly onEdit: (body: string) => M
 	readonly onSubmit: M
 	readonly onCancel: M
@@ -100,7 +99,7 @@ export const CustomerRequests = <M>(h: Native.H<M>, options: CustomerRequestsOpt
 					selected: form.customer ?? "",
 					empty: { value: "", label: say(h, "customerRequests.pickCustomer"), glyph: noGlyph },
 				},
-				onEmit: { RequestedChange: ({ value }) => form.onPick(value) },
+				onEmit: { RequestedChange: ({ value }) => form.onCustomerChange(value) },
 			}),
 			TextField(h, { key: "body", label: say(h, "customerRequests.body"), value: form.body, placeholder: say(h, "customerRequests.bodyPlaceholder"), multiline: true, onChange: form.onEdit, testID: "request-body" }),
 			h.view.style(s.actions).children(

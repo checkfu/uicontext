@@ -55,8 +55,6 @@ export const navigationCommands = (issues: ReadonlyArray<Item>, views: ReadonlyA
 		...(current === undefined ? [] : [{ id: go(IssueTrackerRoute.Cycle({ params: { id: current.id } })), label: `Go to the current cycle (${cycleName(current)})`, group: "Go to", keywords: ["cycle", "sprint"] }]),
 		{ id: go(IssueTrackerRoute.Projects()), label: "Go to Projects", group: "Go to", shortcut: ["G", "P"] },
 		{ id: go(IssueTrackerRoute.Loops()), label: "Go to Loops", group: "Go to", keywords: ["automation", "agent", "schedule"] },
-		{ id: go(IssueTrackerRoute.Roadmap()), label: "Go to Roadmap", group: "Go to", keywords: ["timeline", "plan", "dependencies"] },
-		{ id: go(IssueTrackerRoute.Initiatives()), label: "Go to Initiatives", group: "Go to", keywords: ["goal", "initiative"] },
 		{ id: go(IssueTrackerRoute.Documents({ search: {} })), label: "Go to Documents", group: "Go to", keywords: ["doc", "spec", "notes"], shortcut: ["G", "D"] },
 		{ id: go(IssueTrackerRoute.Digest({ search: {} })), label: "Go to Weekly digest", group: "Go to", keywords: ["week", "summary", "recap", "shipped"] },
 		{ id: go(IssueTrackerRoute.Insights({ search: {} })), label: "Go to Insights", group: "Go to", keywords: ["chart", "velocity", "workload", "cycle time"] },
@@ -67,7 +65,6 @@ export const navigationCommands = (issues: ReadonlyArray<Item>, views: ReadonlyA
 			id: go(index === 0 ? IssueTrackerRoute.Issues() : IssueTrackerRoute.View({ params: { view: view.id } })), label: view.label, group: "Views", keywords: ["view"],
 		})),
 		...(workspace?.projects ?? []).map((p) => ({ id: go(IssueTrackerRoute.Project({ params: { id: p.id } })), label: p.name, group: "Projects", keywords: ["project"], glyph: { _tag: "Swatch" as const, color: p.color } })),
-		...(workspace?.initiatives ?? []).map((i) => ({ id: go(IssueTrackerRoute.Initiative({ params: { id: i.id } })), label: i.name, group: "Initiatives", keywords: ["initiative", "goal"] })),
 		...issues.map((issue) => {
 			const glyph = statusGlyph(workspace?.states ?? [], issueValues(issue).status)
 			return {

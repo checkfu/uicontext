@@ -9,7 +9,7 @@ import { Health, healthLabel, shortDate } from "../domain/Workspace.ts"
 
 export { shortDate }
 
-// Small pieces the project and initiative screens share: a health badge, a short date, and the
+// Small pieces the project screens share: a health badge, a short date, and the
 // composer that posts an update.
 
 const styles = stylex.create({

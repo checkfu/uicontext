@@ -22,10 +22,6 @@ export const IssueTrackerRoute = Route.union({
 	Project: Route.make("/projects/:id", { params: { id: Schema.String } }),
 	/** agents that work on their own: on a schedule, or when an issue, project or cycle changes */
 	Loops: Route.make("/loops"),
-	/** every project between its start and target, with what holds up what */
-	Roadmap: Route.make("/roadmap"),
-	Initiatives: Route.make("/initiatives"),
-	Initiative: Route.make("/initiatives/:id", { params: { id: Schema.String } }),
 	/** the documents a team keeps on its own; the first team's when `team` is left out */
 	/** a team's numbers: closed per week, cycle time, workload; the first team's when `team` is left out */
 	Insights: Route.make("/insights", { search: { team: Schema.optional(Schema.String) } }),

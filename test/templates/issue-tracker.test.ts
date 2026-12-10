@@ -8,7 +8,7 @@ import { scopeIssues, viewOrder } from "../../src/templates/issue-tracker/compon
 import { issueFieldsFor, slaOf } from "../../src/templates/issue-tracker/domain/Issue.ts"
 import { slaDue, slaStage } from "../../src/domain/Sla.ts"
 import { issueValues } from "../../src/templates/issue-tracker/domain/IssueValues.ts"
-import { addDays, blankProject, burnUp, capacityUse, changeCycle, childInitiatives, draftOf, projectProblem, projectStatusName, cycleName, cycleState, cycleTotals, healthCounts, initiativeHealth, initiativeOf, initiativeProgress, initiativeProjectIds, initiativeTree, parentProblem, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
+import { addDays, blankProject, blockerChoices, burnUp, capacityUse, changeCycle, draftOf, projectProblem, projectStatusName, cycleName, cycleState, cycleTotals, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { IssueTrackerRoute, viewRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
 import { paragraph } from "../../src/Blocks.ts"
@@ -190,56 +190,14 @@ describe("issue tracker: cycles and projects", () => {
 			expect(progress.share).toBeLessThanOrEqual(1)
 		})))
 
-	it("rolls an initiative's health up from its projects: the worst sets it", () =>
+	it("offers as blockers only projects that wouldn't close a loop", () =>
 		run(Effect.gen(function* () {
-			const issues = yield* Issues
-			const { projects, initiatives } = yield* issues.workspace
-			const [anywhere, partners, selfServe] = ["anywhere", "partners", "self-serve"].map((id) => initiatives.find((i) => i.id === id))
-			// checkout is at risk, offline on track
-			const rollUp = initiativeHealth(anywhere!, projects)
-			expect(rollUp).toMatchObject({ health: "atRisk", onTrack: 1, atRisk: 1, offTrack: 0, quiet: 0 })
-			expect(healthCounts(rollUp)).toBe("1 on track, 1 at risk")
-			expect(initiativeHealth(partners!, projects).health).toBe("onTrack")
-			expect(initiativeHealth(selfServe!, projects).health).toBeUndefined()
-			expect(healthCounts(initiativeHealth(selfServe!, projects))).toBe("1 without an update")
-			expect(initiativeOf("offline", initiatives)?.id).toBe("anywhere")
-			const all = yield* issues.list
-			const both = initiativeProgress(anywhere!, all, S)
-			expect(both.issues).toBe(projectProgress("checkout", all, S).issues + projectProgress("offline", all, S).issues)
-			expect(initiativeProgress(selfServe!, all, S)).toEqual({ issues: 0, done: 0, share: 0 })
-		})))
-
-	it("rolls a parent initiative up from the ones under it", () =>
-		run(Effect.gen(function* () {
-			const issues = yield* Issues
-			const { projects, initiatives } = yield* issues.workspace
-			const growth = initiatives.find((i) => i.id === "growth")!
-			expect(childInitiatives("growth", initiatives).map((i) => i.id)).toEqual(["anywhere", "self-serve"])
-			expect(initiativeProjectIds(growth, initiatives)).toEqual(["checkout", "offline", "onboarding"])
-			expect(initiativeHealth(growth, projects, initiatives).health).toBe("atRisk")
-			expect(initiativeTree(initiatives).map((x) => `${x.depth}:${x.initiative.id}`)).toEqual(["0:growth", "1:anywhere", "1:self-serve", "0:partners"])
-			// a parent can't go under one of its own
-			expect(parentProblem(initiatives, "growth", "anywhere")).toMatch(/part of this initiative/)
-			expect(parentProblem(initiatives, "growth", "growth")).toMatch(/part of this initiative/)
-			expect(parentProblem(initiatives, "partners", "growth")).toBeUndefined()
-		})))
-
-	it("posts an initiative update, reacts to it, and moves an initiative under another", () =>
-		run(Effect.gen(function* () {
-			const issues = yield* Issues
-			const refused = yield* Effect.flip(issues.changeInitiative("partners", { _tag: "Post", health: "onTrack", body: "  " }))
-			expect(refused.reason).toMatch(/Say how/)
-			yield* issues.changeInitiative("partners", { _tag: "Post", health: "atRisk", body: "Webhooks slip a week." })
-			let partners = (yield* issues.workspace).initiatives.find((i) => i.id === "partners")!
-			const posted = partners.updates!.at(-1)!
-			expect(posted).toMatchObject({ health: "atRisk", body: "Webhooks slip a week.", author: "kwame" })
-			yield* issues.changeInitiative("partners", { _tag: "React", update: posted.id, emoji: "👍", on: true })
-			partners = (yield* issues.workspace).initiatives.find((i) => i.id === "partners")!
-			expect(partners.updates!.at(-1)!.reactions).toEqual([{ emoji: "👍", count: 1, mine: true, names: ["Kwame Asare"] }])
-			yield* issues.changeInitiative("partners", { _tag: "Parent", parent: "growth" })
-			expect((yield* issues.workspace).initiatives.find((i) => i.id === "partners")!.parent).toBe("growth")
-			const loop = yield* Effect.flip(issues.changeInitiative("growth", { _tag: "Parent", parent: "partners" }))
-			expect(loop.reason).toMatch(/part of this initiative/)
+			const { projects } = yield* (yield* Issues).workspace
+			const choices = blockerChoices(projects, "checkout").map((p) => p.id)
+			expect(choices).not.toContain("checkout")
+			// onboarding already waits on checkout
+			expect(choices).not.toContain("onboarding")
+			expect(blockerChoices(projects, "onboarding").map((p) => p.id)).not.toContain("checkout")
 		})))
 })
 

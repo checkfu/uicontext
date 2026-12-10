@@ -38,8 +38,6 @@ import { DocumentPage } from "./pages/documents/DocumentPage.ts"
 import { DocumentsPage } from "./pages/documents/DocumentsPage.ts"
 import { InsightsPage } from "./pages/insights/InsightsPage.ts"
 import { SettingsPage } from "./pages/settings/SettingsPage.ts"
-import { InitiativePage } from "./pages/initiatives/InitiativePage.ts"
-import { InitiativesPage } from "./pages/initiatives/InitiativesPage.ts"
 import { ProjectPage } from "./pages/projects/ProjectPage.ts"
 import { ProjectsPage } from "./pages/projects/ProjectsPage.ts"
 import { SearchPage } from "./pages/search/SearchPage.ts"
@@ -80,7 +78,6 @@ import { LoopsLive } from "./services/Loops.ts"
 const DigestPage = Component.lazy("DigestPage", () => import("./pages/digest/DigestPage.ts").then((module) => module.DigestPage))
 const AskPage = Component.lazy("AskPage", () => import("./pages/ask/AskPage.ts").then((module) => module.AskPage))
 const LoopsPage = Component.lazy("LoopsPage", () => import("./pages/loops/LoopsPage.ts").then((module) => module.LoopsPage))
-const RoadmapPage = Component.lazy("RoadmapPage", () => import("./pages/roadmap/RoadmapPage.ts").then((module) => module.RoadmapPage))
 
 const SignInScreen = EmailSignIn.pipe(Component.provide(emailSignInLayer.pipe(Layer.provide(sampleAuth()))))
 
@@ -211,7 +208,7 @@ const goKeys: ReadonlyArray<readonly [string, string, IssueTrackerRoute]> = [
 ]
 
 /** Screens with no command menu of their own: the root mounts the shared one there, so Mod+K works everywhere. */
-const menuless: ReadonlySet<IssueTrackerRoute["_tag"]> = new Set(["Documents", "Document", "Insights", "Drafts", "IssueDrafts", "Favorites", "Roadmap", "Loops", "Ask", "Digest", "Settings", "SettingsTab"])
+const menuless: ReadonlySet<IssueTrackerRoute["_tag"]> = new Set(["Documents", "Document", "Insights", "Drafts", "IssueDrafts", "Favorites", "Loops", "Ask", "Digest", "Settings", "SettingsTab"])
 
 /** The keyboard shortcut sheet's groups: what each key does, where. */
 const sheet: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, ReadonlyArray<string>]>]> = [
@@ -366,13 +363,11 @@ export const IssueTrackerNoDeps = Html.component({
 				case "Triage": return "triage"
 				case "Cycles": case "Cycle": return "cycles"
 				case "Projects": case "Project": return "projects"
-				case "Initiatives": case "Initiative": return "initiatives"
 				case "Documents": case "Document": return "documents"
 				case "Insights": return "insights"
 				case "Drafts": return "drafts"
 				case "IssueDrafts": return "issue-drafts"
 				case "Favorites": return "favorites"
-				case "Roadmap": return "roadmap"
 				case "Loops": return "loops"
 				case "Search": return "search"
 				case "Ask": return "ask"
@@ -413,15 +408,12 @@ export const IssueTrackerNoDeps = Html.component({
 			Cycle: (r) => CyclePage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now }, onEmit: onCreate }),
 			Projects: () => ProjectsPage(h, { key: "projects", props: { now }, onEmit: onCreate }),
 			Project: (r) => ProjectPage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now }, onEmit: onCreate }),
-			Initiatives: () => InitiativesPage(h, { key: "initiatives", props: { now }, onEmit: onCreate }),
-			Initiative: (r) => InitiativePage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now }, onEmit: onCreate }),
 			Documents: (r) => DocumentsPage(h, { key: "documents", props: { team: r.search.team ?? null, now } }),
 			Document: (r) => DocumentPage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now } }),
 			Insights: (r) => InsightsPage(h, { key: "insights", props: { team: r.search.team ?? null, now } }),
 			Drafts: () => DraftsPage(h, { key: "drafts", props: { now } }),
 			IssueDrafts: () => IssueDraftsPage(h, { key: "issue-drafts", props: { now }, onEmit: { RequestedOpenDraft: ({ id }) => IssueTrackerMessage.RequestedOpenDraft({ id }) } }),
 			Favorites: () => FavoritesPage(h, { key: "favorites", props: {} }),
-			Roadmap: () => RoadmapPage(h, { key: "roadmap", props: { now } }),
 			Loops: () => LoopsPage(h, { key: "loops", props: { now } }),
 			Digest: (r) => DigestPage(h, { key: "digest", props: { ...(r.search.team === undefined ? {} : { team: r.search.team }), now } }),
 			Ask: (r) => AskPage(h, { key: `ask:${r.search.chat ?? ""}:${r.search.scope ?? ""}:${r.search.ref ?? ""}`, props: { scope: scopeOf(r.search.scope, r.search.ref), chat: r.search.chat ?? null, now } }),
@@ -451,8 +443,6 @@ export const IssueTrackerNoDeps = Html.component({
 			{ id: "issues", label: teamViews[0]?.label ?? "All issues", href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()), icon: "issues" },
 			{ id: "cycles", label: "Cycles", href: IssueTrackerRoute.print(IssueTrackerRoute.Cycles()), icon: "clock" },
 			{ id: "projects", label: "Projects", href: IssueTrackerRoute.print(IssueTrackerRoute.Projects()), icon: "target" },
-			{ id: "roadmap", label: "Roadmap", href: IssueTrackerRoute.print(IssueTrackerRoute.Roadmap()), icon: "timeline" },
-			{ id: "initiatives", label: "Initiatives", href: IssueTrackerRoute.print(IssueTrackerRoute.Initiatives()), icon: "flag" },
 			{ id: "documents", label: "Documents", href: IssueTrackerRoute.print(IssueTrackerRoute.Documents({ search: {} })), icon: "doc" },
 			{ id: "loops", label: "Loops", href: IssueTrackerRoute.print(IssueTrackerRoute.Loops()), icon: "flow" },
 			{ id: "insights", label: "Insights", href: IssueTrackerRoute.print(IssueTrackerRoute.Insights({ search: {} })), icon: "pulse" },

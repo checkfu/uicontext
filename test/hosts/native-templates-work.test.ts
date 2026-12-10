@@ -400,7 +400,7 @@ describe("issue tracker on native", () => {
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
-				for (const path of ["/", "/inbox", "/triage", "/cycles", "/projects", "/initiatives"]) {
+				for (const path of ["/", "/inbox", "/triage", "/cycles", "/projects"]) {
 					yield* (yield* Router.Router).navigate(path)
 					yield* play.expect(role("button", { name: "Try again" })).toExist()
 				}
@@ -585,19 +585,15 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
-	it("shows the roadmap with what slips, and a project's blockers can change", () =>
+	it("changes a project's blockers", () =>
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
-				yield* (yield* Router.Router).navigate("/roadmap")
-				yield* play.expect(Locator.text("Self-serve signup finishes 19 days late: Checkout redesign ends after it's meant to start.")).toExist()
 				yield* (yield* Router.Router).navigate("/projects/onboarding")
 				yield* play.expect(Locator.testId("blocker-checkout")).toExist()
 				yield* play.fire(role("button", { name: "Change" }), "press", press)
 				yield* play.fire(role("checkbox", { name: "Checkout redesign" }), "press", press)
 				yield* play.expect(Locator.testId("blocker-checkout")).toHaveCount(0)
-				yield* (yield* Router.Router).navigate("/roadmap")
-				yield* play.expect(Locator.text("Self-serve signup finishes 19 days late: Checkout redesign ends after it's meant to start.")).toHaveCount(0)
 			}),
 			{ routes: IssueTrackerRoute },
 		))
@@ -647,23 +643,6 @@ describe("issue tracker on native", () => {
 				yield* play.fire(card, "accessibilityAction", { actionName: "move" })
 				yield* play.fire(role("radio", { name: "In Progress" }), "press", press)
 				yield* play.expect(card.pipe(Locator.inside(Locator.testId("column-started")))).toExist()
-			}),
-			{ routes: IssueTrackerRoute },
-		))
-
-	it("opens an initiative, its project, and back to the initiative from the project", () =>
-		run(
-			Effect.gen(function* () {
-				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
-				yield* (yield* Router.Router).navigate("/initiatives")
-				yield* play.expect(role("button", { name: /^Buy from anywhere\. Active\. At risk\. 1 on track, 1 at risk/u })).toExist()
-				yield* play.fire(Locator.testId("initiative-anywhere"), "press", press)
-				yield* play.expect(role("heading", { name: "Buy from anywhere" })).toExist()
-				yield* play.expect(Locator.text("At risk: 1 on track, 1 at risk")).toExist()
-				yield* play.fire(Locator.testId("project-offline"), "press", press)
-				yield* play.expect(role("heading", { name: "Offline mode" })).toExist()
-				yield* play.fire(Locator.testId("initiative-link-anywhere"), "press", press)
-				yield* play.expect(role("heading", { name: "Buy from anywhere" })).toExist()
 			}),
 			{ routes: IssueTrackerRoute },
 		))
@@ -732,25 +711,6 @@ describe("issue tracker on native", () => {
 				yield* play.expect(Locator.text("Platform's issues in it. 5 weekdays left.")).toExist()
 				yield* play.fire(Locator.testId("insights-team-mob"), "press", press)
 				yield* play.expect(Locator.text("Mobile's issues in it. 5 weekdays left.")).toExist()
-			}),
-			{ routes: IssueTrackerRoute },
-		))
-
-	it("posts an initiative update, reacts to one, and moves the initiative under a parent", () =>
-		run(
-			Effect.gen(function* () {
-				yield* (yield* Router.Router).navigate(IssueTrackerRoute.print(IssueTrackerRoute.Initiative({ params: { id: "partners" } })))
-				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
-				yield* play.expect(Locator.text("Add to a parent initiative")).toExist()
-				yield* play.fire(Locator.testId("post-update"), "press", press)
-				yield* play.fire(Locator.testId("update-health-atRisk"), "press", press)
-				yield* play.fire(Locator.testId("update-body"), "input", { value: "Webhooks slip a week." })
-				yield* play.fire(Locator.testId("send-update"), "press", press)
-				yield* play.expect(Locator.text("Webhooks slip a week.")).toExist()
-				yield* play.expect(Locator.text("Updates · 1")).toExist()
-				yield* play.fire(Locator.testId("initiative-parent"), "press", press)
-				yield* play.fire(Locator.text("Double paid teams", { exact: true }), "press", press)
-				yield* play.expect(Locator.text("Part of Double paid teams")).toExist()
 			}),
 			{ routes: IssueTrackerRoute },
 		))

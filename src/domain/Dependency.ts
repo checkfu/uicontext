@@ -110,3 +110,55 @@ export const violationsOf = (
 		return gap !== null && gap >= 0 ? [{ from, to, days: gap }] : []
 	})
 }
+
+/** Where a record lands once its blockers' late finishes push it: its start, its end, and by how many days. */
+export interface Landing {
+	/** its own start, or the day after its latest blocker lands */
+	readonly start: string
+	readonly end: string
+	/** days past its own end it finishes; 0 on schedule */
+	readonly slip: number
+	/** the blockers that land on or after its own start */
+	readonly late: ReadonlyArray<string>
+}
+
+/**
+ * Where every dated record lands: a record starts the day after its last blocker ends (as that
+ * blocker lands, so a late finish carries down the chain) and keeps its length. A loop is cut where
+ * it closes; records without both dates are left out.
+ */
+export const forecastOf = (
+	items: ReadonlyArray<Pick<Item, "id" | "values">>,
+	dependencies: ReadonlyArray<Dependency>,
+	span: Span,
+): ReadonlyMap<string, Landing> => {
+	const byId = new Map(items.map((i) => [i.id, i]))
+	const done = new Map<string, Landing>()
+	const visiting = new Set<string>()
+	const land = (id: string): Landing | undefined => {
+		const known = done.get(id)
+		if (known !== undefined) return known
+		const row = byId.get(id)
+		const own = row?.values[span.start]
+		const end = row?.values[span.end]
+		if (!isDate(own) || !isDate(end) || visiting.has(id)) return undefined
+		visiting.add(id)
+		let start = own.slice(0, 10)
+		const late: Array<string> = []
+		for (const d of dependencies) {
+			if (d.to !== id) continue
+			const blocker = land(d.from)
+			if (blocker === undefined) continue
+			const free = shifted(blocker.end.slice(0, 10), 1)
+			if (free > own.slice(0, 10)) late.push(d.from)
+			if (free > start) start = free
+		}
+		visiting.delete(id)
+		const slip = Math.max(0, dayOf(start) - dayOf(own))
+		const result: Landing = { start, end: shifted(end.slice(0, 10), slip), slip, late }
+		done.set(id, result)
+		return result
+	}
+	for (const item of items) land(item.id)
+	return done
+}

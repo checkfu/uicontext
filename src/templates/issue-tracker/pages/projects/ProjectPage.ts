@@ -28,9 +28,8 @@ import { AiMenu } from "../../components/AiMenu.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { issueFieldsFor, IssuesTag, issueShortcuts, quietFields } from "../../domain/Issue.ts"
-import { Health, initiativeOf, latestUpdate, personName, projectLabelsOf, projectProgress, projectStatusName, WorkspaceTag, emptyWorkspace, teamIn } from "../../domain/Workspace.ts"
+import { blockerChoices, Health, latestUpdate, personName, projectLabelsOf, projectProgress, projectStatusName, WorkspaceTag, emptyWorkspace, teamIn } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
-import { blockerChoices } from "../../roadmap.ts"
 import { SetBlockers } from "../../writes.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
@@ -223,7 +222,6 @@ export const ProjectPageNoDeps = Html.component({
 			const progress = projectProgress(project.id, all, workspace.states)
 			const blockers = (project.blockedBy ?? []).flatMap((b) => workspace.projects.filter((p) => p.id === b))
 			const choices = blockerChoices(workspace.projects, project.id)
-			const initiative = initiativeOf(project.id, workspace.initiatives)
 			const latest = latestUpdate(project)
 			const earlier = project.updates.slice(0, -1).reverse()
 			const records = all.filter((i) => i.values["project"] === project.id).map((i) => ({ ...i, href: IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id: i.id } })) }))
@@ -267,7 +265,6 @@ export const ProjectPageNoDeps = Html.component({
 						}),
 						blockers.length === 0 && choices.length === 0 && h.span.children("Nothing"),
 					)),
-					...(initiative === undefined ? [] : prop("Initiative", h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Initiative({ params: { id: initiative.id } })), ...sx(styles.chip, styles.chipLink) }).children(initiative.name))),
 					...prop("Teams", project.teams.map((t) => {
 						const team = teamIn(workspace, t)
 						return h.span.key(t).attrs(sx(styles.chip)).children(

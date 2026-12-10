@@ -76,3 +76,16 @@ export type RequestProblem = "noCustomer" | "noBody" | "tooLong"
 /** What stops a request being logged; null when it can be. */
 export const requestProblem = (customer: string | null, body: string): RequestProblem | null =>
 	customer === null || customer === "" ? "noCustomer" : body.trim() === "" ? "noBody" : body.length > requestLimit ? "tooLong" : null
+
+/** A request as a view shows it: the app writes each row from `requestsOn`. */
+export interface RequestRow {
+	readonly id: string
+	/** the customer's name */
+	readonly customer: string
+	/** their page, so the name opens it */
+	readonly href?: string | undefined
+	/** a short line after the name: the plan, who logged it, when */
+	readonly meta?: string | undefined
+	/** what they said, in their words */
+	readonly body: string
+}

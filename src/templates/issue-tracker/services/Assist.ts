@@ -83,12 +83,6 @@ export class Assist extends Context.Service<Assist, {
 							facts: [`${scope.length} issues, ${points} points against a capacity of ${cycle.capacity}`, `${cycle.start} to ${cycle.end}`, ...scope.filter((i) => !done(i)).slice(0, 6).map(line)],
 						}
 					}
-					case "initiative": {
-						const initiative = workspace?.initiatives.find((i) => i.id === ref)
-						if (initiative === undefined) return yield* new IssueRefused({ reason: "That initiative is gone." })
-						const projects = (workspace?.projects ?? []).filter((p) => initiative.projects.includes(p.id))
-						return { label: initiative.name, body: initiative.summary, facts: [`Target ${initiative.target}`, ...projects.map((p) => `${p.name}: ${p.updates.at(-1) === undefined ? "no update yet" : healthLabel[p.updates.at(-1)!.health]}`)] }
-					}
 					case "document": {
 						const doc = yield* issues.document(ref).pipe(Effect.mapError(() => new IssueRefused({ reason: "That document is gone." })))
 						const text = toMarkdown(doc.blocks).trim()
@@ -184,9 +178,6 @@ export class Assist extends Context.Service<Assist, {
 				case "project:document":
 					yield* refused(saveDocument({ _tag: "Project", project: draft.ref }, draftTitle(settle.text, `${draft.label}: AI draft`), settle.text))
 					return `Saved as a document in ${draft.label}.`
-				case "initiative:update":
-					yield* refused(issues.changeInitiative(draft.ref, { _tag: "Post", health, body: settle.text }))
-					return `Posted as an update on ${draft.label}.`
 				case "document:comment":
 					yield* refused(issues.changeDocumentComment(draft.ref, { _tag: "Post", thread: null, body: settle.text }))
 					return `Posted as a comment on ${draft.label}.`
