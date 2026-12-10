@@ -500,9 +500,11 @@ const styles = stylex.create({
 		display: "flex",
 		flexDirection: "column",
 		alignItems: "center",
-		justifyContent: "center",
+		// near the top, clear of the card under the pointer in most drags
+		justifyContent: "flex-start",
 		gap: space.xs,
 		padding: space.xl,
+		paddingBlockStart: `calc(${density.header} + ${space.xl})`,
 		borderRadius: "inherit",
 		textAlign: "center",
 		color: color.muted,
