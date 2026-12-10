@@ -72,7 +72,7 @@ const iconSvg = <M>(h: Html.H<M>, name: ViewIcon, size: number) =>
 		.children(h.path.attrs({ d: viewIconPaths[name], ...sx(iconStroke.w165) }))
 
 /** A view's mark: its icon in its color, a dot for a color alone, or nothing for a view with neither. */
-export const ViewMarkGlyph = <M>(h: Html.H<M>, mark: { readonly icon?: ViewIcon | null | undefined; readonly tone?: OptionTone | null | undefined }, size = 14): View.Content<M> =>
+export const ViewMarkGlyph = <M>(h: Html.H<M>, mark: { readonly icon?: ViewIcon | null | undefined; readonly tone?: OptionTone | null | undefined }, size = 14): View.Content<M> | null =>
 	mark.icon != null
 		? h.span.attrs({ "aria-hidden": "true", ...sx(styles.glyph, mark.tone != null && paint.ink(toneColor[mark.tone])) }).children(iconSvg(h, mark.icon, size))
 		: mark.tone != null
