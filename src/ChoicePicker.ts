@@ -17,7 +17,7 @@ import { color, corner, density, elevation, font, space, stroke } from "./tokens
 // on their own trigger and pass the Menu's parts:
 //
 //   menu.popup(h.div).attrs(sx(choicePickerStyle.popup)).children(
-//     ...ChoicePicker(h, menu, { label: "Status", placeholder: "Change status…", shortcut: "s", items, none: ":none" }),
+//     ...ChoicePicker(h, menu, { label: "Status", placeholder: "Set status…", shortcut: "s", items, none: ":none" }),
 //   )
 //
 // and read a typed digit in the Menu's `RequestedQuery`:
@@ -38,7 +38,7 @@ type KitMenuParts<M> = Parameters<Parameters<typeof KitMenu<M>>[1]["view"]>[0]
 export interface ChoicePickerOptions {
 	/** the field's name, for the search field's accessible name: "Status" */
 	readonly label: string
-	/** the search field's placeholder: "Change status…" */
+	/** the search field's placeholder: "Set status…" */
 	readonly placeholder: string
 	/** the field's key, in a box at the end of the search field: "s" */
 	readonly shortcut?: string | undefined

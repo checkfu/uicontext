@@ -18,7 +18,7 @@ import { groupValue, sortedDropValues } from "./domain/RecordQuery.ts"
 import { createIn, type Entry, foldKey, groupKey, iconOnly, type Layout, layoutOf, type Moves, placingKeys, type RecordListColumn, RecordListEvents, RecordListProps } from "./RecordList.core.ts"
 import { slot } from "./Slot.ts"
 import { EmptyState } from "./States.ts"
-import { sx, visuallyHidden } from "./Sx.ts"
+import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import "./Truncated.ts"
 import { motionStyles } from "./Motion.ts"
 import { ToastProvider } from "./Toast.ts"
@@ -1705,7 +1705,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 									.on("click", RecordListMessage.ClickedPeek({ item: item.id }))
 									.children(PeekGlyph(h)),
 							)
-						const rowStyle = [
+						const rowStyle: ReadonlyArray<Style> = [
 							stylex.defaultMarker(),
 							styles.row,
 							isSelected && styles.rowSelected,
@@ -1727,7 +1727,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 								...(props.reorderable === true ? dragSortAttrs.item(item.id, item.locked !== undefined, across ? undefined : (entry.group ?? undefined)) : {}),
 							})
 						// a row opens the menu without becoming a Tab stop: its cells are
-						const row = area === undefined ? attrs : area(attrs.attr("tabindex", "-1"), `${rowMenuPrefix}${item.id}`, rowStyle)
+						const row = area === undefined ? attrs : (area(attrs.attr("tabindex", "-1"), `${rowMenuPrefix}${item.id}`, rowStyle) as typeof attrs)
 						return row.children(
 							...starts.map((c) => cellView(item, c.column, c.property, false)),
 							title,

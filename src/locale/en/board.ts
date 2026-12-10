@@ -1,6 +1,6 @@
 export const boardLabels = {
 	"board.card": "card",
-	"board.changeLabel": "Change {label}…",
+	"board.changeLabel": "Set {label}…",
 	"board.clear": "Clear",
 	"board.clearSelection": "Clear selection",
 	"board.moreActions": "More actions",
