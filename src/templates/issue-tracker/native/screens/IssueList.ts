@@ -19,6 +19,7 @@ import { GlyphView } from "../../../../native/Glyph.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { TabRow } from "../../../../native/Tabs.ts"
+import { ScreenActions } from "../../../../native/BarActions.ts"
 import { pressFeedback, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { boardFields, issueCard } from "../../components/board.ts"
@@ -138,7 +139,16 @@ export const IssueList = Native.component({
 		seq: Schema.Number,
 	}),
 	message: IssueListMessage,
-	reads: { theme: themeSource },
+	reads: {
+		theme: themeSource,
+		// while issues are picked, Done ends it from the bar
+		bar: {
+			provider: ScreenActions,
+			optional: true,
+			report: (model) => (model.selected.length > 0 ? [{ id: "done", label: "Done", tone: "primary" as const }] : []),
+			onChange: ({ pressed }) => (pressed?.action === "done" ? IssueListMessage.PressedDone() : undefined),
+		},
+	},
 	queries: {
 		issues: { query: ListIssues, args: () => ({}) },
 		views: { query: ListViews, args: () => ({}) },
@@ -276,14 +286,13 @@ export const IssueList = Native.component({
 			})
 		}
 
-		// the picked issues' bar: how many, Done, and a button per field
+		// the picked issues' bar: how many, and a button per field; Done sits in the app's bar
 		const bar = () => {
 			const shown = new Set(all.map((i) => i.id))
 			const count = model.selected.filter((id) => shown.has(id)).length
 			return h.view.style(s.bar).prop("role", "toolbar").prop("accessibilityLabel", "Picked issues").prop("testID", "issue-bulk-bar").children(
 				h.view.style(s.barHead).children(
 					h.text.style(s.barCount).prop("accessibilityLiveRegion", "polite").children(`${count} selected`),
-					Button(h, { label: "Done", size: "sm", emphasis: "ghost", onPress: IssueListMessage.PressedDone() }),
 				),
 				h.scroll.prop("horizontal", true).prop("showsHorizontalScrollIndicator", false).contentContainerStyle(s.barFields).children(
 					issueShortcuts.filter((sc) => fields.some((f) => f.key === sc.field)).map((sc) =>
