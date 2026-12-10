@@ -218,7 +218,7 @@ export const DateTimePicker = /* @__PURE__ */ Html.component({
 						...(p.error == null ? {} : { error: p.error }),
 						...(missing && model.date === null ? { error: "Pick a day too." } : {}),
 					},
-					onEmit: { RequestedChange: ({ value }) => DateTimePickerMessage.PickedDate({ value }) },
+					onEmit: { RequestedClose: () => undefined, RequestedChange: ({ value }) => DateTimePickerMessage.PickedDate({ value }) },
 				}),
 				TimePicker(h, {
 					key: "time",

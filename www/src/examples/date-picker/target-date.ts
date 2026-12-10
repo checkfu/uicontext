@@ -47,7 +47,7 @@ export const TargetDate = Html.component({
 					today,
 					locale: "en-US",
 				},
-				onEmit: { RequestedChange: ({ value, period: next }) => Message.PickedTarget({ value, ...(next === undefined ? {} : { period: next }) }) },
+				onEmit: { RequestedClose: () => undefined, RequestedChange: ({ value, period: next }) => Message.PickedTarget({ value, ...(next === undefined ? {} : { period: next }) }) },
 			}),
 		),
 })

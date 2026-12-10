@@ -397,8 +397,8 @@ export const EventEditor = /* @__PURE__ */ Html.component({
 							Switch(h, { checked: draft.allDay, label: t(h, "eventDetails.allDay"), size: "sm", onToggle: (checked) => EventEditorMessage.ToggledAllDay({ checked }) }),
 							draft.allDay
 								? h.div.attrs(sx(ed.pair)).children(
-									DatePicker(h, { key: "start-day", props: { label: t(h, "eventDetails.starts"), value: day, today, ...given("locale", localeOf(h, props.locale)), clearable: false, id: `${id}-start-day` }, onEmit: { RequestedChange: ({ value }) => EventEditorMessage.PickedStartDay({ value }) } }),
-									DatePicker(h, { key: "end-day", props: { label: t(h, "eventDetails.ends"), value: draft.end.slice(0, 10), today, min: day, ...given("locale", localeOf(h, props.locale)), clearable: false, id: `${id}-end-day`, error: problems.end ?? null }, onEmit: { RequestedChange: ({ value }) => EventEditorMessage.PickedEndDay({ value }) } }),
+									DatePicker(h, { key: "start-day", props: { label: t(h, "eventDetails.starts"), value: day, today, ...given("locale", localeOf(h, props.locale)), clearable: false, id: `${id}-start-day` }, onEmit: { RequestedClose: () => undefined, RequestedChange: ({ value }) => EventEditorMessage.PickedStartDay({ value }) } }),
+									DatePicker(h, { key: "end-day", props: { label: t(h, "eventDetails.ends"), value: draft.end.slice(0, 10), today, min: day, ...given("locale", localeOf(h, props.locale)), clearable: false, id: `${id}-end-day`, error: problems.end ?? null }, onEmit: { RequestedClose: () => undefined, RequestedChange: ({ value }) => EventEditorMessage.PickedEndDay({ value }) } }),
 								)
 								: h.div.attrs(sx(ed.pair)).children(
 									DateTimePicker(h, { key: "start", props: { label: t(h, "eventDetails.starts"), value: draft.start, timeZone: draft.timeZone, now: props.now, zonePicker: true, step: 15, id: `${id}-start`, ...given("locale", localeOf(h, props.locale)) }, onEmit: { RequestedChange: ({ value, timeZone }) => EventEditorMessage.PickedStart({ value, timeZone }) } }),
@@ -439,7 +439,7 @@ export const EventEditor = /* @__PURE__ */ Html.component({
 									h.span.key("times").children(draft.count === 1 ? t(h, "eventDetails.time") : t(h, "eventDetails.times2")),
 								],
 							),
-							draft.ends === "on" && DatePicker(h, { key: "until", props: { label: t(h, "eventDetails.lastDay"), value: draft.until, today, min: day, clearable: false, id: `${id}-until`, error: problems.until ?? null, ...given("locale", localeOf(h, props.locale)) }, onEmit: { RequestedChange: ({ value }) => EventEditorMessage.PickedUntil({ value }) } }),
+							draft.ends === "on" && DatePicker(h, { key: "until", props: { label: t(h, "eventDetails.lastDay"), value: draft.until, today, min: day, clearable: false, id: `${id}-until`, error: problems.until ?? null, ...given("locale", localeOf(h, props.locale)) }, onEmit: { RequestedClose: () => undefined, RequestedChange: ({ value }) => EventEditorMessage.PickedUntil({ value }) } }),
 						),
 						TagInput(h, {
 							key: "guests",

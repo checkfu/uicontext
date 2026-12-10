@@ -287,12 +287,12 @@ export const CycleScreen = Native.component({
 					DatePicker(h, {
 						key: "start",
 						props: { label: "Start", value: d.start, today, clearable: false, ...(state === "upcoming" ? { min: addDays(today, 1) } : { description: "It has started.", disabled: true }) },
-						onEmit: { RequestedChange: ({ value }) => CycleMessage.PickedStart({ value }) },
+						onEmit: { RequestedClose: () => undefined, RequestedChange: ({ value }) => CycleMessage.PickedStart({ value }) },
 					}),
 					DatePicker(h, {
 						key: "end",
 						props: { label: "End", value: d.end, today, clearable: false, min: d.start, ...(state === "completed" ? { description: "It's over.", disabled: true } : {}) },
-						onEmit: { RequestedChange: ({ value }) => CycleMessage.PickedEnd({ value }) },
+						onEmit: { RequestedClose: () => undefined, RequestedChange: ({ value }) => CycleMessage.PickedEnd({ value }) },
 					}),
 					NumberInput(h, { key: "capacity", label: "Capacity", description: "Points the team expects to finish.", value: d.capacity, min: 0, buttons: true, onChange: (value) => CycleMessage.ChangedCapacity({ value }), testID: "cycle-capacity" }),
 					d.problem !== null && h.text.key("problem").style(s.problem).prop("role", "alert").children(d.problem),

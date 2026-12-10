@@ -81,7 +81,7 @@ export const ScheduleForm = Native.component(ScheduleFormLogic).make({
 			model.repeat === "once" && DatePicker(h, {
 				key: "date",
 				props: { label: t(h, "scheduledTasks.date"), clearable: false, value: /^\d{4}-\d{2}-\d{2}$/u.test(model.date) ? model.date as IsoDate : null, today: (props.today ?? model.date) as IsoDate, ...(shown.date === undefined ? {} : { error: shown.date }) },
-				onEmit: { RequestedChange: ({ value }) => ScheduleFormMessage.UpdatedDate({ value: value ?? "" }) },
+				onEmit: { RequestedClose: () => undefined, RequestedChange: ({ value }) => ScheduleFormMessage.UpdatedDate({ value: value ?? "" }) },
 			}),
 			h.view.style(s.field).children(
 				TimePicker(h, {

@@ -43,7 +43,7 @@ export const IssueDueDate = Html.component({
 			),
 			DatePicker(h, {
 				props: { label: "Due date", value: due, today, locale: "en-US", description: hintOf(due), name: "due" },
-				onEmit: { RequestedChange: ({ value }) => Message.PickedDue({ value }) },
+				onEmit: { RequestedClose: () => undefined, RequestedChange: ({ value }) => Message.PickedDue({ value }) },
 			}),
 		),
 })

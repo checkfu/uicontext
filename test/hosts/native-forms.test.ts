@@ -555,7 +555,7 @@ const When = Native.component({
 		h.view.children(
 			DatePicker(h, {
 				props: { label: "Due date", value: model.due, today: "2026-12-07", locale: "en-US", min: "2026-12-03", unavailable: { weekdays: [0] } },
-				onEmit: { RequestedChange: ({ value }) => WhenMessage.PickedDue({ value }) },
+				onEmit: { RequestedClose: () => undefined, RequestedChange: ({ value }) => WhenMessage.PickedDue({ value }) },
 			}),
 			TimePicker(h, {
 				props: { label: "Start", value: model.start, locale: "en-US", step: 60, min: "08:00", max: "18:00" },
@@ -590,7 +590,7 @@ const Target = Native.component({
 				today: "2026-12-07",
 				locale: "en-US",
 			},
-			onEmit: { RequestedChange: ({ value, period }) => TargetMessage.Picked({ value, ...(period === undefined ? {} : { period }) }) },
+			onEmit: { RequestedClose: () => undefined, RequestedChange: ({ value, period }) => TargetMessage.Picked({ value, ...(period === undefined ? {} : { period }) }) },
 		}),
 })
 

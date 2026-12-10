@@ -246,7 +246,7 @@ export const AvailabilityEditor = /* @__PURE__ */ Html.component({
 				model.adding === null
 					? h.div.children(h.button.attrs({ type: "button", disabled: disabled ? "" : undefined, ...sx(...buttonStyle({ size: "sm" })) }).on("click", AvailabilityEditorMessage.ClickedAddOverride()).children(Glyph(h, plusPath), t(h, "availabilityEditor.addAnOverride")))
 					: h.div.attrs({ role: "group", "aria-label": t(h, "availabilityEditor.newOverride"), ...sx(styles.adding) }).children(
-						DatePicker(h, { key: "override-day", props: { label: t(h, "availabilityEditor.day"), value: model.adding.date, today, min: today, id: "availability-override-day", ...given("locale", localeOf(h, props.locale)) }, onEmit: { RequestedChange: ({ value: v }) => AvailabilityEditorMessage.PickedOverrideDay({ value: v }) } }),
+						DatePicker(h, { key: "override-day", props: { label: t(h, "availabilityEditor.day"), value: model.adding.date, today, min: today, id: "availability-override-day", ...given("locale", localeOf(h, props.locale)) }, onEmit: { RequestedClose: () => undefined, RequestedChange: ({ value: v }) => AvailabilityEditorMessage.PickedOverrideDay({ value: v }) } }),
 						Switch(h, { key: "override-off", checked: model.adding.off, label: t(h, "availabilityEditor.unavailableAllDay"), size: "sm", onToggle: (checked) => AvailabilityEditorMessage.ToggledOverrideOff({ checked }) }),
 						h.div.attrs(sx(styles.row)).children(
 							h.button.attrs({ type: "button", disabled: model.adding.date === null ? "" : undefined, ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).on("click", AvailabilityEditorMessage.ClickedSaveOverride()).children(model.adding.off ? t(h, "availabilityEditor.addDayOff") : t(h, "availabilityEditor.addThenSetHours")),

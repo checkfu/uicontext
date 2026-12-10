@@ -189,7 +189,7 @@ export const AvailabilityScreen = Native.component({
 			h.view.style(s.notice).children(DatePicker(h, {
 				key: "override-date",
 				props: { label: "Add a date", value: null, today: h.props.now.slice(0, 10), min: h.props.now.slice(0, 10) },
-				onEmit: { RequestedChange: ({ value }) => AvailabilityMessage.PickedOverrideDate({ date: value }) },
+				onEmit: { RequestedClose: () => undefined, RequestedChange: ({ value }) => AvailabilityMessage.PickedOverrideDate({ date: value }) },
 			})),
 			h.view.style(s.group).children(
 				row("before", "Gap before", minutes(hours.bufferBefore)),

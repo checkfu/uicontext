@@ -215,7 +215,7 @@ export const FormView = Native.component(FormViewLogic).make({
 							...(asked.help === undefined ? {} : { description: asked.help }),
 							...(error === undefined ? {} : { error }),
 						},
-						onEmit: { RequestedChange: ({ value }) => update(asked.key)(value ?? "") },
+						onEmit: { RequestedClose: () => undefined, RequestedChange: ({ value }) => update(asked.key)(value ?? "") },
 					}))
 				}
 				case "attachment": {
