@@ -133,6 +133,7 @@ const styles = themed((t) => ({
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: t.space.xs },
 	chip: { flexDirection: "row", alignItems: "center", maxWidth: "100%", gap: t.space.xs, paddingHorizontal: t.space.sm, paddingVertical: 2, borderRadius: t.corner.tag, borderWidth: t.stroke.hairline, borderColor: t.color.line },
 	chipText: { ...t.type.meta, color: t.color.muted, flexShrink: 1 },
+	prose: { ...t.type.meta, color: t.color.muted },
 	chipEmpty: { color: t.color.faint },
 	chipError: { color: t.color.danger },
 	chipPressed: { backgroundColor: t.color.hover },
@@ -282,11 +283,21 @@ export const RecordList = Native.component({
 				: h.view.key(property.key).style(s.chip).children(...inner)
 		}
 
+		// a text value, such as an AI summary, reads as a sentence under the chips: in a chip it ran off the row
+		const isProse = (item: Item, property: Property) => {
+			const status = item.cells?.[property.key]?.status
+			return property.kind === "text" && status !== "generating" && status !== "error" && !isEmpty(value(item, property))
+		}
+		const prose = (item: Item, property: Property) =>
+			h.text.key(property.key).style(s.prose).prop("numberOfLines", 2).prop("testID", `prose-${item.id}-${property.key}`).children(`${property.ai === undefined ? "" : "✦ "}${formatValue(property, value(item, property), locale)}`)
+
 		const row = (entry: Extract<Entry, { _tag: "Row" }>) => {
 			const { item } = entry
 			const on = selected.includes(item.id)
 			const starts = layout.columns.filter((c) => c.column.at === "start")
 			const ends = layout.columns.filter((c) => c.column.at !== "start")
+			const chipEnds = ends.filter((c) => !isProse(item, c.property))
+			const proseEnds = ends.filter((c) => isProse(item, c.property))
 			// the words the row shows, in its order ("ENG-1 Crash on save, Todo, Bug, 3"), then what each
 			// value is ("Status: Todo, Labels: Bug, Points: 3")
 			const shownText = ({ column, property }: { readonly column: RecordListColumn; readonly property: Property }) => {
@@ -329,7 +340,8 @@ export const RecordList = Native.component({
 							h.text.style(s.title).prop("numberOfLines", 1).children(item.title),
 						),
 						item.note !== undefined && h.text.style(s.note).prop("numberOfLines", 1).children(item.note),
-						ends.length > 0 && h.view.style(s.chips).children(ends.map((c) => chip(item, c.column, c.property))),
+						chipEnds.length > 0 && h.view.style(s.chips).children(chipEnds.map((c) => chip(item, c.column, c.property))),
+						...proseEnds.map((c) => prose(item, c.property)),
 					),
 					// a parent's fold toggle, at the end as a phone's outlines have it, so every title starts at the edge
 					entry.children !== undefined && entry.children > 0 &&
