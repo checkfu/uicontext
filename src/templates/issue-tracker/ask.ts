@@ -1,12 +1,13 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
-import { Schema } from "effect"
+import { Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import type { ConversationMessage, MessageAction } from "../../Conversation.core.ts"
 import { AiInput } from "../../domain/AiInput.ts"
+import { Citation } from "../../domain/Citation.ts"
 import { accepted, Outcome, pending, refused } from "../../domain/Outcome.ts"
 import { localeSource } from "../../locale/key.ts"
 import { themeSource } from "../../theme/key.ts"
-import { type AskChat, AskScope, type AskTurn, questionProblem, workspaceScope } from "./domain/Ask.ts"
+import { type AskChat, AskChunk, AskScope, type AskTurn, questionProblem, workspaceScope } from "./domain/Ask.ts"
 import { type Credits, featureOn } from "./domain/Credits.ts"
 import { me } from "./domain/Issue.ts"
 import { AskWorkspace, ChangeChat, ListChats, ReloadChats } from "./queries/Ask.ts"
@@ -14,18 +15,22 @@ import { GetCredits } from "./queries/Credits.ts"
 import { askRoute, IssueTrackerRoute } from "./routes.ts"
 
 // Ask's behavior, the same in the browser (pages/ask/AskPage.ts) and on a phone (native/screens/Ask.ts):
-// the chat on screen, the question being written with its files, the one on its way, and the
-// answer to a proposed change. The chats themselves live in the service, so every screen sees the same.
+// the chat on screen, the question being written with its files, the answer arriving (with Stop),
+// and the answer to a proposed change. The chats themselves live in the service, so every screen sees the same.
 
 export const AskMessage = UiSchema.TaggedEnum({
 	Attached: { inputs: Schema.Array(AiInput) },
 	Detached: { id: Schema.String },
 	/** the composer's send, under its request id */
 	Sent: { text: Schema.String, request: Schema.String },
-	Answered: { chat: Schema.String, request: Schema.String },
+	/** a piece of the answer to the send under `request` */
+	Streamed: { request: Schema.String, chunk: AskChunk },
 	Refused: { reason: Schema.String, request: Schema.String },
+	/** Stop on the answer arriving */
+	PressedStop: {},
+	Stopped: { request: Schema.String },
 	/** an action on a message in the conversation: a thumb */
-	Acted: { message: Schema.String, action: Schema.String },
+	Acted: { message: Schema.String, action: Schema.String, choice: Schema.optional(Schema.String) },
 	/** Confirm or Decline on a proposed change, by the approval's id (`chat:turn`) */
 	Picked: { approval: Schema.String, choice: Schema.String },
 	Settled: { approval: Schema.String },
@@ -35,9 +40,33 @@ export const AskMessage = UiSchema.TaggedEnum({
 	Opened: { chat: Schema.NullOr(Schema.String) },
 	/** the phone's chat history, in a sheet */
 	ShowedHistory: { open: Schema.Boolean },
+	/** an answer's sources in full, by its turn; null closes them */
+	ShowedSources: { turn: Schema.NullOr(Schema.String) },
+	/** a source pressed: its page */
+	OpenedCitation: { turn: Schema.String, citation: Schema.String },
 	PressedRetry: {},
 })
 export type AskMessage = typeof AskMessage.Type
+
+/** A question sent, and its answer so far. */
+export const Asking = /* @__PURE__ */ Schema.Struct({
+	question: Schema.String,
+	files: Schema.Array(Schema.String),
+	/** the composer's request it came from */
+	request: Schema.String,
+	/** where it went and its turn, once it starts */
+	chat: Schema.NullOr(Schema.String),
+	turn: Schema.NullOr(Schema.String),
+	body: Schema.String,
+	citations: Schema.Array(Citation),
+	stopping: Schema.Boolean,
+	/** all in, or stopped (with `stopping`): shown until the chat holds it */
+	done: Schema.Boolean,
+})
+export type Asking = typeof Asking.Type
+
+/** An answer is arriving: Send waits, and Stop shows once it starts. */
+export const answering = (asking: Asking | null) => asking !== null && !asking.done
 
 const AskDefinition = Component.define({
 	name: "TrackerAsk",
@@ -55,12 +84,14 @@ const AskDefinition = Component.define({
 		/** the composer's last send: it keeps the question until the answer comes, and again if refused */
 		send: Schema.NullOr(Outcome),
 		inputs: Schema.Array(AiInput),
-		/** the question on its way, shown until its answer arrives */
-		asking: Schema.NullOr(Schema.Struct({ question: Schema.String, files: Schema.Array(Schema.String) })),
+		/** the question on its way and its answer as it arrives, shown until the chat holds it */
+		asking: Schema.NullOr(Asking),
 		/** the answer to a proposed change, while it travels or once refused */
 		outcome: Schema.NullOr(Outcome),
 		/** thumbs given here, ahead of the service */
 		history: Schema.Boolean,
+		/** the answer whose sources are open */
+		sources: Schema.NullOr(Schema.String),
 		rated: Schema.Record(Schema.String, Schema.NullOr(Schema.Literals(["good", "bad"]))),
 	}),
 	message: AskMessage,
@@ -84,33 +115,71 @@ const split = (approval: string) => {
 }
 
 export const AskLogic = AskDefinition.logic({
-	init: ($) => ({ chat: $.props.chat, send: null, inputs: [], asking: null, outcome: null, history: false, rated: {} }),
+	init: ($) => ({ chat: $.props.chat, send: null, inputs: [], asking: null, outcome: null, history: false, sources: null, rated: {} }),
 	update: ($, message) => {
+		// the answer is in, or stopped: a new chat takes its own address, so the history and New chat find it
+		const settled = (asking: Asking) => {
+			const chat = asking.chat ?? $.model.chat
+			const next = $.evolve({ chat, asking: { ...asking, done: true } })
+			return chat === null || $.model.chat === chat ? next : next.run(Router.replace(IssueTrackerRoute, askRoute($.props.scope, chat)).pipe(Command.asNoop))
+		}
+		const openCitation = (turnId: string, citation: string) => {
+			const citations = citationsOf(chatOf($.queries.chats, $.model.chat), $.model.asking, turnId)
+			const href = citations.find((c) => c.id === citation && c.unavailable !== true)?.href
+			return Option.match(href === undefined ? Option.none() : IssueTrackerRoute.parse(href), {
+				onNone: () => $.model,
+				onSome: (to) => $.evolve({ sources: null }).run(Router.push(IssueTrackerRoute, to).pipe(Command.asNoop)),
+			})
+		}
 		switch (message._tag) {
 			case "Attached": return $.evolve({ inputs: (all) => [...all, ...message.inputs] })
 			case "Detached": return $.evolve({ inputs: (all) => all.filter((i) => i.id !== message.id) })
 			case "Sent": {
 				const question = message.text.trim()
-				if ($.model.asking !== null) return $.evolve({ send: refused(message.request, "Wait for the answer first.") })
+				if (answering($.model.asking)) return $.evolve({ send: refused(message.request, "Wait for the answer first.") })
 				const problem = questionProblem(question)
 				if (problem !== null) return $.evolve({ send: refused(message.request, problem) })
 				const files = $.model.inputs.map((i) => ({ id: i.id, name: i.name, type: i.type }))
 				const scope = chatOf($.queries.chats, $.model.chat)?.scope ?? $.props.scope
-				return $.evolve({ send: pending(message.request), inputs: [], asking: { question, files: files.map((f) => f.name) } }).run(
+				const asking: Asking = { question, files: files.map((f) => f.name), request: message.request, chat: null, turn: null, body: "", citations: [], stopping: false, done: false }
+				return $.evolve({ send: pending(message.request), inputs: [], asking }).run(
 					AskWorkspace.make({ chat: $.model.chat, question, scope, files }).pipe(Command.match({
-						onSuccess: (chat) => AskMessage.Answered({ chat, request: message.request }),
+						onSuccess: (chunk) => AskMessage.Streamed({ chunk, request: message.request }),
 						onFailure: ({ reason }) => AskMessage.Refused({ reason, request: message.request }),
 					})),
 				)
 			}
-			case "Answered": {
-				const next = $.evolve({ chat: message.chat, asking: null, send: accepted(message.request) })
-				// a new chat takes its own address, so the history and New chat find it
-				return $.model.chat === message.chat ? next : next.run(Router.replace(IssueTrackerRoute, askRoute($.props.scope, message.chat)).pipe(Command.asNoop))
+			case "Streamed": {
+				const asking = $.model.asking
+				if (asking === null || asking.request !== message.request || asking.done) return $.model
+				const chunk = message.chunk
+				switch (chunk._tag) {
+					// the question is in: the composer empties and Send turns to Stop
+					case "Started": return $.evolve({ send: accepted(message.request), asking: { ...asking, chat: chunk.chat, turn: chunk.turn, citations: chunk.citations } })
+					case "Wrote": return $.evolve({ asking: { ...asking, body: asking.body + chunk.text } })
+					case "Finished": return settled(asking)
+				}
+			}
+			case "PressedStop": {
+				const asking = $.model.asking
+				if (asking === null || asking.done || asking.stopping || asking.chat === null || asking.turn === null) return $.model
+				// already in by the time Stop lands: it finishes as it would have
+				return $.evolve({ asking: { ...asking, stopping: true } }).run(
+					ChangeChat.make({ change: { _tag: "Stop", chat: asking.chat, turn: asking.turn } }).pipe(Command.match({
+						onSuccess: () => AskMessage.Stopped({ request: asking.request }),
+						onFailure: () => Component.noop,
+					})),
+				)
+			}
+			case "Stopped": {
+				const asking = $.model.asking
+				return asking === null || asking.request !== message.request || asking.done ? $.model : settled(asking)
 			}
 			// the composer keeps the question, to send again
 			case "Refused": return $.evolve({ send: refused(message.request, message.reason), asking: null })
 			case "Acted": {
+				if (message.action === "sources") return $.evolve({ sources: message.message })
+				if (message.action === "open-citation") return message.choice === undefined ? $.model : openCitation(message.message, message.choice)
 				if (message.action !== "good" && message.action !== "bad") return $.model
 				const chat = chatOf($.queries.chats, $.model.chat)
 				const turn = chat?.turns.find((t) => t.id === message.message)
@@ -139,6 +208,8 @@ export const AskLogic = AskDefinition.logic({
 			}
 			case "Opened": return $.evolve({ history: false }).run(Router.replace(IssueTrackerRoute, message.chat === null ? askRoute($.props.scope) : askRoute(workspaceScope, message.chat)).pipe(Command.asNoop))
 			case "ShowedHistory": return $.evolve({ history: message.open })
+			case "ShowedSources": return $.evolve({ sources: message.turn })
+			case "OpenedCitation": return openCitation(message.turn, message.citation)
 			case "PressedRetry": return $.run(ReloadChats.make())
 		}
 	},
@@ -156,11 +227,11 @@ const writeNote = (turn: AskTurn) => {
 
 /**
  * The chat as the kit's conversation shows it: each question, then its answer with what it cites and
- * a thumb. The question on its way shows with the assistant thinking under it.
+ * a thumb. The question on its way shows with its answer as it arrives, until the chat holds it.
  */
 export const messagesOf = (
 	chat: AskChat | null,
-	asking: { readonly question: string; readonly files: ReadonlyArray<string> } | null,
+	asking: Asking | null,
 	rated: Readonly<Record<string, "good" | "bad" | null>>,
 	now: string,
 ): ReadonlyArray<ConversationMessage> => {
@@ -181,14 +252,26 @@ export const messagesOf = (
 			id: turn.id, actor: assistant, body: `${turn.answer}${writeNote(turn)}`, at: turn.at, actions,
 			...(turn.citations.length === 0 ? {} : { citations: turn.citations }),
 			...(rating === null || rating === undefined ? {} : { feedback: rating }),
+			...(turn.stopped === true ? { end: { status: "stopped" as const } } : {}),
 		})
 	}
-	if (asking !== null) {
+	if (asking !== null && !(asking.done && chat?.turns.some((t) => t.id === asking.turn) === true)) {
+		const writing = !asking.done
 		out.push({ id: "asking:q", actor: you, body: asking.question, at: now, ...(asking.files.length === 0 ? {} : { attachments: asking.files.map((name, i) => ({ id: `asking-${i}`, name })) }) })
-		out.push({ id: "asking:a", actor: assistant, body: "", at: now, reasoning: { thinking: true }, streaming: true })
+		out.push({
+			id: asking.turn ?? "asking:a", actor: assistant, body: asking.body, at: now,
+			...(asking.body === "" && writing ? { reasoning: { thinking: true } } : {}),
+			...(writing ? { streaming: true } : {}),
+			...(asking.citations.length === 0 ? {} : { citations: asking.citations }),
+			...(asking.done && asking.stopping ? { end: { status: "stopped" as const } } : {}),
+		})
 	}
 	return out
 }
+
+/** What an answer cites, by its turn: stored, or still arriving. */
+export const citationsOf = (chat: AskChat | null, asking: Asking | null, turn: string | null): ReadonlyArray<Citation> =>
+	turn === null ? [] : (chat?.turns.find((t) => t.id === turn)?.citations ?? (asking?.turn === turn ? asking.citations : []))
 
 /** What the scope line says: "About WEB-12 Export invoices", or nothing for the workspace. */
 export const aboutLine = (chat: AskChat | null, scope: AskScope, label: string | null) => {

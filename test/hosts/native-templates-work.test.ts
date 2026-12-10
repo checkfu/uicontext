@@ -496,6 +496,10 @@ describe("issue tracker on native", () => {
 				yield* play.fire(role("button", { name: "Confirm" }), "press", press)
 				yield* play.expect(Locator.text("Assign 1 issue to Kwame Asare", { exact: false })).toExist()
 				yield* play.expect(role("button", { name: "Confirm" })).toBeAbsent()
+				// the answer's [1] is a number to press: it opens the issue it cites
+				const router = yield* Router.Router
+				yield* play.fire(role("link", { name: /^Source 1: WEB-43 Inline errors for expired cards/u }), "press", press)
+				expect(router.location().url).toMatch(/\/issues\/WEB-43$/u)
 			}),
 			{ routes: IssueTrackerRoute },
 		))
@@ -512,6 +516,9 @@ describe("issue tracker on native", () => {
 				yield* play.expect(Locator.text("Concierge at Support")).toExist()
 				yield* play.expect(Locator.text("Tell the customers who asked")).toExist()
 				yield* play.expect(role("button", { name: "Stop" })).toExist()
+				// once it's over, the button hands it over again rather than "delegating"
+				yield* play.fire(role("button", { name: "Stop" }), "press", press)
+				yield* play.expect(role("button", { name: "Hand again" })).toExist()
 			}),
 			{ routes: IssueTrackerRoute },
 		))

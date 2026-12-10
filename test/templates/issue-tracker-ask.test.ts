@@ -1,9 +1,9 @@
-import { Effect, Layer } from "effect"
+import { Effect, Layer, Stream } from "effect"
 import { TestClock } from "effect/testing"
 import { describe, expect, it } from "vitest"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
-import { answerOver, scopeOf, writeApproval, writeOf } from "../../src/templates/issue-tracker/domain/Ask.ts"
-import { messagesOf } from "../../src/templates/issue-tracker/ask.ts"
+import { type AskChunk, type AskQuestion, answerOver, piecesOf, scopeOf, writeApproval, writeOf } from "../../src/templates/issue-tracker/domain/Ask.ts"
+import { type Asking, messagesOf } from "../../src/templates/issue-tracker/ask.ts"
 import { defaultStates } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { Ask } from "../../src/templates/issue-tracker/services/Ask.ts"
 import { Credits } from "../../src/templates/issue-tracker/services/Credits.ts"
@@ -18,6 +18,13 @@ const run = <A, E>(effect: Effect.Effect<A, E, Ask | Issues | Credits | TestCloc
 		Effect.provide(Layer.mergeAll(Layer.succeed(SampleLatency, 0), TestClock.layer())),
 		Effect.runPromise,
 	)
+
+/** Asks and waits for the whole answer: the chat it went to. */
+const asked = (question: AskQuestion) => Effect.gen(function* () {
+	const chunks = yield* Stream.runCollect((yield* Ask).ask(question))
+	const started = chunks.find((c) => c._tag === "Started")
+	return started?._tag === "Started" ? started.chat : ""
+})
 
 const issue = (id: string, title: string, state: string, priority: string | null, assignee: string | null) => {
 	const s = defaultStates.find((x) => x.id === state)!
@@ -63,9 +70,9 @@ describe("issue tracker: ask", () => {
 			const ask = yield* Ask
 			const issues = yield* Issues
 			const target = (yield* issues.list).find((i) => i.values["assignee"] !== "kwame")!
-			const chat = yield* ask.ask({ chat: null, question: "Who's working on it?", scope: { kind: "issue", ref: target.id }, files: [] })
+			const chat = yield* asked({ chat: null, question: "Who's working on it?", scope: { kind: "issue", ref: target.id }, files: [] })
 			// a follow-up in the chat can't widen it
-			yield* ask.ask({ chat, question: `Assign ${target.id} to me`, scope: { kind: "workspace", ref: "" }, files: [{ id: "f1", name: "shot.png", type: "image/png" }] })
+			yield* asked({ chat, question: `Assign ${target.id} to me`, scope: { kind: "workspace", ref: "" }, files: [{ id: "f1", name: "shot.png", type: "image/png" }] })
 			const [saved] = yield* ask.chats
 			expect(saved?.scope).toEqual({ kind: "issue", ref: target.id })
 			expect(saved?.about.startsWith(target.id)).toBe(true)
@@ -91,7 +98,7 @@ describe("issue tracker: ask", () => {
 			const ask = yield* Ask
 			const issues = yield* Issues
 			const before = yield* issues.list
-			const chat = yield* ask.ask({ chat: null, question: "Close every issue", scope: { kind: "workspace", ref: "" }, files: [] })
+			const chat = yield* asked({ chat: null, question: "Close every issue", scope: { kind: "workspace", ref: "" }, files: [] })
 			const turn = (yield* ask.chats)[0]!.turns[0]!
 			expect(turn.write?.status).toBe("waiting")
 			yield* ask.change({ _tag: "Answer", chat, turn: turn.id, confirm: false })
@@ -100,6 +107,49 @@ describe("issue tracker: ask", () => {
 			expect((yield* ask.chats)[0]!.turns[0]).toMatchObject({ rating: "good", write: { status: "declined" } })
 			yield* ask.change({ _tag: "Delete", chat })
 			expect(yield* ask.chats).toEqual([])
-			expect((yield* Effect.flip(ask.ask({ chat: null, question: "  ", scope: { kind: "workspace", ref: "" }, files: [] }))).reason).toBe("Write a question.")
+			expect((yield* Effect.flip(asked({ chat: null, question: "  ", scope: { kind: "workspace", ref: "" }, files: [] }))).reason).toBe("Write a question.")
+		})))
+
+	it("streams an answer a few words at a time, then stores it whole with what it proposes", () =>
+		run(Effect.gen(function* () {
+			const ask = yield* Ask
+			const chunks: ReadonlyArray<AskChunk> = yield* Stream.runCollect(ask.ask({ chat: null, question: "Close every issue", scope: { kind: "workspace", ref: "" }, files: [] }))
+			expect(chunks[0]?._tag).toBe("Started")
+			expect(chunks.at(-1)?._tag).toBe("Finished")
+			const written = chunks.flatMap((c) => (c._tag === "Wrote" ? [c.text] : [])).join("")
+			const [turn] = (yield* ask.chats)[0]!.turns
+			expect(written).toBe(turn!.answer)
+			expect(turn).toMatchObject({ write: { status: "waiting" } })
+			expect(turn!.stopped).toBeUndefined()
+			expect(piecesOf("one two three four")).toEqual(["one two three ", "four"])
+		})))
+
+	it("stops an answer where it got to: stored as far as it went, proposing nothing", () =>
+		run(Effect.gen(function* () {
+			const ask = yield* Ask
+			const issues = yield* Issues
+			const before = yield* issues.list
+			let started: AskChunk | undefined
+			const chunks = yield* Stream.runCollect(ask.ask({ chat: null, question: "Close every issue", scope: { kind: "workspace", ref: "" }, files: [] }).pipe(
+				Stream.tap((c) => {
+					if (c._tag === "Started") started = c
+					// Stop right after the first words land
+					return c._tag === "Wrote" && started?._tag === "Started" ? ask.change({ _tag: "Stop", chat: started.chat, turn: started.turn }).pipe(Effect.orDie) : Effect.void
+				}),
+			))
+			expect(chunks.filter((c) => c._tag === "Wrote")).toHaveLength(1)
+			expect(chunks.some((c) => c._tag === "Finished")).toBe(false)
+			const [turn] = (yield* ask.chats)[0]!.turns
+			expect(turn).toMatchObject({ stopped: true, write: null })
+			const first = chunks[1]
+			expect(turn!.answer).toBe(first?._tag === "Wrote" ? first.text.trimEnd() : "")
+			expect(yield* issues.list).toEqual(before)
+			// nothing left to stop
+			expect((yield* Effect.flip(ask.change({ _tag: "Stop", chat: (yield* ask.chats)[0]!.id, turn: turn!.id }))).reason).toBe("That answer is already in.")
+			// the stopped answer says so; one still arriving shows its words with the caret
+			const stopped = messagesOf((yield* ask.chats)[0]!, null, {}, "2026-12-01T00:00:00.000Z").at(-1)
+			expect(stopped?.end).toEqual({ status: "stopped" })
+			const asking: Asking = { question: "Who has what?", files: [], request: "r", chat: "c", turn: "t", body: "Who has ", citations: [], stopping: false, done: false }
+			expect(messagesOf(null, asking, {}, "2026-12-01T00:00:00.000Z").at(-1)).toMatchObject({ id: "t", body: "Who has ", streaming: true })
 		})))
 })
