@@ -1,7 +1,9 @@
 import type { Piece } from "./Piece.ts"
 
 export const piece: Piece = {
-	keyboard: [],
+	keyboard: [
+		{ keys: ["escape"], does: "Close the add form" },
+	],
 	accessibility: [
 		"A section named by its heading; the requests are a list named by the same heading.",
 		"Each Remove button names whose request it takes back: “Remove Rise & Crumb’s request”.",
