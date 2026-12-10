@@ -49,7 +49,6 @@ import { IssueDraftsScreen } from "./screens/IssueDrafts.ts"
 import { ListIssueDrafts } from "../queries/IssueDrafts.ts"
 import { FavoritesScreen } from "./screens/Favorites.ts"
 import { AskScreen } from "./screens/Ask.ts"
-import { DigestScreen } from "./screens/Digest.ts"
 import { type AskScope, scopeOf, workspaceScope } from "../domain/Ask.ts"
 import { FavoriteStar } from "./FavoriteStar.ts"
 import { favoriteKey, isFavorite } from "../../../domain/Favorites.ts"
@@ -70,7 +69,7 @@ import { ChangeCredits, GetCredits } from "../queries/Credits.ts"
 // All issues and My issues, and the drawer triage, cycles, projects, the saved views and the teams.
 // New issue is on every screen's bar. On a tablet the places sit in a sidebar, and held sideways an
 // issue, a cycle or a project opens beside the list it came from. A long press on a view or a team in
-// the drawer stars it, renames or deletes a view, or opens a team's documents, insights or digest.
+// the drawer stars it, renames or deletes a view, or opens a team's documents or insights.
 
 const TrackerMessage = UiSchema.TaggedEnum({
 	Navigated: { navigation: RouterStack.Navigation(IssueTrackerRoute) },
@@ -134,7 +133,7 @@ const linkEntries = (link: string, starred: boolean): ReadonlyArray<MenuEntry> =
 	]
 	return kind === "view"
 		? [...common, { _tag: "Item", value: "rename", label: "Rename…" }, { _tag: "Separator" }, { _tag: "Item", value: "delete", label: "Delete view…", tone: "danger" }]
-		: [...common, { _tag: "Separator" }, { _tag: "Item", value: "documents", label: "Documents" }, { _tag: "Item", value: "insights", label: "Insights" }, { _tag: "Item", value: "digest", label: "Weekly digest" }]
+		: [...common, { _tag: "Separator" }, { _tag: "Item", value: "documents", label: "Documents" }, { _tag: "Item", value: "insights", label: "Insights" }]
 }
 
 const settled = () => TrackerMessage.Settled()
@@ -163,7 +162,6 @@ const currentLink = (route: IssueTrackerRoute): string | undefined => {
 		case "Favorites": return "favorites"
 		case "Search": return "search"
 		case "Ask": return "ask"
-		case "Digest": return "digest"
 		case "Settings": case "SettingsTab": return "settings"
 		default: return undefined
 	}
@@ -185,7 +183,6 @@ const titleOf = (route: IssueTrackerRoute, workspace: Workspace): string => {
 		case "Favorites": return "Favorites"
 		case "Search": return "Search"
 		case "Ask": return "Ask"
-		case "Digest": return "Weekly digest"
 		case "Settings": case "SettingsTab": return "Settings"
 		case "NotFound": case "SignIn": case "Join": return ""
 		default: return "Issues"
@@ -240,7 +237,7 @@ const askAbout = (route: IssueTrackerRoute): AskScope | undefined => {
 const scrollsTitle = (route: IssueTrackerRoute) => {
 	switch (route._tag) {
 		case "Issues": case "View": case "Team": case "TeamView": case "MyIssues": case "MyView":
-		case "Triage": case "Cycles": case "Projects": case "Documents": case "Insights": case "Drafts": case "IssueDrafts": case "Favorites": case "Digest": case "Settings": case "SettingsTab":
+		case "Triage": case "Cycles": case "Projects": case "Documents": case "Insights": case "Drafts": case "IssueDrafts": case "Favorites": case "Settings": case "SettingsTab":
 			return true
 		default: return false
 	}
@@ -273,7 +270,6 @@ const screen = (s: Native.H<never>, route: IssueTrackerRoute, now: string, page?
 		Drafts: () => DraftsScreen(s, { key: "drafts", props: { now, ...withPage(page) } }),
 		IssueDrafts: () => IssueDraftsScreen(s, { key: "issue-drafts", props: { now, ...withPage(page) } }),
 		Favorites: () => FavoritesScreen(s, { key: "favorites", props: { ...withPage(page) } }),
-		Digest: ({ search }) => DigestScreen(s, { key: "digest", props: { ...(search.team === undefined ? {} : { team: search.team }), now, ...withPage(page) } }),
 		Ask: ({ search }) => AskScreen(s, { key: `ask:${search.chat ?? ""}:${search.scope ?? ""}:${search.ref ?? ""}`, props: { scope: scopeOf(search.scope, search.ref), chat: search.chat ?? null, now } }),
 		Search: ({ search }) => SearchScreen(s, { key: "search", props: { query: search.q ?? "" } }),
 		Settings: () => SettingsScreen(s, { key: "settings", props: { tab: "members", now, ...withPage(page) } }),
@@ -368,7 +364,6 @@ const TrackerShell = Native.component({
 				case "star": return star("team", team.id, team.name)
 				case "documents": return leave(IssueTrackerRoute.Documents({ search: { team: team.id } }))
 				case "insights": return leave(IssueTrackerRoute.Insights({ search: { team: team.id } }))
-				case "digest": return leave(IssueTrackerRoute.Digest({ search: { team: team.id } }))
 				default: return closed
 			}
 		},
@@ -464,7 +459,6 @@ const TrackerShell = Native.component({
 				{ id: "projects", label: "Projects", href: link(IssueTrackerRoute.Projects()), icon: "target" },
 				{ id: "documents", label: "Documents", href: link(IssueTrackerRoute.Documents({ search: {} })), icon: "doc" },
 				{ id: "insights", label: "Insights", href: link(IssueTrackerRoute.Insights({ search: {} })), icon: "pulse" },
-				{ id: "digest", label: "Weekly digest", href: link(IssueTrackerRoute.Digest({ search: {} })), icon: "doc" },
 				{ id: "settings", label: "Settings", href: link(IssueTrackerRoute.Settings()), icon: "settings" },
 			] },
 			{ label: "Views", items: views.slice(1).map((v) => ({ id: `view:${v.id}`, label: v.label, href: link(IssueTrackerRoute.View({ params: { view: v.id } })), icon: "grid" })) },

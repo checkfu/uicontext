@@ -1,0 +1,17 @@
+export const periodDigestLabels = {
+	"periodDigest.previous": "Previous period",
+	"periodDigest.next": "Next period",
+	"periodDigest.soFar": "So far",
+	"periodDigest.shipped": "Shipped",
+	"periodDigest.inFlight": "In flight",
+	"periodDigest.attention": "Needs attention",
+	"periodDigest.filed": "Filed",
+	"periodDigest.noneShipped": "Nothing shipped.",
+	"periodDigest.noneShippedYet": "Nothing shipped yet.",
+	"periodDigest.noneInFlight": "Nothing new started.",
+	"periodDigest.noneAttention": "Nothing urgent, and nothing stuck.",
+	"periodDigest.noneFiled": "Nothing new filed.",
+	"periodDigest.urgent": "Urgent",
+	"periodDigest.stuck": "Started {days} ago",
+	"periodDigest.more": "and {n} more",
+} as const

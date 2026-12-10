@@ -113,6 +113,7 @@ import { favoriteButtonLabels } from "./en/favoriteButton.ts"
 import { similarListLabels } from "./en/similarList.ts"
 import { draftListLabels } from "./en/draftList.ts"
 import { customerRequestsLabels } from "./en/customerRequests.ts"
+import { periodDigestLabels } from "./en/periodDigest.ts"
 import { releasePipelineLabels } from "./en/releasePipeline.ts"
 import { goalTreeLabels } from "./en/goalTree.ts"
 import { aiInputsLabels } from "./en/aiInputs.ts"
@@ -391,6 +392,7 @@ export const en = {
 	...similarListLabels,
 	...draftListLabels,
 	...customerRequestsLabels,
+	...periodDigestLabels,
 	...releasePipelineLabels,
 	...goalTreeLabels,
 	...aiInputsLabels,

@@ -1170,6 +1170,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/peek.ts"
         },
         {
+          "path": "src/locale/en/periodDigest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/periodDigest.ts"
+        },
+        {
           "path": "src/locale/en/permissionSheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/permissionSheet.ts"
@@ -2593,6 +2598,11 @@
           "path": "src/locale/en/peek.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/peek.ts"
+        },
+        {
+          "path": "src/locale/en/periodDigest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/periodDigest.ts"
         },
         {
           "path": "src/locale/en/permissionSheet.ts",
@@ -4025,6 +4035,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/peek.ts"
         },
         {
+          "path": "src/locale/en/periodDigest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/periodDigest.ts"
+        },
+        {
           "path": "src/locale/en/permissionSheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/permissionSheet.ts"
@@ -5453,6 +5468,11 @@
           "path": "src/locale/en/peek.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/peek.ts"
+        },
+        {
+          "path": "src/locale/en/periodDigest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/periodDigest.ts"
         },
         {
           "path": "src/locale/en/permissionSheet.ts",
@@ -6888,6 +6908,11 @@
           "path": "src/locale/en/peek.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/peek.ts"
+        },
+        {
+          "path": "src/locale/en/periodDigest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/periodDigest.ts"
         },
         {
           "path": "src/locale/en/permissionSheet.ts",
@@ -21217,6 +21242,111 @@
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "period-digest",
+      "type": "registry:item",
+      "title": "Period Digest",
+      "description": "A team's week written up from its records: what shipped, what's in flight, what needs attention and what was filed.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/PeriodDigest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PeriodDigest.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/PeriodDigest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/PeriodDigest.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/periodDigest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/periodDigest.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         }
       ]
     },
@@ -43439,6 +43569,11 @@
           "target": "~/src/ui/uicontext/components/charts/Data.ts"
         },
         {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
           "path": "src/domain/Activity.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Activity.ts"
@@ -43747,6 +43882,11 @@
           "path": "src/domain/PastedRecords.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/PastedRecords.ts"
+        },
+        {
+          "path": "src/domain/PeriodDigest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/PeriodDigest.ts"
         },
         {
           "path": "src/domain/Permission.ts",
@@ -45164,6 +45304,11 @@
           "path": "src/Peek.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Peek.ts"
+        },
+        {
+          "path": "src/PeriodDigest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PeriodDigest.ts"
         },
         {
           "path": "src/PermissionSheet.ts",
@@ -46876,6 +47021,11 @@
           "target": "~/src/ui/uicontext/components/domain/PastedRecords.ts"
         },
         {
+          "path": "src/domain/PeriodDigest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/PeriodDigest.ts"
+        },
+        {
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
@@ -47934,6 +48084,11 @@
           "path": "src/locale/en/peek.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/peek.ts"
+        },
+        {
+          "path": "src/locale/en/periodDigest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/periodDigest.ts"
         },
         {
           "path": "src/locale/en/permissionSheet.ts",
@@ -53629,6 +53784,109 @@
           "path": "src/native/StatusBadge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/StatusBadge.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "period-digest-native",
+      "type": "registry:item",
+      "title": "Period Digest for Effect UI Native",
+      "description": "The period digest for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/PeriodDigest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/PeriodDigest.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/periodDigest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/periodDigest.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/PeriodDigest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/PeriodDigest.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -81723,7 +81981,6 @@
         "checkfu/uicontext/input",
         "checkfu/uicontext/kbd",
         "checkfu/uicontext/locale",
-        "checkfu/uicontext/markdown",
         "checkfu/uicontext/members",
         "checkfu/uicontext/menu",
         "checkfu/uicontext/notification-matrix",
@@ -82331,11 +82588,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/credits.ts"
         },
         {
-          "path": "src/templates/issue-tracker/digest.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/digest.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/domain/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Agent.ts"
@@ -82359,11 +82611,6 @@
           "path": "src/templates/issue-tracker/domain/Credits.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Credits.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/domain/Digest.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Digest.ts"
         },
         {
           "path": "src/templates/issue-tracker/domain/Documents.ts",
@@ -82496,11 +82743,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/cycles/CyclesPage.ts"
         },
         {
-          "path": "src/templates/issue-tracker/pages/digest/DigestPage.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/digest/DigestPage.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/pages/documents/DocumentPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/documents/DocumentPage.ts"
@@ -82589,11 +82831,6 @@
           "path": "src/templates/issue-tracker/queries/Credits.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Credits.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/queries/Digest.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Digest.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/Documents.ts",
@@ -82699,11 +82936,6 @@
           "path": "src/templates/issue-tracker/services/Credits.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/Credits.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/services/Digests.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/Digests.ts"
         },
         {
           "path": "src/templates/issue-tracker/services/Issues.ts",
@@ -91638,11 +91870,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/credits.ts"
         },
         {
-          "path": "src/templates/issue-tracker/digest.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/digest.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/domain/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Agent.ts"
@@ -91666,11 +91893,6 @@
           "path": "src/templates/issue-tracker/domain/Credits.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Credits.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/domain/Digest.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Digest.ts"
         },
         {
           "path": "src/templates/issue-tracker/domain/Documents.ts",
@@ -91823,11 +92045,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Credits.ts"
         },
         {
-          "path": "src/templates/issue-tracker/native/screens/Digest.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Digest.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/native/screens/Documents.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Documents.ts"
@@ -91958,11 +92175,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Credits.ts"
         },
         {
-          "path": "src/templates/issue-tracker/queries/Digest.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Digest.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/queries/Documents.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Documents.ts"
@@ -92066,11 +92278,6 @@
           "path": "src/templates/issue-tracker/services/Credits.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/Credits.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/services/Digests.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/Digests.ts"
         },
         {
           "path": "src/templates/issue-tracker/services/Issues.ts",
