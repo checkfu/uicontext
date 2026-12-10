@@ -77,13 +77,10 @@ import { LoopsLive } from "./services/Loops.ts"
 // docs page, and takes the route to start on.
 
 /** Sign-in by email over a sample backend: any address, then 123456. Swap `sampleAuth()` for the app's `Auth`. */
-// releases carry their own date picker and calendar: they load when opened
 const DigestPage = Component.lazy("DigestPage", () => import("./pages/digest/DigestPage.ts").then((module) => module.DigestPage))
 const AskPage = Component.lazy("AskPage", () => import("./pages/ask/AskPage.ts").then((module) => module.AskPage))
 const LoopsPage = Component.lazy("LoopsPage", () => import("./pages/loops/LoopsPage.ts").then((module) => module.LoopsPage))
 const RoadmapPage = Component.lazy("RoadmapPage", () => import("./pages/roadmap/RoadmapPage.ts").then((module) => module.RoadmapPage))
-const ReleasesPage = Component.lazy("ReleasesPage", () => import("./pages/releases/ReleasesPage.ts").then((module) => module.ReleasesPage))
-const ReleasePage = Component.lazy("ReleasePage", () => import("./pages/releases/ReleasePage.ts").then((module) => module.ReleasePage))
 
 const SignInScreen = EmailSignIn.pipe(Component.provide(emailSignInLayer.pipe(Layer.provide(sampleAuth()))))
 
@@ -214,7 +211,7 @@ const goKeys: ReadonlyArray<readonly [string, string, IssueTrackerRoute]> = [
 ]
 
 /** Screens with no command menu of their own: the root mounts the shared one there, so Mod+K works everywhere. */
-const menuless: ReadonlySet<IssueTrackerRoute["_tag"]> = new Set(["Documents", "Document", "Insights", "Drafts", "IssueDrafts", "Favorites", "Releases", "Release", "Roadmap", "Loops", "Ask", "Digest", "Settings", "SettingsTab"])
+const menuless: ReadonlySet<IssueTrackerRoute["_tag"]> = new Set(["Documents", "Document", "Insights", "Drafts", "IssueDrafts", "Favorites", "Roadmap", "Loops", "Ask", "Digest", "Settings", "SettingsTab"])
 
 /** The keyboard shortcut sheet's groups: what each key does, where. */
 const sheet: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, ReadonlyArray<string>]>]> = [
@@ -375,7 +372,6 @@ export const IssueTrackerNoDeps = Html.component({
 				case "Drafts": return "drafts"
 				case "IssueDrafts": return "issue-drafts"
 				case "Favorites": return "favorites"
-				case "Releases": case "Release": return "releases"
 				case "Roadmap": return "roadmap"
 				case "Loops": return "loops"
 				case "Search": return "search"
@@ -427,8 +423,6 @@ export const IssueTrackerNoDeps = Html.component({
 			Favorites: () => FavoritesPage(h, { key: "favorites", props: {} }),
 			Roadmap: () => RoadmapPage(h, { key: "roadmap", props: { now } }),
 			Loops: () => LoopsPage(h, { key: "loops", props: { now } }),
-			Releases: () => ReleasesPage(h, { key: "releases", props: { now } }),
-			Release: (r) => ReleasePage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now } }),
 			Digest: (r) => DigestPage(h, { key: "digest", props: { ...(r.search.team === undefined ? {} : { team: r.search.team }), now } }),
 			Ask: (r) => AskPage(h, { key: `ask:${r.search.chat ?? ""}:${r.search.scope ?? ""}:${r.search.ref ?? ""}`, props: { scope: scopeOf(r.search.scope, r.search.ref), chat: r.search.chat ?? null, now } }),
 			Search: (r) => SearchPage(h, { key: "search", props: { query: r.search.q ?? "", now }, onEmit: onCreate }),
@@ -459,7 +453,6 @@ export const IssueTrackerNoDeps = Html.component({
 			{ id: "projects", label: "Projects", href: IssueTrackerRoute.print(IssueTrackerRoute.Projects()), icon: "target" },
 			{ id: "roadmap", label: "Roadmap", href: IssueTrackerRoute.print(IssueTrackerRoute.Roadmap()), icon: "timeline" },
 			{ id: "initiatives", label: "Initiatives", href: IssueTrackerRoute.print(IssueTrackerRoute.Initiatives()), icon: "flag" },
-			{ id: "releases", label: "Releases", href: IssueTrackerRoute.print(IssueTrackerRoute.Releases()), icon: "tag" },
 			{ id: "documents", label: "Documents", href: IssueTrackerRoute.print(IssueTrackerRoute.Documents({ search: {} })), icon: "doc" },
 			{ id: "loops", label: "Loops", href: IssueTrackerRoute.print(IssueTrackerRoute.Loops()), icon: "flow" },
 			{ id: "insights", label: "Insights", href: IssueTrackerRoute.print(IssueTrackerRoute.Insights({ search: {} })), icon: "pulse" },

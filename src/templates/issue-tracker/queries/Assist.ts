@@ -2,7 +2,6 @@ import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { AssistAsk, AssistDraft, AssistSettle, AssistTag } from "../domain/Assist.ts"
 import { DocumentsTag } from "../domain/Documents.ts"
-import { ReleasesTag } from "../domain/Releases.ts"
 import { IssueRefused, IssuesTag } from "../domain/Issue.ts"
 import { WorkspaceTag } from "../domain/Workspace.ts"
 import { Assist } from "../services/Assist.ts"
@@ -50,7 +49,7 @@ export class SettleDraft extends Command.Service<SettleDraft>()("issue-tracker/S
 	args: AssistSettle.fields,
 	success: Schema.String,
 	error: IssueRefused,
-	invalidates: () => [AssistTag, IssuesTag, WorkspaceTag, DocumentsTag, ReleasesTag],
+	invalidates: () => [AssistTag, IssuesTag, WorkspaceTag, DocumentsTag],
 }) {
 	static readonly layer = this.toLayer(Assist.useSync((assist) => (settle) => assist.settle(settle)))
 }

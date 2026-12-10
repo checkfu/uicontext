@@ -54,7 +54,6 @@ import { Summary } from "../../../../Summary.ts"
 import { TriageSuggestions } from "../../components/TriageSuggestions.ts"
 import { AiMenu } from "../../components/AiMenu.ts"
 import { DocumentList } from "../../components/DocumentList.ts"
-import { ShipsIn } from "../../components/ShipsIn.ts"
 import { similarIssues } from "../../domain/Similar.ts"
 import { SimilarList } from "../../../../SimilarList.ts"
 import { Reacting, withReacting } from "../../domain/Reacting.ts"
@@ -509,7 +508,6 @@ export const IssuePageNoDeps = Html.component({
 					body: h.div.onMount(SaveDescriptionOnLeave({ id: issue.id, blocks: model.unsaved ? model.description : null })).children(
 						ViewingNow(h, { viewers: model.viewers }),
 						sla !== null && h.div.attrs(sx(styles.sla)).children(SlaBadge(h, { clock: sla, now: h.props.now, long: true })),
-						ShipsIn(h, { key: `ships:${issue.id}`, props: { issue: issue.id, now: h.props.now } }),
 						RichEditor(h, {
 							key: `description:${issue.id}`,
 							id: `issue-${issue.id}-description`,

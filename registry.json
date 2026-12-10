@@ -1310,6 +1310,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/recurrenceEditor.ts"
         },
         {
+          "path": "src/locale/en/releasePipeline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/releasePipeline.ts"
+        },
+        {
           "path": "src/locale/en/repeatingFields.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/repeatingFields.ts"
@@ -2738,6 +2743,11 @@
           "path": "src/locale/en/recurrenceEditor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/recurrenceEditor.ts"
+        },
+        {
+          "path": "src/locale/en/releasePipeline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/releasePipeline.ts"
         },
         {
           "path": "src/locale/en/repeatingFields.ts",
@@ -4175,6 +4185,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/recurrenceEditor.ts"
         },
         {
+          "path": "src/locale/en/releasePipeline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/releasePipeline.ts"
+        },
+        {
           "path": "src/locale/en/repeatingFields.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/repeatingFields.ts"
@@ -5608,6 +5623,11 @@
           "path": "src/locale/en/recurrenceEditor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/recurrenceEditor.ts"
+        },
+        {
+          "path": "src/locale/en/releasePipeline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/releasePipeline.ts"
         },
         {
           "path": "src/locale/en/repeatingFields.ts",
@@ -7048,6 +7068,11 @@
           "path": "src/locale/en/recurrenceEditor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/recurrenceEditor.ts"
+        },
+        {
+          "path": "src/locale/en/releasePipeline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/releasePipeline.ts"
         },
         {
           "path": "src/locale/en/repeatingFields.ts",
@@ -21547,6 +21572,101 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "release-pipeline",
+      "type": "registry:item",
+      "title": "Release Pipeline",
+      "description": "One pipeline's stages and its releases, each with its stage, its target day and whether it's on time, plus the chip a record shows for the release it ships in.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/badge"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/ReleasePipeline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ReleasePipeline.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Release.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Release.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/releasePipeline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/releasePipeline.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
     },
@@ -45469,6 +45589,11 @@
           "target": "~/src/ui/uicontext/components/RecurrenceEditor.ts"
         },
         {
+          "path": "src/ReleasePipeline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ReleasePipeline.ts"
+        },
+        {
           "path": "src/ReplayInput.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ReplayInput.core.ts"
@@ -48162,6 +48287,11 @@
           "path": "src/locale/en/recurrenceEditor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/recurrenceEditor.ts"
+        },
+        {
+          "path": "src/locale/en/releasePipeline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/releasePipeline.ts"
         },
         {
           "path": "src/locale/en/repeatingFields.ts",
@@ -53613,6 +53743,88 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "release-pipeline-native",
+      "type": "registry:item",
+      "title": "Release Pipeline for Effect UI Native",
+      "description": "The release pipeline for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Release.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Release.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/releasePipeline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/releasePipeline.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/Badge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Badge.ts"
+        },
+        {
+          "path": "src/native/ReleasePipeline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ReleasePipeline.ts"
+        },
+        {
+          "path": "src/native/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Separator.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/variants.ts",
@@ -81340,7 +81552,6 @@
         "checkfu/uicontext/conversation",
         "checkfu/uicontext/conversation-list",
         "checkfu/uicontext/csv-import",
-        "checkfu/uicontext/date-picker",
         "checkfu/uicontext/delegation",
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/document-blocks",
@@ -81747,11 +81958,6 @@
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
         },
         {
-          "path": "src/domain/Release.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Release.ts"
-        },
-        {
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
@@ -81957,11 +82163,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/RichEditor.ts"
         },
         {
-          "path": "src/templates/issue-tracker/components/ShipsIn.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/ShipsIn.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/components/TeamRules.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/TeamRules.ts"
@@ -82100,11 +82301,6 @@
           "path": "src/templates/issue-tracker/domain/Reacting.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Reacting.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/domain/Releases.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Releases.ts"
         },
         {
           "path": "src/templates/issue-tracker/domain/Search.ts",
@@ -82262,16 +82458,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/projects/ProjectsPage.ts"
         },
         {
-          "path": "src/templates/issue-tracker/pages/releases/ReleasePage.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/releases/ReleasePage.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/pages/releases/ReleasesPage.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/releases/ReleasesPage.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/pages/roadmap/RoadmapPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/roadmap/RoadmapPage.ts"
@@ -82387,11 +82573,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Loops.ts"
         },
         {
-          "path": "src/templates/issue-tracker/queries/Releases.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Releases.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/queries/ReloadIssues.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ReloadIssues.ts"
@@ -82410,11 +82591,6 @@
           "path": "src/templates/issue-tracker/queries/TrackerEvents.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/TrackerEvents.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/release.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/release.ts"
         },
         {
           "path": "src/templates/issue-tracker/rich-text.ts",
@@ -91217,11 +91393,6 @@
           "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
         },
         {
-          "path": "src/domain/Release.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Release.ts"
-        },
-        {
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
@@ -92202,11 +92373,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Reacting.ts"
         },
         {
-          "path": "src/templates/issue-tracker/domain/Releases.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Releases.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/domain/Search.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Search.ts"
@@ -92297,11 +92463,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/RichEditor.ts"
         },
         {
-          "path": "src/templates/issue-tracker/native/ShipsIn.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/ShipsIn.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/native/main.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/main.ts"
@@ -92390,11 +92551,6 @@
           "path": "src/templates/issue-tracker/native/screens/ProjectSheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/ProjectSheet.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/native/screens/Releases.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Releases.ts"
         },
         {
           "path": "src/templates/issue-tracker/native/screens/Roadmap.ts",
@@ -92542,11 +92698,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Loops.ts"
         },
         {
-          "path": "src/templates/issue-tracker/queries/Releases.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Releases.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/queries/ReloadIssues.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ReloadIssues.ts"
@@ -92565,11 +92716,6 @@
           "path": "src/templates/issue-tracker/queries/TrackerEvents.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/TrackerEvents.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/release.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/release.ts"
         },
         {
           "path": "src/templates/issue-tracker/rich-text.ts",

@@ -8,7 +8,7 @@ import { IssueTrackerRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { headedBar } from "./native.ts"
 
-// A cycle, a project or a release heads itself: the bar names it only once that title
+// A cycle or a project heads itself: the bar names it only once that title
 // scrolls under, in place of the list it came from, in a bar that keeps only what acts on the record.
 
 const layers = Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"), RouterStack.layer({ routes: IssueTrackerRoute }), Layer.succeed(SampleLatency, 0))
@@ -16,7 +16,7 @@ const run = (effect: Effect.Effect<void, unknown, Layer.Success<typeof layers> |
 	effect.pipe(Effect.scoped, Effect.provide(layers), (e) => e as Effect.Effect<void, unknown>, Effect.runPromise)
 
 describe("issue tracking records that head themselves on native", () => {
-	for (const [path, name] of [["/cycles/c25", "Cycle 25"], ["/projects/onboarding", "Self-serve signup"], ["/releases/web-2-5", "Web 2.5"]] as const)
+	for (const [path, name] of [["/cycles/c25", "Cycle 25"], ["/projects/onboarding", "Self-serve signup"]] as const)
 		it(`names ${name} in the bar once the heading scrolls under it`, () =>
 			run(Effect.gen(function* () {
 				yield* (yield* Router.Router).navigate(path)

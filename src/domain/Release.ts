@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import type { Tone } from "../variants.ts"
 
 // Releases: what ships together. A team keeps pipelines (web, mobile), each a row of stages a release
 // moves through; a stage is planned, started, completed or canceled. A release names a version, sits in
@@ -127,6 +128,33 @@ export const scheduleOf = (data: Releases, release: Release, today: string): Rel
 	if (startDate !== "" && today >= startDate) return "in-window"
 	return startDate === "" && targetDate === "" ? "unscheduled" : "upcoming"
 }
+
+/** How a standing is tinted: late is a warning, shipped is a success. */
+export const scheduleTone: Readonly<Record<ReleaseSchedule, Tone>> = {
+	unscheduled: "neutral",
+	upcoming: "neutral",
+	"in-window": "accent",
+	"due-soon": "warning",
+	overdue: "danger",
+	"released-on-time": "success",
+	"released-late": "warning",
+	canceled: "neutral",
+}
+
+/** A pipeline's releases: open ones by target day (none last), then closed ones, newest first. */
+export const releasesIn = (data: Releases, pipeline: string): ReadonlyArray<Release> => {
+	const all = data.releases.filter((r) => r.pipeline === pipeline)
+	const open = all.filter((r) => releaseStatus(data, r) === "open").sort((a, b) => (a.targetDate || "9999").localeCompare(b.targetDate || "9999"))
+	const closed = all.filter((r) => releaseStatus(data, r) !== "open").sort((a, b) => b.closedDay.localeCompare(a.closedDay))
+	return [...open, ...closed]
+}
+
+/** How many of a pipeline's releases sit in each of its stages, in the pipeline's order. */
+export const stageCounts = (data: Releases, pipeline: string): ReadonlyArray<{ readonly stage: ReleaseStage; readonly count: number }> =>
+	(data.pipelines.find((p) => p.id === pipeline)?.stages ?? []).map((stage) => ({
+		stage,
+		count: data.releases.filter((r) => r.pipeline === pipeline && r.stage === stage.id).length,
+	}))
 
 /** "Web 2.4" or "Web 2.4 (2.4.0)" when the version says more than the name. */
 export const releaseLabel = (release: Release) =>

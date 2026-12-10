@@ -44,7 +44,6 @@ import { ListSuggestions } from "../../queries/ListSuggestions.ts"
 import { TriageSuggestions } from "../suggestions.ts"
 import { AiMenu } from "../AiMenu.ts"
 import { DocumentList } from "./Documents.ts"
-import { ShipsIn } from "../ShipsIn.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
 import { similarIssues } from "../../domain/Similar.ts"
 import { SimilarList } from "../../../../native/SimilarList.ts"
@@ -316,7 +315,6 @@ export const IssueScreen = Native.component({
 				slots: {
 					body: h.view.style(s.section).onMount(SaveDescriptionOnLeave({ id: issue.id, blocks: model.unsaved ? model.description : null })).children(
 						sla !== null && SlaBadge(h, { clock: sla, now: h.props.now, long: true, testID: `sla-${issue.id}` }),
-						ShipsIn(h, { key: `ships:${issue.id}`, props: { issue: issue.id, now: h.props.now } }),
 						h.text.style(s.heading).prop("role", "heading").children("Description"),
 						RichEditor(h, {
 							key: `description:${issue.id}`,

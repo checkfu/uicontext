@@ -602,23 +602,6 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
-	it("adds an issue to a release by its key, publishes the notes, and shows the release on the issue", () =>
-		run(
-			Effect.gen(function* () {
-				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
-				yield* (yield* Router.Router).navigate("/releases/web-2-5")
-				yield* play.fire(Locator.testId("release-attach"), "input", { value: "web-41" })
-				yield* play.fire(role("button", { name: "Add" }), "press", press)
-				yield* play.expect(role("link", { name: "WEB-41 Track drop-off per checkout step" })).toExist()
-				yield* play.fire(Locator.testId("release-notes"), "input", { value: "Checkout drop-off tracking." })
-				yield* play.fire(Locator.testId("release-publish"), "press", press)
-				yield* play.expect(role("heading", { name: "Notes · Published" })).toExist()
-				yield* (yield* Router.Router).navigate("/issues/WEB-41")
-				yield* play.expect(Locator.testId("ships-in-web-2-5")).toExist()
-			}),
-			{ routes: IssueTrackerRoute },
-		))
-
 	it("lists issues that read alike on an issue, and marks one as its duplicate", () =>
 		run(
 			Effect.gen(function* () {
