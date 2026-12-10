@@ -18,7 +18,8 @@ export const IssueTrackerRoute = Route.union({
 	Triage: Route.make("/triage"),
 	Cycles: Route.make("/cycles"),
 	Cycle: Route.make("/cycles/:id", { params: { id: Schema.String } }),
-	Projects: Route.make("/projects"),
+	/** every project, in the projects list's first saved view or `view` */
+	Projects: Route.make("/projects", { search: { view: Schema.optional(Schema.String) } }),
 	Project: Route.make("/projects/:id", { params: { id: Schema.String } }),
 	/** what the person starred, to reorder or take off */
 	Favorites: Route.make("/favorites"),
@@ -61,6 +62,10 @@ export const viewRoute = (scope: IssueScope, view: string, first: string | undef
 		case "Mine": return view === first ? IssueTrackerRoute.MyIssues() : IssueTrackerRoute.MyView({ params: { view } })
 	}
 }
+
+/** The projects list in saved view `view`: the plain address for its first view. */
+export const projectsRoute = (view: string, first: string | undefined): IssueTrackerRoute =>
+	IssueTrackerRoute.Projects(view === first ? {} : { search: { view } })
 
 export const viewHref = (view: string, first: string | undefined, scope: IssueScope = { _tag: "All" }) => IssueTrackerRoute.print(viewRoute(scope, view, first))
 export const issueHref = (id: string) => IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id } }))

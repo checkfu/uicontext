@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { Board, type BoardEvents } from "../../../../Board.ts"
 import { accepted, Outcome, refused } from "../../../../domain/Outcome.ts"
 import { withinCompleted } from "../../../../domain/Completion.ts"
-import { View, viewOf } from "../../../../domain/Record.ts"
+import { View } from "../../../../domain/Record.ts"
 import { Button } from "../../../../Button.ts"
 import { filterItems, ViewToolbar } from "../../../../Filter.ts"
 import { RecordList, type RecordListEvents } from "../../../../RecordList.ts"
@@ -23,23 +23,29 @@ import { commandOf, navigationCommands } from "../../commands.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { addDays, draftOf, emptyWorkspace, ProjectDraft, withPriority, withStatus } from "../../domain/Workspace.ts"
-import { SaveProject } from "../../writes.ts"
-import { defaultProjectsView, projectBoardCard, projectCompletion, projectFields, projectRecords } from "../../domain/ProjectBoard.ts"
+import { ChangeView, SaveProject, ViewChange } from "../../writes.ts"
+import { projectBoardCard, projectCompletion, projectFields, projectRecords, shownProjectView } from "../../domain/ProjectBoard.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
-import { ListViews } from "../../queries/ListViews.ts"
+import { ListProjectViews, ListViews } from "../../queries/ListViews.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
-import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
+import { IssueTrackerRoute, projectsRoute, SIDEBAR } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/projects`: every project as a list, on a board by status (drag a card to change it), or on a
-// timeline with its milestones. Display picks the layout, grouping, order, whether finished projects
-// show, and which properties do. Status and priority change in place; a name opens its page.
+// timeline with its milestones, in one of the list's saved views. Display picks the layout, grouping,
+// order, whether finished projects show, and which properties do; a change can be saved as a view.
+// Status and priority change in place; a name opens its page.
 
 export const ProjectsPageMessage = UiSchema.TaggedEnum({
 	RequestedView: { view: View },
+	/** the saved views' tabs: show one, keep one, or change one */
+	SelectedView: { view: Schema.String },
+	RequestedChangeView: { change: ViewChange },
+	/** the change landed: `kind` is its tag, or "Failed" */
+	SettledChangeView: { id: Schema.String, kind: Schema.String },
 	RequestedSave: { request: Schema.String, project: Schema.String, draft: ProjectDraft },
 	SettledSave: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
 	ClickedNewProject: {},
@@ -71,24 +77,45 @@ const listColumns = [
 	{ key: "progress" },
 ]
 
-const startView = viewOf(defaultProjectsView, "list")
-
 export const ProjectsPageNoDeps = Html.component({
 	name: "ProjectsPage",
-	props: Schema.Struct({ now: Schema.String }),
-	model: Schema.Struct({ view: View, creating: Schema.Boolean, outcomes: Schema.Array(Outcome) }),
+	/** `view`: the saved view the route names; null for the first */
+	props: Schema.Struct({ now: Schema.String, view: Schema.NullOr(Schema.String) }),
+	/** `draft`: a change to the shown view that isn't saved yet, on the view it was made on */
+	model: Schema.Struct({ draft: Schema.NullOr(Schema.Struct({ view: Schema.String, value: View })), creating: Schema.Boolean, outcomes: Schema.Array(Outcome) }),
 	message: ProjectsPageMessage,
 	events: PageEvents,
 	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 	queries: {
 		issues: { query: ListIssues, args: () => ({}) },
 		views: { query: ListViews, args: () => ({}) },
+		projectViews: { query: ListProjectViews, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ view: startView, creating: false, outcomes: [] }),
+	init: () => ({ draft: null, creating: false, outcomes: [] }),
 	update: {
-		RequestedView: ($, { view }) => $.evolve({ view }),
+		RequestedView: ($, { view }) => {
+			const { saved } = shownProjectView(AsyncResult.getOrElse($.queries.projectViews, () => []), $.props.view, null)
+			return saved === undefined ? $.model : $.evolve({ draft: { view: saved.id, value: view } })
+		},
+		SelectedView: ($, { view }) => {
+			const views = AsyncResult.getOrElse($.queries.projectViews, () => [])
+			return views.some((v) => v.id === view) ? $.evolve({ draft: null }).run(Router.push(IssueTrackerRoute, projectsRoute(view, views[0]?.id)).pipe(Command.asNoop)) : $.model
+		},
+		RequestedChangeView: ($, { change }) =>
+			$.run(ChangeView.make({ change }).pipe(Command.match({
+				onSuccess: (id) => ProjectsPageMessage.SettledChangeView({ id, kind: change._tag }),
+				onFailure: () => ProjectsPageMessage.SettledChangeView({ id: "", kind: "Failed" }),
+			}))),
+		// a view saved over shows as saved; a new one opens; deleting the one on screen goes back to the first
+		SettledChangeView: ($, { id, kind }) => {
+			if (kind === "Delete" && id === $.props.view) return $.evolve({ draft: null }).run(Router.replace(IssueTrackerRoute, IssueTrackerRoute.Projects()).pipe(Command.asNoop))
+			if (kind !== "Save") return $.model
+			const views = AsyncResult.getOrElse($.queries.projectViews, () => [])
+			const shown = shownProjectView(views, $.props.view, null).saved?.id
+			return id === shown ? $.evolve({ draft: null }) : $.evolve({ draft: null }).run(Router.push(IssueTrackerRoute, projectsRoute(id, views[0]?.id)).pipe(Command.asNoop))
+		},
 		RequestedSave: ($, { request, project, draft }) =>
 			$.run(SaveProject.make({ id: project, draft }).pipe(Command.match({
 				onSuccess: () => ProjectsPageMessage.SettledSave({ request, reason: null }),
@@ -114,7 +141,8 @@ export const ProjectsPageNoDeps = Html.component({
 	},
 	view: (h, model) => {
 		const { now } = h.props
-		const { view } = model
+		const views = AsyncResult.getOrElse(h.queries.projectViews, () => [])
+		const { saved, view } = shownProjectView(views, h.props.view, model.draft)
 		const today = now.slice(0, 10)
 		const locale = localeOf(h, undefined) ?? "en-US"
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
@@ -178,11 +206,20 @@ export const ProjectsPageNoDeps = Html.component({
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Projects" }], actions: [Button(h, { emphasis: "ghost" }).attr("type", "button").on("click", ProjectsPageMessage.ClickedNewProject()).children("New project")] }),
 			projects.length > 0 && h.div.attrs(sx(styles.bar)).children(ViewToolbar(h, {
 				props: {
-					label: "Projects", agentId: "issue-tracker-projects-view", fields, view, layouts: ["list", "board", "timeline"], display: true, defaultView: defaultProjectsView,
+					label: "Projects", agentId: "issue-tracker-projects-view", fields, view, views, active: saved?.id ?? null, can: ["shareViews"],
+					layouts: ["list", "board", "timeline"], display: true,
 					completion: projectCompletion, items: all, today, locale,
 					count: !AsyncResult.isSuccess(h.queries.workspace) ? undefined : { shown: shown.length, total: all.length, noun: { one: "project", other: "projects" } },
 				},
-				onEmit: only({ RequestedView: ({ view }) => ProjectsPageMessage.RequestedView({ view }) }),
+				onEmit: only({
+					RequestedView: ({ view }) => ProjectsPageMessage.RequestedView({ view }),
+					RequestedSelectView: ({ view }) => ProjectsPageMessage.SelectedView({ view }),
+					RequestedSaveView: ({ view: id, label, config }) => ProjectsPageMessage.RequestedChangeView({ change: { _tag: "Save", id, label, view: config, of: "projects" } }),
+					RequestedRenameView: ({ view: id, label }) => ProjectsPageMessage.RequestedChangeView({ change: { _tag: "Rename", id, label } }),
+					RequestedShareView: ({ view: id, shared }) => ProjectsPageMessage.RequestedChangeView({ change: { _tag: "Share", id, shared } }),
+					RequestedMarkView: ({ view: id, mark }) => ProjectsPageMessage.RequestedChangeView({ change: { _tag: "Mark", id, mark } }),
+					RequestedDeleteView: ({ view: id }) => ProjectsPageMessage.RequestedChangeView({ change: { _tag: "Delete", id } }),
+				}),
 			})),
 			h.div.attrs(sx(styles.stage)).children(QueryView(h, AsyncResult.all({ issues: h.queries.issues, workspace: h.queries.workspace }), {
 				label: "Loading projects",
@@ -203,5 +240,5 @@ export const ProjectsPageNoDeps = Html.component({
 })
 
 export const ProjectsPage = ProjectsPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, SaveProject.layer).pipe(Layer.provide(IssuesLive)),
+	Layer.mergeAll(ListIssues.layer, ListViews.layer, ListProjectViews.layer, GetWorkspace.layer, SaveProject.layer, ChangeView.layer).pipe(Layer.provide(IssuesLive)),
 ))

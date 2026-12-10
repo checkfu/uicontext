@@ -14,3 +14,13 @@ export class ListViews extends Query.Service<ListViews>()("issue-tracker/ListVie
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => () => issues.views))
 }
+
+/** The projects list's saved views. */
+export class ListProjectViews extends Query.Service<ListProjectViews>()("issue-tracker/ListProjectViews", {
+	success: Schema.Array(SavedView),
+	error: Unreachable,
+	staleTime: "30 seconds",
+	tags: [ViewsTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => () => issues.projectViews))
+}

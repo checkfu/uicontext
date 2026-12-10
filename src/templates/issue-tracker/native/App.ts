@@ -29,7 +29,7 @@ import { GetIssue } from "../queries/GetIssue.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListIssues } from "../queries/ListIssues.ts"
 import { ListNotifications } from "../queries/ListNotifications.ts"
-import { ListViews } from "../queries/ListViews.ts"
+import { ListProjectViews, ListViews } from "../queries/ListViews.ts"
 import { IssueTrackerRoute, MINE, searchRoute } from "../routes.ts"
 import { IssuesLive } from "../services/Issues.ts"
 import { isSnoozed } from "../components/triage.ts"
@@ -243,7 +243,7 @@ const screen = (s: Native.H<never>, route: IssueTrackerRoute, now: string, page?
 		Triage: () => TriageScreen(s, { key: "triage", props: { now, ...withPage(page) } }),
 		Cycles: () => CyclesScreen(s, { key: "cycles", props: { now, ...withPage(page) } }),
 		Cycle: ({ params }) => CycleScreen(s, { key: `cycle:${params.id}`, props: { id: params.id, now, ...withPage(page) } }),
-		Projects: () => ProjectsScreen(s, { key: "projects", props: { now, ...withPage(page) } }),
+		Projects: ({ search }) => ProjectsScreen(s, { key: "projects", props: { now, view: search.view ?? null, ...withPage(page) } }),
 		Project: ({ params }) => ProjectScreen(s, { key: `project:${params.id}`, props: { id: params.id, now, ...withPage(page) } }),
 		IssueDrafts: () => IssueDraftsScreen(s, { key: "issue-drafts", props: { now, ...withPage(page) } }),
 		Favorites: () => FavoritesScreen(s, { key: "favorites", props: { ...withPage(page) } }),
@@ -556,7 +556,7 @@ const TrackerNoDeps = Native.component({
 const services = Layer.mergeAll(
 	SwitchTab.layer,
 	splitPush(isRecord),
-	ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, ChangeFavorites.layer, ListIssueDrafts.layer, SaveIssueDraft.layer, DiscardIssueDrafts.layer, ChangeView.layer,
+	ListIssues.layer, ListViews.layer, ListProjectViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, ChangeFavorites.layer, ListIssueDrafts.layer, SaveIssueDraft.layer, DiscardIssueDrafts.layer, ChangeView.layer,
 	EditIssue.layer, CreateIssue.layer, CopyIssue.layer, RemindAbout.layer, ChangeUpdate.layer, ChangeResources.layer, PostProjectUpdate.layer, TriageIssue.layer, ChangeNotifications.layer, ChangeComment.layer, AddLabelTo.layer, ArchiveIssues.layer, DeleteIssues.layer, FavoriteIssues.layer,
 	ChangeCycle.layer, SaveProject.layer, TrashProject.layer, SetIssueValues.layer, SearchIssues.layer, ChangeLinks.layer, ChangeFiles.layer, DescribeIssue.layer, SetBlockers.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer,
 	// the sample's files to attach; an app gives its own picker with `filePickerLayer`

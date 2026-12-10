@@ -405,7 +405,7 @@ export const IssueTrackerNoDeps = Html.component({
 			Triage: () => TriagePage(h, { key: "triage", props: { now }, onEmit: onCreate }),
 			Cycles: () => CyclesPage(h, { key: "cycles", props: { now }, onEmit: onCreate }),
 			Cycle: (r) => CyclePage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now }, onEmit: onCreate }),
-			Projects: () => ProjectsPage(h, { key: "projects", props: { now }, onEmit: onCreate }),
+			Projects: (r) => ProjectsPage(h, { key: "projects", props: { now, view: r.search.view ?? null }, onEmit: onCreate }),
 			Project: (r) => ProjectPage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now }, onEmit: onCreate }),
 			IssueDrafts: () => IssueDraftsPage(h, { key: "issue-drafts", props: { now }, onEmit: { RequestedOpenDraft: ({ id }) => IssueTrackerMessage.RequestedOpenDraft({ id }) } }),
 			Favorites: () => FavoritesPage(h, { key: "favorites", props: {} }),

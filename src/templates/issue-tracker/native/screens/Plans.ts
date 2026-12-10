@@ -3,7 +3,7 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { type Item, View, viewOf } from "../../../../domain/Record.ts"
+import { type Item, View } from "../../../../domain/Record.ts"
 import { filterItems, groupItems, sortItems } from "../../../../domain/RecordQuery.ts"
 import { completedByRecency, withinCompleted } from "../../../../domain/Completion.ts"
 import { ViewToolbar } from "../../../../native/ViewToolbar.ts"
@@ -20,7 +20,7 @@ import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { Menu } from "../../../../native/Menu.ts"
 import { Board } from "../../../../native/Board.ts"
 import { accepted, Outcome, refused } from "../../../../domain/Outcome.ts"
-import { defaultProjectsView, isOverdue, nextMilestone, projectBoardCard, projectCompletion, projectFields, projectRecords } from "../../domain/ProjectBoard.ts"
+import { isOverdue, nextMilestone, projectBoardCard, projectCompletion, projectFields, projectRecords, shownProjectView } from "../../domain/ProjectBoard.ts"
 import { only } from "../../../../Emit.ts"
 import { Progress } from "../../../../native/Progress.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
@@ -33,9 +33,10 @@ import { blockerChoices, burnUp, changeCycle, targetLabel, type CycleChange, cyc
 import { Pill } from "../../../../native/Fields.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
-import { IssueTrackerRoute } from "../../routes.ts"
+import { IssueTrackerRoute, projectsRoute } from "../../routes.ts"
+import { ListProjectViews } from "../../queries/ListViews.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
-import { ChangeCycle, SaveProject, SetBlockers } from "../../writes.ts"
+import { ChangeCycle, ChangeView, SaveProject, SetBlockers, ViewChange } from "../../writes.ts"
 import { ProjectSheet } from "./ProjectSheet.ts"
 import { IssueRow } from "./rows.ts"
 import { Breakdown, CyclePanel, CycleTimeline, timelineOrder } from "../../../../native/Cycles.ts"
@@ -66,6 +67,10 @@ const ProjectsMessage = UiSchema.TaggedEnum({
 	FailedBlockers: { reason: Schema.String },
 	/** Display or a filter changed how the projects show */
 	ChangedView: { view: View },
+	/** the saved views' chips: show one, keep one, or change one */
+	PickedView: { view: Schema.String },
+	RequestedChangeView: { change: ViewChange },
+	SettledChangeView: { id: Schema.String, kind: Schema.String },
 	/** the project's progress split: assignees, labels or priority */
 	PickedBreakdown: { id: Schema.String },
 	/** a card moved to another column, or a priority picked: the project as changed */
@@ -332,18 +337,43 @@ const projectCard = <M>(h: Native.H<M>, s: S, project: Project, issues: Readonly
 
 export const ProjectsScreen = Native.component({
 	name: "TrackerProjects",
-	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
-	model: Schema.Struct({ editing: Schema.Boolean, view: View, outcomes: Schema.Array(Outcome) }),
+	/** `view`: the saved view the route names; null for the first */
+	props: Schema.Struct({ now: Schema.String, view: Schema.optional(Schema.NullOr(Schema.String)), page: Schema.optional(PageProp) }),
+	/** `draft`: a change to the shown view that isn't saved yet */
+	model: Schema.Struct({ editing: Schema.Boolean, draft: Schema.NullOr(Schema.Struct({ view: Schema.String, value: View })), outcomes: Schema.Array(Outcome) }),
 	message: ProjectsMessage,
 	reads: { theme: themeSource, toast: { provider: ToastProvider, optional: true } },
 	queries: {
 		issues: { query: ListIssues, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
+		views: { query: ListProjectViews, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ editing: false, view: viewOf(defaultProjectsView, "list"), outcomes: [] }),
+	init: () => ({ editing: false, draft: null, outcomes: [] }),
 	update: {
-		ChangedView: ($, { view }) => $.evolve({ view }),
+		ChangedView: ($, { view }) => {
+			const { saved } = shownProjectView(AsyncResult.getOrElse($.queries.views, () => []), $.props.view ?? null, null)
+			return saved === undefined ? $.model : $.evolve({ draft: { view: saved.id, value: view } })
+		},
+		// the chips swap the view in place, so Back leaves the list rather than walking its views
+		PickedView: ($, { view }) => {
+			const views = AsyncResult.getOrElse($.queries.views, () => [])
+			return views.some((v) => v.id === view) ? $.evolve({ draft: null }).run(Router.replace(IssueTrackerRoute, projectsRoute(view, views[0]?.id)).pipe(Command.asNoop)) : $.model
+		},
+		RequestedChangeView: ($, { change }) =>
+			$.run(ChangeView.make({ change }).pipe(Command.match({
+				onSuccess: (id) => ProjectsMessage.SettledChangeView({ id, kind: change._tag }),
+				onFailure: () => ProjectsMessage.SettledChangeView({ id: "", kind: "Failed" }),
+			}))),
+		// a view saved over shows as saved; a new one opens; deleting the one on screen goes back to the first
+		SettledChangeView: ($, { id, kind }) => {
+			const views = AsyncResult.getOrElse($.queries.views, () => [])
+			if (kind === "Delete" && id === $.props.view) return $.evolve({ draft: null }).run(Router.replace(IssueTrackerRoute, IssueTrackerRoute.Projects()).pipe(Command.asNoop))
+			if (kind !== "Save") return $.model
+			return id === shownProjectView(views, $.props.view ?? null, null).saved?.id
+				? $.evolve({ draft: null })
+				: $.evolve({ draft: null }).run(Router.replace(IssueTrackerRoute, projectsRoute(id, views[0]?.id)).pipe(Command.asNoop))
+		},
 		PickedBreakdown: ($) => $.model,
 		RequestedStatus: ($, { request, project, draft }) =>
 			$.run(SaveProject.make({ id: project, draft }).pipe(Command.match({
@@ -373,7 +403,8 @@ export const ProjectsScreen = Native.component({
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const { projects } = workspace
-		const { view } = model
+		const views = AsyncResult.getOrElse(h.queries.views, () => [])
+		const { saved, view } = shownProjectView(views, h.props.view ?? null, model.draft)
 		const today = now.slice(0, 10)
 		const fields = projectFields(workspace)
 		const all = projectRecords(projects, issues, workspace, now, (id) => IssueTrackerRoute.print(IssueTrackerRoute.Project({ params: { id } })))
@@ -384,10 +415,17 @@ export const ProjectsScreen = Native.component({
 			ViewToolbar(h, {
 				key: "projects-view",
 				props: {
-					label: "Projects", fields, view, layouts: ["list", "board"], defaultView: defaultProjectsView, completion: projectCompletion, items: all, today,
+					label: "Projects", fields, view, views, active: saved?.id ?? null, layouts: ["list", "board"], completion: projectCompletion, items: all, today,
 					count: !AsyncResult.isSuccess(h.queries.issues) ? undefined : { shown: records.length, total: all.length, noun: { one: "project", other: "projects" } },
 				},
-				onEmit: only({ RequestedView: ({ view }) => ProjectsMessage.ChangedView({ view }) }),
+				onEmit: only({
+					RequestedView: ({ view }) => ProjectsMessage.ChangedView({ view }),
+					RequestedSelectView: ({ view }) => ProjectsMessage.PickedView({ view }),
+					RequestedSaveView: ({ view: id, label, config }) => ProjectsMessage.RequestedChangeView({ change: { _tag: "Save", id, label, view: config, of: "projects" } }),
+					RequestedRenameView: ({ view: id, label }) => ProjectsMessage.RequestedChangeView({ change: { _tag: "Rename", id, label } }),
+					RequestedMarkView: ({ view: id, mark }) => ProjectsMessage.RequestedChangeView({ change: { _tag: "Mark", id, mark } }),
+					RequestedDeleteView: ({ view: id }) => ProjectsMessage.RequestedChangeView({ change: { _tag: "Delete", id } }),
+				}),
 			}),
 		)
 		const edit = ({ request, item, key, value }: { readonly request: string; readonly item: string; readonly key: string; readonly value: unknown }) => {
@@ -474,6 +512,9 @@ export const ProjectScreen = Native.component({
 		FailedBlockers: ($, { reason }) => $.send(ToastProvider, showToast({ id: `blockers:${$.props.id}`, title: reason, variant: "danger" })),
 		// the list's Display and board moves; a project's own screen has neither
 		ChangedView: ($) => $.model,
+		PickedView: ($) => $.model,
+		RequestedChangeView: ($) => $.model,
+		SettledChangeView: ($) => $.model,
 		PickedBreakdown: ($, { id }) => $.evolve({ breakdown: id }),
 		RequestedStatus: ($) => $.model,
 		SettledStatus: ($) => $.model,
