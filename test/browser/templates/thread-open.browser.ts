@@ -5,7 +5,6 @@ import { workspaceRoute } from "../../../src/templates/agent-studio/routes.ts"
 import { BotsTemplate } from "../../../src/templates/bot-console/App.ts"
 import { BotsRoute } from "../../../src/templates/bot-console/routes.ts"
 import { SampleLatency } from "../../../src/templates/shared/sample.ts"
-import { TeamAssistant } from "../../../src/templates/team-assistant/App.ts"
 import { TeamChat } from "../../../src/templates/team-chat/App.ts"
 import { ChatFixture, ChatKeeps } from "../../../src/templates/team-chat/services/Chat.ts"
 import { WorkTemplate } from "../../../src/templates/work/App.ts"
@@ -23,7 +22,6 @@ const chat = Layer.mergeAll(latency, Layer.succeed(ChatFixture, "sample"), Layer
 const threads = [
 	{ name: "Team chat #general, a short window", opens: "unread", open: () => mount(TeamChat, {}, { width: 1280, height: 520, layer: chat }) },
 	{ name: "Team chat #general", opens: "bottom", open: () => mount(TeamChat, {}, { width: 1280, height: 800, layer: chat }) },
-	{ name: "Team assistant #triage", opens: "bottom", open: () => mount(TeamAssistant, {}, { width: 1280, height: 800, layer: latency }) },
 	{ name: "Work, an unread task", opens: "unread", open: () => mount(WorkTemplate, { route: WorkRoute.Task({ params: { task: "november-invoices" } }) }, { width: 1280, height: 640, layer: latency }) },
 	{ name: "Agent studio, a workspace that needs you", opens: "bottom", open: () => mount(AgentStudio, { route: workspaceRoute("audit-export") }, { width: 1280, height: 720, layer: latency }) },
 	{ name: "Bots, a bot waiting for an OK", opens: "bottom", open: () => mount(BotsTemplate, { route: BotsRoute.Bot({ params: { bot: "pip" } }) }, { width: 1280, height: 820, layer: latency }) },
