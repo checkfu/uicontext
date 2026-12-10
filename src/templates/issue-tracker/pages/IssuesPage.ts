@@ -7,7 +7,7 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../agent/Agent.ts"
 import { Button } from "../../../Button.ts"
 import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
-import { type Item, type SavedView, Value, View } from "../../../domain/Record.ts"
+import { type Item, type SavedView, Value, View, ViewMark } from "../../../domain/Record.ts"
 import { CopyText } from "../../../Clipboard.ts"
 import { Input } from "../../../FormControls.ts"
 import { Kbd } from "../../../Kbd.ts"
@@ -31,7 +31,7 @@ import { boardFields, issueCard as card } from "../components/board.ts"
 import { TrackerCommands } from "../components/TrackerCommands.ts"
 import { issueFieldsFor, IssuesTag, issueShortcuts, ViewsTag } from "../domain/Issue.ts"
 import { addDays, emptyWorkspace, teamIn } from "../domain/Workspace.ts"
-import { AddLabelTo, ArchiveIssues, DeleteIssues, FavoriteIssues } from "../writes.ts"
+import { AddLabelTo, ArchiveIssues, ChangeView, DeleteIssues, FavoriteIssues } from "../writes.ts"
 import { copiedToast, rowAction, rowMenu, withColumn } from "../components/rowMenu.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListIssues } from "../queries/ListIssues.ts"
@@ -57,6 +57,7 @@ export const IssuesPageMessage = UiSchema.TaggedEnum({
 	RequestedSaveView: { view: Schema.NullOr(Schema.String), label: Schema.String, config: View, request: Schema.optional(Schema.String) },
 	RequestedDeleteView: { view: Schema.String },
 	RequestedShareView: { view: Schema.String, shared: Schema.Boolean },
+	RequestedMarkView: { view: Schema.String, mark: ViewMark },
 	SearchedIssues: { query: Schema.String },
 	RequestedEdit: Edit.fields,
 	RequestedReorder: { item: Schema.String, before: Schema.NullOr(Schema.String) },
@@ -308,6 +309,7 @@ export const IssuesPageNoDeps = Html.component({
 			return id === showing ? $.evolve({ config: null }) : $.evolve({ config: null }).run(Router.push(IssueTrackerRoute, viewRoute(scope, id, undefined)).pipe(Command.asNoop))
 		},
 		RequestedShareView: ($, { view, shared }) => $.run(ShareView.make({ id: view, shared }).pipe(Command.afterRefetch("3 seconds"))),
+		RequestedMarkView: ($, { view, mark }) => $.run(ChangeView.make({ change: { _tag: "Mark", id: view, mark } }).pipe(Command.asNoop)),
 		RequestedDeleteView: ($, { view }) => $.run(DeleteView.make({ id: view }).pipe(Command.afterRefetch("3 seconds"))),
 		SucceededDeleteView: ($, { id }) => {
 			const views = inScope(AsyncResult.getOrElse($.queries.views, () => []), $.props.scope)
@@ -491,6 +493,7 @@ export const IssuesPageNoDeps = Html.component({
 					RequestedSaveView: (e) => IssuesPageMessage.RequestedSaveView(e),
 					RequestedDeleteView: ({ view }) => IssuesPageMessage.RequestedDeleteView({ view }),
 					RequestedShareView: ({ view, shared }) => IssuesPageMessage.RequestedShareView({ view, shared }),
+					RequestedMarkView: ({ view, mark }) => IssuesPageMessage.RequestedMarkView({ view, mark }),
 					// a rename saves the view under its new name, as it was saved
 					RequestedRenameView: ({ view: id, label }) => {
 						const renamed = views.find((v) => v.id === id)
@@ -523,5 +526,5 @@ export const IssuesPageNoDeps = Html.component({
 
 /** The page with its queries and Commands, over the root's `Issues`. */
 export const IssuesPage = IssuesPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, UpdateIssue.layer, ReorderIssue.layer, SaveView.layer, DeleteView.layer, ShareView.layer, FavoriteIssues.layer, ArchiveIssues.layer, DeleteIssues.layer, AddLabelTo.layer).pipe(Layer.provide(IssuesLive)),
+	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, UpdateIssue.layer, ReorderIssue.layer, SaveView.layer, DeleteView.layer, ShareView.layer, ChangeView.layer, FavoriteIssues.layer, ArchiveIssues.layer, DeleteIssues.layer, AddLabelTo.layer).pipe(Layer.provide(IssuesLive)),
 ))

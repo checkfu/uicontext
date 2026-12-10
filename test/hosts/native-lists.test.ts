@@ -794,11 +794,11 @@ describe("native lists and records", () => {
 				yield* play.fire(role("button", { name: "All" }), "press", press)
 				yield* play.fire(role("radio", { name: "Star" }), "press", press)
 				yield* play.fire(role("radio", { name: "Green" }), "press", press)
-				// the mark it wears already asks for nothing
-				yield* play.fire(role("radio", { name: "Flag" }), "press", press)
+				// the mark just picked asks for nothing; a color keeps the icon picked before it, while the app saves
+				yield* play.fire(role("radio", { name: "Green" }), "press", press)
 				expect(play.root.emitted).toEqual([
 					ViewToolbarEvents.RequestedMarkView({ view: "all", mark: { icon: "star", tone: null } }),
-					ViewToolbarEvents.RequestedMarkView({ view: "all", mark: { icon: "flag", tone: "green" } }),
+					ViewToolbarEvents.RequestedMarkView({ view: "all", mark: { icon: "star", tone: "green" } }),
 				])
 			}),
 		))

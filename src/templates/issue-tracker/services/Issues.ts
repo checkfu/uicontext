@@ -4,7 +4,7 @@ import type { Actor } from "../../../domain/Actor.ts"
 import type { Viewer } from "../../../domain/Viewers.ts"
 import { type Team as KitTeam, teamProblem } from "../../../domain/Team.ts"
 import { mayChange, standingOfRole } from "../../../domain/ChangePolicy.ts"
-import type { Condition, Item, SavedView, Value } from "../../../domain/Record.ts"
+import { type Condition, type Item, markView, type SavedView, type Value, type ViewMark } from "../../../domain/Record.ts"
 import type { ActivityEntry, ActivityValue } from "../../../domain/Activity.ts"
 import { type Block, fromMarkdown, plainText, toMarkdown } from "../../../Blocks.ts"
 import { type SearchHit, snippetAround } from "../domain/Search.ts"
@@ -136,6 +136,8 @@ export class Issues extends Context.Service<Issues, {
 	readonly deleteView: (id: string) => Effect.Effect<void>
 	/** share a saved view with everyone, or make it private again */
 	readonly shareView: (id: string, shared: boolean) => Effect.Effect<void>
+	/** give a saved view another icon or color */
+	readonly markView: (id: string, mark: ViewMark) => Effect.Effect<void>
 	/** the cycles and projects */
 	readonly workspace: Effect.Effect<Workspace, Unreachable>
 	readonly postUpdate: (update: NewUpdate) => Effect.Effect<ProjectUpdate, IssueRefused>
@@ -583,6 +585,7 @@ export class Issues extends Context.Service<Issues, {
 				return fresh
 			})),
 			deleteView: (id) => roundTrip(Ref.update(views, (all) => all.filter((v) => v.id !== id))),
+			markView: (id, mark) => roundTrip(Ref.update(views, (all) => all.map((v) => (v.id === id ? markView(v, mark) : v)))),
 			shareView: (id, shared) => roundTrip(Ref.update(views, (all) => all.map((v) => (v.id !== id ? v : shared ? { ...v, shared: true } : (({ shared: _, ...rest }) => rest)(v))))),
 			workspace: read(Effect.gen(function* () {
 				const w = yield* Ref.get(workspace)

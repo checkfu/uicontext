@@ -21,6 +21,7 @@ import {
 	ViewLayout,
 	ViewIcon,
 	ViewMark,
+	markOf,
 	viewOf,
 } from "./domain/Record.ts"
 import { OptionTone } from "./domain/OptionTone.ts"
@@ -1267,6 +1268,8 @@ export const ViewToolbarModel = /* @__PURE__ */ Schema.Struct({
 	deleting: Schema.optional(Schema.NullOr(Schema.String)),
 	/** the saved view whose icon and color are open to change */
 	marking: Schema.optional(Schema.NullOr(Schema.String)),
+	/** the mark last picked there: the picker shows it while the app saves, so a color picked next keeps the icon */
+	marked: Schema.optional(Schema.NullOr(ViewMark)),
 	/** the sort panel is open */
 	sorting: Schema.optional(Schema.Boolean),
 	/** the Display panel is open */
@@ -1748,6 +1751,7 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 		renaming: null,
 		deleting: null,
 		marking: null,
+		marked: null,
 		sorting: false,
 		displaying: false,
 		nonce: makeRequestNonce(),
@@ -1950,12 +1954,15 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 				return (saved.shared === true) === shared ? $.model : $.emit(ViewToolbarEvents.RequestedShareView({ view: id, shared }))
 			},
 			PickedMarkView: ({ view: id }) =>
-				props.locked !== undefined || id !== props.active ? $.model : $.evolve({ marking: id, deleting: null, renaming: null }),
-			ToggledMarkPanel: ({ open }) => (open || model.marking == null ? $.model : $.evolve({ marking: null })),
+				props.locked !== undefined || id !== props.active ? $.model : $.evolve({ marking: id, marked: null, deleting: null, renaming: null }),
+			ToggledMarkPanel: ({ open }) => (open || model.marking == null ? $.model : $.evolve({ marking: null, marked: null })),
 			ChangedViewMark: ({ view: id, mark }) => {
 				const saved = (props.views ?? []).find((v) => v.id === id)
 				if (saved === undefined || props.locked !== undefined) return $.model
-				return (saved.icon ?? null) === mark.icon && (saved.tone ?? null) === mark.tone ? $.model : $.emit(ViewToolbarEvents.RequestedMarkView({ view: id, mark }))
+				const before = model.marking === id ? (model.marked ?? markOf(saved)) : markOf(saved)
+				if (before.icon === mark.icon && before.tone === mark.tone) return $.model
+				const asked = ViewToolbarEvents.RequestedMarkView({ view: id, mark })
+				return model.marking === id ? $.evolve({ marked: mark }).emit(asked) : $.emit(asked)
 			},
 		})
 	},
@@ -2184,7 +2191,7 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 				children: [
 					ViewMarkPicker(h, {
 						name: markId,
-						mark: { icon: active.icon ?? null, tone: active.tone ?? null },
+						mark: model.marked ?? markOf(active),
 						onChange: (mark) => ViewToolbarMessage.ChangedViewMark({ view: active.id, mark }),
 					}),
 				],
