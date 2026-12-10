@@ -50,6 +50,8 @@ export const iconPaths = {
 	chevronDown: "m6 9 6 6 6-6",
 	mic: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Zm-7 9a7 7 0 0 0 14 0M12 19v3",
 	pause: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM10 9v6m4-6v6",
+	expand: "M14 4h6v6M10 20H4v-6M20 4l-6 6M4 20l6-6",
+	shrink: "M4 14h6v6M20 10h-6V4M10 14l-6 6M14 10l6-6",
 	close: "M6 6l12 12M18 6 6 18",
 	globe: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20Z",
 	files: "M14 3H6v18h12V7l-4-4Zm0 0v4h4",

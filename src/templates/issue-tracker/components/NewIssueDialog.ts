@@ -51,6 +51,7 @@ export const NewIssueDialogMessage = UiSchema.TaggedEnum({
 	PickedTemplate: { id: Schema.String },
 	ToggledLabel: { value: Schema.String, checked: Schema.Boolean },
 	ToggledCreateMore: { on: Schema.Boolean },
+	ToggledExpanded: { on: Schema.Boolean },
 	SubmittedIssue: {},
 	SucceededCreateDraftIssue: { id: Schema.String },
 	FailedCreateDraftIssue: { reason: Schema.String },
@@ -117,6 +118,8 @@ const NewIssueDialogModel = Schema.Struct({
 	/** the template it started from */
 	template: Schema.NullOr(Schema.String),
 	createMore: Schema.Boolean,
+	/** fills the page, for a long description */
+	expanded: Schema.Boolean,
 	/** where the form stands: being edited, sent and waiting, refused with why, or closed and keeping a draft */
 	status: UiSchema.TaggedEnum({ Editing: {}, Sending: {}, Refused: { reason: Schema.String }, Closing: {} }),
 	/** the draft it was reopened from, which a save replaces and a create clears */
@@ -141,7 +144,7 @@ export const NewIssueDialogNoDeps = Html.component({
 		return {
 			title: draft?.title ?? "", description: draft?.body ?? "", body: null, fresh: 0,
 			values: draft === null ? $.props.initialValues : { ...$.props.initialValues, ...draft.values },
-			template: draft?.template ?? null, createMore: false, status: { _tag: "Editing" as const }, draft: draft?.id ?? null,
+			template: draft?.template ?? null, createMore: false, expanded: false, status: { _tag: "Editing" as const }, draft: draft?.id ?? null,
 		}
 	},
 	update: {
@@ -159,6 +162,7 @@ export const NewIssueDialogNoDeps = Html.component({
 			return { ...v, labels: checked ? [...labels.filter((l) => l !== value), value] : labels.filter((l) => l !== value) }
 		} }),
 		ToggledCreateMore: ($, { on }) => $.evolve({ createMore: on }),
+		ToggledExpanded: ($, { on }) => $.evolve({ expanded: on }),
 		SubmittedIssue: ($) => {
 			if ($.model.status._tag === "Sending") return $.model
 			if ($.model.title.trim() === "") return $.evolve({ status: { _tag: "Refused", reason: "Give the issue a title." } })
@@ -192,7 +196,7 @@ export const NewIssueDialogNoDeps = Html.component({
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const fields = issueFieldsFor(workspace, issues)
-		return Dialog(h, { open: model.status._tag !== "Closing", title: model.draft === null ? "New issue" : "Draft issue", onSubmit: NewIssueDialogMessage.SubmittedIssue(), size: "md", onOpenChange: () => NewIssueDialogMessage.ClickedCancel(), children: [
+		return Dialog(h, { open: model.status._tag !== "Closing", title: model.draft === null ? "New issue" : "Draft issue", onSubmit: NewIssueDialogMessage.SubmittedIssue(), size: "md", expanded: model.expanded, onExpandedChange: (on) => NewIssueDialogMessage.ToggledExpanded({ on }), onOpenChange: () => NewIssueDialogMessage.ClickedCancel(), children: [
 			// the nearest keydown handler takes the key, so this one also creates on Mod+Enter, as the dialog's form would
 			DialogBody(h, [h.div.attrs(sx(styles.body)).on("keydown", HtmlKeyboard.shortcuts([
 				{ key: "Enter", mod: true, whileTyping: true, message: NewIssueDialogMessage.SubmittedIssue() },

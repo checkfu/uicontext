@@ -4,6 +4,7 @@ import { AlertDialog as AlertDialogRoot, type AlertDialogParts, Dialog as Dialog
 import { Effect, Stream } from "effect"
 import * as stylex from "@stylexjs/stylex"
 import { Button } from "./Button.ts"
+import { iconPaths } from "./icons/paths.ts"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke, typography } from "./tokens.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
@@ -95,6 +96,20 @@ const styles = stylex.create({
 	md: { width: { default: "min(100%, 560px)", "@media (max-width: 639px)": "100%" } },
 	lg: { width: { default: "min(100%, 800px)", "@media (max-width: 639px)": "100%" } },
 	header: { display: "flex", flexDirection: "column", gap: space.sm, paddingInline: space.xxl, paddingTop: space.xxl },
+	headline: { display: "flex", alignItems: "flex-start", gap: space.sm },
+	grow: { flex: 1, minWidth: 0 },
+	expand: { marginBlock: `calc(${space.xs} * -1)`, marginInlineEnd: `calc(${space.sm} * -1)`, display: { default: null, "@media (max-width: 639px)": "none" } },
+	// the page less its margin; the body grows into the room
+	expanded: {
+		width: { default: "min(100%, 1040px)", "@media (max-width: 639px)": "100%" },
+		blockSize: { default: "100%", "@media (max-width: 639px)": null },
+		maxBlockSize: { default: "100%", "@media (max-width: 639px)": "min(85%, 720px)" },
+		display: "flex",
+		flexDirection: "column",
+	},
+	// the actions stay at the foot of the page
+	expandedFooter: { marginBlockStart: "auto" },
+	expandedForm: { display: "flex", flexDirection: "column", flex: 1, minBlockSize: 0 },
 	title: { margin: 0, fontSize: font.lg, lineHeight: 1.3, fontFamily: typography.sectionFamily, fontWeight: typography.sectionWeight, letterSpacing: typography.sectionTracking, overflowWrap: "anywhere", color: color.fg },
 	description: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted, overflowWrap: "anywhere" },
 	body: { paddingInline: space.xxl, paddingBlock: space.xl },
@@ -157,6 +172,10 @@ export interface DialogOptions<M, C extends View.Input<M, any>, F extends View.I
 	 * sends this. The form skips the browser's own validation, so the Model shows the errors.
 	 */
 	readonly onSubmit?: M | undefined
+	/** fills the page: room for a long draft. Shown with a button in the header when `onExpandedChange` is set */
+	readonly expanded?: boolean | undefined
+	/** the header's Expand button was pressed: the caller keeps `expanded`. A phone's sheet is full already */
+	readonly onExpandedChange?: ((expanded: boolean) => M) | undefined
 	/** StyleX styles applied after the dialog's own. */
 	readonly style?: Style | undefined
 	/**
@@ -246,15 +265,31 @@ export const Dialog = <M, C extends View.Input<M, any>, F extends View.Input<M, 
 	options: DialogOptions<M, C, F>,
 ) => {
 	const key = options.key
+	const onExpand = options.onExpandedChange
+	const expanded = onExpand !== undefined && options.expanded === true
 	const header = (dialog: AlertDialogParts) =>
 		h.header
 			.attrs(sx(styles.header, options.hideTitle && visuallyHidden))
 			.children(
-				dialog.title(h.h2).attrs(sx(styles.title)).children(options.title),
+				onExpand === undefined
+					? dialog.title(h.h2).attrs(sx(styles.title)).children(options.title)
+					: h.div.attrs(sx(styles.headline)).children(
+							dialog.title(h.h2).attrs(sx(styles.title, styles.grow)).children(options.title),
+							Button(h, { size: "sm", emphasis: "ghost", iconOnly: true, style: styles.expand })
+								.attr("aria-label", t(h, expanded ? "dialog.shrink" : "dialog.expand"))
+								.attr("title", t(h, expanded ? "dialog.shrink" : "dialog.expand"))
+								.attr("aria-pressed", `${expanded}`)
+								.on("click", onExpand(!expanded))
+								.children(
+									h.svg
+										.attrs({ width: "15", height: "15", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.65", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })
+										.children(h.path.attr("d", iconPaths[expanded ? "shrink" : "expand"])),
+								),
+						),
 				options.description !== undefined && dialog.description(h.p).attrs(sx(styles.description)).children(options.description),
 			)
 	const bodyless = Array.isArray(options.children) && options.children.length === 0
-	const footer = options.footer !== undefined && h.footer.attrs(sx(styles.footer, bodyless && styles.footerAlone)).children(options.footer)
+	const footer = options.footer !== undefined && h.footer.attrs(sx(styles.footer, bodyless && styles.footerAlone, expanded && styles.expandedFooter)).children(options.footer)
 	const submit = options.onSubmit
 	// the dialog sits in the top layer; in the page it leaves only a box-less wrapper
 	const view = (dialog: AlertDialogParts) => {
@@ -263,7 +298,7 @@ export const Dialog = <M, C extends View.Input<M, any>, F extends View.Input<M, 
 			// on a phone it's a bottom sheet: toasts rise above it
 			.attrs({
 				"data-toast-avoid": "",
-				...sx(styles.dialog, styles[options.size ?? "md"], options.instant && styles.instant, options.style),
+				...sx(styles.dialog, styles[options.size ?? "md"], expanded && styles.expanded, options.instant && styles.instant, options.style),
 			})
 		return h.div.attrs(sx(styles.anchor)).onMount(DialogFrame({}).pipe(Mount.map(() => Component.noop))).children(
 			options.trigger?.(dialog),
@@ -277,7 +312,7 @@ export const Dialog = <M, C extends View.Input<M, any>, F extends View.Input<M, 
 							? popup.children(header(dialog), options.children, footer)
 							: popup.children(
 									h.form
-										.attrs({ novalidate: "", ...sx(styles.form) })
+										.attrs({ novalidate: "", ...sx(styles.form, expanded && styles.expandedForm) })
 										.on("submit", submit, { preventDefault: true })
 										.on("keydown", HtmlKeyboard.shortcuts([{ key: "Enter", mod: true, whileTyping: true, message: submit }]), {
 											preventDefault: true,
