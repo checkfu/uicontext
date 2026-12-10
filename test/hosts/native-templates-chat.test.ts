@@ -610,7 +610,12 @@ describe("team chat on a phone", () => {
 				yield* play.expect(Locator.text("5 earlier replies").pipe(Locator.inside(platform))).toExist()
 				yield* play.fire(role("button", { name: "Mark read" }).pipe(Locator.inside(platform)), "press", tap)
 				yield* play.expect(Locator.text("2 new").pipe(Locator.inside(platform))).toBeAbsent()
-				yield* play.fire(role("link", { name: "Thread in #design-crit, 3 replies, 1 new" }), "press", tap)
+				// Mark all read is the bar's, not a row of its own over the list; it leaves once nothing is new
+				yield* play.expect(Locator.testId("bar-read-all")).toExist()
+				yield* play.fire(Locator.testId("bar-read-all"), "press", tap)
+				yield* play.expect(Locator.text("1 new")).toBeAbsent()
+				yield* play.expect(Locator.testId("bar-read-all")).toBeAbsent()
+				yield* play.fire(role("link", { name: "Thread in #design-crit, 3 replies" }), "press", tap)
 				yield* play.expect(role("heading", { name: "Thread" })).toExist()
 				yield* play.expect(Locator.testId("thread-design-crit-2")).toExist()
 			}),

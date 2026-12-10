@@ -4,6 +4,7 @@ import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { formatCount, formatNumber } from "../../../../domain/Format.ts"
 import { localeSource } from "../../../../locale/key.ts"
+import { BarButtons } from "../../../../native/BarActions.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
@@ -15,8 +16,8 @@ import { MessageRow } from "../MessageRow.ts"
 import { conversationTitle } from "./ConversationScreen.ts"
 
 // Threads on a phone: the threads the reader follows, newest reply first, each with what started it
-// and its newest reply. A press opens the thread to read and reply; Mark read and Mark all read
-// clear the new marks.
+// and its newest reply. A press opens the thread to read and reply; Mark read and Mark all read (in
+// the bar) clear the new marks.
 
 export const ThreadsScreenMessage = UiSchema.TaggedEnum({
 	PressedThread: { conversation: Schema.String, parent: Schema.String },
@@ -28,7 +29,6 @@ export const ThreadsScreenMessage = UiSchema.TaggedEnum({
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.panel },
 	content: { paddingBottom: t.space.xl },
-	bar: { flexDirection: "row", justifyContent: "flex-end", paddingHorizontal: t.space.lg, paddingTop: t.space.sm },
 	thread: { paddingBottom: t.space.md, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	head: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingStart: t.space.lg, paddingEnd: t.space.sm, paddingTop: t.space.md, minHeight: t.density.control },
 	where: { ...t.type.cardTitle, color: t.color.fg, flexShrink: 1 },
@@ -69,8 +69,12 @@ export const ThreadsScreen = Native.component({
 					}
 					const unreadOf = (parent: string, unread: number) => (model.all || read.has(parent) ? 0 : unread)
 					const anyNew = threads.some((t) => unreadOf(t.parent.id, t.unread) > 0)
-					return h.scroll.contentContainerStyle(s.content).children(
-						anyNew && h.view.style(s.bar).children(Button(h, { label: "Mark all read", emphasis: "ghost", onPress: ThreadsScreenMessage.PressedMarkAllRead() })),
+					// Mark all read sits in the bar while any thread has new replies
+					return BarButtons(h, {
+						key: "bar",
+						props: { actions: anyNew ? [{ id: "read-all", label: "Mark all read" }] : [] },
+						onEmit: { Pressed: () => ThreadsScreenMessage.PressedMarkAllRead() },
+						view: () => h.scroll.contentContainerStyle(s.content).children(
 						...threads.map((t) => {
 							const title = conversationTitle(t.conversation)
 							const unread = unreadOf(t.parent.id, t.unread)
@@ -92,7 +96,8 @@ export const ThreadsScreen = Native.component({
 									),
 							)
 						}),
-					)
+						),
+					})
 				},
 			}),
 		)
