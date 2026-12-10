@@ -475,7 +475,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: stroke.focusGap,
-		scale: { default: 1, ":active": 0.94 },
+		scale: { default: 1, ":active": motion.press },
 		transitionProperty: "scale",
 		transitionDuration: motion.fast,
 	},
@@ -519,8 +519,10 @@ const styles = stylex.create({
 	empty: { position: "absolute", inset: 0, pointerEvents: "none", fontFamily: "\"Comic Neue\", \"Chalkboard SE\", \"Segoe Print\", \"Bradley Hand\", cursive", color: color.faint },
 	emptyCenter: { position: "absolute", insetInline: 0, top: "34%", display: "grid", justifyItems: "center", gap: space.sm, textAlign: "center" },
 	emptyTitle: { margin: 0, fontSize: 44, color: color.muted },
+	// fixed shape: hand lettering on the canvas, sized as a drawing is
 	emptyLine: { margin: 0, fontSize: 20 },
 	emptyActions: { display: "grid", gap: space.xxs, marginTop: space.md, pointerEvents: "auto", fontFamily: family.sans },
+	// fixed shape: hand lettering on the canvas, sized as a drawing is
 	emptyHint: { position: "absolute", display: "grid", gap: space.xxs, fontSize: 17, lineHeight: 1.2 },
 	hiddenInput: { position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" },
 })

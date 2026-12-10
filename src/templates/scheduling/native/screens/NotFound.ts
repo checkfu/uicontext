@@ -10,7 +10,7 @@ const styles = themed((t) => ({
 	title: { ...t.type.section, fontSize: t.font.lg, color: t.color.fg, textAlign: "center" },
 	hint: { ...t.type.body, color: t.color.muted, textAlign: "center" },
 	link: { marginTop: t.space.md, minHeight: t.density.listRow, justifyContent: "center", paddingHorizontal: t.space.xl, borderRadius: t.corner.control, backgroundColor: t.color.accent },
-	linkText: { ...t.type.body, fontWeight: "600", color: t.color.accentFg },
+	linkText: { ...t.type.body, fontWeight: t.weight.semibold, color: t.color.accentFg },
 } as const))
 
 export const NotFound = <M>(h: Native.H<M>) => {

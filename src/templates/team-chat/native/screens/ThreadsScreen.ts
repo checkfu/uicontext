@@ -32,7 +32,7 @@ const styles = themed((t) => ({
 	thread: { paddingBottom: t.space.md, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	head: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingStart: t.space.lg, paddingEnd: t.space.sm, paddingTop: t.space.md, minHeight: t.density.control },
 	where: { ...t.type.cardTitle, color: t.color.fg, flexShrink: 1 },
-	fresh: { ...t.type.meta, color: t.color.accent, fontWeight: "600" },
+	fresh: { ...t.type.meta, color: t.color.accent, fontWeight: t.weight.semibold },
 	spacer: { flex: 1 },
 	earlier: { ...t.type.meta, color: t.color.muted, paddingStart: t.space.lg + 32 + t.space.md, paddingTop: t.space.sm },
 	pressed: { opacity: 0.6 },

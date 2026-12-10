@@ -87,7 +87,7 @@ const styles = themed((t) => ({
 	cell: { width: 132, paddingHorizontal: t.space.sm, paddingVertical: t.space.xs, borderEndWidth: t.stroke.hairline, borderColor: t.color.line },
 	headCell: { backgroundColor: t.color.raised },
 	cellText: { ...t.type.body, color: t.color.fg },
-	headText: { fontWeight: "600" },
+	headText: { fontWeight: t.weight.semibold },
 } as const))
 
 type Styles = ReturnType<typeof styles>

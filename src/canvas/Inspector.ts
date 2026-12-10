@@ -55,7 +55,7 @@ const styles = stylex.create({
 		opacity: { default: 1, ":disabled": state.disabled },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
-		scale: { default: 1, ":active:not(:disabled)": 0.94 },
+		scale: { default: 1, ":active:not(:disabled)": motion.press },
 		transitionProperty: "scale, background-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,

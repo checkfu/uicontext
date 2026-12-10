@@ -37,7 +37,7 @@ const styles = stylex.create({
 	plan: { position: "relative", display: "flex", flexDirection: "column", gap: space.sm, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line },
 	popular: { borderColor: color.fg, borderWidth: 2 },
 	badge: { position: "absolute", top: -10, insetInlineEnd: space.md, paddingInline: space.md, borderRadius: corner.pill, backgroundColor: color.fg, color: color.panel, fontSize: font.xs, fontWeight: weight.semibold, lineHeight: "20px" },
-	price: { fontSize: 24, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums" },
+	price: { fontSize: font.xxl, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums" },
 	features: { margin: 0, paddingInlineStart: space.xl, color: color.muted, lineHeight: 1.6 },
 	messages: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
 	message: { display: "flex", gap: space.md, paddingBlock: space.md, paddingInline: space.xl },
