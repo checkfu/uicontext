@@ -18,7 +18,7 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { RowSeparator } from "../../../../native/Separator.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { pressFeedback, themed, themeOf } from "../../../../native/Theme.ts"
+import { pressFeedback, type Theme, themed, themeOf } from "../../../../native/Theme.ts"
 import { scheduleTone } from "../../domain/Releases.ts"
 import { AiMenu } from "../AiMenu.ts"
 import { shortDate } from "../../domain/Workspace.ts"
@@ -31,6 +31,9 @@ import { ChangeRelease } from "../../writes.ts"
 // Releases on a phone: each pipeline's releases as rows, open ones first, and New release in a sheet.
 // A release's screen moves it between stages, sets its days, adds issues by key and writes its notes.
 // What they do is the browser's, from ../../release.ts.
+
+/** How far a release scrolls before its name, beside its version and stage, is under the bar: the bar's title shows from there. */
+export const releaseTitlePast = (t: Theme) => t.space.lg + t.type.section.lineHeight
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
@@ -159,7 +162,7 @@ const ReleaseScreenNoDeps = Native.component(ReleaseLogic).make({
 		const open = releaseStatus(data, release) === "open"
 		const schedule = scheduleOf(data, release, today)
 		const published = release.notes.state === "published"
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").pipe(pageScroll(h, h.props.page)).children(
 			h.view.style(s.head).children(
 				h.view.style(s.titleRow).children(
 					h.text.style(s.title).prop("role", "heading").children(release.name),
