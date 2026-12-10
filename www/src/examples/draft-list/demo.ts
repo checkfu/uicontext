@@ -22,13 +22,13 @@ export const DraftListDemo = Html.component({
 		Discarded: ($, { id }) => $.evolve({ drafts: (all) => changeDrafts(all, { _tag: "Discard", ids: [id] }) }),
 	},
 	view: (h, model) =>
-		DraftList(h, {
+		h.div.children(DraftList(h, {
 			label: "Ticket drafts",
 			drafts: model.drafts.map((d) => ({ id: d.id, heading: draftHeading(d), preview: draftPreview(d), meta: d.id === model.opened ? "Opened" : d.at.slice(5, 10) })),
 			onOpen: (id) => Message.Opened({ id }),
 			onDiscard: (id) => Message.Discarded({ id }),
 			empty: h.p.children("No drafts left."),
-		}),
+		})),
 })
 
 export const example = { title: "Half-written tickets", description: "`changeDrafts` keeps the list; a card opens its draft and its trash throws it away." }

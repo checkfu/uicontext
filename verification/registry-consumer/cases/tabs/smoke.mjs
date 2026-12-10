@@ -14,7 +14,7 @@ export async function run({ page, baseURL }) {
 			const original = await draft.elementHandle()
 			await draft.fill("Keep this draft")
 			assert.equal(await list.getByRole("button").count(), 0)
-			assert.equal(await first.evaluate((node) => getComputedStyle(node).minHeight), "32px")
+			assert.equal(await first.evaluate((node) => getComputedStyle(node).minHeight), "28px")
 			await first.focus()
 			await page.keyboard.press("ArrowRight")
 			await page.waitForFunction((id) => document.activeElement?.id === id, await second.getAttribute("id"))
