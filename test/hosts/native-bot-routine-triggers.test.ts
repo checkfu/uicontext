@@ -34,4 +34,24 @@ describe("a routine's triggers on native", () => {
 			expect(Locator.textOf(play.root.container)).toMatch(/whsec_/u)
 			expect(Locator.textOf(play.root.container)).toContain("Runs when an issue is filed or changes in Issue tracker.")
 		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
+
+	it("an edit puts Discard and Save in the bar; Save keeps it and they go", () =>
+		Effect.gen(function* () {
+			yield* (yield* Router.Router).navigate("/bots/sol/routines/briefing")
+			const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+			yield* play.expect(Locator.testId("routine-triggers")).toExist()
+			yield* play.expect(button("Save")).toBeAbsent()
+			yield* play.fire(Locator.testId("routine-name"), "input", { value: "Evening briefing" })
+			// in the bar, over the page, not in it
+			const page = Locator.make("the page", (root) => Locator.elements(root).filter((n) => n.props?.role === "main"))
+			yield* play.expect(button("Save")).toExist()
+			yield* play.expect(button("Save").pipe(Locator.inside(page))).toBeAbsent()
+			yield* play.fire(button("Discard"), "press", press)
+			yield* play.expect(button("Save")).toBeAbsent()
+			yield* play.fire(Locator.testId("routine-name"), "input", { value: "Evening briefing" })
+			yield* play.fire(button("Save"), "press", press)
+			yield* play.expect(button("Save")).toBeAbsent()
+			yield* play.expect(button("Discard")).toBeAbsent()
+			expect(Locator.textOf(play.root.container)).toContain("Evening briefing")
+		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
 })

@@ -12,6 +12,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { ScreenActions } from "../../../../native/BarActions.ts"
 import { pressFeedback, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { scheduleSentence } from "../../../../domain/Schedule.ts"
@@ -54,6 +55,7 @@ const Message = UiSchema.TaggedEnum({
 	DoneShown: {},
 	Edited: { draft: Draft },
 	Discarded: {},
+	PressedSave: {},
 	Requested: { change: RoutineChange },
 	AskedDelete: { open: Schema.Boolean },
 	Done: { change: Schema.String },
@@ -86,7 +88,6 @@ const styles = themed((t) => ({
 	heading: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.muted },
 	when: { flexDirection: "row", alignItems: "flex-end", gap: t.space.sm },
 	grow: { flex: 1 },
-	save: { flexDirection: "row", justifyContent: "flex-end", gap: t.space.sm },
 	error: { ...t.type.meta, color: t.color.danger },
 	note: { ...t.type.meta, color: t.color.muted },
 	runs: { borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel, overflow: "hidden" },
@@ -123,7 +124,16 @@ export const RoutineScreen = Native.component({
 		shown: Schema.NullOr(Shown),
 	}),
 	message: Message,
-	reads: { theme: themeSource },
+	reads: {
+		theme: themeSource,
+		// an edit puts Discard and Save in the app's bar
+		bar: {
+			provider: ScreenActions,
+			optional: true,
+			report: (model) => (model.draft === null ? [] : [{ id: "discard", label: "Discard" }, { id: "save", label: "Save", tone: "primary" as const, disabled: model.busy !== null }]),
+			onChange: ({ pressed }) => (pressed?.action === "save" ? Message.PressedSave() : pressed?.action === "discard" ? Message.Discarded() : undefined),
+		},
+	},
 	queries: {
 		bots: { query: WatchBots, args: () => ({}) },
 		routines: { query: WatchRoutines, args: () => ({}) },
@@ -135,6 +145,15 @@ export const RoutineScreen = Native.component({
 	update: {
 		Edited: ($, { draft }) => $.evolve({ draft, refusal: null }),
 		Discarded: ($) => $.evolve({ draft: null, refusal: null }),
+		PressedSave: ($) => {
+			const draft = $.model.draft
+			if (draft === null || $.model.busy !== null) return $.model
+			const c = { _tag: "Save" as const, ...draft }
+			return $.evolve({ busy: c._tag, refusal: null, deleting: false }).run(ChangeRoutine.make({ routine: $.props.routine, change: c }).pipe(Command.match({
+				onSuccess: () => Message.Done({ change: c._tag }),
+				onFailure: (e) => Message.Refused({ reason: e.reason }),
+			})))
+		},
 		Requested: ($, { change: c }) => {
 			return $.model.busy !== null ? $.model : $.evolve({ busy: c._tag, refusal: null, deleting: false }).run(ChangeRoutine.make({ routine: $.props.routine, change: c }).pipe(Command.match({
 				onSuccess: () => Message.Done({ change: c._tag }),
@@ -208,7 +227,7 @@ export const RoutineScreen = Native.component({
 			),
 			model.refusal !== null && !dirty && h.text.style(s.error).prop("role", "alert").children(model.refusal),
 			locked === undefined && h.view.style(s.card).children(
-				TextField(h, { key: "name", label: "Name", value: draft.name, onChange: (name) => edit({ name }) }),
+				TextField(h, { key: "name", label: "Name", value: draft.name, onChange: (name) => edit({ name }), testID: "routine-name" }),
 				TextField(h, { key: "instruction", label: "What it does", value: draft.instruction, multiline: true, onChange: (instruction) => edit({ instruction }) }),
 				h.text.style(s.heading).prop("role", "heading").children("When it runs"),
 				...draft.schedules.map((sentence, i) => h.view.key(`when-${i}`).style(s.when).children(
@@ -220,10 +239,6 @@ export const RoutineScreen = Native.component({
 				)),
 				Button(h, { label: draft.schedules.length === 0 ? "Add a schedule" : "Add another", size: "sm", emphasis: "ghost", onPress: edit({ schedules: [...draft.schedules, ""] }) }),
 				dirty && model.refusal !== null && h.text.style(s.error).prop("role", "alert").children(model.refusal),
-				dirty && h.view.style(s.save).children(
-					Button(h, { label: "Discard", size: "sm", emphasis: "ghost", onPress: Message.Discarded() }),
-					Button(h, { label: "Save", size: "sm", tone: "accent", busy: model.busy === "Save", busyLabel: "Saving…", onPress: ask({ _tag: "Save", ...draft }), testID: "routine-save" }),
-				),
 			),
 			locked === undefined && h.view.style(s.card).prop("testID", "routine-triggers").children(
 				h.text.style(s.heading).prop("role", "heading").children("Also started by"),
