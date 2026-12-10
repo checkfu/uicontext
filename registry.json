@@ -795,6 +795,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/customerRequests.ts"
         },
         {
+          "path": "src/locale/en/cycles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/cycles.ts"
+        },
+        {
           "path": "src/locale/en/datePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/datePicker.ts"
@@ -2263,6 +2268,11 @@
           "path": "src/locale/en/customerRequests.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/customerRequests.ts"
+        },
+        {
+          "path": "src/locale/en/cycles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/cycles.ts"
         },
         {
           "path": "src/locale/en/datePicker.ts",
@@ -3740,6 +3750,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/customerRequests.ts"
         },
         {
+          "path": "src/locale/en/cycles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/cycles.ts"
+        },
+        {
           "path": "src/locale/en/datePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/datePicker.ts"
@@ -5213,6 +5228,11 @@
           "path": "src/locale/en/customerRequests.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/customerRequests.ts"
+        },
+        {
+          "path": "src/locale/en/cycles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/cycles.ts"
         },
         {
           "path": "src/locale/en/datePicker.ts",
@@ -6693,6 +6713,11 @@
           "path": "src/locale/en/customerRequests.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/customerRequests.ts"
+        },
+        {
+          "path": "src/locale/en/cycles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/cycles.ts"
         },
         {
           "path": "src/locale/en/datePicker.ts",
@@ -22212,6 +22237,113 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "cycles",
+      "type": "registry:item",
+      "title": "Cycles",
+      "description": "A team's planned stretches of work down a line through time, and one cycle's panel: its burn-up or plan and how it splits by person or label.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/burn-chart",
+        "checkfu/uicontext/glyphs",
+        "checkfu/uicontext/tabs"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Cycles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Cycles.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Cycle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Cycle.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/cycles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/cycles.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tints.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -45417,6 +45549,11 @@
           "target": "~/src/ui/uicontext/components/domain/CustomerRequests.ts"
         },
         {
+          "path": "src/domain/Cycle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Cycle.ts"
+        },
+        {
           "path": "src/domain/Database.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Database.ts"
@@ -46412,6 +46549,11 @@
           "path": "src/CustomerRequests.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CustomerRequests.ts"
+        },
+        {
+          "path": "src/Cycles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Cycles.ts"
         },
         {
           "path": "src/DataGrid.ts",
@@ -48679,6 +48821,11 @@
           "target": "~/src/ui/uicontext/components/domain/CustomerRequests.ts"
         },
         {
+          "path": "src/domain/Cycle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Cycle.ts"
+        },
+        {
           "path": "src/domain/Database.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Database.ts"
@@ -49502,6 +49649,11 @@
           "path": "src/locale/en/customerRequests.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/customerRequests.ts"
+        },
+        {
+          "path": "src/locale/en/cycles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/cycles.ts"
         },
         {
           "path": "src/locale/en/datePicker.ts",
@@ -56580,6 +56732,245 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "cycles-native",
+      "type": "registry:item",
+      "title": "Cycles for Effect UI Native",
+      "description": "The cycles for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/charts/Burn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Burn.ts"
+        },
+        {
+          "path": "src/charts/Chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Chart.ts"
+        },
+        {
+          "path": "src/charts/ChartLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Frame.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
+        },
+        {
+          "path": "src/charts/Shapes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
+        },
+        {
+          "path": "src/charts/chart.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
+        },
+        {
+          "path": "src/charts/slots.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/slots.ts"
+        },
+        {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Cycle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Cycle.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/burn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/burn.ts"
+        },
+        {
+          "path": "src/locale/en/chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/cycles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/cycles.ts"
+        },
+        {
+          "path": "src/locale/en/frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/frame.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chart.ts"
+        },
+        {
+          "path": "src/native/Cycles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Cycles.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/custom.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/custom.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tints.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
           "path": "src/variants.ts",
