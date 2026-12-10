@@ -6,9 +6,9 @@ import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
 import { sampleFilePicker } from "../../../FilePicker.core.ts"
-import { type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
-import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
-import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
+import { headedPage, type Page, pageOf, pastPageTitle, withPage } from "../../../native/LargeTitle.ts"
+import { LayoutProvider, layoutOf, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
+import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { pushTo, topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
@@ -44,7 +44,7 @@ import { AddressesScreen } from "./screens/Addresses.ts"
 import { Bag } from "./screens/Bag.ts"
 import { Checkout } from "./screens/Checkout.ts"
 import { OrderScreen } from "./screens/Order.ts"
-import { ProductScreen } from "./screens/Product.ts"
+import { picturesOf, ProductScreen, productTitlePast } from "./screens/Product.ts"
 import { ReturnsScreen } from "./screens/Returns.ts"
 import { Shop } from "./screens/Shop.ts"
 import { ChangeDiscount, ChangeOrder, DeleteAddress, EditCart, PlaceOrderCommand, RequestReturn, SaveAddress, SaveProduct, SetPromo, SetStatus } from "../writes.ts"
@@ -120,7 +120,7 @@ const screen = (s: Native.H<never>, route: StoreRoute, now: string, page?: Page)
 	return StoreRoute.match(route, {
 		Home: () => shopScreen("all"),
 		Collection: ({ params }) => shopScreen(params.id),
-		Product: ({ params }) => ProductScreen(s, { key: `product:${params.handle}`, props: { handle: params.handle } }),
+		Product: ({ params }) => ProductScreen(s, { key: `product:${params.handle}`, props: { handle: params.handle, ...withPage(page) } }),
 		Cart: () => Bag(s, { key: "bag", props: { ...withPage(page) } }),
 		Checkout: () => Checkout(s, { key: "checkout", props: { now } }),
 		Confirmation: ({ params }) => OrderScreen(s, { key: `placed:${params.id}`, props: { id: params.id, confirmation: true } }),
@@ -130,7 +130,7 @@ const screen = (s: Native.H<never>, route: StoreRoute, now: string, page?: Page)
 		Returns: () => ReturnsScreen(s, { key: "returns", props: {} }),
 		Dashboard: () => AdminDashboardScreen(s, { key: "admin-dashboard", props: { ...withPage(page) } }),
 		Orders: ({ search }) => AdminOrdersScreen(s, { key: "admin-orders", props: { status: search.status ?? null, ...withPage(page) } }),
-		AdminOrder: ({ params }) => AdminOrderScreen(s, { key: `admin-order:${params.id}`, props: { id: params.id } }),
+		AdminOrder: ({ params }) => AdminOrderScreen(s, { key: `admin-order:${params.id}`, props: { id: params.id, ...withPage(page) } }),
 		Products: () => AdminProductsScreen(s, { key: "admin-products", props: { ...withPage(page) } }),
 		NewProduct: () => AdminProductScreen(s, { key: "new-product", props: { id: null } }),
 		ProductEditor: ({ params }) => AdminProductScreen(s, { key: `edit-product:${params.id}`, props: { id: params.id } }),
@@ -153,6 +153,8 @@ const StorefrontShell = Native.component({
 		collections: { query: ListCollections, args: () => ({}) },
 		catalog: { query: ListCatalog, args: () => ({}) },
 		cart: { query: GetCart, args: () => ({}) },
+		// an order heads its own page; the bar names it by number as that scrolls under
+		orders: { query: ListOrders, args: () => ({}) },
 	},
 }).make({
 	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false }),
@@ -210,7 +212,7 @@ const StorefrontShell = Native.component({
 				case "Addresses": return "Addresses"
 				case "Returns": return "Returns"
 				case "Orders": return "Orders"
-				case "AdminOrder": return "Order"
+				case "AdminOrder": return AsyncResult.getOrElse(h.queries.orders, () => []).find((o) => o.id === route.params.id)?.number ?? "Order"
 				case "Dashboard": return "Your store"
 				case "Customers": return "Customers"
 				case "Discounts": return "Discounts"
@@ -222,9 +224,18 @@ const StorefrontShell = Native.component({
 				default: return "Shop"
 			}
 		}
+		// a product and an order head themselves: the bar's title waits until theirs is under the bar
+		const t = themeOf(h)
+		const headed = (entry: RouterStack.Entry<StoreRoute>): Page | undefined => {
+			const route = entry.route
+			if (route._tag === "AdminOrder") return headedPage(entry, titleOf(route), pastPageTitle(t, t.space.xl))
+			if (route._tag !== "Product") return undefined
+			const product = catalog.find((p) => p.handle === route.params.handle)
+			return product === undefined ? undefined : headedPage(entry, product.title, productTitlePast(t, layoutOf(h), picturesOf(product)))
+		}
 		// a place at the bottom of the stack draws its large title and scrolls it away
 		const pageFor = (entry: RouterStack.Entry<StoreRoute>): Page | undefined =>
-			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route)) : undefined
+			headed(entry) ?? (entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route)) : undefined)
 		// a product keeps the whole width; an order opens beside the account
 		const panes = stackPanes(h, {
 			entries: model.stack,
@@ -249,7 +260,8 @@ const StorefrontShell = Native.component({
 					tabBar: places.items,
 					current: currentLink(top),
 					title: titleOf(top),
-					page: first === undefined ? undefined : pageFor(first),
+					// a list's large title on a first screen; a record's own title on any
+					page: first !== undefined ? pageFor(first) : panes.list.length === 0 ? undefined : headed(panes.list.at(-1)!),
 					account: { name: shopper.name, meta: shopper.email },
 					navigate: (href) => StorefrontMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => StorefrontMessage.ChangedDrawer({ open }) },
