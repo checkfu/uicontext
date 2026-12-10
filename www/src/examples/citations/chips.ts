@@ -2,14 +2,14 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { CiteChip } from "../../../../src/Cite.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, font, leading, space } from "../../../../src/tokens.stylex.ts"
 
 // Every kind of chip: a number in running text, a named chip with its source's kind, a link that
 // follows `href`, and a source that was deleted, which still says what it was.
 
 const styles = stylex.create({
 	list: { display: "grid", gap: space.lg, margin: 0, padding: 0, paddingBlockStart: space.xxl, listStyle: "none", inlineSize: "min(34rem, 100%)" },
-	row: { display: "flex", alignItems: "baseline", flexWrap: "wrap", gap: space.md, color: color.fg, fontSize: font.base, lineHeight: 1.6 },
+	row: { display: "flex", alignItems: "baseline", flexWrap: "wrap", gap: space.md, color: color.fg, fontSize: font.base, lineHeight: leading.prose },
 	label: { minInlineSize: "9rem", color: color.muted, fontSize: font.sm },
 })
 

@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
-import { color, family, motion, weight } from "../../src/tokens.stylex.ts"
+import { color, family, leading, motion, weight } from "../../src/tokens.stylex.ts"
 
 // The site's own buttons and tabs: pill links and buttons, and an underlined tab row whose indicator
 // slides under the selected tab (TrackIndicator in Motion.ts places it).
@@ -23,7 +23,7 @@ export const pill = stylex.create({
 		fontFamily: family.sans,
 		fontSize: "0.875rem",
 		fontWeight: weight.medium,
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		textDecoration: "none",
 		whiteSpace: "nowrap",
 		cursor: "pointer",

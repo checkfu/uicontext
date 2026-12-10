@@ -10,7 +10,7 @@ import { PageActions } from "./PageActions.ts"
 import { prose } from "./prose.ts"
 import * as stylex from "@stylexjs/stylex"
 import { sx, visuallyHidden } from "../../src/Sx.ts"
-import { color, motion, weight } from "../../src/tokens.stylex.ts"
+import { color, leading, motion, tracking, weight } from "../../src/tokens.stylex.ts"
 
 // The components index: every item with a page of its own, by group, filtered by a search. Items
 // documented in a guide (setup, locale, themes) stay out: they aren't components.
@@ -55,7 +55,7 @@ const styles = stylex.create({
 	input: { width: "100%", minWidth: 0, height: "2.25rem", borderWidth: 0, backgroundColor: "transparent", color: color.fg, outline: "none", fontSize: { default: "0.875rem", [NARROW]: "1rem", "@media (pointer: coarse)": "1rem" } },
 	empty: { color: color.muted, borderWidth: 1, borderStyle: "dashed", borderColor: color.line, borderRadius: "0.75rem", padding: "1.5rem" },
 	group: { display: "grid", gap: "0.5rem", paddingTop: "1.5rem", borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line, scrollMarginTop: "8rem" },
-	title: { display: "flex", alignItems: "baseline", gap: "0.5rem", fontSize: "0.9375rem", fontWeight: weight.semibold, letterSpacing: "-0.01em" },
+	title: { display: "flex", alignItems: "baseline", gap: "0.5rem", fontSize: "0.9375rem", fontWeight: weight.semibold, letterSpacing: tracking.title },
 	count: { color: color.faint, fontSize: "0.8125rem", fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },
 	grid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 16rem), 1fr))", columnGap: "1.5rem", marginBlock: 0, marginInline: "-0.75rem", padding: 0, listStyle: "none" },
 	card: {
@@ -94,7 +94,7 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.ease,
 	},
 	nativeOn: { borderColor: color.lineStrong, backgroundColor: { default: color.selected, [HOVER]: { default: color.selected, ":hover": color.selected } }, color: color.fg },
-	description: { maxWidth: "65ch", color: color.muted, fontSize: "0.8125rem", lineHeight: 1.5, textWrap: "pretty" },
+	description: { maxWidth: "65ch", color: color.muted, fontSize: "0.8125rem", lineHeight: leading.body, textWrap: "pretty" },
 })
 
 const Message = UiSchema.TaggedEnum({

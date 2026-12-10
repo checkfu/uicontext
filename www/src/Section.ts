@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../src/Sx.ts"
 import { preview } from "./previewLayout.ts"
-import { color, font, space } from "../../src/tokens.stylex.ts"
+import { color, font, leading, space } from "../../src/tokens.stylex.ts"
 
 // The frame of one preview section, and small helpers sections share. The page around it gives the
 // title; the stage shows only the live example.
@@ -15,7 +15,7 @@ export const gallery = stylex.create({
 		gap: space.xl,
 		minWidth: 0,
 	},
-	note: { margin: 0, color: color.muted, fontSize: font.base, lineHeight: 1.55 },
+	note: { margin: 0, color: color.muted, fontSize: font.base, lineHeight: leading.body },
 	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md },
 	// Centered on the stage, so a narrow example doesn't hug the left edge with empty space beside it.
 	column: { display: "flex", flexDirection: "column", gap: space.md, width: "100%", maxWidth: 640, marginInline: "auto" },

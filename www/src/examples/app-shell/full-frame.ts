@@ -7,7 +7,7 @@ import { AppShell, StatusBar, StatusItem } from "../../../../src/AppShell.ts"
 import { closeTab, moveTab, StripTab, TabStrip } from "../../../../src/TabStrip.ts"
 import { WorkspaceRail } from "../../../../src/WorkspaceRail.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, leading, space } from "../../../../src/tokens.stylex.ts"
 import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
@@ -18,7 +18,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.fg, fontFamily: "inherit", fontSize: font.sm, textAlign: "start", cursor: "pointer",
 	},
 	rowCurrent: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
-	page: { padding: space.xxl, color: color.muted, fontSize: font.sm, lineHeight: 1.6 },
+	page: { padding: space.xxl, color: color.muted, fontSize: font.sm, lineHeight: leading.prose },
 	title: { margin: 0, color: color.fg, fontSize: font.lg, fontWeight: 600 },
 	details: { display: "grid", gap: space.sm, paddingInline: space.xl, paddingBlockEnd: space.xl, fontSize: font.sm, color: color.muted },
 })

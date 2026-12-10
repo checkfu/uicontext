@@ -4,14 +4,14 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { type Citation, CitedProse, CiteList } from "../../../../src/Cite.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, font, space, tracking } from "../../../../src/tokens.stylex.ts"
 
 // An assistant's answer about churn, with its sources. Hover or focus a number to see what it
 // points to and the passage it used; press it to open the source beside the answer.
 
 const styles = stylex.create({
 	answer: { display: "flex", flexDirection: "column", gap: space.lg, inlineSize: "min(36rem, 100%)", paddingBlockStart: space.xxl },
-	heading: { margin: 0, color: color.muted, fontSize: font.xs, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.04em" },
+	heading: { margin: 0, color: color.muted, fontSize: font.xs, fontWeight: 600, textTransform: "uppercase", letterSpacing: tracking.caps },
 	opened: { margin: 0, color: color.muted, fontSize: font.sm },
 })
 

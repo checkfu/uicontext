@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { ArtifactTabs, closeArtifact, type MadeArtifact, moveArtifact, noArtifactTabs, openArtifact, showArtifact } from "../../../../src/ArtifactTabs.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, font, space, stroke } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke } from "../../../../src/tokens.stylex.ts"
 
 export const example = {
 	title: "Beside a chat",
@@ -31,7 +31,7 @@ const State = Schema.Struct({ open: Schema.Array(Schema.String), current: Schema
 
 const styles = stylex.create({
 	frame: { display: "flex", inlineSize: "100%", blockSize: 340, minWidth: 0, overflow: "hidden", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card },
-	page: { margin: 0, padding: space.xl, maxInlineSize: "60ch", fontSize: font.base, lineHeight: 1.6, color: color.fg },
+	page: { margin: 0, padding: space.xl, maxInlineSize: "60ch", fontSize: font.base, lineHeight: leading.prose, color: color.fg },
 })
 
 export const Tabs = Html.component({ name: "ArtifactTabsExample", model: Schema.Struct({ tabs: State }), message: Message }).make({

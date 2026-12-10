@@ -5,7 +5,7 @@ import { Effect, Schema } from "effect"
 import { Detail } from "../../../src/Detail.ts"
 import { Item, Outcome, type Property, Value } from "../../../src/Property.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, font, space } from "../../../src/tokens.stylex.ts"
+import { color, font, leading, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 import { Toaster } from "../../../src/Toast.ts"
 import { backlogFields } from "./Board.ts"
@@ -104,7 +104,7 @@ const issue: Item = {
 }
 
 const styles = stylex.create({
-	body: { margin: 0, color: color.muted, lineHeight: 1.6 },
+	body: { margin: 0, color: color.muted, lineHeight: leading.prose },
 	footer: {
 		display: "flex",
 		flexDirection: "column",

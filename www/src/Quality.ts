@@ -10,7 +10,7 @@ import { Icon } from "./icons.ts"
 import { prose } from "./prose.ts"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx, visuallyHidden } from "../../src/Sx.ts"
-import { color, motion } from "../../src/tokens.stylex.ts"
+import { color, leading, motion, tracking } from "../../src/tokens.stylex.ts"
 
 // What CI measured for each piece (scripts/quality.ts writes it before the site build), shown on the
 // /quality page. A build without the file doesn't show it.
@@ -34,24 +34,24 @@ const tally = stylex.create({
 		borderRadius: "0.75rem",
 		backgroundColor: color.raised,
 	},
-	label: { color: color.muted, fontSize: "0.8125rem", lineHeight: 1.45 },
-	figure: { margin: 0, color: color.fg, fontSize: "1.5rem", fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.1, fontVariantNumeric: "tabular-nums" },
+	label: { color: color.muted, fontSize: "0.8125rem", lineHeight: leading.body },
+	figure: { margin: 0, color: color.fg, fontSize: "1.5rem", fontWeight: 600, letterSpacing: tracking.display, lineHeight: leading.title, fontVariantNumeric: "tabular-nums" },
 	commit: { color: color.muted, fontSize: "0.8125rem" },
 })
 
 const checks = stylex.create({
-	group: { marginTop: "0.5rem", fontSize: "1rem", fontWeight: 600, letterSpacing: "-0.01em" },
+	group: { marginTop: "0.5rem", fontSize: "1rem", fontWeight: 600, letterSpacing: tracking.title },
 	list: { display: "grid", gap: "0.875rem", margin: 0, maxWidth: "42rem" },
 	name: { display: "flex", flexWrap: "wrap", alignItems: "baseline", rowGap: "0.25rem", columnGap: "0.625rem", fontWeight: 600, fontSize: "0.9375rem" },
 	link: { color: color.fg, textUnderlineOffset: "0.2em" },
-	text: { marginTop: "0.25rem", marginBottom: 0, marginInline: 0, color: text, fontSize: "0.875rem", lineHeight: 1.6, textWrap: "pretty" },
+	text: { marginTop: "0.25rem", marginBottom: 0, marginInline: 0, color: text, fontSize: "0.875rem", lineHeight: leading.prose, textWrap: "pretty" },
 	count: { color: color.muted, fontSize: "0.8125rem", fontWeight: 400, fontVariantNumeric: "tabular-nums" },
 })
 
 // the pieces table scrolls sideways inside its frame; the name stays in view while the numbers scroll
 const table = stylex.create({
 	scroll: { minWidth: 0, overflowX: "auto", overscrollBehaviorX: "contain", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: "0.75rem", outlineOffset: { default: null, ":focus-visible": "-2px" } },
-	root: { width: "100%", minWidth: "40rem", borderCollapse: "collapse", fontSize: "0.84375rem", lineHeight: 1.55 },
+	root: { width: "100%", minWidth: "40rem", borderCollapse: "collapse", fontSize: "0.84375rem", lineHeight: leading.body },
 	head: {
 		paddingBlock: "0.625rem",
 		paddingInline: "0.875rem",

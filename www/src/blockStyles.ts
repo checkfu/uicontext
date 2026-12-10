@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
-import { color, corner, elevation, family, motion } from "../../src/tokens.stylex.ts"
+import { color, corner, elevation, family, leading, motion, tracking } from "../../src/tokens.stylex.ts"
 import { catalogCard } from "./site.stylex.ts"
 
 // The blocks pages: the catalog's cards, a block's or template's page, and a full preview.
@@ -21,8 +21,8 @@ export const catalog = stylex.create({
 	group: { display: "grid", gap: "1rem", minWidth: 0 },
 	screens: { display: "grid", gap: "3rem", minWidth: 0, scrollMarginTop: "5rem" },
 	groupHeading: { display: "grid", gap: "0.25rem" },
-	groupTitle: { fontSize: "1.1875rem", lineHeight: 1.3, fontWeight: 600, letterSpacing: "-0.015em" },
-	groupIntro: { maxWidth: "44rem", color: color.muted, fontSize: "0.9375rem", lineHeight: 1.55 },
+	groupTitle: { fontSize: "1.1875rem", lineHeight: leading.label, fontWeight: 600, letterSpacing: tracking.title },
+	groupIntro: { maxWidth: "44rem", color: color.muted, fontSize: "0.9375rem", lineHeight: leading.body },
 	grid: {
 		display: "grid",
 		gridTemplateColumns: { default: "repeat(3, minmax(0, 1fr))", [WIDE]: "repeat(2, minmax(0, 1fr))", [PHONE]: "minmax(0, 1fr)" },
@@ -83,7 +83,7 @@ export const catalog = stylex.create({
 		paddingInline: "1.125rem",
 		paddingBottom: "1.125rem",
 	},
-	title: { fontSize: "0.9375rem", lineHeight: 1.35, fontWeight: 600 },
+	title: { fontSize: "0.9375rem", lineHeight: leading.label, fontWeight: 600 },
 	titleLarge: { fontSize: "1rem" },
 	arrow: {
 		marginTop: "0.15rem",
@@ -93,7 +93,7 @@ export const catalog = stylex.create({
 		transitionDuration: motion.enter,
 		transitionTimingFunction: motion.ease,
 	},
-	text: { gridColumnStart: "1", gridColumnEnd: "-1", color: color.muted, fontSize: "0.875rem", lineHeight: 1.5, textWrap: "pretty" },
+	text: { gridColumnStart: "1", gridColumnEnd: "-1", color: color.muted, fontSize: "0.875rem", lineHeight: leading.body, textWrap: "pretty" },
 	meta: { marginTop: "0.25rem" },
 })
 
@@ -104,10 +104,10 @@ export const heading = stylex.create({
 	text: { display: "grid", gap: "0.75rem" },
 	template: { gap: "0.375rem", maxWidth: "46rem" },
 	titleRow: { display: "flex", alignItems: { default: "center", [TINY]: "start" }, gap: "1rem", flexWrap: "wrap" },
-	title: { fontSize: "2rem", lineHeight: 1.2, letterSpacing: "-0.025em", fontWeight: 600 },
+	title: { fontSize: "2rem", lineHeight: leading.title, letterSpacing: tracking.display, fontWeight: 600 },
 	lede: { color: color.muted, fontSize: "1rem" },
 	// as large as the line under the title, in its color
-	kicker: { fontWeight: 500, letterSpacing: "0.01em" },
+	kicker: { fontWeight: 500, letterSpacing: tracking.label },
 	command: { maxWidth: "100%", width: { default: null, [TINY]: "100%" } },
 	installs: { display: "grid", gap: "0.5rem", justifyItems: "start", minWidth: 0, maxWidth: "100%" },
 	// its label over it, so both commands start at the same edge
@@ -239,7 +239,7 @@ export const source = stylex.create({
 		color: color.fg,
 		fontFamily: family.mono,
 		fontSize: "0.8125rem",
-		lineHeight: 1.7,
+		lineHeight: leading.prose,
 		fontWeight: 400,
 		outlineOffset: { default: null, ":focus-visible": "-2px" },
 	},
@@ -277,8 +277,8 @@ export const template = stylex.create({
 	cover: { position: "absolute", inset: 0 },
 	wait: { minHeight: "34rem" },
 	section: { display: "grid", gap: "0.75rem", alignContent: "start", minWidth: 0 },
-	title: { fontSize: "1.1875rem", lineHeight: 1.3, fontWeight: 600, letterSpacing: "-0.015em" },
-	text: { color: color.muted, fontSize: "0.9375rem", lineHeight: 1.6, textWrap: "pretty" },
+	title: { fontSize: "1.1875rem", lineHeight: leading.label, fontWeight: 600, letterSpacing: tracking.title },
+	text: { color: color.muted, fontSize: "0.9375rem", lineHeight: leading.prose, textWrap: "pretty" },
 	code: { fontSize: "0.8125rem", color: color.fg, overflowWrap: "anywhere" },
 	fileLink: {
 		display: "inline",
@@ -315,7 +315,7 @@ export const template = stylex.create({
 		fontSize: "0.75rem",
 		overflowWrap: "anywhere",
 	},
-	screenText: { color: color.muted, fontSize: "0.875rem", lineHeight: 1.5 },
+	screenText: { color: color.muted, fontSize: "0.875rem", lineHeight: leading.body },
 	columns: { display: "grid", gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", [STACK]: "minmax(0, 1fr)" }, gap: "2.5rem" },
 	snippet: {
 		minHeight: 0,
@@ -331,7 +331,7 @@ export const template = stylex.create({
 		borderBottomLeftRadius: "0.625rem",
 		borderBottomRightRadius: "0.625rem",
 	},
-	remove: { display: "grid", gap: "0.4rem", margin: 0, paddingInlineStart: "1.1rem", color: color.muted, fontSize: "0.9375rem", lineHeight: 1.55 },
+	remove: { display: "grid", gap: "0.4rem", margin: 0, paddingInlineStart: "1.1rem", color: color.muted, fontSize: "0.9375rem", lineHeight: leading.body },
 	codeLayout: { display: "grid", gridTemplateColumns: { default: "15rem minmax(0, 1fr)", [STACK]: "minmax(0, 1fr)" } },
 	file: { minWidth: 0 },
 	tree: {
@@ -348,7 +348,7 @@ export const template = stylex.create({
 		borderBottomWidth: { default: 0, [STACK]: 1 },
 		fontFamily: family.mono,
 		fontSize: "0.8125rem",
-		lineHeight: 1.5,
+		lineHeight: leading.body,
 		fontWeight: 400,
 	},
 	list: { margin: 0, padding: 0, listStyle: "none" },

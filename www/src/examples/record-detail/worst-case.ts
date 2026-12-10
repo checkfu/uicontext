@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Detail } from "../../../../src/Detail.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color } from "../../../../src/tokens.stylex.ts"
+import { color, leading } from "../../../../src/tokens.stylex.ts"
 import { issueFields } from "../_shared/issues.ts"
 import { germanLabel, longEmail, longUrl, worstPeople } from "../_shared/worst-data.ts"
 import { worstIssues } from "../_shared/worst-issues.ts"
@@ -13,7 +13,7 @@ const fields = issueFields.map((f) => (f.key === "assignee" ? { ...f, options: w
 
 const styles = stylex.create({
 	frame: { inlineSize: "100%" },
-	body: { margin: 0, color: color.muted, lineHeight: 1.6, overflowWrap: "anywhere" },
+	body: { margin: 0, color: color.muted, lineHeight: leading.prose, overflowWrap: "anywhere" },
 })
 
 export const RecordDetailWorstCase = <M>(h: Html.H<M>) =>

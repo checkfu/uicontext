@@ -7,7 +7,7 @@ import { Nav, type NavItem, type NavSection } from "../../../src/Nav.ts"
 import { AccountMenu } from "../../../src/AccountMenu.ts"
 import { AppShell } from "../../../src/AppShell.ts"
 import { sx, liveRegion } from "../../../src/Sx.ts"
-import { color, corner, font, motion, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, leading, motion, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 import { only } from "../../../src/Emit.ts"
 
@@ -66,8 +66,8 @@ const styles = stylex.create({
 		borderBottomColor: color.line,
 	},
 	title: { flexGrow: 1, margin: 0, fontSize: font.base, fontWeight: 500 },
-	body: { padding: space.xl, color: color.muted, lineHeight: 1.6 },
-	panel: { paddingInline: space.xl, color: color.muted, lineHeight: 1.6 },
+	body: { padding: space.xl, color: color.muted, lineHeight: leading.prose },
+	panel: { paddingInline: space.xl, color: color.muted, lineHeight: leading.prose },
 })
 
 const pageChildren: ReadonlyArray<NavItem> = [

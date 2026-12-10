@@ -8,7 +8,7 @@ import { lineTabs } from "./controls.ts"
 import { stage } from "./stage.ts"
 import { frameOs, SystemBars, whenOs } from "./phoneChrome.ts"
 import { shotName, shotsBase, shotsReady } from "./deviceCaptures.ts"
-import { color, weight } from "../../src/tokens.stylex.ts"
+import { color, leading, weight } from "../../src/tokens.stylex.ts"
 
 const phoneScreen = stylex.create({
 	// the frame holds the system bars, which are fixed to it
@@ -56,7 +56,7 @@ const mark = stylex.create({
 		color: color.muted,
 		fontSize: "0.6875rem",
 		fontWeight: weight.medium,
-		lineHeight: 1.4,
+		lineHeight: leading.label,
 		whiteSpace: "nowrap",
 	},
 })

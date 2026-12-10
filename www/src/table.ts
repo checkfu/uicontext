@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
-import { color, family, weight } from "../../src/tokens.stylex.ts"
+import { color, family, leading, tracking, weight } from "../../src/tokens.stylex.ts"
 import { syntax, tone } from "./site.stylex.ts"
 import { sx } from "../../src/Sx.ts"
 
@@ -20,7 +20,7 @@ export const table = stylex.create({
 		borderRadius: "0.75rem",
 		outlineOffset: { default: null, ":focus-visible": "-2px" },
 	},
-	root: { width: "100%", minWidth: { default: "36rem", [PHONE]: 0 }, borderCollapse: "collapse", fontSize: "0.84375rem", lineHeight: 1.55 },
+	root: { width: "100%", minWidth: { default: "36rem", [PHONE]: 0 }, borderCollapse: "collapse", fontSize: "0.84375rem", lineHeight: leading.body },
 	keyboard: { minWidth: "28rem" },
 	head: { display: { default: null, [PHONE]: "none" } },
 	th: {
@@ -66,7 +66,7 @@ export const table = stylex.create({
 export const api = stylex.create({
 	// one shrinkable column, so a table scrolls inside it
 	entry: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "0.625rem", minWidth: 0 },
-	title: { display: "flex", alignItems: "center", gap: "0.625rem", marginTop: "0.75rem", fontSize: "1rem", fontWeight: weight.semibold, letterSpacing: "-0.01em" },
+	title: { display: "flex", alignItems: "center", gap: "0.625rem", marginTop: "0.75rem", fontSize: "1rem", fontWeight: weight.semibold, letterSpacing: tracking.title },
 	subtitle: { marginTop: "0.5rem", fontSize: "0.8125rem", fontWeight: weight.medium, color: color.muted },
 	kind: {
 		paddingBlock: "0.125rem",
@@ -78,7 +78,7 @@ export const api = stylex.create({
 		color: color.muted,
 		fontSize: "0.6875rem",
 		fontWeight: weight.medium,
-		letterSpacing: "0.01em",
+		letterSpacing: tracking.label,
 	},
 	name: { color: color.fg, fontSize: "0.8125rem", fontWeight: weight.medium },
 	required: { marginInlineStart: "0.5rem", color: color.muted, fontSize: "0.6875rem" },
@@ -90,7 +90,7 @@ export const api = stylex.create({
 		backgroundColor: color.selected,
 		color: syntax.type,
 		fontSize: "0.75rem",
-		lineHeight: 1.7,
+		lineHeight: leading.prose,
 		overflowWrap: "anywhere",
 		boxDecorationBreak: "clone",
 		WebkitBoxDecorationBreak: "clone",
@@ -111,7 +111,7 @@ export const keys = stylex.create({
 		fontFamily: family.sans,
 		fontSize: "0.6875rem",
 		fontWeight: weight.medium,
-		lineHeight: 1,
+		lineHeight: leading.solid,
 	},
 	cap: {
 		minWidth: "1.375rem",
@@ -127,7 +127,7 @@ export const keys = stylex.create({
 		fontFamily: family.sans,
 		fontSize: "0.6875rem",
 		fontWeight: weight.medium,
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		textAlign: "center",
 	},
 	note: { marginTop: "0.75rem", color: color.muted, fontSize: "0.8125rem" },

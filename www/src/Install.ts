@@ -5,7 +5,7 @@ import { itemUrl } from "../../scripts/catalog.ts"
 import { CopyIcon } from "./Copy.ts"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../src/Sx.ts"
-import { color, family, stroke } from "../../src/tokens.stylex.ts"
+import { color, family, leading, stroke } from "../../src/tokens.stylex.ts"
 
 // The install command for a registry item: one line with npx, and a small menu for another
 // package manager. The source link beside it is the route for copying files by hand.
@@ -31,7 +31,7 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 	},
 	// a long URL wraps anywhere rather than hiding the item's name
-	command: { flexGrow: 1, minWidth: 0, overflowWrap: "anywhere", color: color.fg, fontFamily: family.mono, fontSize: "0.8125rem", lineHeight: 1.55 },
+	command: { flexGrow: 1, minWidth: 0, overflowWrap: "anywhere", color: color.fg, fontFamily: family.mono, fontSize: "0.8125rem", lineHeight: leading.body },
 	manager: {
 		flexShrink: 0,
 		height: { default: "1.75rem", "@media (pointer: coarse)": "2.75rem" },
@@ -43,7 +43,7 @@ const styles = stylex.create({
 		fontFamily: family.sans,
 		fontSize: { default: "0.75rem", "@media (pointer: coarse)": "1rem" },
 		fontWeight: 500,
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		cursor: "pointer",
 		outline: { default: null, ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: stroke.focusGap,

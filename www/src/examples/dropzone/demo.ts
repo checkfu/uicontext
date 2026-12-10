@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space, tracking } from "../../../../src/tokens.stylex.ts"
 import { Dropzone } from "../../../../src/upload/Dropzone.ts"
 import { UploadQueue } from "../../../../src/upload/UploadQueue.ts"
 import { AddUploads, ChangeUpload, ClearDoneUploads, simulatedTransport, uploadsLayer, WatchUploads } from "../../../../src/upload/Uploads.ts"
@@ -32,7 +32,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 	},
 	head: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: space.lg, flexWrap: "wrap" },
-	title: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em" },
+	title: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: tracking.title },
 	meta: { margin: 0, color: color.muted, fontSize: font.sm },
 	amount: { fontSize: font.lg, fontWeight: 600, fontVariantNumeric: "tabular-nums" },
 })

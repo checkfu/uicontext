@@ -2,11 +2,11 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Separator } from "../../../../src/Separator.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, font, leading, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	wrap: { display: "grid", gap: space.md, inlineSize: "min(100%, 30rem)" },
-	message: { margin: 0, fontSize: font.sm, color: color.fg, lineHeight: 1.5 },
+	message: { margin: 0, fontSize: font.sm, color: color.fg, lineHeight: leading.body },
 	who: { fontWeight: 600, marginInlineEnd: space.sm },
 	footer: { display: "flex", alignItems: "center", gap: space.md, fontSize: font.sm, color: color.muted },
 })

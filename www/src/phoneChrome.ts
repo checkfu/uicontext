@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex"
 import type { Html } from "effect/ui/html"
 import { sx } from "../../src/Sx.ts"
+import { tracking } from "../../src/tokens.stylex.ts"
 
 // The phone's own parts around the app, as iOS or Android draws them: the frame's corners, the status
 // bar with its clock and the camera's cutout, and the home indicator or gesture bar. The page is
@@ -52,7 +53,7 @@ const bars = stylex.create({
 		fontSize: { default: "15px", [TABLET]: "13px" },
 		fontWeight: 600,
 		fontVariantNumeric: "tabular-nums",
-		letterSpacing: "-0.01em",
+		letterSpacing: tracking.title,
 	},
 	statusAndroid: { paddingInline: "1.25rem", paddingTop: 0, fontSize: "14px", fontWeight: 500, letterSpacing: 0 },
 	// iPhone's island and the Android camera's punch hole; a tablet's camera is in its bezel

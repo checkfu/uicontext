@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Kbd } from "../../../src/Kbd.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, leading, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 
 const styles = stylex.create({
@@ -23,7 +23,7 @@ const styles = stylex.create({
 	term: { paddingBlock: space.sm, fontSize: font.base, color: color.fg },
 	keys: { margin: 0, display: "flex", justifyContent: "flex-end", gap: space.xs, alignItems: "center" },
 	then: { fontSize: font.xs, color: color.faint },
-	sentence: { margin: 0, fontSize: font.base, color: color.muted, lineHeight: 1.6 },
+	sentence: { margin: 0, fontSize: font.base, color: color.muted, lineHeight: leading.prose },
 })
 
 const shortcuts = [

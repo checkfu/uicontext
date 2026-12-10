@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { SplitView } from "../../../../src/SplitView.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../../src/tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke } from "../../../../src/tokens.stylex.ts"
 import { christopher, fox, germanLabel, j, longEmail, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
@@ -35,7 +35,7 @@ const styles = stylex.create({
 	detail: { display: "grid", gap: space.md, paddingBlock: space.md, paddingInline: space.lg },
 	title: { margin: 0, fontSize: font.lg, fontWeight: 600, overflowWrap: "anywhere" },
 	meta: { margin: 0, fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
-	body: { margin: 0, fontSize: font.sm, lineHeight: 1.6, overflowWrap: "anywhere" },
+	body: { margin: 0, fontSize: font.sm, lineHeight: leading.prose, overflowWrap: "anywhere" },
 })
 
 // a long subject, an address and a link with nowhere to break, "J" with no subject, Arabic,

@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../src/Button.ts"
 import { uploadStatus } from "../../../../src/domain/Upload.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, leading, space } from "../../../../src/tokens.stylex.ts"
 import { Dropzone } from "../../../../src/upload/Dropzone.ts"
 import { UploadQueue } from "../../../../src/upload/UploadQueue.ts"
 import { AddUploads, ChangeUpload, ClearDoneUploads, simulatedTransport, uploadsLayer, WatchUploads } from "../../../../src/upload/Uploads.ts"
@@ -33,7 +33,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 	},
 	subject: { margin: 0, fontSize: font.base, fontWeight: 600 },
-	body: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
+	body: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	foot: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
 	status: { margin: 0, color: color.muted, fontSize: font.sm },
 })

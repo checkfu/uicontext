@@ -7,7 +7,7 @@ import { Detail } from "../../../../src/Detail.ts"
 import { Item, Value } from "../../../../src/Property.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { Toaster } from "../../../../src/Toast.ts"
-import { color } from "../../../../src/tokens.stylex.ts"
+import { color, leading } from "../../../../src/tokens.stylex.ts"
 import { applyEdit, issueFields, issues } from "../_shared/issues.ts"
 import { only } from "../../../../src/Emit.ts"
 
@@ -16,7 +16,7 @@ import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	frame: { inlineSize: "100%" },
-	body: { margin: 0, color: color.muted, lineHeight: 1.6 },
+	body: { margin: 0, color: color.muted, lineHeight: leading.prose },
 })
 
 const Edited = Schema.Struct({ request: Schema.String, key: Schema.String, before: Value })

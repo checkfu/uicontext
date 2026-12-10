@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Carousel } from "../../../../src/Carousel.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space, tracking } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	wrap: { inlineSize: "min(100%, 34rem)" },
@@ -16,7 +16,7 @@ const styles = stylex.create({
 		color: "#ffffff",
 		userSelect: "none",
 	},
-	title: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.02em" },
+	title: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: tracking.display },
 	text: { margin: 0, fontSize: font.sm, opacity: 0.85, maxInlineSize: "40ch" },
 	s1: { backgroundImage: "linear-gradient(135deg, #1d4ed8, #6d3fd6)" },
 	s2: { backgroundImage: "linear-gradient(135deg, #13723a, #0e7490)" },

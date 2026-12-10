@@ -17,7 +17,7 @@ import { AppIcon } from "./landing/icons.ts"
 import { templateRoot } from "./templateRoots.ts"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../src/Sx.ts"
-import { color, elevation, family, motion, weight } from "../../src/tokens.stylex.ts"
+import { color, elevation, family, leading, motion, tracking, weight } from "../../src/tokens.stylex.ts"
 import { pill } from "./controls.ts"
 import { tone } from "./site.stylex.ts"
 
@@ -132,8 +132,8 @@ const hero = stylex.create({
 	// one column for the whole page, the header's: every block below starts and ends on its edges
 	page: { width: "min(100% - 2 * var(--gutter), var(--shell))", marginInline: "auto", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", paddingBottom: "2rem" },
 	root: { display: "grid", justifyItems: "start", minWidth: 0, paddingTop: "clamp(3rem, 7vw, 5rem)" },
-	title: { maxWidth: "52rem", fontSize: "clamp(2rem, 4.2vw, 2.875rem)", lineHeight: 1.04, letterSpacing: "-0.04em", fontWeight: weight.semibold, textWrap: "balance" },
-	sub: { maxWidth: "44rem", marginTop: "1rem", color: color.muted, fontSize: "clamp(1rem, 1.6vw, 1.0625rem)", lineHeight: 1.6, textWrap: "pretty" },
+	title: { maxWidth: "52rem", fontSize: "clamp(2rem, 4.2vw, 2.875rem)", lineHeight: leading.title, letterSpacing: tracking.display, fontWeight: weight.semibold, textWrap: "balance" },
+	sub: { maxWidth: "44rem", marginTop: "1rem", color: color.muted, fontSize: "clamp(1rem, 1.6vw, 1.0625rem)", lineHeight: leading.prose, textWrap: "pretty" },
 	actions: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.75rem", minWidth: 0, maxWidth: "100%", marginTop: "2rem" },
 	install: {
 		display: "flex",
@@ -220,7 +220,7 @@ const stage = stylex.create({
 		fontFamily: family.sans,
 		fontSize: "0.8125rem",
 		fontWeight: weight.medium,
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		whiteSpace: "nowrap",
 		cursor: "pointer",
 		userSelect: "none",
@@ -287,7 +287,7 @@ const stage = stylex.create({
 		fontFamily: family.sans,
 		fontSize: "0.8125rem",
 		fontWeight: weight.medium,
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		textDecoration: "none",
 		whiteSpace: "nowrap",
 		cursor: "pointer",
@@ -409,7 +409,7 @@ const stage = stylex.create({
 		fontFamily: family.sans,
 		fontSize: "0.6875rem",
 		fontWeight: weight.medium,
-		lineHeight: 1.2,
+		lineHeight: leading.title,
 	},
 })
 
@@ -455,8 +455,8 @@ const cards = stylex.create({
 	root: { display: "grid", gap: "1.5rem", minWidth: 0, marginTop: "clamp(4rem, 8vw, 6rem)" },
 	head: { display: "flex", alignItems: "end", justifyContent: "space-between", flexWrap: "wrap", gap: "1rem" },
 	headText: { display: "grid", gap: "0.5rem" },
-	title: { fontSize: "clamp(1.5rem, 3vw, 2rem)", fontWeight: weight.semibold, letterSpacing: "-0.03em", lineHeight: 1.15 },
-	sub: { maxWidth: "36rem", color: color.muted, fontSize: "1rem", lineHeight: 1.6 },
+	title: { fontSize: "clamp(1.5rem, 3vw, 2rem)", fontWeight: weight.semibold, letterSpacing: tracking.display, lineHeight: leading.title },
+	sub: { maxWidth: "36rem", color: color.muted, fontSize: "1rem", lineHeight: leading.prose },
 	grid: {
 		display: "grid",
 		gridTemplateColumns: { default: "repeat(3, minmax(0, 1fr))", [MEDIUM]: "repeat(2, minmax(0, 1fr))", [PHONE]: "minmax(0, 1fr)" },
@@ -499,7 +499,7 @@ const cards = stylex.create({
 	},
 	icon: { flexShrink: 0, color: color.muted },
 	// a long name wraps rather than losing its end
-	name: { flexGrow: 1, flexShrink: 1, flexBasis: "0%", minWidth: 0, overflowWrap: "anywhere", fontSize: "0.875rem", fontWeight: weight.semibold, lineHeight: 1.3 },
+	name: { flexGrow: 1, flexShrink: 1, flexBasis: "0%", minWidth: 0, overflowWrap: "anywhere", fontSize: "0.875rem", fontWeight: weight.semibold, lineHeight: leading.label },
 	open: {
 		display: "inline-flex",
 		flexShrink: 0,
@@ -542,7 +542,7 @@ const cards = stylex.create({
 		marginBottom: "0.875rem",
 		color: color.muted,
 		fontSize: "0.8125rem",
-		lineHeight: 1.5,
+		lineHeight: leading.body,
 		display: "-webkit-box",
 		WebkitLineClamp: 2,
 		WebkitBoxOrient: "vertical",

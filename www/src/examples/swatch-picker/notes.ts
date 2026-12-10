@@ -4,12 +4,12 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx } from "../../../../src/Sx.ts"
 import { SwatchPicker } from "../../../../src/SwatchPicker.ts"
-import { color, corner, font, space, stroke } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	paint: (fill: string, ink: string) => ({ backgroundColor: fill, color: ink }),
 	wrap: { display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: space.lg },
-	note: { inlineSize: 160, minBlockSize: 120, padding: space.md, borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, fontSize: font.sm, lineHeight: 1.4, color: "#1f2937" },
+	note: { inlineSize: 160, minBlockSize: 120, padding: space.md, borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, fontSize: font.sm, lineHeight: leading.label, color: "#1f2937" },
 	plain: { backgroundColor: color.panel, color: color.fg },
 })
 

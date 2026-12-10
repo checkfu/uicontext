@@ -5,12 +5,12 @@ import { Schema } from "effect"
 import type { MenuEntry } from "../../../../src/Menu.ts"
 import { Menubar, menubarClosed, MenubarState } from "../../../../src/Menubar.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, font, space, stroke } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	window: { display: "grid", inlineSize: "min(100%, 40rem)", overflow: "hidden", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
 	top: { paddingBlock: space.xs, paddingInline: space.sm, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
-	page: { minBlockSize: 140, paddingBlock: space.lg, paddingInline: space.xl, fontSize: font.base, lineHeight: 1.6, color: color.fg },
+	page: { minBlockSize: 140, paddingBlock: space.lg, paddingInline: space.xl, fontSize: font.base, lineHeight: leading.prose, color: color.fg },
 	said: { margin: 0, paddingBlock: space.sm, paddingInline: space.xl, borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line, fontSize: font.sm, color: color.muted },
 })
 

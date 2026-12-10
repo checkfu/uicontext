@@ -13,7 +13,7 @@ import { accepted, Outcome, pending, refused } from "../../../../src/domain/Outc
 import { Input } from "../../../../src/FormControls.ts"
 import { Mark } from "../../../../src/Glyph.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, font, space, family } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space, family, tracking } from "../../../../src/tokens.stylex.ts"
 import { brand, previewState, Settle, worstCase } from "./sample.ts"
 
 // ---------------------------------------------------------------------------
@@ -162,7 +162,7 @@ const app = stylex.create({
 	search: { flexGrow: 1, minWidth: 140, maxWidth: 360 },
 	empty: { display: "grid", justifyItems: "center", gap: space.md, padding: 40, textAlign: "center", borderWidth: 1, borderStyle: "dashed", borderColor: color.lineStrong, borderRadius: corner.card },
 	muted: { margin: 0, color: color.muted, fontSize: font.sm },
-	h1: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.02em" },
+	h1: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: tracking.display },
 })
 
 const TourMessage = UiSchema.TaggedEnum({ RequestedStep: { step: Schema.Number }, RequestedEnd: { finished: Schema.Boolean }, ClickedStart: {} })

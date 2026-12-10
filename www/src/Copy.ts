@@ -4,7 +4,7 @@ import { Effect, Schema } from "effect"
 import { Icon } from "./icons.ts"
 import * as stylex from "@stylexjs/stylex"
 import { sx, visuallyHidden } from "../../src/Sx.ts"
-import { color, family, motion, weight } from "../../src/tokens.stylex.ts"
+import { color, family, leading, motion, weight } from "../../src/tokens.stylex.ts"
 import { tone } from "./site.stylex.ts"
 
 // The docs' copy button: an icon that turns into a check once the text is on the clipboard. With
@@ -85,7 +85,7 @@ const styles = stylex.create({
 		fontFamily: family.sans,
 		fontSize: "0.8125rem",
 		fontWeight: weight.medium,
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		cursor: "pointer",
 		scale: { default: null, ":active": motion.press },
 		transitionProperty: "background-color, color, scale",

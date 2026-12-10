@@ -10,7 +10,7 @@ import { closeTab, moveTab, StripTab, TabStrip } from "../../../../src/TabStrip.
 import { WorkspaceRail } from "../../../../src/WorkspaceRail.ts"
 import { only } from "../../../../src/Emit.ts"
 import { sx, visuallyHidden } from "../../../../src/Sx.ts"
-import { color, corner, font, motion, space, weight, stroke } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, leading, motion, space, weight, stroke } from "../../../../src/tokens.stylex.ts"
 import { touchArea } from "../../../../src/touch.stylex.ts"
 
 const styles = stylex.create({
@@ -24,7 +24,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color", transitionDuration: motion.fast, WebkitTapHighlightColor: "transparent",
 	},
 	rowCurrent: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
-	rowText: { display: "grid", minWidth: 0, flexGrow: 1, lineHeight: 1.3 },
+	rowText: { display: "grid", minWidth: 0, flexGrow: 1, lineHeight: leading.label },
 	name: { fontSize: font.sm, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	meta: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	risk: { flexShrink: 0, inlineSize: 8, blockSize: 8, borderRadius: corner.pill, backgroundColor: color.danger },

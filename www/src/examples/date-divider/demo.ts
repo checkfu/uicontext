@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { DateDivider, groupByDay } from "../../../../src/DateDivider.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, font, space, stroke } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	feed: { inlineSize: "min(100%, 30rem)", blockSize: 380, overflowY: "auto", overscrollBehavior: "contain", paddingInline: space.md, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
@@ -11,7 +11,7 @@ const styles = stylex.create({
 	top: { display: "flex", gap: space.sm, alignItems: "baseline", fontSize: font.sm },
 	name: { fontWeight: 600 },
 	time: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
-	text: { margin: 0, fontSize: font.sm, lineHeight: 1.5 },
+	text: { margin: 0, fontSize: font.sm, lineHeight: leading.body },
 })
 
 // the instant the demo pretends it is, so the labels don't change from day to day
