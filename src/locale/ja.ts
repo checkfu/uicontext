@@ -1221,6 +1221,8 @@ export const ja: Translation = {
 	"detail.titleTitletextEdit": "タイトル：{titleText}。編集",
 	"detail.trail": "履歴",
 	"dialog.cancel": "キャンセル",
+	"dialog.expand": "拡大",
+	"dialog.shrink": "縮小",
 	"diff.aLargeChangePlural": "大きな変更です：両側で{plural}。",
 	"diff.accept": "承認",
 	"diff.acceptAll": "すべて承認",
