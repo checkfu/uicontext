@@ -7,6 +7,11 @@ import { SidebarCustomizer, SidebarLayout } from "../../../../src/SidebarCustomi
 
 // long link names, an unnamed first section, a section of one, and every link hidden but one
 
+export const example = {
+	title: "Worst case",
+	description: "Long link names, an unnamed first section, a section of one, and every link hidden but one.",
+}
+
 const sections: ReadonlyArray<FrameSection> = [
 	{ items: [{ id: "a", label: "Everything assigned to me across every team and every project this quarter", href: "#a" }] },
 	{ label: "Teams with a very long name that wraps", items: [

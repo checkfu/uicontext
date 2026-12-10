@@ -73,8 +73,8 @@ describe("CopyActions", () => {
 	it("names each button, shows its shortcut, and answers it from the page", () => {
 		const s = HtmlScene.start(CopyActions, props)
 		const link = s.get(HtmlLocator.role("button", { name: "Copy link" }))
-		expect(link.attrs["title"]).toBe("Copy link (⌘⇧,)")
-		expect(link.attrs["aria-keyshortcuts"]).toBe("Meta+Shift+, Control+Shift+,")
+		expect(link.attrs?.["title"]).toBe("Copy link (⌘⇧,)")
+		expect(link.attrs?.["aria-keyshortcuts"]).toBe("Meta+Shift+, Control+Shift+,")
 		s.expect(HtmlLocator.role("group", { name: "Copy" })).toExist()
 		// Shift turns the comma into "<" on most keyboards
 		s.fireDocument("keydown", { key: "<", meta: true, shift: true })

@@ -24,8 +24,9 @@ import { role, run, styleOf, type Accepts, parity } from "./native.ts"
 // they are to a screen reader, and Back, the dimmed screen and their buttons ask the caller to close.
 
 
-// a phone opens a dialog from its own press, has no form to submit and no StyleX; the body and footer take native views
-parity<Accepts<DialogOptions<never>, Omit<WebDialogOptions<never, [], []>, "trigger" | "onSubmit" | "style" | "children" | "footer">>>(true)
+// a phone opens a dialog from its own press, has no form to submit and no StyleX; the body and footer take native views;
+// its sheet already fills the screen, so there's no Expand
+parity<Accepts<DialogOptions<never>, Omit<WebDialogOptions<never, [], []>, "trigger" | "onSubmit" | "style" | "children" | "footer" | "expanded" | "onExpandedChange">>>(true)
 // the body takes native views
 parity<Accepts<ConfirmDialogOptions<never>, Omit<Parameters<typeof WebConfirmDialog<never>>[1], "body">>>(true)
 
