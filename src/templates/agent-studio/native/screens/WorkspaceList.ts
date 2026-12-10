@@ -8,7 +8,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { StatusBadge } from "../../../../native/StatusBadge.ts"
 import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { RowSeparator } from "../../../../native/Separator.ts"
-import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
+import { LARGE_TEXT, themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { CommandMenu } from "../../../../native/CommandMenu.ts"
 import { only } from "../../../../Emit.ts"
@@ -77,6 +77,9 @@ const styles = themed((t) => ({
 	owner: { ...t.type.meta, color: t.color.fg, flexShrink: 0, maxWidth: "45%" },
 	activity: { ...t.type.meta, color: t.color.muted, flex: 1, minWidth: 0 },
 	size: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
+	// at the largest text sizes the facts wrap, and what the agent is doing takes a line of its own
+	wrap: { flexWrap: "wrap" },
+	activityAlone: { ...t.type.meta, color: t.color.muted },
 	searchRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingStart: t.space.xl, paddingEnd: t.space.md, paddingTop: t.space.md },
 	grow: { flex: 1, minWidth: 0 },
 	picking: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.md, paddingTop: t.space.md, minHeight: 44 },
@@ -204,6 +207,8 @@ export const WorkspaceList = Native.component({
 			const live = activityOf(w)
 			const activity = word === null ? live : live === "" ? word : `${word} · ${live}`
 			const on = picked.includes(w.id)
+			// at the largest text sizes the time leaves the title's line, so the title keeps the width
+			const stacked = theme.textScale >= LARGE_TEXT
 			return Pressable(h, { onPress: WorkspaceListMessage.PressedRow({ id: w.id }), ...(w.archived && !byStatus ? {} : { onLongPress: WorkspaceListMessage.LongPressedRow({ id: w.id }) }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(w.id)
 				.style({ ...s.row, ...(on ? s.rowOn : {}) })
@@ -215,18 +220,29 @@ export const WorkspaceList = Native.component({
 					selecting
 						? h.view.style({ ...s.check, ...(on ? s.checkOn : {}) }).children(on && Icon(h, "check", { size: 14, color: theme.color.accentFg }))
 						: h.view.style({ ...s.dot, ...(w.unread ? s.dotOn : {}) }),
-					h.view.style(s.text).children(
-						h.view.style(s.top).children(
-							h.text.style({ ...s.title, ...(w.unread ? s.strong : {}) }).prop("numberOfLines", 1).children(w.title),
-							h.text.style(s.age).children(ago(w.updatedAt, now)),
+					stacked
+						? h.view.style(s.text).children(
+							h.text.style({ ...s.title, ...(w.unread ? s.strong : {}) }).prop("numberOfLines", 2).children(w.title),
+							h.view.style({ ...s.bottom, ...s.wrap }).prop("testID", `workspace-facts-${w.id}`).children(
+								w.owner !== undefined && h.text.style(s.owner).prop("numberOfLines", 1).children(w.owner),
+								status !== "idle" && StatusBadge(h, { tone: statusTone(status), label: statusWords[status] }),
+								size !== "" && h.text.style(s.size).children(size),
+								h.text.style(s.age).children(ago(w.updatedAt, now)),
+							),
+							activity !== "" && h.text.style(s.activityAlone).prop("numberOfLines", 2).children(activity),
+						)
+						: h.view.style(s.text).children(
+							h.view.style(s.top).children(
+								h.text.style({ ...s.title, ...(w.unread ? s.strong : {}) }).prop("numberOfLines", 1).children(w.title),
+								h.text.style(s.age).children(ago(w.updatedAt, now)),
+							),
+							h.view.style(s.bottom).children(
+								w.owner !== undefined && h.text.style(s.owner).prop("numberOfLines", 1).children(w.owner),
+								status !== "idle" && StatusBadge(h, { tone: statusTone(status), label: statusWords[status] }),
+								h.text.style(s.activity).prop("numberOfLines", 1).children(activity),
+								size !== "" && h.text.style(s.size).children(size),
+							),
 						),
-						h.view.style(s.bottom).children(
-							w.owner !== undefined && h.text.style(s.owner).prop("numberOfLines", 1).children(w.owner),
-							status !== "idle" && StatusBadge(h, { tone: statusTone(status), label: statusWords[status] }),
-							h.text.style(s.activity).prop("numberOfLines", 1).children(activity),
-							size !== "" && h.text.style(s.size).children(size),
-						),
-					),
 					// from the title's edge: the unread dot hangs in the margin
 					RowSeparator(h, { inset: theme.space.xl + 8 + theme.space.md }),
 				)

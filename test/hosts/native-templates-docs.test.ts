@@ -718,6 +718,19 @@ describe("agent studio on a phone", () => {
 			{ routes: StudioRoute },
 		))
 
+	// at the largest text sizes the time beside the title left it a word or two
+	it("stacks a workspace row's facts under its title at the largest text sizes", () =>
+		run(
+			Effect.gen(function* () {
+				;(yield* TestDevice.TestDevice).setFontScale(1.65)
+				const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+				yield* play.expect(Locator.testId("workspace-facts-audit-export")).toExist()
+				const title = Locator.all(play.root.container, Locator.text("Export the audit log as CSV"))[0]!
+				expect(title.props?.["numberOfLines"]).toBe(2)
+			}),
+			{ routes: StudioRoute },
+		))
+
 	it("leads back to the workspaces from one that's gone", () =>
 		run(
 			Effect.gen(function* () {
