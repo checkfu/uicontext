@@ -56,7 +56,8 @@ export const PreferencesNoDeps = Native.component({
 	view: (h, model) => {
 		const ask = (request: string, change: SettingsChange) => PreferencesMessage.Requested({ request, change })
 		const page = model.page === "notifications" ? "notifications" : "appearance"
-		return SettingsDialog(h, {
+		// a component's view is a node: the sheet sits in an empty view while it's closed
+		return h.view.children(SettingsDialog(h, {
 			key: "preferences",
 			open: h.props.open,
 			onOpenChange: (open) => (open ? undefined : PreferencesMessage.Closed()),
@@ -88,7 +89,7 @@ export const PreferencesNoDeps = Native.component({
 						},
 					}),
 			})),
-		})
+		}))
 	},
 })
 
