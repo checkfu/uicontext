@@ -29,13 +29,13 @@ runs:
       with:
         path: ~/.cache/playwright-debs
         key: playwright-debs-${{ steps.browser.outputs.image }}-${{ steps.browser.outputs.playwright }}
-    # with the packages saved, install them as they are and skip apt's index update; otherwise let Playwright
+    # with the packages saved, apt installs them from disk in a working order and skips its index update; otherwise let Playwright
     # install them and keep what apt downloaded
     - if: inputs.browser == 'true'
       run: |
         debs=~/.cache/playwright-debs
         if compgen -G "$debs/*.deb" > /dev/null; then
-          sudo DEBIAN_FRONTEND=noninteractive dpkg -i "$debs"/*.deb
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "$debs"/*.deb
           bunx playwright install chromium
         else
           echo 'Binary::apt::APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/99keep-debs > /dev/null
