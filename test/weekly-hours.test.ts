@@ -52,7 +52,7 @@ const Harness = Html.component({ name: "WeeklyHoursHarness", model: Schema.Struc
 })
 
 describe("weekly hours in the browser", () => {
-	const days = (root: Locator.Node) => root.all(Locator.attr("aria-pressed")).map((n) => [n.attrs?.["aria-label"], n.attrs?.["aria-pressed"]])
+	const days = (root: TestHost.TestRoot<any, any, any, any>) => root.all(Locator.attr("aria-pressed")).map((n) => [n.attrs?.["aria-label"], n.attrs?.["aria-pressed"]])
 
 	it("draws the week from its first day, each day a named toggle, and a click turns one on", () =>
 		run(
