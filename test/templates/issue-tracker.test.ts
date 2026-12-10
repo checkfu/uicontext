@@ -93,7 +93,12 @@ describe("issue tracker: sample workspace", () => {
 			const issues = yield* Issues
 			const listed = (id: string) => Effect.map(issues.list, (all) => all.find((i) => i.id === id))
 			expect((yield* listed("WEB-40"))?.summary).toBe("Clicking Pay after a field error clears the error, but the button stays disabled until a reload.\nSeen on Safari and Chrome. Every retry after the first.")
-			expect((yield* listed("WEB-41"))?.summary).toBeUndefined()
+			expect((yield* listed("WEB-41"))?.summary).toBe("Count who reaches each step and who leaves, per device, so we know which step to fix first.")
+			// most say something; a few are left bare, so an empty description shows too
+			const all = yield* issues.list
+			const bare = all.filter((i) => i.summary === undefined).map((i) => i.id)
+			expect(bare).toContain("WEB-28")
+			expect(bare.length).toBeLessThan(all.length / 4)
 			// an edit keeps it, a new description replaces it, an empty one takes it off
 			expect((yield* issues.update({ id: "WEB-40", key: "priority", value: "high" })).summary).toMatch(/^Clicking Pay/)
 			yield* issues.describe("WEB-40", [{ id: "b", type: "paragraph", content: [{ text: "Only this now." }] }])
