@@ -331,6 +331,8 @@ describe("native feedback pieces", () => {
 		const s = start("avatar")
 		s.expect(role("img", { name: "Ada Lovelace, away" })).toExist()
 		s.expect(Locator.text("AL")).toExist()
+		// a circle of a fixed size: the initials keep theirs at any text size
+		expect(styleOf(s.get(Locator.text("AL"))).allowFontScaling).toBe(false)
 		expect(styleOf(s.get(Locator.tag("avatarImage"))).source).toEqual([{ uri: "https://example.com/ada.jpg" }])
 		start("agent").expect(role("img", { name: "Triage agent" })).toExist().expect(Locator.tag("svgIcon")).toExist()
 	})
