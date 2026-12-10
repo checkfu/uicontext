@@ -400,9 +400,9 @@ export const BotPageNoDeps = Html.component({
 			const only = waiting.length === 1 && waiting[0]!._tag === "Action" ? waiting[0]! : undefined
 			const choice = only?._tag === "Action" ? primaryChoice(only.choices) : undefined
 			if (only === undefined || choice === undefined || $.model.answers[only.id]?._tag === "Pending") return $.model
-			return $.evolve({ answers: (all) => ({ ...all, [only.id]: pending(choice.id) }) }).run(AnswerCard.make({ bot: $.props.bot.id, entry: only.id, choice: choice.id }))
+			return $.evolve({ answers: (all) => ({ ...all, [only.id]: pending(only.id) }) }).run(AnswerCard.make({ bot: $.props.bot.id, entry: only.id, choice: choice.id }))
 		},
-		PickedCard: ($, { entry, choice }) => $.evolve({ answers: (all) => ({ ...all, [entry]: pending(choice) }) })
+		PickedCard: ($, { entry, choice }) => $.evolve({ answers: (all) => ({ ...all, [entry]: pending(entry) }) })
 			.run(AnswerCard.make({ bot: $.props.bot.id, entry, choice })),
 		SucceededAnswer: ($, { entry }) => $.evolve({ answers: (all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== entry)) }),
 		FailedAnswer: ($, { entry, reason }) => $.evolve({ answers: (all) => ({ ...all, [entry]: refused(entry, reason) }) }),
