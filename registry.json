@@ -36976,6 +36976,11 @@
           "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
+          "path": "src/tints.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -92142,6 +92147,11 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
+          "path": "src/WorkspaceList.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/WorkspaceList.core.ts"
+        },
+        {
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
@@ -92272,6 +92282,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
+          "path": "src/locale/en/workspaceList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/workspaceList.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -92375,6 +92390,11 @@
           "path": "src/templates/agent-studio/domain/Routine.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Routine.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/domain/Rows.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Rows.ts"
         },
         {
           "path": "src/templates/agent-studio/domain/Run.ts",
@@ -103907,6 +103927,11 @@
           "target": "~/src/ui/uicontext/components/ToolCallGroup.core.ts"
         },
         {
+          "path": "src/WorkspaceList.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/WorkspaceList.core.ts"
+        },
+        {
           "path": "src/dates/DateMath.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
@@ -104277,6 +104302,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
+          "path": "src/locale/en/workspaceList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/workspaceList.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -104582,6 +104612,11 @@
           "target": "~/src/ui/uicontext/components/native/TurnFooter.ts"
         },
         {
+          "path": "src/native/WorkspaceList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/WorkspaceList.ts"
+        },
+        {
           "path": "src/native/polyfills.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/polyfills.ts"
@@ -104620,6 +104655,11 @@
           "path": "src/templates/agent-studio/domain/Routine.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Routine.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/domain/Rows.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Rows.ts"
         },
         {
           "path": "src/templates/agent-studio/domain/Run.ts",

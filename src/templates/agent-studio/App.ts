@@ -10,8 +10,9 @@ import { QueryView } from "../../QueryView.ts"
 import { EmptyState } from "../../States.ts"
 import { SkeletonList } from "../../Skeleton.ts"
 import { formatCost } from "../../TurnFooter.ts"
-import { arrangeWorkspaces, defaultWorkspaceDisplay, dueToArchive, statusGroupName, WorkspaceDisplay, WorkspaceDisplayMenu, type WorkspaceGroup, WorkspaceList, type WorkspaceRow } from "../../WorkspaceList.ts"
-import { arranged, emptyArrangement } from "../../domain/Arrangement.ts"
+import { defaultWorkspaceDisplay, dueToArchive, WorkspaceDisplay, WorkspaceDisplayMenu, WorkspaceList } from "../../WorkspaceList.ts"
+import { emptyArrangement } from "../../domain/Arrangement.ts"
+import { workspaceGroups } from "./domain/Rows.ts"
 import { Arrange, GetArrangement, Organize } from "./queries/GetArrangement.ts"
 import { OrganizePanel } from "./components/OrganizePanel.ts"
 import { sx, liveRegion } from "../../Sx.ts"
@@ -20,14 +21,14 @@ import { clock, sampleNow, timeZone } from "../shared/clock.ts"
 import { AppFrame, FrameIcon, frame } from "../../AppFrame.ts"
 import { followLinks, inMemory } from "../shared/links.ts"
 import { NewWorkspace } from "./components/NewWorkspace.ts"
-import { chosenWord, currentCall, diffSize, me, statusOf, watchedOf, usageOf, type Workspace, WorkspaceNotFound, WorkspaceRefused } from "./domain/Workspace.ts"
+import { me, statusOf, watchedOf, usageOf, type Workspace, WorkspaceNotFound, WorkspaceRefused } from "./domain/Workspace.ts"
 import { HomePage } from "./pages/HomePage.ts"
 import { GetCapabilities } from "./queries/GetCapabilities.ts"
 import { WorkspacePage } from "./pages/workspaces/WorkspacePage.ts"
 import { ListRepos } from "./queries/ListRepos.ts"
 import { ListWorkspaces } from "./queries/ListWorkspaces.ts"
 import { ReloadStudio } from "./queries/Reload.ts"
-import { artifactsHref, homeHref, routinesHref, settingsHref, SIDEBAR, StudioRoute, usageHref, workspaceHref, workspaceRoute } from "./routes.ts"
+import { artifactsHref, homeHref, routinesHref, settingsHref, SIDEBAR, StudioRoute, usageHref, workspaceRoute } from "./routes.ts"
 import { Workspaces, WorkspacesFixture, WorkspacesLive } from "./services/Workspaces.ts"
 import { pageKeys } from "../../PageKeys.ts"
 import { CommandMenu } from "../../CommandMenu.ts"
@@ -243,41 +244,6 @@ const styles = stylex.create({
 	dialog: { padding: 0, overflow: "visible", backgroundColor: "transparent", boxShadow: "none" },
 })
 
-/** "3m", "2h", "4d": how long ago, for a row. */
-const ago = (iso: string, now: string) => {
-	const ms = Math.max(0, Date.parse(now) - Date.parse(iso))
-	if (ms < 60_000) return "now"
-	if (ms < 3_600_000) return `${Math.floor(ms / 60_000)}m`
-	if (ms < 86_400_000) return `${Math.floor(ms / 3_600_000)}h`
-	return `${Math.floor(ms / 86_400_000)}d`
-}
-
-/** A workspace as its sidebar row. */
-export const rowOf = (w: Workspace, now: string, chosen?: string): WorkspaceRow => {
-	const status = statusOf(w)
-	const call = currentCall(w)
-	const failed = w.pullRequest?.checks.find((c) => c.status === "failed")
-	const size = diffSize(w)
-	const activity = status === "running" && call !== undefined ? `${call.label ?? ({ read: "Reading", search: "Searching", list: "Listing", edit: "Editing", create: "Creating", delete: "Deleting", run: "Running", fetch: "Fetching", browse: "Opening", think: "Thinking", other: "Calling" } as const)[call.kind]} ${call.target.split("/").at(-1) ?? call.target}`
-		: status === "waiting" && w.gate !== null ? `Needs you · ${w.gate.title}`
-			: status === "failed" && failed !== undefined ? `${failed.name} failed`
-				: status === "conflicts" ? `Conflicts with ${w.base}`
-					: status === "ready" ? `Ready to merge #${w.pullRequest?.number ?? ""}`
-						: status === "merged" ? `Merged #${w.pullRequest?.number ?? ""}`
-							: undefined
-	// the status this person chose leads the line; an agent waiting on them still says so first
-	const word = status === "waiting" ? null : chosenWord(chosen)
-	const line = word === null ? activity : activity === undefined ? word : `${word} · ${activity}`
-	return {
-		id: w.id, title: w.title, branch: w.branch, href: workspaceHref(w.id), status,
-		...(line === undefined ? {} : { activity: line }),
-		unread: w.unread,
-		...(w.owner === undefined ? {} : { owner: w.owner }),
-		...(size.additions + size.deletions > 0 ? size : {}),
-		age: ago(w.updatedAt, now),
-	}
-}
-
 const currentOf = (route: StudioRoute) => (route._tag === "Workspace" ? route.params.id : undefined)
 
 export const AgentStudioNoDeps = Html.component({
@@ -388,28 +354,9 @@ export const AgentStudioNoDeps = Html.component({
 		const retry = AgentStudioMessage.ClickedRetry()
 		const route = model.route
 		const current = currentOf(route)
-		const active = workspaces.filter((w) => !w.archived)
-		const archived = workspaces.filter((w) => w.archived)
-		// this person's own sidebar: what they pinned, their sections, then each repository's unfiled workspaces
 		const arrangement = AsyncResult.getOrElse(h.queries.arrangement, () => emptyArrangement)
-		const layout = arranged(active, arrangement)
-		const row = (w: Workspace) => rowOf(w, model.now, arrangement.chosen[w.id])
-		const repoName = (id: string) => repos.find((r) => r.id === id)?.name ?? id
-		const arrangeable = (w: Workspace) => ({ ...row(w), repo: w.repo, repoName: repoName(w.repo), activeAt: w.updatedAt, createdAt: w.createdAt })
-		const folded = new Set(Object.entries(model.collapsed).flatMap(([id, c]) => (c ? [id] : [])))
-		const ordered = (list: ReadonlyArray<Workspace>) => arrangeWorkspaces(list.map(arrangeable), { grouping: "none", ordering: model.display.ordering }, { statusName: statusGroupName, allName: "" })[0]?.workspaces ?? []
-		const archivedGroup = archived.length > 0 ? [{ id: "archived", name: "Archived", readOnly: true, collapsed: model.collapsed.archived ?? true, workspaces: archived.map(row) }] : []
-		const groups: ReadonlyArray<WorkspaceGroup> = model.display.grouping !== "repository"
-			? [...arrangeWorkspaces(active.map(arrangeable), model.display, { statusName: statusGroupName, allName: "All workspaces", collapsed: folded }), ...archivedGroup]
-			: [
-				...(layout.pinned.length > 0 ? [{ id: "pinned", name: "Pinned", readOnly: true, collapsed: model.collapsed.pinned === true, workspaces: layout.pinned.map(row) }] : []),
-				...layout.sections.map(({ section, items }) => ({ id: `section:${section.id}`, name: section.name, readOnly: true, collapsed: model.collapsed[`section:${section.id}`] === true, workspaces: ordered(items) })),
-				...repos.map((repo) => ({
-					id: repo.id, name: repo.name, collapsed: model.collapsed[repo.id] === true,
-					workspaces: ordered(layout.rest.filter((w) => w.repo === repo.id)),
-				})),
-				...archivedGroup,
-			]
+		// this person's own sidebar: what they pinned, their sections, then each repository's unfiled workspaces
+		const groups = workspaceGroups({ workspaces, repos, arrangement, display: model.display, collapsed: model.collapsed, now: model.now })
 		const spend = workspaces.reduce((sum, w) => sum + usageOf(w).cost, 0)
 		const pages = workspaces.reduce((sum, w) => sum + (w.artifacts?.length ?? 0), 0)
 		const account = h.props.account ?? { name: me.name, meta: me.meta }
@@ -463,6 +410,8 @@ export const AgentStudioNoDeps = Html.component({
 							RequestedDone: ({ workspace }) => AgentStudioMessage.RequestedDoneList({ workspace }),
 							RequestedNew: ({ group }) => AgentStudioMessage.RequestedNewList({ group }),
 							RequestedToggleGroup: ({ group, collapsed }) => AgentStudioMessage.RequestedToggleGroupList({ group, collapsed }),
+							// the browser picks many in Organize
+							RequestedPick: () => undefined,
 						},
 					}),
 				}),

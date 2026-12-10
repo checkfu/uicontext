@@ -6,7 +6,7 @@ import { only } from "../Emit.ts"
 import type { MenuEntry } from "../Menu.core.ts"
 import { countLabel, labels } from "../locale/labels.ts"
 import { workspaceListLabels } from "../locale/en/workspaceList.ts"
-import { actionsOf, displayEntries, displayPicked, foldWorking, statusWords, type WorkspaceDisplay, WorkspaceListEvents, WorkspaceListProps, type WorkspaceRow, type WorkspaceStatus } from "../WorkspaceList.core.ts"
+import { actionsOf, displayEntries, displayPicked, foldWorking, statusWords, type WorkspaceAction, type WorkspaceDisplay, WorkspaceListEvents, WorkspaceListProps, type WorkspaceRow, type WorkspaceStatus } from "../WorkspaceList.core.ts"
 import type { Tone } from "../variants.ts"
 import { a11yState } from "./AccessibilityState.ts"
 import { EmptyState } from "./EmptyState.ts"
@@ -15,7 +15,7 @@ import { Icon } from "./Icon.ts"
 import { Menu } from "./Menu.ts"
 import { RowSeparator } from "./Separator.ts"
 import { StatusBadge } from "./StatusBadge.ts"
-import { pressFeedback, themed, themeOf, themeSource } from "./Theme.ts"
+import { LARGE_TEXT, pressFeedback, themed, themeOf, themeSource } from "./Theme.ts"
 
 export { WorkspaceListEvents, WorkspaceListProps } from "../WorkspaceList.core.ts"
 
@@ -23,7 +23,8 @@ const { t } = labels(workspaceListLabels)
 
 // Workspace List on a phone: the same rows and groups as the browser's (../WorkspaceList.ts), as
 // cards under group headings. A tap opens a workspace; the round check at a row's end marks it done
-// (there's no hover on a phone), and a long press offers Mark done and Archive. With working agents
+// (there's no hover on a phone), and a long press offers Select, Mark done and Archive. With
+// `selected` set the list is picking: a row is a checkbox and a tap picks it. With working agents
 // folded, a group shows one "3 agents working" row that opens them. The app owns the rows; the
 // Display menu (WorkspaceDisplayMenu) sets how they're grouped, ordered and what they show.
 //
@@ -33,6 +34,7 @@ const { t } = labels(workspaceListLabels)
 const Message = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PressedRow: { workspace: Schema.String },
 	PressedDone: { workspace: Schema.String },
+	PressedPick: { workspace: Schema.String },
 	PressedGroup: { group: Schema.String },
 	PressedNew: { group: Schema.String },
 	PressedWorking: { group: Schema.String },
@@ -55,7 +57,8 @@ const styles = themed((t) => ({
 	count: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
 	card: { backgroundColor: t.color.panel, borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, overflow: "hidden" },
 	row: { flexDirection: "row", alignItems: "center", paddingStart: t.space.lg },
-	open: { flex: 1, minWidth: 0, minHeight: t.density.listRow, paddingVertical: t.space.md, gap: t.space.xxs, justifyContent: "center" },
+	open: { flex: 1, minWidth: 0, minHeight: t.density.listRow, paddingVertical: t.space.md, justifyContent: "center" },
+	stack: { gap: t.space.xxs },
 	pressed: { backgroundColor: t.color.pressed },
 	current: { backgroundColor: t.color.selected },
 	top: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
@@ -67,6 +70,11 @@ const styles = themed((t) => ({
 	meta: { ...t.type.meta, color: t.color.muted, flexShrink: 1 },
 	change: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	done: { width: t.density.listRow, minHeight: t.density.listRow, alignItems: "center", justifyContent: "center" },
+	pick: { width: t.density.chip - t.space.xs, height: t.density.chip - t.space.xs, borderRadius: t.corner.pill, borderWidth: t.stroke.control, borderColor: t.color.lineStrong, alignItems: "center", justifyContent: "center" },
+	pickOn: { backgroundColor: t.color.accent, borderColor: t.color.accent },
+	picked: { backgroundColor: t.color.selected },
+	pickRow: { flexDirection: "row", alignItems: "center", gap: t.space.md },
+	pickText: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	ring: { width: t.density.chip - t.space.xs, height: t.density.chip - t.space.xs, borderRadius: t.corner.pill, borderWidth: t.stroke.control, borderColor: t.color.lineStrong, alignItems: "center", justifyContent: "center" },
 	quiet: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.lg },
 	quietText: { ...t.type.meta, color: t.color.muted },
@@ -90,6 +98,7 @@ export const WorkspaceList = /* @__PURE__ */ Native.component({
 			return row === undefined ? $.model : $.emit(WorkspaceListEvents.RequestedOpen({ workspace, href: row.href }))
 		},
 		PressedDone: ($, { workspace }) => (actionsOf($.props).includes("done") ? $.emit(WorkspaceListEvents.RequestedDone({ workspace })) : $.model),
+		PressedPick: ($, { workspace }) => ($.props.selected !== undefined && findRow($.props.groups, workspace) !== undefined ? $.emit(WorkspaceListEvents.RequestedPick({ workspace, picked: !$.props.selected.includes(workspace) })) : $.model),
 		PressedGroup: ($, { group }) => {
 			const found = $.props.groups.find((g) => g.id === group)
 			return found === undefined ? $.model : $.emit(WorkspaceListEvents.RequestedToggleGroup({ group, collapsed: found.collapsed !== true }))
@@ -101,6 +110,7 @@ export const WorkspaceList = /* @__PURE__ */ Native.component({
 			const closed = $.evolve({ menu: contextMenuClosed })
 			if (workspace === null || findRow($.props.groups, workspace) === undefined) return closed
 			const can = actionsOf($.props)
+			if (value === "select" && can.includes("select")) return closed.emit(WorkspaceListEvents.RequestedPick({ workspace, picked: true }))
 			if (value === "done" && can.includes("done")) return closed.emit(WorkspaceListEvents.RequestedDone({ workspace }))
 			if (value === "archive" && can.includes("archive")) return closed.emit(WorkspaceListEvents.RequestedArchive({ workspace }))
 			return closed
@@ -110,16 +120,22 @@ export const WorkspaceList = /* @__PURE__ */ Native.component({
 		const theme = themeOf(h)
 		const s = styles(theme)
 		const props = h.props
-		const can = actionsOf({ can: props.can, archivable: props.archivable })
+		const picking = props.selected !== undefined
+		// while picking, a row only picks: no done check, no long press
+		const can: ReadonlyArray<WorkspaceAction> = picking ? [] : actionsOf({ can: props.can, archivable: props.archivable })
 		const facts = props.display?.facts ?? ["activity", "branch", "change", "age", "owner"]
 		const shows = (f: (typeof facts)[number]) => facts.includes(f)
 		const target = model.menu.target === null ? undefined : findRow(props.groups, model.menu.target)
 		const entries: ReadonlyArray<MenuEntry> = [
+			...(can.includes("select") ? [{ _tag: "Item" as const, value: "select", label: t(h, "workspaceList.select") }] : []),
 			...(can.includes("done") ? [{ _tag: "Item" as const, value: "done", label: t(h, "workspaceList.done") }] : []),
 			...(can.includes("archive") ? [{ _tag: "Item" as const, value: "archive", label: t(h, "workspaceList.archive") }] : []),
 		]
 		const row = (w: WorkspaceRow, last: boolean) => {
 			const here = w.id === props.current
+			const on = props.selected?.includes(w.id) === true
+			// at the largest text sizes the title takes two lines and the time joins the facts under it
+			const stacked = theme.textScale >= LARGE_TEXT
 			const words = shows("activity") ? w.activity ?? statusWords[w.status] : ""
 			const change = shows("change") && (w.additions ?? 0) + (w.deletions ?? 0) > 0 ? `+${w.additions ?? 0} −${w.deletions ?? 0}` : ""
 			const said = words !== "" && words !== statusWords[w.status] ? words : shows("branch") ? w.branch : undefined
@@ -128,24 +144,28 @@ export const WorkspaceList = /* @__PURE__ */ Native.component({
 				w.title, shows("age") ? w.age : undefined, w.status !== "idle" ? statusWords[w.status] : undefined, shows("owner") ? w.owner : undefined, said, change || undefined, w.unread === true ? "unread" : undefined,
 			].filter((p) => p !== undefined && p !== "").join(", ")
 			return h.view.key(w.id).children(
-				h.view.style({ ...s.row, ...(here ? s.current : {}) }).children(
-					Pressable(h, { onPress: Message.PressedRow({ workspace: w.id }), ...(entries.length > 0 ? { onLongPress: Message.ChangedMenu({ menu: { open: true, target: w.id, submenu: null } }) } : {}), props: { ...pressFeedback(s.pressed) } })
-						.style(s.open)
-						.prop("role", "button")
+				h.view.style({ ...s.row, ...(here && !picking ? s.current : {}), ...(on ? s.picked : {}) }).children(
+					Pressable(h, { onPress: picking ? Message.PressedPick({ workspace: w.id }) : Message.PressedRow({ workspace: w.id }), ...(entries.length > 0 ? { onLongPress: Message.ChangedMenu({ menu: { open: true, target: w.id, submenu: null } }) } : {}), props: { ...pressFeedback(s.pressed) } })
+						.style({ ...s.open, ...(picking ? s.pickRow : {}) })
+						.prop("role", picking ? "checkbox" : "button")
 						.prop("testID", `workspace-${w.id}`)
 						.prop("accessibilityLabel", spoken)
-						.prop("accessibilityState", a11yState({ selected: here }))
+						.prop("accessibilityState", picking ? a11yState({ checked: on }) : a11yState({ selected: here }))
 						.children(
-							h.view.style(s.top).children(
-								h.text.style({ ...s.title, ...(w.unread === true ? s.unreadTitle : {}) }).prop("numberOfLines", 1).children(w.title),
-								w.unread === true && h.view.style(s.dot),
-								shows("age") && w.age !== undefined && h.text.style(s.age).children(w.age),
-							),
-							h.view.style(s.sub).children(
-								w.status !== "idle" && StatusBadge(h, { tone: toneOf(w.status), label: statusWords[w.status] }),
-								shows("owner") && w.owner !== undefined && h.text.style(s.meta).prop("numberOfLines", 1).children(w.owner),
-								said !== undefined && h.text.style(s.meta).prop("numberOfLines", 1).children(said),
-								change !== "" && h.text.style(s.change).children(change),
+							picking && h.view.style({ ...s.pick, ...(on ? s.pickOn : {}) }).children(on && Icon(h, "check", { size: 12, color: theme.color.accentFg })),
+							h.view.style(picking ? s.pickText : s.stack).children(
+								h.view.style(s.top).children(
+									h.text.style({ ...s.title, ...(w.unread === true ? s.unreadTitle : {}) }).prop("numberOfLines", stacked ? 2 : 1).children(w.title),
+									w.unread === true && h.view.style(s.dot),
+									!stacked && shows("age") && w.age !== undefined && h.text.style(s.age).children(w.age),
+								),
+								h.view.style(s.sub).prop("testID", `workspace-facts-${w.id}`).children(
+									stacked && shows("age") && w.age !== undefined && h.text.style(s.age).children(w.age),
+									w.status !== "idle" && StatusBadge(h, { tone: toneOf(w.status), label: statusWords[w.status] }),
+									shows("owner") && w.owner !== undefined && h.text.style(s.meta).prop("numberOfLines", 1).children(w.owner),
+									said !== undefined && h.text.style(s.meta).prop("numberOfLines", 1).children(said),
+									change !== "" && h.text.style(s.change).children(change),
+								),
 							),
 						),
 					can.includes("done") && Pressable(h, { onPress: Message.PressedDone({ workspace: w.id }), props: { ...pressFeedback(s.pressed) } })

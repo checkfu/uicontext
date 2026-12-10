@@ -84,8 +84,8 @@ export const defaultWorkspaceDisplay: WorkspaceDisplay = { grouping: "repository
 /** The archive delays the Display menu offers, in hours: an hour, a day, three days, a week. */
 export const ARCHIVE_AFTER = [1, 24, 72, 168] as const
 
-/** What a row offers beside opening: marking it done, archiving it. */
-export const WorkspaceAction = /* @__PURE__ */ Schema.Literals(["done", "archive"])
+/** What a row offers beside opening: marking it done, archiving it, picking it with others. */
+export const WorkspaceAction = /* @__PURE__ */ Schema.Literals(["done", "archive", "select"])
 export type WorkspaceAction = typeof WorkspaceAction.Type
 
 export const WorkspaceListProps = /* @__PURE__ */ Schema.Struct({
@@ -95,8 +95,10 @@ export const WorkspaceListProps = /* @__PURE__ */ Schema.Struct({
 	current: Schema.optional(Schema.String),
 	/** the keys the app listens for to start a workspace, shown on the first New row: "N" */
 	newShortcut: Schema.optional(Schema.String),
-	/** what a row offers on hover or focus: "done" (a check) and "archive" */
+	/** what a row offers on hover or focus: "done" (a check) and "archive"; "select" puts Select first in a phone's long-press menu */
 	can: Schema.optional(Schema.Array(WorkspaceAction)),
+	/** picking several to act on at once: the ids picked so far. While it's set, a row is a checkbox and a press picks it */
+	selected: Schema.optional(Schema.Array(Schema.String)),
 	/** @deprecated use `can: ["archive"]` */
 	archivable: Schema.optional(Schema.Boolean),
 	/** how the person chose to see the rows: folding working agents and the facts a row shows (the app arranges the groups with arrangeWorkspaces) */
@@ -114,6 +116,8 @@ export const WorkspaceListEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** start a workspace in a repository */
 	RequestedNew: { group: Schema.String },
 	RequestedToggleGroup: { group: Schema.String, collapsed: Schema.Boolean },
+	/** pick or unpick a workspace; the first pick (Select, on a phone's long press) starts picking */
+	RequestedPick: { workspace: Schema.String, picked: Schema.Boolean },
 })
 
 /** What a row offers, with the old `archivable` read as "archive". */

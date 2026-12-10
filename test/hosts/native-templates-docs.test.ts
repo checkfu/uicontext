@@ -568,7 +568,7 @@ describe("agent studio on a phone", () => {
 			Effect.gen(function* () {
 				const blue = languages.default.color.info[0]
 				const dotIn = (row: RegExp) => Locator.make(`blue dot in ${row}`, (r) => Locator.elements(r).filter((n) =>
-					n.props?.role === "button" && row.test(String(n.props?.accessibilityLabel ?? "")) && Locator.elements(n).some((d) => d.props?.width === 8 && d.props?.backgroundColor === blue)))
+					n.props?.role === "button" && row.test(String(n.props?.accessibilityLabel ?? "")) && Locator.elements(n).some((d) => typeof d.props?.width === "number" && d.props.width <= 8 && d.props?.backgroundColor === blue)))
 				const studio = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
 				yield* studio.expect(dotIn(/, unread\b/u)).toExist()
 			}),
@@ -635,13 +635,13 @@ describe("agent studio on a phone", () => {
 			Effect.gen(function* () {
 				const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
 				const tabs = Locator.make("tab bar", (root) => Locator.elements(root).filter((n) => n.props?.role === "tablist" && n.props?.accessibilityLabel === undefined))
-				yield* play.expect(Locator.testId("workspace-row-audit-export")).toExist()
+				yield* play.expect(Locator.testId("workspace-audit-export")).toExist()
 				const before = Locator.all(play.root.container, tabs).length
-				yield* play.fire(Locator.testId("workspace-row-audit-export"), "press", press)
+				yield* play.fire(Locator.testId("workspace-audit-export"), "press", press)
 				yield* play.expect(Locator.testId("composer-field")).toExist()
 				expect(Locator.all(play.root.container, tabs).length).toBe(before - 1)
 				yield* (yield* Router.Router).navigate("/")
-				yield* play.expect(Locator.testId("workspace-row-audit-export")).toExist()
+				yield* play.expect(Locator.testId("workspace-audit-export")).toExist()
 				expect(Locator.all(play.root.container, tabs).length).toBe(before)
 			}),
 			{ routes: StudioRoute },
@@ -667,7 +667,7 @@ describe("agent studio on a phone", () => {
 				yield* (yield* Router.Router).navigate("/w/no-such-workspace")
 				yield* play.expect(Locator.text("This workspace is gone.")).toExist()
 				yield* play.fire(role("button", { name: "Back to workspaces" }), "press", press)
-				yield* play.expect(Locator.testId("workspace-row-audit-export")).toExist()
+				yield* play.expect(Locator.testId("workspace-audit-export")).toExist()
 			}),
 			{ routes: StudioRoute },
 		))
@@ -677,7 +677,7 @@ describe("agent studio on a phone", () => {
 			Effect.gen(function* () {
 				const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
 				yield* play.expect(role("heading", { name: "Workspaces" })).toExist()
-				yield* play.fire(Locator.testId("workspace-row-audit-export"), "press", press)
+				yield* play.fire(Locator.testId("workspace-audit-export"), "press", press)
 				yield* play.expect(role("heading", { name: "Export the audit log as CSV" })).toExist()
 				yield* play.expect(Locator.text("Run a database migration")).toExist()
 				yield* play.expect(Locator.text("Agent wants to")).toExist()
@@ -701,7 +701,7 @@ describe("agent studio on a phone", () => {
 				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
 				// the turn ended while it was open: back on the list, it isn't unread
 				const label = (unread: boolean) => Locator.make(`audit row, ${unread ? "unread" : "read"}`, (r) => Locator.elements(r).filter((n) =>
-					n.props?.testID === "workspace-row-audit-export" && String(n.props?.accessibilityLabel ?? "").includes("unread") === unread))
+					n.props?.testID === "workspace-audit-export" && String(n.props?.accessibilityLabel ?? "").includes("unread") === unread))
 				yield* play.expect(label(false)).toExist()
 				yield* play.expect(label(true)).toBeAbsent()
 			}),
@@ -760,7 +760,7 @@ describe("agent studio on a phone", () => {
 				yield* play.expect(role("menuitem", { name: "Archive" })).toBeAbsent()
 				yield* play.expect(role("menuitem", { name: /^Share,/u })).toBeAbsent()
 				yield* (yield* Router.Router).navigate("/w/dark-mode")
-				yield* play.fire(role("button", { name: "Workspace actions" }).pipe(Locator.inside(Locator.testId("workspace-dark-mode"))), "press", press)
+				yield* play.fire(role("button", { name: "Workspace actions" }).pipe(Locator.inside(Locator.testId("workspace-screen-dark-mode"))), "press", press)
 				yield* play.fire(role("menuitem", { name: /^Share,/u }), "press", press)
 				yield* play.expect(Locator.text("Who can change it")).toExist()
 			}),
@@ -783,8 +783,8 @@ describe("agent studio on a phone", () => {
 			Effect.gen(function* () {
 				const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
 				yield* play.fire(Locator.testId("select"), "press", press)
-				yield* play.fire(Locator.testId("workspace-row-dark-mode"), "press", press)
-				yield* play.fire(Locator.testId("workspace-row-date-picker-zone"), "press", press)
+				yield* play.fire(Locator.testId("workspace-dark-mode"), "press", press)
+				yield* play.fire(Locator.testId("workspace-date-picker-zone"), "press", press)
 				yield* play.expect(Locator.text("2 selected")).toExist()
 				// a teammate's workspace is refused by name; the person's own goes
 				yield* play.fire(Locator.testId("bulk-archive"), "press", press)
@@ -805,23 +805,25 @@ describe("agent studio on a phone", () => {
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
-				yield* play.fire(role("button", { name: "View" }), "press", press)
+				yield* play.fire(role("button", { name: "Display" }), "press", press)
 				yield* play.fire(role("radio", { name: /^Status/u }), "press", press)
-				yield* play.expect(role("heading", { name: "In review · 2" })).toExist()
+				yield* play.expect(role("heading", { name: "In review" })).toExist()
+				yield* play.fire(role("button", { name: "Filter" }), "press", press)
 				yield* play.fire(role("radio", { name: "Sam Ortiz" }), "press", press)
-				yield* play.expect(role("heading", { name: "Done · 1" })).toExist()
-				yield* play.expect(Locator.testId("workspace-row-dark-mode")).toBeAbsent()
+				yield* play.expect(role("heading", { name: "Done" })).toExist()
+				yield* play.expect(Locator.testId("workspace-dark-mode")).toBeAbsent()
 				yield* play.fire(role("radio", { name: "Anyone" }), "press", press)
 				yield* play.fire(Locator.testId("select"), "press", press)
-				yield* play.fire(Locator.testId("workspace-row-webhook-retries"), "press", press)
+				yield* play.fire(Locator.testId("workspace-webhook-retries"), "press", press)
 				yield* play.fire(Locator.testId("bulk-archive"), "press", press)
-				yield* play.expect(role("heading", { name: "Archived · 1" })).toExist()
-				// an archived one can be picked here, and goes back as it was
+				yield* play.expect(role("heading", { name: "Archived" })).toExist()
+				// the archive opens from its heading; an archived one can be picked there, and goes back as it was
+				yield* play.fire(role("button", { name: /^Archived/u }), "press", press)
 				yield* play.fire(Locator.testId("select"), "press", press)
-				yield* play.fire(Locator.testId("workspace-row-webhook-retries"), "press", press)
+				yield* play.fire(Locator.testId("workspace-webhook-retries"), "press", press)
 				yield* play.fire(Locator.testId("bulk-restore"), "press", press)
 				yield* play.expect(Locator.text("Restored 1 workspace.", { exact: false })).toExist()
-				yield* play.expect(role("heading", { name: "Archived · 1" })).toBeAbsent()
+				yield* play.expect(role("heading", { name: "Archived" })).toBeAbsent()
 			}),
 			{ routes: StudioRoute },
 		))

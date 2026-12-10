@@ -21,5 +21,7 @@ export const Sidebar = (h: Html.H<typeof Message.Type>, groups: ReadonlyArray<Wo
 			RequestedDone: ({ workspace }) => Message.RequestedDoneList({ workspace }),
 			RequestedNew: ({ group }) => Message.RequestedNewList({ group }),
 			RequestedToggleGroup: ({ group, collapsed }) => Message.RequestedToggleGroupList({ group, collapsed }),
+			// with `selected` set, a row picks instead of opening
+			RequestedPick: () => undefined,
 		},
 	})
