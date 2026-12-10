@@ -200,7 +200,7 @@ export const ThemePage = Html.component({
 		const values = themeValues[name]
 		const templates = templatesOf(name)
 		const preset = languagePresets.find((p) => p.id === name)
-		const note = templates.length === 0 ? "No template starts in it: it’s made for command surfaces." : `The ${templates.map((t) => t.title).join(" and ")} ${templates.length === 1 ? "template starts" : "templates start"} in it.`
+		const note = templates.length === 0 ? "Every template can wear it." : `The ${templates.map((t) => t.title).join(" and ")} ${templates.length === 1 ? "template starts" : "templates start"} in it.`
 		return h.div.attrs(sx(styles.page)).children(
 			h.div.attrs(sx(styles.detailBar)).children(
 				h.div.attrs(sx(styles.links)).children(

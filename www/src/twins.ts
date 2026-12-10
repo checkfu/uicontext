@@ -345,7 +345,7 @@ const themeTwin = (name: ThemeName) => {
 	const templates = Object.entries(templateThemes).filter(([slug, theme]) => theme === name && starters[slug] !== undefined)
 	return doc(
 		header(`${values.label} theme`, values.summary, `/themes/${name}`),
-		templates.length === 0 ? "No template starts in it: it’s made for command surfaces." : `Templates that start in it: ${templates.map(([slug]) => mdLink(starters[slug]!.title, `/blocks/${slug}`)).join(", ")}.`,
+		templates.length === 0 ? "Every template can wear it." : `Templates that start in it: ${templates.map(([slug]) => mdLink(starters[slug]!.title, `/blocks/${slug}`)).join(", ")}.`,
 		`${values.scheme === "system" ? "It follows the reader’s light or dark setting" : `It starts ${values.scheme}`}. Its sans-serif font is ${values.family.sans.split(",")[0]!.replaceAll("\"", "")}.`,
 		`## Use ${values.label}`,
 		"Apply the StyleX themes to your app’s root, or copy the roles as CSS variables or JSON for anything else.",
