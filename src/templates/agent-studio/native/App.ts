@@ -4,18 +4,19 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
+import { headedPage, type Page, pageOf, pastPageTitle, withPage } from "../../../native/LargeTitle.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { screenActions } from "../../../native/BarActions.ts"
 import { Button } from "../../../native/Button.ts"
 import { Icon } from "../../../native/Icon.ts"
 import { LayoutProvider, screenTransition } from "../../../native/Layout.ts"
-import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
+import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { pushTo, topOf, switchTab, SwitchTab } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { me, statusOf } from "../domain/Workspace.ts"
+import { titleOf as artifactTitle } from "../domain/Artifact.ts"
 import { GetBudget } from "../queries/GetBudget.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { GetRepoActions } from "../queries/GetRepoActions.ts"
@@ -76,7 +77,7 @@ const StudioShell = Native.component({
 	model: StudioModel,
 	message: StudioMessage,
 	reads: { theme: themeSource, locale: localeSource },
-	queries: { workspaces: { query: ListWorkspaces, args: () => ({}) } },
+	queries: { workspaces: { query: ListWorkspaces, args: () => ({}) }, routines: { query: GetRoutines, args: () => ({}) } },
 }).make({
 	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, creating: null, opened: 0 }),
 	update: {
@@ -107,11 +108,21 @@ const StudioShell = Native.component({
 			{ id: "routines", label: "Routines", href: link(StudioRoute.Routines({ search: {} })), icon: "clock" },
 			{ id: "settings", label: "Settings", href: link(StudioRoute.Settings()), icon: "settings" },
 		] }
-		const titleOf = (route: StudioRoute) => route._tag === "Workspace" ? workspaces.find((w) => w.id === route.params.id)?.title ?? "Workspace" : route._tag === "Usage" ? "Usage" : route._tag === "Settings" ? "Settings" : route._tag === "Artifacts" ? (route.search.artifact === undefined ? "Artifacts" : "Page") : route._tag === "Routines" ? (route.search.routine === undefined ? "Routines" : "Routine") : "Workspaces"
+		const routines = AsyncResult.getOrElse(h.queries.routines, () => [])
+		// a page or a routine is named in the bar by its own name
+		const pageNamed = (key: string) => workspaces.flatMap((w) => (w.artifacts ?? []).filter((a) => `${w.id}/${a.name}` === key).map(artifactTitle))[0]
+		const titleOf = (route: StudioRoute) => route._tag === "Workspace" ? workspaces.find((w) => w.id === route.params.id)?.title ?? "Workspace" : route._tag === "Usage" ? "Usage" : route._tag === "Settings" ? "Settings" : route._tag === "Artifacts" ? (route.search.artifact === undefined ? "Artifacts" : pageNamed(route.search.artifact) ?? "Page") : route._tag === "Routines" ? (route.search.routine === undefined ? "Routines" : routines.find((r) => r.id === route.search.routine)?.name ?? "Routine") : "Workspaces"
 		const title = titleOf(top)
+		// a page or a routine heads itself with its name: the bar's title waits until that is under the bar
+		const t = themeOf(h)
+		const headed = (entry: RouterStack.Entry<StudioRoute>): Page | undefined =>
+			entry.route._tag === "Artifacts" && entry.route.search.artifact !== undefined ? headedPage(entry, titleOf(entry.route), pastPageTitle(t, t.space.xl))
+				: entry.route._tag === "Routines" && entry.route.search.routine !== undefined ? headedPage(entry, titleOf(entry.route), pastPageTitle(t, t.space.lg))
+					: undefined
 		// a first screen draws its large title and scrolls it away
 		const pageFor = (entry: RouterStack.Entry<StudioRoute>): Page | undefined =>
-			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route), entry.route._tag === "Settings" ? "grouped" : undefined) : undefined
+			headed(entry) ?? (entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route), entry.route._tag === "Settings" ? "grouped" : undefined) : undefined)
+		const topEntry = model.stack.at(-1)
 		return Toaster(h, {
 			children: (toasts) => h.view.style({ flex: 1 }).children(
 				AppFrame(h, {
@@ -121,7 +132,8 @@ const StudioShell = Native.component({
 					tabBar: places.items,
 					current: currentLink(top),
 					title,
-					page: model.stack.length === 1 ? pageFor(model.stack[0]!) : undefined,
+					// a list's large title on a first screen; a page's or routine's own title on any
+					page: model.stack.length === 1 ? pageFor(model.stack[0]!) : topEntry === undefined ? undefined : headed(topEntry),
 					account: { name: me.name, meta: me.meta },
 					navigate: (href) => StudioMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => StudioMessage.ChangedDrawer({ open }) },

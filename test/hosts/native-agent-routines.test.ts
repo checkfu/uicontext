@@ -2,10 +2,11 @@ import { TestDevice } from "@effect/ui-native/testing"
 import { Router, RouterStack } from "effect/ui"
 import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer } from "effect"
-import { describe, it } from "vitest"
+import { describe, expect, it } from "vitest"
 import { AgentStudioNative } from "../../src/templates/agent-studio/native/App.ts"
 import { StudioRoute } from "../../src/templates/agent-studio/routes.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import { headedBar } from "./native.ts"
 
 // Routines on a phone: the list, one routine with Run now and its runs, a new one from a sheet, and
 // a teammate's routine that only its owner changes.
@@ -73,5 +74,16 @@ describe("routines on native", () => {
 			yield* play.expect(Locator.testId("new-workspace")).toBeAbsent()
 			yield* play.fire(Locator.testId("bar-edit"), "press", press)
 			yield* play.expect(Locator.text("Edit routine")).toExist()
+		})))
+
+	it("keeps a routine's name out of the bar until its own title scrolls under it", () =>
+		run(Effect.gen(function* () {
+			yield* (yield* Router.Router).navigate("/routines")
+			const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+			yield* play.fire(Locator.testId("routine-row-routine-checks"), "press", press)
+			yield* play.expect(Locator.testId("routine-on")).toExist()
+			const bar = headedBar(play.root)
+			expect(bar?.title).toBe("Fix failing checks")
+			expect(bar?.past).toBeGreaterThan(30)
 		})))
 })
