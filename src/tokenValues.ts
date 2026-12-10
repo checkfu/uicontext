@@ -22,9 +22,9 @@ export const colorValues = {
 	fg: { light: "#18181b", dark: "#fafafa" },
 	muted: { light: "#5c5c66", dark: "#a1a1aa" },
 	faint: { light: "#66666f", dark: "#9a9aa3" },
-	accent: { light: "#18181b", dark: "#fafafa" },
-	accentFg: { light: "#ffffff", dark: "#18181b" },
-	focusRing: { light: "#71717a", dark: "#a1a1aa" },
+	accent: { light: "#7a2248", dark: "#dd90ae" },
+	accentFg: { light: "#ffffff", dark: "#2a0b18" },
+	focusRing: { light: "#7a2248", dark: "#dd90ae" },
 	danger: { light: "#a32824", dark: "#fa9696" },
 	warning: { light: "#91420a", dark: "#fb9a4a" },
 	caution: { light: "#785204", dark: "#facc15" },
@@ -33,8 +33,8 @@ export const colorValues = {
 	done: { light: "#4f46e5", dark: "#a5b4fc" },
 	neutral: { light: "#66666f", dark: "#a1a1aa" },
 	agent: { light: "#643ac5", dark: "#c4b5fd" },
-	brand: { light: "#4353d6", dark: "#929dff" },
-	brandFg: { light: "#ffffff", dark: "#0b0c10" },
+	brand: { light: "#7a2248", dark: "#dd90ae" },
+	brandFg: { light: "#ffffff", dark: "#2a0b18" },
 	scrim: { light: "#00000066", dark: "#00000066" },
 } as const satisfies Record<string, ColorPair>
 

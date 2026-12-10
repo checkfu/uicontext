@@ -72,9 +72,11 @@ export const semantic = {
 		fg: pair("#18181b", "#fafafa"),
 		muted: pair("#5c5c66", "#a1a1aa"),
 		faint: pair("#66666f", "#9a9aa3"),
-		accent: pair("#18181b", "#fafafa"),
-		accentFg: pair("#ffffff", "#18181b"),
-		focusRing: pair("#71717a", "#a1a1aa"),
+		// the brand maroon: buttons, links, selection, toggles and the focus ring. Dark takes the same hue
+		// (355) lighter, so text and icons in it read at 6:1 or more on every dark surface
+		accent: pair("#7a2248", "#dd90ae"),
+		accentFg: pair("#ffffff", "#2a0b18"),
+		focusRing: pair("#7a2248", "#dd90ae"),
 		danger: pair("#a32824", "#fa9696"),
 		warning: pair("#91420a", "#fb9a4a"),
 		caution: pair("#785204", "#facc15"),
@@ -85,8 +87,8 @@ export const semantic = {
 		agent: pair("#643ac5", "#c4b5fd"),
 		// The product's own color, where a marketing page wants one: an eyebrow's dot, a link, the plan
 		// to pick, a call-to-action band. Text-safe on every surface. A theme's brand is its accent.
-		brand: pair("#4353d6", "#929dff"),
-		brandFg: pair("#ffffff", "#0b0c10"),
+		brand: pair("#7a2248", "#dd90ae"),
+		brandFg: pair("#ffffff", "#2a0b18"),
 		/** the dimmed page behind a modal, a sheet or a drawer */
 		scrim: pair("#00000066", "#00000066"),
 	},
