@@ -51,7 +51,8 @@ import { ListIssues } from "./queries/ListIssues.ts"
 import { ListNotifications } from "./queries/ListNotifications.ts"
 import { ListViews } from "./queries/ListViews.ts"
 import { GetSettings } from "./queries/Settings.ts"
-import { type IssueScope, IssueTrackerRoute, MINE, searchRoute, SIDEBAR, viewHref } from "./routes.ts"
+import { askHref, type IssueScope, IssueTrackerRoute, MINE, searchRoute, SIDEBAR, viewHref } from "./routes.ts"
+import { scopeOf, workspaceScope } from "./domain/Ask.ts"
 import { Issues, IssuesLive } from "./services/Issues.ts"
 import { pageKeys } from "../../PageKeys.ts"
 import { labels, localeOf, localeSource } from "../../Locale.ts"
@@ -78,6 +79,7 @@ import { ThemesPage } from "./pages/customers/ThemesPage.ts"
 
 /** Sign-in by email over a sample backend: any address, then 123456. Swap `sampleAuth()` for the app's `Auth`. */
 // releases carry their own date picker and calendar: they load when opened
+const AskPage = Component.lazy("AskPage", () => import("./pages/ask/AskPage.ts").then((module) => module.AskPage))
 const LoopsPage = Component.lazy("LoopsPage", () => import("./pages/loops/LoopsPage.ts").then((module) => module.LoopsPage))
 const RoadmapPage = Component.lazy("RoadmapPage", () => import("./pages/roadmap/RoadmapPage.ts").then((module) => module.RoadmapPage))
 const ReleasesPage = Component.lazy("ReleasesPage", () => import("./pages/releases/ReleasesPage.ts").then((module) => module.ReleasesPage))
@@ -210,7 +212,7 @@ const goKeys: ReadonlyArray<readonly [string, string, IssueTrackerRoute]> = [
 ]
 
 /** Screens with no command menu of their own: the root mounts the shared one there, so Mod+K works everywhere. */
-const menuless: ReadonlySet<IssueTrackerRoute["_tag"]> = new Set(["Documents", "Document", "Customers", "Customer", "Insights", "Drafts", "Favorites", "Releases", "Release", "Roadmap", "Loops", "Themes", "Settings", "SettingsTab"])
+const menuless: ReadonlySet<IssueTrackerRoute["_tag"]> = new Set(["Documents", "Document", "Customers", "Customer", "Insights", "Drafts", "Favorites", "Releases", "Release", "Roadmap", "Loops", "Ask", "Themes", "Settings", "SettingsTab"])
 
 /** The keyboard shortcut sheet's groups: what each key does, where. */
 const sheet: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, ReadonlyArray<string>]>]> = [
@@ -367,6 +369,7 @@ export const IssueTrackerNoDeps = Html.component({
 				case "Loops": return "loops"
 				case "Customers": case "Customer": case "Themes": return "customers"
 				case "Search": return "search"
+				case "Ask": return "ask"
 				case "Settings": case "SettingsTab": return "settings"
 				default: return undefined
 			}
@@ -417,6 +420,7 @@ export const IssueTrackerNoDeps = Html.component({
 			Releases: () => ReleasesPage(h, { key: "releases", props: { now } }),
 			Release: (r) => ReleasePage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now } }),
 			Themes: () => ThemesPage(h, { key: "themes", props: {} }),
+			Ask: (r) => AskPage(h, { key: `ask:${r.search.chat ?? ""}:${r.search.scope ?? ""}:${r.search.ref ?? ""}`, props: { scope: scopeOf(r.search.scope, r.search.ref), chat: r.search.chat ?? null, now } }),
 			Search: (r) => SearchPage(h, { key: "search", props: { query: r.search.q ?? "", now }, onEmit: onCreate }),
 			Settings: () => SettingsPage(h, { key: "settings", props: { tab: "members", now } }),
 			SettingsTab: (r) => SettingsPage(h, { key: "settings", props: { tab: r.params.tab, now } }),
@@ -434,6 +438,7 @@ export const IssueTrackerNoDeps = Html.component({
 			{ id: "inbox", label: "Inbox", href: IssueTrackerRoute.print(IssueTrackerRoute.Inbox()), icon: "inbox", count: loaded && unread > 0 ? unread : undefined },
 			{ id: "mine", label: "My issues", href: IssueTrackerRoute.print(IssueTrackerRoute.MyIssues()), icon: "person" },
 			{ id: "triage", label: "Triage", href: IssueTrackerRoute.print(IssueTrackerRoute.Triage()), icon: "funnel", count: loaded && triage > 0 ? triage : undefined },
+			{ id: "ask", label: "Ask", href: askHref(workspaceScope), icon: "chat" },
 			{ id: "drafts", label: "AI drafts", href: IssueTrackerRoute.print(IssueTrackerRoute.Drafts()), icon: "spark" },
 		] }
 		const screens: FrameSection = { label: "Workspace", items: [

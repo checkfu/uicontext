@@ -446,6 +446,22 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("asks about an issue from its bar, and changes it only after Confirm", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* (yield* Router.Router).navigate("/issues/WEB-43")
+				yield* play.fire(Locator.testId("ask-about"), "press", press)
+				yield* play.expect(Locator.text("Ask about this issue")).toExist()
+				yield* play.fire(Locator.text("Assign it to me"), "press", press)
+				yield* play.expect(Locator.text("About WEB-43 Inline errors for expired cards")).toExist()
+				yield* play.fire(role("button", { name: "Confirm" }), "press", press)
+				yield* play.expect(Locator.text("Assign 1 issue to Kwame Asare", { exact: false })).toExist()
+				yield* play.expect(role("button", { name: "Confirm" })).toBeAbsent()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("shows the roadmap with what slips, and a project's blockers can change", () =>
 		run(
 			Effect.gen(function* () {

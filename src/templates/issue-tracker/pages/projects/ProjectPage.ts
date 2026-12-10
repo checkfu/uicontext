@@ -1,5 +1,6 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { FavoriteStar } from "../../components/FavoriteStar.ts"
+import { AskLink } from "../../components/AskLink.ts"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
@@ -342,7 +343,7 @@ export const ProjectPageNoDeps = Html.component({
 		})
 		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Projects", href: IssueTrackerRoute.print(IssueTrackerRoute.Projects()) }, { label: project?.name ?? "Project" }],
-				actions: project === undefined ? [] : [FavoriteStar(h, { key: `favorite:${project.id}`, props: { kind: "project", target: project.id, label: project.name } })] }),
+				actions: project === undefined ? [] : [AskLink(h, { kind: "project", ref: project.id }), FavoriteStar(h, { key: `favorite:${project.id}`, props: { kind: "project", target: project.id, label: project.name } })] }),
 			h.div.attrs(sx(frame.scroll)).children(body()),
 			TrackerCommands(h, {
 				commands: navigationCommands(all, AsyncResult.getOrElse(h.queries.views, () => []), workspace, now),

@@ -3,7 +3,8 @@ import { type Item, type Property, type SavedView, Value } from "../../domain/Re
 import type { CommandItem } from "../../CommandMenu.ts"
 import { issueShortcuts, relationLabels, relationsOf, type RelationKey, relationKeys, statusGlyph } from "./domain/Issue.ts"
 import { cycleName, cycleState, type Workspace, activeTeams, emptyWorkspace } from "./domain/Workspace.ts"
-import { IssueTrackerRoute, MINE, searchRoute } from "./routes.ts"
+import { askRoute, IssueTrackerRoute, MINE, searchRoute } from "./routes.ts"
+import { workspaceScope } from "./domain/Ask.ts"
 import { issueValues } from "./domain/IssueValues.ts"
 
 // The command menu's commands, shared by every page: Mod+K jumps anywhere and starts a new issue,
@@ -46,6 +47,7 @@ export const navigationCommands = (issues: ReadonlyArray<Item>, views: ReadonlyA
 	return [
 		{ id: idOf({ _tag: "create" }), label: "New issue", group: "Issues", keywords: ["create", "add"], shortcut: ["C"] },
 		{ id: searchId(""), label: "Search issues", group: "Go to", keywords: ["find", "search"] },
+		{ id: go(askRoute(workspaceScope)), label: "Ask about the workspace", group: "Go to", keywords: ["ai", "question", "chat", "assistant"] },
 		{ id: go(IssueTrackerRoute.Inbox()), label: "Go to Inbox", group: "Go to", shortcut: ["G", "I"] },
 		{ id: go(IssueTrackerRoute.MyIssues()), label: "Go to My issues", group: "Go to", shortcut: ["G", "M"] },
 		{ id: go(IssueTrackerRoute.Triage()), label: "Go to Triage", group: "Go to", shortcut: ["G", "T"] },

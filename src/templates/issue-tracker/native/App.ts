@@ -28,7 +28,7 @@ import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListIssues } from "../queries/ListIssues.ts"
 import { ListNotifications } from "../queries/ListNotifications.ts"
 import { ListViews } from "../queries/ListViews.ts"
-import { IssueTrackerRoute, MINE, searchRoute } from "../routes.ts"
+import { askRoute, IssueTrackerRoute, MINE, searchRoute } from "../routes.ts"
 import { IssuesLive } from "../services/Issues.ts"
 import { ChangeAgentWork, ChangeCycle, ChangeInitiative, TrashProject, ChangeComment, ChangeFiles, DescribeIssue, ScheduleProject, SetBlockers, ChangeLinks, ChangeNotifications, ChangePullRequest, SummarizeDiscussion, CreateIssue, DecideSuggestion, EditIssue, SetIssueValues, TriageIssue } from "../writes.ts"
 import { ListSuggestions } from "../queries/ListSuggestions.ts"
@@ -46,6 +46,8 @@ import { FavoritesScreen } from "./screens/Favorites.ts"
 import { ReleaseScreen, ReleasesScreen } from "./screens/Releases.ts"
 import { RoadmapScreen } from "./screens/Roadmap.ts"
 import { LoopsScreen } from "./screens/Loops.ts"
+import { AskScreen } from "./screens/Ask.ts"
+import { type AskScope, scopeOf, workspaceScope } from "../domain/Ask.ts"
 import { FavoriteStar } from "./FavoriteStar.ts"
 import { favoriteKey } from "../../../domain/Favorites.ts"
 import { type FavoriteKind, favoriteHref, favoriteIcon } from "../domain/Favorites.ts"
@@ -130,6 +132,7 @@ const currentLink = (route: IssueTrackerRoute): string | undefined => {
 		case "Loops": return "loops"
 		case "Customers": case "Customer": case "Themes": return "customers"
 		case "Search": return "search"
+		case "Ask": return "ask"
 		case "Settings": case "SettingsTab": return "settings"
 		default: return undefined
 	}
@@ -155,6 +158,7 @@ const titleOf = (route: IssueTrackerRoute, workspace: Workspace): string => {
 		case "Customers": case "Customer": return "Customers"
 		case "Themes": return "Themes"
 		case "Search": return "Search"
+		case "Ask": return "Ask"
 		case "Settings": case "SettingsTab": return "Settings"
 		case "NotFound": case "SignIn": case "Join": return ""
 		default: return "Issues"
@@ -199,6 +203,16 @@ const favoriteOn = (route: IssueTrackerRoute, workspace: Workspace, issues: Read
 		case "Issues": return view(views.find((v) => !v.id.startsWith(MINE))?.id, false)
 		case "View": return view(route.params.view, false)
 		case "MyView": return view(route.params.view, true)
+		default: return undefined
+	}
+}
+
+/** What the bar's Ask is about on this screen: the issue, cycle or project it shows. */
+const askAbout = (route: IssueTrackerRoute): AskScope | undefined => {
+	switch (route._tag) {
+		case "Issue": return { kind: "issue", ref: route.params.id }
+		case "Cycle": return { kind: "cycle", ref: route.params.id }
+		case "Project": return { kind: "project", ref: route.params.id }
 		default: return undefined
 	}
 }
@@ -248,6 +262,7 @@ const screen = (s: Native.H<never>, route: IssueTrackerRoute, now: string, page?
 		Loops: () => LoopsScreen(s, { key: "loops", props: { now, ...withPage(page) } }),
 		Release: ({ params }) => ReleaseScreen(s, { key: `release:${params.id}`, props: { id: params.id, now } }),
 		Themes: () => ThemesScreen(s, { key: "themes", props: { ...withPage(page) } }),
+		Ask: ({ search }) => AskScreen(s, { key: `ask:${search.chat ?? ""}:${search.scope ?? ""}:${search.ref ?? ""}`, props: { scope: scopeOf(search.scope, search.ref), chat: search.chat ?? null, now } }),
 		Search: ({ search }) => SearchScreen(s, { key: "search", props: { query: search.q ?? "" } }),
 		Settings: () => SettingsScreen(s, { key: "settings", props: { tab: "members", now, ...withPage(page) } }),
 		SettingsTab: ({ params }) => SettingsScreen(s, { key: "settings", props: { tab: params.tab, now, ...withPage(page) } }),
@@ -354,11 +369,13 @@ const TrackerShell = Native.component({
 			{ id: "favorites", label: favorites.length === 0 ? "Star your favorites" : "Edit favorites", href: link(IssueTrackerRoute.Favorites()), icon: favorites.length === 0 ? "star" : "pencil" },
 		] }
 		const starOn = favoriteOn(top, workspace, AsyncResult.getOrElse(h.queries.issues, () => []), allViews, AsyncResult.getOrElse(h.queries.documents, () => []), AsyncResult.getOrElse(h.queries.releases, () => ({ pipelines: [], releases: [] })))
+		const askScope = askAbout(top)
 		const sections: ReadonlyArray<FrameSection> = [
 			places,
 			favoriteLinks,
 			{ label: "Plan", items: [
 				{ id: "triage", label: "Triage", href: link(IssueTrackerRoute.Triage()), icon: "funnel", ...(triage > 0 ? { count: triage } : {}) },
+				{ id: "ask", label: "Ask", href: link(askRoute(workspaceScope)), icon: "chat" },
 				{ id: "drafts", label: "AI drafts", href: link(IssueTrackerRoute.Drafts()), icon: "spark" },
 				{ id: "cycles", label: "Cycles", href: link(IssueTrackerRoute.Cycles()), icon: "clock" },
 				{ id: "projects", label: "Projects", href: link(IssueTrackerRoute.Projects()), icon: "target" },
@@ -394,6 +411,7 @@ const TrackerShell = Native.component({
 					drawer: { open: model.drawer, onOpenChange: (open) => TrackerMessage.ChangedDrawer({ open }) },
 					...(panes.list.length > 1 ? { back: { onPress: TrackerMessage.PressedBack() } } : {}),
 					actions: h.view.style({ flexDirection: "row" }).children(
+						askScope !== undefined && Button(h, { label: `Ask about this ${askScope.kind}`, iconOnly: true, emphasis: "ghost", icon: Icon(h, "chat", 20), onPress: TrackerMessage.Opened({ href: link(askRoute(askScope)) }), testID: "ask-about" }),
 						starOn !== undefined && FavoriteStar(h, { key: `favorite:${starOn.kind}:${starOn.target}`, props: starOn }),
 						// the search screen has its own field
 						top._tag !== "Search" && Button(h, { label: "Search", iconOnly: true, emphasis: "ghost", icon: Icon(h, "search", 20), onPress: TrackerMessage.PressedSearch(), testID: "search-issues" }),
