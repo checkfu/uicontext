@@ -26,11 +26,11 @@ type Say = (key: AgentPickerKey, vars?: Readonly<Record<string, string>>) => str
 
 export const effortKey = (e: Effort): AgentPickerKey => `agentPicker.effort.${e}`
 
-/** The button's words: "Quill 4 · High effort · Fast". */
-export const agentPickerLabel = (models: ReadonlyArray<AgentPickerModel>, value: AgentChoice, say: Say): string =>
+/** The button's words: "Quill 4 · High effort · Fast"; `short` (a phone's narrow row) drops "effort": "Quill 4 · High · Fast". */
+export const agentPickerLabel = (models: ReadonlyArray<AgentPickerModel>, value: AgentChoice, say: Say, short = false): string =>
 	[
 		models.find((m) => m.id === value.model)?.name ?? value.model,
-		value.effort === "default" ? null : say("agentPicker.effortOf", { effort: say(effortKey(value.effort)) }),
+		value.effort === "default" ? null : short ? say(effortKey(value.effort)) : say("agentPicker.effortOf", { effort: say(effortKey(value.effort)) }),
 		value.fast && hasFast(models, value.model) ? say("agentPicker.fastShort") : null,
 	].filter((w): w is string => w !== null && w !== "").join(" · ")
 

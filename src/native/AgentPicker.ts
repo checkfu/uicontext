@@ -10,7 +10,7 @@ export type { AgentPickerAgent, AgentPickerModel } from "../AgentPicker.core.ts"
 
 const { t } = labels(agentPickerLabels)
 
-// Agent Picker on a phone: the button reads "Quill 4 · High effort · Fast"; a sheet lists the agent,
+// Agent Picker on a phone: the button reads "Quill 4 · High · Fast"; a sheet lists the agent,
 // the model, the efforts that model takes and its fast mode. The choice is the caller's: `onChange`
 // asks for the next one, already kept to what its model takes.
 //
@@ -36,7 +36,7 @@ export const AgentPicker = <M>(h: Native.H<M>, o: AgentPickerOptions<M>) => {
 	return Menu(h, {
 		...(o.key === undefined ? {} : { key: o.key }),
 		props: {
-			label: agentPickerLabel(o.models, o.value, say),
+			label: agentPickerLabel(o.models, o.value, say, true),
 			title: t(h, "agentPicker.model"),
 			emphasis: "ghost",
 			size: o.size ?? "sm",

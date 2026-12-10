@@ -58,6 +58,6 @@ describe("default agent on native", () => {
 			yield* play.fire(role("button", { name: /^(Quill 4|Ember Pro)/u }), "press", press)
 			yield* play.fire(role("radio", { name: "Quill 4 Deep" }), "press", press)
 			yield* play.fire(role("radio", { name: "Max" }), "press", press)
-			yield* play.expect(role("button", { name: "Quill 4 Deep · Max effort" })).toExist()
+			yield* play.expect(role("button", { name: "Quill 4 Deep · Max" })).toExist()
 		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
 })

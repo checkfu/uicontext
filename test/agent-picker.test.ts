@@ -19,6 +19,7 @@ describe("agent picker", () => {
 		expect(agentPickerLabel(models, choice, say)).toBe("Quick · High effort · Fast")
 		expect(agentPickerLabel(models, { ...choice, model: "plain", effort: "default", fast: false }, say)).toBe("Plain")
 		expect(agentPickerLabel(models, { ...choice, model: "gone" }, say)).toBe("gone · High effort")
+		expect(agentPickerLabel(models, choice, say, true)).toBe("Quick · High · Fast")
 	})
 
 	it("lists the agent only when there's a choice, the model's efforts, and fast mode only where it has one", () => {

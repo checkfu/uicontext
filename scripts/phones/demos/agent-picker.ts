@@ -8,4 +8,4 @@ export default padded((h, s) => AgentPicker(h, {
 	agents: agentHarnesses,
 	value: s.get<AgentChoice>("choice", { harness: "studio", model: "quill-4", effort: "high", fast: false }),
 	onChange: s.set("choice"),
-}), press("Quill 4 · High effort"))
+}), press("Quill 4 · High"))
