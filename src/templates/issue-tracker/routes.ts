@@ -29,8 +29,6 @@ export const IssueTrackerRoute = Route.union({
 	IssueDrafts: Route.make("/drafts"),
 	/** what the AI drafted for you from a page and you haven't settled */
 	Drafts: Route.make("/ai-drafts"),
-	/** one team's week, written up: what shipped, what's in flight, what needs attention */
-	Digest: Route.make("/digest", { search: { team: Schema.optional(Schema.String) } }),
 	Documents: Route.make("/documents", { search: { team: Schema.optional(Schema.String) } }),
 	Document: Route.make("/documents/:id", { params: { id: Schema.String } }),
 	/** questions about the workspace, or one issue, cycle or project (`scope` and `ref`); `chat` opens a past one */

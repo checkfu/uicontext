@@ -555,21 +555,6 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
-	it("writes a team's weekly digest, and goes back a week", () =>
-		run(
-			Effect.gen(function* () {
-				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
-				yield* (yield* Router.Router).navigate("/digest")
-				yield* play.expect(Locator.text("No digest for this week yet. The week is still going: write it now, or again on Friday.")).toExist()
-				yield* play.fire(Locator.testId("digest-write"), "press", press)
-				yield* play.expect(Locator.text("Shipped")).toExist()
-				yield* play.expect(Locator.text("Write again")).toExist()
-				yield* play.fire(Locator.testId("digest-previous"), "press", press)
-				yield* play.expect(Locator.text("No digest was written for this week.")).toExist()
-			}),
-			{ routes: IssueTrackerRoute },
-		))
-
 	it("changes a project's blockers", () =>
 		run(
 			Effect.gen(function* () {
