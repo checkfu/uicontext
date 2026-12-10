@@ -3,13 +3,13 @@ import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
-import { formatNumber } from "../domain/Format.ts"
+import { formatCount, formatNumber } from "../domain/Format.ts"
 import { type Item, NewChoice, type Property, RecordViewEvents, type Value } from "../domain/Record.ts"
 import { Edit, fieldLocked, formatValue, isEmpty, optionOf, recordName, shownEdit } from "../domain/RecordQuery.ts"
-import { labels, localeRead } from "../locale/labels.ts"
+import { countLabel, labels, localeRead } from "../locale/labels.ts"
 import { localeSource } from "../locale/key.ts"
 import { recordListLabels } from "../locale/en/recordList.ts"
-import { createIn, type Entry, foldKey, groupKey, iconOnly, layoutOf, type RecordListColumn, RecordListEvents, RecordListProps, rowKey } from "../RecordList.core.ts"
+import { createIn, type Entry, foldKey, groupKey, iconOnly, layoutOf, type RecordListColumn, RecordListEvents, RecordListProps, rowKey, unfiltered } from "../RecordList.core.ts"
 import { themeSource } from "../theme/key.ts"
 import { Button } from "./Button.ts"
 import { EmptyState } from "./EmptyState.ts"
@@ -46,6 +46,8 @@ const RecordListMessage = UiSchema.TaggedEnum({
 	PressedAction: { action: Schema.String },
 	PressedClear: {},
 	PressedCreate: { group: Schema.optional(Schema.String) },
+	/** "Clear filters" under a list the filter thins out */
+	PressedClearFilters: {},
 	PressedChip: { item: Schema.String, key: Schema.String },
 	PickedValue: { value: Schema.NullOr(Schema.Union([Schema.String, Schema.Boolean])) },
 	ClosedPicker: {},
@@ -122,6 +124,8 @@ const styles = themed((t) => ({
 	closed: { transform: [{ rotate: "-90deg" }] },
 	groupLabel: { ...t.type.control, fontWeight: t.weight.semibold, color: t.color.fg, flexShrink: 1 },
 	count: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"], flex: 1 },
+	hiddenFooter: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: t.space.sm, minHeight: t.density.row, paddingHorizontal: t.space.xl, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
+	hiddenText: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	row: {
 		flexDirection: "row",
 		alignItems: "center",
@@ -234,6 +238,7 @@ export const RecordList = Native.component({
 			},
 			PressedClear: () => (model.selected.length === 0 && !model.selecting ? $.model : select([])),
 			PressedCreate: ({ group }) => $.emit(createIn(layout, group)),
+			PressedClearFilters: () => $.emit(RecordListNativeEvents.RequestedView({ view: unfiltered(props) })),
 			PressedChip: ({ item, key }) => {
 				const record = layout.byId.get(item)
 				const property = props.fields.find((f) => f.key === key)
@@ -264,14 +269,26 @@ export const RecordList = Native.component({
 
 		if (props.loading === true) return h.view.style(s.root).children(SkeletonList(h, { label: props.label, shape: "rows", count: 6 }))
 
+		// what the filter hides, and the way back: "41 issues hidden by filters · Clear filters"
+		const hiddenCount = props.noun === undefined ? countLabel(h, layout.hidden, "record", locale) : formatCount(layout.hidden, props.noun.one, props.noun.other, locale)
+		const filteredFooter =
+			layout.hidden > 0 &&
+			h.view.key("hidden").style(s.hiddenFooter).children(
+				h.text.style(s.hiddenText).children(t(h, "recordList.hiddenByFilters", { count: hiddenCount })),
+				Button(h, { label: t(h, "recordList.clearFilters"), size: "sm", emphasis: "ghost", onPress: RecordListMessage.PressedClearFilters() }),
+			)
+
 		if (layout.order.length === 0) {
 			return h.view.style(s.root).children(
 				notice,
-				EmptyState(h, {
-					title: props.empty?.title ?? "Nothing here",
-					...(props.empty?.hint === undefined ? {} : { hint: props.empty.hint }),
-					...(props.empty?.create === undefined ? {} : { actions: Button(h, { label: props.empty.create, tone: "primary", onPress: RecordListMessage.PressedCreate({}) }) }),
-				}),
+				layout.hidden > 0
+					? EmptyState(h, { title: t(h, "recordList.noneMatch") })
+					: EmptyState(h, {
+							title: props.empty?.title ?? "Nothing here",
+							...(props.empty?.hint === undefined ? {} : { hint: props.empty.hint }),
+							...(props.empty?.create === undefined ? {} : { actions: Button(h, { label: props.empty.create, tone: "primary", onPress: RecordListMessage.PressedCreate({}) }) }),
+						}),
+				filteredFooter,
 			)
 		}
 
@@ -399,13 +416,13 @@ export const RecordList = Native.component({
 				Pressable(h, { onPress: RecordListMessage.ToggledGroup({ group: entry.group.value }), props: { ...pressFeedback(s.pressed) } })
 					.style(s.groupToggle)
 					.prop("role", "button")
-					.prop("accessibilityLabel", `${entry.group.label}, ${formatNumber(entry.group.items.length, locale)}`)
+					.prop("accessibilityLabel", `${entry.group.label}, ${entry.total === undefined ? formatNumber(entry.group.items.length, locale) : t(h, "recordList.shownOfTotal", { shown: formatNumber(entry.group.items.length, locale), total: formatNumber(entry.total, locale) })}`)
 					.prop("accessibilityState", a11yState({ expanded: !entry.collapsed }))
 					.children(
 						h.view.style({ ...s.chevron, ...(entry.collapsed ? s.closed : {}) }).children(Icon(h, "chevronDown", { size: 14, color: theme.color.muted })),
 						entry.group.glyph !== undefined && h.view.prop("importantForAccessibility", "no-hide-descendants").children(GlyphView(h, entry.group.glyph)),
 						h.text.style(s.groupLabel).prop("numberOfLines", 1).children(entry.group.label),
-						h.text.style(s.count).children(formatNumber(entry.group.items.length, locale)),
+						h.text.style(s.count).children(entry.total === undefined ? formatNumber(entry.group.items.length, locale) : `${formatNumber(entry.group.items.length, locale)} / ${formatNumber(entry.total, locale)}`),
 					),
 				props.create !== undefined &&
 					Button(h, {
@@ -503,6 +520,7 @@ export const RecordList = Native.component({
 							...list.items.map((index) => list.item({ element: drawn(layout.entries[index]!), index })),
 						),
 			}),
+			filteredFooter,
 			picker(),
 		)
 		return props.menu === undefined

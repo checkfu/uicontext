@@ -3,7 +3,7 @@ import { Schema } from "effect"
 import { Outcome } from "./domain/Outcome.ts"
 import { RecordMenu } from "./RecordMenu.core.ts"
 import { FieldShortcut, Item, NewChoice, Property, RecordViewEvents, type Value, ViewInput, viewOf, visibleFields } from "./domain/Record.ts"
-import { filterItems, type Group, groupItems, ItemAction, sameValue, sortItems, TITLE } from "./domain/RecordQuery.ts"
+import { filterItems, type Group, groupItems, groupValue, isEmptyFilter, ItemAction, sameValue, sortItems, TITLE } from "./domain/RecordQuery.ts"
 import { nestRecords } from "./domain/RecordTree.ts"
 
 // What a record list is, on any host: its props, the events it asks the app for, and how records
@@ -95,7 +95,14 @@ export type RecordListEvents = typeof RecordListEvents.Type
 // --- layout ----------------------------------------------------------------------------------------
 
 export type Entry =
-	| { readonly _tag: "Group"; readonly group: Group; readonly collapsed: boolean; readonly depth: 1 | 2 }
+	| {
+			readonly _tag: "Group"
+			readonly group: Group
+			readonly collapsed: boolean
+			readonly depth: 1 | 2
+			/** while the filter hides some of the group's records: how many it has in all ("2 / 3") */
+			readonly total?: number
+		}
 	| {
 			readonly _tag: "Row"
 			readonly item: Item
@@ -120,6 +127,8 @@ export interface Layout {
 	readonly grouped: Property | undefined
 	/** the view's `subGroupBy` field, grouping rows inside each group */
 	readonly subGrouped: Property | undefined
+	/** how many records the view's filter hides: "41 hidden by filters" */
+	readonly hidden: number
 }
 
 /** A sub-group's value: its group's and its own, so collapsing one leaves its siblings alone. */
@@ -195,6 +204,23 @@ export const layoutOf = (props: RecordListProps, collapsed: ReadonlyArray<string
 		: props.fields.find((p) => p.key === view.subGroupBy)
 	const entries: Array<Entry> = []
 	const order: Array<Item> = []
+	// while the filter hides records, each group says how many it has in all
+	const hidden = isEmptyFilter(view.filter) ? 0 : records.length - filtered.length
+	const totals = new Map<string, number>()
+	if (hidden > 0 && grouped !== undefined) {
+		for (const item of records) {
+			const top = groupValue(item.values[grouped.key])
+			totals.set(top, (totals.get(top) ?? 0) + 1)
+			if (subGrouped !== undefined) {
+				const sub = `${top}${SUB}${groupValue(item.values[subGrouped.key])}`
+				totals.set(sub, (totals.get(sub) ?? 0) + 1)
+			}
+		}
+	}
+	const totalOf = (value: string, shown: number) => {
+		const total = totals.get(value)
+		return total === undefined || total <= shown ? {} : { total }
+	}
 	// with sub-items, each run of rows nests under its parents; a folded parent's rows are left out
 	const parent = view.subItems === undefined ? undefined : props.fields.find((p) => p.key === view.subItems)
 	const folded = collapsed.flatMap((key) => (key.startsWith("r:") ? [key.slice(2)] : []))
@@ -218,7 +244,7 @@ export const layoutOf = (props: RecordListProps, collapsed: ReadonlyArray<string
 	else {
 		for (const group of groupItems(sorted, grouped, { locale: props.locale })) {
 			const closed = collapsed.includes(group.value)
-			entries.push({ _tag: "Group", group, collapsed: closed, depth: 1 })
+			entries.push({ _tag: "Group", group, collapsed: closed, depth: 1, ...totalOf(group.value, group.items.length) })
 			if (subGrouped === undefined) {
 				rowsOf(group.items, group.value, !closed)
 				continue
@@ -226,7 +252,7 @@ export const layoutOf = (props: RecordListProps, collapsed: ReadonlyArray<string
 			for (const sub of groupItems(group.items, subGrouped, { locale: props.locale })) {
 				const value = `${group.value}${SUB}${sub.value}`
 				const subClosed = collapsed.includes(value)
-				if (!closed) entries.push({ _tag: "Group", group: { ...sub, value }, collapsed: subClosed, depth: 2 })
+				if (!closed) entries.push({ _tag: "Group", group: { ...sub, value }, collapsed: subClosed, depth: 2, ...totalOf(value, sub.items.length) })
 				rowsOf(sub.items, value, !closed && !subClosed)
 			}
 		}
@@ -242,6 +268,7 @@ export const layoutOf = (props: RecordListProps, collapsed: ReadonlyArray<string
 		cells,
 		grouped,
 		subGrouped,
+		hidden,
 	}
 	layouts.set(props.records, { key: cacheKey, fields: props.fields, layout })
 	return layout
@@ -249,6 +276,12 @@ export const layoutOf = (props: RecordListProps, collapsed: ReadonlyArray<string
 
 /** The key a folded parent row keeps in `collapsed`, beside the folded groups. */
 export const foldKey = (id: string) => rowKey(id)
+
+/** The view with its filter cleared, for "Clear filters" under a filtered list. */
+export const unfiltered = (props: RecordListProps) => {
+	const view = viewOf(props.view, "list")
+	return { ...view, filter: { conditions: [], match: view.filter.match } }
+}
 
 /** A column that shows only its value's glyph. */
 export const iconOnly = (column: RecordListColumn) => (column.iconOnly ?? column.compact) === true
