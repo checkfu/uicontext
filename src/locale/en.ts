@@ -38,7 +38,6 @@ import { workflowEditorLabels } from "./en/workflowEditor.ts"
 import { aiDraftLabels } from "./en/aiDraft.ts"
 import { calloutLabels } from "./en/callout.ts"
 import { carouselLabels } from "./en/carousel.ts"
-import { cartLabels } from "./en/cart.ts"
 import { changeSummaryLabels } from "./en/changeSummary.ts"
 import { channelLabels } from "./en/channel.ts"
 import { channelBrowserLabels } from "./en/channelBrowser.ts"
@@ -161,7 +160,6 @@ import { notificationMatrixLabels } from "./en/notificationMatrix.ts"
 import { formBuilderLabels } from "./en/formBuilder.ts"
 import { numberInputLabels } from "./en/numberInput.ts"
 import { numberScrubberLabels } from "./en/numberScrubber.ts"
-import { orderSummaryLabels } from "./en/orderSummary.ts"
 import { orgChartLabels } from "./en/orgChart.ts"
 import { pageHeaderLabels } from "./en/pageHeader.ts"
 import { pageTitleLabels } from "./en/pageTitle.ts"
@@ -177,7 +175,6 @@ import { pivotTableLabels } from "./en/pivotTable.ts"
 import { pluginMenuLabels } from "./en/pluginMenu.ts"
 import { pollLabels } from "./en/poll.ts"
 import { presenceLabels } from "./en/presence.ts"
-import { productCardLabels } from "./en/productCard.ts"
 import { projectKnowledgeLabels } from "./en/projectKnowledge.ts"
 import { promptSuggestionsLabels } from "./en/promptSuggestions.ts"
 import { promptTemplateLabels } from "./en/promptTemplate.ts"
@@ -265,8 +262,6 @@ import { chatFindLabels } from "./en/chatFind.ts"
 import { uploadLabels } from "./en/upload.ts"
 import { uploadQueueLabels } from "./en/uploadQueue.ts"
 import { usageLabels } from "./en/usage.ts"
-import { variantEditorLabels } from "./en/variantEditor.ts"
-import { variantPickerLabels } from "./en/variantPicker.ts"
 import { versionHistoryLabels } from "./en/versionHistory.ts"
 import { videoPlayerLabels } from "./en/videoPlayer.ts"
 import { viewportLabels } from "./en/viewport.ts"
@@ -320,7 +315,6 @@ export const en = {
 	...aiDraftLabels,
 	...calloutLabels,
 	...carouselLabels,
-	...cartLabels,
 	...changeSummaryLabels,
 	...channelLabels,
 	...channelBrowserLabels,
@@ -443,7 +437,6 @@ export const en = {
 	...formBuilderLabels,
 	...numberInputLabels,
 	...numberScrubberLabels,
-	...orderSummaryLabels,
 	...orgChartLabels,
 	...pageHeaderLabels,
 	...pageTitleLabels,
@@ -459,7 +452,6 @@ export const en = {
 	...pluginMenuLabels,
 	...pollLabels,
 	...presenceLabels,
-	...productCardLabels,
 	...projectKnowledgeLabels,
 	...promptSuggestionsLabels,
 	...promptTemplateLabels,
@@ -547,8 +539,6 @@ export const en = {
 	...uploadLabels,
 	...uploadQueueLabels,
 	...usageLabels,
-	...variantEditorLabels,
-	...variantPickerLabels,
 	...versionHistoryLabels,
 	...videoPlayerLabels,
 	...viewportLabels,

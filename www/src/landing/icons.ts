@@ -15,14 +15,10 @@ const paths = {
 	pen: "m4 20 4-1 11-11-3-3L5 16l-1 4Zm10-13 3 3",
 	shapes: "M4 4h7v7H4zm13 0a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7ZM7.5 14 11 20H4l3.5-6Zm6.5 1h6v5h-6z",
 	dashboard: "M4 4h16v16H4zm4 12v-4m4 4V8m4 8v-6",
-	people: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 9a6 6 0 0 1 12 0m1-9a3 3 0 1 0 0-6m2 15h3a5 5 0 0 0-4-5",
 	chart: "M4 4v16h16M7 15l4-4 3 3 5-6",
 	mail: "M4 6h16v12H4zm0 0 8 7 8-7",
 	calendar: "M5 5h14v15H5zm0 5h14M9 3v4m6-4v4",
-	help: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm-2.5-11.5a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.6-.8 1.1v.5m0 3v.01",
-	bag: "M6 8h12l-1 12H7L6 8Zm3 0V6a3 3 0 0 1 6 0v2",
 	grid: "M4 4h16v16H4zm0 6h16M4 15h16M10 4v16",
-	assistant: "M12 21a9 9 0 1 0-8-4.9L3 21l4.9-1A9 9 0 0 0 12 21Zm-4-9h.01M12 12h.01M16 12h.01",
 } as const
 
 export type AppIconName = keyof typeof paths

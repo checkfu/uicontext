@@ -3,42 +3,12 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { barHeights, SparkBars } from "../src/charts/SparkBars.ts"
 import { KeyHints, spokenHint } from "../src/KeyHints.ts"
-import { OrderSummary, orderTotals } from "../src/OrderSummary.ts"
 import { isDark, SwatchPicker } from "../src/SwatchPicker.ts"
 import { splitName, ThumbnailTile } from "../src/ThumbnailTile.ts"
 import { ssr, textOf } from "./kit-harness.ts"
 
 const page = (view: (h: Html.H<never>) => unknown) =>
 	Html.component({ name: "Page", model: Schema.Struct({}), message: Schema.Never }).make({ init: () => ({}), update: ($) => $.model, view: (h) => view(h as never) as never })
-
-describe("order summary", () => {
-	const lines = [
-		{ id: "a", name: "Tote", quantity: 1, unitPrice: 6800 },
-		{ id: "b", name: "Mug", quantity: 2, unitPrice: 2400 },
-	]
-	it("sums in cents, taxing once after the discount", () => {
-		const t = orderTotals({ lines, discount: { label: "TEN", amount: 1160 }, shipping: 0, taxRate: 0.0825 })
-		expect(t).toEqual({ items: 3, subtotal: 11600, discount: 1160, shipping: 0, tax: 861, total: 11301 })
-	})
-
-	it("finds the tax inside prices that include it, and never discounts below zero", () => {
-		const t = orderTotals({ lines: [{ id: "x", name: "Plan", quantity: 1, unitPrice: 11900 }], taxRate: 0.19, taxIncluded: true })
-		expect(t.tax).toBe(1900)
-		expect(t.total).toBe(11900)
-		expect(t.shipping).toBeNull()
-		expect(orderTotals({ lines, discount: { label: "ALL", amount: 99999 } }).total).toBe(0)
-	})
-
-	it("writes amounts in the order's currency, and Free for no shipping", async () => {
-		const html = await ssr(page((h) => OrderSummary(h, { currency: "USD", locale: "en-US", lines, shipping: 0, taxRate: 0.0825 })), {})
-		expect(textOf(html)).toContain("$116.00")
-		expect(textOf(html)).toContain("Free")
-		expect(textOf(html)).toContain("$125.57")
-		const yen = await ssr(page((h) => OrderSummary(h, { currency: "JPY", locale: "en-US", lines: [{ id: "t", name: "Tea", quantity: 2, unitPrice: 1200 }] })), {})
-		expect(textOf(yen)).toContain("¥2,400")
-		expect(textOf(yen)).toContain("Calculated at next step")
-	})
-})
 
 describe("swatch picker", () => {
 	it("puts a light check on dark colors", () => {

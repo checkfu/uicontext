@@ -2,7 +2,6 @@ import { describe, it } from "vitest"
 import { HtmlLocator, HtmlScene } from "effect/ui/html/testing"
 import { AddressInput, AddressInputEvents } from "../src/AddressInput.ts"
 import { Timesheet, TimesheetEvents } from "../src/Timesheet.ts"
-import { VariantEditor, VariantEditorEvents } from "../src/VariantEditor.ts"
 
 // The app owns each piece's value; the piece keeps only text mid-edit. A piece asks for a change;
 // when the app keeps the old value (a scene never changes props), the piece shows the old value.
@@ -38,23 +37,5 @@ describe("timesheet", () => {
 			.type(monday, "7.5x")
 			.expect(monday).toHaveValue("7.5x")
 			.expect(monday).toHaveAttribute("aria-invalid", "true")
-	})
-})
-
-describe("variant editor", () => {
-	const value = { options: [{ name: "Size", values: ["S"] }], variants: [{ values: ["S"], price: 10, sku: "TEE-S", stock: 3, offered: true }] }
-
-	it("shows the app's SKU and price when the app keeps them", () => {
-		const s = HtmlScene.start(VariantEditor, { label: "Variants", value, locale: "en-US" })
-		const sku = HtmlLocator.label("SKU, S")
-		const price = HtmlLocator.label("Price, S")
-		s.type(sku, "TEE-X")
-			.emitted(VariantEditorEvents.RequestedChange({ value: { ...value, variants: [{ ...value.variants[0]!, sku: "TEE-X" }] } }))
-			.expect(sku).toHaveValue("TEE-S")
-			.type(price, "12")
-			.expect(price).toHaveValue("12")
-			.blur(price)
-			.emitted(VariantEditorEvents.RequestedChange({ value: { ...value, variants: [{ ...value.variants[0]!, price: 12 }] } }))
-			.expect(price).toHaveValue("10")
 	})
 })
