@@ -119,7 +119,7 @@ export class Base extends Context.Service<Base, {
 			saveView: (table, { id, label, view }) => roundTrip(Effect.gen(function* () {
 				const all = (yield* Ref.get(views))[table]
 				const existing = id === null ? undefined : all.find((v) => v.id === id)
-				const saved = existing !== undefined ? { ...existing, view } : { id: `view-${yield* Ref.getAndUpdate(next, (x) => x + 1)}`, label, view }
+				const saved = existing !== undefined ? { ...existing, label, view } : { id: `view-${yield* Ref.getAndUpdate(next, (x) => x + 1)}`, label, view }
 				yield* Ref.update(views, (v) => ({ ...v, [table]: existing !== undefined ? all.map((x) => (x.id === saved.id ? saved : x)) : [...all, saved] }))
 				return saved
 			})),

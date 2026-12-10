@@ -581,6 +581,33 @@ const base = await Effect.gen(function* () {
 }).pipe(Effect.provide(Base.sample.pipe(Layer.provide(fast))), Effect.runPromise)
 
 describe("tables on native", () => {
+	it("renames, duplicates and deletes a view from a long press in the drawer", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TablesNative, RouterStack.props(TablesRoute))
+				const drawer = () => play.fire(role("button", { name: "Show navigation" }), "press", press)
+				yield* drawer()
+				yield* play.fire(role("link", { name: "Pipeline" }), "longPress", press)
+				yield* play.fire(role("menuitem", { name: "Rename…" }), "press", press)
+				yield* play.fire(Locator.testId("view-name"), "input", { value: "Deals" })
+				yield* play.fire(Locator.testId("view-name-save"), "press", press)
+				yield* play.expect(Locator.testId("view-name")).toBeAbsent()
+				yield* play.expect(Locator.text("Deals")).toExist()
+				yield* drawer()
+				yield* play.expect(role("link", { name: "Deals" })).toExist()
+				yield* play.fire(role("link", { name: "Deals" }), "longPress", press)
+				yield* play.fire(role("menuitem", { name: "Duplicate" }), "press", press)
+				yield* play.expect(role("link", { name: "Deals copy" })).toExist()
+				yield* play.fire(role("link", { name: "Deals copy" }), "longPress", press)
+				yield* play.fire(role("menuitem", { name: "Delete view…" }), "press", press)
+				yield* play.fire(role("button", { name: "Delete view" }), "press", press)
+				yield* drawer()
+				yield* play.expect(role("link", { name: "Deals copy" })).toBeAbsent()
+				yield* play.expect(role("link", { name: "Deals" })).toExist()
+			}),
+			{ routes: TablesRoute },
+		))
+
 	it("says when a table can't load, and offers to try again", () =>
 		run(
 			Effect.gen(function* () {
