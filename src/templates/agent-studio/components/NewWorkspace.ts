@@ -12,7 +12,8 @@ import { Switch } from "../../../Switch.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, elevation, font, space, stroke, family } from "../../../tokens.stylex.ts"
 import { Effort, harnesses, Mode, Model, type ModelInfo, models } from "../domain/Workspace.ts"
-import { type AgentChoice, type ChoiceSource, type DefaultAgent, effortsOf, hasFast, startingChoice, tuned } from "../../../domain/AgentDefault.ts"
+import { AgentChoice, type ChoiceSource, type DefaultAgent, startingChoice, tuned } from "../../../domain/AgentDefault.ts"
+import { AgentPicker } from "../../../AgentPicker.ts"
 import { GetSettings } from "../queries/GetSettings.ts"
 import { EmptyState } from "../../../States.ts"
 import { GetCapabilities } from "../queries/GetCapabilities.ts"
@@ -20,7 +21,7 @@ import { ListModels } from "../queries/ListModels.ts"
 import { ListBranches } from "../queries/ListBranches.ts"
 import { ListRepos } from "../queries/ListRepos.ts"
 import { Workspaces, WorkspacesLive } from "../services/Workspaces.ts"
-import { effortOptions, modelOptions, ModeSwitch, PillSelect } from "./Pickers.ts"
+import { ModeSwitch, PillSelect } from "./Pickers.ts"
 import { localeSource } from "../../../Locale.ts"
 
 // Start a workspace: the repository and the branch it starts from, what the agent should do, and how
@@ -36,6 +37,8 @@ export const NewWorkspaceMessage = UiSchema.TaggedEnum({
 	PickedEffort: { effort: Schema.String },
 	PickedHarness: { harness: Schema.String },
 	ToggledFast: { fast: Schema.Boolean },
+	/** the agent, model, effort and fast mode at once, from the agent picker */
+	PickedChoice: { choice: AgentChoice },
 	ToggledBranchSearch: { open: Schema.Boolean },
 	PickedBranch: { name: Schema.String, existing: Schema.Boolean },
 	SearchedBranches: { query: Schema.String },
@@ -120,6 +123,7 @@ const NewWorkspaceAgent = Agent.contract({
 		PickedModel: { description: "Choose the model; new workspaces start on your default, else the repository's" },
 		PickedEffort: { description: "Choose how hard the agent thinks: the levels the model takes" },
 		ToggledFast: { description: "Run the model in its fast mode, where it has one" },
+		PickedChoice: { description: "Choose the agent, model, effort and fast mode at once" },
 		SubmittedTask: { description: "Create the workspace and start the agent" },
 	},
 })
@@ -160,7 +164,6 @@ const styles = stylex.create({
 	spacer: { flexGrow: 1 },
 	// a setting, not an action: it stands off from Cancel and Create
 	draft: { display: "inline-flex", marginInlineEnd: space.lg },
-	fast: { display: "inline-flex", paddingInline: space.sm },
 	error: { margin: 0, paddingInline: space.lg, paddingBlockEnd: space.sm, fontSize: font.sm, color: color.danger },
 	create: { gap: space.sm },
 	branchButton: { fontFamily: family.mono, fontSize: font.xs },
@@ -234,6 +237,7 @@ export const NewWorkspaceNoDeps = Html.component({
 			PickedEffort: ({ effort }) => Schema.is(Effort)(effort) ? pick({ effort }) : $.model,
 			PickedHarness: ({ harness }) => (harnesses.some((x) => x.id === harness) ? pick({ harness }) : $.model),
 			ToggledFast: ({ fast }) => pick({ fast }),
+			PickedChoice: ({ choice: c }) => pick(c),
 			SubmittedTask: () => {
 				if ($.model.creating) return $.model
 				if ($.model.task.trim() === "") return $.evolve({ error: "Say what the agent should work on.", queued: false })
@@ -262,7 +266,6 @@ export const NewWorkspaceNoDeps = Html.component({
 		const list = AsyncResult.getOrElse(h.queries.models, () => models)
 		const repo = repos.find((r) => r.id === (model.repo ?? h.props.initialRepo)) ?? repos[0]
 		const choice = choiceOf(model, list, AsyncResult.isSuccess(h.queries.settings) ? h.queries.settings.value.defaults ?? [] : [], repo?.id)
-		const efforts = effortsOf(list, choice.model)
 		const errorId = h.id("error")
 		const busy = model.creating || model.queued
 		const caps = AsyncResult.isSuccess(h.queries.capabilities) ? h.queries.capabilities.value : null
@@ -333,12 +336,12 @@ export const NewWorkspaceNoDeps = Html.component({
 			model.error !== null && h.p.attrs({ id: errorId, role: "alert", ...sx(styles.error) }).children(model.error),
 			h.div.attrs(sx(styles.bottom)).children(
 				ModeSwitch(h, { value: model.mode, picked: (mode) => NewWorkspaceMessage.PickedMode({ mode }), disabled: busy }),
-				harnesses.length > 1 && PillSelect(h, { label: "Agent", value: choice.harness, options: harnesses.map((x) => ({ value: x.id, label: x.name })), picked: (x) => NewWorkspaceMessage.PickedHarness({ harness: x }), disabled: busy }),
-				PillSelect(h, { label: "Model", value: choice.model, options: modelOptions(list), picked: (m) => NewWorkspaceMessage.PickedModel({ model: m }), disabled: busy }),
-				efforts.length > 1 && PillSelect(h, { label: "Effort", value: choice.effort, options: effortOptions(choice.model, list), picked: (e) => NewWorkspaceMessage.PickedEffort({ effort: e }), disabled: busy }),
-				hasFast(list, choice.model) && h.span.attrs(sx(styles.fast)).children(
-					Switch(h, { key: "fast", checked: choice.fast, label: "Fast mode", size: "sm", disabled: busy, onToggle: (fast) => NewWorkspaceMessage.ToggledFast({ fast }) }),
-				),
+				AgentPicker(h, {
+					key: "agent-picker", agents: harnesses.map((x) => ({ id: x.id, name: x.name, description: x.hint })), disabled: busy,
+					models: list.map((m) => ({ id: m.id, name: m.name, description: `$${m.price.input} in · $${m.price.output} out per million tokens`, ...(m.efforts === undefined ? {} : { efforts: m.efforts }), ...(m.fast === undefined ? {} : { fast: m.fast }) })),
+					value: { harness: choice.harness, model: choice.model, effort: choice.effort, fast: choice.fast },
+					onChange: (picked) => NewWorkspaceMessage.PickedChoice({ choice: picked }),
+				}),
 				h.span.attrs(sx(styles.spacer)),
 				caps?.draftPullRequests === true && h.span.attrs(sx(styles.draft)).children(
 					Switch(h, { key: "draft", checked: model.draft, label: "Draft pull request", size: "sm", disabled: busy, onToggle: (draft) => NewWorkspaceMessage.ToggledDraft({ draft }) }),

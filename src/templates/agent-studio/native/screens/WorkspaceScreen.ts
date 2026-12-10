@@ -45,8 +45,10 @@ import { startedByWords } from "../../domain/Routine.ts"
 import { Disclosure } from "../../../../native/Accordion.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
-import { agentPrompt, changedFiles, chatOf, chatRunning, chatsOf, harnesses, harnessOf, fileStats, modelName, MAIN_CHAT, planWaiting, pullRequestLinksIn, relayWords, running, statusOf, type Turn, turnFiles, type Workspace } from "../../domain/Workspace.ts"
+import { agentPrompt, changedFiles, chatOf, chatRunning, chatsOf, Effort, harnesses, harnessOf, fileStats, modelName, models, MAIN_CHAT, planWaiting, pullRequestLinksIn, relayWords, running, statusOf, type Turn, turnFiles, type Workspace } from "../../domain/Workspace.ts"
 import { PullRequestChips } from "../PullRequestChips.ts"
+import { AgentPicker } from "../../../../native/AgentPicker.ts"
+import { tuned } from "../../../../domain/AgentDefault.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadStudio } from "../../queries/Reload.ts"
 import { Pane, sharedHref, StudioRoute, workspaceRoute } from "../../routes.ts"
@@ -97,6 +99,8 @@ const WorkspaceScreenMessage = UiSchema.TaggedEnum({
 	PickedQuote: { part: Schema.NullOr(Schema.String) },
 	PickedCopy: { part: Schema.NullOr(Schema.String) },
 	RemovedQuote: { index: Schema.Int },
+	/** the model and effort the next message runs on */
+	PickedAgentChoice: { model: Schema.String, effort: Schema.String },
 	/** "Catch me up": the whole chat, or what finished while the person was away */
 	PressedCatchUp: { whole: Schema.Boolean },
 	ReceivedCatchUp: { chat: Schema.String, catchUp: CatchUp },
@@ -233,6 +237,8 @@ export const WorkspaceScreen = Native.component({
 		previewOpen: Schema.optional(Schema.Boolean),
 		/** the action picked for Run */
 		runPick: Schema.optional(Schema.NullOr(Schema.String)),
+		/** the model and effort the person picked for the next messages; the workspace's until then */
+		agentChoice: Schema.optional(Schema.NullOr(Schema.Struct({ model: Schema.String, effort: Effort }))),
 		/** the reader scrolled back from the chat's end */
 		behind: Schema.optional(Schema.Boolean),
 		/** how many times Jump to latest was pressed: each is a new scroll to the end */
@@ -317,6 +323,7 @@ export const WorkspaceScreen = Native.component({
 			const closed = $.evolve({ quoteMenu: contextMenuClosed })
 			return words === undefined ? closed : closed.run(CopyText.make({ text: words }).pipe(Command.map(() => Component.noop)))
 		},
+		PickedAgentChoice: ($, { model, effort }) => (Schema.is(Effort)(effort) ? $.evolve({ agentChoice: { model, effort } }) : $.model),
 		RemovedQuote: ($, { index }) => {
 			const chat = $.model.chat ?? MAIN_CHAT
 			return $.evolve({ quotes: { ...$.model.quotes, [chat]: ($.model.quotes?.[chat] ?? []).filter((_, i) => i !== index) } })
@@ -603,10 +610,17 @@ export const WorkspaceScreen = Native.component({
 					modes: conv.mode === "ask" ? [{ id: "ask", label: "Ask" }] : [{ id: "code", label: "Code" }, { id: "plan", label: "Plan" }, { id: "ask", label: "Ask" }],
 				},
 				onEmit: only({
-					RequestedSend: ({ text, mode }) => act({ _tag: "Send", text, mode: conv.mode ?? (mode === "ask" || mode === "plan" ? mode : "code"), model: w.model, effort: w.effort, ...inChat }),
+					RequestedSend: ({ text, mode }) => act({ _tag: "Send", text, mode: conv.mode ?? (mode === "ask" || mode === "plan" ? mode : "code"), model: model.agentChoice?.model ?? w.model, effort: model.agentChoice?.effort ?? w.effort, ...inChat }),
 					RequestedStop: () => act({ _tag: "Stop", ...inChat }),
 					RequestedRemoveQuote: ({ index }) => WorkspaceScreenMessage.RemovedQuote({ index }),
 				}),
+				// the model and effort the next message runs on; the agent and fast mode were set when it started
+				slots: { tools: mayChange && AgentPicker(h, {
+					key: "agent-picker",
+					models: models.map((m) => ({ id: m.id, name: m.name, ...(m.efforts === undefined ? {} : { efforts: m.efforts }) })),
+					value: { harness: w.harness ?? "", model: model.agentChoice?.model ?? w.model, effort: tuned(models, model.agentChoice?.model ?? w.model, model.agentChoice?.effort ?? w.effort, false).effort, fast: false },
+					onChange: (c) => WorkspaceScreenMessage.PickedAgentChoice({ model: c.model, effort: c.effort }),
+				}) },
 			})),
 		]
 

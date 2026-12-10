@@ -24,6 +24,10 @@ const start = (route?: StudioRoute, width = 1440, outage = false) => {
 const text = (root: HTMLElement) => root.textContent ?? ""
 const heading = (root: HTMLElement) => root.querySelector("main h1")?.textContent ?? ""
 
+/** The New workspace agent picker's button text: the model, its effort and fast mode. */
+const agentPickerText = (root: ParentNode) =>
+	[...root.querySelectorAll<HTMLButtonElement>('form[aria-label="New workspace"] button[aria-haspopup]')].map((b) => b.textContent?.trim() ?? "").find((t) => t.startsWith("Quill")) ?? null
+
 describe("agent studio template", () => {
 	it("says so when workspaces can't load, instead of loading forever", async () => {
 		const root = start(undefined, 1440, true)
@@ -451,10 +455,9 @@ describe("agent studio template: inside an app", () => {
 			expect(names()).toContain("Provider Quill Deep")
 			await dispose()
 			const empty = mountWith({}, Layer.succeed(WorkspacesFixture, "empty"))
-			const picker = await find<HTMLSelectElement>(empty, 'form[aria-label="New workspace"] select[aria-label="Model"]')
+			await find<HTMLFormElement>(empty, 'form[aria-label="New workspace"]')
 			setModels([{ id: "relay/acme/quill-5", name: "Quill 5", price: { input: 3, output: 15 } }])
-			await until(() => [...picker.options].map((o) => o.textContent).join() === "Quill 5", "the new workspace picker redraws")
-			expect(picker.value).toBe("relay/acme/quill-5")
+			await until(() => agentPickerText(empty) === "Quill 5", "the new workspace's agent picker redraws on the provider's model")
 		} finally {
 			setModels(sample)
 		}
@@ -490,9 +493,8 @@ describe("agent studio template: inside an app", () => {
 			await until(() => text(root).includes("Connect a repository to start"), "the app's backend answers")
 			await dispose()
 			const other = mountWith({}, Layer.empty)
-			const model = await find<HTMLSelectElement>(other, 'form[aria-label="New workspace"] select[aria-label="Model"]')
-			expect([...model.options].map((o) => o.textContent)).toEqual(["Quill 5"])
-			expect(model.value).toBe("relay/acme/quill-5")
+			await find<HTMLFormElement>(other, 'form[aria-label="New workspace"]')
+			await until(() => agentPickerText(other) === "Quill 5", "the agent picker starts on the provider's only model")
 		} finally {
 			setModels(sample)
 		}
