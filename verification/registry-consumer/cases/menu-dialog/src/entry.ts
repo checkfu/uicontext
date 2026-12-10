@@ -43,7 +43,7 @@ const App = Html.component({
 				view: (menu) => h.div.children(
 					menu.trigger({ element: h.button }).attrs({ "aria-label": `Stage: ${options.find((option) => option.value === model.stage)?.label}` }).children("Stage"),
 					menu.positioner(h.div).children(menu.popup(h.div).children(
-						menu.input(h.input).attrs({ "aria-label": "Filter stage" }),
+						menu.input(h.input).attrs({ "aria-label": "Set stage…" }),
 						menu.list(h.div).children(...options.map((option) =>
 							menu.item({ element: h.div, value: option.value }).children(option.label),
 						)),

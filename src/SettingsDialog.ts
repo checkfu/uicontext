@@ -26,7 +26,7 @@ const { t } = labels(settingsLabels)
 //     title: "Settings",
 //     groups: [{ pages: [{ value: "appearance", label: "Appearance", keywords: "theme dark" }] }],
 //     value: model.page,
-//     onPick: (page) => Msg.OpenedPage({ page }),
+//     onChange: (page) => Msg.OpenedPage({ page }),
 //     query: model.query,
 //     onQuery: (query) => Msg.TypedQuery({ query }),
 //     children: page(h, model.page),
@@ -144,7 +144,7 @@ export interface SettingsDialogOptions<M, C extends View.Input<M, unknown>> {
 	readonly groups: ReadonlyArray<SettingsGroup>
 	/** the open page's value */
 	readonly value: string
-	readonly onPick: (value: string) => M
+	readonly onChange: (value: string) => M
 	/** what's typed in the search; leave out `onQuery` for no search */
 	readonly query?: string | undefined
 	readonly onQuery?: ((query: string) => M) | undefined
@@ -171,7 +171,7 @@ export const SettingsDialog = <M, C extends View.Input<M, unknown>>(h: Html.H<M>
 						.attrs({ type: "text", role: "searchbox", placeholder: t(h, "settings.search"), "aria-label": t(h, "settings.search"), autocomplete: "off", spellcheck: "false", ...sx(styles.search) })
 						.value(query)
 						.on("input", ({ value }) => options.onQuery!(value))
-						.on("keydown", ({ key, composing }) => (key === "Enter" && !composing && first !== undefined ? options.onPick(first.value) : undefined), { preventDefault: true }),
+						.on("keydown", ({ key, composing }) => (key === "Enter" && !composing && first !== undefined ? options.onChange(first.value) : undefined), { preventDefault: true }),
 				...shown.map((group, index) =>
 					h.div.key(group.label ?? `group-${index}`).attrs({ role: "group", "aria-label": group.label, ...sx(styles.group) }).children(
 						group.label !== undefined && h.p.attrs({ "aria-hidden": "true", ...sx(styles.groupLabel) }).children(group.label),
@@ -179,7 +179,7 @@ export const SettingsDialog = <M, C extends View.Input<M, unknown>>(h: Html.H<M>
 							h.button
 								.key(page.value)
 								.attrs({ type: "button", "aria-current": page.value === options.value ? "page" : undefined, ...sx(styles.page) })
-								.on("click", options.onPick(page.value))
+								.on("click", options.onChange(page.value))
 								.children(page.glyph !== undefined && GlyphView(h, page.glyph), page.label),
 						),
 					),

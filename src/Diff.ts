@@ -127,7 +127,7 @@ const styles = stylex.create({
 	// the mark sits at the header's end, a box and its word, as a reviewer ticks off each file
 	viewed: {
 		display: "inline-flex", alignItems: "center", gap: space.xs, flexShrink: 0, marginInlineStart: "auto",
-		minBlockSize: { default: 24, "@media (pointer: coarse)": 32 }, paddingInline: space.sm, borderRadius: corner.tag,
+		minBlockSize: { default: 24, "@media (pointer: coarse)": density.control }, paddingInline: space.sm, borderRadius: corner.tag,
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
 		color: color.muted, fontSize: font.xs, fontWeight: weight.medium, cursor: "pointer", userSelect: "none",
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
