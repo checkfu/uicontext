@@ -20,7 +20,7 @@ const styles = themed((t) => ({
 	boxed: { borderWidth: t.stroke.hairline, borderColor: t.color.line, borderRadius: t.corner.card, backgroundColor: t.color.panel, paddingHorizontal: t.space.lg },
 	item: { borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	last: { borderBottomWidth: 0 },
-	trigger: { flexDirection: "row", alignItems: "center", gap: t.space.lg, minHeight: 48, paddingVertical: t.space.md },
+	trigger: { flexDirection: "row", alignItems: "center", gap: t.space.lg, minHeight: t.density.listRow, paddingVertical: t.space.md },
 	pressed: { opacity: 0.6 },
 	disabled: { opacity: 0.5 },
 	title: { ...t.type.body, flex: 1, minWidth: 0, color: t.color.fg, fontWeight: t.weight.medium },

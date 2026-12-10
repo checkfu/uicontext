@@ -26,7 +26,7 @@ const styles = themed((t) => ({
 	stat: { flexDirection: "row", gap: t.space.sm },
 	added: { ...t.type.meta, color: t.color.success, fontVariant: ["tabular-nums"] },
 	removed: { ...t.type.meta, color: t.color.danger, fontVariant: ["tabular-nums"] },
-	file: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: 44, paddingHorizontal: t.space.lg, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
+	file: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.lg, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 	pressed: { backgroundColor: t.color.hover },
 	path: { flex: 1, minWidth: 0, flexDirection: "row" },
 	dir: { ...t.type.code, fontSize: t.font.sm, flexShrink: 1, color: t.color.faint },

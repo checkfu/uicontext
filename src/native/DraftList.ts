@@ -30,7 +30,7 @@ export interface DraftListOptions<M> {
 const styles = themed((t) => ({
 	list: { borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel, overflow: "hidden" },
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.xs, paddingStart: t.space.lg, paddingEnd: t.space.xs },
-	open: { flex: 1, flexDirection: "row", alignItems: "flex-start", gap: t.space.md, minHeight: 56, paddingVertical: t.space.md },
+	open: { flex: 1, flexDirection: "row", alignItems: "flex-start", gap: t.space.md, minHeight: t.density.listRow, paddingVertical: t.space.md },
 	glyph: { paddingTop: 3 },
 	text: { flex: 1, gap: t.space.xxs },
 	heading: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.medium },
