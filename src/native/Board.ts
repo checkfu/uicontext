@@ -15,7 +15,7 @@ import { GlyphView } from "./Glyph.ts"
 import { Icon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
 import { Skeleton } from "./Skeleton.ts"
-import { alpha, themed, themeOf, pressFeedback } from "./Theme.ts"
+import { alpha, themed, themeOf, pressFeedback, holdDelay } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 import { formatNumber } from "../domain/Format.ts"
 import { ContextMenu, contextMenuClosed, ContextMenuState } from "./ContextMenu.ts"
@@ -378,7 +378,7 @@ export const Board = Native.component({
 				...(locked === undefined
 					? { onLongPress: BoardMessage.StartedDrag({ item: item.id }), ...(props.menu === undefined ? {} : { onPressOut: BoardMessage.ReleasedCard({ item: item.id }) }) }
 					: props.menu === undefined ? {} : { onLongPress: BoardMessage.ChangedCardMenu({ menu: { open: true, target: item.id, submenu: null } }) }),
-				props: { ...pressFeedback(s.cardPressed), delayLongPress: 250 },
+				props: { ...pressFeedback(s.cardPressed), delayLongPress: holdDelay },
 			})
 				.style(cardStyle)
 				.prop("role", "button")

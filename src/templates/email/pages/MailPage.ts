@@ -631,7 +631,7 @@ const styles = stylex.create({
 	keyHint: { display: "inline-flex", alignItems: "center", gap: space.xs },
 	caught: { display: "grid", justifyItems: "center", gap: space.md, paddingBlock: "15%", paddingInline: space.xl, textAlign: "center" },
 	caughtMark: { display: "grid", placeItems: "center", width: 56, height: 56, borderRadius: corner.pill, backgroundColor: tint.successSoft, color: color.success,
-		transform: { default: "none", "@starting-style": "scale(0.9)" }, opacity: { default: 1, "@starting-style": 0 },
+		transform: { default: "none", "@starting-style": `scale(${motion.pop})` }, opacity: { default: 1, "@starting-style": 0 },
 		transitionProperty: "transform, opacity", transitionDuration: motion.slow, transitionTimingFunction: motion.easeOut },
 	caughtTitle: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
 	caughtHint: { margin: 0, fontSize: font.sm, color: color.muted, maxWidth: "34ch", lineHeight: 1.5 },

@@ -150,7 +150,7 @@ const newShift = (props: ShiftPlannerProps, id: string, person: number, day: num
 const cellId = (c: { readonly person: number; readonly day: number }) => `${c.person}:${c.day}`
 const changed = (shifts: ReadonlyArray<Shift>) => ShiftPlannerEvents.RequestedChange({ value: shifts })
 
-const blockIn = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.96)" } })
+const blockIn = stylex.keyframes({ from: { opacity: 0, transform: `scale(${motion.pop})` } })
 
 const values = stylex.create({ minWidth: (width: string) => ({ minInlineSize: width }) })
 

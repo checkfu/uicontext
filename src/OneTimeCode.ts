@@ -15,7 +15,7 @@ import { only } from "./Emit.ts"
 //   OneTimeCode(h, { label: "Verification code", value: model.code,
 //     onChange: (code) => Msg.UpdatedCode({ code }), onComplete: (code) => Msg.EnteredCode({ code }) })
 
-const settle = stylex.keyframes({ from: { transform: "scale(0.94)" }, to: { transform: "none" } })
+const settle = stylex.keyframes({ from: { transform: `scale(${motion.pop})` }, to: { transform: "none" } })
 
 const styles = stylex.create({
 	root: { display: "grid", gap: space.sm, justifyItems: "start", minInlineSize: 0 },

@@ -25,7 +25,7 @@ import { makeRequestNonce } from "../RequestNonce.ts"
 import { themeSource } from "../theme/key.ts"
 import { Button } from "./Button.ts"
 import { Icon } from "./Icon.ts"
-import { alpha, themed, themeOf, pressFeedback } from "./Theme.ts"
+import { alpha, themed, themeOf, pressFeedback, holdDelay } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 export { CalendarEvents, CalendarProps } from "../Calendar.core.ts"
@@ -257,7 +257,7 @@ export const Calendar = Native.component({
 			return Pressable(h, {
 				onPress: CalendarMessage.PressedRecord({ item: item.id }),
 				...(locked === undefined ? { onLongPress: CalendarMessage.StartedMove({ item: item.id }) } : {}),
-				props: { ...pressFeedback(s.recordPressed), delayLongPress: 300 },
+				props: { ...pressFeedback(s.recordPressed), delayLongPress: holdDelay },
 			})
 				.key(item.id)
 				.style({

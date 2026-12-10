@@ -98,7 +98,7 @@ const DraftPin = /* @__PURE__ */ Html.ref("ImageAnnotator.draftPin", "button")
 const silent = () => Component.noop
 
 const pinIn = stylex.keyframes({ from: { transform: `translate(-50%, -100%) rotate(-45deg) scale(${motion.pop})`, opacity: 0 } })
-const formIn = stylex.keyframes({ from: { opacity: 0, transform: "translateY(4px) scale(0.98)" } })
+const formIn = stylex.keyframes({ from: { opacity: 0, transform: `translateY(${motion.shift}) scale(${motion.pop})` } })
 
 // a note's place on the picture, which doesn't turn around in right-to-left text
 /* eslint-disable no-restricted-syntax -- a point on a picture is physical */

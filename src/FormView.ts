@@ -224,7 +224,7 @@ const rise = stylex.keyframes({
 })
 const appear = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } })
 const pop = stylex.keyframes({
-	"0%": { opacity: 0, transform: "scale(0.9)" },
+	"0%": { opacity: 0, transform: `scale(${motion.pop})` },
 	"70%": { opacity: 1, transform: "scale(1.04)" },
 	"100%": { opacity: 1, transform: "scale(1)" },
 })

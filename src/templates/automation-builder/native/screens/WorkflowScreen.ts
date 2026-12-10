@@ -9,7 +9,7 @@ import { Callout } from "../../../../native/Callout.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { RowSeparator } from "../../../../native/Separator.ts"
-import { alpha, themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
+import { alpha, themed, themeOf, themeSource, pressFeedback, holdDelay } from "../../../../native/Theme.ts"
 import { BarButtons } from "../../../../native/BarActions.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
@@ -380,7 +380,7 @@ export const WorkflowScreen = Native.component({
 				Pressable(h, {
 					onPress: WorkflowMessage.PressedStep({ step: step.id }),
 					...(movable ? { onLongPress: WorkflowMessage.StartedDrag({ step: step.id }) } : {}),
-					props: { ...pressFeedback(s.rowPressed), delayLongPress: 250 },
+					props: { ...pressFeedback(s.rowPressed), delayLongPress: holdDelay },
 				}).style({ ...s.step, ...(step.disabled ? s.off : {}) })
 					.prop("role", "button")
 					.prop("accessibilityHint", movable ? "Opens its setup. Hold to drag it to another place." : "Opens its setup")

@@ -27,7 +27,7 @@ import { Icon } from "./Icon.ts"
 import { Bubble } from "./Messaging.ts"
 import { Prose } from "./Prose.ts"
 import { Sheet } from "./Sheet.ts"
-import { themed, themeOf, pressFeedback } from "./Theme.ts"
+import { themed, themeOf, pressFeedback, holdDelay } from "./Theme.ts"
 
 export { ConversationViewEvents, ConversationViewProps } from "../Conversation.core.ts"
 
@@ -360,7 +360,7 @@ export const ConversationView = Native.component({
 				return h.view.style({ ...s.row, ...(g.first ? s.rowFirst : {}), ...s.mine }).prop("testID", `message-${m.id}`).children(
 					editing !== null
 						? editor(editing.draft, m.body)
-						: Pressable(h, { ...longPress, props: { delayLongPress: 350 } })
+						: Pressable(h, { ...longPress, props: { delayLongPress: holdDelay } })
 								.style(s.mineHold)
 								.prop("accessibilityLabel", `${m.body}, ${time}`)
 								.prop("testID", `hold-${m.id}`)
@@ -374,7 +374,7 @@ export const ConversationView = Native.component({
 			}
 			const agent = m.actor.kind !== "person"
 			return h.view.style({ ...s.row, ...(g.first ? s.rowFirst : {}) }).prop("testID", `message-${m.id}`).children(
-				Pressable(h, { ...longPress, props: { delayLongPress: 350 } })
+				Pressable(h, { ...longPress, props: { delayLongPress: holdDelay } })
 					.style(s.theirs)
 					.prop("testID", `hold-${m.id}`)
 					.prop("accessibilityActions", (m.actions ?? []).map((a) => ({ name: a.id, label: a.label })))

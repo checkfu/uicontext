@@ -318,3 +318,6 @@ const ripple = { color: "rgba(128,128,128,0.24)" }
  * `Pressable(h, { onPress, props: { ...pressFeedback(s.pressed), hitSlop: 8 } })`.
  */
 export const pressFeedback = (pressedStyle?: Native.ViewStyle) => ({ pressedStyle, android_ripple: ripple })
+
+/** How long a finger rests before a hold counts: the same for a menu, a drag and a block's handle. */
+export const holdDelay = 300

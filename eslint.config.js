@@ -178,6 +178,10 @@ const MOTION = [{
 	selector: "CallExpression[callee.object.name='stylex'] Literal[value=/(^|[^\\w-])scale\\(\\s*0(\\.[0-8]\\d*)?\\s*[,)]/]",
 	message: "Grow from motion.pop (0.96) with a fade, not from scale(0) or anything below 0.9.",
 }, {
+	// an entrance grows from the theme's scale, so every piece arrives alike and reduced motion keeps it still
+	selector: ":matches(CallExpression[callee.object.name='stylex'][callee.property.name='keyframes'], Property[key.value='@starting-style']) :matches(Literal[value=/scale\\(\\s*0\\.9\\d*\\s*\\)/], TemplateElement[value.raw=/scale\\(\\s*0\\.9\\d*\\s*\\)/])",
+	message: "Grow from `scale(${motion.pop})`, so the theme sets the entrance and reduced motion keeps it still.",
+}, {
 	// built-in curves are too weak to feel deliberate; linear and steps() stay for constant motion
 	selector: "Property[key.name=/^(transition|animation)TimingFunction$/] Literal[value=/^(ease|ease-out|ease-in-out)$|cubic-bezier/]",
 	message: "Use a motion token: motion.easeOut to enter or leave, motion.easeInOut to move on screen, motion.ease for color.",
@@ -227,6 +231,12 @@ const NATIVE_SIDES = {
 const INLINE_STATE = {
 	selector: "CallExpression[callee.property.name='prop'][arguments.0.value='accessibilityState'][arguments.1.type='ObjectExpression']",
 	message: "Pass accessibilityState through a11yState(...) from src/native/AccessibilityState.ts, so an unchanged state isn't resent on every render.",
+}
+
+// A hold means the same wait everywhere: a menu, a drag, a block's handle.
+const HOLD = {
+	selector: "Property[key.name='delayLongPress'] > Literal",
+	message: "Use holdDelay from src/native/Theme.ts, so every hold waits the same.",
 }
 
 const READING_SIDES = [{
@@ -635,6 +645,11 @@ export default [
 	{
 		files: ["src/native/**/*.ts", "src/templates/*/native/**/*.ts"],
 		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES, INLINE_STATE] },
+	},
+	// the kit's own pieces hold for one time
+	{
+		files: ["src/native/**/*.ts"],
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES, INLINE_STATE, HOLD] },
 	},
 	{
 		files: ["src/**/*.ts"],

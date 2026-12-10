@@ -191,7 +191,7 @@ const styles = stylex.create({
 		fontSize: font.base,
 		fontWeight: weight.medium,
 		overflowWrap: "anywhere",
-		transform: { default: "none", "@starting-style": `translateY(${motion.shift}) scale(0.98)` },
+		transform: { default: "none", "@starting-style": `translateY(${motion.shift}) scale(${motion.pop})` },
 		transitionProperty: "transform",
 		transitionDuration: motion.enter,
 		transitionTimingFunction: motion.easeOut,
