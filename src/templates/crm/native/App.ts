@@ -9,7 +9,7 @@ import { Icon } from "../../../native/Icon.ts"
 import { type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
 import { LayoutProvider, layoutOf, layoutSource, type ServicesOf, pageWidth, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
-import { showToast, Toaster, ToastProvider } from "../../../native/Toast.ts"
+import { postToast, Toaster, ToastPost } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { pushTo, topOf, switchTab, SwitchTab } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
@@ -71,6 +71,8 @@ const CrmModel = Schema.Struct({
 	/** a count that names each opening of the new deal's sheet; null while it's closed */
 	creating: Schema.NullOr(Schema.Number),
 	opened: Schema.Number,
+	/** the shell's own toast, such as a failed Undo: it draws the Toaster, so it posts rather than sends */
+	toast: Schema.NullOr(ToastPost),
 })
 
 const push = pushTo(CrmRoute)
@@ -155,7 +157,7 @@ const CrmShell = Native.component({
 	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
 	queries: { views: { query: ListViews, args: () => ({}) } },
 }).make({
-	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, creating: null, opened: 0 }),
+	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, creating: null, opened: 0, toast: null }),
 	update: {
 		// a link from the drawer closes it as the screen changes
 		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(CrmRoute, stack, navigation), drawer: false }),
@@ -173,7 +175,7 @@ const CrmShell = Native.component({
 		PressedOpenDeal: ($, { id }) => $.run(push(CrmRoute.Deal({ params: { id } }))),
 		PressedUndo: ($, { deal, stage }) =>
 			$.run(UndoMove.make({ deal, stage }).pipe(Command.match({ onSuccess: () => Component.noop, onFailure: (e) => CrmMessage.FailedUndo({ reason: undoFailure(e) }) }))),
-		FailedUndo: ($, { reason }) => $.send(ToastProvider, showToast({ id: "undo-failed", title: "Couldn't undo the move", description: reason, variant: "danger" })),
+		FailedUndo: ($, { reason }) => $.evolve({ toast: (post) => postToast(post, { id: "undo-failed", title: "Couldn't undo the move", description: reason, variant: "danger" }) }),
 	},
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(CrmRoute, model.stack, (navigation) => CrmMessage.Navigated({ navigation })),
@@ -214,6 +216,7 @@ const CrmShell = Native.component({
 			{ label: "Deal views", items: views.slice(1).map((v) => ({ id: `view:${v.id}`, label: v.label, href: link(CrmRoute.DealsView({ params: { view: v.id } })), icon: "grid" })) },
 		]
 		return Toaster(h, {
+			post: model.toast,
 			action: (toast) => {
 				if (toast.id.startsWith("created:")) return { label: "Open", message: CrmMessage.PressedOpenDeal({ id: toast.id.slice("created:".length) }) }
 				const undo = undoOf(toast.id)

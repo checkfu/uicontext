@@ -11,7 +11,7 @@ import { Icon } from "../../../native/Icon.ts"
 import { type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
-import { showToast, Toaster, ToastProvider } from "../../../native/Toast.ts"
+import { postToast, Toaster, ToastPost } from "../../../native/Toast.ts"
 import { topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { inBox, type Label, me, type SystemBox, systemBoxes } from "../domain/Mail.ts"
@@ -50,7 +50,13 @@ const EmailNativeMessage = UiSchema.TaggedEnum({
 /** The routes that open in the detail pane on a split screen. */
 const isRecord = (route: MailRoute) => route._tag === "Thread" || route._tag === "LabelThread" || route._tag === "SearchThread"
 
-const EmailNativeModel = Schema.Struct({ stack: RouterStack.Stack(MailRoute), now: Schema.String, drawer: Schema.Boolean })
+const EmailNativeModel = Schema.Struct({
+	stack: RouterStack.Stack(MailRoute),
+	now: Schema.String,
+	drawer: Schema.Boolean,
+	/** the shell's own toast, such as a failed Undo: it draws the Toaster, so it posts rather than sends */
+	toast: Schema.NullOr(ToastPost),
+})
 
 
 const boxIcons: Readonly<Record<SystemBox, IconName>> = {
@@ -123,13 +129,15 @@ const EmailShell = Native.component({
 		labels: { query: ListLabels, args: () => ({}) },
 	},
 }).make({
-	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false }),
+	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, toast: null }),
 	update: {
 		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(MailRoute, stack, navigation), drawer: false }),
 		Ticked: ($, { now }) => $.evolve({ now }),
 		PressedUndo: ($, { toast }) => {
 			// a change's receipt is put back; a queued message is taken back before it goes
-			const [kind, id = ""] = toast.split(":")
+			// a draft's id holds a time, colons and all: the id is everything after the kind
+			const [kind, ...rest] = toast.split(":")
+			const id = rest.join(":")
 			const failed = (e: { readonly reason: string }) => EmailNativeMessage.FailedUndo({ reason: e.reason })
 			return kind === "send"
 				? $.run(CancelScheduled.make({ id }).pipe(Command.match({ onSuccess: () => EmailNativeMessage.Undid(), onFailure: failed })))
@@ -137,7 +145,7 @@ const EmailShell = Native.component({
 		},
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
 		Undid: ($) => $.model,
-		FailedUndo: ($, { reason }) => $.send(ToastProvider, showToast({ id: "undo-failed", title: "Couldn't undo it", description: reason, variant: "danger" })),
+		FailedUndo: ($, { reason }) => $.evolve({ toast: (post) => postToast(post, { id: "undo-failed", title: "Couldn't undo it", description: reason, variant: "danger" }) }),
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
 		PressedSearch: ($) => $.run(Router.push(MailRoute, MailRoute.Search({ search: { q: "" } })).pipe(Command.asNoop)),
 		// a mailbox from the drawer takes the place of a list or settings; over a conversation it pushes
@@ -180,6 +188,7 @@ const EmailShell = Native.component({
 			{ items: [{ id: "settings", label: "Settings", href: MailRoute.print(MailRoute.Settings()), icon: "settings" }] },
 		]
 		return Toaster(h, {
+			post: model.toast,
 			action: (toast) => (toast.id.startsWith("change:") || toast.id.startsWith("send:") ? { label: "Undo", message: EmailNativeMessage.PressedUndo({ toast: toast.id }) } : undefined),
 			children: AppFrame(h, {
 				app: { name: "Inkwell", mark: "I", href: MailRoute.print(MailRoute.Inbox()) },
