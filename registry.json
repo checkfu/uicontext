@@ -19605,6 +19605,7 @@
         "checkfu/uicontext/fields",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/kbd",
+        "checkfu/uicontext/menu",
         "checkfu/uicontext/peek",
         "checkfu/uicontext/toast"
       ],
@@ -19683,6 +19684,11 @@
           "path": "src/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
+        },
+        {
+          "path": "src/SelectionBar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SelectionBar.ts"
         },
         {
           "path": "src/Slot.ts",
@@ -19770,6 +19776,16 @@
           "target": "~/src/ui/uicontext/components/hint.stylex.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
@@ -19831,6 +19847,7 @@
         "checkfu/uicontext/fields",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/kbd",
+        "checkfu/uicontext/menu",
         "checkfu/uicontext/peek",
         "checkfu/uicontext/record-detail",
         "checkfu/uicontext/toast"
@@ -19907,6 +19924,11 @@
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
         },
         {
+          "path": "src/SelectionBar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SelectionBar.ts"
+        },
+        {
           "path": "src/Slot.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Slot.ts"
@@ -19975,6 +19997,16 @@
           "path": "src/hint.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/hint.stylex.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
         },
         {
           "path": "src/locale/en/board.ts",
@@ -45013,6 +45045,11 @@
           "path": "src/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
+        },
+        {
+          "path": "src/SelectionBar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SelectionBar.ts"
         },
         {
           "path": "src/Separator.ts",

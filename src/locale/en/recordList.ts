@@ -1,5 +1,7 @@
 export const recordListLabels = {
 	"recordList.clear": "Clear",
+	"recordList.clearSelection": "Clear selection",
+	"recordList.moreActions": "More actions",
 	"recordList.createInLabel": "{create} in {label}",
 	"recordList.dismiss": "Dismiss",
 	"recordList.filter": "Filter",

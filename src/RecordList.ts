@@ -18,7 +18,7 @@ import { groupValue, sortedDropValues } from "./domain/RecordQuery.ts"
 import { createIn, type Entry, foldKey, groupKey, iconOnly, type Layout, layoutOf, type Moves, placingKeys, type RecordListColumn, RecordListEvents, RecordListProps } from "./RecordList.core.ts"
 import { slot } from "./Slot.ts"
 import { EmptyState } from "./States.ts"
-import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import "./Truncated.ts"
 import { motionStyles } from "./Motion.ts"
 import { ToastProvider } from "./Toast.ts"
@@ -28,6 +28,7 @@ import { collectionTouch } from "./collection.stylex.ts"
 import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { RestoreCollectionFocus } from "./CollectionFocus.ts"
 import { Peek } from "./Peek.ts"
+import { SelectionBar } from "./SelectionBar.ts"
 import { ContextMenu, type ContextMenuArea, contextMenuClosed, ContextMenuState } from "./ContextMenu.ts"
 import { MenuEvents } from "./Menu.core.ts"
 import { choiceEdits, recordMenuEntries, recordMenuPick } from "./RecordMenu.core.ts"
@@ -396,38 +397,6 @@ const ListAgent = Agent.contract({
 const NARROW = "@media (max-width: 639px)"
 
 const styles = stylex.create({
-	// the selection's actions float over the rows' foot, so choosing a row never pushes the rows down
-	// and the next tap lands where the person aimed
-	floatingBar: {
-		position: "absolute",
-		insetInline: 0,
-		bottom: space.lg,
-		zIndex: 4,
-		boxSizing: "border-box",
-		width: "max-content",
-		maxWidth: `calc(100% - ${space.xl} - ${space.xl})`,
-		marginInline: "auto",
-		display: "flex",
-		alignItems: "center",
-		flexWrap: "wrap",
-		gap: space.sm,
-		minHeight: `calc(${density.header} - 12px)`,
-		paddingInline: space.md,
-		paddingBlock: space.xs,
-		borderRadius: corner.popover,
-		borderWidth: stroke.hairline,
-		borderStyle: "solid",
-		borderColor: color.line,
-		backgroundColor: color.overlay,
-		boxShadow: elevation.menu,
-		fontSize: font.sm,
-		color: color.muted,
-		opacity: { default: 1, "@starting-style": 0 },
-		translate: { default: "0 0", "@starting-style": { default: "0 8px", "@media (prefers-reduced-motion: reduce)": "0 0" } },
-		transitionProperty: "opacity, translate",
-		transitionDuration: motion.enter,
-		transitionTimingFunction: motion.easeOut,
-	},
 	root: {
 		display: "flex",
 		flexDirection: "column",
@@ -452,7 +421,6 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		color: color.muted,
 	},
-	barCount: { fontWeight: weight.medium, color: color.fg, marginInlineEnd: space.sm, fontVariantNumeric: "tabular-nums" },
 	notice: { color: color.danger, fontSize: font.sm },
 	body: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0 },
 	viewport: {
@@ -467,6 +435,8 @@ const styles = stylex.create({
 	grid: { minWidth: "100%" },
 	rows: { margin: 0, padding: 0 },
 	row: {
+		// a Shift+click extends the selection, not a run of selected text
+		userSelect: "none",
 		display: "flex",
 		alignItems: "center",
 		flexWrap: { default: "nowrap", [NARROW]: "wrap" },
@@ -491,7 +461,7 @@ const styles = stylex.create({
 		backgroundColor: { default: tint.warningWash, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 	},
 	// a finger resting on a row picks it up rather than selecting its text
-	rowMovable: { userSelect: { default: null, "@media (pointer: coarse)": "none" }, WebkitTouchCallout: "none" },
+	rowMovable: { WebkitTouchCallout: "none" },
 	group: {
 		display: "flex",
 		alignItems: "center",
@@ -1479,43 +1449,30 @@ export const RecordList = /* @__PURE__ */ Html.component({
 					shown: (row, key) => shownValue(model, props, row, key),
 				})
 
+		const selection = [...selected].flatMap((id) => layout.byId.get(id) ?? [])
 		const actionBar =
 			selectable && selected.size > 0
-				? h.div.attrs({ role: "toolbar", "aria-label": t(h, "recordList.labelSelectedRows", { label: props.label }), ...sx(styles.floatingBar) }).children(
-						h.span.attrs(sx(styles.barCount)).children(t(h, "recordList.sizeSelected", { size: formatNumber(selected.size, localeOf(h, props.locale)) })),
-						...shortcuts.flatMap((s) => {
-							const field = propertyOf(props, s.field)
-							return field === undefined ? [] : [h.button
-								.key(`field:${s.field}`)
-								.attrs({ type: "button", "aria-keyshortcuts": s.key, title: `${field.label} (${s.key.toUpperCase()})`, ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
-								.on("click", RecordListMessage.ClickedSelectionField({ field: s.field }))
-								.children(field.label)]
+				? SelectionBar(h, {
+						label: t(h, "recordList.labelSelectedRows", { label: props.label }),
+						count: t(h, "recordList.sizeSelected", { size: formatNumber(selected.size, localeOf(h, props.locale)) }),
+						clear: { label: t(h, "recordList.clearSelection"), onClear: RecordListMessage.ClickedClearSelection() },
+						// the bar's field buttons do what the field's key does on a selected row
+						fields: shortcuts.flatMap((sc) => {
+							const field = propertyOf(props, sc.field)
+							return field === undefined ? [] : [{ key: sc.field, label: field.label, shortcut: sc.key, onPress: RecordListMessage.ClickedSelectionField({ field: sc.field }) }]
 						}),
-						...(props.actions ?? []).map((a) =>
-							h.button
-								.key(a.id)
-								.attrs({
-									type: "button",
-									"aria-keyshortcuts": a.key,
-									title: a.key === undefined ? undefined : `${a.label} (${a.key.toUpperCase()})`,
-									...sx(
-										...buttonStyle({
-											size: "sm",
-											tone: a.tone ?? "neutral",
-											emphasis: a.tone === "danger" ? "soft" : "outline",
-										}),
-									),
-								})
-								.on("click", RecordListMessage.ClickedAction({ action: a.id }))
-								.children(a.label),
-						),
-						h.button
-							.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
-							.on("click", RecordListMessage.ClickedClearSelection())
-							.children(t(h, "recordList.clear")),
-						h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.notice) }).children((props.notice !== null &&
-							props.notice !== undefined) ? props.notice : null),
-					)
+						actions: (props.actions ?? []).map((a) => ({ key: a.id, label: a.label, tone: a.tone, shortcut: a.key, onPress: RecordListMessage.ClickedAction({ action: a.id }) })),
+						...(props.menu === undefined || selection[0] === undefined
+							? {}
+							: {
+									more: {
+										label: t(h, "recordList.moreActions"),
+										entries: recordMenuEntries({ fields: props.fields, shortcuts, menu: props.menu, targets: selection, shown: (row, key) => shownValue(model, props, row, key) }),
+										onSelect: (event) => RecordListMessage.PickedRowMenu({ item: selection[0]!.id, event }),
+									},
+								}),
+						notice: props.notice,
+					})
 				: props.notice !== null && props.notice !== undefined
 					? h.div
 							.attrs(sx(styles.bar))
@@ -1710,7 +1667,8 @@ export const RecordList = /* @__PURE__ */ Html.component({
 							.ref(cellRef(item.id, TITLE))
 							.attrs({ role: "gridcell", tabindex: titleFocus ? "0" : "-1", "data-title-cell": "", ...sx(styles.cell, styles.title, reserves[Math.min(firstLine, reserves.length - 1)]) })
 							.on("focusin", RecordListMessage.FocusedCell({ item: item.id, key: TITLE }))
-							.on("click", RecordListMessage.ClickedCell({ item: item.id, key: TITLE }))
+							// Shift+click on a row extends the selection to it, as it does on its checkbox
+							.on("click", ({ shift }) => (shift && selectable ? RecordListMessage.ClickedSelect({ item: item.id, shift: true }) : RecordListMessage.ClickedCell({ item: item.id, key: TITLE })))
 							.children(
 								(item.depth ?? 0) > 0 &&
 									h.span.attrs({
