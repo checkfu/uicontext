@@ -2,7 +2,7 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
 import { PersonaAvatar } from "../../../native/Persona.ts"
 import { RowSeparator } from "../../../native/Separator.ts"
-import { themed, themeOf, pressFeedback } from "../../../native/Theme.ts"
+import { LARGE_TEXT, themed, themeOf, pressFeedback } from "../../../native/Theme.ts"
 import type { Bot } from "../domain/Bot.ts"
 
 // One line of a list on a phone: a bot's face (its persona), a title, a line of state under it and a time at the
@@ -43,6 +43,9 @@ export const Row = <M>(h: Native.H<M>, o: RowOptions<M>) => {
 	const state = o.bot === undefined || o.bot.paused || o.showState === false ? "idle" : o.bot.state
 	// the dot is drawn, so the row also says it in words
 	const dot = state === "waiting" ? "Needs you" : state === "blocked" ? "Can’t go on" : undefined
+	// at the largest text sizes the time goes under the line, so the title keeps the row's width
+	const stacked = t.textScale >= LARGE_TEXT
+	const when = o.when !== undefined && h.text.style(s.when).prop("testID", "row-when").children(o.when)
 	return Pressable(h, { onPress: o.onPress, props: { ...pressFeedback(s.pressed) } })
 		.key(o.key)
 		.style(s.row)
@@ -53,11 +56,12 @@ export const Row = <M>(h: Native.H<M>, o: RowOptions<M>) => {
 			// the face says what the bot is doing: it bobs while it works, a dot when it needs you
 			o.bot !== undefined && PersonaAvatar(h, { persona: o.bot.persona, size: "lg", state }),
 			h.view.style(s.text).children(
-				h.text.style(o.unread === true ? { ...s.title, ...s.unreadTitle } : s.title).prop("numberOfLines", 1).children(o.title),
+				h.text.style(o.unread === true ? { ...s.title, ...s.unreadTitle } : s.title).prop("numberOfLines", stacked ? 2 : 1).children(o.title),
 				o.line !== "" && h.text.style(s.line).prop("numberOfLines", 2).children(o.line),
+				stacked && when,
 			),
-			(o.when !== undefined || o.unread === true) && h.view.style(s.end).children(
-				o.when !== undefined && h.text.style(s.when).children(o.when),
+			((!stacked && o.when !== undefined) || o.unread === true) && h.view.style(s.end).children(
+				!stacked && when,
 				o.unread === true && h.view.style(s.unreadDot).prop("importantForAccessibility", "no"),
 			),
 			// from the text's edge: the face hangs in the margin
