@@ -56,6 +56,8 @@ const styles = stylex.create({
 	status: { fontSize: font.xs, color: color.muted },
 	saved: { color: color.success },
 	failed: { color: color.danger },
+	// at the end even while the status is empty and takes no room
+	open: { marginInlineStart: "auto" },
 })
 
 export const SettingCard = <M>(h: Html.H<M>, o: SettingCardOptions<M>) => {
@@ -84,7 +86,7 @@ export const SettingCard = <M>(h: Html.H<M>, o: SettingCardOptions<M>) => {
 		),
 		(status !== null || o.openSettings !== undefined) && h.div.attrs(sx(styles.foot)).children(
 			h.span.attrs({ role: save._tag === "Failed" ? "alert" : "status", ...sx(liveRegion.quiet, styles.status, save._tag === "Saved" && styles.saved, save._tag === "Failed" && styles.failed) }).children(status),
-			o.openSettings !== undefined && Button(h, { size: "sm", emphasis: "ghost" }).on("click", o.openSettings).children(t(h, "settingCard.openSettings")),
+			o.openSettings !== undefined && h.span.attrs(sx(styles.open)).children(Button(h, { size: "sm", emphasis: "ghost" }).on("click", o.openSettings).children(t(h, "settingCard.openSettings"))),
 		),
 	)
 }
