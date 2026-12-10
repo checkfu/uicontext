@@ -1,6 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { CopyButton } from "./CopyButton.ts"
+import { textSweep } from "./Loop.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke, density, weight, family } from "./tokens.stylex.ts"
 import { Citation } from "./Cite.ts"
@@ -77,20 +78,6 @@ const styles = stylex.create({
 		color: color.muted,
 	},
 	title: { flexGrow: 1, minWidth: 0, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	// a running call: grey words with a sweep of light passing through them
-	running: {
-		color: "transparent",
-		backgroundImage: `linear-gradient(90deg, ${color.faint} 0%, ${color.faint} 40%, ${color.fg} 50%, ${color.faint} 60%, ${color.faint} 100%)`,
-		backgroundSize: "250% 100%",
-		backgroundClip: "text",
-		animationName: {
-			default: stylex.keyframes({ "0%": { backgroundPosition: "100% 0" }, "100%": { backgroundPosition: "0% 0" } }),
-			"@media (prefers-reduced-motion: reduce)": "none",
-		},
-		animationDuration: "1.8s",
-		animationTimingFunction: "linear",
-		animationIterationCount: "infinite",
-	},
 	failed: { color: color.danger },
 	meta: { flexShrink: 0, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	chevron: {
@@ -242,7 +229,7 @@ export const ToolCallRow = <M>(h: Html.H<M>, call: ToolCall, options: { readonly
 	const head = [
 		h.span.attrs(sx(styles.mark)).children(icon(h, toolPaths.get(call.tool ?? "") ?? TOOL, null)),
 		h.span
-			.attrs({ "aria-live": live ? "polite" : undefined, ...sx(styles.title, live && styles.running, call.status === "failed" && styles.failed) })
+			.attrs({ "aria-live": live ? "polite" : undefined, ...sx(styles.title, live && textSweep, call.status === "failed" && styles.failed) })
 			.children(callLabel(call)),
 		meta !== undefined && h.span.attrs(sx(styles.meta)).children(meta),
 		call.duration !== undefined && meta === undefined && !live && h.span.attrs(sx(styles.meta)).children(call.duration),

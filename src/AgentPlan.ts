@@ -5,6 +5,7 @@ import { Button } from "./Button.ts"
 import { CopyButton } from "./CopyButton.ts"
 import type { RunStatus } from "./domain/Run.ts"
 import { Ring } from "./Glyph.ts"
+import { spinning } from "./Loop.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
@@ -115,10 +116,6 @@ const styles = stylex.create({
 		alignSelf: "flex-start",
 		marginBlockStart: 3,
 		flexShrink: 0,
-		animationName: { default: stylex.keyframes({ to: { transform: "rotate(360deg)" } }), "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "1.2s",
-		animationTimingFunction: "linear",
-		animationIterationCount: "infinite",
 	},
 	ringBox: { display: "inline-flex", alignItems: "center", flexShrink: 0, height: 20 },
 	chevron: {
@@ -224,7 +221,7 @@ export const AgentPlan = <M, R = never>(h: Html.H<M>, options: AgentPlanOptions<
 									.attrs(sx(styles.summary, !hasPayload && styles.plainSummary))
 									.children(
 										h.span
-											.attrs(sx(step.status === "running" ? styles.spin : styles.ringBox))
+											.attrs(sx(step.status === "running" ? [styles.spin, spinning] : styles.ringBox))
 											.children(Ring(h, stepRing(h, step.status))),
 										h.span.attrs(sx(styles.title, step.status === "failed" && styles.failed)).children(step.title),
 										step.duration !== undefined && h.span.attrs(sx(styles.meta)).children(step.duration),

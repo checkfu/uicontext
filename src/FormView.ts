@@ -10,6 +10,7 @@ import { Input, Select, Textarea } from "./FormControls.ts"
 import {
 	type Asked, askedOf, choiceCards, errorsOf, fillable, formOf, FormViewLogic, FormViewMessage, type FormViewModel, type FormViewProps, heldChoice, heldEmpty, isLongText, phaseOf, questionsOf, rulesFor, shownFields, summaryLine,
 } from "./FormView.core.ts"
+import { spinning } from "./Loop.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
@@ -598,10 +599,6 @@ const styles = stylex.create({
 		borderColor: "currentColor",
 		borderInlineEndColor: "transparent",
 		borderRadius: corner.pill,
-		animationName: stylex.keyframes({ to: { transform: "rotate(360deg)" } }),
-		animationDuration: { default: "0.7s", "@media (prefers-reduced-motion: reduce)": "2s" },
-		animationIterationCount: "infinite",
-		animationTimingFunction: "linear",
 	},
 	busy: { display: "inline-flex", alignItems: "center", gap: space.md },
 	// submitted and closed
@@ -1167,7 +1164,7 @@ export const FormView = /* @__PURE__ */ Html.component(FormViewLogic).make({
 										.attrs({ "aria-disabled": submitting ? "true" : undefined, "data-action": "submit" })
 										.children(
 											submitting ? h.span.attrs(sx(styles.busy)).children(
-														h.span.attrs({ "aria-hidden": "true", ...sx(styles.spinner) }),
+														h.span.attrs({ "aria-hidden": "true", ...sx(styles.spinner, spinning) }),
 														t(h, "formView.submitting"),
 													) : (config.submitLabel ?? t(h, "formView.submit")),
 										),

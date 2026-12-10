@@ -1,5 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { spinning } from "./Loop.ts"
 import { type Style, sx, liveRegion } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke, density } from "./tokens.stylex.ts"
 import { Spoken } from "./Spoken.ts"
@@ -38,7 +39,6 @@ export interface RunReceipt {
 
 const fine = "@media (hover: hover) and (pointer: fine)"
 const coarse = "@media (pointer: coarse)"
-const spin = stylex.keyframes({ to: { transform: "rotate(360deg)" } })
 const enter = stylex.keyframes({ from: { opacity: 0, transform: `translateY(${motion.shift})` } })
 
 const styles = stylex.create({
@@ -54,7 +54,7 @@ const styles = stylex.create({
 	chevron: { flexShrink: 0, transitionProperty: "transform", transitionDuration: motion.base, transitionTimingFunction: motion.easeOut },
 	chevronOpen: { transform: "rotate(90deg)" },
 	working: { color: color.fg },
-	spinner: { flexShrink: 0, animationName: { default: spin, "@media (prefers-reduced-motion: reduce)": "none" }, animationDuration: "1.1s", animationTimingFunction: "linear", animationIterationCount: "infinite" },
+	spinner: { flexShrink: 0 },
 	current: { color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
 	list: {
 		display: "flex", flexDirection: "column", gap: space.xs, margin: 0, marginTop: space.xs, paddingBlock: space.xs, paddingInlineStart: space.lg, listStyle: "none",
@@ -152,7 +152,7 @@ export const RunSummary = <M>(h: Html.H<M>, options: RunSummaryOptions<M>) => {
 	const label = options.running ? `Working · ${worked}` : `Worked for ${worked}`
 	const summary = h.summary.attrs({ ...sx(styles.summary, options.running && styles.working) }).children(
 		options.running
-			? h.span.attrs(sx(styles.spinner)).children(Glyph(h, "M12 3a9 9 0 1 0 9 9", 14))
+			? h.span.attrs(sx(styles.spinner, spinning)).children(Glyph(h, "M12 3a9 9 0 1 0 9 9", 14))
 			: null,
 		h.span.children(label),
 		...Spoken(h, `, ${countLabel(h, options.receipts.length, "step")}`),

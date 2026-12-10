@@ -330,6 +330,21 @@ const shapeRoles = {
 	},
 }
 
+// The kit's loops live in src/Loop.ts, so every spinner turns at one speed and behaves the same
+// under reduced motion. A keyframe that turns a full circle is a spinner of its own.
+const oneSpinner = {
+	meta: { type: "problem", schema: [] },
+	create(context) {
+		if (context.filename.endsWith("src/Loop.ts")) return {}
+		const turn = /^rotate\(\s*(360deg|1turn)\s*\)$|^(360deg|1turn)$/u
+		return {
+			"CallExpression[callee.object.name='stylex'][callee.property.name='keyframes'] Property[key.name=/^(transform|rotate)$/] > Literal"(node) {
+				if (turn.test(String(node.value))) context.report({ node, message: "Use `spinning` from src/Loop.ts: one spinner speed, and it breathes in place under reduced motion." })
+			},
+		}
+	},
+}
+
 // Apps format numbers, money, dates and lists through src/domain/Format.ts and Time.ts, so a count
 // or a date reads the same in every app and the formatters are made once.
 const noIntl = {
@@ -598,8 +613,8 @@ export default [
 		files: ["src/**/*.ts"],
 		// the tokens and themes define the roles
 		ignores: ["src/tokens.stylex.ts", "src/themes.stylex.ts", "src/themeValues.ts", "src/tokenValues.ts"],
-		plugins: { roles: { rules: { shape: shapeRoles } } },
-		rules: { "roles/shape": "error" },
+		plugins: { roles: { rules: { shape: shapeRoles, "one-spinner": oneSpinner } } },
+		rules: { "roles/shape": "error", "roles/one-spinner": "error" },
 	},
 	{
 		files: ["src/templates/**/*.ts"],

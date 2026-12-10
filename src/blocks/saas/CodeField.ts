@@ -1,3 +1,4 @@
+import { blinking } from "../../Loop.ts"
 import { type Renderer, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
@@ -79,9 +80,6 @@ const styles = stylex.create({
 		height: 22,
 		backgroundColor: color.fg,
 		// under reduced motion the caret holds steady
-		animationName: { default: stylex.keyframes({ "0%, 50%": { opacity: 1 }, "51%, 100%": { opacity: 0 } }), "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "1s",
-		animationIterationCount: "infinite",
 	},
 	// the real input covers the boxes, so a tap anywhere on them focuses it; its own text is invisible
 	input: {
@@ -135,7 +133,7 @@ export const CodeField = /* @__PURE__ */ Html.component({
 			return h.span
 				.key(String(i))
 				.attrs(sx(styles.cell, props.invalid && styles.invalid, props.disabled && styles.disabled, active && styles.active))
-				.children(value[i] ?? (active && i === value.length ? h.span.attrs(sx(styles.caret)) : ""))
+				.children(value[i] ?? (active && i === value.length ? h.span.attrs(sx(styles.caret, blinking)) : ""))
 		}
 		const cells = Array.from({ length }, (_, i) => i)
 		return h.div.attrs(sx(styles.root)).children(

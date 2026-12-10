@@ -6,6 +6,7 @@ import { formatNumber } from "./domain/Format.ts"
 import type { ToolCall, ToolCallKind } from "./domain/ToolCall.ts"
 import { callWords, isOpen, live, shortTarget, ToolCallGroupLogic, ToolCallGroupMessage, type ToolCallGroupModel, type ToolCallGroupProps, toolCallSummary } from "./ToolCallGroup.core.ts"
 import { formatElapsed } from "./domain/Time.ts"
+import { spinning } from "./Loop.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke, density, weight, family } from "./tokens.stylex.ts"
 import { DiffStat } from "./DiffStat.ts"
@@ -40,8 +41,6 @@ const ToolCallGroupAgent = Agent.contract({
 	},
 	actions: { ClickedHeader: { description: "Open or fold the list of tool calls", consequential: false } },
 })
-
-const spin = stylex.keyframes({ to: { transform: "rotate(360deg)" } })
 
 const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", minWidth: 0 },
@@ -109,10 +108,6 @@ const styles = stylex.create({
 	spinner: {
 		flexShrink: 0,
 		color: color.muted,
-		animationName: { default: spin, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "0.9s",
-		animationTimingFunction: "linear",
-		animationIterationCount: "infinite",
 	},
 	output: {
 		margin: 0,
@@ -152,7 +147,7 @@ const Icon = <M>(h: Html.H<M>, d: string, ...style: ReadonlyArray<Style>) =>
 
 /** A small turning arc, still when the reader asks for less motion. */
 export const Spinner = <M>(h: Html.H<M>, label = "Working") =>
-	h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", role: "img", "aria-label": label, ...sx(styles.spinner) }).children(
+	h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", role: "img", "aria-label": label, ...sx(styles.spinner, spinning) }).children(
 		h.circle.attrs({ cx: "8", cy: "8", r: "6", stroke: "currentColor", "stroke-opacity": "0.25", "stroke-width": "1.75", ...sx(iconStroke.w175) }),
 		h.path.attrs({ d: "M14 8a6 6 0 0 0-6-6", stroke: "currentColor", "stroke-width": "1.75", "stroke-linecap": "round", ...sx(iconStroke.w175) }),
 	)

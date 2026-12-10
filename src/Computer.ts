@@ -5,6 +5,7 @@ import { ComputerControl, ComputerSource, ComputerState } from "./domain/Compute
 import { actionOf, canAct, canReconnect, canRecord, canReturn, canTake, ComputerViewLogic, ComputerViewMessage, type ComputerViewModel, type ComputerViewProps, running, stateWords } from "./Computer.core.ts"
 import * as Agent from "./agent/Agent.ts"
 import { Button, ButtonLabel } from "./Button.ts"
+import { pulsing, spinning } from "./Loop.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
@@ -169,9 +170,6 @@ const styles = stylex.create({
 		height: 6,
 		borderRadius: corner.pill,
 		backgroundColor: color.danger,
-		animationName: { default: stylex.keyframes({ "0%": { opacity: 1 }, "50%": { opacity: 0.3 }, "100%": { opacity: 1 } }), "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "1.6s",
-		animationIterationCount: "infinite",
 	},
 	screen: {
 		position: "relative",
@@ -205,7 +203,7 @@ const styles = stylex.create({
 	},
 	overlayTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
 	overlayText: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.45 },
-	pulse: {
+	spinner: {
 		width: 28,
 		height: 28,
 		borderRadius: corner.pill,
@@ -213,10 +211,6 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		borderTopColor: color.fg,
-		animationName: { default: stylex.keyframes({ from: { rotate: "0deg" }, to: { rotate: "360deg" } }), "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "0.9s",
-		animationTimingFunction: "linear",
-		animationIterationCount: "infinite",
 	},
 	// a banner across the bottom of the screen while control is offered or held
 	banner: {
@@ -339,7 +333,7 @@ export const ComputerView = /* @__PURE__ */ Html.component(ComputerViewLogic).ma
 						h.span
 							.attrs(sx(styles.rec))
 							.children(
-								h.span.attrs(sx(styles.live)).children(h.span.attrs(sx(styles.liveDot)), t(h, "computer.recording")),
+								h.span.attrs(sx(styles.live)).children(h.span.attrs(sx(styles.liveDot, pulsing)), t(h, "computer.recording")),
 								recording.endsAt !== undefined &&
 									h.span.children(...tParts(h, "computer.stopsAtTime", { time: h.time.attrs({ datetime: recording.endsAt }).children(formatDateTime(recording.endsAt, where)) })),
 							),
@@ -426,7 +420,7 @@ export const ComputerView = /* @__PURE__ */ Html.component(ComputerViewLogic).ma
 								h.div
 									.attrs(sx(styles.overlay))
 									.children(
-										overlay.spin && h.span.attrs({ "aria-hidden": "true", ...sx(styles.pulse) }),
+										overlay.spin && h.span.attrs({ "aria-hidden": "true", ...sx(styles.spinner, spinning) }),
 										h.p.attrs(sx(styles.overlayTitle)).children(overlay.title),
 										overlay.text !== undefined && h.p.attrs(sx(styles.overlayText)).children(overlay.text),
 										p.state === "offline" &&
@@ -505,7 +499,6 @@ export const ComputerView = /* @__PURE__ */ Html.component(ComputerViewLogic).ma
 // works, its name under it, and the one control that matters, Take over or Hand back. Pressing the
 // screen opens the full ComputerView. Use it in a side panel; ComputerView is the takeover.
 
-const livePulse = stylex.keyframes({ "0%, 100%": { opacity: 1 }, "50%": { opacity: 0.35 } })
 
 const previewStyles = stylex.create({
 	root: { display: "flex", flexDirection: "column", gap: space.md, margin: 0, minWidth: 0 },
@@ -524,9 +517,8 @@ const previewStyles = stylex.create({
 		height: 20, paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: "rgb(0 0 0 / 0.62)", color: "#fff",
 		fontSize: font.xs, fontWeight: weight.medium,
 	},
-	dot: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: "#4ade80",
-		animationName: { default: livePulse, "@media (prefers-reduced-motion: reduce)": "none" }, animationDuration: "1.6s", animationIterationCount: "infinite" },
-	personDot: { backgroundColor: "#fbbf24", animationName: "none" },
+	dot: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: "#4ade80" },
+	personDot: { backgroundColor: "#fbbf24" },
 	caption: { margin: 0, color: color.muted, fontSize: font.sm, textAlign: "center", overflowWrap: "anywhere" },
 	note: { margin: 0, color: color.fg, fontSize: font.sm, textAlign: "center", lineHeight: 1.45 },
 	actions: { display: "flex", justifyContent: "center", gap: space.sm },
@@ -559,7 +551,7 @@ export const ComputerPreview = <M>(h: Html.H<M>, options: ComputerPreviewOptions
 			? h.span.attrs(sx(previewStyles.blank)).children(t(h, "computer.noScreenYet"))
 			: h.img.attrs({ src: options.src, alt: options.label, ...sx(previewStyles.image) }),
 		(options.live || person) && h.span.attrs(sx(previewStyles.badge)).children(
-			h.span.attrs({ "aria-hidden": "true", ...sx(previewStyles.dot, person && previewStyles.personDot) }),
+			h.span.attrs({ "aria-hidden": "true", ...sx(previewStyles.dot, person ? previewStyles.personDot : pulsing) }),
 			person ? t(h, "computer.you") : t(h, "computer.live"),
 		),
 	]

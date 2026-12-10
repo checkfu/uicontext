@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { ConversationViewport } from "./ConversationViewport.ts"
 import { formatNumber } from "./domain/Format.ts"
+import { pulsing } from "./Loop.ts"
 import { sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
@@ -94,8 +95,6 @@ export const logTime = (iso: string, timeZone?: string, locale?: string): string
 	return Number.isNaN(ms) ? iso : clock.format(ms)
 }
 
-const pulse = stylex.keyframes({ "50%": { opacity: 0.3 } })
-
 const styles = stylex.create({
 	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.sm, minInlineSize: 0 },
 	bar: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
@@ -149,9 +148,6 @@ const styles = stylex.create({
 		blockSize: 6,
 		borderRadius: corner.pill,
 		backgroundColor: color.success,
-		animationName: { default: pulse, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "1.6s",
-		animationIterationCount: "infinite",
 	},
 	frame: { borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control, backgroundColor: color.panel, overflow: "hidden" },
 	// one grid for every line, so times, levels and sources line up in columns
@@ -268,7 +264,7 @@ export const LogViewer = /* @__PURE__ */ Html.component({
 					.on("click", LogViewerMessage.ToggledWrap())
 					.children(t(h, "logViewer.wrap")),
 				h.span.attrs(sx(styles.status)).children(
-					props.live === true ? h.span.attrs(sx(styles.live)).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.pulse) }), t(h, "logViewer.live")) : null,
+					props.live === true ? h.span.attrs(sx(styles.live)).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.pulse, pulsing) }), t(h, "logViewer.live")) : null,
 					h.span.attrs({ role: "status", dir: "auto" }).children(status),
 				),
 			),

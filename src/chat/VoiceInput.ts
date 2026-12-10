@@ -2,6 +2,7 @@ import { Command, Component, Mount, UiSchema } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Context, Data, Effect, Queue, Schema, Stream } from "effect"
+import { pulsing } from "../Loop.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke, density } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
@@ -275,9 +276,6 @@ const styles = stylex.create({
 		borderRadius: corner.pill,
 		backgroundColor: color.danger,
 		boxShadow: elevation.card,
-		animationName: { default: stylex.keyframes({ "50%": { opacity: 0.35 } }), "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "1.2s",
-		animationIterationCount: "infinite",
 	},
 })
 
@@ -391,7 +389,7 @@ export const VoiceInput = /* @__PURE__ */ Html.component({
 						.attrs({ type: "button", "aria-label": t(h, "voiceInput.cancelDictation"), title: t(h, "voiceInput.cancelEsc"), ...sx(styles.cancel) })
 						.on("click", VoiceInputMessage.ClickedCancel())
 						.children(Icon(h, "M4.5 4.5l7 7m0-7-7 7", 14)),
-					h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }),
+					h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, pulsing) }),
 					h.span.attrs({ "aria-hidden": "true", ...sx(styles.meter) }).children(
 						...Array.from({ length: BARS }, (_, i) => h.span.key(`b${i}`).attrs({ "data-bar": "", ...sx(styles.bar, i < BARS / 2 && styles.barWide) })),
 					),

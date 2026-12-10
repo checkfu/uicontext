@@ -3,6 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { Select } from "./FormControls.ts"
+import { spinning } from "./Loop.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, motion, space, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
@@ -311,10 +312,6 @@ const styles = stylex.create({
 		borderColor: "rgb(255 255 255 / 0.25)",
 		borderTopColor: white,
 		pointerEvents: "none",
-		animationName: { default: stylex.keyframes({ to: { transform: "rotate(360deg)" } }), "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "0.9s",
-		animationIterationCount: "infinite",
-		animationTimingFunction: "linear",
 	},
 	cue: {
 		position: "absolute",
@@ -480,7 +477,7 @@ export const VideoPlayer = /* @__PURE__ */ Html.component({
 					// a press on the picture plays and pauses; the Play button is the same for the keyboard
 					h.div.attrs({ "data-play": "", "data-surface": "", "aria-hidden": "true", ...sx(styles.surface) }),
 					h.span.attrs({ "aria-hidden": "true", ...sx(styles.big, model.started && styles.bigGone) }).children(icon(h, playIcon, true)),
-					model.waiting && model.playing ? h.span.attrs({ role: "status", "aria-label": t(h, "videoPlayer.loading"), ...sx(styles.spinner) }) : null,
+					model.waiting && model.playing ? h.span.attrs({ role: "status", "aria-label": t(h, "videoPlayer.loading"), ...sx(styles.spinner, spinning) }) : null,
 					h.div.attrs(sx(styles.cue, !hidden && styles.cueUp)).children(cue === undefined ? null : h.span.attrs(sx(styles.cueText)).children(cue.text)),
 					h.div.attrs(sx(styles.bar, hidden && styles.barGone)).children(
 						h.div.attrs({ "data-track": "", ...sx(styles.track) }).children(

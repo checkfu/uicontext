@@ -1,6 +1,7 @@
 import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { spinning } from "./Loop.ts"
 import { type Style, sx } from "./Sx.ts"
 import { choice, color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
@@ -57,7 +58,6 @@ export interface BrowserPanelOptions<M, C extends View.Input<M, unknown>> {
 
 const fine = "@media (hover: hover) and (pointer: fine)"
 const coarse = "@media (pointer: coarse)"
-const spin = stylex.keyframes({ to: { transform: "rotate(360deg)" } })
 
 const styles = stylex.create({
 	root: { containerType: "inline-size", display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0, height: "100%", backgroundColor: color.panel },
@@ -82,8 +82,7 @@ const styles = stylex.create({
 	tabTitle: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 14, height: 14, borderRadius: `calc(${corner.tag} - 3px)`, color: color.accentFg, fontSize: 9, fontWeight: weight.bold, lineHeight: 1 },
 	markLoading: { borderRadius: corner.pill, backgroundColor: "transparent", borderWidth: 2, borderStyle: "solid", borderColor: color.lineStrong,
-		borderTopColor: color.fg, boxSizing: "border-box",
-		animationName: { default: spin, "@media (prefers-reduced-motion: reduce)": "none" }, animationDuration: "0.8s", animationIterationCount: "infinite", animationTimingFunction: "linear" },
+		borderTopColor: color.fg, boxSizing: "border-box" },
 	iconButton: {
 		position: "relative", zIndex: 1, display: "grid", placeItems: "center", flexShrink: 0,
 		width: { default: `calc(${density.control} - 4px)`, [coarse]: density.control }, height: { default: `calc(${density.control} - 4px)`, [coarse]: density.control }, padding: 0,
@@ -145,7 +144,7 @@ export const BrowserPanel = <M, C extends View.Input<M, unknown>>(h: Html.H<M>, 
 			options.tabs.map((tab) => {
 				const on = tab.id === active?.id
 				const mark = tab.loading === true
-					? h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark, styles.markLoading) })
+					? h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark, styles.markLoading, spinning) })
 					: h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark, styles[tab.mark?.tone ?? "gray"]) })
 						.children((tab.mark?.letter ?? splitAddress(tab.url).host.charAt(0)).toUpperCase())
 				return h.div.key(tab.id).attrs(sx(styles.tab, on && styles.tabOn)).children(

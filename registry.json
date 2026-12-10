@@ -8298,6 +8298,11 @@
           "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
+        },
+        {
           "path": "src/ShowText.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ShowText.ts"
@@ -10852,6 +10857,11 @@
           "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -12222,6 +12232,11 @@
           "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
+        },
+        {
           "path": "src/Progress.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Progress.ts"
@@ -13424,6 +13439,11 @@
           "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -13874,6 +13894,11 @@
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
         },
         {
           "path": "src/Motion.ts",
@@ -14674,6 +14699,11 @@
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -17673,6 +17703,11 @@
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
         },
         {
           "path": "src/ShowMore.ts",
@@ -21588,6 +21623,11 @@
           "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
+        },
+        {
           "path": "src/Motion.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Motion.ts"
@@ -21977,6 +22017,11 @@
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
         },
         {
           "path": "src/RequestNonce.ts",
@@ -26222,6 +26267,11 @@
           "target": "~/src/ui/uicontext/components/LogViewer.ts"
         },
         {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -27177,6 +27227,11 @@
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
         },
         {
           "path": "src/Mention.ts",
@@ -28579,6 +28634,11 @@
           "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
+        },
+        {
           "path": "src/Stream.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Stream.ts"
@@ -28709,6 +28769,11 @@
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -28948,6 +29013,11 @@
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -29634,6 +29704,11 @@
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
         },
         {
           "path": "src/MessageCards.ts",
@@ -30621,6 +30696,11 @@
           "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -31430,6 +31510,11 @@
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -33466,6 +33551,11 @@
           "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -34048,6 +34138,11 @@
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
         },
         {
           "path": "src/Shell.ts",
@@ -34677,6 +34772,11 @@
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -35374,6 +35474,11 @@
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -36609,6 +36714,11 @@
           "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
+        },
+        {
           "path": "src/RunSummary.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RunSummary.ts"
@@ -36800,6 +36910,11 @@
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -38104,6 +38219,11 @@
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -44731,6 +44851,11 @@
           "path": "src/LogViewer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/LogViewer.ts"
+        },
+        {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
         },
         {
           "path": "src/Masonry.ts",
@@ -76323,6 +76448,11 @@
           "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -76413,6 +76543,11 @@
           "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -76498,6 +76633,11 @@
           "path": "src/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -88891,6 +89031,11 @@
           "path": "src/IconStroke.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Loop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Loop.ts"
         },
         {
           "path": "src/Members.core.ts",

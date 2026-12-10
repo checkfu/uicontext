@@ -1,13 +1,12 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { iconStroke } from "./IconStroke.ts"
+import { spinning } from "./Loop.ts"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { color, font, space } from "./tokens.stylex.ts"
 
 // The live line under a field: its error, or while there's none, where a check stands. FormField,
 // Date Picker, Time Picker and the segmented fields share it, so every field in a form reads the same.
-
-const spin = stylex.keyframes({ to: { transform: "rotate(360deg)" } })
 
 const styles = stylex.create({
 	error: { display: "flex", alignItems: "flex-start", gap: space.xs, margin: 0, color: color.danger, fontSize: font.sm, overflowWrap: "anywhere" },
@@ -18,12 +17,6 @@ const styles = stylex.create({
 	reserved: { margin: 0, fontSize: font.sm, minBlockSize: "max(1lh, 16px)" },
 	icon: { flexShrink: 0 },
 	errorIcon: { marginBlockStart: 2 },
-	spin: {
-		animationName: { default: spin, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "0.8s",
-		animationTimingFunction: "linear",
-		animationIterationCount: "infinite",
-	},
 })
 
 export type FieldTone = "error" | "pending" | "success"
@@ -41,7 +34,7 @@ export interface FieldMessageOptions {
 
 const icon = <M>(h: Pick<Html.H<M>, "svg" | "path" | "circle">, tone: FieldTone) =>
 	h.svg
-		.attrs({ width: "14", height: "14", viewBox: "0 0 14 14", fill: "none", "aria-hidden": "true", ...sx(styles.icon, tone === "error" && styles.errorIcon, tone === "pending" && styles.spin) })
+		.attrs({ width: "14", height: "14", viewBox: "0 0 14 14", fill: "none", "aria-hidden": "true", ...sx(styles.icon, tone === "error" && styles.errorIcon, tone === "pending" && spinning) })
 		.children(
 			tone === "pending"
 				? h.path.attrs({ d: "M12 7a5 5 0 1 1-5-5", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", ...sx(iconStroke.w160) })

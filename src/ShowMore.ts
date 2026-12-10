@@ -2,6 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { formatCount, formatNumber } from "./domain/Format.ts"
+import { spinning } from "./Loop.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeOf } from "./Locale.ts"
@@ -16,8 +17,6 @@ const { t } = labels(showMoreLabels)
 // people jump between pages rather than read on.
 //
 //   ShowMore(h, { shown: model.orders.length, total: 134, noun: "order", onMore: Msg.LoadedMore(), loading: model.loading })
-
-const spin = stylex.keyframes({ to: { transform: "rotate(1turn)" } })
 
 const styles = stylex.create({
 	root: {
@@ -62,10 +61,6 @@ const styles = stylex.create({
 		borderColor: color.line,
 		borderInlineStartColor: color.fg,
 		borderRadius: corner.pill,
-		animationName: spin,
-		animationDuration: { default: "0.8s", "@media (prefers-reduced-motion: reduce)": "2.4s" },
-		animationIterationCount: "infinite",
-		animationTimingFunction: "linear",
 	},
 })
 
@@ -116,7 +111,7 @@ export const ShowMore = <M>(h: Html.H<M>, options: ShowMoreOptions<M>): View.Con
 				.attrs({ type: "button", "aria-disabled": loading ? "true" : "false", ...sx(styles.button) })
 				.on("click", (): M | undefined => (loading ? undefined : options.onMore))
 				.children(
-					loading ? h.span.attrs({ "aria-hidden": "true", ...sx(styles.spinner) }) : null,
+					loading ? h.span.attrs({ "aria-hidden": "true", ...sx(styles.spinner, spinning) }) : null,
 					loading ? t(h, "showMore.loading") : (step === undefined ? t(h, "showMore.showMore") : t(h, "showMore.showFormatnumberMore", { formatNumber: formatNumber(step, localeOf(h, options.locale)) })),
 				),
 	)
