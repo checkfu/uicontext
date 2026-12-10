@@ -126,6 +126,10 @@ export interface ConversationOptions<M> {
 	readonly openedTask?: (task: string) => M
 	/** the person's thumb on a finished turn ("none" takes it back); no thumbs where this is left out */
 	readonly rated?: (turn: string, rating: "up" | "down" | "none") => M
+	/** Quote under a turn: its answer goes into the composer as a quote */
+	readonly quoted?: (markdown: string) => M
+	/** Branch under a turn: a new chat from here */
+	readonly branched?: (turn: string) => M
 	/** the first turn drawn: a long chat draws its newest turns, and older ones as the reader scrolls up */
 	readonly from?: number
 }
@@ -270,6 +274,8 @@ export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 					files: turn.state === "running" ? [] : files,
 					copy: answer?._tag === "Text" ? answer.body : undefined,
 					openedFile: o.openedFile,
+					...(o.quoted === undefined || answer?._tag !== "Text" ? {} : { quoted: o.quoted(answer.body) }),
+					...(o.branched === undefined ? {} : { branched: o.branched(turn.id) }),
 					...(rated === undefined ? {} : { rating: turn.feedback, rated: (rating: "up" | "down" | "none") => rated(turn.id, rating) }),
 				}),
 			)

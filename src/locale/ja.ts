@@ -3953,6 +3953,8 @@ export const ja: Translation = {
 	"turnFooter.rateThisTurn": "このターンを評価",
 	"turnFooter.goodTurn": "良いターン",
 	"turnFooter.badTurn": "悪いターン",
+	"turnFooter.branch": "ここから分岐",
+	"turnFooter.quote": "返信で引用",
 	"upload.aFileWeCanTake": "受け付けられるファイル",
 	"upload.allUploaded": "{done} 件アップロード済み · {total}",
 	"upload.atMost": "最大 {files}",

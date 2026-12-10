@@ -4250,6 +4250,8 @@ export const ar: Translation = {
 	"turnFooter.rateThisTurn": "قيّم هذا الدور",
 	"turnFooter.goodTurn": "دور جيد",
 	"turnFooter.badTurn": "دور سيئ",
+	"turnFooter.branch": "التفرع من هنا",
+	"turnFooter.quote": "اقتباس في رد",
 	"upload.aFileWeCanTake": "ملفًا يمكننا قبوله",
 	"upload.allUploaded": "تم رفع {done} · {total}",
 	"upload.atMost": "{files} كحد أقصى",

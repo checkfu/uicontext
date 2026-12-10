@@ -139,7 +139,8 @@ export interface WorkspacesShape {
 	readonly reopen?: (id: string) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 
 	/** opens another chat in the workspace's worktree, appended to `chats`; "ask" for one that only reads */
-	readonly openChat?: (input: { readonly id: string; readonly mode?: Mode | undefined }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
+	/** with `from`, the new chat starts with that chat's turns up to and including `turn`: a branch */
+	readonly openChat?: (input: { readonly id: string; readonly mode?: Mode | undefined; readonly from?: { readonly chat: string; readonly turn: string } | undefined }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** closes a chat other than the first, stopping its agent */
 	readonly closeChat?: (input: { readonly id: string; readonly chat: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** takes back a message waiting in a chat's queue, before the agent reads it */
@@ -1336,12 +1337,22 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			})),
 			markRead: (id) => SubscriptionRef.update(ref, (all) => all.map((w) => (w.id === id && w.unread ? { ...w, unread: false } : w))),
 
-			openChat: ({ id, mode }) => roundTrip(Effect.gen(function* () {
+			openChat: ({ id, mode, from }) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)
 				yield* guard(w)
 				if (w.archived) return yield* refuse("This workspace is archived. Restore it to keep working.")
 				if (chatsOfCount(w) >= 8) return yield* refuse("Eight chats is the most a workspace holds. Close one first.")
-				const chat: Chat = { id: `chat-${counter.chat++}`, title: `Chat ${chatsOfCount(w) + 1}`, turns: [], queued: [], ...(mode === undefined ? {} : { mode }) }
+				const source = from === undefined ? undefined : chatIn(w, from.chat)
+				const upTo = source === undefined || from === undefined ? -1 : source.turns.findIndex((t) => t.id === from.turn)
+				if (from !== undefined && upTo === -1) return yield* refuse("That turn is gone, so there's nothing to branch from.")
+				if (source !== undefined && source.turns[upTo]?.state === "running") return yield* refuse("Branch once the turn ends.")
+				const chat: Chat = {
+					id: `chat-${counter.chat++}`,
+					title: source === undefined ? `Chat ${chatsOfCount(w) + 1}` : `${source.title} branch`,
+					turns: source === undefined ? [] : source.turns.slice(0, upTo + 1),
+					queued: [],
+					...(mode === undefined ? {} : { mode }),
+				}
 				return yield* change(id, (x) => ({ ...x, chats: [...(x.chats ?? []), chat] }))
 			})),
 			unqueue: ({ id, chat = MAIN_CHAT, text }) => roundTrip(Effect.gen(function* () {

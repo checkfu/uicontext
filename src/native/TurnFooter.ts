@@ -15,7 +15,8 @@ const { t } = labels(turnFooterLabels)
 // The line under an agent's turn on a phone, as in the browser's TurnFooter.ts: how long it worked and
 // when it finished, the model, tokens and cost, then a chip for each file it changed and "+N more".
 // While the turn runs it says so, counting up each second. Chips open a file when the app can. Copy needs the app's clipboard
-// (see CopyButton.ts). With `rated`, a thumb up and down follow it; pressing the one given takes it back.
+// (see CopyButton.ts). With `quoted` a Quote, and with `branched` a Branch, follow it, as in the browser.
+// With `rated`, a thumb up and down follow; pressing the one given takes it back.
 //
 //   TurnFooter(h, { key: turn.id, elapsed: 70_000, at: turn.endedAt, tokens: 18_600, cost: 0.42, files,
 //     openedFile: (path) => Msg.OpenedTurnFile({ path }) })
@@ -56,6 +57,10 @@ export interface TurnFooterOptions<M> {
 	readonly rating?: TurnRating | undefined
 	/** pressing a thumb; "none" takes it back. No thumbs when left out */
 	readonly rated?: (rating: TurnRating | "none") => M
+	/** pressing Quote: the app adds the answer to its composer's quotes. No Quote when left out */
+	readonly quoted?: M
+	/** pressing Branch: the app starts a new chat from this turn. No Branch when left out */
+	readonly branched?: M
 }
 
 const styles = themed((t) => ({
@@ -95,6 +100,16 @@ const thumb = <M>(h: Native.H<M>, kind: TurnRating, o: TurnFooterOptions<M>, rat
 		.prop("accessibilityLabel", kind === "up" ? t(h, "turnFooter.goodTurn") : t(h, "turnFooter.badTurn"))
 		.prop("accessibilityState", a11yState({ selected: on }))
 		.children(Icon(h, kind === "up" ? "thumbUp" : "thumbDown", { size: 16, color: on ? theme.color.fg : theme.color.faint }))
+}
+
+const action = <M>(h: Native.H<M>, icon: "quote" | "branch", label: string, message: M) => {
+	const theme = themeOf(h)
+	const s = styles(theme)
+	return Pressable(h, { onPress: message, props: { ...pressFeedback(s.pressed) } }).key(icon)
+		.style(s.thumb)
+		.prop("role", "button")
+		.prop("accessibilityLabel", label)
+		.children(Icon(h, icon, { size: 16, color: theme.color.faint }))
 }
 
 export const TurnFooter = <M>(h: Native.H<M>, o: TurnFooterOptions<M>) => {
@@ -148,8 +163,10 @@ export const TurnFooter = <M>(h: Native.H<M>, o: TurnFooterOptions<M>) => {
 				...stat(sum("additions"), sum("deletions")),
 			),
 		),
-		state !== "running" && (o.copy !== undefined || o.rated !== undefined) && h.view.style(s.end).children(
+		state !== "running" && (o.copy !== undefined || o.rated !== undefined || o.quoted !== undefined || o.branched !== undefined) && h.view.style(s.end).children(
 			o.copy !== undefined && CopyButton(h, { key: `copy:${o.key}`, props: { value: o.copy, label: t(h, "turnFooter.copy"), accessibleName: "Copy the answer", emphasis: "ghost" } }),
+			o.quoted !== undefined && action(h, "quote", t(h, "turnFooter.quote"), o.quoted),
+			o.branched !== undefined && action(h, "branch", t(h, "turnFooter.branch"), o.branched),
 			o.rated !== undefined && thumb(h, "up", o, o.rated),
 			o.rated !== undefined && thumb(h, "down", o, o.rated),
 		),

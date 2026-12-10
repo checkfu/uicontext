@@ -19,7 +19,9 @@ export { formatCost, formatTokenCount }
 // and what they cost, a Copy for the answer, and a chip for each file it changed ("client.ts +12 −4"),
 // with the rest folded into "+9 more". While the turn runs the line says so and counts up each second. Chips are
 // buttons when the app can open a file; the numbers never truncate, the file names lose their middle.
-// With `rated`, a thumb up and down follow Copy; pressing the one given takes it back.
+// With `quoted`, a Quote puts the answer in the composer as a quote; with `branched`, Branch starts a new
+// chat that carries the conversation up to this turn. With `rated`, a thumb up and down follow;
+// pressing the one given takes it back.
 //
 //   TurnFooter(h, { key: turn.id, elapsed: 70_000, at: turn.endedAt, timeZone, tokens: 18_600, cost: 0.42,
 //     files, copy: answer, openedFile: (path) => Msg.OpenedTurnFile({ path }),
@@ -61,6 +63,10 @@ export interface TurnFooterOptions<M> {
 	readonly rating?: TurnRating | undefined
 	/** pressing a thumb; "none" takes it back. No thumbs when left out */
 	readonly rated?: (rating: TurnRating | "none") => M
+	/** pressing Quote: the app adds the answer to its composer's quotes. No Quote when left out */
+	readonly quoted?: M
+	/** pressing Branch: the app starts a new chat from this turn. No Branch when left out */
+	readonly branched?: M
 }
 
 const styles = stylex.create({
@@ -135,6 +141,12 @@ const thumb = <M>(h: Html.H<M>, kind: TurnRating, o: TurnFooterOptions<M>, rated
 	)
 }
 
+const action = <M>(h: Html.H<M>, icon: "quote" | "branch", label: string, message: M) =>
+	h.button.key(icon).attrs({ type: "button", "aria-label": label, title: label, ...sx(styles.thumb) }).on("click", message).children(
+		h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.65", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })
+			.children(h.path.attr("d", iconPaths[icon])),
+	)
+
 export const TurnFooter = <M>(h: Html.H<M>, o: TurnFooterOptions<M>) => {
 	const state = o.state ?? "done"
 	const files = o.files ?? []
@@ -170,6 +182,8 @@ export const TurnFooter = <M>(h: Html.H<M>, o: TurnFooterOptions<M>) => {
 		o.copy !== undefined && state !== "running" && h.span.attrs(sx(styles.copy)).children(
 			CopyButton(h, { key: `copy:${o.key}`, props: { value: o.copy, label: t(h, "turnFooter.copy"), accessibleName: "Copy the answer", emphasis: "ghost" } }),
 		),
+		o.quoted !== undefined && state !== "running" && action(h, "quote", t(h, "turnFooter.quote"), o.quoted),
+		o.branched !== undefined && state !== "running" && action(h, "branch", t(h, "turnFooter.branch"), o.branched),
 		o.rated !== undefined && state !== "running" && h.span.attrs({ role: "group", "aria-label": t(h, "turnFooter.rateThisTurn"), ...sx(styles.thumbs) }).children(
 			thumb(h, "up", o, o.rated),
 			thumb(h, "down", o, o.rated),
