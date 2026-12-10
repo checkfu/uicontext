@@ -198,7 +198,7 @@ const plain = (value: unknown, depth = 0): string => {
 const languageOf = (name: (typeof themeNames)[number] | "default") => {
 	const values = roleValues(name)
 	const meta = name === "default"
-		? { label: "Default", summary: "The token set's own neutrals: zinc grays, a near-black accent and Inter.", signature: "command-menu", scheme: "system" }
+		? { label: "Default", summary: "Zinc neutrals, a maroon accent and Inter.", signature: "command-menu", scheme: "system" }
 		: { label: themes[name].label, summary: themes[name].summary, signature: themes[name].signature, scheme: themes[name].scheme }
 	return { name, ...meta, color: name === "default" ? semantic.color : themes[name].color, ...values }
 }

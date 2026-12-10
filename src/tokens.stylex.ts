@@ -18,9 +18,9 @@ export const color = stylex.defineVars({
 	fg: "light-dark(#18181b, #fafafa)",
 	muted: "light-dark(#5c5c66, #a1a1aa)",
 	faint: "light-dark(#66666f, #9a9aa3)",
-	accent: "light-dark(#18181b, #fafafa)",
-	accentFg: "light-dark(#ffffff, #18181b)",
-	focusRing: "light-dark(#71717a, #a1a1aa)",
+	accent: "light-dark(#7a2248, #dd90ae)",
+	accentFg: "light-dark(#ffffff, #2a0b18)",
+	focusRing: "light-dark(#7a2248, #dd90ae)",
 	danger: "light-dark(#a32824, #fa9696)",
 	warning: "light-dark(#91420a, #fb9a4a)",
 	caution: "light-dark(#785204, #facc15)",
@@ -29,8 +29,8 @@ export const color = stylex.defineVars({
 	done: "light-dark(#4f46e5, #a5b4fc)",
 	neutral: "light-dark(#66666f, #a1a1aa)",
 	agent: "light-dark(#643ac5, #c4b5fd)",
-	brand: "light-dark(#4353d6, #929dff)",
-	brandFg: "light-dark(#ffffff, #0b0c10)",
+	brand: "light-dark(#7a2248, #dd90ae)",
+	brandFg: "light-dark(#ffffff, #2a0b18)",
 	scrim: "light-dark(#00000066, #00000066)",
 })
 
@@ -79,8 +79,8 @@ export const space = stylex.defineVars({
 // are for. Every theme sets them.
 
 export const signal = stylex.defineVars({
-	accent: "light-dark(#18181b, #fafafa)",
-	onAccent: "light-dark(#ffffff, #18181b)",
+	accent: "light-dark(#7a2248, #dd90ae)",
+	onAccent: "light-dark(#ffffff, #2a0b18)",
 	success: "light-dark(#116534, #4ade80)",
 	warning: "light-dark(#91420a, #fb9a4a)",
 	danger: "light-dark(#a32824, #fa9696)",
