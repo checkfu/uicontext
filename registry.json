@@ -17193,6 +17193,11 @@
           "target": "~/src/ui/uicontext/components/Tabs.ts"
         },
         {
+          "path": "src/ViewPill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ViewPill.ts"
+        },
+        {
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
@@ -21623,6 +21628,11 @@
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/ViewPill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ViewPill.ts"
         },
         {
           "path": "src/ViewToolbar.core.ts",
@@ -45892,6 +45902,11 @@
           "path": "src/VideoPlayer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/VideoPlayer.ts"
+        },
+        {
+          "path": "src/ViewPill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ViewPill.ts"
         },
         {
           "path": "src/ViewToolbar.core.ts",

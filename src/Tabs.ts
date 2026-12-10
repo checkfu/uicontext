@@ -6,6 +6,7 @@ import { Effect, Schema, Stream } from "effect"
 import { formatNumber } from "./domain/Format.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
+import { viewPill } from "./ViewPill.ts"
 
 export interface TabItem<V extends string> {
 	readonly value: V
@@ -175,8 +176,12 @@ export const Tabs = <
 		readonly actions?: A
 		/** Content between the tab row and the panels, such as a toolbar. */
 		readonly beforePanels?: B
-		/** `segmented` by default: a lifted chip on a gray well. `underline` sets the tabs along a rule, for a page's sections. */
-		readonly variant?: "segmented" | "underline" | undefined
+		/**
+		 * `pills` by default: a page's views, the current one filled. `segmented` is a lifted chip on a
+		 * gray well, for a few modes of one control. `underline` sets the tabs along a rule, for steps
+		 * inside a panel.
+		 */
+		readonly variant?: "pills" | "segmented" | "underline" | undefined
 		/** StyleX styles for the root. */
 		readonly style?: Style
 		/** StyleX styles for the row that holds the tabs and actions. */
@@ -209,17 +214,19 @@ export const Tabs = <
 		view: (tabs) => {
 			const shared = options.panelMode === "shared"
 			const under = options.variant === "underline"
+			const pills = options.variant === undefined || options.variant === "pills"
 			return tabs.root(h.div.attrs(sx(styles.root, options.style))).children(
 				h.div.attrs(sx(styles.toolbar, under && styles.underToolbar, options.toolbarStyle)).children(
 					h.div.attrs(sx(styles.scroller, under && styles.underScroller)).onMount(FollowSelected({ value: options.value })).children(
-					tabs.list(h.div.attrs({ "aria-label": options.label, ...sx(styles.list, under && styles.underList, options.listStyle) })).children(
+					tabs.list(h.div.attrs({ "aria-label": options.label, ...sx(styles.list, under && styles.underList, pills && viewPill.list, options.listStyle) })).children(
 						options.items.map(({ value, label, glyph, count }) => {
 							const current = value === options.value
 							return tabs
 								.tab({
 									element: h.button.attrs(
 										sx(
-											styles.tab, under && styles.underTab, current && (under ? styles.underCurrent : styles.current),
+											styles.tab, under && styles.underTab, pills && viewPill.pill,
+											current && (under ? styles.underCurrent : pills ? viewPill.current : styles.current),
 											options.tabStyle, current && options.currentStyle,
 										),
 									),

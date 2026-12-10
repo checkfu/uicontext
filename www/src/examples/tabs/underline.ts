@@ -48,6 +48,6 @@ export const RunHistory = Html.component({
 
 export const example = {
 	title: "Underline, with counts",
-	description: "`variant: \"underline\"` sets the tabs along a rule, for a page's sections. A `count` follows the label.",
+	description: "Pills are the default, for a page's views. `variant: \"underline\"` sets the tabs along a rule, for steps inside a panel; `\"segmented\"` puts them on a well. A `count` follows the label.",
 	order: 3,
 }
