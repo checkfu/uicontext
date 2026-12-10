@@ -25,7 +25,7 @@ import { SampleLatency, SampleOutage } from "../../src/templates/shared/sample.t
 import { WhiteboardNative } from "../../src/templates/whiteboard/native/App.ts"
 import { BoardRoute } from "../../src/templates/whiteboard/routes.ts"
 import { seedBoards } from "../../src/templates/whiteboard/services/seed.ts"
-import { role, styleOf } from "./native.ts"
+import { headedBar, role, styleOf } from "./native.ts"
 import { iconPaths } from "../../src/icons/paths.ts"
 
 // The data and canvas templates on a phone, driven as a person would: the screens over the browser's
@@ -988,7 +988,6 @@ describe("automation builder on a phone", () => {
 				yield* play.fire(role("switch", { name: "Active" }), "change", { checked: false })
 				yield* play.expect(Locator.text("Workflow off")).toExist()
 				yield* play.fire(Locator.testId("run-test"), "press", press)
-				yield* play.expect(role("heading", { name: "Run" })).toExist()
 				yield* play.expect(Locator.testId("run-step-weekly")).toExist()
 				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
 				yield* play.expect(role("heading", { name: "Weekly pipeline digest" })).toExist()
@@ -1018,7 +1017,7 @@ describe("automation builder on a phone", () => {
 				yield* play.fire(Locator.testId("new-workflow-create"), "press", press)
 				yield* play.expect(role("heading", { name: "Welcome new customers" })).toExist()
 				yield* play.expect(Locator.testId("new-workflow-title")).toBeAbsent()
-				yield* play.expect(Locator.testId("publish")).toExist()
+				yield* play.expect(Locator.testId("bar-publish")).toExist()
 			}),
 			{ routes: WorkflowRoute },
 		))
@@ -1047,7 +1046,7 @@ describe("automation builder on a phone", () => {
 				yield* play.expect(Locator.testId("template-route-leads")).toBeAbsent()
 				yield* play.fire(Locator.testId("use-dunning"), "press", press)
 				yield* play.expect(role("heading", { name: "Follow up on failed payments" })).toExist()
-				yield* play.expect(Locator.testId("publish")).toExist()
+				yield* play.expect(Locator.testId("bar-publish")).toExist()
 			}),
 			{ routes: WorkflowRoute },
 		))
@@ -1071,7 +1070,7 @@ describe("automation builder on a phone", () => {
 				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
 				yield* play.fire(Locator.testId("workflow-row-lead-intake"), "press", press)
 				yield* play.expect(role("switch", { name: "Active" })).toBeAbsent()
-				yield* play.fire(Locator.testId("publish"), "press", press)
+				yield* play.fire(Locator.testId("bar-publish"), "press", press)
 				yield* play.expect(Locator.testId("publish-problems")).toExist()
 				yield* play.fire(Locator.testId("step-has-email"), "press", press)
 				yield* play.expect(Locator.testId("step-panel-has-email")).toExist()
@@ -1202,8 +1201,11 @@ describe("automation builder on a phone", () => {
 				yield* play.expect(role("heading", { name: "Run history" })).toExist()
 				yield* play.fire(role("radio", { name: /^Failed/u }), "press", press)
 				yield* play.fire(Locator.testId(`run-row-${failed.run.id}`), "press", press)
-				yield* play.expect(role("heading", { name: "Run" })).toExist()
-				yield* play.fire(Locator.testId("replay"), "press", press)
+				// the run heads itself with its workflow's name, which the bar takes once it scrolls under
+				yield* play.expect(role("heading", { name: failed.run.title })).toExist()
+				expect(headedBar(play.root)?.title).toBe(failed.run.title)
+				// Replay is the bar's button
+				yield* play.fire(Locator.testId("bar-replay"), "press", press)
 				// the replay takes the run's place, so Back leads to the failed runs, where it no longer waits
 				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
 				yield* play.expect(role("heading", { name: "Failed runs" })).toExist()
@@ -1254,7 +1256,7 @@ describe("folder access on a phone", () => {
 				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
 				yield* (yield* Router.Router).navigate("/workflows/urgent-tickets")
 				yield* play.expect(Locator.testId("view-only")).toExist()
-				yield* play.expect(Locator.testId("publish")).toBeAbsent()
+				yield* play.expect(Locator.testId("bar-publish")).toBeAbsent()
 				// the run policy reads as set but unavailable, not as choices that ignore a tap
 				const unavailable = (name: string) =>
 					Locator.make(`unavailable ${name}`, (root) =>

@@ -4,9 +4,9 @@ import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
-import { type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
+import { headedPage, type Page, pageOf, pastPageTitle, withPage } from "../../../native/LargeTitle.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
-import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
+import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { pushTo, topOf, switchTab, SwitchTab } from "../../../layout/stack.ts"
@@ -104,7 +104,7 @@ const screen = (s: Native.H<never>, route: WorkflowRoute, now: string, page?: Pa
 			? WorkflowScreen(s, { key: `workflow:${params.id}`, props: { id: params.id, now } })
 			: StepScreen(s, { key: `step:${params.id}:${search.step}`, props: { id: params.id, step: search.step, now } }),
 		Runs: ({ params }) => RunList(s, { key: `runs:${params.id}`, props: { workflow: params.id, failed: false, usage: false, q: "", now } }),
-		Run: ({ params }) => RunScreen(s, { key: `run:${params.run}`, props: { id: params.id, run: params.run, now } }),
+		Run: ({ params }) => RunScreen(s, { key: `run:${params.run}`, props: { id: params.id, run: params.run, now, ...withPage(page) } }),
 		History: ({ search }) => RunList(s, { key: "history", props: { workflow: null, failed: search.status === "failed", usage: search.tab === "usage", q: search.q ?? "", now, ...withPage(page) } }),
 		Approvals: () => ApprovalList(s, { key: "approvals", props: { now, ...withPage(page) } }),
 		Templates: () => TemplateList(s, { key: "templates", props: withPage(page) }),
@@ -217,7 +217,7 @@ const BuilderShell = Native.component({
 				case "History": return route.search.status === "failed" ? "Failed runs" : "Run history"
 				case "Workflow": return route.search.assistant !== undefined ? "Assistant" : route.search.step !== undefined ? "Step setup" : (workflows.find((w) => w.id === route.params.id)?.title ?? "Workflow")
 				case "Runs": return "Runs"
-				case "Run": return "Run"
+				case "Run": return workflows.find((w) => w.id === route.params.id)?.title ?? "Run"
 				case "Approvals": return "Approvals"
 				case "Connections": return "Connections"
 				case "Templates": return "Templates"
@@ -235,9 +235,13 @@ const BuilderShell = Native.component({
 				default: return "Workflows"
 			}
 		}
+		// a run heads itself with its workflow's name: the bar's title waits until that is under the bar
+		const t = themeOf(h)
+		const headed = (entry: RouterStack.Entry<WorkflowRoute>): Page | undefined =>
+			entry.route._tag === "Run" ? headedPage(entry, title(entry.route), pastPageTitle(t, t.space.xl)) : undefined
 		// a first screen draws its large title and scrolls it away
 		const pageFor = (entry: RouterStack.Entry<WorkflowRoute>): Page | undefined =>
-			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, title(entry.route)) : undefined
+			headed(entry) ?? (entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, title(entry.route)) : undefined)
 		const panes = stackPanes(h, {
 			entries: model.stack,
 			isRecord,
@@ -257,7 +261,8 @@ const BuilderShell = Native.component({
 					tabBar: places.items,
 					current: currentLink(topOf(model.stack)),
 					title: title(top),
-					page: first === undefined ? undefined : pageFor(first),
+					// a list's large title on a first screen; a run's own title on any
+					page: first !== undefined ? pageFor(first) : panes.list.length === 0 ? undefined : headed(panes.list.at(-1)!),
 					account: { name: builder.name, meta: "Workspace" },
 					navigate: (href) => BuilderMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => BuilderMessage.ChangedDrawer({ open }) },

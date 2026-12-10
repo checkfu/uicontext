@@ -10,6 +10,7 @@ import { Button } from "../../../../native/Button.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { RowSeparator } from "../../../../native/Separator.ts"
 import { alpha, themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
+import { BarButtons } from "../../../../native/BarActions.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { appOf } from "../../domain/Apps.ts"
@@ -444,128 +445,134 @@ export const WorkflowScreen = Native.component({
 				],
 			...(model.confirming ? { footer: [Button(h, { label: "Delete", tone: "danger", onPress: WorkflowMessage.ConfirmedDelete(), testID: "action-confirm-delete" })] } : {}),
 		})
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
-			// the bar above names the workflow
-			h.view.style(s.head).children(
-				workflow.description === "" ? null : h.text.style(s.description).children(workflow.description),
-				viewOnly && h.view.prop("testID", "view-only").children(Callout(h, { tone: "neutral" }, viewOnlyReason(AsyncResult.getOrElse(h.queries.folders, () => []).find((f) => f.id === workflow.folder)))),
-				viewOnly ? null : published
-					? Switch(h, { label: "Active", description: workflow.status === "on" ? "Runs each time its trigger fires." : "Its trigger is ignored while off.", checked: workflow.status === "on", onToggle: (on) => WorkflowMessage.Toggled({ on }), testID: "workflow-on" })
-					: h.view.style(s.actions).children(Badge(h, { label: "Draft", tone: "info", size: "sm" }), h.text.style({ ...s.note, flexShrink: 1 }).children("Set up and test each step, then publish it to turn it on.")),
-				h.view.style(s.actions).children(
-					!viewOnly && Button(h, { label: "Run a test", busy: model.busy, busyLabel: "Testing…", onPress: WorkflowMessage.PressedTest(), testID: "run-test" }),
-					!viewOnly && stepsWithCases(flatten(workflow.steps)).length > 0 && Button(h, { label: "Run test cases", disabled: model.busy, onPress: WorkflowMessage.PressedRunCases(), testID: "run-cases" }),
-					!viewOnly && (!published || workflow.changed) && Button(h, { label: published ? `Publish version ${(workflow.live ?? 0) + 1}` : "Publish", tone: "accent", disabled: model.busy, onPress: WorkflowMessage.PressedPublish(), testID: "publish" }),
+		// Publish is the bar's button while the draft differs from what's live
+		const publishable = !viewOnly && (!published || workflow.changed)
+		return BarButtons(h, {
+			key: "bar",
+			props: { actions: publishable ? [{ id: "publish", label: "Publish", tone: "primary", disabled: model.busy }] : [] },
+			onEmit: { Pressed: () => WorkflowMessage.PressedPublish() },
+			view: () => h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+				// the bar above names the workflow, and holds Publish
+				h.view.style(s.head).children(
+					workflow.description === "" ? null : h.text.style(s.description).children(workflow.description),
+					viewOnly && h.view.prop("testID", "view-only").children(Callout(h, { tone: "neutral" }, viewOnlyReason(AsyncResult.getOrElse(h.queries.folders, () => []).find((f) => f.id === workflow.folder)))),
+					viewOnly ? null : published
+						? Switch(h, { label: "Active", description: workflow.status === "on" ? "Runs each time its trigger fires." : "Its trigger is ignored while off.", checked: workflow.status === "on", onToggle: (on) => WorkflowMessage.Toggled({ on }), testID: "workflow-on" })
+						: h.view.style(s.actions).children(Badge(h, { label: "Draft", tone: "info", size: "sm" }), h.text.style({ ...s.note, flexShrink: 1 }).children("Set up and test each step, then publish it to turn it on.")),
+					h.view.style(s.actions).children(
+						!viewOnly && Button(h, { label: "Run a test", busy: model.busy, busyLabel: "Testing…", onPress: WorkflowMessage.PressedTest(), testID: "run-test" }),
+						!viewOnly && stepsWithCases(flatten(workflow.steps)).length > 0 && Button(h, { label: "Run test cases", disabled: model.busy, onPress: WorkflowMessage.PressedRunCases(), testID: "run-cases" }),
+					),
+					(() => {
+						const waiting = waitingLines(AsyncResult.getOrElse(h.queries.waiting, () => []), workflow.steps, numbers)
+						return waiting === null ? null : h.view.prop("testID", "waiting-yes").children(Callout(h, { tone: "warning", title: waiting.title }, h.view.children(...waiting.lines.map((line) => h.text.key(line).style(s.note).children(line)))))
+					})(),
+					model.problems.length > 0 && h.view.prop("testID", "publish-problems").children(Callout(h, { tone: "warning", title: `${model.problems.length} ${model.problems.length === 1 ? "step isn’t" : "steps aren’t"} ready` },
+						h.view.children(...model.problems.map((p) => {
+							const step = findStep(workflow.steps, p.step)
+							const line = step === undefined ? p.text : `${numbers.get(p.step) ?? ""}. ${titleOf(step, workflow.steps)} · ${p.text}`
+							return step === undefined ? h.text.key(p.step).style(s.note).children(line)
+								: Pressable(h, { onPress: WorkflowMessage.PressedStep({ step: p.step }), props: { ...pressFeedback(s.rowPressed) } }).key(p.step).prop("role", "button").prop("accessibilityLabel", line)
+									.children(h.text.style({ ...s.note, color: theme.color.accent }).children(line))
+						})))),
 				),
-				(() => {
-					const waiting = waitingLines(AsyncResult.getOrElse(h.queries.waiting, () => []), workflow.steps, numbers)
-					return waiting === null ? null : h.view.prop("testID", "waiting-yes").children(Callout(h, { tone: "warning", title: waiting.title }, h.view.children(...waiting.lines.map((line) => h.text.key(line).style(s.note).children(line)))))
-				})(),
-				model.problems.length > 0 && h.view.prop("testID", "publish-problems").children(Callout(h, { tone: "warning", title: `${model.problems.length} ${model.problems.length === 1 ? "step isn’t" : "steps aren’t"} ready` },
-					h.view.children(...model.problems.map((p) => {
-						const step = findStep(workflow.steps, p.step)
-						const line = step === undefined ? p.text : `${numbers.get(p.step) ?? ""}. ${titleOf(step, workflow.steps)} · ${p.text}`
-						return step === undefined ? h.text.key(p.step).style(s.note).children(line)
-							: Pressable(h, { onPress: WorkflowMessage.PressedStep({ step: p.step }), props: { ...pressFeedback(s.rowPressed) } }).key(p.step).prop("role", "button").prop("accessibilityLabel", line)
-								.children(h.text.style({ ...s.note, color: theme.color.accent }).children(line))
-					})))),
-			),
-			held.length > 0 && h.view.style(s.policy).children(HeldRuns(h, {
-				key: "held",
-				props: { count: held.length, reason: heldReason(held), oldest: relativeTime(held[0]!.at, h.props.now), busy: model.busy },
-				onEmit: { RequestedRun: () => WorkflowMessage.PressedRunHeld(), RequestedDiscard: () => WorkflowMessage.PressedDiscardHeld() },
-			})),
-			address !== null && h.view.style(s.policy).children(TriggerAddress(h, {
-				key: `address-${workflow.addressVersion}`,
-				props: { ...address, rotatable: true, waiting: trigger?.sample === null && trigger.test === null },
-				onEmit: { RequestedNewAddress: () => WorkflowMessage.RequestedNewAddress() },
-			})),
-			h.text.style(s.section).prop("role", "heading").children("When runs fail"),
-			h.view.style(s.policy).children(RunPolicy(h, {
-				key: "policy",
-				props: { label: `${workflow.title}’s runs`, policy: workflow.policy, paused: workflow.paused, assistant: assistant.name, editable: !viewOnly },
-				onEmit: { RequestedPolicy: ({ policy }) => WorkflowMessage.UpdatedPolicy({ policy }), RequestedTurnOn: () => WorkflowMessage.Toggled({ on: true }) },
-			})),
-			h.text.style(s.section).prop("role", "heading").children("Latest runs"),
-			runs.length === 0
-				? h.text.style({ ...s.note, paddingHorizontal: 20 }).children("No runs yet.")
-				: h.view.children(...runs.slice(0, 3).map((run) => h.view.key(run.id).children(Row(h, { title: runMeta(run, h.props.now), end: RunBadge(h, run), onPress: WorkflowMessage.PressedRun({ run: run.id }), label: `${run.statusLabel ?? runWords[run.status]}. ${runMeta(run, h.props.now)}` })))),
-			runs.length > 3 ? Row(h, { title: `All runs (${runs.length})`, onPress: WorkflowMessage.PressedRuns(), testID: "all-runs" }) : null,
-			h.text.style(s.section).prop("role", "heading").children("Steps"),
-			h.view.children(...shown),
-			h.view.style(s.versionsRow).children(Row(h, {
-				title: "Versions",
-				meta: workflow.live === null ? "Never published" : `Version ${workflow.live} is live${workflow.changed ? " · the draft has changes" : ""}`,
-				onPress: WorkflowMessage.PressedVersions(),
-				testID: "versions",
-			}), Row(h, {
-				title: "Assistant",
-				meta: "Ask about this workflow, or have it propose changes",
-				onPress: WorkflowMessage.PressedAssistant(),
-				testID: "assistant",
-			}), Row(h, {
-				title: "Duplicate",
-				meta: "A draft copy, to try changes on",
-				onPress: WorkflowMessage.PressedDuplicateWorkflow(),
-				testID: "duplicate",
-			}), Row(h, {
-				title: "Save as template",
-				meta: model.saved === null ? "For your team to start from" : `Saved “${model.saved}”. Find it under Templates.`,
-				onPress: WorkflowMessage.PressedSaveTemplate(),
-				testID: "save-as-template",
-			}), workflow.status === "on" ? Row(h, {
-				title: "Send records",
-				meta: "Run it once for each record you paste",
-				onPress: WorkflowMessage.PressedSend(),
-				testID: "send-records-row",
-			}) : null),
-			sheet,
-			model.templating && SaveTemplateSheet(h, {
-				key: "save-template",
-				props: { workflow: workflow.id, title: workflow.title, description: workflow.description, now: h.props.now },
-				onEmit: { Closed: () => WorkflowMessage.ClosedTemplate(), Saved: ({ title }) => WorkflowMessage.SavedTemplate({ title }) },
-			}),
-			Sheet(h, {
-				key: "versions",
-				open: model.versions,
-				title: model.restoring === null ? "Versions" : `Replace the draft with version ${model.restoring}?`,
-				onOpenChange: (open) => (open ? undefined : WorkflowMessage.ClosedVersions()),
-				children: model.restoring !== null
-					? [h.view.children(h.text.style(s.note).children("The draft’s unpublished changes are lost. The live version keeps running until you publish."))]
-					: [
-						h.view.children(h.text.style(s.note).children("Each publish makes a version. Edit from one to replace the draft with its steps.")),
-						h.view.children(QueryView(h, h.queries.versions, {
-							label: "Loading versions",
-							retry: WorkflowMessage.PressedRetry(),
-							ready: (versions) => versions.length === 0
-								? h.view.children(h.text.style(s.note).children("No versions yet. Publish the workflow to make its first."))
-								: h.view.style(s.versions).children(
-									// what the draft would publish, then each version's changes from the one before
-									workflow.changed && (() => {
-										const live = versions.find((v) => v.number === workflow.live)
-										const pending = live === undefined ? [] : changesBetween(live.steps, workflow.steps)
-										return h.view.key("draft").style(s.version).children(h.view.style(s.versionText).children(
-											h.text.style(s.title).children("Draft"),
-											h.text.style(s.meta).children(live === undefined ? "Not published yet" : changeLines(pending)),
-										), RowSeparator(h, { inset: 0 }))
-									})(),
-									...versions.map((v, i) => h.view.key(String(v.number)).style(s.version).prop("testID", `version-${v.number}`).children(
-									h.view.style(s.versionText).children(
-										h.view.style(s.actions).children(h.text.style(s.title).children(`Version ${v.number}`), v.number === workflow.live && Badge(h, { label: "Live", tone: "success", size: "sm" })),
-										h.text.style(s.meta).children(`${v.by} · ${relativeTime(v.at, h.props.now)}`),
-										v.note !== "" && h.text.style(s.note).children(v.note),
-										i + 1 < versions.length && h.text.style(s.meta).children(changeLines(changesBetween(versions[i + 1]!.steps, v.steps))),
-									),
-									Button(h, { label: "Edit from here", size: "sm", emphasis: "soft", onPress: WorkflowMessage.PressedRestore({ version: v.number }), testID: `restore-${v.number}` }),
-									i < versions.length - 1 && RowSeparator(h, { inset: 0 }),
-								))),
-						})),
+				held.length > 0 && h.view.style(s.policy).children(HeldRuns(h, {
+					key: "held",
+					props: { count: held.length, reason: heldReason(held), oldest: relativeTime(held[0]!.at, h.props.now), busy: model.busy },
+					onEmit: { RequestedRun: () => WorkflowMessage.PressedRunHeld(), RequestedDiscard: () => WorkflowMessage.PressedDiscardHeld() },
+				})),
+				address !== null && h.view.style(s.policy).children(TriggerAddress(h, {
+					key: `address-${workflow.addressVersion}`,
+					props: { ...address, rotatable: true, waiting: trigger?.sample === null && trigger.test === null },
+					onEmit: { RequestedNewAddress: () => WorkflowMessage.RequestedNewAddress() },
+				})),
+				h.text.style(s.section).prop("role", "heading").children("When runs fail"),
+				h.view.style(s.policy).children(RunPolicy(h, {
+					key: "policy",
+					props: { label: `${workflow.title}’s runs`, policy: workflow.policy, paused: workflow.paused, assistant: assistant.name, editable: !viewOnly },
+					onEmit: { RequestedPolicy: ({ policy }) => WorkflowMessage.UpdatedPolicy({ policy }), RequestedTurnOn: () => WorkflowMessage.Toggled({ on: true }) },
+				})),
+				h.text.style(s.section).prop("role", "heading").children("Latest runs"),
+				runs.length === 0
+					? h.text.style({ ...s.note, paddingHorizontal: 20 }).children("No runs yet.")
+					: h.view.children(...runs.slice(0, 3).map((run) => h.view.key(run.id).children(Row(h, { title: runMeta(run, h.props.now), end: RunBadge(h, run), onPress: WorkflowMessage.PressedRun({ run: run.id }), label: `${run.statusLabel ?? runWords[run.status]}. ${runMeta(run, h.props.now)}` })))),
+				runs.length > 3 ? Row(h, { title: `All runs (${runs.length})`, onPress: WorkflowMessage.PressedRuns(), testID: "all-runs" }) : null,
+				h.text.style(s.section).prop("role", "heading").children("Steps"),
+				h.view.children(...shown),
+				h.view.style(s.versionsRow).children(Row(h, {
+					title: "Versions",
+					meta: workflow.live === null ? "Never published" : `Version ${workflow.live} is live${workflow.changed ? " · the draft has changes" : ""}`,
+					onPress: WorkflowMessage.PressedVersions(),
+					testID: "versions",
+				}), Row(h, {
+					title: "Assistant",
+					meta: "Ask about this workflow, or have it propose changes",
+					onPress: WorkflowMessage.PressedAssistant(),
+					testID: "assistant",
+				}), Row(h, {
+					title: "Duplicate",
+					meta: "A draft copy, to try changes on",
+					onPress: WorkflowMessage.PressedDuplicateWorkflow(),
+					testID: "duplicate",
+				}), Row(h, {
+					title: "Save as template",
+					meta: model.saved === null ? "For your team to start from" : `Saved “${model.saved}”. Find it under Templates.`,
+					onPress: WorkflowMessage.PressedSaveTemplate(),
+					testID: "save-as-template",
+				}), workflow.status === "on" ? Row(h, {
+					title: "Send records",
+					meta: "Run it once for each record you paste",
+					onPress: WorkflowMessage.PressedSend(),
+					testID: "send-records-row",
+				}) : null),
+				sheet,
+				model.templating && SaveTemplateSheet(h, {
+					key: "save-template",
+					props: { workflow: workflow.id, title: workflow.title, description: workflow.description, now: h.props.now },
+					onEmit: { Closed: () => WorkflowMessage.ClosedTemplate(), Saved: ({ title }) => WorkflowMessage.SavedTemplate({ title }) },
+				}),
+				Sheet(h, {
+					key: "versions",
+					open: model.versions,
+					title: model.restoring === null ? "Versions" : `Replace the draft with version ${model.restoring}?`,
+					onOpenChange: (open) => (open ? undefined : WorkflowMessage.ClosedVersions()),
+					children: model.restoring !== null
+						? [h.view.children(h.text.style(s.note).children("The draft’s unpublished changes are lost. The live version keeps running until you publish."))]
+						: [
+							h.view.children(h.text.style(s.note).children("Each publish makes a version. Edit from one to replace the draft with its steps.")),
+							h.view.children(QueryView(h, h.queries.versions, {
+								label: "Loading versions",
+								retry: WorkflowMessage.PressedRetry(),
+								ready: (versions) => versions.length === 0
+									? h.view.children(h.text.style(s.note).children("No versions yet. Publish the workflow to make its first."))
+									: h.view.style(s.versions).children(
+										// what the draft would publish, then each version's changes from the one before
+										workflow.changed && (() => {
+											const live = versions.find((v) => v.number === workflow.live)
+											const pending = live === undefined ? [] : changesBetween(live.steps, workflow.steps)
+											return h.view.key("draft").style(s.version).children(h.view.style(s.versionText).children(
+												h.text.style(s.title).children("Draft"),
+												h.text.style(s.meta).children(live === undefined ? "Not published yet" : changeLines(pending)),
+											), RowSeparator(h, { inset: 0 }))
+										})(),
+										...versions.map((v, i) => h.view.key(String(v.number)).style(s.version).prop("testID", `version-${v.number}`).children(
+										h.view.style(s.versionText).children(
+											h.view.style(s.actions).children(h.text.style(s.title).children(`Version ${v.number}`), v.number === workflow.live && Badge(h, { label: "Live", tone: "success", size: "sm" })),
+											h.text.style(s.meta).children(`${v.by} · ${relativeTime(v.at, h.props.now)}`),
+											v.note !== "" && h.text.style(s.note).children(v.note),
+											i + 1 < versions.length && h.text.style(s.meta).children(changeLines(changesBetween(versions[i + 1]!.steps, v.steps))),
+										),
+										Button(h, { label: "Edit from here", size: "sm", emphasis: "soft", onPress: WorkflowMessage.PressedRestore({ version: v.number }), testID: `restore-${v.number}` }),
+										i < versions.length - 1 && RowSeparator(h, { inset: 0 }),
+									))),
+							})),
+						],
+					footer: model.restoring === null ? [] : [
+						Button(h, { label: "Cancel", emphasis: "ghost", onPress: WorkflowMessage.CanceledRestore() }),
+						Button(h, { label: "Replace draft", tone: "primary", onPress: WorkflowMessage.ConfirmedRestore(), testID: "restore-confirm" }),
 					],
-				footer: model.restoring === null ? [] : [
-					Button(h, { label: "Cancel", emphasis: "ghost", onPress: WorkflowMessage.CanceledRestore() }),
-					Button(h, { label: "Replace draft", tone: "primary", onPress: WorkflowMessage.ConfirmedRestore(), testID: "restore-confirm" }),
-				],
-			}),
-		)
+				}),
+			),
+		})
 	},
 })
