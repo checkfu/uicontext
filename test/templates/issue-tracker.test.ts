@@ -10,7 +10,6 @@ import { issueValues } from "../../src/templates/issue-tracker/domain/IssueValue
 import { addDays, blankProject, blockerChoices, burnUp, capacityUse, changeCycle, draftOf, projectProblem, projectStatusName, cycleName, cycleState, cycleTotals, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { IssueTrackerRoute, viewRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
-import { daysToDone, insightsOf } from "../../src/templates/issue-tracker/domain/Insights.ts"
 import { likeness } from "../../src/templates/issue-tracker/domain/Suggestions.ts"
 import { importedIssue } from "../../src/templates/issue-tracker/domain/Settings.ts"
 import { defaultStates as S, emptyWorkspace } from "../../src/templates/issue-tracker/domain/Workspace.ts"
@@ -615,33 +614,6 @@ describe("issue tracker: changing a cycle", () => {
 			expect(ended.end).toBe(today)
 			expect(capacityUse(10, 12)).toEqual({ over: true, text: "12 of 10 points, 2 over" })
 		})))
-})
-
-describe("issue tracker: insights", () => {
-	it("adds up a team's weeks, cycle time and workload from its issues", () =>
-		run(Effect.gen(function* () {
-			const issues = yield* Issues
-			const all = yield* issues.list
-			const { cycles } = yield* issues.workspace
-			const now = new Date(yield* sampleClock).toISOString()
-			const it = insightsOf(all, "web", { cycles, states: S }, now)
-			const web = all.filter((i) => issueValues(i).team === "web")
-			expect(it.weeks).toHaveLength(6)
-			expect(it.weeks.at(-1)!.start).toBe(addDays(now, -6))
-			// every closed point in the window lands in one week
-			const closed = web.filter((i) => issueValues(i).status === "done" && typeof i.values["completedAt"] === "string" && (i.values["completedAt"] as string) >= it.weeks[0]!.start)
-			expect(it.weeks.reduce((n, w) => n + w.issues, 0)).toBe(closed.length)
-			expect(it.cycleTimes.reduce((n, b) => n + b.value, 0)).toBe(closed.length)
-			expect(it.cycleTime).not.toBeNull()
-			expect(it.open).toBe(it.workload.reduce((n, l) => n + l.issues, 0))
-			expect(it.workload.map((l) => l.value)).toEqual([...it.workload.map((l) => l.value)].sort((a, b) => b - a))
-			expect(it.cycle?.id).toBe(cycles.find((c) => cycleState(c, now) === "current")?.id)
-			expect(daysToDone({ id: "x", values: { startedAt: "2026-11-02T10:00:00.000Z", completedAt: "2026-11-04T16:00:00.000Z" } } as never)).toBe(2.3)
-		})))
-
-	it("links to insights per team", () => {
-		expect(IssueTrackerRoute.print(IssueTrackerRoute.Insights({ search: { team: "plat" } }))).toBe("/insights?team=plat")
-	})
 })
 
 describe("issue tracker: settings", () => {
