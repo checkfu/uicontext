@@ -88,7 +88,10 @@ describe("theme editor", () => {
 
 	it("mirrors the chart palette chart.stylex.ts ships", () => {
 		const source = readFileSync(join(import.meta.dirname, "../src/charts/chart.stylex.ts"), "utf8")
-		for (const [key, { light, dark }] of Object.entries(chartDefaults)) expect(source).toContain(`${key}: "light-dark(${light}, ${dark})"`)
+		// the first slot reads the theme's accent, which is the default accent here
+		expect(source).toContain("s1: color.accent,")
+		expect(chartDefaults.s1).toEqual(deriveTokens(defaultSpec).color.accent)
+		for (const [key, { light, dark }] of Object.entries(chartDefaults)) if (key !== "s1") expect(source).toContain(`${key}: "light-dark(${light}, ${dark})"`)
 	})
 
 	it("leads the charts with the accent, and keeps the other series apart and visible in both modes", () => {

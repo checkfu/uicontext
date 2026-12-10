@@ -46,11 +46,12 @@ const p = (light: string, dark: string): Pair => ({ light, dark })
 
 /** The chart palette as src/charts/chart.stylex.ts ships it: eight series slots and a five-step ramp. */
 export const chartDefaults = {
-	s1: p("#257de0", "#338ced"),
+	// the default accent: the shipped first slot reads `color.accent`
+	s1: p("#7a2248", "#dd90ae"),
 	s2: p("#f47230", "#e76624"),
 	s3: p("#00b894", "#00a888"),
 	s4: p("#f2a600", "#d28e05"),
-	s5: p("#ee7fac", "#e24d8b"),
+	s5: p("#257de0", "#338ced"),
 	s6: p("#008a17", "#0aac23"),
 	s7: p("#6a4ce2", "#9887ef"),
 	s8: p("#ec4647", "#eb6263"),

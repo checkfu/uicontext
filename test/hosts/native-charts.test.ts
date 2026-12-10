@@ -174,8 +174,18 @@ describe("shared chart shapes", () => {
 	it("the palette holds the browser's chart colors", () => {
 		const stylesheet = readFileSync(join(import.meta.dirname, "../../src/charts/chart.stylex.ts"), "utf8")
 		const pairs = [...stylesheet.matchAll(/(s\d|quiet|grid|axis): "light-dark\((#\w+), (#\w+)\)"/gu)].map((m) => [m[1], m[2], m[3]])
-		expect(pairs.filter(([k]) => k?.startsWith("s")).map(([, l, d]) => [l, d])).toEqual(chartPalette.slots.map((p) => [...p]))
+		// the first slot reads the theme's accent; the rest are the same pairs
+		expect(stylesheet).toMatch(/\bs1: color\.accent,/u)
+		expect(pairs.filter(([k]) => k?.startsWith("s")).map(([, l, d]) => [l, d])).toEqual(chartPalette.slots.slice(1).map((p) => [...p]))
 		for (const key of ["quiet", "grid", "axis"] as const) expect(pairs.find(([k]) => k === key)?.slice(1)).toEqual([...chartPalette[key]])
+	})
+
+	it("the first series takes the theme's accent; a chosen slot or the quiet series doesn't", () => {
+		expect(seriesColor(undefined, 0, "light", "#1f5fd6")).toBe("#1f5fd6")
+		expect(seriesColor(1, 3, "dark", "#8ab4ff")).toBe("#8ab4ff")
+		expect(seriesColor(undefined, 1, "light", "#1f5fd6")).toBe(chartPalette.slots[1][0])
+		expect(seriesColor("quiet", 0, "light", "#1f5fd6")).toBe(chartPalette.quiet[0])
+		expect(seriesColor(undefined, 0, "light")).toBe(chartPalette.slots[0][0])
 	})
 
 	it("slices fold past eight, angles share the circle, and a whole ring draws as two arcs", () => {

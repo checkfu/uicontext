@@ -2,6 +2,7 @@
 import * as stylex from "@stylexjs/stylex"
 import { color, font, signal, family, typography, weight, stroke, corner, elevation, state, density, icon, motion, space } from "./tokens.stylex.ts"
 import { tint } from "./tints.stylex.ts"
+import { chart, series } from "./charts/chart.stylex.ts"
 
 // Themes: put a theme and a scheme on any element, and everything inside follows. Themes nest
 // (a dark sidebar in a light app): the nearest one wins. Each language exports one theme per group
@@ -232,9 +233,11 @@ export const midnightTint = stylex.createTheme(tint, {
 	agentSoft: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
 	agentStrong: `color-mix(in srgb, ${color.agent} 22%, transparent)`,
 })
+export const midnightChart = stylex.createTheme(chart, { s1: color.accent })
+export const midnightSeries = stylex.createTheme(series, { color: color.accent })
 export const midnightScheme = scheme.dark
 /** Every group Midnight sets. */
-export const midnight = [midnightColor, midnightFont, midnightSignal, midnightFamily, midnightTypography, midnightWeight, midnightStroke, midnightCorner, midnightElevation, midnightState, midnightDensity, midnightIcon, midnightMotion, midnightTint] as const
+export const midnight = [midnightColor, midnightFont, midnightSignal, midnightFamily, midnightTypography, midnightWeight, midnightStroke, midnightCorner, midnightElevation, midnightState, midnightDensity, midnightIcon, midnightMotion, midnightTint, midnightChart, midnightSeries] as const
 
 // Ink: starts dark
 export const inkColor = stylex.createTheme(color, {
@@ -454,9 +457,11 @@ export const inkTint = stylex.createTheme(tint, {
 	agentSoft: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
 	agentStrong: `color-mix(in srgb, ${color.agent} 22%, transparent)`,
 })
+export const inkChart = stylex.createTheme(chart, { s1: color.accent })
+export const inkSeries = stylex.createTheme(series, { color: color.accent })
 export const inkScheme = scheme.dark
 /** Every group Ink sets. */
-export const ink = [inkColor, inkSignal, inkFamily, inkTypography, inkWeight, inkStroke, inkCorner, inkElevation, inkState, inkDensity, inkIcon, inkMotion, inkFont, inkTint] as const
+export const ink = [inkColor, inkSignal, inkFamily, inkTypography, inkWeight, inkStroke, inkCorner, inkElevation, inkState, inkDensity, inkIcon, inkMotion, inkFont, inkTint, inkChart, inkSeries] as const
 
 // Slate: starts light
 export const slateColor = stylex.createTheme(color, {
@@ -676,9 +681,11 @@ export const slateTint = stylex.createTheme(tint, {
 	agentSoft: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
 	agentStrong: `color-mix(in srgb, ${color.agent} 22%, transparent)`,
 })
+export const slateChart = stylex.createTheme(chart, { s1: color.accent })
+export const slateSeries = stylex.createTheme(series, { color: color.accent })
 export const slateScheme = scheme.light
 /** Every group Slate sets. */
-export const slate = [slateColor, slateSignal, slateFamily, slateTypography, slateWeight, slateStroke, slateCorner, slateElevation, slateState, slateDensity, slateIcon, slateMotion, slateFont, slateTint] as const
+export const slate = [slateColor, slateSignal, slateFamily, slateTypography, slateWeight, slateStroke, slateCorner, slateElevation, slateState, slateDensity, slateIcon, slateMotion, slateFont, slateTint, slateChart, slateSeries] as const
 
 // Paper: starts light
 export const paperColor = stylex.createTheme(color, {
@@ -898,9 +905,11 @@ export const paperTint = stylex.createTheme(tint, {
 	agentSoft: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
 	agentStrong: `color-mix(in srgb, ${color.agent} 22%, transparent)`,
 })
+export const paperChart = stylex.createTheme(chart, { s1: color.accent })
+export const paperSeries = stylex.createTheme(series, { color: color.accent })
 export const paperScheme = scheme.light
 /** Every group Paper sets. */
-export const paper = [paperColor, paperFont, paperSignal, paperFamily, paperTypography, paperWeight, paperStroke, paperCorner, paperElevation, paperState, paperDensity, paperIcon, paperMotion, paperTint] as const
+export const paper = [paperColor, paperFont, paperSignal, paperFamily, paperTypography, paperWeight, paperStroke, paperCorner, paperElevation, paperState, paperDensity, paperIcon, paperMotion, paperTint, paperChart, paperSeries] as const
 
 // Parchment: starts light
 export const parchmentColor = stylex.createTheme(color, {
@@ -1120,9 +1129,11 @@ export const parchmentTint = stylex.createTheme(tint, {
 	agentSoft: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
 	agentStrong: `color-mix(in srgb, ${color.agent} 22%, transparent)`,
 })
+export const parchmentChart = stylex.createTheme(chart, { s1: color.accent })
+export const parchmentSeries = stylex.createTheme(series, { color: color.accent })
 export const parchmentScheme = scheme.light
 /** Every group Parchment sets. */
-export const parchment = [parchmentColor, parchmentFont, parchmentSignal, parchmentFamily, parchmentTypography, parchmentWeight, parchmentStroke, parchmentCorner, parchmentElevation, parchmentState, parchmentDensity, parchmentIcon, parchmentMotion, parchmentTint] as const
+export const parchment = [parchmentColor, parchmentFont, parchmentSignal, parchmentFamily, parchmentTypography, parchmentWeight, parchmentStroke, parchmentCorner, parchmentElevation, parchmentState, parchmentDensity, parchmentIcon, parchmentMotion, parchmentTint, parchmentChart, parchmentSeries] as const
 
 // Carbon: starts dark
 export const carbonColor = stylex.createTheme(color, {
@@ -1342,9 +1353,11 @@ export const carbonTint = stylex.createTheme(tint, {
 	agentSoft: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
 	agentStrong: `color-mix(in srgb, ${color.agent} 22%, transparent)`,
 })
+export const carbonChart = stylex.createTheme(chart, { s1: color.accent })
+export const carbonSeries = stylex.createTheme(series, { color: color.accent })
 export const carbonScheme = scheme.dark
 /** Every group Carbon sets. */
-export const carbon = [carbonColor, carbonSignal, carbonFamily, carbonTypography, carbonWeight, carbonStroke, carbonCorner, carbonElevation, carbonState, carbonDensity, carbonIcon, carbonMotion, carbonFont, carbonTint] as const
+export const carbon = [carbonColor, carbonSignal, carbonFamily, carbonTypography, carbonWeight, carbonStroke, carbonCorner, carbonElevation, carbonState, carbonDensity, carbonIcon, carbonMotion, carbonFont, carbonTint, carbonChart, carbonSeries] as const
 
 // Glass: starts in the system scheme
 export const glassColor = stylex.createTheme(color, {
@@ -1564,9 +1577,11 @@ export const glassTint = stylex.createTheme(tint, {
 	agentSoft: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
 	agentStrong: `color-mix(in srgb, ${color.agent} 22%, transparent)`,
 })
+export const glassChart = stylex.createTheme(chart, { s1: color.accent })
+export const glassSeries = stylex.createTheme(series, { color: color.accent })
 export const glassScheme = scheme.system
 /** Every group Glass sets. */
-export const glass = [glassColor, glassSignal, glassFamily, glassTypography, glassWeight, glassStroke, glassCorner, glassElevation, glassState, glassDensity, glassIcon, glassMotion, glassFont, glassTint] as const
+export const glass = [glassColor, glassSignal, glassFamily, glassTypography, glassWeight, glassStroke, glassCorner, glassElevation, glassState, glassDensity, glassIcon, glassMotion, glassFont, glassTint, glassChart, glassSeries] as const
 
 // Sunburst: starts light
 export const sunburstColor = stylex.createTheme(color, {
@@ -1786,9 +1801,11 @@ export const sunburstTint = stylex.createTheme(tint, {
 	agentSoft: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
 	agentStrong: `color-mix(in srgb, ${color.agent} 22%, transparent)`,
 })
+export const sunburstChart = stylex.createTheme(chart, { s1: color.accent })
+export const sunburstSeries = stylex.createTheme(series, { color: color.accent })
 export const sunburstScheme = scheme.light
 /** Every group Sunburst sets. */
-export const sunburst = [sunburstColor, sunburstSignal, sunburstFamily, sunburstTypography, sunburstWeight, sunburstStroke, sunburstCorner, sunburstElevation, sunburstState, sunburstDensity, sunburstIcon, sunburstMotion, sunburstFont, sunburstTint] as const
+export const sunburst = [sunburstColor, sunburstSignal, sunburstFamily, sunburstTypography, sunburstWeight, sunburstStroke, sunburstCorner, sunburstElevation, sunburstState, sunburstDensity, sunburstIcon, sunburstMotion, sunburstFont, sunburstTint, sunburstChart, sunburstSeries] as const
 
 // Roomy: starts in the system scheme
 export const roomyColor = stylex.createTheme(color, {
@@ -2018,9 +2035,11 @@ export const roomyTint = stylex.createTheme(tint, {
 	agentSoft: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
 	agentStrong: `color-mix(in srgb, ${color.agent} 22%, transparent)`,
 })
+export const roomyChart = stylex.createTheme(chart, { s1: color.accent })
+export const roomySeries = stylex.createTheme(series, { color: color.accent })
 export const roomyScheme = scheme.system
 /** Every group Roomy sets. */
-export const roomy = [roomyColor, roomyFont, roomySpace, roomySignal, roomyFamily, roomyTypography, roomyWeight, roomyStroke, roomyCorner, roomyElevation, roomyState, roomyDensity, roomyIcon, roomyMotion, roomyTint] as const
+export const roomy = [roomyColor, roomyFont, roomySpace, roomySignal, roomyFamily, roomyTypography, roomyWeight, roomyStroke, roomyCorner, roomyElevation, roomyState, roomyDensity, roomyIcon, roomyMotion, roomyTint, roomyChart, roomySeries] as const
 
 // The first themes' names, now languages of their own.
 export const trackerColor = midnightColor
@@ -2037,6 +2056,8 @@ export const trackerDensity = midnightDensity
 export const trackerIcon = midnightIcon
 export const trackerMotion = midnightMotion
 export const trackerTint = midnightTint
+export const trackerChart = midnightChart
+export const trackerSeries = midnightSeries
 export const trackerScheme = midnightScheme
 export const workspaceColor = paperColor
 export const workspaceFont = paperFont
@@ -2052,6 +2073,8 @@ export const workspaceDensity = paperDensity
 export const workspaceIcon = paperIcon
 export const workspaceMotion = paperMotion
 export const workspaceTint = paperTint
+export const workspaceChart = paperChart
+export const workspaceSeries = paperSeries
 export const workspaceScheme = paperScheme
 export const builderColor = carbonColor
 export const builderSignal = carbonSignal
@@ -2067,4 +2090,6 @@ export const builderIcon = carbonIcon
 export const builderMotion = carbonMotion
 export const builderFont = carbonFont
 export const builderTint = carbonTint
+export const builderChart = carbonChart
+export const builderSeries = carbonSeries
 export const builderScheme = carbonScheme

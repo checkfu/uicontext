@@ -102,7 +102,7 @@ export const PieChart = <M>(h: Native.H<M>, options: PieChartOptions<M>) => {
 		return Shape(h, {
 			key: d.id,
 			d: arc(r, r, lifted ? r : r - 3, inner, a0, a1),
-			fill: seriesColor(d.color, d.index, theme.scheme),
+			fill: seriesColor(d.color, d.index, theme.scheme, theme.color.accent),
 			fillOpacity: active === undefined || lifted ? 1 : 0.4,
 			stroke: theme.color.panel,
 			strokeWidth: 2,
@@ -125,7 +125,7 @@ export const PieChart = <M>(h: Native.H<M>, options: PieChartOptions<M>) => {
 		const off = hidden.includes(d.id)
 		const value = off ? "" : `${formatValue(d.value, options.format, locale)} · ${share(d.value)}`
 		const inner = [
-			h.view.style(swatchStyle(theme, seriesColor(d.color, d.index, theme.scheme), "box")),
+			h.view.style(swatchStyle(theme, seriesColor(d.color, d.index, theme.scheme, theme.color.accent), "box")),
 			h.text.style(s.rowLabel).prop("numberOfLines", 1).children(d.label),
 			h.text.style(s.rowValue).children(value),
 		]

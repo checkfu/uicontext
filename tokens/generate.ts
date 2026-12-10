@@ -313,6 +313,8 @@ const themeGroups = (name: (typeof themeNames)[number]): ThemeGroups => {
 	return out
 }
 
+// the groups whose defaults mix the color roles: a theme that sets colors sets them again beside them
+const colorFollowers = ["tint", "chart", "series"]
 const allThemeGroups = Object.fromEntries(themeNames.map((name) => [name, themeGroups(name)]))
 const themedGroups = [...new Set(Object.values(allThemeGroups).flatMap((groups) => Object.keys(groups)))]
 
@@ -321,6 +323,7 @@ const themeFile =
 	`import * as stylex from "@stylexjs/stylex"
 import { ${themedGroups.join(", ")} } from "./tokens.stylex.ts"
 import { tint } from "./tints.stylex.ts"
+import { chart, series } from "./charts/chart.stylex.ts"
 
 // Themes: put a theme and a scheme on any element, and everything inside follows. Themes nest
 // (a dark sidebar in a light app): the nearest one wins. Each language exports one theme per group
@@ -345,12 +348,14 @@ export const scheme = stylex.create({
 			)
 			// a theme that sets colors sets the tints beside them, so they mix its roles, not the page's
 			if ("color" in groups) parts.push(`export const ${name}Tint = stylex.createTheme(tint, {\n${tintBody}\n})`)
+			// and the charts' first series, which follows the accent
+			if ("color" in groups) parts.push(`export const ${name}Chart = stylex.createTheme(chart, { s1: color.accent })`, `export const ${name}Series = stylex.createTheme(series, { color: color.accent })`)
 			return [
 				`// ${theme.label}: starts ${theme.scheme === "system" ? "in the system scheme" : theme.scheme}`,
 				...parts,
 				`export const ${name}Scheme = scheme.${theme.scheme}`,
 				`/** Every group ${theme.label} sets. */`,
-				`export const ${name} = [${[...Object.keys(groups), ...("color" in groups ? ["tint"] : [])].map((group) => `${name}${capital(group)}`).join(", ")}] as const`,
+				`export const ${name} = [${[...Object.keys(groups), ...("color" in groups ? colorFollowers : [])].map((group) => `${name}${capital(group)}`).join(", ")}] as const`,
 				"",
 			].join("\n")
 		})
@@ -360,7 +365,7 @@ export const scheme = stylex.create({
 ` +
 	Object.entries(themeAliases)
 		.flatMap(([alias, target]) => [
-			...[...Object.keys(allThemeGroups[target]!), ...("color" in allThemeGroups[target]! ? ["tint"] : [])].map((group) => `export const ${alias}${capital(group)} = ${target}${capital(group)}`),
+			...[...Object.keys(allThemeGroups[target]!), ...("color" in allThemeGroups[target]! ? colorFollowers : [])].map((group) => `export const ${alias}${capital(group)} = ${target}${capital(group)}`),
 			`export const ${alias}Scheme = ${target}Scheme`,
 		])
 		.join("\n") +
