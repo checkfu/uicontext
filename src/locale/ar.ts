@@ -135,6 +135,8 @@ export const ar: Translation = {
 	"agentPlan.waitingOnAPerson": "بانتظار شخص",
 	"appFrame.back": "رجوع",
 	"appFrame.breadcrumb": "مسار التنقل",
+	"appFrame.moveDown": "نقل لأسفل",
+	"appFrame.moveUp": "نقل لأعلى",
 	"appFrame.nameNavigation": "تنقل {name}",
 	"appFrame.showNavigation": "عرض التنقل",
 	"appShell.closePanellabel": "إغلاق {panelLabel}",

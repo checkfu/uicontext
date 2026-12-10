@@ -134,6 +134,8 @@ export const ja: Translation = {
 	"agentPlan.waitingOnAPerson": "人の対応待ち",
 	"appFrame.back": "戻る",
 	"appFrame.breadcrumb": "パンくずリスト",
+	"appFrame.moveDown": "下へ移動",
+	"appFrame.moveUp": "上へ移動",
 	"appFrame.nameNavigation": "{name} のナビゲーション",
 	"appFrame.showNavigation": "ナビゲーションを表示",
 	"appShell.closePanellabel": "{panelLabel}を閉じる",

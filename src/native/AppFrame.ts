@@ -1,9 +1,10 @@
 import { Link } from "@effect/ui-native/kit/Link"
+import { Pan } from "@effect/ui-native/kit/Pan"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
 import type { View } from "effect/ui"
 import { formatNumber } from "../domain/Format.ts"
-import type { FrameAccount, FrameCreate, FrameLink, FrameSection } from "../frame.ts"
+import { dragBefore, type FrameAccount, type FrameCreate, type FrameLink, type FrameMove, type FrameSection, frameSectionId, stepBefore } from "../frame.ts"
 import { labels } from "../locale/labels.ts"
 import { appFrameLabels } from "../locale/en/appFrame.ts"
 import { pageHeaderLabels } from "../locale/en/pageHeader.ts"
@@ -73,7 +74,17 @@ const { t } = labels({ ...appFrameLabels, ...pageHeaderLabels })
 //   NativeApp.register(NativeApp.mount(App, RouterStack.props(AppRoute)).pipe(
 //     Layer.provide(NativeRouter.layer({ routes: AppRoute, prefixes: ["northstar://"] }))))
 
-export type { FrameLink, FrameSection }
+export type { FrameLink, FrameMove, FrameSection }
+export { movedIds } from "../frame.ts"
+
+/** The drawer's link held up to move, and how far it's been dragged; none while `item` is null. */
+export interface FrameLift {
+	readonly item: string | null
+	readonly dy: number
+}
+
+/** No link held. */
+export const noLift: FrameLift = { item: null, dy: 0 }
 
 /** Each type after `M` is what a slot needs, such as the Router for the Stack's screens in `main`. */
 export interface AppFrameOptions<M, Main = never, Panel = never, Top = never, Status = never, Actions = never, Side = never, Views = never> {
@@ -133,6 +144,13 @@ export interface AppFrameOptions<M, Main = never, Panel = never, Top = never, St
 	 * caller keeps `state`, whose `target` is the link's id. A link with no entries takes no long press
 	 */
 	readonly linkMenu?: LinkMenu<M> | undefined
+	/**
+	 * links in a `reorderable` section move: a long press lifts one, a drag carries it and letting go
+	 * drops it, without opening it. The caller keeps `lift`; `onChange` gets the new lift, and the
+	 * `move` when a link landed somewhere new (store the order with `movedIds`). There, the long press
+	 * lifts rather than opening `linkMenu`. Screen readers get Move up and Move down. Needs `navigate`
+	 */
+	readonly reorder?: { readonly lift: FrameLift; readonly onChange: (lift: FrameLift, move: FrameMove | null) => M } | undefined
 	/** whether the drawer is open, and what asks to change it; the caller keeps it */
 	readonly drawer?: { readonly open: boolean; readonly onOpenChange: (open: boolean) => M } | undefined
 	/**
@@ -277,6 +295,8 @@ const styles = themed((t) => ({
 	},
 	linkCurrent: { backgroundColor: t.color.selected },
 	linkPressed: { backgroundColor: t.color.hover },
+	// a row held up to move: above its neighbours, lifted off the drawer
+	linkLifted: { zIndex: 1, backgroundColor: t.color.overlay, ...t.shadow.menu },
 	linkLabel: { ...t.type.body, color: t.color.fg, flex: 1, minWidth: 0 },
 	linkLabelCurrent: { fontWeight: t.weight.semibold },
 	dot: { width: 8, height: 8, borderRadius: t.corner.pill, marginHorizontal: t.space.xs },
@@ -304,6 +324,16 @@ const styles = themed((t) => ({
 } as const))
 
 const initials = (name: string) => name.split(/\s+/u).map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase()
+
+/** How far a row steps aside while another is carried past it: a row's pitch toward the carried one's old place. */
+const shiftOf = (ids: ReadonlyArray<string>, id: string, lift: FrameLift, pitch: number) => {
+	if (lift.item === null || lift.item === id) return 0
+	const from = ids.indexOf(lift.item)
+	const at = ids.indexOf(id)
+	if (from === -1 || at === -1) return 0
+	const to = Math.max(0, Math.min(ids.length - 1, from + Math.round(lift.dy / pitch)))
+	return from < at && at <= to ? -pitch : to <= at && at < from ? pitch : 0
+}
 
 export const AppFrame = <M, Main = never, Panel = never, Top = never, Status = never, Actions = never, Side = never, Views = never>(
 	h: Native.H<M>,
@@ -361,11 +391,23 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 
 	// a link in the drawer: the app follows it, or the Router does; the drawer closes as the screen changes
 	const menu = options.linkMenu
-	const link = (item: FrameLink) => {
+	const reorder = options.reorder
+	// rows in a section sit this far apart, for where a carried one lands
+	const pitch = theme.density.navRow + theme.space.xxs
+	type Moving = { readonly section: string; readonly ids: ReadonlyArray<string> }
+	const link = (item: FrameLink, moving?: Moving) => {
 		const here = item.id === current
-		// a long press opens its actions, and the row stays marked while they're open
-		const longPress = menu !== undefined && menu.entries(item).length > 0 ? { onLongPress: menu.onStateChange({ open: true, target: item.id, submenu: null }) } : {}
-		const style = { ...s.link, ...(here || (menu?.state.open === true && menu.state.target === item.id) ? s.linkCurrent : {}) }
+		const lifted = moving !== undefined && reorder?.lift.item === item.id
+		// a long press opens its actions, and the row stays marked while they're open; in a section
+		// that reorders, it lifts the row instead
+		const longPress = moving !== undefined && reorder !== undefined ? { onLongPress: reorder.onChange({ item: item.id, dy: 0 }, null) }
+			: menu !== undefined && menu.entries(item).length > 0 ? { onLongPress: menu.onStateChange({ open: true, target: item.id, submenu: null }) } : {}
+		const shift = moving === undefined || reorder === undefined ? 0 : shiftOf(moving.ids, item.id, reorder.lift, pitch)
+		const style = {
+			...s.link,
+			...(here || lifted || (menu?.state.open === true && menu.state.target === item.id) ? s.linkCurrent : {}),
+			...(lifted ? { ...s.linkLifted, transform: [{ translateY: reorder!.lift.dy }, { scale: 1.02 }] } : shift !== 0 ? { transform: [{ translateY: shift }] } : {}),
+		}
 		const said = item.count !== undefined ? `${item.label}, ${formatNumber(item.count)}` : item.value !== undefined ? `${item.label}, ${item.value}` : item.label
 		const body = [
 			item.dot !== undefined
@@ -377,8 +419,17 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 				: h.text.style(s.count).prop("importantForAccessibility", "no").children(formatNumber(item.count))),
 			item.count === undefined && item.value !== undefined && h.text.style(s.count).prop("importantForAccessibility", "no").children(item.value),
 		]
-		if (options.navigate !== undefined) {
-			return Pressable(h, { onPress: options.navigate(item.href), ...longPress, props: { ...pressFeedback(s.linkPressed) } })
+		if (moving === undefined || reorder === undefined || options.navigate === undefined) {
+			if (options.navigate !== undefined) {
+				return Pressable(h, { onPress: options.navigate(item.href), ...longPress, props: { ...pressFeedback(s.linkPressed) } })
+					.key(item.id)
+					.style(style)
+					.prop("role", "link")
+					.prop("accessibilityLabel", said)
+					.prop("accessibilityState", a11yState({ selected: here }))
+					.children(...body)
+			}
+			return Link(h, { href: item.href, ...(close === undefined ? {} : { onPress: close }), ...longPress, props: { ...pressFeedback(s.linkPressed) } })
 				.key(item.id)
 				.style(style)
 				.prop("role", "link")
@@ -386,12 +437,35 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 				.prop("accessibilityState", a11yState({ selected: here }))
 				.children(...body)
 		}
-		return Link(h, { href: item.href, ...(close === undefined ? {} : { onPress: close }), ...longPress, props: { ...pressFeedback(s.linkPressed) } })
+		const step = (steps: number) => {
+			const to = stepBefore(moving.ids, item.id, steps)
+			return to === undefined ? undefined : reorder.onChange(reorder.lift, { section: moving.section, item: item.id, before: to.before })
+		}
+		const index = moving.ids.indexOf(item.id)
+		const moves = [
+			...(index > 0 ? [{ name: "moveUp", label: t(h, "appFrame.moveUp") }] : []),
+			...(index < moving.ids.length - 1 ? [{ name: "moveDown", label: t(h, "appFrame.moveDown") }] : []),
+		]
+		const drop = (dy: number) => {
+			const to = dragBefore(moving.ids, item.id, dy, pitch)
+			return reorder.onChange({ item: null, dy: 0 }, to === undefined ? null : { section: moving.section, item: item.id, before: to.before })
+		}
+		// the pan answers only once a long press has lifted the row; until then the drawer scrolls
+		return Pan(h, {
+			element: Pressable(h, { onPress: options.navigate(item.href), ...longPress, props: { ...pressFeedback(s.linkPressed) } })
+				.style(style)
+				.prop("role", "link")
+				.prop("accessibilityLabel", said)
+				.prop("accessibilityState", a11yState({ selected: here }))
+				.prop("testID", `frame-link-${item.id}`)
+				.prop("accessibilityActions", moves)
+				.on("accessibilityAction", ({ actionName }) => (actionName === "moveUp" ? step(-1) : actionName === "moveDown" ? step(1) : undefined)),
+			props: { threshold: lifted ? 0 : 10_000, capture: lifted },
+			onMove: (g) => (lifted ? reorder.onChange({ item: item.id, dy: g.dy }, null) : undefined),
+			onEnd: (g) => (lifted ? drop(g.dy) : undefined),
+			onCancel: () => (lifted ? reorder.onChange({ item: null, dy: 0 }, null) : undefined),
+		})
 			.key(item.id)
-			.style(style)
-			.prop("role", "link")
-			.prop("accessibilityLabel", said)
-			.prop("accessibilityState", a11yState({ selected: here }))
 			.children(...body)
 	}
 	const linked = new Set(options.sections.flatMap((section) => section.items.map((item) => item.id)))
@@ -406,7 +480,9 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 						.style(s.section)
 						.children(
 							section.label !== undefined && h.text.style(s.sectionLabel).prop("role", "heading").children(section.label),
-							section.items.map(link),
+							reorder !== undefined && section.reorderable === true && section.items.length > 1
+								? section.items.map((item) => link(item, { section: frameSectionId(section, index), ids: section.items.map((i) => i.id) }))
+								: section.items.map((item) => link(item)),
 						),
 				)
 
