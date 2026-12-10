@@ -7,6 +7,7 @@ import { versionHistoryLabels } from "../../locale/en/versionHistory.ts"
 import { a11yState } from "../AccessibilityState.ts"
 import { Button } from "../Button.ts"
 import { pressFeedback, themed, themeOf } from "../Theme.ts"
+import { EmptyState } from "../EmptyState.ts"
 
 const { t } = labels(versionHistoryLabels)
 
@@ -30,7 +31,6 @@ const styles = themed((t) => ({
 	actions: { flexDirection: "row", gap: t.space.sm, paddingStart: 36, paddingBottom: t.space.sm },
 	fold: { minHeight: t.density.control, justifyContent: "center", paddingStart: 36, borderRadius: t.corner.tag },
 	foldText: { ...t.type.meta, color: t.color.faint },
-	empty: { ...t.type.meta, color: t.color.faint, padding: t.space.lg },
 } as const))
 
 export const VersionHistory = <M>(h: Native.H<M>, options: {
@@ -47,7 +47,7 @@ export const VersionHistory = <M>(h: Native.H<M>, options: {
 	readonly onRestore?: (id: string) => M
 }) => {
 	const s = styles(themeOf(h))
-	if (options.versions.length === 0) return h.text.style(s.empty).children(t(h, "versionHistory.noVersionsYetEdits"))
+	if (options.versions.length === 0) return EmptyState(h, { title: t(h, "versionHistory.noVersionsYet"), hint: t(h, "versionHistory.editsSaveAsYouGo"), density: "compact" })
 	const when = (v: FileVersion) => versionTime(v.at, options.now, { locale: options.locale, timeZone: options.timeZone, from: h })
 	const row = (v: FileVersion, latest: boolean) => {
 		const on = isShown(options.versions, options.current, v)

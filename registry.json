@@ -31797,6 +31797,9 @@
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.1"
       ],
+      "registryDependencies": [
+        "checkfu/uicontext/empty-state"
+      ],
       "files": [
         {
           "path": "LICENSE",
@@ -41446,6 +41449,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/canvas-model",
+        "checkfu/uicontext/empty-state",
         "checkfu/uicontext/inline-notice"
       ],
       "files": [
@@ -42044,6 +42048,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/button",
+        "checkfu/uicontext/empty-state",
         "checkfu/uicontext/inline-notice"
       ],
       "files": [
@@ -70164,6 +70169,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
+        },
+        {
           "path": "src/Menu.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Menu.core.ts"
@@ -70282,6 +70292,11 @@
           "path": "src/native/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
         },
         {
           "path": "src/native/Glyph.ts",
@@ -77897,13 +77912,19 @@
       "description": "The version history for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.1",
-        "effect@4.2.1"
+        "effect@4.2.1",
+        "react-native-svg"
       ],
       "files": [
         {
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
         },
         {
           "path": "src/canvas/VersionHistory.core.ts",
@@ -77919,6 +77940,16 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -77949,6 +77980,16 @@
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -78430,6 +78471,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
+        },
+        {
           "path": "src/canvas/Camera.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Camera.ts"
@@ -78503,6 +78549,11 @@
           "path": "src/native/AccessibilityState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
         },
         {
           "path": "src/native/Icon.ts",

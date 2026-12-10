@@ -16,6 +16,7 @@ import { RowSeparator } from "./Separator.ts"
 import { Sheet } from "./Sheet.ts"
 import { TextField } from "./TextField.ts"
 import { pressFeedback, themed, themeOf, themeSource } from "./Theme.ts"
+import { EmptyState } from "./EmptyState.ts"
 
 const { t } = labels(conversationListLabels)
 
@@ -178,7 +179,7 @@ export const ConversationList = /* @__PURE__ */ Native.component({
 				testID: "conversation-search",
 			}),
 			groups.length === 0
-				? h.text.style(s.empty).children(query === "" ? t(h, "conversationList.noChatsYetYour") : t(h, "conversationList.noChatsMatchQuery", { query }))
+				? query === "" ? EmptyState(h, { title: t(h, "conversationList.noChatsYet"), hint: t(h, "conversationList.chatsShowHere"), density: "compact" }) : h.text.style(s.empty).children(t(h, "conversationList.noChatsMatchQuery", { query }))
 				: h.view.style(s.root).children(groups.map((g) =>
 					h.view.key(`group:${g.label}`).style(s.group).children(
 						h.text.style(s.heading).prop("role", "heading").children(g.label),

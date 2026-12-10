@@ -2,6 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Button } from "../Button.ts"
 import { sx } from "../Sx.ts"
+import { EmptyState } from "../States.ts"
 import { color, corner, density, font, space, weight, stroke } from "../tokens.stylex.ts"
 import { touchArea } from "../touch.stylex.ts"
 import { FileVersion, isShown, versionItems, versionName, versionTime } from "./VersionHistory.core.ts"
@@ -66,7 +67,6 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	actions: { display: "flex", gap: space.sm, paddingInlineStart: 28, paddingBlock: space.xs },
-	empty: { margin: 0, padding: space.lg, color: color.faint, fontSize: font.xs },
 })
 
 export const VersionHistory = <M>(h: Html.H<M>, options: {
@@ -81,7 +81,7 @@ export const VersionHistory = <M>(h: Html.H<M>, options: {
 	readonly onRestore?: (id: string) => M
 	readonly onName?: (id: string) => M
 }) => {
-	if (options.versions.length === 0) return h.p.attrs(sx(styles.empty)).children(t(h, "versionHistory.noVersionsYetEdits"))
+	if (options.versions.length === 0) return EmptyState(h, { title: t(h, "versionHistory.noVersionsYet"), hint: t(h, "versionHistory.editsSaveAsYouGo"), density: "compact" })
 	const items = versionItems(options.versions)
 	const row = (v: FileVersion, latest: boolean) => {
 		const on = isShown(options.versions, options.current, v)

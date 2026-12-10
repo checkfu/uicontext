@@ -8,6 +8,7 @@ import { layerTreeLabels } from "../../locale/en/layerTree.ts"
 import { a11yState } from "../AccessibilityState.ts"
 import { PathIcon } from "../Icon.ts"
 import { themed, themeOf, pressFeedback } from "../Theme.ts"
+import { EmptyState } from "../EmptyState.ts"
 
 const { t } = labels(layerTreeLabels)
 
@@ -58,7 +59,7 @@ export const LayerTree = /* @__PURE__ */ Native.component(LayerTreeLogic).make({
 		const index = indexScene(props.shapes)
 		const selected = new Set(props.selection)
 		const editable = props.readOnly !== true
-		if (props.shapes.length === 0) return h.text.style(s.empty).children(t(h, "layerTree.noLayersYetDraw"))
+		if (props.shapes.length === 0) return EmptyState(h, { title: t(h, "layerTree.noLayersYet"), hint: t(h, "layerTree.drawToStart"), density: "compact" })
 		const searching = model.query.trim() !== ""
 		const search = h.input
 			.key("search")

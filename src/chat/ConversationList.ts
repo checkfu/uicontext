@@ -10,6 +10,7 @@ import { conversationRow } from "./chat.stylex.ts"
 import { formatNumber } from "../domain/Format.ts"
 import { motionStyles } from "../Motion.ts"
 import { sx, liveRegion, visuallyHidden } from "../Sx.ts"
+import { EmptyState } from "../States.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
@@ -522,7 +523,7 @@ export const ConversationList = /* @__PURE__ */ Html.component({
 							.on("keydown", ({ key }) => (key === "Escape" && model.query !== "" ? ConversationListMessage.PressedSearchKey({ key }) : undefined), { preventDefault: true }),
 					),
 					h.div.attrs(sx(styles.sections)).children(
-						conversations.length === 0 && h.p.key("none").attrs(sx(styles.empty)).children(t(h, "conversationList.noChatsYetYour")),
+						conversations.length === 0 && EmptyState(h, { title: t(h, "conversationList.noChatsYet"), hint: t(h, "conversationList.chatsShowHere"), density: "compact" }),
 						h.p.key("no-match").attrs({ role: "status", ...sx(liveRegion.quiet, styles.empty) }).children(conversations.length > 0 && shown.length === 0 ? t(h, "conversationList.noChatsMatchQuery", { query }) : null),
 						conversations.length > 0 && shown.length > 0 && [
 									section("pinned", "Pinned", pinned),
