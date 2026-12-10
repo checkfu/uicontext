@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import { Range } from "../Blocks.ts"
+import { Range } from "./TextRange.ts"
 import { Message } from "./Message.ts"
 
 // Comments and their reactions, with no host: each host draws them its own way.

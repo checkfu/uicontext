@@ -207,7 +207,7 @@ describe("comments on native", () => {
 	it("replies with a mention picked from the list, and shows the reply at once", () =>
 		run(
 			Effect.gen(function* () {
-				const play = yield* Play.make(Comments, comments)
+				const play = yield* Play.make(Comments, { ...comments, rich: false })
 				yield* play.expect(Locator.text("Can @Scout check the export?")).toExist()
 				yield* play.expect(Locator.text("1 hour ago")).toExist()
 				yield* play.fire(Locator.testId("comment-box-th1"), "input", { value: "@sc" })
@@ -219,6 +219,20 @@ describe("comments on native", () => {
 				const post = play.root.emitted.find((e) => e._tag === "RequestedPost")
 				expect(post).toMatchObject({ thread: "th1", body: "@Scout go ahead", mentions: ["scout"] })
 				yield* play.expect(Locator.text("Posting…")).toExist()
+			}),
+		))
+
+	it("draws a body's Markdown, with its mentions picked out", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Comments, {
+					...comments,
+					threads: [{ id: "th1", comments: [{ id: "c1", actor: alan, body: "**Ship** it, @Scout\n\n- one", at: "2026-12-04T09:00:00Z" }] }],
+				})
+				yield* play.expect(Locator.text("Ship")).toExist()
+				yield* play.expect(Locator.text("@Scout")).toExist()
+				yield* play.expect(Locator.text("**Ship** it, @Scout")).toBeAbsent()
+				yield* play.expect(Locator.text("one")).toExist()
 			}),
 		))
 

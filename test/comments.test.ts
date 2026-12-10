@@ -160,6 +160,16 @@ describe("Comments logic", () => {
 		expect(s.current.emitted).toEqual([])
 	})
 
+	it("posts a rich box's Markdown as written, naming who it mentions, with no list of its own", () => {
+		const s = Story.start(Comments, props())
+		s.send(CommentsMessage.WroteDraft({ box: "t1", text: "- ask @Scout\n- **today**" }))
+		expect(s.current.model.mention).toBeNull()
+		s.send(CommentsMessage.PostedComment({ thread: "t1" }))
+		const request = s.current.model.pending[0]!.request
+		s.emitted(CommentsEvents.RequestedPost({ request, thread: "t1", body: "- ask @Scout\n- **today**", mentions: ["scout"] }))
+		expect(s.current.model.drafts.t1).toBe("")
+	})
+
 	it("posts nothing for a reader who can't comment", () => {
 		const s = Story.start(Comments, props({ cannotComment: "You can view this page." }))
 		s.send(CommentsMessage.PostedComment({ thread: "t1", body: "hi" }))
@@ -187,7 +197,13 @@ describe("Comments on the server", () => {
 		expect(html).toContain("Paging is off by one.")
 		expect(html).toContain(">@Ada Lovelace<")
 		expect(html).toContain(">Stop<")
-		expect(html).toContain('placeholder="Reply…"')
+		expect(html).toContain("Reply…")
+		// the boxes are the editor; `rich: false` keeps the plain box
+		expect(html).toContain("data-editor-static")
+		expect(html).not.toContain("<textarea")
+		const { html: plain } = await Effect.runPromise(HtmlServer.renderToHtml(Comments, props({ rich: false })))
+		expect(plain).toContain('<textarea')
+		expect(plain).toContain('placeholder="Reply…"')
 		expect(html).toMatch(/aria-label="Alan Turing(&#39;|'|&#x27;)s comment"/u)
 	})
 })

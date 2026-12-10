@@ -312,6 +312,8 @@ const styles = themed((t) => ({
 	root: { flex: 1 },
 	scroll: { flex: 1 },
 	content: { paddingVertical: t.space.md, paddingHorizontal: t.space.xl },
+	// compact (a comment, a description): the frame around it gives the room
+	contentCompact: { paddingVertical: 0, paddingHorizontal: 0 },
 	// the space between blocks is in each row, where the list measures it
 	slot: { paddingBottom: t.space.xxs },
 	shown: { paddingVertical: t.space.sm },
@@ -335,6 +337,7 @@ const styles = themed((t) => ({
 	divider: { flex: 1, height: t.stroke.hairline, backgroundColor: t.color.line, marginVertical: t.space.lg },
 	other: { ...t.type.meta, flex: 1, color: t.color.muted, paddingVertical: t.space.sm },
 	end: { minHeight: t.density.row * 2 },
+	endCompact: { minHeight: t.space.sm },
 	toolbar: {
 		flexDirection: "row",
 		alignItems: "center",
@@ -854,6 +857,7 @@ export const Editor = Native.component({
 			action === "moveUp" ? EditorMessage.PressedMove({ block, delta: -1 }) : action === "moveDown" ? EditorMessage.PressedMove({ block, delta: 1 }) : undefined
 
 		const drag = model.drag
+		const compact = props.density === "compact" || props.compact === true
 		const step = theme.space.xl
 		// on a tablet, a run of columns sits side by side; on a phone, its blocks stack
 		const layout = (h as { readonly reads?: { readonly layout?: LayoutValue } }).reads?.layout ?? compactLayout
@@ -1449,13 +1453,13 @@ export const Editor = Native.component({
 						view: (list) => {
 							const landing = landingAmong(list.items)
 							const target = drag === null || landing === undefined || moveBlocksTo(blocks, [drag.block], landing.before, landing.column, landing.depth) === blocks ? undefined : landing.before
-							return list.list(h.scroll.style(s.scroll).prop("scrollEnabled", drag === null).keyboardShouldPersistTaps("handled").contentContainerStyle(s.content).prop("accessibilityLabel", props.label)).children(
+							return list.list(h.scroll.style(s.scroll).prop("scrollEnabled", drag === null).keyboardShouldPersistTaps("handled").contentContainerStyle(compact ? { ...s.content, ...s.contentCompact } : s.content).prop("accessibilityLabel", props.label)).children(
 								...list.items.map((index) => {
 									const unit = units[index]!
 									return list.item({ element: unit.columns === undefined ? placed(blocks[unit.start]!, landing, target) : columnsOf(unit, landing, target), index })
 								}),
 								blocks.length === 0 && h.text.key("empty").style({ ...s.field, color: theme.color.faint }).children(emptyPlaceholder),
-								editable && Pressable(h, { onPress: EditorMessage.PressedEnd() }).key("end").style(s.end).prop("accessibilityLabel", t(h, "editor.addABlockBelow")).prop("role", "button").prop("testID", "editor-end").children(target === null && landing !== undefined && line(landing.depth)),
+								editable && Pressable(h, { onPress: EditorMessage.PressedEnd() }).key("end").style(compact ? { ...s.end, ...s.endCompact } : s.end).prop("accessibilityLabel", t(h, "editor.addABlockBelow")).prop("role", "button").prop("testID", "editor-end").children(target === null && landing !== undefined && line(landing.depth)),
 							)
 						},
 					}),

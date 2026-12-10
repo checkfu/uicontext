@@ -1,5 +1,6 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
+import { Component } from "effect/ui"
 import { CommentsLogic, CommentsMessage, may, NEW } from "../Comments.core.ts"
 import type { Comment, CommentThread } from "../domain/Comment.ts"
 import { isSettledOutcome, outcomeFor, refusalOf } from "../domain/Outcome.ts"
@@ -11,6 +12,7 @@ import { countLabels } from "../locale/en/count.ts"
 import { mentionMatches, mentionQuery, mentionsIn } from "../Mention.ts"
 import { Avatar } from "./Avatar.ts"
 import { Button } from "./Button.ts"
+import { Prose } from "./Prose.ts"
 import { Reactions } from "./Reactions.ts"
 import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
@@ -26,6 +28,9 @@ const counts = labels(countLabels).t
 // the reason if the app refuses. Your own comments have Edit and Delete; a delete asks first.
 //
 //   Comments(h, { props: { label: "Comments on ENG-12", threads, me, mentionables }, onEmit: { RequestedPost: (post) => ... } })
+
+/** The rich field, loaded with the first box shown, so a screen with comments doesn't wait for the editor. */
+const CommentEditor = Component.lazy("CommentEditor", () => import("./CommentEditor.ts").then((module) => module.CommentEditor))
 
 const MARKS = { person: "", agent: "✦", routine: "↻", integration: "⇄", system: "⚙" } as const
 
@@ -55,9 +60,6 @@ const styles = themed((t) => ({
 	name: { ...t.type.control, fontSize: t.font.base, color: t.color.fg },
 	agentName: { color: t.color.agent },
 	meta: { ...t.type.meta, color: t.color.faint },
-	body: { ...t.type.body, fontSize: t.font.lg, lineHeight: t.font.lg * 1.45, color: t.color.fg },
-	mention: { color: t.color.info, fontWeight: t.weight.medium },
-	mentionAgent: { color: t.color.agent },
 	tools: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.xs },
 	confirm: { gap: t.space.sm, paddingVertical: t.space.sm },
 	confirmText: { ...t.type.body, color: t.color.fg },
@@ -111,18 +113,8 @@ export const Comments = Native.component(CommentsLogic).make({
 				: counts(h, n === 1 ? "count.moreReply.one" : "count.moreReply.other", values)
 		}
 
-		/** a body with its "@Name" mentions picked out */
-		const bodyView = (text: string) => {
-			const named = actors.filter((a) => text.includes(`@${a.name}`))
-			if (named.length === 0) return h.text.style(s.body).children(text)
-			const pattern = new RegExp(`(${named.map((a) => `@${a.name}`.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`)).join("|")})`, "u")
-			return h.text.style(s.body).children(
-				...text.split(pattern).map((part, i) => {
-					const actor = named.find((a) => `@${a.name}` === part)
-					return actor === undefined ? part : h.text.key(String(i)).style({ ...s.mention, ...(actor.kind !== "person" ? s.mentionAgent : {}) }).children(part)
-				}),
-			)
-		}
+		/** a body as Markdown, with its "@Name" mentions picked out */
+		const bodyView = (text: string, key = "body") => Prose(h, { key, props: { text, size: "reading", mentions: actors } })
 
 		const mark = (actor: Comment["actor"]) =>
 			h.view.style(s.mark).prop("importantForAccessibility", "no-hide-descendants").children(
@@ -171,7 +163,7 @@ export const Comments = Native.component(CommentsLogic).make({
 										Button(h, { label: t(h, "comments.save"), size: "sm", tone: "primary", disabled: model.editing!.draft.trim() === "", onPress: CommentsMessage.SavedEdit() }),
 									),
 								)
-							: bodyView(body),
+							: bodyView(body, `body:${comment.id}`),
 						comment.streaming === true && h.text.style(s.meta).children(t(h, "comments.stillWriting")),
 						deleting &&
 							h.view.style(s.confirm).prop("accessibilityLabel", t(h, "comments.deleteThisComment")).children(
@@ -205,6 +197,23 @@ export const Comments = Native.component(CommentsLogic).make({
 					),
 				)
 		}
+
+		/** the plain field: Markdown as typed, with "@" matched against the mentionables */
+		const plainBox = (box: string, placeholder: string, draft: string) =>
+			h.input
+				.style(s.field)
+				.value(draft)
+				.placeholder(placeholder)
+				.prop("multiline", true)
+				.prop("placeholderTextColor", theme.color.faint)
+				.prop("accessibilityLabel", placeholder)
+				.prop("testID", `comment-box-${box}`)
+				.on("input", ({ value }) => {
+					// the text after the caret stays put as someone types
+					const tail = Math.max(0, draft.length - (model.carets[box] ?? draft.length))
+					return CommentsMessage.UpdatedDraft({ box, text: value, caret: Math.max(0, value.length - tail) })
+				})
+				.on("selectionChange", ({ selection }) => CommentsMessage.MovedCaret({ box, caret: selection.end }))
 
 		const boxView = (box: string, placeholder: string) => {
 			if (!may(props, "comment")) return null
@@ -241,20 +250,18 @@ export const Comments = Native.component(CommentsLogic).make({
 								.children(mark(a), h.text.style(s.mentionText).children(a.name)),
 						),
 					),
-				h.input
-					.style(s.field)
-					.value(draft)
-					.placeholder(placeholder)
-					.prop("multiline", true)
-					.prop("placeholderTextColor", theme.color.faint)
-					.prop("accessibilityLabel", placeholder)
-					.prop("testID", `comment-box-${box}`)
-					.on("input", ({ value }) => {
-						// the text after the caret stays put as someone types
-						const tail = Math.max(0, draft.length - (model.carets[box] ?? draft.length))
-						return CommentsMessage.UpdatedDraft({ box, text: value, caret: Math.max(0, value.length - tail) })
-					})
-					.on("selectionChange", ({ selection }) => CommentsMessage.MovedCaret({ box, caret: selection.end })),
+				props.rich === false
+					? plainBox(box, placeholder, draft)
+					: CommentEditor(h, {
+							key: `editor:${box}`,
+							props: { id: `comment-box-${box}`, label: placeholder, text: draft, placeholder, mentionables: actors },
+							onEmit: {
+								ChangedText: ({ text }) => CommentsMessage.WroteDraft({ box, text }),
+								RequestedPost: () => CommentsMessage.PostedComment({ thread: box === NEW ? null : box }),
+							},
+							// the plain field, while the editor loads (or if it can't)
+							fallback: () => plainBox(box, placeholder, draft),
+						}),
 				h.view.style(s.boxRow).children(
 					h.text.style({ ...s.hint, ...(agents.length > 0 ? s.agentHint : {}) }).children(
 						agents.length > 0 ? t(h, "comments.joinWillStartWork", { join: agents.map((a) => a.name).join(" and ") }) : "",
@@ -276,7 +283,7 @@ export const Comments = Native.component(CommentsLogic).make({
 				mark(props.me),
 				h.view.style(s.main).children(
 					h.view.style(s.head).children(h.text.style(s.name).children(props.me.name), h.text.style(s.meta).children(t(h, "comments.posting2"))),
-					bodyView(p.body),
+					bodyView(p.body, `body:${p.request}`),
 				),
 			)
 

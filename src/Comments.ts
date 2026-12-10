@@ -33,8 +33,10 @@ const { t } = labels(commentsLabels)
 
 // Comments: threaded comments on an object. Each thread is a discussion (a page's inline
 // discussion has the text it's about); replies follow. Bodies are Markdown through Prose, and
-// "@Name" mentions show as chips. Typing "@" in a box offers people and agents; mentioning an agent
-// says it will start work when the comment posts. Posting is a request, as an edit is elsewhere in
+// "@Name" mentions show as chips. The boxes are the kit's editor (./CommentEditor.ts: lists, quotes,
+// code and bold as typed), loaded with the first box; a plain Markdown box stands in until it
+// arrives, and `rich: false` keeps it. Typing "@" in a box offers people and agents; mentioning an
+// agent says it will start work when the comment posts. Posting is a request, as an edit is elsewhere in
 // the kit: the comment shows at once, dimmed, and a refusal puts the draft back with the reason.
 // Threads resolve and reopen; a person edits and deletes their own comments (a delete asks first),
 // and edits and deletes are requests too: they show at once and come back with the reason if the
@@ -437,6 +439,8 @@ const excerpt = (text: string, max = 80) => {
 }
 
 const Box = /* @__PURE__ */ Html.ref("Comments.box", "textarea")
+/** The rich box, loaded with the first box shown, so a page with comments doesn't wait for the editor. */
+const CommentEditor = /* @__PURE__ */ Component.lazy("CommentEditor", () => import("./CommentEditor.ts").then((module) => module.CommentEditor))
 const KeepButton = /* @__PURE__ */ Html.ref("Comments.keep", "button")
 const EditBox = /* @__PURE__ */ Html.ref("Comments.edit", "textarea")
 /** Where focus goes back to when an edit or a delete is called off: the button that started it. */
@@ -652,12 +656,57 @@ interface BoxState {
 	readonly agents: ReadonlyArray<Actor>
 	readonly refused: ReadonlyArray<{ readonly request: string; readonly sentence: string; readonly body: string }>
 	readonly listId: string
+	/** its plain field had focus last */
+	readonly focused: boolean
 }
 
-const quietBox: BoxState = { draft: "", matches: noActors, mention: 0, agents: noActors, refused: [], listId: "" }
+const quietBox: BoxState = { draft: "", matches: noActors, mention: 0, agents: noActors, refused: [], listId: "", focused: false }
+
+/** The plain text box: Markdown as typed, with "@" matched against the mentionables. */
+const plainBox = (h: CommentsH, box: string, placeholder: string, state: BoxState) =>
+	h.textarea
+		.ref(Box.at(box))
+		.attrs({
+			dir: "auto",
+			"aria-label": placeholder,
+			placeholder,
+			rows: "1",
+			"aria-controls": state.matches.length > 0 ? state.listId : undefined,
+			"aria-expanded": state.matches.length > 0 ? "true" : undefined,
+			"aria-activedescendant":
+				state.matches.length > 0 ? `${state.listId}-${Math.min(state.mention, state.matches.length - 1)}` : undefined,
+			...sx(styles.textarea),
+		})
+		.value(state.draft)
+		.on("input", ({ value, selectionStart }) =>
+			CommentsMessage.UpdatedDraft({ box, text: value, caret: selectionStart }),
+		)
+		.on("selectionchange", ({ selectionStart }) => CommentsMessage.MovedCaret({ box, caret: selectionStart }))
+		.on("focus", CommentsMessage.FocusedPlainBox({ box }))
+		.on(
+			"keydown",
+			({ key, ctrl, meta, composing }) =>
+				!composing && (
+					(state.matches.length > 0 && ["ArrowDown", "ArrowUp", "Enter", "Tab", "Escape"].includes(key)) ||
+					(key === "Enter" && (ctrl || meta))
+				)
+					? CommentsMessage.PressedBoxKey({ box, key, mod: ctrl || meta })
+					: undefined,
+			{ preventDefault: true },
+		)
 
 /** A box to write a comment in: a reply under a thread, or a new discussion's (`NEW`) with the quote it's about. */
-const commentBox = (h: CommentsH, box: string, placeholder: string, alone: boolean, state: BoxState, quote: string | undefined, mac: boolean) =>
+const commentBox = (
+	h: CommentsH,
+	box: string,
+	placeholder: string,
+	alone: boolean,
+	state: BoxState,
+	quote: string | undefined,
+	mac: boolean,
+	rich: boolean,
+	actors: ReadonlyArray<Actor>,
+) =>
 	h.form
 		.key(`box:${box}`)
 		.attrs(sx(styles.box, alone && styles.boxAlone))
@@ -685,35 +734,18 @@ const commentBox = (h: CommentsH, box: string, placeholder: string, alone: boole
 						),
 					),
 			),
-			h.textarea
-				.ref(Box.at(box))
-				.attrs({
-					dir: "auto",
-					"aria-label": placeholder,
-					placeholder,
-					rows: "1",
-					"aria-controls": state.matches.length > 0 ? state.listId : undefined,
-					"aria-expanded": state.matches.length > 0 ? "true" : undefined,
-					"aria-activedescendant":
-						state.matches.length > 0 ? `${state.listId}-${Math.min(state.mention, state.matches.length - 1)}` : undefined,
-					...sx(styles.textarea),
-				})
-				.value(state.draft)
-				.on("input", ({ value, selectionStart }) =>
-					CommentsMessage.UpdatedDraft({ box, text: value, caret: selectionStart }),
-				)
-				.on("selectionchange", ({ selectionStart }) => CommentsMessage.MovedCaret({ box, caret: selectionStart }))
-				.on(
-					"keydown",
-					({ key, ctrl, meta, composing }) =>
-						!composing && (
-							(state.matches.length > 0 && ["ArrowDown", "ArrowUp", "Enter", "Tab", "Escape"].includes(key)) ||
-							(key === "Enter" && (ctrl || meta))
-						)
-							? CommentsMessage.PressedBoxKey({ box, key, mod: ctrl || meta })
-							: undefined,
-					{ preventDefault: true },
-				),
+			rich
+				? CommentEditor(h, {
+						key: `editor:${box}`,
+						props: { id: h.id("comment-box", box), label: placeholder, text: state.draft, placeholder, mentionables: actors, focus: state.focused },
+						onEmit: {
+							ChangedText: ({ text }) => CommentsMessage.WroteDraft({ box, text }),
+							RequestedPost: () => CommentsMessage.PostedComment({ thread: box === NEW ? null : box }),
+						},
+						// the plain box, while the editor loads (or if it can't)
+						fallback: () => plainBox(h, box, placeholder, state),
+					})
+				: plainBox(h, box, placeholder, state),
 			state.matches.length > 0 &&
 				h.div.attrs({ id: state.listId, role: "listbox", "aria-label": t(h, "comments.mention"), ...sx(styles.mentions) }).children(
 					...state.matches.map((a, i) =>
@@ -740,7 +772,7 @@ const commentBox = (h: CommentsH, box: string, placeholder: string, alone: boole
 				h.span
 					.attrs(sx(styles.hint, state.agents.length > 0 && styles.agentHint))
 					.children(
-						state.agents.length > 0 ? t(h, "comments.joinWillStartWork", { join: state.agents.map((a) => a.name).join(" and ") }) : ["Markdown · @ to mention", KeyHint(h).children(" · ", Kbd(h, "Meta+Enter", { size: "sm", mac }), " ", t(h, "comments.toPost"))],
+						state.agents.length > 0 ? t(h, "comments.joinWillStartWork", { join: state.agents.map((a) => a.name).join(" and ") }) : [rich ? "@ to mention" : "Markdown · @ to mention", KeyHint(h).children(" · ", Kbd(h, "Meta+Enter", { size: "sm", mac }), " ", t(h, "comments.toPost"))],
 					),
 				h.button
 					.attrs({
@@ -756,8 +788,17 @@ const commentBox = (h: CommentsH, box: string, placeholder: string, alone: boole
  * An empty box with nothing refused, as every thread's reply box is while someone types elsewhere:
  * `h.lazy` builds it again only when its words or its locale change.
  */
-const restingBox = (h: CommentsH, box: string, placeholder: string, alone: boolean, quote: string | undefined, mac: boolean, _locale: string | undefined) =>
-	commentBox(h, box, placeholder, alone, quietBox, quote, mac)
+const restingBox = (
+	h: CommentsH,
+	box: string,
+	placeholder: string,
+	alone: boolean,
+	quote: string | undefined,
+	mac: boolean,
+	rich: boolean,
+	actors: ReadonlyArray<Actor>,
+	_locale: string | undefined,
+) => commentBox(h, box, placeholder, alone, quietBox, quote, mac, rich, actors)
 
 /** A comment at rest: `h.lazy` builds it again only when it, or the time, locale or people it shows, changes. */
 const restingComment = (h: CommentsH, comment: Comment, now: string | undefined, locale: string | undefined, timeZone: string | undefined, canReact: boolean, actors: ReadonlyArray<Actor>) =>
@@ -834,9 +875,11 @@ export const Comments = /* @__PURE__ */ Html.component(CommentsLogic).make({
 				})
 			const quote = box === NEW ? props.quote : undefined
 			const mac = props.mac ?? true
-			if (draft === "" && matches.length === 0 && refused.length === 0) return h.lazy(restingBox, box, placeholder, alone, quote, mac, locale)
+			const rich = props.rich !== false
+			const focused = model.focusedBox === box
+			if (draft === "" && matches.length === 0 && refused.length === 0 && !focused) return h.lazy(restingBox, box, placeholder, alone, quote, mac, rich, actors, locale)
 			const agents = mentionsIn(draft, actors).filter((a) => a.kind !== "person")
-			return commentBox(h, box, placeholder, alone, { draft, matches, mention: model.mention?.index ?? 0, agents, refused, listId: h.id("mentions", box) }, quote, mac)
+			return commentBox(h, box, placeholder, alone, { draft, matches, mention: model.mention?.index ?? 0, agents, refused, listId: h.id("mentions", box), focused }, quote, mac, rich, actors)
 		}
 
 		const pendingView = (p: { readonly request: string; readonly body: string }) =>
