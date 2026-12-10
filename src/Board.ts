@@ -4,7 +4,6 @@ import { Menu, VirtualList, VirtualListScrollTo } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { buttonStyle } from "./Button.ts"
 import {
 	Item,
 	Property,
@@ -24,6 +23,7 @@ import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { Peek } from "./Peek.ts"
+import { SelectionBar } from "./SelectionBar.ts"
 import { ContextMenu, type ContextMenuArea, contextMenuClosed, ContextMenuState } from "./ContextMenu.ts"
 import { MenuEvents } from "./Menu.core.ts"
 import { choiceEdits, recordMenuEntries, recordMenuPick } from "./RecordMenu.core.ts"
@@ -383,38 +383,6 @@ const NARROW = "@container (max-width: 560px)"
 const styles = stylex.create({
 	// holds the board and its picker, and passes the board its height so the columns scroll inside it
 	menuHost: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0 },
-	// the selection's actions float over the rows' foot, so choosing a row never pushes the rows down
-	// and the next tap lands where the person aimed
-	floatingBar: {
-		position: "absolute",
-		insetInline: 0,
-		bottom: space.lg,
-		zIndex: 4,
-		boxSizing: "border-box",
-		width: "max-content",
-		maxWidth: `calc(100% - ${space.xl} - ${space.xl})`,
-		marginInline: "auto",
-		display: "flex",
-		alignItems: "center",
-		flexWrap: "wrap",
-		gap: space.sm,
-		minHeight: `calc(${density.header} - 12px)`,
-		paddingInline: space.md,
-		paddingBlock: space.xs,
-		borderRadius: corner.popover,
-		borderWidth: stroke.hairline,
-		borderStyle: "solid",
-		borderColor: color.line,
-		backgroundColor: color.overlay,
-		boxShadow: elevation.menu,
-		fontSize: font.sm,
-		color: color.muted,
-		opacity: { default: 1, "@starting-style": 0 },
-		translate: { default: "0 0", "@starting-style": { default: "0 8px", "@media (prefers-reduced-motion: reduce)": "0 0" } },
-		transitionProperty: "opacity, translate",
-		transitionDuration: motion.enter,
-		transitionTimingFunction: motion.easeOut,
-	},
 	root: {
 		display: "flex",
 		flexDirection: "column",
@@ -439,7 +407,6 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		color: color.muted,
 	},
-	barCount: { fontWeight: weight.medium, color: color.fg, marginInlineEnd: space.sm, fontVariantNumeric: "tabular-nums" },
 	notice: { color: color.danger, fontSize: font.sm },
 	board: {
 		display: "flex",
@@ -1254,31 +1221,25 @@ export const Board = /* @__PURE__ */ Html.component({
 					shown: (card, key) => shownValue(model, props, card, key),
 				})
 
+		const selection = [...selected].flatMap((id) => layout.byId.get(id) ?? [])
+		const boardShortcuts = usableShortcuts(props.shortcuts, props.fields)
 		const actionBar =
 			selectable && selected.size > 0
-				? h.div.attrs({ role: "toolbar", "aria-label": t(h, "board.labelSelectedCards", { label: props.label }), ...sx(styles.floatingBar) }).children(
-						h.span.attrs(sx(styles.barCount)).children(t(h, "board.sizeSelected", { size: formatNumber(selected.size, localeOf(h, props.locale)) })),
-						...(props.actions ?? []).map((a) =>
-							h.button
-								.key(a.id)
-								.attrs({
-									type: "button",
-									...sx(
-										...buttonStyle({
-											size: "sm",
-											tone: a.tone ?? "neutral",
-											emphasis: a.tone === "danger" ? "soft" : "outline",
-										}),
-									),
-								})
-								.on("click", BoardMessage.ClickedAction({ action: a.id }))
-								.children(a.label),
-						),
-						h.button
-							.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
-							.on("click", BoardMessage.ClickedClearSelection())
-							.children(t(h, "board.clear")),
-					)
+				? SelectionBar(h, {
+						label: t(h, "board.labelSelectedCards", { label: props.label }),
+						count: t(h, "board.sizeSelected", { size: formatNumber(selected.size, localeOf(h, props.locale)) }),
+						clear: { label: t(h, "board.clearSelection"), onClear: BoardMessage.ClickedClearSelection() },
+						actions: (props.actions ?? []).map((a) => ({ key: a.id, label: a.label, tone: a.tone, onPress: BoardMessage.ClickedAction({ action: a.id }) })),
+						...(props.menu === undefined || selection[0] === undefined
+							? {}
+							: {
+									more: {
+										label: t(h, "board.moreActions"),
+										entries: recordMenuEntries({ fields: props.fields, shortcuts: boardShortcuts, menu: props.menu, targets: selection, shown: (card, key) => shownValue(model, props, card, key) }),
+										onSelect: (event) => BoardMessage.PickedCardMenu({ item: selection[0]!.id, event }),
+									},
+								}),
+					})
 				: null
 		const notice =
 			props.notice !== null && props.notice !== undefined

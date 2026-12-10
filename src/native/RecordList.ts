@@ -21,6 +21,7 @@ import { SkeletonList } from "./Skeleton.ts"
 import { alpha, themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 import { ContextMenu, contextMenuClosed, ContextMenuState } from "./ContextMenu.ts"
+import { Menu } from "./Menu.ts"
 import { type MenuEntry, MenuEvents } from "../Menu.core.ts"
 import { choiceEdits, recordMenuEntries, recordMenuPick } from "../RecordMenu.core.ts"
 
@@ -470,6 +471,22 @@ export const RecordList = Native.component({
 					(props.actions ?? []).map((a) =>
 						Button(h, { label: a.label, size: "sm", tone: a.tone ?? "neutral", emphasis: a.tone === "danger" ? "soft" : "outline", ...(selected.length === 0 ? { disabled: true } : { onPress: RecordListMessage.PressedAction({ action: a.id }) }) }).key(a.id),
 					),
+					props.menu !== undefined && selected[0] !== undefined &&
+						Menu(h, {
+							key: "more",
+							props: {
+								label: t(h, "recordList.moreActions"),
+								iconOnly: true,
+								emphasis: "ghost",
+								size: "sm",
+								entries: recordMenuEntries({ fields: props.fields, shortcuts: props.shortcuts ?? [], menu: props.menu, targets: selected.flatMap((id) => layout.byId.get(id) ?? []), shown: (record, key) => record.values[key] ?? null }),
+							},
+							onEmit: {
+								RequestedPick: ({ value }) => RecordListMessage.PickedRowMenu({ item: selected[0]!, event: MenuEvents.RequestedPick({ value }) }),
+								RequestedToggle: ({ value, checked }) => RecordListMessage.PickedRowMenu({ item: selected[0]!, event: MenuEvents.RequestedToggle({ value, checked }) }),
+								RequestedPickRadio: ({ group, value }) => RecordListMessage.PickedRowMenu({ item: selected[0]!, event: MenuEvents.RequestedPickRadio({ group, value }) }),
+							},
+						}),
 					Button(h, { label: t(h, "recordList.clear"), size: "sm", emphasis: "ghost", onPress: RecordListMessage.PressedClear() }),
 				),
 			notice,
