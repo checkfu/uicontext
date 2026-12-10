@@ -23,6 +23,8 @@ import {
 	operatorLabel,
 	operatorsFor,
 	operatorsOf,
+	displayChanged,
+	resetDisplay,
 	showsEmptyGroups,
 	sortable,
 	TITLE_FIELD,
@@ -91,6 +93,9 @@ const ViewToolbarMessage = UiSchema.TaggedEnum({
 	PickedFinished: { window: CompletedWindow },
 	ToggledLatestFinishedFirst: { on: Schema.Boolean },
 	ToggledEmptyGroups: { on: Schema.Boolean },
+	/** the Display sheet's footer, while the view's display differs from `defaultView` */
+	PressedResetDisplay: {},
+	PressedMakeDefault: {},
 	PickedSort: { key: Schema.NullOr(Schema.String) },
 	PickedDirection: { direction: Schema.Literals(["asc", "desc"]) },
 	ToggledField: { key: Schema.String, shown: Schema.Boolean },
@@ -179,6 +184,7 @@ const styles = themed((t) => ({
 	},
 	note: { ...t.type.body, color: t.color.muted },
 	actions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm, paddingTop: t.space.md, paddingBottom: t.space.md },
+	changedDot: { position: "absolute", top: -3, end: -4, width: 8, height: 8, borderRadius: t.corner.pill, backgroundColor: t.color.accent, borderWidth: 2, borderColor: t.color.panel },
 	footer: { flexDirection: "row", justifyContent: "flex-end", gap: t.space.sm },
 	fieldRow: { flexDirection: "row", alignItems: "center", gap: t.space.xs },
 	fieldSwitch: { flex: 1, minWidth: 0 },
@@ -331,6 +337,9 @@ export const ViewToolbar = Native.component({
 			PickedFinished: ({ window }) => change(withDisplay(view, { completed: window })),
 			ToggledLatestFinishedFirst: ({ on }) => change(withDisplay(view, { completedByRecency: on })),
 			ToggledEmptyGroups: ({ on }) => change(withDisplay(view, { emptyGroups: on })),
+			PressedResetDisplay: () => change(resetDisplay(props)),
+			PressedMakeDefault: () =>
+				allows(props.can, "makeDefault") && displayChanged(props) ? $.emit(ViewToolbarEvents.RequestedMakeDefault({ view })) : $.model,
 		})
 	},
 	view: (h, model) => {
@@ -384,8 +393,14 @@ export const ViewToolbar = Native.component({
 			return filtered ? `${n.format(shown.shown)} of ${n.format(shown.total)} ${noun}` : `${n.format(shown.total)} ${noun}`
 		})()
 
+		const changedDisplay = displayChanged(props)
 		const filterRow = hscroll(t(h, "filter.labelFilter", { label: props.label })).children(
-			Chip(h, { label: t(h, "filter.display"), icon: Icon(h, "filter", { size: 14, color: theme.color.muted }), onPress: ViewToolbarMessage.Opened({ sheet: "display" }) }).key("display"),
+			Chip(h, {
+				label: t(h, "filter.display"),
+				// a dot on the icon while the view's display differs from the page's default
+				icon: h.view.children(Icon(h, "filter", { size: 14, color: theme.color.muted }), changedDisplay && h.view.style(s.changedDot).prop("testID", "display-changed")),
+				onPress: ViewToolbarMessage.Opened({ sheet: "display" }),
+			}).key("display"),
 			conditions.map((c, index) => {
 				const f = fieldOf(props.fields, c.key)
 				if (f === undefined) return null
@@ -676,6 +691,14 @@ export const ViewToolbar = Native.component({
 			: {
 				title: model.sheet === "display" ? t(h, "filter.displayOptions") : field !== undefined ? field.label : t(h, "filter.filterBy"),
 				children: model.sheet === "display" ? display : filterSheet,
+				...(model.sheet === "display" && changedDisplay
+					? {
+						footer: h.view.style(s.actions).children(
+							Button(h, { label: t(h, "filter.resetDisplay"), emphasis: "ghost", onPress: ViewToolbarMessage.PressedResetDisplay() }),
+							allows(props.can, "makeDefault") && Button(h, { label: t(h, "filter.makeDefault"), emphasis: "outline", onPress: ViewToolbarMessage.PressedMakeDefault() }),
+						),
+					}
+					: {}),
 				...(editing === undefined || model.condition === null
 					? {}
 					: { footer: Button(h, { label: t(h, "filter.remove"), emphasis: "ghost", tone: "danger", onPress: ViewToolbarMessage.RemovedCondition({ index: model.condition }) }) }),

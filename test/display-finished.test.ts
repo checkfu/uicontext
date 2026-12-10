@@ -5,7 +5,21 @@ import { completedByRecency, type Completion, withinCompleted } from "../src/dom
 import { type Item, type Property, viewOf } from "../src/domain/Record.ts"
 import { ViewToolbar, ViewToolbarEvents, ViewToolbarMessage } from "../src/Filter.ts"
 import { layoutOf as listLayout } from "../src/RecordList.core.ts"
-import { withDisplay } from "../src/ViewToolbar.core.ts"
+import { displayChanged, withDisplay } from "../src/ViewToolbar.core.ts"
+import { Html, HtmlServer } from "effect/ui/html"
+import { Effect, Schema } from "effect"
+
+const render = <P>(piece: (h: Html.H<never>, options: { props: P; onEmit: () => undefined }) => unknown, props: P) =>
+	Effect.runPromise(
+		HtmlServer.renderToHtml(
+			Html.component({ name: "Shown", model: Schema.Struct({}), message: Schema.Never }).make({
+				init: () => ({}),
+				update: ($) => $.model,
+				view: (h) => piece(h, { props, onEmit: () => undefined }) as never,
+			}),
+			{},
+		),
+	).then((r) => r.html)
 
 // Display's choices for finished records and empty groups: which finished records show, the latest
 // finished first, and groups with no records.
@@ -83,5 +97,41 @@ describe("the Display panel", () => {
 		s.emitted(ViewToolbarEvents.RequestedView({ view: { ...view, completedByRecency: true } }))
 		s.send(ViewToolbarMessage.ToggledEmptyGroups({ on: true }))
 		s.emitted(ViewToolbarEvents.RequestedView({ view: { ...view, emptyGroups: true } }))
+	})
+})
+
+describe("a display changed from the default", () => {
+	const defaultView = { layout: "list" as const, groupBy: "status" }
+	const props = (view: Parameters<typeof viewOf>[0], can?: ReadonlyArray<"makeDefault">) => ({ label: "Issues", fields, view: viewOf(view, "list"), defaultView, display: true, layouts: ["list" as const, "board" as const], ...(can === undefined ? {} : { can }) })
+
+	it("reads as changed by its display, not its filter", () => {
+		expect(displayChanged(props({ groupBy: "status" }))).toBe(false)
+		expect(displayChanged(props({ groupBy: "status", filter: { match: "all", conditions: [{ key: "status", op: "is", value: ["todo"] }] } }))).toBe(false)
+		expect(displayChanged(props({ groupBy: null }))).toBe(true)
+		expect(displayChanged({ ...props({ groupBy: null }), defaultView: undefined })).toBe(false)
+	})
+
+	it("resets to the default and keeps the filter", () => {
+		const filter = { match: "all" as const, conditions: [{ key: "status", op: "is" as const, value: ["todo"] }] }
+		const s = Story.start(ViewToolbar, props({ groupBy: null, filter, completed: "none" }))
+		s.send(ViewToolbarMessage.ClickedResetDisplay())
+		s.emitted(ViewToolbarEvents.RequestedView({ view: { ...viewOf(defaultView, "list"), filter } }))
+	})
+
+	it("offers Make default only where the app allows it", () => {
+		const view = viewOf({ groupBy: null }, "list")
+		const locked = Story.start(ViewToolbar, props({ groupBy: null }))
+		locked.send(ViewToolbarMessage.ClickedMakeDefault())
+		const open = Story.start(ViewToolbar, props({ groupBy: null }, ["makeDefault"]))
+		open.send(ViewToolbarMessage.ClickedMakeDefault())
+		open.emitted(ViewToolbarEvents.RequestedMakeDefault({ view }))
+	})
+
+	it("draws a dot on Display and names it changed", async () => {
+		const html = await render(ViewToolbar, props({ groupBy: null }, ["makeDefault"]))
+		expect(html).toContain('aria-label="Display options, changed from the default"')
+		expect(html).toContain("data-changed")
+		const same = await render(ViewToolbar, props({ groupBy: "status" }))
+		expect(same).not.toContain("data-changed")
 	})
 })

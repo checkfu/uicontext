@@ -178,7 +178,7 @@ export const sortable = (field: Property) => valueKind(field) !== "attachment"
 /** The title, as a field a view can sort by. */
 export const TITLE_FIELD: Property = { key: "title", label: "Title", kind: "text" }
 
-export const ViewToolbarAction = /* @__PURE__ */ Schema.Literals(["editFields", "shareViews"])
+export const ViewToolbarAction = /* @__PURE__ */ Schema.Literals(["editFields", "shareViews", "makeDefault"])
 export type ViewToolbarAction = typeof ViewToolbarAction.Type
 
 export const ViewToolbarProps = /* @__PURE__ */ Schema.Struct({
@@ -225,7 +225,13 @@ export const ViewToolbarProps = /* @__PURE__ */ Schema.Struct({
 	 * "editFields" offers New field and Edit field in the Fields menu; "shareViews" offers sharing a
 	 * saved view with everyone, and making a shared one private again
 	 */
-	can: Schema.optional(Can(["editFields", "shareViews"])),
+	can: Schema.optional(Can(["editFields", "shareViews", "makeDefault"])),
+	/**
+	 * the view this page shows until someone changes it. While the shown view's display (all but its
+	 * filter) differs, Display carries a dot and offers Reset; with "makeDefault" in `can`, also Make
+	 * default
+	 */
+	defaultView: Schema.optional(ViewInput),
 	/**
 	 * one Display button in place of the layout switch and the Sort, Group and Fields menus: a panel
 	 * with the layouts, grouping and sub-grouping, ordering, and the fields as toggles. The filter row
@@ -256,6 +262,8 @@ export const ViewToolbarEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedShareView: { view: Schema.String, shared: Schema.Boolean },
 	/** open the field editor on this field, or on a new one (null) */
 	RequestedEditField: { key: Schema.NullOr(Schema.String) },
+	/** make the shown view this page's default; pass it back as `defaultView` */
+	RequestedMakeDefault: { view: View },
 })
 export type ViewToolbarEvents = typeof ViewToolbarEvents.Type
 
@@ -274,6 +282,24 @@ export const toolbarView = (props: ViewToolbarProps): View =>
 export const toolbarUnsaved = (props: ViewToolbarProps): boolean => {
 	const active = activeViewOf(props)
 	return active !== undefined && !sameView(active.view, toolbarView(props))
+}
+
+/** The default view, whole, in the layout the toolbar starts on when it names none. */
+const defaultOf = (props: ViewToolbarProps): View | undefined =>
+	props.defaultView === undefined ? undefined : viewOf(props.defaultView, offeredLayouts(props)[0] ?? "table")
+
+/** Whether the shown view's display (layout, grouping, order, fields: all but the filter) differs from `defaultView`. */
+export const displayChanged = (props: ViewToolbarProps): boolean => {
+	const base = defaultOf(props)
+	if (base === undefined) return false
+	const view = toolbarView(props)
+	return !sameView({ ...view, filter: base.filter }, base)
+}
+
+/** The default view's display, keeping the shown view's filter: what Reset asks for. */
+export const resetDisplay = (props: ViewToolbarProps): View => {
+	const view = toolbarView(props)
+	return { ...(defaultOf(props) ?? view), filter: view.filter }
 }
 
 /** Whether a layout shows its empty groups unless the view says: a board does, a list doesn't. */

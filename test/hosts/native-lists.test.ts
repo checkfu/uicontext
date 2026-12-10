@@ -782,6 +782,23 @@ describe("native lists and records", () => {
 			}),
 		))
 
+	it("ViewToolbar: a display changed from the default shows a dot, and the sheet offers Reset and Make default", () =>
+		run(
+			Effect.gen(function* () {
+				const filter = { match: "all" as const, conditions: [{ key: "status", op: "is" as const, value: ["todo"] }] }
+				const play = yield* Play.make(ViewToolbar, { label: "Issues", fields, view: { layout: "list" as const, groupBy: null, filter }, defaultView: { layout: "list" as const, groupBy: "status" }, can: ["makeDefault" as const] })
+				yield* play.expect(Locator.testId("display-changed")).toExist()
+				yield* play.fire(role("button", { name: "Display" }), "press", press)
+				yield* play.fire(role("button", { name: "Reset" }), "press", press)
+				yield* play.fire(role("button", { name: "Make default" }), "press", press)
+				const [reset, made] = play.root.emitted
+				expect(reset?._tag === "RequestedView" && [reset.view.groupBy, reset.view.filter]).toEqual(["status", filter])
+				expect(made?._tag === "RequestedMakeDefault" && made.view.groupBy).toBe(null)
+				const same = yield* Play.make(ViewToolbar, { label: "Issues", fields, view: { layout: "list" as const, groupBy: "status" }, defaultView: { layout: "list" as const, groupBy: "status" } })
+				yield* same.expect(Locator.testId("display-changed")).toBeAbsent()
+			}),
+		))
+
 	it("ViewToolbar: a value list counts each choice, keeps the picked ones first, and folds the empty ones", () =>
 		run(
 			Effect.gen(function* () {
