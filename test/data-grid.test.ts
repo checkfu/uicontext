@@ -491,6 +491,30 @@ describe("Table's triage keys and Peek", () => {
 		expect(s.model.peek).toBeNull()
 	})
 
+	it("peeks in a card that follows focus and the pointer, and Space or Escape closes it", () => {
+		const s = Story.start(DataGrid, crm())
+		act(s, DataGridMessage.FocusedCell({ item: "a1", key: "arr" }), key(" "))
+		expect(s.model.peek).toBe("a1")
+		// the grid keeps its keys: j moves focus, and the card goes with it
+		act(s, key("j"))
+		expect(s.model.focus).toEqual({ item: "a2", key: "arr" })
+		expect(s.model.peek).toBe("a2")
+		act(s, DataGridMessage.HoveredRow({ item: "a3" }))
+		expect(s.model.peek).toBe("a3")
+		// Space on the row it shows closes it; Escape closes it before it clears the selection
+		act(s, DataGridMessage.FocusedCell({ item: "a3", key: "arr" }), key(" "))
+		expect(s.model.peek).toBeNull()
+		act(s, DataGridMessage.HoveredRow({ item: "a1" }))
+		expect(s.model.peek).toBeNull()
+		act(s, key("x"), key(" "), key("Escape"))
+		expect(s.model.peek).toBeNull()
+		expect(s.model.selected).toEqual(["a3"])
+		// a sheet doesn't follow: it steps with j and k inside it
+		const sheet = Story.start(DataGrid, crm({ peek: "sheet" }))
+		act(sheet, DataGridMessage.FocusedCell({ item: "a1", key: "arr" }), key(" "), DataGridMessage.HoveredRow({ item: "a2" }))
+		expect(sheet.model.peek).toBe("a1")
+	})
+
 	it("posts a refused edit as a toast once, and the old value comes back", () => {
 		const s = Story.start(DataGrid, crm())
 		act(s, DataGridMessage.FocusedCell({ item: "a1", key: "rating" }), key("3"))
