@@ -139,12 +139,12 @@ const noStatus = { danger: null, warning: null, caution: null, info: null, succe
 
 export const defaultSpec: ThemeSpec = {
 	gray: "zinc",
-	accent: "#18181b",
-	accentDark: "#fafafa",
+	accent: "#7a2248",
+	accentDark: "#dd90ae",
 	status: noStatus,
 	overrides: [],
 	font: "inter",
-	baseSize: 14,
+	baseSize: 13,
 	scale: 100,
 	density: 100,
 	radius: 8,
@@ -153,8 +153,8 @@ export const defaultSpec: ThemeSpec = {
 	language: "default",
 	serif: "auto",
 	row: 36,
-	sidebar: 240,
-	content: 1120,
+	sidebar: 244,
+	content: 1080,
 	hairline: 10,
 	iconStroke: 150,
 	elevation: "auto",
@@ -223,7 +223,7 @@ export const withOverride = (spec: ThemeSpec, token: ColorToken, mode: Mode, val
 // One line, safe in a URL: a version, then each field, dash-separated. Colors drop their "#". Status
 // colors and hand-set colors are lists joined by "_", empty when there are none:
 //
-//   2-zinc-18181b-fafafa-inter-14-100-100-8-100-100---default-auto-36-240-1120-10-150-auto-auto-100
+//   2-zinc-7a2248-dd90ae-inter-13-100-100-8-100-100---default-auto-36-244-1080-10-150-auto-auto-100
 //
 // Overrides are `token.l|d.hex`. Version 1 codes, from before design languages, still open: their
 // roles take the defaults. Unknown versions and broken codes decode to nothing.

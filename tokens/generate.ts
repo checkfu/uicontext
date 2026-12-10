@@ -50,8 +50,39 @@ const shadowCss = (pair: Pair) => {
 const shadowGroups = new Set(["elevation"])
 const valueCss = (group: string, v: string | Pair) => (shadowGroups.has(group) && isPair(v) ? shadowCss(v) : css(v))
 
+/** A `spring(stiffness damping)` value's numbers, with a mass of 1. */
+const springOf = (v: string): { readonly stiffness: number; readonly damping: number; readonly mass: number } => {
+	const match = /^spring\((\d+(?:\.\d+)?) (\d+(?:\.\d+)?)\)$/u.exec(v)
+	if (match === null) throw new Error(`not a spring: ${v}`)
+	return { stiffness: Number(match[1]), damping: Number(match[2]), mass: 1 }
+}
+
+/**
+ * A spring as a CSS `linear()` curve: its position from 0 to 1, sampled until it settles. The curve
+ * spans whatever duration the transition gives it, so pair it with the duration made for it.
+ */
+const springCss = (v: string) => {
+	const { stiffness, damping, mass } = springOf(v)
+	const w = Math.sqrt(stiffness / mass)
+	const zeta = damping / (2 * Math.sqrt(stiffness * mass))
+	const at = (t: number) => {
+		if (zeta < 1) {
+			const wd = w * Math.sqrt(1 - zeta * zeta)
+			return 1 - Math.exp(-zeta * w * t) * (Math.cos(wd * t) + ((zeta * w) / wd) * Math.sin(wd * t))
+		}
+		return 1 - Math.exp(-w * t) * (1 + w * t)
+	}
+	// settled: within a thousandth of the end and staying there
+	let end = 0.01
+	while (end < 3 && [0, 0.01, 0.02, 0.04].some((d) => Math.abs(1 - at(end + d)) > 0.001)) end += 0.01
+	const steps = 32
+	const points = Array.from({ length: steps + 1 }, (_, i) => (i === steps ? 1 : at((end * i) / steps)))
+	return `linear(${points.map((p) => String(Math.round(p * 1000) / 1000)).join(", ")})`
+}
+
 // fades keep their timing for reduced motion; travel and growth drop out
 const motionValue = (k: string, v: string) => {
+	if (k.startsWith("spring")) return lit(springCss(v))
 	const reduced: Record<string, string> = reducedMotion
 	return reduced[k] === undefined ? lit(v) : `{ default: ${lit(v)}, "@media (prefers-reduced-motion: reduce)": ${lit(reduced[k])} }`
 }
@@ -404,6 +435,7 @@ const token = (group: string, key: string, value: string) => {
 			if (key === "press" || key === "pop") return { $type: "number", $value: Number(value) }
 			if (key === "shift") return { $type: "dimension", $value: dimensionValue(value) }
 			if (key.startsWith("ease")) return cubicBezier(value)
+			if (key.startsWith("spring")) return { $type: "transition", $value: { duration: duration("0ms").$value, delay: duration("0ms").$value, timingFunction: cubicBezier("cubic-bezier(0.2, 0, 0, 1)").$value }, $extensions: { spring: springOf(value) } }
 			return duration(value)
 		}
 		case "font":
@@ -525,7 +557,7 @@ const nativeLanguage = (name: (typeof themeNames)[number] | "default") => {
 	const motionOf = (m: Record<string, string>) =>
 		Object.fromEntries(
 			Object.entries(m).map(([k, v]) =>
-				[k, k.startsWith("ease") ? cubicBezier(v).$value : k === "press" || k === "pop" ? Number(v) : k === "shift" ? px(v) : ms(v)],
+				[k, k.startsWith("ease") ? cubicBezier(v).$value : k.startsWith("spring") ? springOf(v) : k === "press" || k === "pop" ? Number(v) : k === "shift" ? px(v) : ms(v)],
 			),
 		)
 	const { blur: _blur, opacity, ...shadows } = values.elevation
@@ -575,6 +607,13 @@ writeFileSync(
 export type Pair = readonly [light: string, dark: string]
 
 /** The drop of a shadow, as React Native draws it. */
+/** A spring as Native's animations take it. */
+export interface Spring {
+	readonly stiffness: number
+	readonly damping: number
+	readonly mass: number
+}
+
 export interface Shadow {
 	readonly color: string
 	readonly opacity: number
@@ -609,7 +648,7 @@ export interface NativeLanguage {
 	readonly elevation: Of<${Object.keys(roles.elevation).filter((k) => k !== "blur" && k !== "opacity").map(lit).join(" | ")}, readonly [Shadow, Shadow]> & { readonly opacity: number }
 	readonly density: Of<${Object.keys(roles.density).map(lit).join(" | ")}, number>
 	readonly icon: Of<${Object.keys(roles.icon).map(lit).join(" | ")}, number>
-	readonly motion: Of<${Object.keys(roles.motion).filter((k) => !k.startsWith("ease")).map(lit).join(" | ")}, number> & Of<${Object.keys(roles.motion).filter((k) => k.startsWith("ease")).map(lit).join(" | ")}, readonly [number, number, number, number]>
+	readonly motion: Of<${Object.keys(roles.motion).filter((k) => !k.startsWith("ease") && !k.startsWith("spring")).map(lit).join(" | ")}, number> & Of<${Object.keys(roles.motion).filter((k) => k.startsWith("ease")).map(lit).join(" | ")}, readonly [number, number, number, number]> & Of<${Object.keys(roles.motion).filter((k) => k.startsWith("spring")).map(lit).join(" | ")}, Spring>
 }
 
 /** What reduced motion keeps: fades keep their timing; travel and growth drop out. */

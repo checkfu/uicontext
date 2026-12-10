@@ -5,7 +5,7 @@ import { tintValues } from "../../../src/tokenValues.ts"
 import {
 	choice, color, corner, density, elevation, family, font, icon, motion, priority, signal, space, status, stroke, typography, weight,
 } from "../../../src/tokens.stylex.ts"
-import { lift as defaultLift, type Pair, type RoleGroups, roleValues, semantic, themes, type Typography, typeRoles } from "../../../tokens/source.ts"
+import { lift as defaultLift, type Pair, type RoleGroups, roles, roleValues, semantic, themes, type Typography, typeRoles } from "../../../tokens/source.ts"
 import { contrast, fromOklch, reachContrast, textOn, toOklch } from "./color.ts"
 import { type ColorToken, curves, fonts, grays, type Mode, type StatusKey, StatusKey as StatusKeys, type ThemeSpec } from "./spec.ts"
 
@@ -72,7 +72,8 @@ const hueGap = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.ab
  */
 const chartPalette = (accent: Pair, surfaces: (mode: Mode) => ReadonlyArray<string>): Colors<typeof chartDefaults> => {
 	const brand = toOklch(accent.light)
-	if (brand.c < 0.03) return chartDefaults
+	// a gray accent, or the default's own, keeps the shipped series
+	if (brand.c < 0.03 || (accent.light === semantic.color.accent.light && accent.dark === semantic.color.accent.dark)) return chartDefaults
 	const others = [chartDefaults.s2, chartDefaults.s3, chartDefaults.s4, chartDefaults.s5, chartDefaults.s6, chartDefaults.s7, chartDefaults.s8, chartDefaults.s1, ...spareSlots]
 		.filter((slot) => hueGap(toOklch(slot.light).h, brand.h) >= 28)
 		.slice(0, 7)
@@ -112,7 +113,7 @@ const strengthen = (line: string, surface: string, k: number) => {
 	return fromOklch({ ...a, l: s.l + (a.l - s.l) * k })
 }
 
-const grayTokens = ["app", "panel", "raised", "overlay", "hover", "selected", "line", "lineStrong", "controlLine", "fg", "muted", "faint", "neutral", "focusRing"] as const
+const grayTokens = ["app", "panel", "raised", "overlay", "hover", "selected", "pressed", "line", "lineStrong", "controlLine", "fg", "muted", "faint", "neutral", "focusRing"] as const
 
 /** The language's own neutrals: set by hand, not from a gray family. */
 export const ownGrays = (spec: ThemeSpec): string | null =>
@@ -153,7 +154,7 @@ const mirrors: Readonly<Record<StatusKey, ReadonlyArray<readonly ["status" | "pr
 	success: [["choice", "green"]],
 }
 
-const fontSizes = ["xs", "sm", "base", "lg", "xl", "xxl"] as const
+const fontSizes = ["xs", "meta", "sm", "base", "prose", "lg", "xl", "xxl"] as const
 const px = (n: number) => `${Math.round(n)}px`
 
 const scaleShadow = (value: string, k: number) =>
@@ -248,7 +249,7 @@ const deriveRoles = (spec: ThemeSpec, c: Colors<typeof semantic.color>, sans: st
 		family: { sans, mono, serif: base.family.serif },
 		typography: typographyOut,
 		weight: base.weight,
-		stroke: { hairline: `${spec.hairline / 10}px`, control: spec.hairline >= 15 ? "2px" : base.stroke.control === "2px" ? "1px" : base.stroke.control },
+		stroke: { hairline: `${spec.hairline / 10}px`, control: spec.hairline >= 15 ? "2px" : base.stroke.control === "2px" ? "1px" : base.stroke.control, focus: base.stroke.focus },
 		corner: { tag: round(base.corner.tag), control: round(base.corner.control), card: round(base.corner.card), popover: round(base.corner.popover), modal: round(base.corner.modal), pill: base.corner.pill },
 		elevation: {
 			control: mapPair(lifted.control, (v) => scaleShadow(v, shadowK)),
@@ -260,12 +261,17 @@ const deriveRoles = (spec: ThemeSpec, c: Colors<typeof semantic.color>, sans: st
 			opacity: lifted.opacity,
 		},
 		density: {
-			row: `${spec.row}px`,
+			// the heights keep the language's steps around the row and the control
+			...base.density,
+			chip: `${pxOf(base.density.chip) + spec.row - pxOf(base.density.row)}px`,
 			control: `${Math.max(24, spec.row - gap)}px`,
+			field: `${pxOf(base.density.field) + spec.row - pxOf(base.density.row)}px`,
+			menuRow: `${pxOf(base.density.menuRow) + spec.row - pxOf(base.density.row)}px`,
+			navRow: `${pxOf(base.density.navRow) + spec.row - pxOf(base.density.row)}px`,
+			row: `${spec.row}px`,
+			listRow: `${pxOf(base.density.listRow) + spec.row - pxOf(base.density.row)}px`,
 			sidebar: `${spec.sidebar}px`,
-			header: base.density.header,
 			content: `${spec.content}px`,
-			prose: base.density.prose,
 		},
 		icon: { size: base.icon.size, stroke: `${spec.iconStroke / 100}px` },
 		motion: {
@@ -304,7 +310,11 @@ export const deriveTokens = (spec: ThemeSpec): Tokens => {
 		dark: override("accent", "dark") ?? spec.accentDark ?? autoDarkAccent(spec.accent, surfaces("dark")),
 	}
 	c.accent = accent
-	c.accentFg = mapPair(accent, (hex) => textOn(hex))
+	// the default accent keeps its own ink and pressed step; another one gets them worked out
+	const own = accent.light === semantic.color.accent.light && accent.dark === semantic.color.accent.dark
+	c.accentFg = own ? semantic.color.accentFg : mapPair(accent, (hex) => textOn(hex))
+	// held down: a step toward black
+	c.accentDeep = own ? semantic.color.accentDeep : mapPair(accent, (hex) => fromOklch({ ...toOklch(hex), l: toOklch(hex).l * 0.82 }))
 	// a gray accent rings focus in the neutral ring; a colored one in itself
 	if (toOklch(spec.accent).c >= 0.03) c.focusRing = accent
 
@@ -326,7 +336,7 @@ export const deriveTokens = (spec: ThemeSpec): Tokens => {
 
 	const t = spec.scale / 100
 	const sizes = Object.fromEntries(
-		fontSizes.map((size) => [size, px(spec.baseSize * (Number.parseFloat(semantic.font[size]) / 14) ** t)]),
+		fontSizes.map((size) => [size, px(spec.baseSize * (Number.parseFloat(semantic.font[size]) / Number.parseFloat(roles.typography.body.size)) ** t)]),
 	) as Record<(typeof fontSizes)[number], string>
 
 	const d = spec.density / 100
