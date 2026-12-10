@@ -12,6 +12,7 @@ import { labelOptions, priorityOptions, teamOptions } from "./Issue.ts"
 import { people } from "./Workspace.ts"
 import { CycleSchedule } from "../../../domain/Cycle.ts"
 import type { SettingItem } from "../../../SettingList.core.ts"
+import type { SettingsGroup } from "../../../SettingsDialog.core.ts"
 
 // The workspace's settings, for the browser's Settings page and the phone's Settings screen: who's
 // here and who's invited, what each person hears about and where, the API keys, and turning a
@@ -107,6 +108,14 @@ export const roles = [
 
 /** Roles a new person can be invited with; the first is the default. */
 export const inviteRoles = ["member", "admin", "guest"]
+
+/** Your own preferences, in their window over the app; the rest of the settings are the workspace's. */
+export const preferencePages: ReadonlyArray<SettingsGroup> = [{
+	pages: [
+		{ value: "appearance", label: "Appearance", keywords: "theme light dark density compact" },
+		{ value: "notifications", label: "Notifications", keywords: "email push inbox digest alerts" },
+	],
+}]
 
 export const notifyChannels: ReadonlyArray<NotifyChannel> = [
 	{ id: "inbox", name: "Inbox" },

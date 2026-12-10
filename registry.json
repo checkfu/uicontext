@@ -88041,6 +88041,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/Notifications.ts"
         },
         {
+          "path": "src/templates/issue-tracker/components/Preferences.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/Preferences.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/components/ProjectEditor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/ProjectEditor.ts"
@@ -96295,6 +96300,11 @@
           "target": "~/src/ui/uicontext/components/SettingList.core.ts"
         },
         {
+          "path": "src/SettingsDialog.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SettingsDialog.core.ts"
+        },
+        {
           "path": "src/SnoozePicker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/SnoozePicker.core.ts"
@@ -97115,6 +97125,11 @@
           "target": "~/src/ui/uicontext/components/native/Settings.ts"
         },
         {
+          "path": "src/native/SettingsDialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SettingsDialog.ts"
+        },
+        {
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
@@ -97363,6 +97378,11 @@
           "path": "src/templates/issue-tracker/native/screens/Plans.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Plans.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/native/screens/Preferences.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Preferences.ts"
         },
         {
           "path": "src/templates/issue-tracker/native/screens/ProjectSheet.ts",

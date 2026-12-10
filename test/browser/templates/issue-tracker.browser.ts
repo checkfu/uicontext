@@ -267,6 +267,21 @@ describe("issue tracker template", () => {
 		await until(() => text(root.querySelector('ul[aria-label="Labels"]')!).includes("Documentation"), "the new name shows")
 	})
 
+	it("opens your preferences in a window over the page from the account menu", async () => {
+		const root = start(IssueTrackerRoute.MyIssues())
+		await userEvent.click(await find<HTMLButtonElement>(root, 'button[aria-label$="account menu"]'))
+		await userEvent.click(await found(() => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((e) => e.textContent?.includes("Preferences")), "the Preferences item"))
+		// the window's pages sit in a nav beside the open one
+		const pane = () => document.querySelector<HTMLElement>('nav[aria-label="Sections"]')?.parentElement ?? undefined
+		const window = await found(pane, "the window")
+		await until(() => text(window).includes("On this device"), "Appearance shows first")
+		await userEvent.click(await found(() => [...window.querySelectorAll<HTMLElement>("button")].find((e) => e.textContent?.trim() === "Notifications"), "the Notifications page"))
+		await until(() => text(window).includes("Assigned to me"), "Notifications shows")
+		await userEvent.keyboard("{Escape}")
+		await until(() => pane()?.checkVisibility() !== true, "Escape closes it")
+		expect(text(root)).toContain("My issues")
+	})
+
 	it("shows a not-found page for an unknown issue and an unknown path", async () => {
 		const root = start(IssueTrackerRoute.Issue({ params: { id: "WEB-999" } }))
 		await until(() => text(root).includes("This issue doesn’t exist"), "the issue is missing")

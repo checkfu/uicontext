@@ -33,6 +33,7 @@ import { IssueTrackerRoute, MINE, searchRoute } from "../routes.ts"
 import { IssuesLive } from "../services/Issues.ts"
 import { isSnoozed } from "../components/triage.ts"
 import { SidebarCustomizer } from "../../../native/SidebarCustomizer.ts"
+import { Preferences } from "./screens/Preferences.ts"
 import { arrangeSections, SidebarLayout } from "../../../domain/SidebarLayout.ts"
 import { AddLabelTo, ArchiveIssues, ChangeFavorites, DiscardIssueDrafts, FavoriteIssues, SaveIssueDraft, ChangeView, ChangeCycle, TrashProject, ChangeComment, ChangeFiles, DescribeIssue, SetBlockers, ChangeLinks, ChangeNotifications, ChangePullRequest, SummarizeDiscussion, CreateIssue, DecideSuggestion, EditIssue, SetIssueValues, TriageIssue } from "../writes.ts"
 import { ListSuggestions } from "../queries/ListSuggestions.ts"
@@ -68,6 +69,7 @@ const TrackerMessage = UiSchema.TaggedEnum({
 	HeardChange: {},
 	ChangedDrawer: { open: Schema.Boolean },
 	ToggledCustomize: { open: Schema.Boolean },
+	ToggledPreferences: { open: Schema.Boolean },
 	ChangedSidebar: { layout: SidebarLayout },
 	PressedBack: {},
 	Opened: { href: Schema.String },
@@ -113,6 +115,8 @@ const TrackerModel = Schema.Struct({
 	/** how the person arranged the drawer, and whether its sheet is open */
 	sidebar: SidebarLayout,
 	customizing: Schema.Boolean,
+	/** your own preferences' sheet is open */
+	preferring: Schema.Boolean,
 })
 
 const VIEW = "view:"
@@ -277,13 +281,14 @@ const TrackerShell = Native.component({
 		drafts: { query: ListIssueDrafts, args: () => ({}) },
 	},
 }).make({
-	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, creating: null, opened: 0, linkMenu: contextMenuClosed, renaming: null, deleting: null, sidebar: {}, customizing: false }),
+	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, creating: null, opened: 0, linkMenu: contextMenuClosed, renaming: null, deleting: null, sidebar: {}, customizing: false, preferring: false }),
 	update: {
 		// a link from the drawer closes it as the screen changes
 		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(IssueTrackerRoute, stack, navigation), drawer: false }),
 		Ticked: ($, { now }) => $.evolve({ now }),
 		HeardChange: ($) => $.run(RefetchChanged.make()),
 		ToggledCustomize: ($, { open }) => $.evolve({ customizing: open, drawer: open ? false : $.model.drawer }),
+		ToggledPreferences: ($, { open }) => $.evolve({ preferring: open, drawer: open ? false : $.model.drawer }),
 		ChangedSidebar: ($, { layout }) => $.evolve({ sidebar: layout }),
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
@@ -454,8 +459,8 @@ const TrackerShell = Native.component({
 					page: first !== undefined ? pageFor(first) : panes.list.length === 0 ? undefined : headed(panes.list.at(-1)!),
 					account: {
 						id: me.id, name: me.name, meta: me.meta,
-						items: [{ id: "settings", label: "Settings", href: link(IssueTrackerRoute.Settings()) }, { id: "customize", label: "Customize sidebar" }],
-						picked: (id) => (id === "settings" ? TrackerMessage.Opened({ href: link(IssueTrackerRoute.Settings()) }) : id === "customize" ? TrackerMessage.ToggledCustomize({ open: true }) : undefined),
+						items: [{ id: "settings", label: "Settings", href: link(IssueTrackerRoute.Settings()) }, { id: "preferences", label: "Preferences" }, { id: "customize", label: "Customize sidebar" }],
+						picked: (id) => (id === "settings" ? TrackerMessage.Opened({ href: link(IssueTrackerRoute.Settings()) }) : id === "preferences" ? TrackerMessage.ToggledPreferences({ open: true }) : id === "customize" ? TrackerMessage.ToggledCustomize({ open: true }) : undefined),
 						signOut: TrackerMessage.PressedSignOut(),
 					},
 					navigate: (href) => TrackerMessage.Opened({ href }),
@@ -470,6 +475,11 @@ const TrackerShell = Native.component({
 					),
 					main: panes.main,
 					...(panes.detail === undefined ? {} : { detail: panes.detail, detailTitle: panes.record === undefined ? undefined : nameOf(panes.record) }),
+				}),
+				Preferences(h, {
+					key: "preferences",
+					props: { open: model.preferring },
+					onEmit: { RequestedClose: () => TrackerMessage.ToggledPreferences({ open: false }) },
 				}),
 				SidebarCustomizer(h, {
 					key: "customize-sidebar",
