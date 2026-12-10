@@ -462,6 +462,22 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("hands an issue to another app's agent, and follows what it reports", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* (yield* Router.Router).navigate("/issues/WEB-41")
+				yield* play.expect(Locator.text("Hand to another app")).toExist()
+				yield* play.fire(role("radio", { name: "Concierge · Support" }), "press", press)
+				yield* play.fire(Locator.testId("handoff-WEB-41-instructions"), "input", { value: "Tell the customers who asked" })
+				yield* play.fire(Locator.testId("handoff-WEB-41-hand"), "press", press)
+				yield* play.expect(Locator.text("Concierge at Support")).toExist()
+				yield* play.expect(Locator.text("Tell the customers who asked")).toExist()
+				yield* play.expect(role("button", { name: "Stop" })).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("writes a team's weekly digest, and goes back a week", () =>
 		run(
 			Effect.gen(function* () {

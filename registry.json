@@ -955,6 +955,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/gate.ts"
         },
         {
+          "path": "src/locale/en/handoff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/handoff.ts"
+        },
+        {
           "path": "src/locale/en/heatmap.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/heatmap.ts"
@@ -2363,6 +2368,11 @@
           "path": "src/locale/en/gate.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/gate.ts"
+        },
+        {
+          "path": "src/locale/en/handoff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/handoff.ts"
         },
         {
           "path": "src/locale/en/heatmap.ts",
@@ -3780,6 +3790,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/gate.ts"
         },
         {
+          "path": "src/locale/en/handoff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/handoff.ts"
+        },
+        {
           "path": "src/locale/en/heatmap.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/heatmap.ts"
@@ -5193,6 +5208,11 @@
           "path": "src/locale/en/gate.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/gate.ts"
+        },
+        {
+          "path": "src/locale/en/handoff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/handoff.ts"
         },
         {
           "path": "src/locale/en/heatmap.ts",
@@ -6615,6 +6635,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/gate.ts"
         },
         {
+          "path": "src/locale/en/handoff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/handoff.ts"
+        },
+        {
           "path": "src/locale/en/heatmap.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/heatmap.ts"
@@ -7995,6 +8020,114 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "handoff",
+      "type": "registry:item",
+      "title": "Hand-off",
+      "description": "Hand a record to an agent in another app: pick the agent, where a coding agent works, and what to tell it.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/alert",
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/input",
+        "checkfu/uicontext/radio-group"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Handoff.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Handoff.core.ts"
+        },
+        {
+          "path": "src/Handoff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Handoff.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Handoff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Handoff.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/handoff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/handoff.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -42850,6 +42983,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/Handoff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Handoff.ts"
+        },
+        {
           "path": "src/domain/Inflate.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Inflate.ts"
@@ -43980,6 +44118,16 @@
           "path": "src/GroupHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/GroupHeader.ts"
+        },
+        {
+          "path": "src/Handoff.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Handoff.core.ts"
+        },
+        {
+          "path": "src/Handoff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Handoff.ts"
         },
         {
           "path": "src/HeldRuns.core.ts",
@@ -45862,6 +46010,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/Handoff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Handoff.ts"
+        },
+        {
           "path": "src/domain/Inflate.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Inflate.ts"
@@ -46750,6 +46903,11 @@
           "path": "src/locale/en/gate.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/gate.ts"
+        },
+        {
+          "path": "src/locale/en/handoff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/handoff.ts"
         },
         {
           "path": "src/locale/en/heatmap.ts",
@@ -52033,6 +52191,113 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "handoff-native",
+      "type": "registry:item",
+      "title": "Hand-off for Effect UI Native",
+      "description": "The hand-off for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Handoff.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Handoff.core.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Handoff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Handoff.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/handoff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/handoff.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Handoff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Handoff.ts"
+        },
+        {
+          "path": "src/native/RadioGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/RadioGroup.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
     },
@@ -78600,6 +78865,7 @@
         "checkfu/uicontext/favorite-button",
         "checkfu/uicontext/fields",
         "checkfu/uicontext/glyphs",
+        "checkfu/uicontext/handoff",
         "checkfu/uicontext/inbox",
         "checkfu/uicontext/inline-notice",
         "checkfu/uicontext/input",
@@ -79149,6 +79415,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/FavoriteStar.ts"
         },
         {
+          "path": "src/templates/issue-tracker/components/HandoffPanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/HandoffPanel.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/components/LabelSettings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/LabelSettings.ts"
@@ -79289,6 +79560,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Favorites.ts"
         },
         {
+          "path": "src/templates/issue-tracker/domain/Handoff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Handoff.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/domain/Inbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Inbox.ts"
@@ -79367,6 +79643,11 @@
           "path": "src/templates/issue-tracker/favorites.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/favorites.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/handoff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/handoff.ts"
         },
         {
           "path": "src/templates/issue-tracker/issueTemplates.ts",
@@ -79577,6 +79858,16 @@
           "path": "src/templates/issue-tracker/queries/GetWorkspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/GetWorkspace.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/Handoff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Handoff.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/HandoffLayer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/HandoffLayer.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/ListIssues.ts",
@@ -88860,6 +89151,11 @@
           "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
         },
         {
+          "path": "src/Handoff.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Handoff.core.ts"
+        },
+        {
           "path": "src/Inbox.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Inbox.core.ts"
@@ -89073,6 +89369,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Handoff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Handoff.ts"
         },
         {
           "path": "src/domain/Labels.ts",
@@ -89358,6 +89659,11 @@
           "path": "src/locale/en/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/frame.ts"
+        },
+        {
+          "path": "src/locale/en/handoff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/handoff.ts"
         },
         {
           "path": "src/locale/en/inbox.ts",
@@ -89705,6 +90011,11 @@
           "target": "~/src/ui/uicontext/components/native/Glyph.ts"
         },
         {
+          "path": "src/native/Handoff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Handoff.ts"
+        },
+        {
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
@@ -90030,6 +90341,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Favorites.ts"
         },
         {
+          "path": "src/templates/issue-tracker/domain/Handoff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Handoff.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/domain/Inbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Inbox.ts"
@@ -90110,6 +90426,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/favorites.ts"
         },
         {
+          "path": "src/templates/issue-tracker/handoff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/handoff.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/issueTemplates.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/issueTemplates.ts"
@@ -90143,6 +90464,11 @@
           "path": "src/templates/issue-tracker/native/FavoriteStar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/FavoriteStar.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/native/HandoffPanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/HandoffPanel.ts"
         },
         {
           "path": "src/templates/issue-tracker/native/RichEditor.ts",
@@ -90358,6 +90684,16 @@
           "path": "src/templates/issue-tracker/queries/GetWorkspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/GetWorkspace.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/Handoff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Handoff.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/HandoffLayer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/HandoffLayer.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/ListIssues.ts",

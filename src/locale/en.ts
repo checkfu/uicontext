@@ -115,6 +115,7 @@ import { similarListLabels } from "./en/similarList.ts"
 import { aiInputsLabels } from "./en/aiInputs.ts"
 import { recordFilesLabels } from "./en/recordFiles.ts"
 import { thumbsLabels } from "./en/thumbs.ts"
+import { handoffLabels } from "./en/handoff.ts"
 import { hostFrameLabels } from "./en/hostFrame.ts"
 import { inlineAiLabels } from "./en/inlineAi.ts"
 import { inlineDatabaseLabels } from "./en/inlineDatabase.ts"
@@ -390,6 +391,7 @@ export const en = {
 	...aiInputsLabels,
 	...recordFilesLabels,
 	...thumbsLabels,
+	...handoffLabels,
 	...hostFrameLabels,
 	...inlineAiLabels,
 	...inlineDatabaseLabels,

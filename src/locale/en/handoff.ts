@@ -1,0 +1,18 @@
+export const handoffLabels = {
+	"handoff.agents": "Agents in your other apps",
+	"handoff.unreachable": "{app} didn't answer just now.",
+	"handoff.notConnected": "Connect {apps} to hand work to their agents.",
+	"handoff.none": "No other app has an agent to hand work to.",
+	"handoff.repository": "Repository",
+	"handoff.agentChooses": "Let the agent choose",
+	"handoff.branch": "Branch (optional)",
+	"handoff.base": "Base branch (optional)",
+	"handoff.know": "What should it know? (optional)",
+	"handoff.do": "What should it do?",
+	"handoff.pick": "Pick an agent first.",
+	"handoff.say": "Say what it should do.",
+	"handoff.hand": "Hand to {agent}",
+	"handoff.handNone": "Hand to an agent",
+	"handoff.handing": "Handing it over…",
+	"handoff.given": "It gets the record as you read it: its description and latest comments.",
+} as const
