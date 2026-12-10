@@ -11,6 +11,15 @@ const comments: CommentsProps = {
 	timeZone: "UTC",
 	threads: [
 		{
+			id: "th0",
+			resolved: true,
+			summary: "Exports keep the old column names until March.",
+			comments: [
+				{ id: "c0", actor: alan, body: "Renaming the columns breaks two dashboards.", at: "2026-12-02T09:00:00Z" },
+				{ id: "c01", actor: ada, body: "Then we keep the old names for now.", at: "2026-12-02T09:20:00Z", mine: true },
+			],
+		},
+		{
 			id: "th1",
 			comments: [
 				{ id: "c1", actor: alan, body: "Can @Scout check the export?", at: "2026-12-04T09:00:00Z", reactions: [{ emoji: "👍", count: 1, mine: false }] },

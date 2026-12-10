@@ -31,6 +31,8 @@ export const CommentThread = /* @__PURE__ */ Schema.Struct({
 	/** the text the discussion is about, quoted above it */
 	quote: Schema.optional(Schema.String),
 	resolved: Schema.optional(Schema.Boolean),
+	/** what the discussion settled, in a line or two; a resolved thread shows it while folded */
+	summary: Schema.optional(Schema.String),
 	comments: Schema.Array(Comment),
 })
 export type CommentThread = typeof CommentThread.Type

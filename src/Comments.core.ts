@@ -34,6 +34,11 @@ export const CommentsProps = /* @__PURE__ */ Schema.Struct({
 	can: Schema.optional(CommentsCan),
 	/** why the reader can't comment ("You can view this page, not comment"); hides the boxes */
 	cannotComment: Schema.optional(Schema.String),
+	/**
+	 * where resolved threads go: "fold" keeps each in its place as one line (who took part, the
+	 * summary) that opens again; "hide" moves them behind "Show N resolved" at the end. "fold" by default
+	 */
+	resolved: Schema.optional(Schema.Literals(["fold", "hide"])),
 	/** a box for a new thread at the end; true by default (one running thread, as an issue has) */
 	newThread: Schema.optional(Schema.Boolean),
 	/** the text a new discussion is about, such as the selection, quoted above its box */
@@ -88,6 +93,8 @@ export const CommentsModel = /* @__PURE__ */ Schema.Struct({
 	picker: Schema.NullOr(Schema.String),
 	/** threads whose folded replies are showing */
 	unfolded: Schema.Array(Schema.String),
+	/** resolved threads the reader opened again to read */
+	opened: Schema.optional(Schema.Array(Schema.String)),
 	/** the box whose plain field had focus last: the editor that takes its place takes it, if nothing else has */
 	focusedBox: Schema.optional(Schema.NullOr(Schema.String)),
 	/** the comment whose box or confirm just closed: a host gives focus back to its Edit or Delete */
@@ -116,6 +123,8 @@ export const CommentsMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedResolve: { thread: Schema.String, resolved: Schema.Boolean },
 	ClickedStop: { comment: Schema.String },
 	ToggledResolved: {},
+	/** a folded resolved thread opened or closed */
+	ToggledThread: { thread: Schema.String },
 	ClickedDismiss: { request: Schema.String },
 	ClickedRetry: { request: Schema.String },
 	ClickedEditAgain: { request: Schema.String },
@@ -158,6 +167,13 @@ export const findComment = (props: CommentsProps, id: string) =>
 export const may = (props: CommentsProps, action: CommentsCan[number]) =>
 	(props.can === undefined || allows(props.can, action)) && (action !== "comment" || props.cannotComment === undefined)
 
+/** The people who wrote in a thread, each once, in the order they joined it. */
+export const participants = (thread: CommentThread): ReadonlyArray<string> => [...new Set(thread.comments.map((c) => c.actor.name))]
+
+/** Whether a resolved thread shows folded to one line. */
+export const isFolded = (props: CommentsProps, model: CommentsModel, thread: CommentThread) =>
+	thread.resolved === true && props.resolved !== "hide" && !(model.opened ?? []).includes(thread.id)
+
 export const livePending = (model: CommentsModel, outcomes: ReadonlyArray<Outcome> | undefined) =>
 	model.pending.filter(
 		(p) => !model.dismissed.includes(p.request) && outcomeFor(outcomes, p.request)?._tag !== "Accepted",
@@ -190,6 +206,7 @@ export const CommentsLogic = CommentsDefinition.logic({
 		deleting: null,
 		picker: null,
 		unfolded: [],
+		opened: [],
 	}),
 	update: ($, message) => {
 		const props = $.props
@@ -328,13 +345,18 @@ export const CommentsLogic = CommentsDefinition.logic({
 			ConfirmedDelete: ({ comment }) => (findComment(props, comment)?.mine === true ? change(comment, null) : $.evolve({ deleting: null })),
 			CanceledDelete: () =>
 				model.deleting === null ? $.model : $.evolve({ deleting: null, returnFocus: model.deleting }),
+			// a thread resolved folds; one reopened doesn't come back open when it's resolved again
 			ClickedResolve: ({ thread, resolved }) =>
 				may(props, "resolve") && props.threads.some((t) => t.id === thread && (t.resolved === true) !== resolved)
-					? $.emit(CommentsEvents.RequestedResolve({ thread, resolved }))
+					? $.evolve({ opened: (model.opened ?? []).filter((id) => id !== thread) }).emit(CommentsEvents.RequestedResolve({ thread, resolved }))
 					: $.model,
 			ClickedStop: ({ comment }) =>
 				findComment(props, comment)?.streaming === true ? $.emit(CommentsEvents.RequestedStop({ comment })) : $.model,
 			ToggledResolved: () => $.evolve({ showResolved: !model.showResolved }),
+			ToggledThread: ({ thread }) => {
+				const opened = model.opened ?? []
+				return $.evolve({ opened: opened.includes(thread) ? opened.filter((id) => id !== thread) : [...opened, thread] })
+			},
 			ClickedRetry: ({ request }) => {
 				const refusedPost = model.pending.find((p) => p.request === request)
 				if (refusedPost === undefined) return $.model

@@ -257,10 +257,25 @@ describe("comments on native", () => {
 			}),
 		))
 
+	it("folds a resolved thread in its place, and opens it with a tap", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Comments, { ...comments, threads: [{ ...comments.threads[1]!, summary: "Shipped in the morning build." }, comments.threads[0]!] })
+				yield* play.expect(Locator.text("Fixed.")).toBeAbsent()
+				yield* play.expect(Locator.text("Shipped in the morning build.")).toExist()
+				yield* play.expect(Locator.text("Alan Turing")).toExist()
+				yield* play.fire(Locator.testId("fold-th2"), "press", press)
+				yield* play.expect(Locator.text("Fixed.")).toExist()
+				yield* play.fire(role("button", { name: "Reopen" }), "press", press)
+				expect(play.root.emitted).toContainEqual(CommentsEvents.RequestedResolve({ thread: "th2", resolved: false }))
+			}),
+		))
+
 	it("resolves a thread, shows resolved ones on request, and reacts", () =>
 		run(
 			Effect.gen(function* () {
-				const play = yield* Play.make(Comments, comments)
+				const play = yield* Play.make(Comments, { ...comments, resolved: "hide" })
+
 				yield* play.expect(Locator.text("Fixed.")).toBeAbsent()
 				yield* play.fire(role("button", { name: "Show 1 resolved" }), "press", press)
 				yield* play.expect(Locator.text("Fixed.")).toExist()

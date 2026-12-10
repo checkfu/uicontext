@@ -19,10 +19,13 @@ import {
 	type CommentsModel,
 	type CommentsProps,
 	findComment,
+	isFolded,
 	livePending,
 	may,
 	NEW,
+	participants,
 } from "./Comments.core.ts"
+import { iconPaths } from "./icons/paths.ts"
 import { timeText } from "./Activity.ts"
 import { Prose } from "./Prose.ts"
 import { mentionMatches, mentionQuery, mentionsIn } from "./Mention.ts"
@@ -181,6 +184,43 @@ const styles = stylex.create({
 		color: color.faint,
 		fontSize: font.sm,
 	},
+	foldBar: { paddingInline: 0, paddingInlineEnd: space.md, paddingBlock: 0 },
+	// the folded thread's one line: the whole width opens it
+	foldRow: {
+		display: "flex",
+		alignItems: "center",
+		gap: space.sm,
+		flexGrow: 1,
+		minWidth: 0,
+		minHeight: { default: density.row, "@media (pointer: coarse)": 44 },
+		paddingInline: space.xl,
+		borderWidth: 0,
+		borderRadius: corner.card,
+		backgroundColor: "transparent",
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		textAlign: "start",
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
+		transitionProperty: "color",
+		transitionDuration: { default: motion.base, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "0s" } },
+	},
+	foldCheck: { display: "flex", flexShrink: 0, color: color.success },
+	foldCount: { flexShrink: 0, fontWeight: weight.medium, whiteSpace: "nowrap" },
+	foldWho: { minWidth: 0, color: color.faint, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	foldChevron: {
+		display: "flex",
+		flexShrink: 0,
+		marginInlineStart: "auto",
+		color: color.faint,
+		transitionProperty: "transform",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+	},
+	foldChevronOpen: { transform: "rotate(180deg)" },
+	summary: { margin: 0, paddingInline: space.xl, paddingBottom: space.md, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
 	quote: {
 		margin: 0,
 		marginInline: space.xl,
@@ -446,9 +486,16 @@ const EditButton = /* @__PURE__ */ Html.ref("Comments.editButton", "button")
 const DeleteButton = /* @__PURE__ */ Html.ref("Comments.deleteButton", "button")
 /** "Show N resolved": where focus goes when the thread it was in is resolved and leaves the list. */
 const ResolvedToggle = /* @__PURE__ */ Html.ref("Comments.resolvedToggle", "button")
+/** A folded resolved thread's line: where focus goes when its thread is resolved. */
+const FoldRow = /* @__PURE__ */ Html.ref("Comments.foldRow", "button")
 const silent = () => Component.noop
 
 type CommentsH = Html.H<typeof CommentsMessage.Type>
+
+const lineIcon = (h: CommentsH, name: "check" | "chevronDown") =>
+	h.svg
+		.attrs({ width: "14", height: "14", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })
+		.children(h.path.attr("d", iconPaths[name]))
 
 /** No one to mention: one array, so a resting comment's `h.lazy` call matches render to render. */
 const noActors: ReadonlyArray<Actor> = []
@@ -821,10 +868,10 @@ export const Comments = /* @__PURE__ */ Html.component(CommentsLogic).make({
 		CanceledEdit: ($) => ($.model.returnFocus == null ? $.model : $.run(HtmlCommand.focus(EditButton.at($.model.returnFocus), silent))),
 		ClickedDelete: ($, { comment }) => ($.model.deleting === comment ? $.run(HtmlCommand.focus(KeepButton, silent)) : $.model),
 		CanceledDelete: ($) => ($.model.returnFocus == null ? $.model : $.run(HtmlCommand.focus(DeleteButton.at($.model.returnFocus), silent))),
-		// a resolved thread leaves the list: focus moves to the resolved threads' toggle
+		// a resolved thread folds to its line, or leaves the list for the resolved threads' toggle
 		ClickedResolve: ($, { thread, resolved }) =>
 			resolved && may($.props, "resolve") && $.props.threads.some((t) => t.id === thread && t.resolved !== true)
-				? $.run(HtmlCommand.focus(ResolvedToggle, silent))
+				? $.run(HtmlCommand.focus($.props.resolved === "hide" ? ResolvedToggle : FoldRow.at(thread), silent))
 				: $.model,
 	},
 	view: (h, model) => {
@@ -901,6 +948,8 @@ export const Comments = /* @__PURE__ */ Html.component(CommentsLogic).make({
 
 		const open = props.threads.filter((t) => t.resolved !== true && t.comments.length > 0)
 		const resolved = props.threads.filter((t) => t.resolved === true && t.comments.length > 0)
+		/** "fold" keeps resolved threads in their places; "hide" moves them behind a toggle at the end */
+		const hide = props.resolved === "hide"
 		const fold = Math.max(4, props.fold ?? 6)
 		/** a long thread shows its first comment and its last three; the rest wait behind a button */
 		const commentsView = (thread: CommentThread) => {
@@ -921,20 +970,44 @@ export const Comments = /* @__PURE__ */ Html.component(CommentsLogic).make({
 		const threadView = (thread: CommentThread) => {
 			const posting = shownPending.filter((p) => p.thread === thread.id && !isSettledOutcome(outcomeOf(p.request)))
 			if (thread.resolved === true) {
+				const reopen =
+					may(props, "resolve") &&
+					h.button
+						.attrs({ type: "button", ...sx(styles.tool, styles.barTool) })
+						.on("click", CommentsMessage.ClickedResolve({ thread: thread.id, resolved: false }))
+						.children(t(h, "comments.reopen"))
+				const resolvedLine = t(h, "comments.resolvedCount", { count: count(thread.comments.length) })
+				const quote = thread.quote !== undefined && h.blockquote.attrs(sx(styles.quote)).children(thread.quote)
+				if (hide) {
+					return h.section
+						.key(thread.id)
+						.attrs({ "aria-label": t(h, "comments.resolvedDiscussion"), ...sx(styles.thread, styles.threadResolved) })
+						.children(h.div.attrs(sx(styles.resolvedBar)).children(h.span.children(resolvedLine), reopen), quote, ...commentsView(thread))
+				}
+				const folded = isFolded(props, model, thread)
+				const names = participants(thread)
+				const who = new Intl.ListFormat(locale ?? "en", { type: "conjunction" }).format(
+					names.length > 3 ? [...names.slice(0, 2), t(h, "comments.moreNames", { count: names.length - 2 })] : names,
+				)
 				return h.section
 					.key(thread.id)
 					.attrs({ "aria-label": t(h, "comments.resolvedDiscussion"), ...sx(styles.thread, styles.threadResolved) })
 					.children(
-						h.div.attrs(sx(styles.resolvedBar)).children(
-							h.span.children(t(h, "comments.resolvedCount", { count: count(thread.comments.length) })),
-							may(props, "resolve") &&
-								h.button
-									.attrs({ type: "button", ...sx(styles.tool, styles.barTool) })
-									.on("click", CommentsMessage.ClickedResolve({ thread: thread.id, resolved: false }))
-									.children(t(h, "comments.reopen")),
+						h.div.attrs(sx(styles.resolvedBar, styles.foldBar)).children(
+							h.button
+								.ref(FoldRow.at(thread.id))
+								.attrs({ type: "button", "aria-expanded": `${!folded}`, ...sx(styles.foldRow) })
+								.on("click", CommentsMessage.ToggledThread({ thread: thread.id }))
+								.children(
+									h.span.attrs(sx(styles.foldCheck)).children(lineIcon(h, "check")),
+									h.span.attrs(sx(styles.foldCount)).children(resolvedLine),
+									h.span.attrs(sx(styles.foldWho)).children(who),
+									h.span.attrs(sx(styles.foldChevron, !folded && styles.foldChevronOpen)).children(lineIcon(h, "chevronDown")),
+								),
+							!folded && reopen,
 						),
-						thread.quote !== undefined && h.blockquote.attrs(sx(styles.quote)).children(thread.quote),
-						...commentsView(thread),
+						thread.summary !== undefined && thread.summary.trim() !== "" && h.p.attrs(sx(styles.summary)).children(thread.summary),
+						...(folded ? [] : [quote, ...commentsView(thread)]),
 					)
 			}
 			return h.section
@@ -973,17 +1046,19 @@ export const Comments = /* @__PURE__ */ Html.component(CommentsLogic).make({
 				h.div.attrs(sx(styles.empty)).children(
 					h.p.attrs(sx(styles.emptyTitle)).children(resolved.length > 0 ? t(h, "comments.everyDiscussionIsResolved") : t(h, "comments.noCommentsYet")),
 					h.p.attrs(sx(styles.note)).children(
-						props.empty !== undefined ? props.empty : (canPost && props.newThread !== false ? (resolved.length > 0 ? t(h, "comments.reopenOneBelowOr") : t(h, "comments.askAQuestionOr")) : (resolved.length > 0 ? t(h, "comments.showThemBelowTo") : t(h, "comments.discussionsOnThisWill"))),
+						props.empty !== undefined ? props.empty : (canPost && props.newThread !== false ? (resolved.length > 0 ? t(h, "comments.reopenOneBelowOr") : t(h, "comments.askAQuestionOr")) : (resolved.length > 0 ? (hide ? t(h, "comments.showThemBelowTo") : t(h, "comments.openOneBelow")) : t(h, "comments.discussionsOnThisWill"))),
 					),
 				),
-			...open.map(threadView),
-			resolved.length > 0 &&
+			...(hide ? open : props.threads.filter((t) => t.comments.length > 0)).map(threadView),
+			hide &&
+				resolved.length > 0 &&
 				h.button
 					.ref(ResolvedToggle)
 					.attrs({ type: "button", "aria-expanded": `${model.showResolved}`, ...sx(styles.toggle) })
 					.on("click", CommentsMessage.ToggledResolved())
 					.children(model.showResolved ? t(h, "comments.hideResolved") : t(h, "comments.showLengthResolved", { length: resolved.length })),
-			...(model.showResolved ? resolved.map(threadView) : []),
+			...(hide && model.showResolved ? resolved.map(threadView) : []),
+
 			newPosting.length > 0 && h.section.attrs(sx(styles.thread)).children(...newPosting.map(pendingView)),
 			props.newThread !== false &&
 				boxView(NEW, open.length === 0 ? "Leave a comment…" : "Start a new discussion…", true),
