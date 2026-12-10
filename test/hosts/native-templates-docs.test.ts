@@ -718,6 +718,24 @@ describe("agent studio on a phone", () => {
 			{ routes: StudioRoute },
 		))
 
+	// the composer sat over the tab bar: two bars of chrome under the chat on a phone
+	it("gives the tab bar's room to a workspace's composer on a phone, and brings it back", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+				const tabs = Locator.make("tab bar", (root) => Locator.elements(root).filter((n) => n.props?.role === "tablist" && n.props?.accessibilityLabel === undefined))
+				yield* play.expect(Locator.testId("workspace-row-audit-export")).toExist()
+				const before = Locator.all(play.root.container, tabs).length
+				yield* play.fire(Locator.testId("workspace-row-audit-export"), "press", press)
+				yield* play.expect(Locator.testId("composer-field")).toExist()
+				expect(Locator.all(play.root.container, tabs).length).toBe(before - 1)
+				yield* (yield* Router.Router).navigate("/")
+				yield* play.expect(Locator.testId("workspace-row-audit-export")).toExist()
+				expect(Locator.all(play.root.container, tabs).length).toBe(before)
+			}),
+			{ routes: StudioRoute },
+		))
+
 	// at the largest text sizes the time beside the title left it a word or two
 	it("stacks a workspace row's facts under its title at the largest text sizes", () =>
 		run(

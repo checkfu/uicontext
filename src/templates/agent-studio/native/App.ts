@@ -9,7 +9,7 @@ import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { screenActions } from "../../../native/BarActions.ts"
 import { Button } from "../../../native/Button.ts"
 import { Icon } from "../../../native/Icon.ts"
-import { LayoutProvider, screenTransition } from "../../../native/Layout.ts"
+import { LayoutProvider, layoutOf, layoutSource, screenTransition, sidebarShows } from "../../../native/Layout.ts"
 import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
@@ -41,7 +41,7 @@ import { WorkspaceScreen } from "./screens/WorkspaceScreen.ts"
 
 // The agent studio on a phone: a stack of screens over the same routes, queries and service as the
 // browser's. The workspace list is the bottom screen and a workspace pushes over it; the tab bar
-// holds Workspaces and Usage. New workspace is on every screen's bar.
+// holds the places, and gives way to a workspace's composer. New workspace is on every screen's bar.
 
 const StudioMessage = UiSchema.TaggedEnum({
 	Navigated: { navigation: RouterStack.Navigation(StudioRoute) },
@@ -76,7 +76,7 @@ const StudioShell = Native.component({
 	props: Schema.Struct({ stack: RouterStack.Stack(StudioRoute) }),
 	model: StudioModel,
 	message: StudioMessage,
-	reads: { theme: themeSource, locale: localeSource },
+	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
 	queries: { workspaces: { query: ListWorkspaces, args: () => ({}) }, routines: { query: GetRoutines, args: () => ({}) } },
 }).make({
 	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, creating: null, opened: 0 }),
@@ -123,13 +123,15 @@ const StudioShell = Native.component({
 		const pageFor = (entry: RouterStack.Entry<StudioRoute>): Page | undefined =>
 			headed(entry) ?? (entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route), entry.route._tag === "Settings" ? "grouped" : undefined) : undefined)
 		const topEntry = model.stack.at(-1)
+		// on a phone a workspace's chat runs down to its composer, without the tabs under it
+		const composing = !sidebarShows(layoutOf(h)) && top._tag === "Workspace"
 		return Toaster(h, {
 			children: (toasts) => h.view.style({ flex: 1 }).children(
 				AppFrame(h, {
 					overlay: toasts,
 					app: { name: "Agent studio", mark: "A", href: link(StudioRoute.Home()) },
 					sections: [places],
-					tabBar: places.items,
+					...(composing ? { bottomBar: true } : { tabBar: places.items }),
 					current: currentLink(top),
 					title,
 					// a list's large title on a first screen; a page's or routine's own title on any
