@@ -166,7 +166,7 @@ export const ProjectsPageNoDeps = Html.component({
 							props: {
 								label: "Projects", agentId: "issue-tracker-projects-board", noun: { one: "project", other: "projects" },
 								records: projectBoardRecords(projects, issues, workspace, now, (id) => IssueTrackerRoute.print(IssueTrackerRoute.Project({ params: { id } }))),
-								fields: projectBoardFields(workspace), view: { group: "status" }, card: projectBoardCard,
+								fields: projectBoardFields(workspace), view: { groupBy: "status" }, card: projectBoardCard,
 								columnWidth: "narrow", outcomes: model.outcomes, locale: localeOf(h, undefined) ?? "en-US",
 							},
 							onEmit: only({

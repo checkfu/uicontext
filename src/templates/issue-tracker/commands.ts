@@ -45,11 +45,11 @@ const keptId = (key: string, make: () => string): string => {
 	return id
 }
 
-/** `make`, answered from the last call while every argument is the same; one last call per `keyOf` object. */
-const once = <A extends ReadonlyArray<unknown>, R>(keyOf: (...args: NoInfer<A>) => object, make: (...args: A) => R) => {
+/** `make`, answered from the last call while every argument is the same; one last call per object at `keyAt`. */
+const once = <A extends ReadonlyArray<unknown>, R>(keyAt: number, make: (...args: A) => R) => {
 	const last = new WeakMap<object, { readonly args: A; readonly result: R }>()
 	return (...args: A): R => {
-		const key = keyOf(...args)
+		const key = args[keyAt] as object
 		const hit = last.get(key)
 		if (hit !== undefined && hit.args.length === args.length && hit.args.every((a, i) => a === args[i])) return hit.result
 		const result = make(...args)
@@ -64,7 +64,7 @@ const relateId = (key: RelationKey, target: string) => keptId(`relate\0${key}\0$
 
 /** One page's commands and the shared ones, as one list: the same list while both are the same. */
 export const joinCommands: (first: ReadonlyArray<CommandItem>, rest: ReadonlyArray<CommandItem>) => ReadonlyArray<CommandItem> =
-	/* @__PURE__ */ once((first) => first, (first: ReadonlyArray<CommandItem>, rest: ReadonlyArray<CommandItem>) => (first.length === 0 ? rest : [...first, ...rest]))
+	/* @__PURE__ */ once(0, (first: ReadonlyArray<CommandItem>, rest: ReadonlyArray<CommandItem>) => (first.length === 0 ? rest : [...first, ...rest]))
 
 /** The command that opens the search page on `query`. */
 export const searchId = (query: string) => go(searchRoute(query))
@@ -74,7 +74,7 @@ export const commandOf = (id: string): TrackerCommand | undefined => Option.getO
 
 /** Jump to any screen, saved view, cycle, project or issue, and start a new issue. */
 export const navigationCommands: (issues: ReadonlyArray<Item>, views: ReadonlyArray<SavedView>, workspace: Workspace | undefined, now: string) => ReadonlyArray<CommandItem> =
-	/* @__PURE__ */ once((issues) => issues, (issues: ReadonlyArray<Item>, views: ReadonlyArray<SavedView>, workspace: Workspace | undefined, now: string) => {
+	/* @__PURE__ */ once(0, (issues: ReadonlyArray<Item>, views: ReadonlyArray<SavedView>, workspace: Workspace | undefined, now: string) => {
 	const current = workspace?.cycles.find((c) => cycleState(c, now) === "current")
 	return [
 		{ id: idOf({ _tag: "create" }), label: "New issue", group: "Issues", keywords: ["create", "add"], shortcut: ["C"] },
@@ -120,7 +120,7 @@ const relationCommands: ReadonlyArray<readonly [RelationKey, string]> = [
  * issue and Unarchive on an archived one.
  */
 export const issueCommands: (issue: Item, fields: ReadonlyArray<Property>, issues: ReadonlyArray<Item>, archive?: "archive" | "unarchive" | null) => ReadonlyArray<CommandItem> =
-	/* @__PURE__ */ once((_issue, _fields, issues) => issues, (issue: Item, fields: ReadonlyArray<Property>, issues: ReadonlyArray<Item>, archive?: "archive" | "unarchive" | null) => {
+	/* @__PURE__ */ once(2, (issue: Item, fields: ReadonlyArray<Property>, issues: ReadonlyArray<Item>, archive?: "archive" | "unarchive" | null) => {
 	const out: Array<CommandItem> = []
 	const order = ["status", "assignee", "labels", "priority", "estimate", "cycle", "project"]
 	for (const key of order) {
@@ -169,7 +169,7 @@ export const issueCommands: (issue: Item, fields: ReadonlyArray<Property>, issue
 
 /** Each relation's page of issues to pick, made once for a list of issues; the issue itself is left out where it's shown. */
 const relationChoices = /* @__PURE__ */ once(
-	(issues) => issues,
+	0,
 	(issues: ReadonlyArray<Item>, states: ReadonlyArray<PropertyOption>): Readonly<Record<RelationKey, ReadonlyArray<CommandItem>>> => {
 		const glyphs = new Map(states.flatMap((o) => (o.glyph === undefined ? [] : [[o.value, o.glyph] as const])))
 		const choices = (key: RelationKey): ReadonlyArray<CommandItem> => issues.map((other): CommandItem => {

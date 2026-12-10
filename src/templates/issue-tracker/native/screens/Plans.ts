@@ -380,7 +380,7 @@ export const ProjectsScreen = Native.component({
 						props: {
 							label: "Projects", agentId: "issue-tracker-projects-board", noun: { one: "project", other: "projects" },
 							records: projectBoardRecords(projects, issues, workspace, now, (id) => IssueTrackerRoute.print(IssueTrackerRoute.Project({ params: { id } }))),
-							fields: projectBoardFields(workspace), view: { group: "status" }, card: projectBoardCard,
+							fields: projectBoardFields(workspace), view: { groupBy: "status" }, card: projectBoardCard,
 							columnWidth: "narrow", outcomes: model.outcomes,
 						},
 						onEmit: only({
@@ -435,6 +435,9 @@ export const ProjectScreen = Native.component({
 		PressedProject: ($, { id }) => $.run(push(IssueTrackerRoute.Project({ params: { id } }))),
 		PressedIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id } }))),
 		PressedNewProject: ($) => $.model,
+		PickedLayout: ($) => $.model,
+		RequestedStatus: ($) => $.model,
+		SettledStatus: ($) => $.model,
 		PressedEditProject: ($) => $.evolve({ editing: true }),
 		ClosedProjectSheet: ($) => $.evolve({ editing: false }),
 		SavedProject: ($) => $.evolve({ editing: false }).send(ToastProvider, showToast({ id: `project:${$.props.id}`, title: "Saved the project", variant: "success" })),
