@@ -65,6 +65,16 @@ describe("issue tracker template", () => {
 		expect(text(root)).not.toContain("Export button does nothing in Safari")
 	})
 
+	it("decides from a row's right-click menu", async () => {
+		const root = start(IssueTrackerRoute.Triage())
+		await until(() => text(root).includes("9 issues to triage"), "the queue loads")
+		const row = root.querySelector<HTMLElement>('[data-triage-row="WEB-61"] > div')!
+		await userEvent.pointer({ keys: "[MouseRight]", target: row })
+		await userEvent.click(await found(() => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((m) => m.textContent?.trim() === "Decline"), "Decline"))
+		await until(() => text(root).includes("8 issues to triage"), "declined")
+		expect(text(root)).not.toContain("Export button does nothing in Safari")
+	})
+
 	it("takes the focused issue's suggestions with y, and merges a suggested duplicate", async () => {
 		const root = start(IssueTrackerRoute.Triage())
 		await until(() => text(root).includes("9 issues to triage") && text(root).includes("Suggested"), "the suggestions load")
