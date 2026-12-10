@@ -26,6 +26,9 @@ export const StudioRoute = Route.union({
 })
 export type StudioRoute = typeof StudioRoute.Type
 
+/** the frame's sidebar: on a phone it's a drawer, and each page's header row opens it or leads back */
+export const SIDEBAR = "agent-studio-sidebar"
+
 export const homeHref = () => StudioRoute.print(StudioRoute.Home())
 export const artifactsHref = (workspace?: string) => StudioRoute.print(StudioRoute.Artifacts({ search: workspace === undefined ? {} : { workspace } }))
 export const artifactHref = (workspace: string, name: string) => StudioRoute.print(StudioRoute.Artifacts({ search: { artifact: `${workspace}/${name}` } }))

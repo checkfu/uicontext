@@ -162,6 +162,19 @@ describe("agent studio template", () => {
 		expect(root.querySelector('main a[aria-label="All workspaces"]')?.getAttribute("href")).toBe("/")
 	})
 
+	it("leads a phone's other pages back home from their header row", async () => {
+		const root = start(StudioRoute.Usage(), 390)
+		await until(() => heading(root) === "Usage", "usage opens")
+		// the header's back link stands where the sidebar's button would
+		const back = await find<HTMLAnchorElement>(root, 'main header a[aria-label="All workspaces"]')
+		expect(getComputedStyle(back).display).not.toBe("none")
+		expect(root.querySelector('main header button[popovertarget]')).toBeNull()
+		await userEvent.click(back)
+		await until(() => heading(root) === "What should an agent work on?", "home takes the screen")
+		// home's row opens the drawer instead
+		expect(root.querySelector('main header button[popovertarget]')).not.toBeNull()
+	})
+
 	it("gives a phone's workspace screen to the conversation", async () => {
 		const root = start(workspaceRoute("dark-mode"), 390)
 		await until(() => heading(root) === "Dark mode for settings", "the workspace opens")

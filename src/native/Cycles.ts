@@ -122,8 +122,7 @@ export const CycleTimeline = <M>(h: Native.H<M>, options: CycleTimelineOptions<M
 					say(h, "cycles.inScope", { n: formatNumber(cycle.totals.scope, locale) }),
 				),
 			]
-			// the words shown, in their order, then the start day the rail shows beside them
-			const spoken = `${name}, ${say(h, `cycles.state.${state}`)}, ${figures}, ${day(cycle.start, locale)}`
+			const spoken = `${name}, ${say(h, `cycles.state.${state}`)}, ${day(cycle.start, locale)}, ${figures}`
 			const row =
 				options.onOpen === undefined
 					? h.view.style(s.row).prop("accessible", true).prop("accessibilityLabel", spoken).children(...content)

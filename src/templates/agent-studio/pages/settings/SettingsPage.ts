@@ -13,8 +13,9 @@ import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { only } from "../../../../Emit.ts"
 import { EmptyState } from "../../../../States.ts"
+import { PageBar } from "../../../../AppFrame.ts"
 import { liveRegion, sx } from "../../../../Sx.ts"
-import { color, corner, density, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { localeSource } from "../../../../Locale.ts"
 import { ShownOnce } from "../../../../Secret.ts"
 import { NotificationPermission, notificationPermission, notificationsSentence, notificationsWanted, ShowNotice, TurnNotifications } from "../../../../Notifications.ts"
@@ -27,7 +28,7 @@ import { Workspaces, WorkspacesLive } from "../../services/Workspaces.ts"
 import { type Workspace, WorkspaceNotFound, WorkspaceRefused } from "../../domain/Workspace.ts"
 import { GetCapabilities } from "../../queries/GetCapabilities.ts"
 import { ListWorkspaces } from "../../queries/ListWorkspaces.ts"
-import { sharedHref } from "../../routes.ts"
+import { homeHref, sharedHref, SIDEBAR } from "../../routes.ts"
 import { PublicLink } from "../../../../PublicLink.ts"
 import { DefaultAgents } from "../../components/DefaultAgents.ts"
 
@@ -163,13 +164,8 @@ const ReloadSettings = Command.make("agent-studio/ReloadSettings", { args: {} },
 const styles = stylex.create({
 	page: { position: "relative", containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	body: { display: "flex", flexDirection: "column", gap: space.xxl, inlineSize: "100%", maxInlineSize: 760, marginInline: "auto", padding: { default: space.xxl, "@container (max-width: 639px)": space.lg } },
-	// the page's header row over its scrolling body, as every page in the app heads itself
-	bar: {
-		position: "sticky", insetBlockStart: 0, zIndex: 1, display: "flex", alignItems: "center", gap: space.md, flexShrink: 0, minBlockSize: density.header, boxSizing: "border-box",
-		paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, paddingBlock: space.xs, backgroundColor: color.panel,
-		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
-	},
-	title: { margin: 0, flexGrow: 1, minWidth: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	// the page's header row stays over its scrolling body
+	bar: { position: "sticky", insetBlockStart: 0, zIndex: 1, flexShrink: 0, backgroundColor: color.panel },
 	section: { display: "flex", flexDirection: "column", gap: space.lg },
 	sectionHead: { display: "flex", flexDirection: "column", gap: space.xs },
 	heading: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
@@ -638,7 +634,7 @@ export const SettingsPageNoDeps = Html.component({
 				),
 			)
 		}
-		return h.div.attrs(sx(styles.page)).children(h.header.attrs(sx(styles.bar)).children(h.h1.attrs(sx(styles.title)).children("Settings")), QueryView(h, h.queries.settings, {
+		return h.div.attrs(sx(styles.page)).children(h.div.attrs(sx(styles.bar)).children(PageBar(h, { trail: [{ label: "Settings" }], sidebarId: SIDEBAR, back: { href: homeHref(), label: "All workspaces" } })), QueryView(h, h.queries.settings, {
 			label: "Loading settings",
 			loading: () => h.div.attrs(sx(styles.body)).children(SkeletonList(h, { label: "Loading settings", shape: "block" })),
 			copy: { Unreachable: "Couldn’t load the settings." },

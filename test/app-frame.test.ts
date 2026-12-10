@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { AppFrame } from "../src/AppFrame.ts"
+import { AppFrame, PageBar } from "../src/AppFrame.ts"
 import { run, ssr, withAgent } from "./kit-harness.ts"
 
 // AppFrame's sidebar options: a frame without a sidebar, for a page that draws its own navigation,
@@ -190,5 +190,35 @@ describe("AppFrame with a list of records in the sidebar", () => {
 		const html = await ssr(RecordsFrame, {})
 		expect(html.indexOf(">Northwind<")).toBeLessThan(html.indexOf('aria-label="Organize"'))
 		expect(html.indexOf('aria-label="Organize"')).toBeLessThan(html.indexOf("First record"))
+	})
+})
+
+const Bar = Html.component({
+	name: "Bar",
+	props: Schema.Struct({ back: Schema.Boolean }),
+	model: Schema.Struct({}),
+	message: Message,
+}).make({
+	init: () => ({}),
+	update: { Heard: ($) => $.model },
+	view: (h) => PageBar(h, {
+		trail: [{ label: "Notes", href: "/notes" }, { label: "Spend" }],
+		sidebarId: "side",
+		...(h.props.back ? { back: { href: "/notes", label: "All notes" } } : {}),
+	}),
+})
+
+describe("PageBar's way back on a phone", () => {
+	it("leads the row with a link back in place of the sidebar's button", async () => {
+		const html = await ssr(Bar, { back: true })
+		expect(html).toMatch(/<a[^>]*href="\/notes"[^>]*aria-label="All notes"/u)
+		expect(html).not.toContain('popovertarget="side"')
+		expect(html.indexOf('aria-label="All notes"')).toBeLessThan(html.indexOf(">Spend<"))
+	})
+
+	it("keeps the sidebar's button without one", async () => {
+		const html = await ssr(Bar, { back: false })
+		expect(html).toContain('popovertarget="side"')
+		expect(html).not.toContain("All notes")
 	})
 })
