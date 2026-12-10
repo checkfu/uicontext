@@ -5,8 +5,8 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { only } from "../../../../Emit.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
-import type { Item, View } from "../../../../domain/Record.ts"
-import { Edit, type Group, groupItems, pickForAll, picksMany } from "../../../../domain/RecordQuery.ts"
+import { type Item, View } from "../../../../domain/Record.ts"
+import { Edit, filterItems, type Group, groupItems, pickForAll, picksMany } from "../../../../domain/RecordQuery.ts"
 import { Button } from "../../../../native/Button.ts"
 import { GroupedRow, GroupedSection } from "../../../../native/GroupedList.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
@@ -16,13 +16,13 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { GlyphView } from "../../../../native/Glyph.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
-import { TabRow } from "../../../../native/Tabs.ts"
+import { ViewToolbar } from "../../../../native/ViewToolbar.ts"
 import { ScreenActions } from "../../../../native/BarActions.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { boardFields, issueCard } from "../../components/board.ts"
 import { scopeIssues, viewOrder } from "../../components/scope.ts"
-import { AddLabelTo, ArchiveIssues, EditIssue, FavoriteIssues } from "../../writes.ts"
+import { AddLabelTo, ArchiveIssues, ChangeView, EditIssue, FavoriteIssues } from "../../writes.ts"
 import { copiedToast, rowAction, rowMenu, withColumn } from "../../components/rowMenu.ts"
 import { CopyText } from "../../../../Clipboard.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
@@ -35,17 +35,23 @@ import { IssueScope, IssueTrackerRoute, MINE, viewRoute } from "../../routes.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueRow } from "./rows.ts"
 import { formatCount } from "../../../../domain/Format.ts"
+import { sampleNow } from "../../../shared/clock.ts"
 
-// A list of issues on a phone: the scope's saved views as tabs, each view's issues in its groups
+// A list of issues on a phone: the scope's saved views as chips over a filter and Display, each view's issues in its groups
 // (by status, most often), every row with its status ring, key, title, priority and assignee. A
 // row opens its issue over the list. Only the rows on screen are drawn. A board view shows its columns
 // side by side; a long press carries a card to another column. The title and the tabs head the list
-// and scroll away with it. A long press on a row starts picking rows: a bar at the foot changes the
+// and scroll away with it. A changed filter or order shows until it's saved or another view is picked. A long press on a row starts picking rows: a bar at the foot changes the
 // picked issues' status, assignee, labels, priority or estimate at once, as the browser's does.
 
 const IssueListMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 	PickedView: { view: Schema.String },
+	/** the filter, order or layout changed: shown until it's saved or another view is picked */
+	ChangedView: { view: View },
+	RequestedSaveView: { view: Schema.NullOr(Schema.String), label: Schema.String, config: View },
+	SavedView: { id: Schema.String },
+	RequestedDeleteView: { view: Schema.String },
 	PressedIssue: { id: Schema.String },
 	RequestedEdit: Edit.fields,
 	SucceededEdit: { request: Schema.String },
@@ -80,8 +86,6 @@ const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	list: { flex: 1 },
 	tabs: { paddingBottom: t.space.sm },
-	viewsRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
-	viewsTabs: { flex: 1, minWidth: 0 },
 	content: { paddingBottom: t.space.xxl },
 	group: { flexDirection: "row", alignItems: "center", gap: t.space.sm, height: GROUP, paddingHorizontal: t.space.xl, paddingTop: t.space.md, backgroundColor: t.color.app },
 	groupLabel: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
@@ -139,6 +143,8 @@ export const IssueList = Native.component({
 		seq: Schema.Number,
 		/** the board columns put away, by the field the board groups by */
 		hiddenColumns: Schema.Record(Schema.String, Schema.Array(Schema.String)),
+		/** the shown view changed and not saved yet, for the saved view it started from */
+		draft: Schema.NullOr(Schema.Struct({ view: Schema.String, value: View })),
 	}),
 	message: IssueListMessage,
 	reads: {
@@ -157,14 +163,36 @@ export const IssueList = Native.component({
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ outcomes: [], selected: [], field: null, seq: 0, hiddenColumns: {} }),
+	init: () => ({ outcomes: [], selected: [], field: null, seq: 0, hiddenColumns: {}, draft: null }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadIssues.make()),
 		// the tabs swap the view in place, so Back leaves the list rather than walking its tabs
 		PickedView: ($, { view }) => {
 			const views = AsyncResult.getOrElse($.queries.views, () => []).filter((v) => ($.props.scope._tag === "Mine") === v.id.startsWith(MINE))
-			return $.run(Router.replace(IssueTrackerRoute, viewRoute($.props.scope, view, views[0]?.id)).pipe(Command.asNoop))
+			return $.evolve({ draft: null }).run(Router.replace(IssueTrackerRoute, viewRoute($.props.scope, view, views[0]?.id)).pipe(Command.asNoop))
 		},
+		ChangedView: ($, { view }) => {
+			const views = AsyncResult.getOrElse($.queries.views, () => []).filter((v) => ($.props.scope._tag === "Mine") === v.id.startsWith(MINE))
+			const saved = views.find((v) => v.id === $.props.view) ?? views[0]
+			return saved === undefined ? $.model : $.evolve({ draft: { view: saved.id, value: view } })
+		},
+		RequestedSaveView: ($, { view, label, config }) =>
+			$.run(ChangeView.make({ change: { _tag: "Save", id: view, label, view: config } }).pipe(Command.match({
+				onSuccess: (id) => IssueListMessage.SavedView({ id }),
+				onFailure: () => IssueListMessage.Refused({ reason: "Couldn't save the view." }),
+			}))),
+		// a new view opens; the one saved over shows as saved
+		SavedView: ($, { id }) => {
+			const views = AsyncResult.getOrElse($.queries.views, () => []).filter((v) => ($.props.scope._tag === "Mine") === v.id.startsWith(MINE))
+			return id === (views.find((v) => v.id === $.props.view) ?? views[0])?.id
+				? $.evolve({ draft: null })
+				: $.evolve({ draft: null }).run(Router.replace(IssueTrackerRoute, viewRoute($.props.scope, id, undefined)).pipe(Command.asNoop))
+		},
+		RequestedDeleteView: ($, { view }) =>
+			$.evolve({ draft: null }).run(ChangeView.make({ change: { _tag: "Delete", id: view } }).pipe(Command.match({
+				onSuccess: () => IssueListMessage.Settled(),
+				onFailure: () => IssueListMessage.Refused({ reason: "Couldn't delete the view." }),
+			}))),
 		// while picking, a press picks a row or lets it go
 		PressedIssue: ($, { id }) => $.model.selected.length > 0
 			? $.evolve({ selected: (all) => (all.includes(id) ? all.filter((x) => x !== id) : [...all, id]) })
@@ -215,7 +243,8 @@ export const IssueList = Native.component({
 		Settled: ($) => $.model,
 		RequestedColumnVisibility: ($, { group, hidden }) => {
 			const views = AsyncResult.getOrElse($.queries.views, () => []).filter((v) => ($.props.scope._tag === "Mine") === v.id.startsWith(MINE))
-			const by = (views.find((v) => v.id === $.props.view) ?? views[0])?.view.groupBy
+			const saved = views.find((v) => v.id === $.props.view) ?? views[0]
+			const by = ($.model.draft !== null && $.model.draft.view === saved?.id ? $.model.draft.value : saved?.view)?.groupBy
 			return by == null ? $.model : $.evolve({ hiddenColumns: (all) => withColumn(all, by, group, hidden) })
 		},
 		SucceededEdit: ($, { request }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
@@ -231,6 +260,8 @@ export const IssueList = Native.component({
 		const fields = issueFieldsFor(workspace, all)
 		const saved = views.find((v) => v.id === h.props.view) ?? views[0]
 		const loading = AsyncResult.isInitial(h.queries.issues) || saved === undefined
+		// the view as shown: the saved one, or its unsaved change
+		const shown: View | undefined = model.draft !== null && model.draft.view === saved?.id ? model.draft.value : saved?.view
 
 		const picked = new Set(model.selected)
 		const row = (issue: Item) => IssueRow(h, {
@@ -240,22 +271,28 @@ export const IssueList = Native.component({
 		const page = h.props.page
 		// a board filters and sorts its cards itself, so it gets the scope's issues unsorted: sorting
 		// them here too cost 300 ms a view on an Android phone
-		const board: BoardProps | undefined = saved === undefined || loading || saved.view.layout !== "board" ? undefined : {
-			label: "Issues", records: scoped(all, scope, workspace), fields: boardFields(fields, saved.view, workspace.states), view: saved.view, card: issueCard, outcomes: model.outcomes, columnWidth: "narrow",
-			shortcuts: issueShortcuts, menu: rowMenu, hiddenColumns: saved.view.groupBy == null ? [] : (model.hiddenColumns[saved.view.groupBy] ?? []),
+		const board: BoardProps | undefined = saved === undefined || shown === undefined || loading || shown.layout !== "board" ? undefined : {
+			label: "Issues", records: scoped(all, scope, workspace), fields: boardFields(fields, shown, workspace.states), view: shown, card: issueCard, outcomes: model.outcomes, columnWidth: "narrow",
+			shortcuts: issueShortcuts, menu: rowMenu, hiddenColumns: shown.groupBy == null ? [] : (model.hiddenColumns[shown.groupBy] ?? []), noun: { one: "issue", other: "issues" },
 		}
 		// the title and the views, over the list and scrolling with it
 		const header = h.view.key("header").children(
 			LargeTitle(h, page),
-			views.length > 1 && saved !== undefined && h.view.style({ ...s.tabs, ...s.viewsRow }).prop("testID", "views-row").children(
-				h.view.style(s.viewsTabs).children(TabRow(h, {
-					label: "Views",
-					inset: theme.space.xl,
-					value: saved.id,
-					items: views.map((v) => ({ value: v.id, label: v.label })),
-					onChange: (view) => IssueListMessage.PickedView({ view }),
-				})),
-			),
+			saved !== undefined && shown !== undefined && h.view.style(s.tabs).prop("testID", "views-row").children(ViewToolbar(h, {
+				key: "views",
+				props: {
+					label: "Issues", fields, view: shown, views, active: saved.id, layouts: ["list", "board"],
+					// the issues the filter picks from: each choice counts its issues, dates offer quick picks
+					items: scoped(all, scope, workspace), today: sampleNow.slice(0, 10),
+					count: { shown: shown.layout === "board" ? filterItems(scoped(all, scope, workspace), shown.filter, fields).length : ordered(all, scope, workspace, shown, fields).issues.length, total: scoped(all, scope, workspace).length, noun: { one: "issue", other: "issues" } },
+				},
+				onEmit: only({
+					RequestedView: ({ view }) => IssueListMessage.ChangedView({ view }),
+					RequestedSelectView: ({ view }) => IssueListMessage.PickedView({ view }),
+					RequestedSaveView: ({ view, label, config }) => IssueListMessage.RequestedSaveView({ view, label, config }),
+					RequestedDeleteView: ({ view }) => IssueListMessage.RequestedDeleteView({ view }),
+				}),
+			})),
 		)
 
 		const list = () => {
@@ -271,10 +308,11 @@ export const IssueList = Native.component({
 						RequestedAction: ({ action, items }) => IssueListMessage.RequestedRowAction({ action, items }),
 						RequestedNewChoice: ({ key, label, items }) => (key === "labels" ? IssueListMessage.RequestedNewLabel({ label, items }) : undefined),
 						RequestedColumnVisibility: ({ group, hidden }) => IssueListMessage.RequestedColumnVisibility({ group, hidden }),
+						RequestedView: ({ view }) => IssueListMessage.ChangedView({ view }),
 					}),
 				}))
 			}
-			const { issues, groups } = ordered(all, scope, workspace, saved.view, fields)
+			const { issues, groups } = ordered(all, scope, workspace, shown ?? saved.view, fields)
 			if (issues.length === 0) return h.view.style(s.screen).children(header, EmptyState(h, { art: "views", title: "No issues here", hint: "Issues that match this view show here." }))
 			// the headings and rows in one list, each heading pinned while its rows pass under it
 			const entries = groups.flatMap((g) => [{ key: `g-${g.value}`, group: g } as const, ...g.items.map((issue) => ({ key: issue.id, issue }) as const)])
