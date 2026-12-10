@@ -8865,6 +8865,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
+        },
+        {
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
@@ -44966,6 +44971,11 @@
           "target": "~/src/ui/uicontext/components/Emoji.ts"
         },
         {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
+        },
+        {
           "path": "src/EmptyNote.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/EmptyNote.ts"
@@ -50029,6 +50039,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
+        },
+        {
           "path": "src/Teams.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Teams.core.ts"
@@ -50435,6 +50450,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
         },
         {
           "path": "src/Members.core.ts",
@@ -54356,6 +54376,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
         },
         {
           "path": "src/domain/Actor.ts",
@@ -59301,7 +59326,8 @@
       "description": "The empty state for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.1",
-        "effect@4.2.1"
+        "effect@4.2.1",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -59310,9 +59336,29 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -59338,13 +59384,19 @@
       "description": "The query view for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.1",
-        "effect@4.2.1"
+        "effect@4.2.1",
+        "react-native-svg"
       ],
       "files": [
         {
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -59355,6 +59407,16 @@
           "path": "src/domain/Rejection.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -59390,6 +59452,11 @@
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
           "path": "src/native/QueryView.ts",
@@ -61615,6 +61682,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
+        },
+        {
           "path": "src/WorkspaceMap.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/WorkspaceMap.core.ts"
@@ -62379,6 +62451,11 @@
           "path": "src/Connect.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Connect.core.ts"
+        },
+        {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -63697,6 +63774,11 @@
           "path": "src/CopyButton.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
+        },
+        {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -65137,6 +65219,11 @@
           "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
         },
         {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
+        },
+        {
           "path": "src/RunClock.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RunClock.core.ts"
@@ -66126,6 +66213,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
+        },
+        {
           "path": "src/Menu.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Menu.core.ts"
@@ -66420,13 +66512,19 @@
       "description": "The skills for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.1",
-        "effect@4.2.1"
+        "effect@4.2.1",
+        "react-native-svg"
       ],
       "files": [
         {
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
         },
         {
           "path": "src/Skills.core.ts",
@@ -66452,6 +66550,16 @@
           "path": "src/domain/Skill.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Skill.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
         },
         {
           "path": "src/locale/en/callout.ts",
@@ -66517,6 +66625,11 @@
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
           "path": "src/native/Skeleton.ts",
@@ -66826,13 +66939,19 @@
       "description": "The memory for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.1",
-        "effect@4.2.1"
+        "effect@4.2.1",
+        "react-native-svg"
       ],
       "files": [
         {
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
         },
         {
           "path": "src/Memory.core.ts",
@@ -66873,6 +66992,16 @@
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
         },
         {
           "path": "src/locale/en/callout.ts",
@@ -66943,6 +67072,11 @@
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
           "path": "src/native/Memory.ts",
@@ -71365,6 +71499,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
+        },
+        {
           "path": "src/Menu.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Menu.core.ts"
@@ -72471,6 +72610,11 @@
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
         },
         {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
+        },
+        {
           "path": "src/Search.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Search.core.ts"
@@ -73392,6 +73536,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
         },
         {
           "path": "src/Menu.core.ts",
@@ -89763,6 +89912,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
+        },
+        {
           "path": "src/Members.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Members.core.ts"
@@ -90416,6 +90570,11 @@
           "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
+        },
+        {
           "path": "src/FilePicker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
@@ -91053,6 +91212,11 @@
           "path": "src/Emoji.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emoji.core.ts"
+        },
+        {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
         },
         {
           "path": "src/FilePicker.core.ts",
@@ -92637,6 +92801,11 @@
           "path": "src/Emoji.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emoji.core.ts"
+        },
+        {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
         },
         {
           "path": "src/FilePicker.core.ts",
@@ -94243,6 +94412,11 @@
           "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
+        },
+        {
           "path": "src/FilePicker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
@@ -95626,6 +95800,11 @@
           "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
+        },
+        {
           "path": "src/FieldEditor.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FieldEditor.core.ts"
@@ -96379,6 +96558,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
+        },
+        {
           "path": "src/Members.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Members.core.ts"
@@ -97007,6 +97191,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
+        },
+        {
           "path": "src/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Mention.ts"
@@ -97563,6 +97752,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
         },
         {
           "path": "src/Menu.core.ts",
@@ -98237,6 +98431,11 @@
           "path": "src/Emoji.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emoji.core.ts"
+        },
+        {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
         },
         {
           "path": "src/FilePicker.core.ts",
@@ -99272,6 +99471,11 @@
           "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
+        },
+        {
           "path": "src/FilePicker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
@@ -99961,6 +100165,11 @@
           "path": "src/Emoji.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emoji.core.ts"
+        },
+        {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
         },
         {
           "path": "src/FilePicker.core.ts",
@@ -101362,6 +101571,11 @@
           "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
+        },
+        {
           "path": "src/FilePicker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
@@ -102607,6 +102821,11 @@
           "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
+        },
+        {
           "path": "src/EventTriggers.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/EventTriggers.core.ts"
@@ -103733,6 +103952,11 @@
           "path": "src/Emoji.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emoji.core.ts"
+        },
+        {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
         },
         {
           "path": "src/FilePicker.core.ts",

@@ -4,6 +4,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { describeRejection, RejectionCopy } from "./domain/Rejection.ts"
+import { EMPTY_ART_GRID, emptyArt, type EmptyArtName } from "./EmptyArt.core.ts"
 import * as Agent from "./agent/Agent.ts"
 import { Button, buttonStyle } from "./Button.ts"
 import { sx } from "./Sx.ts"
@@ -38,6 +39,14 @@ const styles = stylex.create({
 	emptyCompactTitle: { fontSize: font.base },
 	emptyCompactHint: { fontSize: font.sm },
 	emptyIcon: { fontSize: font.xl, color: color.faint, lineHeight: 1 },
+	emptyArt: { display: "grid", placeItems: "center", inlineSize: 120, marginBlockEnd: space.xs },
+	emptyArtCompact: { inlineSize: 84, marginBlockEnd: 0 },
+	artSvg: { display: "block", inlineSize: "100%", blockSize: "auto", overflow: "visible" },
+	outline: { fill: "none", stroke: color.muted, strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" },
+	surface: { fill: color.hover, stroke: "none" },
+	accent: { fill: color.accent, stroke: "none" },
+	accentLine: { fill: "none", stroke: color.accent, strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" },
+	onAccent: { fill: "none", stroke: color.accentFg, strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round" },
 	emptyTitle: { margin: 0, fontSize: font.lg, fontFamily: typography.sectionFamily, fontWeight: typography.sectionWeight, letterSpacing: typography.sectionTracking, color: color.fg },
 	emptyHint: { margin: 0, maxWidth: "48ch", fontSize: font.base, lineHeight: 1.5, color: color.muted },
 	emptyActions: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: space.md, marginTop: space.sm },
@@ -80,13 +89,18 @@ const styles = stylex.create({
 // EmptyState
 // ---------------------------------------------------------------------------
 
-export interface EmptyStateOptions<C> {
+export interface EmptyStateOptions<C, A = never> {
 	/** what isn't here, plainly: "No connectors yet" */
 	readonly title: string
 	/** why, or what will appear here: "Connected apps show here. Agents use only the ones you connect." */
 	readonly hint?: string
 	/** one character or symbol, decorative */
 	readonly icon?: string
+	/**
+	 * a drawing over the title, decorative: one of the kit's (`tray`, `views`, `statuses`, `drafts`,
+	 * `docs`), in the theme's colors, or the app's own
+	 */
+	readonly art?: EmptyArtName | A
 	/** the one thing to do about it: usually a single Button */
 	readonly actions?: C
 	/** the title's heading level, when the empty state stands for a whole page or section; a paragraph by default */
@@ -101,14 +115,24 @@ export interface EmptyStateOptions<C> {
 	readonly style?: Style
 }
 
+/** One of the kit's empty-state drawings, in the theme's colors. EmptyState's `art` draws it. */
+export const EmptyArt = <M>(h: Html.H<M>, name: EmptyArtName) =>
+	h.svg
+		.attrs({ viewBox: `0 0 ${EMPTY_ART_GRID.width} ${EMPTY_ART_GRID.height}`, "aria-hidden": "true", focusable: "false", "data-empty-art": name, ...sx(styles.artSvg) })
+		.children(...emptyArt[name].map((shape, i) => h.path.key(String(i)).attrs({ d: shape.d, ...sx(styles[shape.tone]) })))
+
 /** A purposeful empty state: what isn't here, why, and what to do. Also the "not found" page of an object. */
-export const EmptyState = <M, C extends View.Input<M, unknown> = never>(h: Html.H<M>, options: EmptyStateOptions<C>) => {
+export const EmptyState = <M, C extends View.Input<M, unknown> = never, A extends View.Input<M, unknown> = never>(h: Html.H<M>, options: EmptyStateOptions<C, A>) => {
 	const level = options.headingLevel ?? (options.heading === "h2" ? 2 : options.heading === "h3" ? 3 : undefined)
 	const title = level === 2 ? h.h2 : level === 3 ? h.h3 : h.p
 	const compact = (options.density ?? (options.variant === "compact" ? "compact" : "comfortable")) === "compact"
 	return h.div
 		.attrs(sx(styles.empty, compact && styles.emptyCompact, options.style))
 		.children(
+			options.art !== undefined &&
+				h.div
+					.attrs({ "aria-hidden": "true", ...sx(styles.emptyArt, compact && styles.emptyArtCompact) })
+					.children(typeof options.art === "string" ? EmptyArt(h, options.art as EmptyArtName) : (options.art as A)),
 			options.icon !== undefined &&
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.emptyIcon) }).children(options.icon),
 			title.attrs(sx(styles.emptyTitle, compact && styles.emptyCompactTitle)).children(options.title),

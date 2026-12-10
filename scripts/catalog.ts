@@ -118,7 +118,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"action-toolbar": ["Action Toolbar", "A row of grouped buttons with one Tab stop, such as formatting toggles or bulk actions.", "src/ActionToolbar.ts"],
 		alert: ["Alert", "A short message beside the content it's about, in any tone, with an optional next step: a paused workflow, a refusal, a failed sync.", "src/Callout.ts"],
 		banner: ["Banner", "A band across the top about the whole product, such as a trial ending, with one action.", "src/Banner.ts"],
-		"empty-state": ["Empty State", "What a view shows when it's empty, after a failure, or when access is refused, for a whole page or inside a table or list.", "src/States.ts"],
+		"empty-state": ["Empty State", "What a view shows when it's empty, after a failure, or when access is refused, for a whole page or inside a table or list.", "src/States.ts", "src/EmptyArt.core.ts"],
 		"query-view": ["Query View", "A query's loading, failed, empty and ready states in one call, and the Load more button for lists that page.", "src/QueryView.ts"],
 		"empty-note": ["Empty Note", "The one line a panel section shows when it has nothing to list, with one action to fix it.", "src/EmptyNote.ts"],
 		"inline-notice": ["Inline Notice", "One line under a form or a list that says what just happened, such as Saved or Couldn't save, read aloud when it changes.", "src/InlineNotice.ts", "src/touch.stylex.ts"],
