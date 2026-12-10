@@ -87353,6 +87353,7 @@
         "checkfu/uicontext/secrets",
         "checkfu/uicontext/segmented-control",
         "checkfu/uicontext/settings",
+        "checkfu/uicontext/sidebar-customizer",
         "checkfu/uicontext/similar-list",
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/suggestions",
@@ -96246,6 +96247,11 @@
           "target": "~/src/ui/uicontext/components/domain/Saas.ts"
         },
         {
+          "path": "src/domain/SidebarLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/SidebarLayout.ts"
+        },
+        {
           "path": "src/domain/Similarity.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Similarity.ts"
@@ -96489,6 +96495,11 @@
           "path": "src/locale/en/sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/sidebarCustomizer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sidebarCustomizer.ts"
         },
         {
           "path": "src/locale/en/similarList.ts",
@@ -96804,6 +96815,11 @@
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/SidebarCustomizer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SidebarCustomizer.ts"
         },
         {
           "path": "src/native/SimilarList.ts",

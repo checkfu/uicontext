@@ -98,7 +98,7 @@ const pointsDone = (done: number, all: number) => `${done} of ${formatCount(all,
 const issuesByStatus = <M>(h: Native.H<M>, s: S, issues: ReadonlyArray<Item>, all: ReadonlyArray<Item>, workspace: Workspace, open: (id: string) => M) => {
 	const fields = issueFieldsFor(workspace, all)
 	const status = fields.find((f) => f.key === "status")
-	if (issues.length === 0) return [h.view.key("empty").children(EmptyState(h, { title: "No issues yet", hint: "Issues planned into it show here.", variant: "compact" }))]
+	if (issues.length === 0) return [h.view.key("empty").children(EmptyState(h, { art: "statuses", title: "No issues yet", hint: "Issues planned into it show here.", variant: "compact" }))]
 	const groups = status === undefined ? [{ value: "all", label: "Issues", items: issues }] : groupItems(issues, status, {})
 	return groups.map((g) =>
 		h.view.key(g.value).children(
