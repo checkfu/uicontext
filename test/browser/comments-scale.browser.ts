@@ -36,6 +36,9 @@ const typing = async (count: number) => {
 	const boxes = () => mounted.root.querySelectorAll<HTMLElement>('[contenteditable="true"]')
 	await until(() => boxes().length === count + 1, "the boxes are editors")
 	const last = boxes()[boxes().length - 1]!
+	// 500 comments leave a quarter second of settling after they show; typing is timed once the page
+	// is idle, or the long discussion's clock starts with that work still running
+	await new Promise<void>((resolve) => requestIdleCallback(() => resolve()))
 	await userEvent.click(last)
 	const started = performance.now()
 	await userEvent.type(last, "abcdefghijklmnopqrst")
