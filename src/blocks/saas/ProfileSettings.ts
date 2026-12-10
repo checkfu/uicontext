@@ -116,7 +116,7 @@ const styles = stylex.create({
 	fields: { display: "grid", gap: space.xl, paddingBlock: space.xl },
 	pair: { display: "grid", gap: space.xl, alignItems: "start", gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 600px)": "repeat(2, minmax(0, 1fr))" } },
 	emailRow: { display: "flex", alignItems: "center", gap: space.lg, paddingBlock: space.lg, flexWrap: "wrap" },
-	emailText: { display: "grid", gap: 2, flexGrow: 1, minWidth: 0 },
+	emailText: { display: "grid", gap: space.xxs, flexGrow: 1, minWidth: 0 },
 	emailMain: { fontWeight: weight.medium, overflowWrap: "anywhere" },
 	emailSub: { fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	emailForm: { display: "grid", gap: space.lg, paddingBlock: space.lg },

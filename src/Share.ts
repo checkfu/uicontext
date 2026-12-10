@@ -287,7 +287,7 @@ const styles = stylex.create({
 	chip: {
 		display: "inline-flex",
 		alignItems: "center",
-		gap: 2,
+		gap: space.xxs,
 		maxWidth: "100%",
 		height: `calc(${density.control} - 8px)`,
 		paddingInlineStart: space.sm,

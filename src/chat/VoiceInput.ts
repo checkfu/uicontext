@@ -238,7 +238,7 @@ const styles = stylex.create({
 	},
 	cancel: { ...iconButton, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.fg },
 	send: { ...iconButton, backgroundColor: color.accent, color: color.accentFg, ":disabled": { opacity: state.disabled, cursor: "not-allowed" } },
-	meter: { display: "flex", alignItems: "center", gap: 2, flexShrink: 0, height: 28 },
+	meter: { display: "flex", alignItems: "center", gap: space.xxs, flexShrink: 0, height: 28 },
 	bar: {
 		width: 3,
 		height: 28,

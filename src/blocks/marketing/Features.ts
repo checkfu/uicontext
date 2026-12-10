@@ -90,7 +90,7 @@ const styles = stylex.create({
 	rowBody: { fontSize: font.lg, maxInlineSize: "44ch" },
 	points: { display: "grid", gap: space.md, margin: 0, padding: 0, listStyle: "none", fontSize: font.base },
 	point: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: space.md, alignItems: "start", lineHeight: 1.5 },
-	check: { color: color.success, marginBlockStart: 2, display: "inline-flex" },
+	check: { color: color.success, marginBlockStart: space.xxs, display: "inline-flex" },
 	bento: {
 		display: "grid",
 		gap: space.xl,

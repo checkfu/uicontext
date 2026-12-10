@@ -61,7 +61,7 @@ const searchItems = (entries: ReadonlyArray<MenuEntry>): ReadonlyArray<KitMenuIt
 	)
 
 const styles = stylex.create({
-	chevron: { width: 12, height: 12, flexShrink: 0, marginInlineEnd: -2, color: color.faint },
+	chevron: { width: 12, height: 12, flexShrink: 0, marginInlineEnd: `calc(-1 * ${space.xxs})`, color: color.faint },
 	// an icon-only trigger that opens more of what the button beside it does: Send ▾
 	chevronIcon: { width: 14, height: 14, flexShrink: 0 },
 	triggerOpen: { backgroundColor: color.hover },

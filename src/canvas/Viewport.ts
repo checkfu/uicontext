@@ -547,8 +547,8 @@ const styles = stylex.create({
 		// eslint-disable-next-line no-restricted-syntax -- canvas coordinates run left to right in every direction
 		left: 14,
 		top: 16,
-		paddingInline: 6,
-		paddingBlock: 2,
+		paddingInline: space.sm,
+		paddingBlock: space.xxs,
 		borderRadius: corner.pill,
 		fontSize: font.xs,
 		fontWeight: weight.medium,
@@ -649,7 +649,7 @@ const styles = stylex.create({
 	},
 	// eslint-disable-next-line no-restricted-syntax -- canvas coordinates run left to right in every direction
 	textBar: { position: "absolute", left: 0, top: 0 },
-	editorSticky: { textAlign: "center", padding: 16, boxSizing: "border-box" },
+	editorSticky: { textAlign: "center", padding: space.xl, boxSizing: "border-box" },
 	chrome: {
 		position: "absolute",
 		insetInlineEnd: space.lg,
@@ -667,7 +667,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		height: density.control,
-		padding: 2,
+		padding: space.xxs,
 		borderRadius: corner.control,
 		backgroundColor: color.overlay,
 		boxShadow: elevation.raised,

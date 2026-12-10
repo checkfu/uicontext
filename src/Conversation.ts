@@ -121,7 +121,7 @@ const styles = stylex.create({
 		flexDirection: "column",
 		gap: space.xs,
 		minWidth: 0,
-		paddingBlock: 2,
+		paddingBlock: space.xxs,
 	},
 	// space between groups; messages inside a group sit close
 	groupStart: { marginBlockStart: { default: space.xl, ":first-child": 0 } },
@@ -159,7 +159,7 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		maxWidth: "min(85%, 34rem)",
 		paddingBlock: 10,
-		paddingInline: 16,
+		paddingInline: space.xl,
 		borderRadius: `calc(${corner.card} + 8px)`,
 		backgroundColor: color.selected,
 		color: color.fg,
@@ -173,7 +173,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: 1,
-		padding: 2,
+		padding: space.xxs,
 		borderRadius: corner.control,
 		backgroundColor: color.overlay,
 		boxShadow: elevation.raised,
@@ -284,7 +284,7 @@ const styles = stylex.create({
 	editBar: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: space.sm },
 	editHint: { flexGrow: 1, color: color.faint, fontSize: font.xs },
 	// "‹ 2 / 3 ›" under a message with more than one version
-	branch: { display: "inline-flex", alignItems: "center", gap: 2, color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
+	branch: { display: "inline-flex", alignItems: "center", gap: space.xxs, color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	branchMine: { alignSelf: "flex-end" },
 	branchCount: { minWidth: "3.5ch", textAlign: "center" },
 	// an assistant's actions under its reply, as AI chats place them: shown on hover and focus, and
@@ -292,7 +292,7 @@ const styles = stylex.create({
 	toolsBelow: {
 		position: "static",
 		alignSelf: "flex-start",
-		marginInlineStart: -4,
+		marginInlineStart: `calc(-1 * ${space.xs})`,
 		padding: 0,
 		boxShadow: "none",
 		backgroundColor: "transparent",

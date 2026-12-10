@@ -35,7 +35,7 @@ export interface ViewingNowOptions {
 const styles = stylex.create({
 	root: { display: "inline-flex", alignItems: "center", gap: space.sm, minWidth: 0, color: color.muted, fontSize: font.sm },
 	faces: { display: "inline-flex", flexShrink: 0 },
-	face: { display: "inline-flex", marginInlineStart: { default: -4, ":first-child": 0 }, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.panel}` },
+	face: { display: "inline-flex", marginInlineStart: { default: `calc(-1 * ${space.xs})`, ":first-child": 0 }, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.panel}` },
 	busy: { boxShadow: `0 0 0 2px ${color.panel}, 0 0 0 3px ${color.accent}` },
 	more: { marginInlineStart: space.xxs, fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	words: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },

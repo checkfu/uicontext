@@ -107,7 +107,7 @@ const styles = stylex.create({
 	segment: {
 		boxSizing: "content-box",
 		blockSize: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": density.control },
-		paddingInline: 2,
+		paddingInline: space.xxs,
 		margin: 0,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.tag} - 2px)`,

@@ -182,7 +182,7 @@ const styles = stylex.create({
 	headings: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0 },
 	title: { margin: 0, fontSize: font.lg, lineHeight: 1.3, fontFamily: typography.sectionFamily, fontWeight: typography.sectionWeight, letterSpacing: typography.sectionTracking, overflowWrap: "anywhere" },
 	description: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted, overflowWrap: "anywhere" },
-	close: { marginTop: -4, marginInlineEnd: -4, color: color.muted },
+	close: { marginTop: -4, marginInlineEnd: `calc(-1 * ${space.xs})`, color: color.muted },
 	body: {
 		flexGrow: 1,
 		minHeight: 0,

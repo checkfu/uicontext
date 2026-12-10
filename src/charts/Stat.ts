@@ -86,7 +86,7 @@ const styles = stylex.create({
 	spark: { display: "block", flexShrink: 0, inlineSize: { default: 80, [narrow]: "100%" }, marginBottom: space.xxs },
 	// the change and its period on one line; in a narrow card, always on two, so a row of cards reads alike
 	foot: { display: "flex", flexDirection: { default: "row", [narrow]: "column" }, flexWrap: "wrap", alignItems: { default: "center", [narrow]: "flex-start" }, columnGap: space.sm, rowGap: space.xxs, margin: 0, fontSize: font.sm, minWidth: 0 },
-	change: { display: "inline-flex", alignItems: "center", gap: 2, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+	change: { display: "inline-flex", alignItems: "center", gap: space.xxs, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	good: { color: color.success },
 	bad: { color: color.danger },
 	flat: { color: color.muted },

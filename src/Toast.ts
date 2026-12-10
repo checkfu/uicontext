@@ -126,7 +126,7 @@ const styles = stylex.create({
 	text: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0 },
 	title: { margin: 0, fontSize: font.sm, fontWeight: weight.medium, lineHeight: 1.4, color: color.fg, overflowWrap: "anywhere" },
 	description: { margin: 0, fontSize: font.sm, lineHeight: 1.45, color: color.muted, overflowWrap: "anywhere" },
-	actions: { display: "flex", alignItems: "center", gap: space.xs, marginBlock: -2 },
+	actions: { display: "flex", alignItems: "center", gap: space.xs, marginBlock: `calc(-1 * ${space.xxs})` },
 	close: { color: color.muted },
 	x: { width: 14, height: 14 },
 	// a preview: the stack drawn in place, at rest

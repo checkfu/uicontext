@@ -16,7 +16,7 @@ const styles = stylex.create({
 	// a line of its text, or the 14px icon nudged 2px down where that is taller
 	reserved: { margin: 0, fontSize: font.sm, minBlockSize: "max(1lh, 16px)" },
 	icon: { flexShrink: 0 },
-	errorIcon: { marginBlockStart: 2 },
+	errorIcon: { marginBlockStart: space.xxs },
 })
 
 export type FieldTone = "error" | "pending" | "success"

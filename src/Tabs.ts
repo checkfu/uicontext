@@ -52,7 +52,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.xxs,
 		minWidth: 0,
-		padding: 2,
+		padding: space.xxs,
 		borderRadius: `calc(${corner.control} + 4px)`,
 		backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,

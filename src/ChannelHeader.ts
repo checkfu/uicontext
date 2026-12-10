@@ -180,7 +180,7 @@ const styles = stylex.create({
 	callLive: { borderColor: color.success, color: color.success },
 	faces: { display: "flex" },
 	// three faces at a size their initials read at, each ringed in the bar's background
-	face: { display: "grid", marginInlineStart: { default: -4, ":first-child": 0 }, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.panel}` },
+	face: { display: "grid", marginInlineStart: { default: `calc(-1 * ${space.xs})`, ":first-child": 0 }, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.panel}` },
 	callLabel: { display: { default: "inline", [narrow]: "none" } },
 	// on a touch screen each tab's padding makes the gap, so short tabs are whole targets and the
 	// labels still stand evenly apart

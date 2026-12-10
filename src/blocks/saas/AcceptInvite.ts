@@ -49,7 +49,7 @@ export const AcceptInviteEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 const styles = stylex.create({
 	faces: { position: "relative", display: "flex", justifyContent: "center", paddingBottom: space.xs },
 	face: { borderRadius: corner.pill, boxShadow: `0 0 0 3px ${color.panel}`, display: "inline-flex" },
-	faceOverlap: { marginInlineStart: -6 },
+	faceOverlap: { marginInlineStart: `calc(-1 * ${space.sm})` },
 	workspace: {
 		display: "grid",
 		gridTemplateColumns: "auto minmax(0, 1fr)",
@@ -62,7 +62,7 @@ const styles = stylex.create({
 		borderColor: color.line,
 		backgroundColor: color.raised,
 	},
-	workspaceText: { display: "grid", gap: 2, minWidth: 0 },
+	workspaceText: { display: "grid", gap: space.xxs, minWidth: 0 },
 	workspaceName: { fontWeight: weight.semibold, fontSize: font.base, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	workspaceMeta: { fontSize: font.sm, color: color.muted },
 	actions: { display: "grid", gap: space.md },

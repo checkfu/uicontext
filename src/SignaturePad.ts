@@ -132,7 +132,7 @@ const styles = stylex.create({
 	root: { display: "grid", gap: space.sm, minInlineSize: 0, margin: 0, padding: 0, borderWidth: 0 },
 	head: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
 	label: { padding: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
-	modes: { display: "inline-flex", padding: 2, gap: 2, borderRadius: corner.control, backgroundColor: color.raised },
+	modes: { display: "inline-flex", padding: space.xxs, gap: space.xxs, borderRadius: corner.control, backgroundColor: color.raised },
 	mode: {
 		minBlockSize: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 44 },
 		minInlineSize: { default: 0, "@media (pointer: coarse)": 56 },

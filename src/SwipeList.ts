@@ -86,7 +86,7 @@ const styles = stylex.create({
 	dotOn: { backgroundColor: color.info },
 	withGlyph: { gridTemplateColumns: "10px auto minmax(0, 1fr) auto" },
 	glyph: { display: "inline-flex" },
-	text: { display: "grid", gap: 2, minInlineSize: 0 },
+	text: { display: "grid", gap: space.xxs, minInlineSize: 0 },
 	// the whole row opens the link; the action buttons sit above it
 	link: {
 		color: "inherit",

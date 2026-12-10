@@ -44,7 +44,7 @@ const styles = stylex.create({
 	pillTextLit: { fill: color.fg },
 	dim: { opacity: 0.3 },
 	item: {
-		position: "absolute", boxSizing: "border-box", display: "grid", alignContent: "center", gap: 2, paddingInline: space.md,
+		position: "absolute", boxSizing: "border-box", display: "grid", alignContent: "center", gap: space.xxs, paddingInline: space.md,
 		borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderInlineStartWidth: 3, borderRadius: corner.card,
 		backgroundColor: { default: color.raised, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.fg, textDecoration: "none",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap,
@@ -64,7 +64,7 @@ const styles = stylex.create({
 		borderInlineStartWidth: 3, borderRadius: corner.card, backgroundColor: color.raised,
 	},
 	cardLabel: { fontSize: font.sm, fontWeight: weight.semibold, color: color.fg, textDecoration: "none", overflowWrap: "anywhere" },
-	links: { display: "grid", gap: 2, margin: 0, paddingInlineStart: space.lg, fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },
+	links: { display: "grid", gap: space.xxs, margin: 0, paddingInlineStart: space.lg, fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },
 	none: { margin: 0, fontSize: font.xs, color: color.faint },
 	empty: { margin: 0, fontSize: font.sm, color: color.muted },
 })

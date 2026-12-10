@@ -65,7 +65,7 @@ const styles = stylex.create({
 	time: { display: "grid", fontSize: font.xs, lineHeight: "18px", color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	timeEnd: { color: color.faint },
 	bar: { alignSelf: "stretch", borderRadius: corner.pill, minBlockSize: 18, borderInlineStartWidth: 4, borderInlineStartStyle: "solid" },
-	main: { display: "grid", gap: 2, minWidth: 0 },
+	main: { display: "grid", gap: space.xxs, minWidth: 0 },
 	title: { fontSize: font.sm, fontWeight: weight.semibold, lineHeight: "18px", overflowWrap: "anywhere" },
 	meta: { fontSize: font.xs, color: color.muted, lineHeight: "16px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	declined: { textDecoration: "line-through" },

@@ -79,7 +79,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
-	grid: { display: "grid", gridTemplateColumns: { default: "repeat(6, 36px)", "@media (pointer: coarse)": "repeat(6, 44px)" }, gap: 2, padding: space.xs },
+	grid: { display: "grid", gridTemplateColumns: { default: "repeat(6, 36px)", "@media (pointer: coarse)": "repeat(6, 44px)" }, gap: space.xxs, padding: space.xs },
 	choice: {
 		display: "grid",
 		placeItems: "center",

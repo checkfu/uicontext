@@ -47,7 +47,7 @@ const styles = stylex.create({
 	},
 	rowDisabled: { cursor: "not-allowed", color: color.muted },
 	// the box sits on the first line of the label
-	box: { marginBlockStart: 2 },
+	box: { marginBlockStart: space.xxs },
 	text: { display: "grid", gap: space.xxs, minInlineSize: 0 },
 	label: { fontSize: font.base, lineHeight: 1.4, color: { default: color.fg, ":is([data-disabled] *)": color.muted } },
 	allLabel: { fontWeight: weight.medium },

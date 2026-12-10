@@ -190,7 +190,7 @@ const styles = stylex.create({
 		borderBlockStartColor: color.line,
 	},
 	fieldName: { fontSize: font.sm, fontWeight: weight.medium },
-	required: { marginInlineStart: 2, color: color.danger },
+	required: { marginInlineStart: space.xxs, color: color.danger },
 	sample: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minInlineSize: 0 },
 	sampleBad: { color: color.danger },
 	tableWrap: { overflowX: "auto", overscrollBehavior: "contain", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control },

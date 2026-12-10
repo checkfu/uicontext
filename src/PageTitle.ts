@@ -319,7 +319,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	iconOnCover: { position: "absolute", top: -42, insetInlineStart: -6 },
-	iconAlone: { marginTop: space.xxl, marginInlineStart: -6 },
+	iconAlone: { marginTop: space.xxl, marginInlineStart: `calc(-1 * ${space.sm})` },
 	iconSpacer: { height: 40 },
 	titleGap: { height: space.md },
 	tools: {
@@ -329,7 +329,7 @@ const styles = stylex.create({
 		minHeight: `calc(${density.control} - 4px)`,
 		marginTop: space.lg,
 		marginBottom: space.xxs,
-		marginInlineStart: -6,
+		marginInlineStart: `calc(-1 * ${space.sm})`,
 		opacity: { default: 0, ":focus-within": 1 },
 		transitionProperty: "opacity",
 		transitionDuration: motion.base,

@@ -194,7 +194,7 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 		color: color.muted,
 	},
-	helpText: { display: "grid", gap: 2, minWidth: 0 },
+	helpText: { display: "grid", gap: space.xxs, minWidth: 0 },
 	helpTitle: { fontSize: font.base, fontWeight: weight.medium },
 	helpDescription: { fontSize: font.sm, color: color.muted, lineHeight: 1.45 },
 	doneCard: { display: "grid", justifyItems: "center", gap: space.md, padding: 40, textAlign: "center" },

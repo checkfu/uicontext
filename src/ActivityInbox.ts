@@ -134,7 +134,7 @@ const styles = stylex.create({
 		// a taller side column (a touch-sized Mark read) leaves the rows their own height, so the
 		// clamped snippet doesn't show the top of its third line
 		alignContent: "start",
-		gap: 2,
+		gap: space.xxs,
 		minWidth: 0,
 		color: color.fg,
 		textDecoration: "none",

@@ -47,7 +47,7 @@ const styles = stylex.create({
 	body: { display: "grid", gap: space.lg },
 	preview: {
 		display: "grid",
-		gap: 2,
+		gap: space.xxs,
 		padding: space.lg,
 		borderRadius: corner.card,
 		backgroundColor: color.raised,

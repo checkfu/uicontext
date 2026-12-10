@@ -207,7 +207,7 @@ const styles = stylex.create({
 		// near the top on a phone, so its keyboard doesn't cover the results
 		marginTop: { default: "12svh", "@media (max-width: 639px)": 8 },
 		// a phone shows other dialogs as a sheet from the bottom; this one stays a card at the top
-		marginInline: { default: null, "@media (max-width: 639px)": 8 },
+		marginInline: { default: null, "@media (max-width: 639px)": space.md },
 		width: { default: "min(92vw, 640px)", "@media (max-width: 639px)": "auto" },
 		borderRadius: corner.popover,
 		boxShadow: elevation.menu,

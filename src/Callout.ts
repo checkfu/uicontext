@@ -38,7 +38,7 @@ const styles = stylex.create({
 	// a refusal is a hairline card with a red edge, never a red-filled box
 	danger: { backgroundColor: color.panel, borderColor: tint.dangerEdge },
 	// centered on the first line: half of what the line height leaves around the 6px dot
-	dot: { flexShrink: 0, inlineSize: 6, blockSize: 6, marginBlockStart: "calc((1.45em - 6px) / 2)", marginInlineEnd: -2, borderRadius: corner.pill },
+	dot: { flexShrink: 0, inlineSize: 6, blockSize: 6, marginBlockStart: "calc((1.45em - 6px) / 2)", marginInlineEnd: `calc(-1 * ${space.xxs})`, borderRadius: corner.pill },
 	text: { flexGrow: 1, minInlineSize: 0 },
 	title: { display: "block", fontWeight: weight.semibold, marginBlockEnd: space.xxs },
 	link: {

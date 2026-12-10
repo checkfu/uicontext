@@ -195,7 +195,7 @@ const styles = stylex.create({
 		borderBlockStartStyle: "solid",
 		borderBlockStartColor: color.line,
 	},
-	varInfo: { display: "grid", gap: 2, minInlineSize: 0 },
+	varInfo: { display: "grid", gap: space.xxs, minInlineSize: 0 },
 	varTop: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 	insert: {
 		display: "inline-flex",

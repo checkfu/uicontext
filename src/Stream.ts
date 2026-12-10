@@ -39,7 +39,7 @@ const styles = stylex.create({
 		display: "inline-block",
 		width: 6,
 		height: "1em",
-		marginInlineStart: 2,
+		marginInlineStart: space.xxs,
 		verticalAlign: "text-bottom",
 		borderRadius: `calc(${corner.tag} - 5px)`,
 		backgroundColor: color.fg,

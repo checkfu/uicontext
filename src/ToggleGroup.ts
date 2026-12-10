@@ -34,8 +34,8 @@ const styles = stylex.create({
 	root: {
 		display: "inline-flex",
 		alignItems: "center",
-		gap: 2,
-		padding: 2,
+		gap: space.xxs,
+		padding: space.xxs,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,

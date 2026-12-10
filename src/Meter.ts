@@ -36,7 +36,7 @@ const styles = stylex.create({
 	noteWarn: { color: color.caution },
 	noteCritical: { color: color.danger },
 	// breakdown
-	split: { gap: 2, backgroundColor: "transparent" },
+	split: { gap: space.xxs, backgroundColor: "transparent" },
 	segment: { blockSize: "100%", flexShrink: 1, minInlineSize: 2 },
 	rest: { flexGrow: 1, blockSize: "100%", backgroundColor: color.selected },
 	legend: { display: "flex", flexWrap: "wrap", gap: space.lg, margin: 0, padding: 0, listStyle: "none", fontSize: font.sm, color: color.muted },

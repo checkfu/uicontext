@@ -262,10 +262,10 @@ const styles = stylex.create({
 		animationTimingFunction: motion.easeOut,
 	},
 	inner: {
-		paddingBlock: { default: 40, "@container (max-width: 600px)": 24 },
+		paddingBlock: { default: 40, "@container (max-width: 600px)": space.xxl },
 		paddingInline: { default: 44, "@container (max-width: 600px)": 20 },
 	},
-	header: { display: "grid", gap: space.md, marginBlockEnd: { default: 32, "@container (max-width: 600px)": 24 } },
+	header: { display: "grid", gap: space.md, marginBlockEnd: { default: 32, "@container (max-width: 600px)": space.xxl } },
 	title: {
 		margin: 0,
 		fontSize: { default: font.xxl, "@container (max-width: 600px)": "22px" },
@@ -276,9 +276,9 @@ const styles = stylex.create({
 	},
 	description: { margin: 0, color: color.muted, fontSize: font.prose, lineHeight: 1.6, textWrap: "pretty" },
 	requiredNote: { margin: 0, color: color.faint, fontSize: font.sm },
-	star: { color: color.danger, marginInlineStart: 2 },
+	star: { color: color.danger, marginInlineStart: space.xxs },
 	starInline: { marginInlineStart: 0 },
-	form: { display: "grid", gap: { default: 28, "@container (max-width: 600px)": 24 } },
+	form: { display: "grid", gap: { default: 28, "@container (max-width: 600px)": space.xxl } },
 	field: { display: "grid", gap: space.sm, minInlineSize: 0, borderRadius: corner.control, outline: "none" },
 	// a question an earlier answer brings in eases in, so the person sees what appeared
 	revealed: {
@@ -287,7 +287,7 @@ const styles = stylex.create({
 		animationTimingFunction: motion.easeOut,
 	},
 	label: { fontWeight: `calc(${weight.medium} + 50)`, fontSize: font.base, lineHeight: 1.4, color: color.fg },
-	help: { margin: 0, marginBlockStart: -2, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
+	help: { margin: 0, marginBlockStart: `calc(-1 * ${space.xxs})`, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	error: {
 		display: "flex",
 		alignItems: "flex-start",
@@ -299,7 +299,7 @@ const styles = stylex.create({
 		animationName: appear,
 		animationDuration: motion.base,
 	},
-	errorMark: { flexShrink: 0, inlineSize: 14, blockSize: 14, marginBlockStart: 2 },
+	errorMark: { flexShrink: 0, inlineSize: 14, blockSize: 14, marginBlockStart: space.xxs },
 	control: { minBlockSize: `calc(${density.control} + 8px)`, fontSize: { default: font.base, "@media (pointer: coarse)": "16px" } },
 	affixed: { position: "relative", display: "flex", alignItems: "center" },
 	prefix: {
@@ -606,7 +606,7 @@ const styles = stylex.create({
 		display: "grid",
 		justifyItems: "center",
 		gap: space.lg,
-		paddingBlock: { default: 32, "@container (max-width: 600px)": 16 },
+		paddingBlock: { default: 32, "@container (max-width: 600px)": space.xl },
 		textAlign: "center",
 		animationName: rise,
 		animationDuration: motion.slow,

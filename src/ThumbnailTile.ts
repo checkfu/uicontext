@@ -58,7 +58,7 @@ const styles = stylex.create({
 	cover: { objectFit: "cover" },
 	contain: { objectFit: "contain" },
 	type: {
-		paddingBlock: 2,
+		paddingBlock: space.xxs,
 		paddingInline: space.sm,
 		borderRadius: corner.tag,
 		backgroundColor: color.panel,
@@ -71,7 +71,7 @@ const styles = stylex.create({
 		color: color.muted,
 		textTransform: "uppercase",
 	},
-	text: { display: "grid", gap: 2, minInlineSize: 0, paddingInline: space.xs },
+	text: { display: "grid", gap: space.xxs, minInlineSize: 0, paddingInline: space.xs },
 	name: { display: "flex", minInlineSize: 0, fontSize: font.sm, fontWeight: weight.medium, whiteSpace: "nowrap" },
 	head: { overflow: "hidden", textOverflow: "ellipsis", minInlineSize: 0 },
 	tail: { flexShrink: 0 },

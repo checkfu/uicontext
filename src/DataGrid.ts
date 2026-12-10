@@ -1428,7 +1428,7 @@ const styles = stylex.create({
 		placeItems: "center",
 		width: 20,
 		height: 20,
-		marginInlineStart: -4,
+		marginInlineStart: `calc(-1 * ${space.xs})`,
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: corner.control,

@@ -79,7 +79,7 @@ const styles = stylex.create({
 	start: { "::before": { content: "none" } },
 	sticky: { position: "sticky", insetBlockStart: 0, zIndex: 1 },
 	pill: {
-		paddingBlock: 2,
+		paddingBlock: space.xxs,
 		paddingInline: space.sm,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",

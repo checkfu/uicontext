@@ -127,7 +127,7 @@ const styles = stylex.create({
 		flexDirection: "column",
 		alignItems: "center",
 		justifyContent: "center",
-		gap: 2,
+		gap: space.xxs,
 		// a phone shares the bar's width among the places, down to 320px with six of them
 		inlineSize: { default: 52, [phone]: "100%" },
 		minInlineSize: { default: 0, [phone]: 44 },
@@ -226,7 +226,7 @@ const styles = stylex.create({
 		flexDirection: "column",
 		alignItems: "center",
 		justifyContent: "center",
-		gap: 2,
+		gap: space.xxs,
 		minBlockSize: 48,
 		color: color.muted,
 		fontSize: font.xs,

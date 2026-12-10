@@ -71,7 +71,7 @@ const styles = stylex.create({
 	},
 	icon: { display: "grid", placeItems: "center", flexShrink: 0, width: 32, height: 32, borderRadius: corner.control, backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, color: color.muted },
-	text: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 },
+	text: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0 },
 	name: { fontSize: font.sm, fontWeight: weight.medium, fontFamily: family.mono, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	description: { color: color.muted, fontSize: font.sm, lineHeight: 1.4 },
 	plugin: { color: color.faint, fontSize: font.xs },

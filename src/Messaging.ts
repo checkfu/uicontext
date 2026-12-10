@@ -50,7 +50,7 @@ const styles = stylex.create({
 	mention: { fontWeight: weight.semibold, color: color.info },
 	mentionInk: { color: "inherit", textDecorationLine: "underline", textDecorationThickness: 1, textUnderlineOffset: 3 },
 	event: {
-		display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", columnGap: space.sm, rowGap: 2,
+		display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", columnGap: space.sm, rowGap: space.xxs,
 		marginBlock: space.sm, paddingInline: space.xl, color: color.faint, fontSize: font.sm, textAlign: "center",
 		animationName: fade, animationDuration: motion.enter, animationTimingFunction: motion.easeOut,
 	},

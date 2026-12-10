@@ -47,7 +47,7 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		display: "flex",
 		flexDirection: "column",
-		gap: 2,
+		gap: space.xxs,
 		width: "100%",
 		minHeight: { default: 64, "@media (pointer: coarse)": 56 },
 		paddingBlock: space.md,

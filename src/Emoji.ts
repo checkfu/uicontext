@@ -87,7 +87,7 @@ const styles = stylex.create({
 	grid: {
 		display: "grid",
 		gridTemplateColumns: { default: "repeat(8, 1fr)", "@media (pointer: coarse)": "repeat(6, 1fr)" },
-		gap: 2,
+		gap: space.xxs,
 		maxBlockSize: 220,
 		overflowY: "auto",
 		overscrollBehavior: "contain",

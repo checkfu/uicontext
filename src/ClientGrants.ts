@@ -73,7 +73,7 @@ const styles = stylex.create({
 	},
 	// an ended grant reads quieter by its name, not by fading the row, so its words keep their contrast
 	ended: { color: color.muted },
-	text: { display: "grid", gap: 2, flexGrow: 1, flexBasis: "16rem", minWidth: 0 },
+	text: { display: "grid", gap: space.xxs, flexGrow: 1, flexBasis: "16rem", minWidth: 0 },
 	name: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
 	clip: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
 	meta: { fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },

@@ -103,7 +103,7 @@ const styles = stylex.create({
 		display: "grid",
 		placeContent: "center",
 		justifyItems: "center",
-		gap: 2,
+		gap: space.xxs,
 		textAlign: "center",
 		pointerEvents: "none",
 		minWidth: 0,

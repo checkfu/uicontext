@@ -111,7 +111,7 @@ const termStyles = stylex.create({
 		flexShrink: 1,
 		display: "flex",
 		justifyContent: "flex-end",
-		marginBlock: -2,
+		marginBlock: `calc(-1 * ${space.xxs})`,
 		opacity: { default: 0, ":focus-within": 1, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, "@media (hover: none)": 1 },
 		transitionProperty: "opacity",
 		transitionDuration: motion.fast,

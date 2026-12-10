@@ -221,7 +221,7 @@ const styles = stylex.create({
 	pdf: { color: color.danger },
 	doc: { color: color.info },
 	sheet: { color: color.success },
-	fileText: { display: "flex", flexDirection: "column", gap: 2, flexGrow: 1, minWidth: 0 },
+	fileText: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
 	fileName: { fontSize: font.sm, fontWeight: weight.medium, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	fileMeta: { fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	remove: {

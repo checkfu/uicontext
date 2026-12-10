@@ -44,7 +44,7 @@ const styles = stylex.create({
 		paddingBlock: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
 	},
 	mark: { width: 28, height: 28, fontSize: font.sm, borderRadius: corner.control },
-	text: { display: "flex", flexDirection: "column", gap: 2, flexGrow: 1, flexBasis: "12rem", minWidth: 0 },
+	text: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, flexBasis: "12rem", minWidth: 0 },
 	name: { fontSize: font.base, fontWeight: weight.medium, color: color.fg },
 	description: { color: color.muted, fontSize: font.sm, lineHeight: 1.4 },
 	off: { color: color.faint, fontSize: font.sm },

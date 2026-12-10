@@ -60,10 +60,10 @@ const styles = stylex.create({
 		backgroundColor: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		color: color.panel,
 	},
-	removable: { paddingInlineEnd: 2, gap: 2 },
+	removable: { paddingInlineEnd: space.xxs, gap: space.xxs },
 	label: { overflow: "hidden", textOverflow: "ellipsis" },
 	icon: { display: "inline-flex", flexShrink: 0, color: "inherit", opacity: 0.8 },
-	check: { flexShrink: 0, marginInlineStart: -2 },
+	check: { flexShrink: 0, marginInlineStart: `calc(-1 * ${space.xxs})` },
 	remove: {
 		display: "inline-flex",
 		alignItems: "center",

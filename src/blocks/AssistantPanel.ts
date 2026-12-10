@@ -135,7 +135,7 @@ const styles = stylex.create({
 		gap: space.xs,
 		width: "fit-content",
 		maxWidth: "100%",
-		marginBlockStart: -2,
+		marginBlockStart: `calc(-1 * ${space.xxs})`,
 		padding: 0,
 		borderWidth: 0,
 		backgroundColor: "transparent",
@@ -153,7 +153,7 @@ const styles = stylex.create({
 	actions: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: space.sm },
 	refusal: { margin: 0, fontSize: font.xs, color: color.danger },
 	// a value change: the old value struck through on a red tint, the new one on a green tint
-	values: { display: "grid", gap: 2, minWidth: 0 },
+	values: { display: "grid", gap: space.xxs, minWidth: 0 },
 	line: {
 		display: "grid",
 		gridTemplateColumns: "14px minmax(0, 1fr)",

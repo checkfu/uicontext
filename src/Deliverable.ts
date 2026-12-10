@@ -247,7 +247,7 @@ const card = stylex.create({
 	},
 	open: { borderColor: color.lineStrong, backgroundColor: color.raised },
 	tile: { width: 40, height: 40 },
-	text: { display: "flex", flexDirection: "column", gap: 2, flexGrow: 1, minWidth: 0 },
+	text: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
 	name: { fontSize: font.base },
 	meta: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
 	actions: { display: "flex", flexShrink: 0, alignItems: "center" },

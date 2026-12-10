@@ -137,7 +137,7 @@ const styles = stylex.create({
 		boxShadow: elevation.menu,
 		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
-	who: { display: "flex", flexDirection: "column", gap: 2, paddingInline: space.md, paddingBlock: space.sm },
+	who: { display: "flex", flexDirection: "column", gap: space.xxs, paddingInline: space.md, paddingBlock: space.sm },
 	whoName: { fontSize: font.base, fontWeight: weight.medium, color: color.fg },
 	whoEmail: { fontSize: font.sm, color: color.muted, overflow: "hidden", textOverflow: "ellipsis" },
 	separator: {

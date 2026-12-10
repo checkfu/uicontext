@@ -276,11 +276,11 @@ const styles = stylex.create({
 		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 	},
 	numberResolved: { backgroundColor: color.muted },
-	noteBody: { display: "grid", gap: 2, minInlineSize: 0 },
+	noteBody: { display: "grid", gap: space.xxs, minInlineSize: 0 },
 	noteMeta: { display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: space.xs, fontSize: font.xs, color: color.muted },
 	noteAuthor: { color: color.fg, fontWeight: weight.semibold },
 	noteText: { margin: 0, fontSize: font.sm, color: color.fg, overflowWrap: "anywhere", whiteSpace: "pre-wrap" },
-	noteActions: { display: "flex", gap: space.md, marginBlockStart: 2 },
+	noteActions: { display: "flex", gap: space.md, marginBlockStart: space.xxs },
 	empty: { margin: 0, padding: space.md, fontSize: font.sm, color: color.muted, borderWidth: stroke.hairline, borderStyle: "dashed", borderColor: color.line, borderRadius: corner.control },
 })
 

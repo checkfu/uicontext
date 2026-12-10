@@ -176,7 +176,7 @@ const styles = stylex.create({
 		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 	},
-	track: { display: "block", marginBlockStart: 2 },
+	track: { display: "block", marginBlockStart: space.xxs },
 	refusal: { margin: 0, color: color.danger, fontSize: font.sm, lineHeight: 1.4, overflowWrap: "anywhere" },
 })
 

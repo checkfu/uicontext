@@ -437,7 +437,7 @@ const styles = stylex.create({
 	},
 	range: { marginInlineEnd: "auto", fontWeight: weight.semibold, color: color.fg, fontVariantNumeric: "tabular-nums" },
 	group: { display: "inline-flex", alignItems: "center", gap: space.xxs },
-	segments: { padding: 2, borderRadius: corner.control, backgroundColor: color.raised, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
+	segments: { padding: space.xxs, borderRadius: corner.control, backgroundColor: color.raised, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
 	tool: {
 		display: "inline-flex",
 		alignItems: "center",

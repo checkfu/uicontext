@@ -170,7 +170,7 @@ const styles = stylex.create({
 	facts: { display: "grid", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
 	fact: { display: "grid", gridTemplateColumns: "16px minmax(0, 1fr)", gap: space.sm, alignItems: "start", fontSize: font.sm, color: color.muted, lineHeight: 1.45 },
 	factStrong: { color: color.fg, fontWeight: weight.medium },
-	icon: { inlineSize: 16, blockSize: 16, marginBlockStart: 2, flexShrink: 0 },
+	icon: { inlineSize: 16, blockSize: 16, marginBlockStart: space.xxs, flexShrink: 0 },
 	description: { margin: 0, fontSize: font.sm, lineHeight: 1.55, color: color.muted, whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxInlineSize: "65ch" },
 	durations: { display: "flex", flexWrap: "wrap", gap: space.xs },
 	duration: {
@@ -202,7 +202,7 @@ const styles = stylex.create({
 		marginInline: { default: null, [COARSE]: { default: null, [NARROW]: -9 } },
 	},
 	weekday: { paddingBlock: space.xs, fontSize: font.xs, fontWeight: weight.medium, color: color.muted, textAlign: "center" },
-	cell: { padding: 2, textAlign: "center" },
+	cell: { padding: space.xxs, textAlign: "center" },
 	day: {
 		position: "relative", inlineSize: "100%", maxInlineSize: 48, aspectRatio: "1", marginInline: "auto", display: "grid", placeItems: "center", borderRadius: corner.pill, borderWidth: 0,
 		fontFamily: "inherit", fontSize: font.sm, fontVariantNumeric: "tabular-nums", cursor: "pointer", color: color.fg,
@@ -219,7 +219,7 @@ const styles = stylex.create({
 	slots: { display: "grid", gap: space.sm, alignContent: "start", minWidth: 0 },
 	slotsHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm, minBlockSize: 32 },
 	slotsTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, outline: "none" },
-	clock: { display: "inline-flex", padding: 2, borderRadius: corner.control, backgroundColor: color.raised, gap: 2 },
+	clock: { display: "inline-flex", padding: space.xxs, borderRadius: corner.control, backgroundColor: color.raised, gap: space.xxs },
 	clockButton: {
 		minBlockSize: { default: `calc(${density.control} - 8px)`, [COARSE]: density.control }, paddingInline: space.sm, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`, backgroundColor: "transparent", color: color.muted,
 		fontFamily: "inherit", fontSize: font.xs, fontWeight: weight.medium, cursor: "pointer", outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },

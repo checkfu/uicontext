@@ -346,8 +346,9 @@ const styles = stylex.create({
 	loaded: { position: "absolute", insetBlock: 0, insetInlineStart: 0, backgroundColor: "rgb(255 255 255 / 0.4)" },
 	played: { position: "absolute", insetBlock: 0, insetInlineStart: 0, backgroundColor: color.accent },
 	wide: (w: string) => ({ inlineSize: w }),
-	gap: { position: "absolute", insetBlock: 0, inlineSize: 2, marginInlineStart: -1, backgroundColor: "rgb(0 0 0 / 0.6)" },
+	gap: { position: "absolute", insetBlock: 0, inlineSize: space.xxs, marginInlineStart: -1, backgroundColor: "rgb(0 0 0 / 0.6)" },
 	at: (x: string) => ({ insetInlineStart: x }),
+	// fixed shape: half the knob, so it centers on its point
 	knob: { position: "absolute", inlineSize: 12, blockSize: 12, marginInlineStart: -6, borderRadius: corner.pill, backgroundColor: white, pointerEvents: "none", boxShadow: "0 0 0 1px rgb(0 0 0 / 0.3)" },
 	range: { position: "absolute", inset: 0, inlineSize: "100%", blockSize: "100%", margin: 0, opacity: 0, cursor: "pointer" },
 	peek: { position: "absolute", insetBlockEnd: "100%", marginBlockEnd: space.xs, transform: "translateX(-50%)", paddingBlock: space.xxs, paddingInline: space.sm, borderRadius: corner.tag, backgroundColor: "rgb(0 0 0 / 0.8)", fontSize: font.xs, whiteSpace: "nowrap", pointerEvents: "none", fontVariantNumeric: "tabular-nums" },

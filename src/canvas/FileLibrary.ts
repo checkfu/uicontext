@@ -35,7 +35,7 @@ const styles = stylex.create({
 	top: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 	search: { flexGrow: 1, flexBasis: 220, maxInlineSize: 360, minInlineSize: 0 },
 	// the row scrolls sideways, so its places never widen the library: it takes the width it is given
-	places: { contain: "inline-size", display: "flex", alignItems: "center", gap: space.xs, overflowX: "auto", scrollbarWidth: "none", marginInline: `calc(-1 * ${space.xs})`, paddingInline: space.xs, paddingBlock: 2 },
+	places: { contain: "inline-size", display: "flex", alignItems: "center", gap: space.xs, overflowX: "auto", scrollbarWidth: "none", marginInline: `calc(-1 * ${space.xs})`, paddingInline: space.xs, paddingBlock: space.xxs },
 	// a folder named past a phone's width ends in "…" rather than pushing the others away
 	place: { flexShrink: 0, maxInlineSize: "min(16rem, 70vw)" },
 	nameField: { inlineSize: 180, flexShrink: 0 },
@@ -88,7 +88,7 @@ const styles = stylex.create({
 	// an empty file's cover says so, rather than showing a blank page
 	blank: { fontSize: font.xs, color: color.muted },
 	picture: { position: "absolute", inset: space.md, inlineSize: `calc(100% - 2 * ${space.md})`, blockSize: `calc(100% - 2 * ${space.md})`, objectFit: "contain" },
-	text: { display: "grid", gap: 2, minInlineSize: 0, paddingInline: space.xs, paddingInlineEnd: 32 },
+	text: { display: "grid", gap: space.xxs, minInlineSize: 0, paddingInline: space.xs, paddingInlineEnd: 32 },
 	name: { fontSize: font.sm, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	meta: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
 	more: { position: "absolute", insetBlockEnd: space.xs, insetInlineEnd: space.xs },

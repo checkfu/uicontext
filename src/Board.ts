@@ -635,7 +635,7 @@ const styles = stylex.create({
 	cardLocked: { cursor: "not-allowed" },
 	cardAttention: { backgroundColor: `color-mix(in srgb, ${color.warning} 4%, ${boardCard.background})` },
 	// clears the peek button, which grows to a 40px target on touch; left out when it would be empty
-	top: { display: "flex", alignItems: "center", gap: space.sm, minHeight: 18, paddingInlineEnd: { default: 24, "@media (pointer: coarse)": 40 } },
+	top: { display: "flex", alignItems: "center", gap: space.sm, minHeight: 18, paddingInlineEnd: { default: space.xxl, "@media (pointer: coarse)": 40 } },
 	check: {
 		display: "inline-flex",
 		alignItems: "center",
