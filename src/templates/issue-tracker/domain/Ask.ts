@@ -290,6 +290,6 @@ export const writeApproval = (chat: string, turn: AskTurn, asker: { readonly id:
 		can: ["answer"],
 		state: write.status === "waiting" ? { _tag: "Pending" }
 			: write.status === "failed" ? { _tag: "Retired", reason: write.note ?? "That didn't go through." }
-			: { _tag: "Answered", choice: write.status === "done" ? "confirm" : "decline", actor: { id: asker.id, name: asker.name, kind: "human" }, at: write.answeredAt ?? turn.at },
+			: { _tag: "Answered", choice: write.status === "done" ? "confirm" : "decline", actor: { id: asker.id, name: asker.name, kind: "person" }, at: write.answeredAt ?? turn.at },
 	}
 }

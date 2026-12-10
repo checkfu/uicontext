@@ -4,10 +4,12 @@ import { AskChange, AskChat, AskQuestion, AskTag } from "../domain/Ask.ts"
 import { CreditsTag } from "../domain/Credits.ts"
 import { IssueRefused, IssuesTag } from "../domain/Issue.ts"
 import { Ask } from "../services/Ask.ts"
+import { Unreachable } from "../../shared/sample.ts"
 
 /** The reader's chats, newest first: Ask's history, and the chat on screen. */
 export class ListChats extends Query.Service<ListChats>()("issue-tracker/ListChats", {
 	success: Schema.Array(AskChat),
+	error: Unreachable,
 	staleTime: "30 seconds",
 	tags: [AskTag],
 }) {
