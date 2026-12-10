@@ -636,8 +636,9 @@ const styles = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		flexShrink: 0,
-		width: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
-		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
+		// an icon button: square at the control height
+		width: density.control,
+		height: density.control,
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: corner.control,
