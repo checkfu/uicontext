@@ -79,6 +79,7 @@ import { ThemesPage } from "./pages/customers/ThemesPage.ts"
 
 /** Sign-in by email over a sample backend: any address, then 123456. Swap `sampleAuth()` for the app's `Auth`. */
 // releases carry their own date picker and calendar: they load when opened
+const DigestPage = Component.lazy("DigestPage", () => import("./pages/digest/DigestPage.ts").then((module) => module.DigestPage))
 const AskPage = Component.lazy("AskPage", () => import("./pages/ask/AskPage.ts").then((module) => module.AskPage))
 const LoopsPage = Component.lazy("LoopsPage", () => import("./pages/loops/LoopsPage.ts").then((module) => module.LoopsPage))
 const RoadmapPage = Component.lazy("RoadmapPage", () => import("./pages/roadmap/RoadmapPage.ts").then((module) => module.RoadmapPage))
@@ -212,7 +213,7 @@ const goKeys: ReadonlyArray<readonly [string, string, IssueTrackerRoute]> = [
 ]
 
 /** Screens with no command menu of their own: the root mounts the shared one there, so Mod+K works everywhere. */
-const menuless: ReadonlySet<IssueTrackerRoute["_tag"]> = new Set(["Documents", "Document", "Customers", "Customer", "Insights", "Drafts", "Favorites", "Releases", "Release", "Roadmap", "Loops", "Ask", "Themes", "Settings", "SettingsTab"])
+const menuless: ReadonlySet<IssueTrackerRoute["_tag"]> = new Set(["Documents", "Document", "Customers", "Customer", "Insights", "Drafts", "Favorites", "Releases", "Release", "Roadmap", "Loops", "Ask", "Digest", "Themes", "Settings", "SettingsTab"])
 
 /** The keyboard shortcut sheet's groups: what each key does, where. */
 const sheet: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, ReadonlyArray<string>]>]> = [
@@ -370,6 +371,7 @@ export const IssueTrackerNoDeps = Html.component({
 				case "Customers": case "Customer": case "Themes": return "customers"
 				case "Search": return "search"
 				case "Ask": return "ask"
+				case "Digest": return "digest"
 				case "Settings": case "SettingsTab": return "settings"
 				default: return undefined
 			}
@@ -420,6 +422,7 @@ export const IssueTrackerNoDeps = Html.component({
 			Releases: () => ReleasesPage(h, { key: "releases", props: { now } }),
 			Release: (r) => ReleasePage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now } }),
 			Themes: () => ThemesPage(h, { key: "themes", props: {} }),
+			Digest: (r) => DigestPage(h, { key: "digest", props: { ...(r.search.team === undefined ? {} : { team: r.search.team }), now } }),
 			Ask: (r) => AskPage(h, { key: `ask:${r.search.chat ?? ""}:${r.search.scope ?? ""}:${r.search.ref ?? ""}`, props: { scope: scopeOf(r.search.scope, r.search.ref), chat: r.search.chat ?? null, now } }),
 			Search: (r) => SearchPage(h, { key: "search", props: { query: r.search.q ?? "", now }, onEmit: onCreate }),
 			Settings: () => SettingsPage(h, { key: "settings", props: { tab: "members", now } }),
@@ -452,6 +455,7 @@ export const IssueTrackerNoDeps = Html.component({
 			{ id: "loops", label: "Loops", href: IssueTrackerRoute.print(IssueTrackerRoute.Loops()), icon: "flow" },
 			{ id: "customers", label: "Customers", href: IssueTrackerRoute.print(IssueTrackerRoute.Customers()), icon: "building" },
 			{ id: "insights", label: "Insights", href: IssueTrackerRoute.print(IssueTrackerRoute.Insights({ search: {} })), icon: "pulse" },
+			{ id: "digest", label: "Weekly digest", href: IssueTrackerRoute.print(IssueTrackerRoute.Digest({ search: {} })), icon: "doc" },
 			{ id: "settings", label: "Settings", href: IssueTrackerRoute.print(IssueTrackerRoute.Settings()), icon: "settings" },
 		] }
 		// what the person starred, in their order, then the way to reorder them
