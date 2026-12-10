@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest"
 import * as Agent from "../src/agent/Agent.ts"
 import { AgentConfirm, AgentConfirmQueue, fieldsOf, forPeople, make } from "../src/agent/AgentConfirm.ts"
 import { makeTools } from "../src/agent/AgentPage.ts"
-import { renderHtml } from "./kitHarness.ts"
+import { ssr } from "./kit-harness.ts"
 
 // A consequential step waits in the dialog until a person answers; plain steps never ask.
 
@@ -303,7 +303,7 @@ describe("AgentConfirm", () => {
 		))
 
 	it("renders a closed alertdialog on the server, with Deny focused first when it opens", async () => {
-		const html = await renderHtml(AgentConfirm, {})
+		const html = await ssr(AgentConfirm, {})
 		expect(html).toMatch(/<div [^>]*role="alertdialog"/u)
 		expect(html).not.toContain(" open")
 	})

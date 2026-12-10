@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { RouteNav } from "../src/RouteNav.ts"
-import { serverHtml } from "./kitHarness.ts"
+import { serverHtml } from "./kit-harness.ts"
 
 const items = [
 	{ id: "list", label: "List", href: "/team/eng?view=list" },

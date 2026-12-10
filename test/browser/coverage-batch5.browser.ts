@@ -36,11 +36,9 @@ it("archives a row swiped left far enough, and leaves one that moved too little"
 	mounted.push(m)
 	await find(m.root, "ul[aria-label=Inbox] li")
 	await commands.dragBy("ul[aria-label=Inbox] li:nth-child(3) > div:last-child", -30, 0)
-	await new Promise((r) => setTimeout(r, 500))
-	expect(m.root.querySelectorAll("ul[aria-label=Inbox] li")).toHaveLength(5)
 	await commands.dragBy("ul[aria-label=Inbox] li:first-child > div:last-child", -180, 0)
-	await until(() => m.root.querySelectorAll("ul[aria-label=Inbox] li").length === 4, "the row is archived")
-	expect(m.root.querySelector("p[role=status]")?.textContent).toBe("Archived Priya Raman.")
+	// only the far swipe archives: four rows left, and the one archived is the first
+	await until(() => m.root.querySelectorAll("ul[aria-label=Inbox] li").length === 4 && m.root.querySelector("p[role=status]")?.textContent === "Archived Priya Raman.", "the far-swiped row is archived")
 })
 
 it("does a row's action from its button, by keyboard", async () => {

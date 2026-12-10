@@ -6,7 +6,7 @@ import { commands, userEvent } from "vitest/browser"
 import { Block, plainText } from "../../src/Blocks.ts"
 import { Editor } from "../../src/Editor.ts"
 import { only } from "../../src/Emit.ts"
-import { caretAtEnd, find, mount, until } from "./harness.ts"
+import { caretAtEnd, find, mount, until, frames } from "./harness.ts"
 
 // Moving blocks in a real browser, with real pointer events: the handle drags a block (or every
 // chosen block) to where the line shows, across nests it under a toggle, Mod+Shift+arrows move it,
@@ -121,17 +121,17 @@ describe("moving blocks", () => {
 		await commands.pointTo("[data-block-handle] button", 3)
 		await commands.press(true)
 		await commands.pointTo("[data-block-handle] button", 8, 60, -2)
-		await new Promise((r) => setTimeout(r, 100))
+		await frames()
 		expect(steppedIn("l2")).toBe(false)
 		await commands.press(false)
-		await new Promise((r) => setTimeout(r, 150))
+		await frames()
 		expect(held()).toBe("Handbook | Time off | Notes | More")
 		// under a paragraph, half a step across is a drift: no nesting
 		await commands.pointTo(`[data-block="m"] [data-text]`, 3)
 		await commands.pointTo("[data-block-handle] button", 3)
 		await commands.press(true)
 		await commands.pointTo("[data-block-handle] button", 8, step * 0.7, -2)
-		await new Promise((r) => setTimeout(r, 100))
+		await frames()
 		expect(steppedIn("m")).toBe(false)
 		// a whole step across: the line steps in one level before the drop, and the drop nests it
 		await commands.pointTo("[data-block-handle] button", 8, step * 1.2, -2)

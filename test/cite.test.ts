@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { Attribution, attributionText } from "../src/Attribution.ts"
 import { CiteChip, CitedProse, CiteList, splitCitations } from "../src/Cite.ts"
-import { serverHtml } from "./kitHarness.ts"
+import { serverHtml } from "./kit-harness.ts"
 
 const forecast = { id: "s1", label: "1", title: "Q3 forecast.xlsx", source: "Drive", href: "/files/q3", kind: "file" }
 const email = { id: "s2", label: "2", title: "Ana's email", source: "Mail", kind: "email" }

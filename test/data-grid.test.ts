@@ -10,7 +10,7 @@ import { viewOf } from "../src/domain/Record.ts"
 import { Item, Outcome, type Property, Value } from "../src/Property.ts"
 import { DataGrid, DataGridEvents, DataGridMessage, type DataGridProps } from "../src/DataGrid.ts"
 import { showToast, ToastProvider } from "../src/Toast.ts"
-import { renderHtml } from "./kitHarness.ts"
+import { ssr } from "./kit-harness.ts"
 
 // K-TABLE: its logic as Stories, its server-rendered HTML, and its agent contract on TestHost.
 
@@ -689,7 +689,7 @@ describe("Table on the server", () => {
 	})
 
 	it("renders a grouped table as a treegrid with group rows", async () => {
-		const html = await renderHtml(DataGrid, props({ view: { groupBy: "status" } }))
+		const html = await ssr(DataGrid, props({ view: { groupBy: "status" } }))
 		expect(html).toContain('role="treegrid"')
 		expect(html).toMatch(/aria-level="1"[^>]*aria-expanded="true"|aria-expanded="true"[^>]*aria-level="1"/u)
 		expect(html).toContain('aria-label="Status: Todo, 2 rows"')
@@ -697,7 +697,7 @@ describe("Table on the server", () => {
 	})
 
 	it("shows the view's fields in its order, without hidden ones, and only the rows its filter keeps", async () => {
-		const html = await renderHtml(
+		const html = await ssr(
 			DataGrid,
 			props({
 				view: {
@@ -717,7 +717,7 @@ describe("Table on the server", () => {
 	})
 
 	it("shows every kind: stars, a currency right-aligned, links, file chips and #ERROR", async () => {
-		const html = await renderHtml(
+		const html = await ssr(
 			DataGrid,
 			crm({ fields: crmFields.map((f) => (f.key === "deals" ? { ...f, error: "Unknown field Deal" } : f)) }),
 		)
@@ -927,10 +927,10 @@ describe("Table ranges, fill, undo and columns", () => {
 	})
 
 	it("draws comfortable rows taller than compact ones", async () => {
-		const compact = await renderHtml(DataGrid, props())
-		const comfortable = await renderHtml(DataGrid, props({ density: "comfortable" }))
+		const compact = await ssr(DataGrid, props())
+		const comfortable = await ssr(DataGrid, props({ density: "comfortable" }))
 		expect(comfortable).not.toBe(compact)
-		expect(await renderHtml(DataGrid, props({ density: "comfortable", rowHeight: 32 }))).toBe(compact)
+		expect(await ssr(DataGrid, props({ density: "comfortable", rowHeight: 32 }))).toBe(compact)
 	})
 })
 

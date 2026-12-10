@@ -95,8 +95,7 @@ describe("choice controls in the browser", () => {
 		await userEvent.keyboard(" ")
 		await until(() => terms.getAttribute("aria-checked") === "true", "Space ticks it")
 		await userEvent.keyboard("{Enter}")
-		await new Promise((r) => setTimeout(r, 100))
-		expect(terms.getAttribute("aria-checked")).toBe("true")
+		// Enter leaves it ticked: had it unticked the box, the label's click would tick it again
 		await userEvent.click(mounted.root.querySelector("label span")!)
 		await until(() => terms.getAttribute("aria-checked") === "false", "its label unticks it")
 		// the field's <label for> names the box and toggles it

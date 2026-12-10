@@ -4,7 +4,7 @@ import { Story, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { Suggest, SuggestEvents, SuggestMessage, type SuggestProps, SuggestStatus } from "../src/Suggest.ts"
-import { agentPage, renderHtml, run, serverHtml } from "./kitHarness.ts"
+import { agentPage, run, serverHtml, ssr } from "./kit-harness.ts"
 
 const pending: SuggestProps = {
 	id: "s1",
@@ -50,11 +50,11 @@ describe("K-SUGGEST", () => {
 		))
 
 	it("shows an undone suggestion neutrally, re-applied only when the app offers it", async () => {
-		const undone = await renderHtml(Suggest, { ...pending, status: "undone" })
+		const undone = await ssr(Suggest, { ...pending, status: "undone" })
 		expect(undone).toContain("Assignee: Ana Ruiz · Undone")
 		expect(undone).not.toContain("<button")
 		expect(undone).not.toContain('role="alert"')
-		const again = await renderHtml(Suggest, { ...pending, status: "undone", reapply: "Apply again" })
+		const again = await ssr(Suggest, { ...pending, status: "undone", reapply: "Apply again" })
 		expect(again).toContain('aria-label="Apply again: Ana Ruiz"')
 		await Effect.runPromise(
 			Effect.scoped(
@@ -76,12 +76,12 @@ describe("K-SUGGEST", () => {
 	})
 
 	it("server-renders a named group with accept, dismiss and why, and an auto-applied value with undo", async () => {
-		const html = await renderHtml(Suggest, pending)
+		const html = await ssr(Suggest, pending)
 		expect(html).toContain('aria-label="Suggested Assignee: Ana Ruiz"')
 		expect(html).toContain('aria-label="Accept Ana Ruiz"')
 		expect(html).toContain('aria-label="Dismiss Ana Ruiz"')
 		expect(html).toMatch(/popovertarget="suggest-why-s1"/u)
-		const auto = await renderHtml(Suggest, { ...pending, status: "auto-applied" })
+		const auto = await ssr(Suggest, { ...pending, status: "auto-applied" })
 		expect(auto).toContain("applied automatically")
 		expect(auto).toContain('aria-label="Undo Ana Ruiz"')
 		const card = await serverHtml((h) =>

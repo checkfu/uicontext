@@ -4,7 +4,7 @@ import { Story, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { Summary, SummaryEvents, SummaryMessage, type SummaryProps, SummaryStatus } from "../src/Summary.ts"
-import { agentPage, renderHtml, run } from "./kitHarness.ts"
+import { agentPage, run, ssr } from "./kit-harness.ts"
 
 const done: SummaryProps = {
 	id: "discussion",
@@ -50,32 +50,32 @@ describe("K-SUMMARY", () => {
 	})
 
 	it("server-renders citations as chips, the sources, a stale mark, and each end state", async () => {
-		const html = await renderHtml(Summary, { ...done, stale: true, staleReason: "Two new comments" })
+		const html = await ssr(Summary, { ...done, stale: true, staleReason: "Two new comments" })
 		expect(html).toContain('aria-label="Discussion summary"')
 		expect(html).toContain("Source 1: Ana's comment")
 		expect(html).toContain("2 sources")
 		expect(html).toContain("Out of date")
 		expect(html).toContain("Regenerate")
-		const waiting = await renderHtml(Summary, { ...done, status: "waiting", text: "", waitingLabel: "Searching…" })
+		const waiting = await ssr(Summary, { ...done, status: "waiting", text: "", waitingLabel: "Searching…" })
 		expect(waiting).toContain("Searching…")
 		expect(waiting).toContain('aria-busy="true"')
 		expect(waiting).toContain("Stop")
-		const failed = await renderHtml(Summary, { ...done, status: "failed", text: "", notice: "The model timed out." })
+		const failed = await ssr(Summary, { ...done, status: "failed", text: "", notice: "The model timed out." })
 		expect(failed).toContain('role="alert"')
 		expect(failed).toContain("Try again")
-		const empty = await renderHtml(Summary, { ...done, status: "empty", text: "", sources: [], notice: "No answer in the pages you can see." })
+		const empty = await ssr(Summary, { ...done, status: "empty", text: "", sources: [], notice: "No answer in the pages you can see." })
 		expect(empty).toContain("No answer in the pages you can see.")
-		const refused = await renderHtml(Summary, { ...done, status: "refused", text: "", notice: "Summaries need a paid plan." })
+		const refused = await ssr(Summary, { ...done, status: "refused", text: "", notice: "Summaries need a paid plan." })
 		expect(refused).toContain("Summaries need a paid plan.")
 		expect(refused).not.toContain("Regenerate")
 		expect(html).toContain("Generated 5 minutes ago")
 		expect(html).toContain('datetime="2026-03-12T09:55:00Z"')
-		const long = await renderHtml(Summary, { ...done, collapseAfter: 10 })
+		const long = await ssr(Summary, { ...done, collapseAfter: 10 })
 		expect(long).toContain('aria-expanded="false"')
 	})
 
 	it("keeps its run button in place while a run goes, inert, so focus isn't dropped", async () => {
-		const html = await renderHtml(Summary, { ...done, status: "streaming" })
+		const html = await ssr(Summary, { ...done, status: "streaming" })
 		expect(html).toContain('aria-disabled="true"')
 		expect(html).toContain("Regenerate")
 		await story({ ...done, status: "streaming" }, (s) => {
@@ -85,14 +85,14 @@ describe("K-SUMMARY", () => {
 	})
 
 	it("hides citation markers while the text streams, so no raw brackets flash", async () => {
-		const html = await renderHtml(Summary, { ...done, status: "streaming", text: "Checkout fails for EU cards [1]. A fix [2" })
+		const html = await ssr(Summary, { ...done, status: "streaming", text: "Checkout fails for EU cards [1]. A fix [2" })
 		expect(html).toContain("Checkout fails for EU cards.")
 		expect(html).not.toContain("[1]")
 		expect(html).not.toContain("[2")
 	})
 
 	it("keeps showing a run that cannot be cancelled without rendering Stop", async () => {
-		const html = await renderHtml(Summary, { ...done, status: "streaming", can: ["regenerate"] })
+		const html = await ssr(Summary, { ...done, status: "streaming", can: ["regenerate"] })
 		expect(html).toContain("Checkout fails for EU cards")
 		expect(html).toContain('aria-busy="true"')
 		expect(html).not.toContain("Stop")

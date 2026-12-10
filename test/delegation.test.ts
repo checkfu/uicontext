@@ -2,7 +2,7 @@ import { Story } from "effect/ui/testing"
 import { describe, expect, it } from "vitest"
 import { DelegationMessage } from "../src/Delegation.core.ts"
 import { Delegation, DelegationEvents, type DelegationProps, statusKey } from "../src/Delegation.ts"
-import { renderHtml } from "./kitHarness.ts"
+import { ssr } from "./kit-harness.ts"
 
 // A record handed to an agent: when each request may go, what the status line says, and the panel.
 
@@ -54,7 +54,7 @@ describe("Delegation", () => {
 	})
 
 	it("renders the plan, the steps and a field to steer the agent", async () => {
-		const html = await renderHtml(Delegation, {
+		const html = await ssr(Delegation, {
 			...props,
 			session: {
 				...running,

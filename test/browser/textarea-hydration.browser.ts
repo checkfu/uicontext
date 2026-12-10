@@ -2,7 +2,7 @@ import { Html, HtmlHydrate, HtmlServer } from "effect/ui/html"
 import { Effect, Fiber, Schema } from "effect"
 import { expect, it } from "vitest"
 import { ShowText } from "../../src/ShowText.ts"
-import { until } from "./harness.ts"
+import { until, frames } from "./harness.ts"
 
 // A textarea with a starting value, drawn on the server and then hydrated, still shows its text.
 // Hydration drops the server's text node, so without ShowText the field comes up empty.
@@ -24,7 +24,7 @@ it("keeps a server-drawn textarea's text after hydration", async () => {
 	try {
 		const field = root.querySelector("textarea")!
 		await until(() => field.childNodes.length === 0, "hydration took over the field")
-		await new Promise((resolve) => setTimeout(resolve, 50))
+		await frames()
 		expect(field.value).toBe(text)
 	} finally {
 		await Effect.runPromise(Fiber.interrupt(fiber))

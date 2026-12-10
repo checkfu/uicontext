@@ -7,7 +7,7 @@ import {
 	conditionOperators, conditionsHold, conditionsOf, encodeConditions, ruleGroups, ruleHolds, StepConfigurator, StepPanel, StepPanelEvents, type StepPanelProps,
 } from "../src/StepPanel.ts"
 import { ruleEdits } from "../src/StepPanel.core.ts"
-import { agentPage, run } from "./kitHarness.ts"
+import { agentPage, run } from "./kit-harness.ts"
 
 const scoped = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect))
 

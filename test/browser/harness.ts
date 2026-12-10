@@ -74,6 +74,15 @@ export const until = (check: () => boolean, what: string) =>
 		{ timeout: WAIT },
 	)
 
+/**
+ * Waits `count` animation frames: the browser's layout, observer callbacks and the page's own updates
+ * run between them. For a check that something did not happen, wait on a later step instead when the
+ * test has one.
+ */
+export const frames = async (count = 2) => {
+	for (let i = 0; i < count; i++) await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)))
+}
+
 /** What a screen reader calls `element`: its aria-label, or its text outside aria-hidden parts. */
 export const spokenName = (element: Element): string => {
 	const label = element.getAttribute("aria-label")

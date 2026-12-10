@@ -7,7 +7,7 @@ import { Outcome } from "../../src/domain/Outcome.ts"
 import { BookingDetails, BookingPage } from "../../src/schedule/Booking.ts"
 import { expandEvents, moveOccurrence, ScheduleEvent } from "../../src/schedule/Events.ts"
 import { TimeGrid } from "../../src/schedule/TimeGrid.ts"
-import { find, mount, until } from "./harness.ts"
+import { find, mount, until, frames } from "./harness.ts"
 
 // The time grid and the booking page, driven by a real mouse and keyboard: a drag makes an event,
 // moves one and changes its end; the keyboard makes one with no pointer at all; a visitor books a
@@ -91,7 +91,7 @@ describe("time grid", () => {
 		const root = start()
 		await find(root, '[data-tg-occurrence="retro"]')
 		await commands.dragBy('[data-tg-occurrence="retro"]', 0, 96)
-		await new Promise((resolve) => setTimeout(resolve, 200))
+		await frames()
 		expect(said(root)).toBe("")
 	})
 

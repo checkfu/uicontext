@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { Dialog } from "../../src/Dialog.ts"
 import { Popover, PopoverTrigger } from "../../src/Popover.ts"
-import { mount } from "./harness.ts"
+import { mount, until } from "./harness.ts"
 
 // A popover inside a dialog joins the kit's dismissal stack: Escape closes the popover, then the
 // dialog; a press inside the dialog but outside the popover closes only the popover.
@@ -44,14 +44,6 @@ const Host = Html.component({
 
 let dispose = () => {}
 afterEach(() => dispose())
-
-const until = async (check: () => boolean, what: string) => {
-	for (let i = 0; i < 100; i++) {
-		if (check()) return
-		await new Promise((resolve) => setTimeout(resolve, 20))
-	}
-	throw new Error(`timed out: ${what}`)
-}
 
 const popoverOpen = () => document.getElementById("pick")?.matches(":popover-open") === true
 const dialogOpen = () => document.querySelector('[role="dialog"][aria-label="Edit"], [role="dialog"]:has(h2)')?.checkVisibility() === true

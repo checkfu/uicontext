@@ -12,7 +12,7 @@ import {
 	type ConversationViewProps,
 } from "../src/Conversation.ts"
 import type { Actor } from "../src/domain/Actor.ts"
-import { agentPage, renderHtml, run } from "./kitHarness.ts"
+import { agentPage, run, ssr } from "./kit-harness.ts"
 import { ThreadBodyHost } from "./thread-body.fixture.ts"
 
 // K-THREAD with per-message actions (ConversationView): buttons per message, a request per click, and an
@@ -63,7 +63,7 @@ describe("K-THREAD read-only requirements", () => {
 
 describe("K-THREAD actions", () => {
 	it("renders each message's actions as buttons in a named group, and none where there are none", async () => {
-		const html = await renderHtml(ConversationView, props)
+		const html = await ssr(ConversationView, props)
 		expect(html).toMatch(/<ol [^>]*aria-label="Conversation"/u)
 		expect(html).toMatch(/role="group" aria-label="Actions for Ada&#x27;s message"|role="group" aria-label="Actions for Ada's message"/u)
 		expect(html).toMatch(/<button type="button"[^>]*>Delete<\/button>/u)
@@ -162,12 +162,12 @@ describe("K-THREAD actions' agent contract", () => {
 describe("K-THREAD custom body", () => {
 	it("renders independent bodies for exact message IDs in a single ordered list", async () => {
 		const base = { appearance: "light", loaded: true }
-		const html = await renderHtml(ThreadBodyHost, { ...base, bodyMessageIds: ["brief-B", "brief-D"] })
+		const html = await ssr(ThreadBodyHost, { ...base, bodyMessageIds: ["brief-B", "brief-D"] })
 		expect(html.match(/<ol[ >]/gu)).toHaveLength(1)
 		expect(html).toMatch(/Plain reply A[\s\S]*Delivered brief B[\s\S]*Plain reply C[\s\S]*Delivered brief D[\s\S]*Pending reply E/u)
 		expect(html).not.toContain("Original brief B snapshot")
 		expect(html).not.toContain("Original brief D snapshot")
-		const fallback = await renderHtml(ThreadBodyHost, { ...base, bodyMessageIds: ["brief", "brief-D"] })
+		const fallback = await ssr(ThreadBodyHost, { ...base, bodyMessageIds: ["brief", "brief-D"] })
 		expect(fallback).toContain("Original brief B snapshot")
 		expect(fallback).not.toContain("Morning Brief B")
 		expect(fallback).toContain("Delivered brief D")

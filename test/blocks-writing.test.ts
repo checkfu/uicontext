@@ -20,7 +20,7 @@ import {
 	updateBlock,
 } from "../src/Blocks.ts"
 import { BlocksView } from "../src/EditorBlocks.ts"
-import { serverHtml } from "./kitHarness.ts"
+import { serverHtml } from "./kit-harness.ts"
 
 // Writing a long document: the edges found by typing, pasting and linking in a real browser.
 

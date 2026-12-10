@@ -27,10 +27,10 @@ it("picks to the limit, says why one more is refused, and Escape keeps the picks
 	expect(chips(m.root)).toHaveLength(3)
 	// a closed list: Escape would clear the field's value; here it leaves every pick
 	await userEvent.keyboard("{Escape}{Escape}")
-	await new Promise((resolve) => setTimeout(resolve, 100))
-	expect(chips(m.root)).toEqual(["us-east-1", "eu-central-1", "eu-west-1"])
+	// Backspace lands after both Escapes, so the two picks it leaves show Escape took none
 	await userEvent.keyboard("{Backspace}")
 	await until(() => chips(m.root).length === 2, "Backspace removes the last pick")
+	expect(chips(m.root)).toEqual(["us-east-1", "eu-central-1"])
 })
 
 it("opens on a right click with the row's entries and reports the row it was for", async () => {

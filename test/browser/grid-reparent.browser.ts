@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
 import { DataGrid } from "../../src/DataGrid.ts"
-import { find, mount, until } from "./harness.ts"
+import { find, mount, until, frames } from "./harness.ts"
 
 const HostMessage = UiSchema.TaggedEnum({ ToggledPanel: {} })
 const records = Array.from({ length: 400 }, (_, i) => ({ id: `r${i}`, title: `Record ${i + 1}`, values: { stage: "draft" } }))
@@ -63,7 +63,8 @@ const visibleRows = (root: HTMLElement) => {
 		return box.height > 0 && box.bottom > viewport.top + 40 && box.top < viewport.bottom
 	}).length
 }
-const settle = () => new Promise((resolve) => setTimeout(resolve, 300))
+// a moved grid re-measures over the next frames; rows that would vanish have vanished by then
+const settle = () => frames(3)
 
 describe("Data Grid moved to a new parent", () => {
 	it("keeps its rows when a side panel opens and closes beside it", async () => {

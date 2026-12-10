@@ -96,10 +96,9 @@ it("picks a slash command from the keyboard, and Enter while composing with an I
 	field.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }))
 	field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, isComposing: true }))
 	field.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "" }))
-	await new Promise((resolve) => setTimeout(resolve, 100))
-	expect(output.dataset["sent"]).toBe("")
-	await userEvent.keyboard("{Enter}")
-	await until(() => output.dataset["sent"] === "review|/review the tax change|", "the command is sent")
+	// the Enter that ends a composition sends nothing: one more letter, then Enter, sends it all as one
+	await userEvent.keyboard("s{Enter}")
+	await until(() => output.dataset["sent"] === "review|/review the tax changes|", "the command is sent")
 })
 
 it("stops a running agent with Escape in an empty field", async () => {
