@@ -88,6 +88,22 @@ describe("issue tracker: sample workspace", () => {
 			expect((yield* Effect.flip(issues.update({ id: "WEB-40", key: "parent", value: "WEB-40" })))._tag).toBe("IssueRefused")
 		})))
 
+	it("carries each issue's description as a summary for a peek, and keeps it current", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const listed = (id: string) => Effect.map(issues.list, (all) => all.find((i) => i.id === id))
+			expect((yield* listed("WEB-40"))?.summary).toBe("Clicking Pay after a field error clears the error, but the button stays disabled until a reload.\nSeen on Safari and Chrome. Every retry after the first.")
+			expect((yield* listed("WEB-41"))?.summary).toBeUndefined()
+			// an edit keeps it, a new description replaces it, an empty one takes it off
+			expect((yield* issues.update({ id: "WEB-40", key: "priority", value: "high" })).summary).toMatch(/^Clicking Pay/)
+			yield* issues.describe("WEB-40", [{ id: "b", type: "paragraph", content: [{ text: "Only this now." }] }])
+			expect((yield* listed("WEB-40"))?.summary).toBe("Only this now.")
+			yield* issues.describe("WEB-40", [])
+			expect((yield* listed("WEB-40"))?.summary).toBeUndefined()
+			const created = yield* issues.create({ title: "Long one", values: { team: "web" }, description: "x".repeat(500) })
+			expect(created.summary).toBe(`${"x".repeat(400)}…`)
+		})))
+
 	it("lists sub-issues by their parent", () =>
 		run(Effect.gen(function* () {
 			const issues = yield* Issues

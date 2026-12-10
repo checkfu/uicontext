@@ -29,7 +29,7 @@ const { t } = labels(peekLabels)
 // focused button's.
 //
 // `variant: "card"` draws it as a quick look instead: a card floating at the top end of the view, over
-// its rows, with the record's id, title, a line of its values and its note. It doesn't take focus, so
+// its rows, with the record's id, title, a line of its values and its summary (or note). It doesn't take focus, so
 // the view keeps its keys: the list and the board move it with their focus (and the pointer), and
 // Space or Escape there closes it. The view must be positioned (`position: relative`).
 
@@ -157,8 +157,11 @@ export const peekKey = <M>(
 	return by === undefined || options.onStep === undefined ? undefined : options.onStep(by)
 }
 
+/** What a peek says about a record: its summary, or else its note. */
+const about = (record: Item | undefined) => [record?.summary, record?.note].find((text) => text !== undefined && text.trim() !== "")
+
 /**
- * A record's note and fields as labels and values: what a peek shows inside its sheet. A view of its
+ * A record's summary and fields as labels and values: what a peek shows inside its sheet. A view of its
  * own, so a page can draw a peek's contents elsewhere, such as in a picture of it.
  */
 export const PeekFields = <M>(
@@ -171,7 +174,7 @@ export const PeekFields = <M>(
 	return h.div
 		.attrs(sx(styles.body))
 		.children(
-			record?.note !== undefined && h.p.attrs(sx(styles.note)).children(record.note),
+			about(record) !== undefined && h.p.attrs(sx(styles.note)).children(about(record)),
 			h.dl.attrs(sx(styles.fields)).children(
 				...options.fields.flatMap((field) => {
 					const value = read(field.key)
@@ -220,7 +223,7 @@ const PeekCard = <M>(h: Html.H<M>, options: PeekOptions<M>, record: Item, title:
 						h.span.key(field.key).attrs({ title: field.label }).children(ValueView(h, { property: field, value, locale: localeOf(h, options.locale) })),
 					),
 				),
-			record.note !== undefined && record.note !== "" ? h.p.attrs(sx(styles.cardNote)).children(record.note) : h.p.attrs(sx(styles.cardEmpty)).children(t(h, "peek.noNote")),
+			about(record) !== undefined ? h.p.attrs(sx(styles.cardNote)).children(about(record)) : h.p.attrs(sx(styles.cardEmpty)).children(t(h, "peek.noNote")),
 			(options.position !== undefined || options.onOpen !== undefined) &&
 				h.div.attrs(sx(styles.cardFoot)).children(
 					h.span

@@ -173,6 +173,8 @@ export const Item = /* @__PURE__ */ Schema.Struct({
 	cells: Schema.optional(Schema.Record(Schema.String, CellState)),
 	/** a muted line after the title: "Waiting for review", "Changed by the rule Weekly triage" */
 	note: Schema.optional(Schema.String),
+	/** what it's about, for a peek to show and rows to leave out: an issue's description as plain text */
+	summary: Schema.optional(Schema.String),
 	/** something is working on it (a spinner mark): "Suggestions processing" */
 	busy: Schema.optional(Schema.String),
 	/** draws attention: rows that need the person */
