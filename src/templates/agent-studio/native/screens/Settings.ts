@@ -16,7 +16,9 @@ import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListRepos } from "../../queries/ListRepos.ts"
 import { Workspaces } from "../../services/Workspaces.ts"
 import { actionOf, actionsProblem, draftOfAction } from "../../domain/Run.ts"
-import { editsActions, PERMISSIONS, RepoSettings, RULE_KINDS, ruleProblem, ruleWords } from "../../domain/Settings.ts"
+import { connectionLine, connectionReposOf, connectorOf, editsActions, PERMISSIONS, RepoSettings, RULE_KINDS, ruleProblem, ruleWords } from "../../domain/Settings.ts"
+import { ConnectorCard } from "../../../../native/Connect.ts"
+import { only } from "../../../../Emit.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
@@ -36,6 +38,9 @@ import { AgentFields } from "../AgentFields.ts"
 const SettingsMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 	PressedConnection: { id: Schema.String, connected: Schema.Boolean },
+	/** an app's detail: what it may do, where, and why it stopped */
+	PressedApp: { id: Schema.NullOr(Schema.String) },
+	PickedAppRepos: { id: Schema.String, values: Schema.Array(Schema.String) },
 	PressedRevoke: { id: Schema.NullOr(Schema.String) },
 	ConfirmedRevoke: { id: Schema.String },
 	Settled: {},
@@ -105,7 +110,7 @@ const withAction = (repo: RepoSettings, form: ActionForm, remove: boolean): Repo
 
 /** Connects an app or disconnects it, then reads the settings again. */
 export class SetConnection extends Command.Service<SetConnection>()("agent-studio/native/SetConnection", {
-	args: { id: Schema.String, connected: Schema.Boolean },
+	args: { id: Schema.String, connected: Schema.optional(Schema.Boolean), repos: Schema.optional(Schema.NullOr(Schema.Array(Schema.String))) },
 	success: Schema.Void,
 	error: WorkspaceRefused,
 }) {
@@ -143,6 +148,8 @@ export const Settings = Native.component({
 	props: Schema.Struct({ page: Schema.optional(PageProp) }),
 	model: Schema.Struct({
 		busy: Schema.NullOr(Schema.String), revoking: Schema.optional(Schema.NullOr(Schema.String)),
+		/** the app whose detail is open */
+		app: Schema.optional(Schema.NullOr(Schema.String)),
 		action: Schema.optional(Schema.NullOr(ActionForm)), actionError: Schema.optional(Schema.NullOr(Schema.String)),
 		/** the rule being written, for one repository */
 		rule: Schema.optional(Schema.NullOr(RuleDraft)), ruleError: Schema.optional(Schema.NullOr(Schema.String)),
@@ -160,6 +167,16 @@ export const Settings = Native.component({
 			onSuccess: () => SettingsMessage.Settled(),
 			onFailure: (e) => SettingsMessage.Failed({ reason: e.reason }),
 		})))),
+		PressedApp: ($, { id }) => $.evolve({ app: id }),
+		PickedAppRepos: ($, { id, values }) => {
+			const settings = AsyncResult.isSuccess($.queries.settings) ? $.queries.settings.value : null
+			const app = settings?.connections.find((c) => c.id === id)
+			return app === undefined || settings === null || $.model.busy !== null ? $.model
+				: $.evolve({ busy: id }).run(SetConnection.make({ id, repos: connectionReposOf(values, settings.repos.map((r) => r.repo)) }).pipe(Command.match({
+					onSuccess: () => SettingsMessage.Settled(),
+					onFailure: (e) => SettingsMessage.Failed({ reason: e.reason }),
+				})))
+		},
 		PressedRevoke: ($, { id }) => $.evolve({ revoking: id }),
 		ConfirmedRevoke: ($, { id }) => ($.model.busy !== null ? $.model : $.evolve({ busy: id, revoking: null }).run(RevokeGrant.make({ id }).pipe(Command.match({
 			onSuccess: () => SettingsMessage.Settled(),
@@ -258,6 +275,7 @@ export const Settings = Native.component({
 		const names = AsyncResult.getOrElse(h.queries.repos, () => [])
 		const grants = settings.grants ?? []
 		const revoking = grants.find((g) => g.id === model.revoking)
+		const app = settings.connections.find((c) => c.id === model.app)
 		const day = (iso: string) => formatTime(iso, {}, { month: "short", day: "numeric" })
 		const list = AsyncResult.getOrElse(h.queries.models, () => models)
 		const defaults = settings.defaults ?? []
@@ -371,19 +389,20 @@ export const Settings = Native.component({
 				GroupedSection(h, {
 					key: "connections",
 					title: "Connected apps",
+					note: "Tap one to see what it may do and where.",
 					rows: settings.connections.map((c) => GroupedRow(h, {
 						key: c.id,
 						label: c.name,
-						detail: c.status === "failed" ? "Stopped answering" : c.status === "connected" ? `Connected${c.account === undefined ? "" : ` · ${c.account}`}` : c.description ?? "Not connected",
-						end: Button(h, {
-							label: c.status === "connected" ? "Disconnect" : c.status === "failed" ? "Reconnect" : "Connect",
-							size: "sm",
-							emphasis: c.status === "connected" ? "outline" : "solid",
-							busy: model.busy === c.id,
-							disabled: model.busy !== null && model.busy !== c.id,
-							onPress: SettingsMessage.PressedConnection({ id: c.id, connected: c.status !== "connected" }),
-							testID: `connection-${c.id}`,
-						}),
+						detail: connectionLine(c, settings.repos.length),
+						onPress: SettingsMessage.PressedApp({ id: c.id }),
+						// a stopped app reconnects from its row; the rest open their detail
+						...(c.status === "failed" || c.status === "expired" ? {
+							end: Button(h, {
+								label: "Reconnect", size: "sm", emphasis: "outline", busy: model.busy === c.id, disabled: model.busy !== null && model.busy !== c.id,
+								onPress: SettingsMessage.PressedConnection({ id: c.id, connected: true }), testID: `connection-${c.id}`,
+							}),
+						} : {}),
+						testID: `app-${c.id}`,
 					})),
 				}),
 				settings.grants !== undefined && GroupedSection(h, {
@@ -403,6 +422,22 @@ export const Settings = Native.component({
 							onPress: SettingsMessage.PressedRevoke({ id: g.id }), testID: `revoke-${g.id}`,
 						}),
 					})),
+				}),
+				Sheet(h, {
+					key: "app", open: app !== undefined, title: app?.name ?? "", size: "lg",
+					onOpenChange: (open) => (open ? undefined : SettingsMessage.PressedApp({ id: null })),
+					children: app === undefined ? [] : [
+						ConnectorCard(h, {
+							key: `app-${app.id}`,
+							props: connectorOf(app, settings.repos.map((r) => ({ id: r.repo, name: names.find((n) => n.id === r.repo)?.name ?? r.repo })), { busy: model.busy === app.id }),
+							onEmit: only({
+								RequestedConnect: () => SettingsMessage.PressedConnection({ id: app.id, connected: true }),
+								RequestedReconnect: () => SettingsMessage.PressedConnection({ id: app.id, connected: true }),
+								RequestedDisconnect: () => SettingsMessage.PressedConnection({ id: app.id, connected: false }),
+								RequestedApplies: ({ values }) => SettingsMessage.PickedAppRepos({ id: app.id, values }),
+							}),
+						}),
+					],
 				}),
 				Sheet(h, {
 					key: "action", open: model.action != null, title: model.action == null || model.action.index < 0 ? "New action" : `Edit ${model.action.name.trim() || "action"}`, size: "lg",

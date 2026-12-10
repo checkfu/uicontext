@@ -69,9 +69,13 @@ export const sampleSettings = (list: ReadonlyArray<Repo>): StudioSettings => ({
 		{ name: "summarize", description: "Summarize what changed and why", body: "Summarize what changed on this branch and why, in a few plain sentences for the pull request." },
 	],
 	connections: [
-		{ id: "issues", name: "Issue tracker", kind: "app", description: "Read and update the issues a task comes from", status: "connected", account: "Fieldwork" },
-		{ id: "errors", name: "Error monitoring", kind: "app", description: "Read the errors and stack traces behind a bug", status: "available" },
-		{ id: "docs", name: "Docs server", kind: "server", description: "Look up the team’s internal docs while working", status: "failed", account: "docs.fieldwork.internal" },
+		{ id: "issues", name: "Issue tracker", kind: "app", description: "Read and update the issues a task comes from", status: "connected", account: "Fieldwork", scopes: ["Read issues", "Write issues", "Comment"] },
+		{ id: "errors", name: "Error monitoring", kind: "app", description: "Read the errors and stack traces behind a bug", status: "available", scopes: ["Read errors", "Read releases"] },
+		{
+			id: "docs", name: "Docs server", kind: "server", description: "Look up the team’s internal docs while working", status: "failed", account: "docs.fieldwork.internal",
+			scopes: ["Search docs", "Read pages"], ...(list[0] === undefined ? {} : { repos: [list[0].id] }), error: "It stopped answering on Nov 29. Reconnect to try again.",
+		},
+		{ id: "designs", name: "Design files", kind: "app", description: "Open the designs a change is built from", status: "expired", account: "Rohan Mehta", scopes: ["Read files", "Export images"], error: "Its sign-in expired on Nov 27. Reconnect to sign in again." },
 	],
 	grants: [
 		{ id: "grant-laptop", name: "Editor on my laptop", scope: "drive", repo: "fieldwork/web", expiresAt: "2026-12-28T12:00:00.000Z", status: "active", lastUsedAt: "2026-11-30T08:10:00.000Z" },

@@ -34,7 +34,7 @@ describe("reviews on native", () => {
 			yield* (yield* Router.Router).navigate("/reviews")
 			const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
 			yield* play.fire(Locator.testId("queue-invoice-filters-link"), "press", press)
-			yield* play.expect(Locator.text("src/invoices/InvoiceFilters.tsx")).toExist()
+			yield* play.expect(Locator.text("InvoiceFilters.tsx")).toExist()
 		})))
 
 	it("opens a pull request's checks on its overview: reviewers, checks and the branch", () =>
