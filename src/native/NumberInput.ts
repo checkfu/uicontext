@@ -175,7 +175,7 @@ const styles = themed((t) => ({
 	stepEnd: { borderStartWidth: t.stroke.hairline, borderColor: t.color.line },
 	pressed: { backgroundColor: t.color.hover },
 	off: { opacity: 0.4 },
-	disabled: { opacity: 0.5 },
+	disabled: { opacity: t.state.disabled },
 	description: { ...t.type.meta, fontWeight: t.weight.regular, color: t.color.muted },
 	error: { ...t.type.meta, color: t.color.danger },
 } as const))

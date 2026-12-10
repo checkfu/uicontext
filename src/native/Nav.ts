@@ -57,7 +57,7 @@ const styles = themed((t) => ({
 	actionLabel: { ...t.type.control, fontSize: t.font.lg, color: t.color.fg },
 	danger: { color: t.color.danger },
 	why: { ...t.type.meta, color: t.color.muted },
-	disabled: { opacity: 0.5 },
+	disabled: { opacity: t.state.disabled },
 } as const))
 
 const RIGHT = "M9 6l6 6-6 6"

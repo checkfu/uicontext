@@ -55,7 +55,7 @@ const styles = themed((t) => ({
 	groupLabel: { ...t.type.meta, color: t.color.faint, paddingHorizontal: t.space.md, paddingTop: t.space.sm, paddingBottom: t.space.xs },
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.md, borderRadius: t.corner.control, borderCurve: "continuous" },
 	rowActive: { backgroundColor: t.color.selected },
-	rowDisabled: { opacity: 0.5 },
+	rowDisabled: { opacity: t.state.disabled },
 	labels: { flex: 1, minWidth: 0 },
 	label: { ...t.type.control, fontSize: t.font.lg, color: t.color.fg },
 	labelDanger: { color: t.color.danger },

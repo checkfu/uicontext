@@ -92,7 +92,7 @@ const styles = themed((t) => ({
 	quiet: { backgroundColor: t.color.raised, borderColor: t.color.lineStrong },
 	invalid: { borderColor: t.color.danger },
 	pressed: { backgroundColor: t.color.hover },
-	disabled: { opacity: 0.5 },
+	disabled: { opacity: t.state.disabled },
 	value: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg, flex: 1 },
 	empty: { color: t.color.faint },
 	clear: { width: t.density.control, height: t.density.control, alignItems: "center", justifyContent: "center" },

@@ -125,7 +125,7 @@ const styles = themed((t) => ({
 	head: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: t.space.lg },
 	label: { ...t.type.control, color: t.color.fg, flexShrink: 1 },
 	value: { ...t.type.control, color: t.color.muted, fontVariant: ["tabular-nums"] },
-	disabled: { opacity: 0.5 },
+	disabled: { opacity: t.state.disabled },
 	// the control is a full touch target tall; the track runs through its middle, inset by half a thumb
 	control: { height: t.density.control, justifyContent: "center", marginHorizontal: THUMB / 2 },
 	track: { height: 4, borderRadius: t.corner.pill, backgroundColor: t.color.selected },

@@ -75,7 +75,7 @@ const DISABLED = [
 	"Property[key.value=/disabled/] > ObjectExpression > Property[key.name='opacity'] > Literal[raw=/^0?\\.\\d+$/]",
 	"Property[key.name='opacity'] > ObjectExpression > Property[key.value=/disabled/] > Literal[raw=/^0?\\.\\d+$/]",
 	"Property[key.name=/[Dd]isabled/] > ObjectExpression > Property[key.name='opacity'] > Literal[raw=/^0?\\.\\d+$/]",
-].map((selector) => ({ selector, message: "Fade a disabled control to state.disabled." }))
+].map((selector) => ({ selector, message: "Fade a disabled control to state.disabled (t.state.disabled on Native)." }))
 
 // A loop runs at one of the theme's loop speeds (motion.spin, pulse, blink, sweep), or a multiple of one.
 const LOOP_SPEED = {
@@ -845,7 +845,8 @@ export default [
 	// the kit's own pieces hold for one time
 	{
 		files: ["src/native/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES, INLINE_STATE, HOLD] },
+		ignores: ["src/native/tokens.ts"],
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES, INLINE_STATE, HOLD, ...DISABLED] },
 	},
 	{
 		files: ["src/**/*.ts"],

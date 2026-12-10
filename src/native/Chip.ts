@@ -60,7 +60,7 @@ const styles = themed((t) => ({
 	pressable: { height: t.density.control, minWidth: t.density.control + t.space.lg, paddingHorizontal: t.space.lg, justifyContent: "center" },
 	pressed: { backgroundColor: t.color.hover, transform: [{ scale: t.motion.press }] },
 	selected: { borderColor: t.color.fg, backgroundColor: t.color.fg },
-	disabled: { opacity: 0.5 },
+	disabled: { opacity: t.state.disabled },
 	removable: { paddingEnd: 0, gap: 0 },
 	label: { ...t.type.control, fontWeight: t.weight.regular, fontSize: t.font.sm, flexShrink: 1, color: t.color.fg },
 	labelSelected: { color: t.color.panel },

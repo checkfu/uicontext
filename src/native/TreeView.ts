@@ -41,7 +41,7 @@ const styles = themed((t) => ({
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.sm, minHeight: t.density.row, paddingEnd: t.space.md, borderRadius: t.corner.control, borderCurve: "continuous" },
 	selected: { backgroundColor: t.color.selected },
 	pressed: { backgroundColor: t.color.hover },
-	disabled: { opacity: 0.5 },
+	disabled: { opacity: t.state.disabled },
 	chevron: { width: 16, height: 16, alignItems: "center", justifyContent: "center" },
 	open: { transform: [{ rotate: "90deg" }] },
 	label: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg, flexShrink: 1 },
