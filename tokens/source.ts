@@ -66,6 +66,8 @@ export const semantic = {
 		overlay: pair("#ffffff", "#18181b"),
 		hover: pair("#f4f4f5", "#1f1f23"),
 		selected: pair("#efeff1", "#27272a"),
+		/** a row or ghost control held down: a step past hover, there at once */
+		pressed: pair("#e9e9ec", "#2c2c30"),
 		line: pair("#ececef", "#232327"),
 		lineStrong: pair("#e2e2e6", "#303036"),
 		controlLine: pair("#86868d", "#7c7c85"),
@@ -76,6 +78,8 @@ export const semantic = {
 		// (355) lighter, so text and icons in it read at 6:1 or more on every dark surface
 		accent: pair("#7a2248", "#dd90ae"),
 		accentFg: pair("#ffffff", "#2a0b18"),
+		/** the accent held down, and its strong states */
+		accentDeep: pair("#5e1a37", "#c97f9c"),
 		focusRing: pair("#7a2248", "#dd90ae"),
 		danger: pair("#a32824", "#fa9696"),
 		warning: pair("#91420a", "#fb9a4a"),
@@ -127,12 +131,18 @@ export const semantic = {
 	},
 	// the type scale; the stacks are the family group's (font.sans and font.mono read them)
 	font: {
+		/** keys, tight counts */
 		xs: "11px",
+		/** meta: ids, dates, counts, chips, section labels */
+		meta: "12px",
+		/** the UI's own text: rows, menus, controls */
 		sm: "13px",
 		base: "14px",
+		/** reading text: descriptions, documents, messages */
+		prose: "15px",
 		lg: "16px",
 		xl: "20px",
-		xxl: "26px",
+		xxl: "24px",
 	},
 	space: { px: "1px", xxs: "2px", xs: "4px", sm: "6px", md: "8px", lg: "12px", xl: "16px", xxl: "24px" },
 } as const
@@ -214,7 +224,7 @@ export const lift = {
  * button, field and list row a theme sizes is big enough to tap; a theme's taller ones stay as they are.
  */
 export const touchTarget = "44px"
-export const touchRoles = { density: ["control", "row"] } as const
+export const touchRoles = { density: ["control", "field", "menuRow", "navRow", "row"] } as const
 
 export const roles = {
 	/**
@@ -232,17 +242,19 @@ export const roles = {
 	family: { sans, mono, serif },
 	typography: {
 		display: typeRole("sans", 32, 700, 38, -0.8),
-		pageTitle: typeRole("sans", 24, 600, 30, -0.5),
-		section: typeRole("sans", 18, 600, 26, -0.2),
-		cardTitle: typeRole("sans", 15, 600, 22),
-		body: typeRole("sans", 14, 400, 20),
-		control: typeRole("sans", 13, 500, 20),
-		meta: typeRole("sans", 12, 500, 16),
+		pageTitle: typeRole("sans", 24, 600, 32, -0.5),
+		section: typeRole("sans", 15, 600, 22, -0.1),
+		cardTitle: typeRole("sans", 15, 600, 20),
+		body: typeRole("sans", 13, 450, 20),
+		control: typeRole("sans", 13, 500, 18),
+		meta: typeRole("sans", 12, 450, 16),
 		figure: typeRole("sans", 30, 600, 36, -0.6),
-		code: typeRole("mono", 13, 400, 20),
+		code: typeRole("mono", 12, 450, 18),
 	} satisfies Typography as Typography,
-	weight: { regular: "400", medium: "500", semibold: "600", bold: "700" },
-	stroke: { hairline: "1px", control: "1px" },
+	/** regular is a step past 400: small UI text on a variable sans reads firmer */
+	weight: { regular: "450", medium: "500", semibold: "600", bold: "700" },
+	/** `focus` is the focus ring's width */
+	stroke: { hairline: "1px", control: "1px", focus: "2px" },
 	corner: { tag: "6px", control: "8px", card: "12px", popover: "12px", modal: "12px", pill: "9999px" },
 	/** five levels of lift, each with the ring or border that goes with it; `blur` and `opacity` make a material */
 	elevation: {
@@ -251,14 +263,40 @@ export const roles = {
 		card: lift.sm,
 		/** floating chrome over content: a toolbar, a pinned hint, a jump button */
 		raised: lift.md,
-		menu: lift.lg,
-		modal: lift.lg,
+		/** short and close: three tight layers under a hairline ring */
+		menu: pair(
+			"0 0 0 1px rgb(24 24 27 / 0.06), 0 1px 1px rgb(24 24 27 / 0.04), 0 2px 5px rgb(24 24 27 / 0.06), 0 3px 8px rgb(24 24 27 / 0.08)",
+			"0 0 0 1px rgb(255 255 255 / 0.08), 0 1px 1px rgb(0 0 0 / 0.125), 0 2px 5px rgb(0 0 0 / 0.125), 0 3px 8px rgb(0 0 0 / 0.125)",
+		),
+		/** the menu's layers with a long, faint drop: a dialog, the command menu, a peek */
+		modal: pair(
+			"0 0 0 1px rgb(24 24 27 / 0.06), 0 1px 1px rgb(24 24 27 / 0.04), 0 3px 12px rgb(24 24 27 / 0.06), 0 4px 40px rgb(24 24 27 / 0.1)",
+			"0 0 0 1px rgb(255 255 255 / 0.08), 0 1px 1px rgb(0 0 0 / 0.125), 0 3px 12px rgb(0 0 0 / 0.125), 0 4px 40px rgb(0 0 0 / 0.1)",
+		),
 		/** the backdrop blur behind menus and modals */
 		blur: "0px",
 		/** how much of the surface shows through: 1 is solid */
 		opacity: "1",
 	},
-	density: { row: "36px", control: "32px", sidebar: "240px", header: "52px", content: "1120px", prose: "680px" },
+	/**
+	 * heights, smallest first: a chip (and a small control), a control (buttons, icon buttons, tab pills),
+	 * a field (inputs, selects), a menu or picker option, a sidebar link, a row (group headers, settings,
+	 * compact lists) and a record list's row; then the header row, the sidebar, and the content and
+	 * reading widths. On a coarse pointer control, field, menuRow, navRow and row grow to 44px.
+	 */
+	density: {
+		chip: "24px",
+		control: "28px",
+		field: "32px",
+		menuRow: "32px",
+		navRow: "28px",
+		row: "36px",
+		listRow: "44px",
+		header: "44px",
+		sidebar: "244px",
+		content: "1080px",
+		prose: "656px",
+	},
 	icon: { size: "16px", stroke: "1.5px" },
 	/**
 	 * the language's motion: its curve, how long each kind of change takes, and how far things travel.
@@ -269,19 +307,25 @@ export const roles = {
 		/** hover and color changes */
 		fast: "100ms",
 		/** how long a hover or keyboard highlight lingers once it moves on; it arrives at once */
-		hover: "100ms",
+		hover: "150ms",
 		/** press feedback, tooltips, small fades */
 		base: "150ms",
 		/** menus and popovers opening */
 		slow: "250ms",
 		/** an overlay opening */
-		enter: "200ms",
+		enter: "150ms",
 		/** an overlay closing: faster than it came, the person has already moved on */
-		exit: "150ms",
+		exit: "100ms",
 		/** how quickly this language opens a menu */
-		menu: "160ms",
-		/** how quickly this language opens a dialog */
-		modal: "220ms",
+		menu: "150ms",
+		/** how quickly this language opens a dialog: long enough for `springSoft` to settle */
+		modal: "250ms",
+		/** a peek or side card sliding in: long enough for `spring` to settle */
+		peek: "400ms",
+		/** a toast rising into place */
+		toast: "360ms",
+		/** how long a toast stays before it leaves on its own */
+		toastLife: "6000ms",
 		/** a drawer or sheet sliding in */
 		drawer: "400ms",
 		/** something moving or turning on screen: a thumb, an indicator, a chevron */
@@ -294,6 +338,13 @@ export const roles = {
 		easeInOut: "cubic-bezier(0.77, 0, 0.175, 1)",
 		/** drawers and sheets */
 		easeDrawer: "cubic-bezier(0.32, 0.72, 0, 1)",
+		/**
+		 * a spring, as `spring(stiffness damping)` with a mass of 1: the browser gets it as a `linear()`
+		 * curve, Native as the numbers. `spring` overshoots a hair (a peek, a side card); `springSoft` is
+		 * critically damped (a dialog, a toast)
+		 */
+		spring: "spring(700 36)",
+		springSoft: "spring(1300 72)",
 		/** the scale of a pressed button */
 		press: "0.97",
 		/** the scale a menu, popover or dialog grows from */
@@ -338,6 +389,8 @@ const paint = (p: Palette, color: Partial<Record<keyof typeof semantic.color, Pa
 		overlay: p.elevated,
 		hover: p.subtle,
 		selected: p.selected,
+		pressed: p.selected,
+		accentDeep: pair(darken(p.accent.light), darken(p.accent.dark)),
 		line: p.hairline,
 		lineStrong: p.lineStrong,
 		controlLine: p.controlLine,
@@ -355,6 +408,10 @@ const paint = (p: Palette, color: Partial<Record<keyof typeof semantic.color, Pa
 	signal: { accent: p.accent, onAccent: p.accentInk },
 })
 
+/** A color a step toward black: a theme's pressed accent. */
+const darken = (hex: string, amount = 0.2) =>
+	`#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - amount)).toString(16).padStart(2, "0")).join("")}`
+
 /** A value both schemes share. */
 const only = (hex: string) => pair(hex, hex)
 
@@ -362,8 +419,23 @@ const only = (hex: string) => pair(hex, hex)
 const motion = (easeOut: string, fast: number, menu: number, modal: number, drawer: number) =>
 	({ easeOut, fast: `${fast}ms`, menu: `${menu}ms`, modal: `${modal}ms`, drawer: `${drawer}ms` })
 
-const density = (row: number, control: number, sidebar: number, header: number, content: number, prose: number) =>
-	({ row: `${row}px`, control: `${control}px`, sidebar: `${sidebar}px`, header: `${header}px`, content: `${content}px`, prose: `${prose}px` })
+/**
+ * A language's heights from its row and control: a chip a step under the control, a field and a menu
+ * option a step over it, sidebar links at the control's height and a record list a step over the row.
+ */
+const density = (row: number, control: number, sidebar: number, header: number, content: number, prose: number) => ({
+	chip: `${control - 4}px`,
+	control: `${control}px`,
+	field: `${control + 4}px`,
+	menuRow: `${control + 4}px`,
+	navRow: `${control}px`,
+	row: `${row}px`,
+	listRow: `${row + 8}px`,
+	header: `${header}px`,
+	sidebar: `${sidebar}px`,
+	content: `${content}px`,
+	prose: `${prose}px`,
+})
 
 const corner = (tag: number, control: number, card: number, popover: number, modal: number) =>
 	({ tag: `${tag}px`, control: `${control}px`, card: `${card}px`, popover: `${popover}px`, modal: `${modal}px`, pill: "9999px" })
@@ -423,7 +495,7 @@ export const themes = {
 			code: typeRole("mono", 12, 450, 18),
 		},
 		weight: { regular: "450", medium: "510", semibold: "590", bold: "680" },
-		stroke: { hairline: "0.5px", control: "1px" },
+		stroke: { hairline: "0.5px", control: "1px", focus: "2px" },
 		corner: corner(4, 6, 8, 10, 12),
 		elevation: {
 			control: pair("0 1px 2px rgb(17 18 24 / 0.06)", "0 1px 2px rgb(0 0 0 / 0.4)"),
@@ -473,7 +545,7 @@ export const themes = {
 			figure: typeRole("sans", 32, 600, 40, -1.2),
 			code: typeRole("mono", 13, 400, 20),
 		},
-		stroke: { hairline: "1px", control: "1px" },
+		stroke: { hairline: "1px", control: "1px", focus: "2px" },
 		corner: corner(4, 6, 8, 12, 12),
 		elevation: {
 			control: pair("0 0 0 0 rgb(0 0 0 / 0)", "0 0 0 0 rgb(0 0 0 / 0)"),
@@ -523,7 +595,7 @@ export const themes = {
 			figure: typeRole("sans", 36, 600, 44, -1),
 			code: typeRole("mono", 13, 400, 20),
 		},
-		stroke: { hairline: "1px", control: "1px" },
+		stroke: { hairline: "1px", control: "1px", focus: "2px" },
 		corner: corner(4, 6, 10, 10, 12),
 		elevation: {
 			control: pair("0 1px 1px rgb(0 0 0 / 0.06)", "0 1px 1px rgb(0 0 0 / 0.4)"),
@@ -574,7 +646,7 @@ export const themes = {
 			figure: typeRole("sans", 28, 600, 34, -0.4),
 			code: typeRole("mono", 13, 400, 20),
 		},
-		stroke: { hairline: "1px", control: "1px" },
+		stroke: { hairline: "1px", control: "1px", focus: "2px" },
 		corner: corner(4, 6, 8, 10, 12),
 		elevation: {
 			control: pair("0 1px 2px rgb(84 72 49 / 0.06)", "0 1px 2px rgb(0 0 0 / 0.4)"),
@@ -633,7 +705,7 @@ export const themes = {
 			figure: typeRole("serif", 32, 500, 40, -0.4),
 			code: typeRole("mono", 13, 400, 20),
 		},
-		stroke: { hairline: "1px", control: "1px" },
+		stroke: { hairline: "1px", control: "1px", focus: "2px" },
 		corner: corner(8, 10, 16, 18, 24),
 		elevation: {
 			control: pair("0 1px 2px rgb(92 72 44 / 0.06)", "0 1px 2px rgb(0 0 0 / 0.4)"),
@@ -683,7 +755,7 @@ export const themes = {
 			figure: typeRole("mono", 26, 500, 32, -0.4),
 			code: typeRole("mono", 13, 400, 20),
 		},
-		stroke: { hairline: "1px", control: "1px" },
+		stroke: { hairline: "1px", control: "1px", focus: "2px" },
 		corner: corner(4, 6, 8, 8, 10),
 		elevation: {
 			control: pair("0 0 0 0 rgb(0 0 0 / 0)", "0 0 0 0 rgb(0 0 0 / 0)"),
@@ -741,7 +813,7 @@ export const themes = {
 			figure: typeRole("sans", 26, 600, 32, -0.4),
 			code: typeRole("mono", 12, 400, 18),
 		},
-		stroke: { hairline: "1px", control: "1px" },
+		stroke: { hairline: "1px", control: "1px", focus: "2px" },
 		corner: corner(4, 8, 10, 12, 16),
 		elevation: {
 			control: pair("0 1px 2px rgb(20 20 30 / 0.06)", "0 1px 2px rgb(0 0 0 / 0.4)"),
@@ -805,7 +877,7 @@ export const themes = {
 			figure: typeRole("sans", 32, 700, 38, -0.8),
 			code: typeRole("mono", 13, 400, 20),
 		},
-		stroke: { hairline: "2px", control: "2px" },
+		stroke: { hairline: "2px", control: "2px", focus: "2px" },
 		corner: corner(4, 8, 10, 12, 12),
 		// hard ink offsets; in the dark, cream strokes and a yellow offset
 		elevation: {

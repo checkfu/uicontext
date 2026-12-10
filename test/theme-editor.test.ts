@@ -28,7 +28,7 @@ describe("theme editor", () => {
 	it("derives the token set itself from the default choices", () => {
 		const tokens = deriveTokens(defaultSpec)
 		expect(changedGroups(tokens)).toEqual([])
-		expect(customProperties(tokens)[property(color.accent)]).toBe("light-dark(#18181b, #fafafa)")
+		expect(customProperties(tokens)[property(color.accent)]).toBe("light-dark(#7a2248, #dd90ae)")
 	})
 
 	it("round-trips every preset through its share code", () => {
@@ -39,8 +39,8 @@ describe("theme editor", () => {
 		const code = encodeSpec(defaultSpec)
 		expect(Option.isNone(decodeSpec(""))).toBe(true)
 		expect(Option.isNone(decodeSpec(code.replace(/^2-/u, "9-")))).toBe(true)
-		expect(Option.isNone(decodeSpec(code.replace("-14-", "-99-")))).toBe(true)
-		expect(Option.isNone(decodeSpec(code.replace("18181b", "zz")))).toBe(true)
+		expect(Option.isNone(decodeSpec(code.replace("-13-", "-99-")))).toBe(true)
+		expect(Option.isNone(decodeSpec(code.replace("7a2248", "zz")))).toBe(true)
 		expect(Option.isNone(decodeSpec(`${code}-extra`))).toBe(true)
 	})
 
@@ -125,12 +125,12 @@ describe("theme editor: design languages", () => {
 	it("opens a link from before design languages, with the default roles", () => {
 		const old = "1-slate-2557d6--system-14-100-100-8-100-100--"
 		const spec = Option.getOrThrow(decodeSpec(old))
-		expect(spec).toEqual({ ...defaultSpec, gray: "slate", accent: "#2557d6", accentDark: null, font: "system" })
+		expect(spec).toEqual({ ...defaultSpec, gray: "slate", accent: "#2557d6", accentDark: null, font: "system", baseSize: 14 })
 	})
 
 	it("refuses a role field out of range", () => {
 		const code = encodeSpec(defaultSpec)
-		expect(Option.isNone(decodeSpec(code.replace("-36-240-", "-90-240-")))).toBe(true)
+		expect(Option.isNone(decodeSpec(code.replace("-36-244-", "-90-244-")))).toBe(true)
 		expect(Option.isNone(decodeSpec(code.replace("-default-", "-nope-")))).toBe(true)
 	})
 
@@ -171,7 +171,7 @@ describe("theme editor: design languages", () => {
 		expect(tokens.elevation.menu.light).toMatch(/^0 0 0 2px rgb\(\d+ \d+ \d+ \/ 1\), 4px 4px 0 2px/u)
 		expect(tokens.typography.pageTitle.family).toBe("serif")
 		expect(tokens.typography.body.family).toBe("sans")
-		expect(tokens.stroke).toEqual({ hairline: "2px", control: "2px" })
+		expect(tokens.stroke).toEqual({ hairline: "2px", control: "2px", focus: "2px" })
 		// a new accent replaces the language's own
 		expect(deriveTokens({ ...midnight, accent: "#0f766e", overrides: midnight.overrides.filter((o) => o.token !== "accent") }).color.accent.light).toBe("#0f766e")
 	})
