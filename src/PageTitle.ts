@@ -237,6 +237,7 @@ const columnStyles = stylex.create({
  */
 export const pageColumn = (width = 720): ReadonlyArray<Style> => [columnStyles.column, values.maxWidth(`${width + 112}px`)]
 
+// content color: covers a person picks for a page
 const gradients = stylex.create({
 	dusk: { backgroundImage: "linear-gradient(120deg, #f6d5c4 0%, #e8c3d8 45%, #b9c3ec 100%)" },
 	meadow: { backgroundImage: "linear-gradient(120deg, #d7ecd2 0%, #b9dcc9 50%, #a7c9d9 100%)" },

@@ -426,7 +426,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 0,
 	},
-	starOn: { color: "light-dark(#e5a00d, #facc15)" },
+	starOn: { color: color.caution },
 	starInvalid: { color: color.danger },
 	starIcon: { inlineSize: 26, blockSize: 26 },
 	starCaption: { marginInlineStart: space.md, color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },

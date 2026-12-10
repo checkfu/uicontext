@@ -8,7 +8,7 @@ import { Button, ButtonLabel } from "./Button.ts"
 import { pulsing, spinning } from "./Loop.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, signal, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import type { Tone } from "./variants.ts"
 import { ConfirmDialog } from "./Dialog.ts"
 import { formatDateTime } from "./domain/Time.ts"
@@ -515,10 +515,12 @@ const previewStyles = stylex.create({
 	badge: {
 		position: "absolute", top: space.sm, insetInlineStart: space.sm, display: "inline-flex", alignItems: "center", gap: space.xs,
 		height: 20, paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: color.mediaScrim, color: color.onMedia,
+		// over media, so its dots take the bright end of the signals in either scheme
+		colorScheme: "dark",
 		fontSize: font.xs, fontWeight: weight.medium,
 	},
-	dot: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: "#4ade80" },
-	personDot: { backgroundColor: "#fbbf24" },
+	dot: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: signal.success },
+	personDot: { backgroundColor: signal.warning },
 	caption: { margin: 0, color: color.muted, fontSize: font.sm, textAlign: "center", overflowWrap: "anywhere" },
 	note: { margin: 0, color: color.fg, fontSize: font.sm, textAlign: "center", lineHeight: 1.45 },
 	actions: { display: "flex", justifyContent: "center", gap: space.sm },

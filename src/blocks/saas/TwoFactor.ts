@@ -60,6 +60,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		// a code reads best dark on light, in both themes
+		// content color: a QR code scans dark on light in any theme
 		backgroundColor: "#ffffff",
 	},
 	scanText: { display: "grid", gap: space.md, fontSize: font.sm, lineHeight: 1.55, color: color.muted, minWidth: 0 },

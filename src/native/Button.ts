@@ -1,7 +1,7 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
 import type { Emphasis, Size, Tone } from "../variants.ts"
-import { mix, type Theme, themed, themeOf, pressFeedback } from "./Theme.ts"
+import { deepen, mix, type Theme, themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 // Button on a phone: a pressable with the button role, in the browser's sizes, tones and emphases. A
@@ -95,7 +95,7 @@ const look = (t: Theme, tone: Tone | "primary", emphasis: Emphasis) => {
 	}
 	switch (emphasis) {
 		case "solid":
-			return { box: { backgroundColor: c.tone }, pressed: { backgroundColor: mix(c.tone, "#000000", 0.88) }, ink: c.onTone }
+			return { box: { backgroundColor: c.tone }, pressed: { backgroundColor: tone === "accent" || tone === "primary" ? t.color.accentDeep : deepen(c.tone) }, ink: c.onTone }
 		case "soft":
 			return {
 				box: { backgroundColor: mix(c.tone, panel, 0.14) },

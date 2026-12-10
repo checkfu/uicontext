@@ -348,6 +348,7 @@ export interface QrCodeOptions {
 
 const styles = stylex.create({
 	root: { margin: 0, display: "inline-grid", justifyItems: "center", gap: space.sm, maxInlineSize: "100%" },
+	// content color: a QR code scans as black on white in any theme
 	frame: { display: "block", maxInlineSize: "100%", blockSize: "auto", borderRadius: corner.control, backgroundColor: "#ffffff" },
 	caption: { maxInlineSize: "100%", fontSize: font.sm, fontFamily: family.mono, color: color.muted, overflowWrap: "anywhere", textAlign: "center", userSelect: "all" },
 	tooLong: { margin: 0, padding: space.md, fontSize: font.sm, color: color.danger, borderRadius: corner.control, backgroundColor: color.hover },
@@ -369,6 +370,7 @@ export const QrCode = <M>(h: Html.H<M>, options: QrCodeOptions): View.Content<M>
 			"aria-label": name,
 			"shape-rendering": "crispEdges",
 			...sx(styles.frame, dims.size(options.size ?? 176)),
+		// content color: a QR code scans as black on white in any theme
 		}).children(h.path.attrs({ d: qrPath(matrix, margin), fill: "#000000" })),
 		options.caption === true && h.figcaption.attrs(sx(styles.caption)).children(options.value),
 	)

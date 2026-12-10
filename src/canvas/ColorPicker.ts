@@ -146,6 +146,7 @@ const fromField = (value: string, field: string, text: string): string | null =>
 
 const styles = stylex.create({
 	root: { display: "grid", gap: space.md, width: 240, maxWidth: "100%", fontSize: font.xs, color: color.fg },
+	// content color: the picker draws the colors it offers
 	square: {
 		position: "relative",
 		height: 160,
@@ -167,6 +168,7 @@ const styles = stylex.create({
 		marginLeft: -7,
 		marginTop: -7,
 		borderRadius: corner.pill,
+		// content color: the thumb's white ring reads on any color under it
 		boxShadow: "0 0 0 2px #fff, 0 0 0 3px rgb(0 0 0 / 0.25), inset 0 0 0 1px rgb(0 0 0 / 0.2)",
 		pointerEvents: "none",
 	},
@@ -181,7 +183,9 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: stroke.focusGap,
 	},
+	// content color: the hue strip is every hue
 	hue: { backgroundImage: "linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)" },
+	// content color: the checkerboard shows transparency, the same in any theme
 	checker: {
 		backgroundColor: "#fff",
 		backgroundImage: "conic-gradient(#ddd 25%, transparent 0 50%, #ddd 0 75%, transparent 0)",

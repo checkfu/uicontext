@@ -554,7 +554,7 @@ const styles = stylex.create({
 		fontWeight: weight.medium,
 		lineHeight: "16px",
 		whiteSpace: "nowrap",
-		color: "#fff",
+		color: canvasColor.selectionFg,
 	},
 	pinInitials: { "::before": { content: "attr(data-initials)" } },
 	review: {
@@ -590,7 +590,7 @@ const styles = stylex.create({
 	},
 	reviewKeep: {
 		backgroundColor: { default: canvasColor.agent, "@media (hover: hover) and (pointer: fine)": { default: canvasColor.agent, ":hover": canvasColor.agent } },
-		color: "#fff",
+		color: canvasColor.selectionFg,
 	},
 	// fixed shape: a comment pin on the canvas keeps its teardrop in every theme
 	pin: {
@@ -611,7 +611,7 @@ const styles = stylex.create({
 		borderEndEndRadius: 14,
 		borderEndStartRadius: 2,
 		translate: "0 -100%",
-		color: "#fff",
+		color: canvasColor.selectionFg,
 		fontFamily: "inherit",
 		fontSize: font.xs,
 		fontWeight: weight.semibold,
@@ -1393,7 +1393,7 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 				})(),
 				(gesture._tag === "Lasering" || model.trail.length > 0) && h.path.key("laser").attrs({
 					d: inkPath((gesture._tag === "Lasering" ? gesture.points : model.trail).map(([x, y]) => { const s = toScreen(camera, { x, y }); return [s.x, s.y] as const })),
-					fill: "none", stroke: "#ff3b30", "stroke-width": "4", "stroke-linecap": "round", "stroke-linejoin": "round", opacity: gesture._tag === "Lasering" ? "0.9" : "0",
+					fill: "none", stroke: canvasColor.laser, "stroke-width": "4", "stroke-linecap": "round", "stroke-linejoin": "round", opacity: gesture._tag === "Lasering" ? "0.9" : "0",
 				}),
 			),
 			// labels: frame names, the size pill, gap and distance values
@@ -1467,6 +1467,7 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 						"aria-pressed": props.activePin === pin.id ? "true" : "false",
 						// the initials are drawn: the pin is named by its comment
 						"data-initials": initials,
+						// content color: a pin without a person's color takes the default blue
 						...sx(styles.pin, styles.pinInitials, dyn.tint(deepen(pin.color ?? "#3d7eff")), props.activePin === pin.id && styles.pinActive, pin.resolved && styles.pinResolved, dyn.at(`translate(${round(at.x, 1)}px, ${round(at.y, 1)}px)`)),
 					}).on("click", CanvasViewportMessage.ClickedPin({ id: pin.id }))
 				}),

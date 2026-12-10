@@ -459,6 +459,47 @@ const spaceScale = {
 	},
 }
 
+// Colors come from the theme (color.*, tint.*, status.*, choice.* on the web; t.color.* on Native),
+// so a theme recolors everything. A hand-written hex in a style is a color no theme reaches. A color
+// that is content (a label a person picked, a drawing's ink, a cover, a QR code's black on white)
+// says so on the line before: `// content color: <why>`. A mask's black is only its alpha.
+const HEX = /#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})\b/iu
+const STYLE_KEY = /^(color|fill|stroke|[a-z]+Color|stop-color)$/u
+const noHex = {
+	meta: { type: "problem", schema: [] },
+	create(context) {
+		const source = context.sourceCode
+		const native = /\/native\//u.test(context.filename)
+		const allowed = (c) => /content color: \S/u.test(c.value)
+		const comments = source.getAllComments().filter(allowed)
+		const keyOf = (n) => (n.type === "Property" ? (n.key.name ?? String(n.key.value)) : "")
+		const check = (node, text) => {
+			if (!HEX.test(text)) return
+			let context_ = null
+			let key = ""
+			for (let n = node.parent; n !== null && n !== undefined; n = n.parent) {
+				if (n.type === "Property" && key === "") key = keyOf(n)
+				if (n.type === "Property" && /^(maskImage|WebkitMaskImage|mask)$/u.test(keyOf(n))) return
+				if (comments.some((c) => c.loc.end.line === n.loc.start.line - 1 || c.loc.end.line === n.loc.start.line)) return
+				if (n.type === "CallExpression") {
+					const callee = n.callee
+					if (callee.type === "MemberExpression" && callee.object.name === "stylex" && /^(create|keyframes)$/u.test(callee.property.name)) context_ ??= "style"
+					// an element's attributes or a Native style: only its color keys, not a placeholder or a label
+					if (callee.type === "MemberExpression" && /^(style|attrs)$/u.test(callee.property.name ?? "") && STYLE_KEY.test(key)) context_ ??= "style"
+					if (callee.name === "themed") context_ ??= "style"
+				}
+				if (native && n.type === "Property" && STYLE_KEY.test(keyOf(n))) context_ ??= "style"
+				if (n.type === "Program") break
+			}
+			if (context_ !== null) context.report({ node, message: "Read the color from the theme (color.*, tint.*, status.* or t.color.*), so a theme reaches it. A content color says so: `// content color: <why>`." })
+		}
+		return {
+			Literal(node) { if (typeof node.value === "string") check(node, node.value) },
+			TemplateElement(node) { check(node, node.value.raw) },
+		}
+	},
+}
+
 // The kit's loops live in src/Loop.ts, so every spinner turns at one speed and behaves the same
 // under reduced motion. A keyframe that turns a full circle is a spinner of its own.
 const oneSpinner = {
@@ -886,6 +927,13 @@ export default [
 	{
 		files: ["www/src/examples/**/*.ts"],
 		rules: { "styles/token-values": "error" },
+	},
+	{
+		// colors from the theme; the tokens and themes define them, a template's data holds content
+		files: ["src/**/*.ts"],
+		ignores: ["src/tokens.stylex.ts", "src/themes.stylex.ts", "src/themeValues.ts", "src/tokenValues.ts", "src/native/tokens.ts", "src/native/Theme.ts", "src/locale/**", "src/templates/*/services/**", "src/templates/*/domain/**"],
+		plugins: { color: { rules: { "no-hex": noHex } } },
+		rules: { "color/no-hex": "error" },
 	},
 	{
 		// The generated themes file also exports the color-scheme styles beside its themes; consumers

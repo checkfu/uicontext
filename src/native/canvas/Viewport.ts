@@ -134,8 +134,11 @@ const styles = themed((t) => ({
 	zoomText: { ...t.type.meta, textAlign: "center", color: t.color.fg, fontVariant: ["tabular-nums"] },
 	gapLabel: { position: "absolute", width: 56, marginStart: -28, marginTop: -9, alignItems: "center" },
 	spacingLabel: { position: "absolute", width: 160, marginStart: -80, marginTop: -9, alignItems: "center" },
+	// content color: canvas chrome: white on the measure colors, as on the web
 	spacingText: { ...t.type.meta, fontVariant: ["tabular-nums"], paddingHorizontal: t.space.xs, borderRadius: t.corner.tag, overflow: "hidden", color: "#ffffff", backgroundColor: t.color.info },
+	// content color: canvas chrome: white on the measure colors, as on the web
 	gapText: { ...t.type.meta, fontVariant: ["tabular-nums"], paddingHorizontal: t.space.xxs, borderRadius: t.corner.tag, overflow: "hidden", color: "#ffffff", backgroundColor: t.color.danger },
+	// content color: white on the person's own color
 	cursorName: { ...t.type.meta, marginStart: t.space.lg, marginTop: -t.space.xxs, paddingHorizontal: t.space.xs, borderRadius: t.corner.tag, color: "#ffffff", overflow: "hidden" },
 	review: {
 		position: "absolute", width: REVIEW_WIDTH, flexDirection: "row", gap: t.space.xxs, padding: t.space.xxs,
@@ -147,6 +150,7 @@ const styles = themed((t) => ({
 	pin: { position: "absolute", width: PIN, height: PIN, marginStart: -PIN / 2, marginTop: -PIN, alignItems: "center", justifyContent: "center" },
 	// fixed shape: a map pin, its point a sharp corner
 	pinDot: { width: 24, height: 24, borderRadius: t.corner.pill, borderBottomStartRadius: 2, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: t.color.panel },
+	// content color: white on the person's own color
 	pinText: { ...t.type.meta, color: "#ffffff", fontWeight: t.weight.semibold },
 	draft: { position: "absolute", padding: 0, color: t.color.fg },
 	textBar: { position: "absolute", top: 0, start: 0, end: 0 },
@@ -315,6 +319,7 @@ const drawShape = <M>(h: Native.H<M>, index: SceneIndex, s: Shape, o: Point, ske
 			return [h.view.key(s.id).style(place({ ...s, h: height }, {
 				// fixed shape: a sticky note, drawn in canvas units
 				...turn, backgroundColor: fill ?? defaultSticky, borderRadius: 2, padding: 16, justifyContent: "center",
+				// content color: a sticky note's drop on the canvas paper
 				shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 2 }, elevation: 2,
 			})).prop("testID", ids ? `shape-${s.id}` : undefined).children(
 				editing === s.id ? null : h.text.style({ fontSize: size, lineHeight: size * (s.font?.lineHeight ?? 1.35), color: inkOn((s.fills ?? []).at(-1)?.color ?? defaultSticky), textAlign: "center" }).prop("allowFontScaling", false).children(s.text ?? ""),
@@ -327,6 +332,7 @@ const drawShape = <M>(h: Native.H<M>, index: SceneIndex, s: Shape, o: Point, ske
 	const look: Native.ViewStyle = s.kind === "group"
 		? {}
 		: {
+			// content color: an image still loading, on the canvas paper
 			...(fill === null ? (s.kind === "image" ? { backgroundColor: "#E7E5E4" } : {}) : { backgroundColor: fill }),
 			...gradientOf(s.fills),
 			...(ink === null ? {} : { borderWidth: width, borderColor: ink, ...(s.dash !== undefined && s.dash !== "solid" ? { borderStyle: s.dash } : {}) }),
@@ -820,6 +826,7 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 			if (peer.cursor === undefined || peer.cursor === null) return []
 			const p = toScreen(camera, peer.cursor)
 			return [h.view.key(`cursor-${peer.id}`).style({ position: "absolute", left: p.x, top: p.y, width: 200, alignItems: "flex-start" }).prop("pointerEvents", "none").prop("testID", `cursor-${peer.id}`).children(
+				// content color: the cursor's white edge on the person's own color
 				Drawing(h, { width: 16, height: 18 }, [Path(h, { key: "arrow", d: "M1,1L1,15L5,11L8,17L10,16L7,10L13,10Z", fill: peer.color, stroke: "#ffffff", strokeWidth: 1 })]),
 				h.text.style({ ...s.cursorName, backgroundColor: peer.color }).prop("numberOfLines", 1).children(peer.name),
 			)]

@@ -39,6 +39,7 @@ const styles = stylex.create({
 	},
 	chip: { width: 20, height: 20, borderRadius: corner.tag, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
 	chipOn: { boxShadow: `0 0 0 2px ${color.overlay}, 0 0 0 4px ${color.accent}` },
+	// content color: the no-color swatch: a red slash on white, as a drawing would show it
 	clear: {
 		backgroundImage: "linear-gradient(135deg, transparent 45%, #E03131 45%, #E03131 55%, transparent 55%)",
 		backgroundColor: "#FFFFFF",

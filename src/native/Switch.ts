@@ -54,6 +54,7 @@ export const Switch = <M>(h: Native.H<M>, options: SwitchOptions<M>) => {
 			// Android paints its thumb this one color in both states, so it follows the state to stand
 			// out on either track: the accent's ink when on, and a light thumb on the dark scheme's track.
 			// iOS keeps its white thumb on the light gray track the system draws when off
+			// content color: the platform's own thumb, white in both schemes
 			thumbColor: options.checked ? theme.color.accentFg : ios ? "#ffffff" : theme.scheme === "dark" ? theme.color.muted : theme.color.panel,
 			iosBackgroundColor: offTrack,
 		},

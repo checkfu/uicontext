@@ -15,6 +15,7 @@ export const canvasColor = stylex.defineVars({
 	dot: "light-dark(rgb(24 24 27 / 0.16), rgb(250 250 250 / 0.12))",
 	pixel: "light-dark(rgb(24 24 27 / 0.08), rgb(250 250 250 / 0.08))",
 	selection: "light-dark(#0b84f3, #3d9cff)",
+	/** text and marks on the chrome colors: selection, agent and a person's cursor */
 	selectionFg: "#ffffff",
 	handle: "#ffffff",
 	guide: "light-dark(#ec2d72, #ff4f8f)",
@@ -25,4 +26,6 @@ export const canvasColor = stylex.defineVars({
 	frameLabel: "light-dark(#6b6b73, #9a9aa3)",
 	/** the frame label of a frame people may edit, when selected */
 	wire: "light-dark(#0b84f3, #3d9cff)",
+	/** the presenter's laser trail */
+	laser: "light-dark(#ff3b30, #ff453a)",
 })

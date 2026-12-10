@@ -79,7 +79,7 @@ const styles = stylex.create({
 		inlineSize: "100%",
 		overflow: "hidden",
 		borderRadius: corner.card,
-		backgroundColor: "#0b0b0c",
+		backgroundColor: color.mediaStage,
 		cursor: { default: "grab", ":active": "grabbing" },
 		touchAction: "none",
 		userSelect: "none",

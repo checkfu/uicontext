@@ -4,7 +4,7 @@ import type * as Native from "@effect/ui-native/Native"
 import { labels } from "../locale/labels.ts"
 import { dialogLabels } from "../locale/en/dialog.ts"
 import { Button } from "./Button.ts"
-import { alpha, themed, themeOf } from "./Theme.ts"
+import { themed, themeOf } from "./Theme.ts"
 
 const { t } = labels(dialogLabels)
 
@@ -44,7 +44,7 @@ const widths = { sm: 360, md: 480, lg: 640 } as const
 
 const styles = themed((t) => ({
 	frame: { flex: 1, alignItems: "center", justifyContent: "center", padding: t.space.xl },
-	scrim: { position: "absolute", inset: 0, backgroundColor: alpha("#000000", 0.4) },
+	scrim: { position: "absolute", inset: 0, backgroundColor: t.color.scrim },
 	panel: {
 		width: "100%",
 		maxHeight: "85%",

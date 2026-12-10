@@ -74,6 +74,7 @@ const styles = stylex.create({
 	section: { display: "grid", gap: space.sm, paddingTop: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	card: { display: "grid", gap: space.sm, padding: space.sm, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: `calc(${corner.card} - 4px)`, backgroundColor: color.panel },
 	cardHead: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, fontSize: font.sm, fontWeight: weight.medium },
+	// content color: an exported drawing is previewed on the white it exports on
 	preview: { width: "100%", maxHeight: 220, objectFit: "contain", borderRadius: corner.tag, backgroundColor: "#FFFFFF" },
 	actions: { display: "flex", justifyContent: "flex-end", gap: space.xs },
 	thinking: { display: "flex", alignItems: "center", gap: space.sm, color: color.muted, fontSize: font.sm },
