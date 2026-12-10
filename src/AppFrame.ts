@@ -112,7 +112,7 @@ const side = stylex.create({
 	// the links fill the sidebar's height, so a group pinned to its end sits above the account
 	fill: { flexGrow: 1 },
 	end: { marginTop: "auto" },
-	create: { display: "flex", alignItems: "center", justifyContent: "flex-start", gap: space.md, width: "100%", paddingInline: space.md },
+	create: { display: "flex", alignItems: "center", justifyContent: "flex-start", gap: space.md, width: "100%", paddingInline: space.md, textAlign: "start" },
 	createKey: { marginInlineStart: "auto" },
 	label: { color: color.faint, fontSize: font.xs, fontWeight: weight.medium, paddingInline: space.md, paddingBlock: space.xs },
 	link: {
