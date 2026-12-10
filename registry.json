@@ -53111,7 +53111,6 @@
       "description": "The draft list for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.1",
-        "@stylexjs/stylex@0.19.2",
         "effect@4.2.1",
         "react-native-svg"
       ],
@@ -53120,41 +53119,6 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/Button.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Button.ts"
-        },
-        {
-          "path": "src/DraftList.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/DraftList.ts"
-        },
-        {
-          "path": "src/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Glyph.ts"
-        },
-        {
-          "path": "src/IconStroke.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/IconStroke.ts"
-        },
-        {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
-          "path": "src/Truncated.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Truncated.ts"
-        },
-        {
-          "path": "src/button.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/button.stylex.ts"
         },
         {
           "path": "src/domain/AiFill.ts",
@@ -53265,11 +53229,6 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
           "path": "src/variants.ts",
@@ -91349,7 +91308,6 @@
         "@formatjs/intl-pluralrules@7.2.1",
         "@formatjs/intl-relativetimeformat@13.0.6",
         "@react-native-clipboard/clipboard",
-        "@stylexjs/stylex@0.19.2",
         "effect@4.2.1",
         "react-native-svg"
       ],
@@ -91405,11 +91363,6 @@
           "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
         },
         {
-          "path": "src/Button.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Button.ts"
-        },
-        {
           "path": "src/Channel.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Channel.core.ts"
@@ -91460,11 +91413,6 @@
           "target": "~/src/ui/uicontext/components/Detail.core.ts"
         },
         {
-          "path": "src/DraftList.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/DraftList.ts"
-        },
-        {
           "path": "src/Editor.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Editor.core.ts"
@@ -91490,19 +91438,9 @@
           "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
         },
         {
-          "path": "src/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Glyph.ts"
-        },
-        {
           "path": "src/Handoff.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Handoff.core.ts"
-        },
-        {
-          "path": "src/IconStroke.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Inbox.core.ts",
@@ -91570,11 +91508,6 @@
           "target": "~/src/ui/uicontext/components/Suggest.core.ts"
         },
         {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
           "path": "src/Timeline.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Timeline.core.ts"
@@ -91585,19 +91518,9 @@
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
         },
         {
-          "path": "src/Truncated.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Truncated.ts"
-        },
-        {
           "path": "src/Usage.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Usage.core.ts"
-        },
-        {
-          "path": "src/button.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/button.stylex.ts"
         },
         {
           "path": "src/charts/ChartLayout.ts",
@@ -93268,11 +93191,6 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
           "path": "src/variants.ts",

@@ -2,14 +2,14 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
 import { labels } from "../locale/labels.ts"
 import { draftListLabels } from "../locale/en/draftList.ts"
-import type { DraftCard } from "../DraftList.ts"
+import type { DraftCard } from "../domain/Drafts.ts"
 import { Button } from "./Button.ts"
 import { GlyphView } from "./Glyph.ts"
 import { Icon } from "./Icon.ts"
 import { RowSeparator } from "./Separator.ts"
 import { pressFeedback, themed, themeOf } from "./Theme.ts"
 
-export type { DraftCard } from "../DraftList.ts"
+export type { DraftCard } from "../domain/Drafts.ts"
 
 const { t: say } = labels(draftListLabels)
 
