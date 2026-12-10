@@ -123,7 +123,8 @@ parity<Accepts<StatTileOptions, Omit<WebStatOptions, "style" | "href">>>(true)
 parity<Accepts<StreamOptions<never>, WebStreamOptions<never>>>(true)
 // a step's content is a phone's own
 parity<Accepts<StepperOptions<never, Step>, Omit<WebStepperOptions<never, Step>, "style" | "content">>>(true)
-parity<Accepts<SourceListOptions<never>, Parameters<typeof WebSourceList<never>>[1]>>(true)
+// `inApp` keeps a browser link in its tab; a phone opens every source in the app
+parity<Accepts<SourceListOptions<never>, Omit<Parameters<typeof WebSourceList<never>>[1], "inApp">>>(true)
 parity<Accepts<FieldValueOptions, Parameters<typeof WebValueView<never>>[1]>>(true)
 // a glyph and its size, after each host's own builder
 type GlyphArgs<F extends (...args: never) => unknown> = { readonly glyph: Parameters<F>[1]; readonly size: Parameters<F>[2] }
