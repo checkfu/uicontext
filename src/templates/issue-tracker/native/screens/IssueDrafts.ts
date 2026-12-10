@@ -76,7 +76,7 @@ const IssueDraftsScreenNoDeps = Native.component({
 			: !AsyncResult.isSuccess(h.queries.drafts)
 			? [SkeletonList(h, { label: "Loading your drafts", count: 3 })]
 			: drafts.length === 0
-			? [EmptyState(h, { title: "Nothing to pick up", hint: "Close a new issue before you create it and it waits here, words and fields intact." })]
+			? [EmptyState(h, { art: "drafts", title: "Nothing to pick up", hint: "Close a new issue before you create it and it waits here, words and fields intact." })]
 			: [
 				DraftList(h, {
 					label: "Issue drafts",

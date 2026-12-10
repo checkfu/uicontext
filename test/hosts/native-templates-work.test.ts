@@ -810,6 +810,22 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("hides a drawer link from the account menu's Customize sidebar", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
+				yield* play.expect(role("link", { name: "Projects" })).toExist()
+				yield* play.fire(role("button", { name: /account menu$/u }), "press", press)
+				yield* play.fire(Locator.text("Customize sidebar"), "press", press)
+				yield* play.fire(Locator.testId("show-projects-never"), "press", press)
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
+				yield* play.expect(role("link", { name: "Projects" })).toBeAbsent()
+				yield* play.expect(role("link", { name: "Cycles" })).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("snoozes an issue out of triage until the next cycle, and brings it back", () =>
 		run(
 			Effect.gen(function* () {

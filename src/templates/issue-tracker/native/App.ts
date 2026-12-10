@@ -32,6 +32,8 @@ import { ListViews } from "../queries/ListViews.ts"
 import { IssueTrackerRoute, MINE, searchRoute } from "../routes.ts"
 import { IssuesLive } from "../services/Issues.ts"
 import { isSnoozed } from "../components/triage.ts"
+import { SidebarCustomizer } from "../../../native/SidebarCustomizer.ts"
+import { arrangeSections, SidebarLayout } from "../../../domain/SidebarLayout.ts"
 import { AddLabelTo, ArchiveIssues, ChangeFavorites, DiscardIssueDrafts, FavoriteIssues, SaveIssueDraft, ChangeView, ChangeCycle, TrashProject, ChangeComment, ChangeFiles, DescribeIssue, SetBlockers, ChangeLinks, ChangeNotifications, ChangePullRequest, SummarizeDiscussion, CreateIssue, DecideSuggestion, EditIssue, SetIssueValues, TriageIssue } from "../writes.ts"
 import { ListSuggestions } from "../queries/ListSuggestions.ts"
 import { SearchIssues } from "../queries/SearchIssues.ts"
@@ -65,6 +67,8 @@ const TrackerMessage = UiSchema.TaggedEnum({
 	/** someone else changed something: refetch it */
 	HeardChange: {},
 	ChangedDrawer: { open: Schema.Boolean },
+	ToggledCustomize: { open: Schema.Boolean },
+	ChangedSidebar: { layout: SidebarLayout },
 	PressedBack: {},
 	Opened: { href: Schema.String },
 	PressedNewIssue: {},
@@ -106,6 +110,9 @@ const TrackerModel = Schema.Struct({
 	renaming: Schema.NullOr(Schema.Struct({ view: Schema.String, name: Schema.String })),
 	/** the view whose delete is being confirmed */
 	deleting: Schema.NullOr(Schema.String),
+	/** how the person arranged the drawer, and whether its sheet is open */
+	sidebar: SidebarLayout,
+	customizing: Schema.Boolean,
 })
 
 const VIEW = "view:"
@@ -270,12 +277,14 @@ const TrackerShell = Native.component({
 		drafts: { query: ListIssueDrafts, args: () => ({}) },
 	},
 }).make({
-	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, creating: null, opened: 0, linkMenu: contextMenuClosed, renaming: null, deleting: null }),
+	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, creating: null, opened: 0, linkMenu: contextMenuClosed, renaming: null, deleting: null, sidebar: {}, customizing: false }),
 	update: {
 		// a link from the drawer closes it as the screen changes
 		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(IssueTrackerRoute, stack, navigation), drawer: false }),
 		Ticked: ($, { now }) => $.evolve({ now }),
 		HeardChange: ($) => $.run(RefetchChanged.make()),
+		ToggledCustomize: ($, { open }) => $.evolve({ customizing: open, drawer: open ? false : $.model.drawer }),
+		ChangedSidebar: ($, { layout }) => $.evolve({ sidebar: layout }),
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
 		// a place from the drawer or the tab bar takes the place of the one showing; over an issue, a
@@ -389,7 +398,7 @@ const TrackerShell = Native.component({
 		const triage = AsyncResult.getOrElse(h.queries.issues, () => []).filter((i) => inTriage(states, i) && !isSnoozed(i, model.now)).length
 		const drafts = AsyncResult.getOrElse(h.queries.drafts, () => [])
 		const current = currentLink(topOf(model.stack))
-		const places: FrameSection = { items: [
+		const places: FrameSection = { id: "top", items: [
 			{ id: "inbox", label: "Inbox", href: link(IssueTrackerRoute.Inbox()), icon: "inbox", ...(unread > 0 ? { count: unread } : {}) },
 			{ id: "issues", label: views[0]?.label ?? "All issues", href: link(IssueTrackerRoute.Issues()), icon: "issues" },
 			{ id: "mine", label: "My issues", href: link(IssueTrackerRoute.MyIssues()), icon: "person" },
@@ -398,7 +407,7 @@ const TrackerShell = Native.component({
 		const allViews = AsyncResult.getOrElse(h.queries.views, () => [])
 		const favorites = AsyncResult.getOrElse(h.queries.favorites, () => [])
 		const firstView = allViews[0]?.id
-		const favoriteLinks: FrameSection = { label: "Favorites", items: [
+		const favoriteLinks: FrameSection = { id: "favorites", label: "Favorites", items: [
 			...favorites.map((f) => ({ id: `favorite:${favoriteKey(f)}`, label: f.label, href: favoriteHref(f, firstView), icon: favoriteIcon(f.kind) })),
 			{ id: "favorites", label: favorites.length === 0 ? "Star your favorites" : "Edit favorites", href: link(IssueTrackerRoute.Favorites()), icon: favorites.length === 0 ? "star" : "pencil" },
 		] }
@@ -406,7 +415,7 @@ const TrackerShell = Native.component({
 		const sections: ReadonlyArray<FrameSection> = [
 			places,
 			favoriteLinks,
-			{ label: "Plan", items: [
+			{ id: "plan", label: "Plan", items: [
 				{ id: "triage", label: "Triage", href: link(IssueTrackerRoute.Triage()), icon: "funnel", ...(triage > 0 ? { count: triage } : {}) },
 				// shown while there are drafts, or on their screen
 				...(drafts.length > 0 || current === "issue-drafts" ? [{ id: "issue-drafts", label: "Drafts", href: link(IssueTrackerRoute.IssueDrafts()), icon: "pencil" as const, ...(drafts.length > 0 ? { count: drafts.length } : {}) }] : []),
@@ -414,8 +423,8 @@ const TrackerShell = Native.component({
 				{ id: "projects", label: "Projects", href: link(IssueTrackerRoute.Projects()), icon: "target" },
 				{ id: "settings", label: "Settings", href: link(IssueTrackerRoute.Settings()), icon: "settings" },
 			] },
-			{ label: "Views", items: views.slice(1).map((v) => ({ id: `view:${v.id}`, label: v.label, href: link(IssueTrackerRoute.View({ params: { view: v.id } })), icon: "grid" })) },
-			{ label: "Teams", items: activeTeams(workspace).map((t) => ({ id: `team:${t.id}`, label: t.name, href: link(IssueTrackerRoute.Team({ params: { team: t.id } })), dot: t.color })) },
+			{ id: "views", label: "Views", items: views.slice(1).map((v) => ({ id: `view:${v.id}`, label: v.label, href: link(IssueTrackerRoute.View({ params: { view: v.id } })), icon: "grid" })) },
+			{ id: "teams", label: "Teams", items: activeTeams(workspace).map((t) => ({ id: `team:${t.id}`, label: t.name, href: link(IssueTrackerRoute.Team({ params: { team: t.id } })), dot: t.color })) },
 		]
 		return Toaster(h, {
 			action: (toast) => toast.id.startsWith("draft-saved:")
@@ -436,13 +445,19 @@ const TrackerShell = Native.component({
 						entries: (l) => linkEntries(l.id, l.id.startsWith(VIEW) ? isFavorite(favorites, "view", l.id.slice(VIEW.length)) : isFavorite(favorites, "team", l.id.slice(TEAM.length))),
 						onSelect: (event, l) => (event._tag === "RequestedPick" ? TrackerMessage.PickedLinkAction({ link: l, value: event.value }) : undefined),
 					},
-					sections,
+					sections: arrangeSections(sections, model.sidebar),
+					...(model.sidebar.badge === undefined ? {} : { badge: model.sidebar.badge }),
 					tabBar: places.items,
 					current,
 					title: nameOf(top),
 					// a list's large title on a first screen; a record's own title on any
 					page: first !== undefined ? pageFor(first) : panes.list.length === 0 ? undefined : headed(panes.list.at(-1)!),
-					account: { id: me.id, name: me.name, meta: me.meta, items: [{ id: "settings", label: "Settings", href: link(IssueTrackerRoute.Settings()) }], picked: (id) => (id === "settings" ? TrackerMessage.Opened({ href: link(IssueTrackerRoute.Settings()) }) : undefined), signOut: TrackerMessage.PressedSignOut() },
+					account: {
+						id: me.id, name: me.name, meta: me.meta,
+						items: [{ id: "settings", label: "Settings", href: link(IssueTrackerRoute.Settings()) }, { id: "customize", label: "Customize sidebar" }],
+						picked: (id) => (id === "settings" ? TrackerMessage.Opened({ href: link(IssueTrackerRoute.Settings()) }) : id === "customize" ? TrackerMessage.ToggledCustomize({ open: true }) : undefined),
+						signOut: TrackerMessage.PressedSignOut(),
+					},
 					navigate: (href) => TrackerMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => TrackerMessage.ChangedDrawer({ open }) },
 					...(panes.list.length > 1 ? { back: { onPress: TrackerMessage.PressedBack() } } : {}),
@@ -455,6 +470,14 @@ const TrackerShell = Native.component({
 					),
 					main: panes.main,
 					...(panes.detail === undefined ? {} : { detail: panes.detail, detailTitle: panes.record === undefined ? undefined : nameOf(panes.record) }),
+				}),
+				SidebarCustomizer(h, {
+					key: "customize-sidebar",
+					open: model.customizing,
+					onOpenChange: (open) => TrackerMessage.ToggledCustomize({ open }),
+					sections,
+					layout: model.sidebar,
+					onChange: (layout) => TrackerMessage.ChangedSidebar({ layout }),
 				}),
 				Dialog(h, {
 					key: "rename-view",

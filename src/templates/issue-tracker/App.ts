@@ -47,6 +47,7 @@ import { GetSettings } from "./queries/Settings.ts"
 import { type IssueScope, IssueTrackerRoute, MINE, searchRoute, SIDEBAR, viewHref } from "./routes.ts"
 import { IssuesLive } from "./services/Issues.ts"
 import { isSnoozed } from "./components/triage.ts"
+import { arrangeSections, SidebarCustomizer, SidebarLayout } from "../../SidebarCustomizer.ts"
 import { pageKeys } from "../../PageKeys.ts"
 import { labels, localeOf, localeSource } from "../../Locale.ts"
 import { CreateIssue, SetIssueValues, TrashProject } from "./writes.ts"
@@ -96,6 +97,8 @@ export const IssueTrackerMessage = UiSchema.TaggedEnum({
 	/** a command menu row picked on a screen with no menu of its own */
 	RequestedCommand: { id: Schema.String },
 	ClosedShortcuts: {},
+	ToggledCustomize: { open: Schema.Boolean },
+	ChangedSidebar: { layout: SidebarLayout },
 	/** g then a letter: go to a screen */
 	PressedGoKeys: { to: Schema.String },
 	/** a page changed issues with one gesture, read before it landed */
@@ -136,6 +139,9 @@ const IssueTrackerModel = Schema.Struct({
 	/** the changes Mod+Z puts back, and the toast about the newest, whose Undo button works */
 	history: EditHistory,
 	undoable: Schema.NullOr(Schema.String),
+	/** how the person arranged the sidebar, and whether the window for it is open */
+	sidebar: SidebarLayout,
+	customizing: Schema.Boolean,
 })
 type IssueTrackerModel = typeof IssueTrackerModel.Type
 
@@ -236,9 +242,9 @@ export const IssueTrackerNoDeps = Html.component({
 		favorites: { query: ListFavorites, args: () => ({}) },
 		drafts: { query: ListIssueDrafts, args: () => ({}) },
 	},
-	restore: (model) => ({ ...model, overlay: null, fresh: null }),
+	restore: (model) => ({ ...model, overlay: null, fresh: null, customizing: false }),
 }).make({
-	init: ($) => ({ route: $.props.route ?? IssueTrackerRoute.Issues(), now: sampleNow, overlay: null, opened: 0, fresh: null, origin: null, history: emptyHistory, undoable: null }),
+	init: ($) => ({ route: $.props.route ?? IssueTrackerRoute.Issues(), now: sampleNow, overlay: null, opened: 0, fresh: null, origin: null, history: emptyHistory, undoable: null, sidebar: {}, customizing: false }),
 	subscriptions: ($) => [
 		Router.subscription(IssueTrackerRoute, $.model.route, (route) => IssueTrackerMessage.ChangedRoute({ route })),
 		clock((now) => IssueTrackerMessage.Ticked({ now })),
@@ -308,6 +314,8 @@ export const IssueTrackerNoDeps = Html.component({
 				default: return $.model
 			}
 		},
+		ToggledCustomize: ($, { open }) => $.evolve({ customizing: open }),
+		ChangedSidebar: ($, { layout }) => $.evolve({ sidebar: layout }),
 		ClosedShortcuts: ($) => $.evolve({ overlay: null }),
 		ChangedIssues: ($, { change, toast }) => $.evolve({ history: pushChange($.model.history, change), undoable: toast }),
 		// a page's toast says what changed; the root can't post to its own Toaster, so undo is silent
@@ -401,7 +409,7 @@ export const IssueTrackerNoDeps = Html.component({
 			})),
 		})
 		// the sidebar's links: in the app frame's sidebar, or as tabs over the page in a host's frame
-		const top: FrameSection = { items: [
+		const top: FrameSection = { id: "top", items: [
 			{ id: "search", label: "Search", href: IssueTrackerRoute.print(searchRoute("")), icon: "search" },
 			{ id: "inbox", label: "Inbox", href: IssueTrackerRoute.print(IssueTrackerRoute.Inbox()), icon: "inbox", count: loaded && unread > 0 ? unread : undefined },
 			{ id: "mine", label: "My issues", href: IssueTrackerRoute.print(IssueTrackerRoute.MyIssues()), icon: "person" },
@@ -409,7 +417,7 @@ export const IssueTrackerNoDeps = Html.component({
 			// shown while there are drafts, or on their page
 			...(drafts.length > 0 || current === "issue-drafts" ? [{ id: "issue-drafts", label: "Drafts", href: IssueTrackerRoute.print(IssueTrackerRoute.IssueDrafts()), icon: "pencil" as const, count: drafts.length > 0 ? drafts.length : undefined }] : []),
 		] }
-		const screens: FrameSection = { label: "Workspace", items: [
+		const screens: FrameSection = { id: "workspace", label: "Workspace", items: [
 			{ id: "issues", label: teamViews[0]?.label ?? "All issues", href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()), icon: "issues" },
 			{ id: "cycles", label: "Cycles", href: IssueTrackerRoute.print(IssueTrackerRoute.Cycles()), icon: "clock" },
 			{ id: "projects", label: "Projects", href: IssueTrackerRoute.print(IssueTrackerRoute.Projects()), icon: "target" },
@@ -417,17 +425,18 @@ export const IssueTrackerNoDeps = Html.component({
 		] }
 		// what the person starred, in their order, then the way to reorder them
 		const favorites = AsyncResult.getOrElse(h.queries.favorites, () => [])
-		const favoriteLinks: FrameSection = { label: "Favorites", items: [
+		const favoriteLinks: FrameSection = { id: "favorites", label: "Favorites", items: [
 			...favorites.map((f) => ({ id: `favorite:${favoriteKey(f)}`, label: f.label, href: favoriteHref(f, first), icon: favoriteIcon(f.kind) })),
 			{ id: "favorites", label: favorites.length === 0 ? "Star your favorites" : "Edit favorites", href: IssueTrackerRoute.print(IssueTrackerRoute.Favorites()), icon: favorites.length === 0 ? "star" : "pencil" },
 		] }
 		// views shared with everyone, then this person's own
 		const viewLink = (saved: SavedView) => ({ id: `view:${saved.id}`, label: saved.label, href: viewHref(saved.id, first), icon: icon(saved) })
-		const viewLinks: FrameSection = { label: "Views", items: teamViews.slice(1).filter((v) => v.shared === true).map(viewLink) }
-		const ownLinks: FrameSection = { label: "Your views", items: teamViews.slice(1).filter((v) => v.shared !== true).map(viewLink) }
+		const viewLinks: FrameSection = { id: "views", label: "Views", items: teamViews.slice(1).filter((v) => v.shared === true).map(viewLink) }
+		const ownLinks: FrameSection = { id: "your-views", label: "Your views", items: teamViews.slice(1).filter((v) => v.shared !== true).map(viewLink) }
 		const look = AsyncResult.getOrElse(h.queries.settings, () => ({ appearance: defaultAppearance, personal: defaultPersonal, teams: teams.map((t) => ({ id: t.id, name: t.name, archived: false })) }))
 		// the settings name the teams and archive them; an archived team leaves the sidebar
-		const teamLinks: FrameSection = { label: "Teams", items: look.teams.filter((t) => t.archived !== true).map((t) => ({ id: `team:${t.id}`, label: t.name, href: IssueTrackerRoute.print(IssueTrackerRoute.Team({ params: { team: t.id } })), dot: teamOf(t.id)?.color ?? "#94a3b8" })) }
+		const teamLinks: FrameSection = { id: "teams", label: "Teams", items: look.teams.filter((t) => t.archived !== true).map((t) => ({ id: `team:${t.id}`, label: t.name, href: IssueTrackerRoute.print(IssueTrackerRoute.Team({ params: { team: t.id } })), dot: teamOf(t.id)?.color ?? "#94a3b8" })) }
+		const sections = [top, favoriteLinks, screens, viewLinks, ownLinks, teamLinks].filter((section) => section.items.length > 0)
 		// toasts the root posts about the whole app, such as a new issue with a way to open it
 		// signing in stands alone, outside the workspace
 		if (route._tag === "SignIn" || route._tag === "Join") {
@@ -468,17 +477,30 @@ export const IssueTrackerNoDeps = Html.component({
 						// the account row opens a menu: your settings, then Sign out
 						account: {
 							...(h.props.account ?? { id: me.id, name: me.name, meta: me.meta }),
-							items: [{ id: "settings", label: "Settings", href: IssueTrackerRoute.print(IssueTrackerRoute.Settings()) }, { id: "appearance", label: "Appearance", href: IssueTrackerRoute.print(IssueTrackerRoute.SettingsTab({ params: { tab: "appearance" } })) }],
+							items: [
+								{ id: "settings", label: "Settings", href: IssueTrackerRoute.print(IssueTrackerRoute.Settings()) },
+								{ id: "appearance", label: "Appearance", href: IssueTrackerRoute.print(IssueTrackerRoute.SettingsTab({ params: { tab: "appearance" } })) },
+								{ id: "customize", label: "Customize sidebar" },
+							],
+							picked: (id) => (id === "customize" ? IssueTrackerMessage.ToggledCustomize({ open: true }) : undefined),
 							signOut: IssueTrackerMessage.FollowedLink({ href: IssueTrackerRoute.print(IssueTrackerRoute.SignIn({ search: { out: "1" } })) }),
 						},
 						current,
 						create: { label: "New issue", key: "c", pressed: IssueTrackerMessage.RequestedCreate({ values: {} }) },
-						sections: [top, favoriteLinks, screens, viewLinks, ownLinks, teamLinks].filter((section) => section.items.length > 0),
+						sections: arrangeSections(sections, model.sidebar),
+						...(model.sidebar.badge === undefined ? {} : { badge: model.sidebar.badge }),
 						main: page,
 					}),
 				menuless.has(route._tag) && TrackerCommands(h, {
 					commands: navigationCommands(issues, views, workspace, now),
 					onCommand: (id) => IssueTrackerMessage.RequestedCommand({ id }),
+				}),
+				SidebarCustomizer(h, {
+					open: model.customizing,
+					onOpenChange: (open) => IssueTrackerMessage.ToggledCustomize({ open }),
+					sections,
+					layout: model.sidebar,
+					onChange: (layout) => IssueTrackerMessage.ChangedSidebar({ layout }),
 				}),
 				model.overlay?._tag === "Creating" && NewIssueDialog(h, {
 					// a draft that arrives after the dialog opened starts it afresh, filled

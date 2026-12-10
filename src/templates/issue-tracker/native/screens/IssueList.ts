@@ -275,7 +275,7 @@ export const IssueList = Native.component({
 				}))
 			}
 			const { issues, groups } = ordered(all, scope, workspace, saved.view, fields)
-			if (issues.length === 0) return h.view.style(s.screen).children(header, EmptyState(h, { title: "No issues here", hint: "Issues that match this view show here." }))
+			if (issues.length === 0) return h.view.style(s.screen).children(header, EmptyState(h, { art: "views", title: "No issues here", hint: "Issues that match this view show here." }))
 			// the headings and rows in one list, each heading pinned while its rows pass under it
 			const entries = groups.flatMap((g) => [{ key: `g-${g.value}`, group: g } as const, ...g.items.map((issue) => ({ key: issue.id, issue }) as const)])
 			return VirtualList(h, {
