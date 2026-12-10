@@ -46,6 +46,12 @@ export const midnightColor = stylex.createTheme(color, {
 	brand: "light-dark(#454eb8, #929aff)",
 	brandFg: "light-dark(#ffffff, #0b0c0f)",
 	scrim: "light-dark(#00000066, #00000066)",
+	onMedia: "light-dark(#ffffff, #ffffff)",
+	onMediaMuted: "light-dark(#ffffffcc, #ffffffcc)",
+	mediaStage: "light-dark(#000000, #000000)",
+	mediaScrim: "light-dark(#00000099, #00000099)",
+	mediaScrimStrong: "light-dark(#000000cc, #000000cc)",
+	mediaWash: "light-dark(#ffffff33, #ffffff33)",
 })
 export const midnightFont = stylex.createTheme(font, {
 	sans: family.sans,
@@ -270,6 +276,12 @@ export const inkColor = stylex.createTheme(color, {
 	brand: "light-dark(#0053c7, #5197ff)",
 	brandFg: "light-dark(#ffffff, #000000)",
 	scrim: "light-dark(#00000066, #00000066)",
+	onMedia: "light-dark(#ffffff, #ffffff)",
+	onMediaMuted: "light-dark(#ffffffcc, #ffffffcc)",
+	mediaStage: "light-dark(#000000, #000000)",
+	mediaScrim: "light-dark(#00000099, #00000099)",
+	mediaScrimStrong: "light-dark(#000000cc, #000000cc)",
+	mediaWash: "light-dark(#ffffff33, #ffffff33)",
 })
 export const inkSignal = stylex.createTheme(signal, {
 	accent: "light-dark(#0053c7, #5197ff)",
@@ -494,6 +506,12 @@ export const slateColor = stylex.createTheme(color, {
 	brand: "light-dark(#5440d0, #a59cff)",
 	brandFg: "light-dark(#ffffff, #0b0b0d)",
 	scrim: "light-dark(#00000066, #00000066)",
+	onMedia: "light-dark(#ffffff, #ffffff)",
+	onMediaMuted: "light-dark(#ffffffcc, #ffffffcc)",
+	mediaStage: "light-dark(#000000, #000000)",
+	mediaScrim: "light-dark(#00000099, #00000099)",
+	mediaScrimStrong: "light-dark(#000000cc, #000000cc)",
+	mediaWash: "light-dark(#ffffff33, #ffffff33)",
 })
 export const slateSignal = stylex.createTheme(signal, {
 	accent: "light-dark(#5440d0, #a59cff)",
@@ -718,6 +736,12 @@ export const paperColor = stylex.createTheme(color, {
 	brand: "light-dark(#195aa3, #84b7eb)",
 	brandFg: "light-dark(#ffffff, #191918)",
 	scrim: "light-dark(#00000066, #00000066)",
+	onMedia: "light-dark(#ffffff, #ffffff)",
+	onMediaMuted: "light-dark(#ffffffcc, #ffffffcc)",
+	mediaStage: "light-dark(#000000, #000000)",
+	mediaScrim: "light-dark(#00000099, #00000099)",
+	mediaScrimStrong: "light-dark(#000000cc, #000000cc)",
+	mediaWash: "light-dark(#ffffff33, #ffffff33)",
 })
 export const paperFont = stylex.createTheme(font, {
 	sans: family.sans,
@@ -942,6 +966,12 @@ export const parchmentColor = stylex.createTheme(color, {
 	brand: "light-dark(#8c3b20, #ecac91)",
 	brandFg: "light-dark(#ffffff, #1f1c18)",
 	scrim: "light-dark(#00000066, #00000066)",
+	onMedia: "light-dark(#ffffff, #ffffff)",
+	onMediaMuted: "light-dark(#ffffffcc, #ffffffcc)",
+	mediaStage: "light-dark(#000000, #000000)",
+	mediaScrim: "light-dark(#00000099, #00000099)",
+	mediaScrimStrong: "light-dark(#000000cc, #000000cc)",
+	mediaWash: "light-dark(#ffffff33, #ffffff33)",
 })
 export const parchmentFont = stylex.createTheme(font, {
 	sans: family.sans,
@@ -1166,6 +1196,12 @@ export const carbonColor = stylex.createTheme(color, {
 	brand: "light-dark(#116641, #3ecf8e)",
 	brandFg: "light-dark(#ffffff, #0b1f15)",
 	scrim: "light-dark(#00000066, #00000066)",
+	onMedia: "light-dark(#ffffff, #ffffff)",
+	onMediaMuted: "light-dark(#ffffffcc, #ffffffcc)",
+	mediaStage: "light-dark(#000000, #000000)",
+	mediaScrim: "light-dark(#00000099, #00000099)",
+	mediaScrimStrong: "light-dark(#000000cc, #000000cc)",
+	mediaWash: "light-dark(#ffffff33, #ffffff33)",
 })
 export const carbonSignal = stylex.createTheme(signal, {
 	accent: "light-dark(#116641, #3ecf8e)",
@@ -1390,6 +1426,12 @@ export const glassColor = stylex.createTheme(color, {
 	brand: "light-dark(#9f262d, #ff958e)",
 	brandFg: "light-dark(#ffffff, #1d0b0a)",
 	scrim: "light-dark(#00000066, #00000066)",
+	onMedia: "light-dark(#ffffff, #ffffff)",
+	onMediaMuted: "light-dark(#ffffffcc, #ffffffcc)",
+	mediaStage: "light-dark(#000000, #000000)",
+	mediaScrim: "light-dark(#00000099, #00000099)",
+	mediaScrimStrong: "light-dark(#000000cc, #000000cc)",
+	mediaWash: "light-dark(#ffffff33, #ffffff33)",
 })
 export const glassSignal = stylex.createTheme(signal, {
 	accent: "light-dark(#9f262d, #ff958e)",
@@ -1614,6 +1656,12 @@ export const sunburstColor = stylex.createTheme(color, {
 	brand: "light-dark(#141414, #ffd21f)",
 	brandFg: "light-dark(#ffd21f, #141414)",
 	scrim: "light-dark(#00000066, #00000066)",
+	onMedia: "light-dark(#ffffff, #ffffff)",
+	onMediaMuted: "light-dark(#ffffffcc, #ffffffcc)",
+	mediaStage: "light-dark(#000000, #000000)",
+	mediaScrim: "light-dark(#00000099, #00000099)",
+	mediaScrimStrong: "light-dark(#000000cc, #000000cc)",
+	mediaWash: "light-dark(#ffffff33, #ffffff33)",
 })
 export const sunburstSignal = stylex.createTheme(signal, {
 	accent: "light-dark(#ffd21f, #ffd21f)",
@@ -1838,6 +1886,12 @@ export const roomyColor = stylex.createTheme(color, {
 	brand: "light-dark(#7a2248, #dd90ae)",
 	brandFg: "light-dark(#ffffff, #2a0b18)",
 	scrim: "light-dark(#00000066, #00000066)",
+	onMedia: "light-dark(#ffffff, #ffffff)",
+	onMediaMuted: "light-dark(#ffffffcc, #ffffffcc)",
+	mediaStage: "light-dark(#000000, #000000)",
+	mediaScrim: "light-dark(#00000099, #00000099)",
+	mediaScrimStrong: "light-dark(#000000cc, #000000cc)",
+	mediaWash: "light-dark(#ffffff33, #ffffff33)",
 })
 export const roomyFont = stylex.createTheme(font, {
 	sans: family.sans,

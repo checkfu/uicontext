@@ -6,7 +6,7 @@ import { labels } from "../locale/labels.ts"
 import { localeSource } from "../locale/key.ts"
 import { videoPlayerLabels } from "../locale/en/videoPlayer.ts"
 import { PathIcon } from "./Icon.ts"
-import { alpha, pressFeedback, themed, themeOf, themeSource } from "./Theme.ts"
+import { pressFeedback, themed, themeOf, themeSource } from "./Theme.ts"
 
 // A video on a phone, played where it sits: its poster with a play mark until pressed, then the
 // platform's player with its own controls (play and pause, the scrubber, full screen). The player is
@@ -80,12 +80,12 @@ const poster = /* @__PURE__ */ Native.defineView(() => new Native.Element<any, n
 })
 
 const styles = themed((t) => ({
-	frame: { width: "100%", height: "100%", overflow: "hidden", alignItems: "center", justifyContent: "center", gap: t.space.sm, backgroundColor: "#000000" },
+	frame: { width: "100%", height: "100%", overflow: "hidden", alignItems: "center", justifyContent: "center", gap: t.space.sm, backgroundColor: t.color.mediaStage },
 	fill: { position: "absolute", top: 0, start: 0, end: 0, bottom: 0 },
 	pressed: { opacity: 0.85 },
-	play: { width: 44, height: 44, borderRadius: t.corner.pill, alignItems: "center", justifyContent: "center", backgroundColor: alpha("#000000", 0.55) },
+	play: { width: 44, height: 44, borderRadius: t.corner.pill, alignItems: "center", justifyContent: "center", backgroundColor: t.color.mediaScrim },
 	dim: { opacity: 0.4 },
-	failed: { ...t.type.meta, color: "#ffffff", fontWeight: t.weight.semibold, paddingHorizontal: t.space.md, textAlign: "center" },
+	failed: { ...t.type.meta, color: t.color.onMedia, fontWeight: t.weight.semibold, paddingHorizontal: t.space.md, textAlign: "center" },
 } as const))
 
 const PLAY = "M8 5v14l11-7z"
@@ -125,7 +125,7 @@ export const Video = /* @__PURE__ */ Native.component({
 			.prop("testID", props.testID)
 		return (model.failed ? button.prop("accessibilityHint", t(h, "videoPlayer.inViewer")) : button).children(
 				props.poster !== undefined && (poster as Native.Element<typeof VideoMessage.Type, never, {}, "videoPoster">).style(model.failed ? { ...s.fill, ...s.dim } : s.fill).prop("source", [{ uri: props.poster }]),
-				h.view.style(s.play).prop("importantForAccessibility", "no-hide-descendants").children(PathIcon(h, PLAY, { size: 20, color: "white" })),
+				h.view.style(s.play).prop("importantForAccessibility", "no-hide-descendants").children(PathIcon(h, PLAY, { size: 20, color: themeOf(h).color.onMedia })),
 				model.failed && h.text.style(s.failed).prop("importantForAccessibility", "no").children(t(h, "videoPlayer.couldNotPlay")),
 			)
 	},

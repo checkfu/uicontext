@@ -42,7 +42,7 @@ const styles = themed((t) => ({
 	photo: { width: "100%", height: "100%" },
 	// the tile's remove button: a round mark in the corner, with a full touch target around it
 	tileRemove: { position: "absolute", top: 0, end: 0, width: t.density.control, height: t.density.control, alignItems: "flex-end", padding: t.space.xs },
-	tileMark: { width: 22, height: 22, borderRadius: t.corner.pill, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.55)" },
+	tileMark: { width: 22, height: 22, borderRadius: t.corner.pill, alignItems: "center", justifyContent: "center", backgroundColor: t.color.mediaScrim },
 	row: {
 		flexDirection: "row",
 		alignItems: "center",
@@ -125,7 +125,7 @@ export const PickedFiles = <M>(h: Native.H<M>, options: PickedFilesOptions<M>) =
 			...photos.map((file) =>
 				h.view.key(file.id).style(s.tile).prop("accessible", options.onRemove === undefined).prop("accessibilityLabel", file.name).children(
 					Image(h, { source: { uri: file.uri }, resizeMode: "cover" }).style(s.photo).prop("importantForAccessibility", "no"),
-					remove(file, s.tileRemove, h.view.style(s.tileMark).children(Icon(h, "close", { size: 12, color: "#ffffff" }))),
+					remove(file, s.tileRemove, h.view.style(s.tileMark).children(Icon(h, "close", { size: 12, color: themeOf(h).color.onMedia }))),
 				)),
 		),
 		...others.map((file) =>
