@@ -140,6 +140,8 @@ export const BoardMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PressedKey: { key: Schema.String, shift: Schema.Boolean, alt: Schema.Boolean, mod: Schema.Boolean },
 	ClickedCard: { item: Schema.String, shift: Schema.Boolean, mod: Schema.Boolean },
 	ClickedPeek: { item: Schema.String },
+	/** the pointer came onto a card while the peek card is open: it shows that card */
+	HoveredCard: { item: Schema.String },
 	ActivatedCard: { item: Schema.String },
 	MovedCard: { item: Schema.String, to: Schema.String, before: Schema.optional(Schema.NullOr(Schema.String)) },
 	CommittedEdit: { item: Schema.String, key: Schema.String, value: Value },
@@ -346,7 +348,7 @@ const BoardAgent = Agent.contract({
 				props.records.some((i) => i.id === message.item) ? undefined : `There's no card ${message.item}.`,
 		},
 		ClickedPeek: {
-			description: "Peek at a card: its fields in a side sheet, without leaving the board",
+			description: "Peek at a card: its fields in a card over the board (or a side sheet), without leaving it",
 			check: (_model, props, message: { readonly item: string }) =>
 				props.records.some((i) => i.id === message.item) ? undefined : `There's no card ${message.item}.`,
 			settled: (model, _props, message: { readonly item: string }) => model.peek === message.item,
@@ -874,8 +876,10 @@ export const Board = /* @__PURE__ */ Html.component({
 						)
 					: changeSelection([...model.selected, itemId], itemId)
 
+		const card = props.peek !== "sheet"
 		const focusOn = (item: Item) =>
-			$.evolve({ focus: item.id, following: null, scroll: scrollTo(item.id), seq: model.seq + 1 }).run(
+			// the peek card follows focus while it's open
+			$.evolve({ focus: item.id, following: null, scroll: scrollTo(item.id), seq: model.seq + 1, ...(card && model.peek !== null ? { peek: item.id } : {}) }).run(
 				focusCard(item.id),
 			)
 
@@ -956,7 +960,8 @@ export const Board = /* @__PURE__ */ Html.component({
 						case "Select":
 							return toggleOne(item.id)
 						case "Peek":
-							return $.evolve({ peek: item.id, focus: item.id, picking: null })
+							// Space on the card the peek card shows puts it away
+							return card && model.peek === item.id ? $.evolve({ peek: null }) : $.evolve({ peek: item.id, focus: item.id, picking: null })
 						case "Shortcut": {
 							const field = props.fields.find((f) => f.key === intent.field)
 							if (field === undefined || lockedReason(props, item, field.key) !== undefined) return $.model
@@ -1012,6 +1017,8 @@ export const Board = /* @__PURE__ */ Html.component({
 					case "Enter":
 						return $.emit(BoardEvents.RequestedOpen({ item: item.id }))
 					case "Escape":
+						// the peek card goes first, then the selection
+						if (card && model.peek !== null) return $.evolve({ peek: null })
 						return model.selected.length > 0 ? changeSelection([], null) : $.model
 					default:
 						return $.model
@@ -1022,7 +1029,10 @@ export const Board = /* @__PURE__ */ Html.component({
 					? toggleOne(item)
 					: $.evolve({ focus: item, following: null }).emit(BoardEvents.RequestedOpen({ item })),
 			ClickedPeek: ({ item }) =>
-				layout.byId.has(item) ? $.evolve({ peek: item, focus: item, picking: null, query: "" }) : $.model,
+				card && model.peek === item
+					? $.evolve({ peek: null })
+					: layout.byId.has(item) ? $.evolve({ peek: item, focus: item, picking: null, query: "" }) : $.model,
+			HoveredCard: ({ item }) => (card && model.peek !== null && model.peek !== item && layout.byId.has(item) ? $.evolve({ peek: item }) : $.model),
 			ActivatedCard: ({ item }) => (layout.byId.has(item) ? $.emit(BoardEvents.RequestedOpen({ item })) : $.model),
 			MovedCard: ({ item, to, before }) => move(item, to, before),
 			CommittedEdit: ({ item: itemId, key, value }) => {
@@ -1347,6 +1357,8 @@ export const Board = /* @__PURE__ */ Html.component({
 						// a card that opens the menu takes the board's keys too, or the menu's would swallow them
 						const card = (area === undefined ? base : (area(base, `${cardMenuPrefix}${item.id}`, cardStyle) as typeof base).on("keydown", boardKeys, { preventDefault: true }))
 							.on("focusin", BoardMessage.FocusedCard({ item: item.id }))
+							// while the peek card is open, it shows the card the mouse comes onto
+							.on("pointerenter", ({ pointerType }) => (props.peek !== "sheet" && model.peek !== null && pointerType === "mouse" ? BoardMessage.HoveredCard({ item: item.id }) : undefined))
 							.on("click", ({ shift, ctrl, meta }) => BoardMessage.ClickedCard({ item: item.id, shift, mod: ctrl || meta }))
 							.children(
 								(item.prefix !== undefined || item.busy !== undefined || corner.length > 0) && h.div.attrs(sx(styles.top)).children(
@@ -1615,6 +1627,7 @@ export const Board = /* @__PURE__ */ Html.component({
 				onClose: BoardMessage.ClosedPeek(),
 				onOpen: BoardMessage.OpenedPeekRecord(),
 				onStep: (by) => BoardMessage.SteppedPeek({ by }),
+				variant: props.peek ?? "card",
 			}),
 		)
 	},

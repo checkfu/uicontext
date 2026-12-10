@@ -88,7 +88,7 @@ export { RecordListColumn, RecordListEvents, RecordListProps } from "./RecordLis
 //   j / ArrowDown, k / ArrowUp   next and previous row (Shift extends the selection)
 //   ArrowLeft / ArrowRight       between a row's cells; on a group header, or a parent's title, fold and unfold
 //   x                            select or unselect the row (Shift+x selects the range)
-//   Space                        peek at the row in a side sheet; on a checkbox cell, toggle it
+//   Space                        peek at the row in a card (a side sheet with peek: "sheet"); on a checkbox cell, toggle it
 //   Enter                        open the row; on a property chip, edit it (F2 too)
 //   s, p, a ... (`shortcuts`)    open that field's picker on the row; a pick applies to the selection
 //   Mod+A, Escape                select every row, clear the selection
@@ -157,6 +157,8 @@ export const RecordListMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** a group header's + (with its group) or the empty state's button */
 	ClickedCreate: { group: Schema.optional(Schema.String) },
 	ClickedPeek: { item: Schema.String },
+	/** the pointer came onto a row while the peek card is open: it shows that row */
+	HoveredRow: { item: Schema.String },
 	ClosedPeek: {},
 	SteppedPeek: { by: Schema.Literals([1, -1]) },
 	OpenedPeekRecord: {},
@@ -380,7 +382,7 @@ const ListAgent = Agent.contract({
 				props.records.some((i) => i.id === message.item) ? undefined : `There's no row ${message.item}.`,
 		},
 		ClickedPeek: {
-			description: "Peek at a row: its fields in a side sheet, without leaving the list",
+			description: "Peek at a row: its fields in a card (or a side sheet), without leaving the list",
 			check: (_model, props, message: { readonly item: string }) =>
 				props.records.some((i) => i.id === message.item) ? undefined : `There's no row ${message.item}.`,
 		},
@@ -1022,13 +1024,16 @@ export const RecordList = /* @__PURE__ */ Html.component({
 		})
 
 		/** moves focus to an entry (and cell), scrolling it into view first */
+		const card = props.peek !== "sheet"
 		const moveTo = (index: number, key: string, extend: boolean) => {
 			const at = Math.max(0, Math.min(layout.entries.length - 1, index))
 			const target = layout.entries[at]
 			if (target === undefined) return $.model
 			const itemId = target._tag === "Row" ? target.item.id : groupKey(target.group.value)
 			const cellKey = target._tag === "Row" ? key : TITLE
-			const step = $.evolve({ focus: { item: itemId, key: cellKey }, scroll: scrollTo(at), seq: model.seq + 1 })
+			// the peek card follows focus while it's open
+			const follow = card && model.peek !== null && target._tag === "Row" ? { peek: itemId } : {}
+			const step = $.evolve({ focus: { item: itemId, key: cellKey }, scroll: scrollTo(at), seq: model.seq + 1, ...follow })
 			if (extend && target._tag === "Row" && props.selectable !== false) {
 				const span = range(layout, model.anchor ?? model.focus?.item ?? itemId, itemId)
 				const next = [...new Set([...model.selected, ...span])]
@@ -1073,7 +1078,10 @@ export const RecordList = /* @__PURE__ */ Html.component({
 		}
 
 		const peekAt = (itemId: string) =>
-			layout.byId.has(itemId)
+			// Space on the row the card shows puts it away; the card leaves focus on the row
+			card && model.peek === itemId
+				? $.evolve({ peek: null })
+				: layout.byId.has(itemId)
 				? $.evolve({
 						peek: itemId,
 						focus: model.focus?.item === itemId ? model.focus : { item: itemId, key: TITLE },
@@ -1236,6 +1244,8 @@ export const RecordList = /* @__PURE__ */ Html.component({
 								)
 							: $.model
 					case "Escape":
+						// the peek card goes first, then the selection
+						if (card && model.peek !== null) return $.evolve({ peek: null })
 						return model.selected.length > 0 ? changeSelection([], null) : $.model
 					default:
 						return $.model
@@ -1309,6 +1319,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 			// a sub-group's + starts the record in its group and its sub-group
 			ClickedCreate: ({ group }) => $.emit(createIn(layout, group)),
 			ClickedPeek: ({ item }) => peekAt(item),
+			HoveredRow: ({ item }) => (card && model.peek !== null && model.peek !== item && layout.byId.has(item) ? $.evolve({ peek: item }) : $.model),
 			ClosedPeek: closePeek,
 			SteppedPeek: ({ by }) => {
 				if (model.peek === null) return $.model
@@ -1502,6 +1513,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 				onClose: RecordListMessage.ClosedPeek(),
 				onOpen: RecordListMessage.OpenedPeekRecord(),
 				onStep: (by) => RecordListMessage.SteppedPeek({ by }),
+				variant: props.peek ?? "card",
 			}),
 			Menu(h, {
 				props: {
@@ -1739,7 +1751,11 @@ export const RecordList = /* @__PURE__ */ Html.component({
 							})
 						// a row opens the menu without becoming a Tab stop: its cells are
 						// a row that opens the menu takes the list's keys too, or the menu's would swallow them
-						const row = area === undefined ? attrs : (area(attrs.attr("tabindex", "-1"), `${rowMenuPrefix}${item.id}`, rowStyle) as typeof attrs).on("keydown", listKeys, { preventDefault: true })
+						const menuRow = area === undefined ? attrs : (area(attrs.attr("tabindex", "-1"), `${rowMenuPrefix}${item.id}`, rowStyle) as typeof attrs).on("keydown", listKeys, { preventDefault: true })
+						// while the peek card is open, it shows the row the mouse comes onto
+						const row = props.peek !== "sheet" && model.peek !== null
+							? menuRow.on("pointerenter", ({ pointerType }) => (pointerType === "mouse" ? RecordListMessage.HoveredRow({ item: item.id }) : undefined))
+							: menuRow
 						return row.children(
 							...starts.map((c) => cellView(item, c.column, c.property, false)),
 							title,
