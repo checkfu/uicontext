@@ -4238,6 +4238,7 @@ export const ar: Translation = {
 	"timeZonePicker.yourTimeZone": "منطقتك الزمنية",
 	"timeline.bar": "شريط",
 	"timeline.dismiss": "تجاهل",
+	"timeline.movedWithWaiting": "{name}، من {start} إلى {end}، و{count} تنتظره",
 	"timeline.earlier": "أقدم",
 	"timeline.fmtToFmt": "من {fmt} إلى {fmt2}",
 	"timeline.labelDates": "تواريخ {label}",

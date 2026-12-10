@@ -11,8 +11,8 @@ import { people } from "../_shared/issues.ts"
 import { only } from "../../../../src/Emit.ts"
 
 // A quarter's roadmap. Drag a bar to move it or an edge to change one date, or focus it and press
-// Left or Right (Alt changes the end). The app refuses a target past March, so that bar goes back
-// and a toast says why. Earlier, Today and Later ask for another range; the app passes it back.
+// Left or Right (Alt changes the end). Hold Shift as you drag and what waits on the bar moves too.
+// The app refuses a target past March, so that bar goes back and a toast says why. Earlier, Today and Later ask for another range; the app passes it back.
 
 const fields: ReadonlyArray<Property> = [
 	{

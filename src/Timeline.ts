@@ -10,6 +10,7 @@ import {
 	dateEdits,
 	DAY,
 	dayOf,
+	draggedIds,
 	firstSpan,
 	isoOf,
 	lockedReason,
@@ -65,7 +66,9 @@ export { TimelineDependency, TimelineEvents, TimelineMilestone, TimelineProps, t
 // Rows are virtualized (VirtualList, a fixed 36px each), so a timeline of thousands of projects
 // renders only what's on screen; give it a container with a bounded height. Dependencies ("this
 // one must end before that one starts") are drawn as lines from one bar's end to the other's start,
-// in red where the second starts before the first ends.
+// in red where the second starts before the first ends. Hold Shift as you drag a bar, or its end,
+// and the records that wait on it move by the same days; the axis names the day each moving edge
+// lands on.
 
 
 export const TimelineModel = /* @__PURE__ */ Schema.Struct({
@@ -94,7 +97,8 @@ export const TimelineMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedSchedule: { item: Schema.String },
 	FocusedBar: { item: Schema.String },
 	PressedKey: { key: Schema.String, shift: Schema.Boolean, alt: Schema.Boolean },
-	PressedBar: { item: Schema.String, mode: Schema.Literals(["move", "start", "end"]), x: Schema.Number },
+	/** `chain`: Shift was held, so the records that wait on this one move along */
+	PressedBar: { item: Schema.String, mode: Schema.Literals(["move", "start", "end"]), x: Schema.Number, chain: Schema.optional(Schema.Boolean) },
 	MovedPointer: { x: Schema.Number },
 	ReleasedPointer: {},
 	MovedBar: { item: Schema.String, start: Schema.String, end: Schema.String },
@@ -130,6 +134,9 @@ const place = stylex.create({
 
 /** A box on the time axis, `left` and `width` in px. */
 const at = (left: number, width: number) => place.at(`${left}px`, `${width}px`)
+
+/** the width of the day a moving edge lands on, on the axis */
+const EDGE_LABEL = 64
 
 const Bar = /* @__PURE__ */ Html.ref("Timeline.bar", "div")
 const ScaleButton = /* @__PURE__ */ Html.ref("Timeline.scale", "button")
@@ -477,6 +484,23 @@ const styles = stylex.create({
 		backgroundColor: color.danger,
 		pointerEvents: "none",
 	},
+	// the day a moving edge lands on, on the axis above it
+	edgeDay: {
+		position: "absolute",
+		top: 2,
+		zIndex: 2,
+		display: "flex",
+		alignItems: "center",
+		justifyContent: "center",
+		height: 20,
+		borderRadius: corner.pill,
+		backgroundColor: color.accent,
+		color: color.accentFg,
+		fontSize: font.xs,
+		fontVariantNumeric: "tabular-nums",
+		whiteSpace: "nowrap",
+		pointerEvents: "none",
+	},
 	milestone: {
 		position: "absolute",
 		top: 0,
@@ -580,6 +604,33 @@ export const Timeline = /* @__PURE__ */ Html.component({
 		}
 		const setDates = (itemId: string, start: number, end: number) => writeDates(itemId, isoOf(start), isoOf(end))
 
+		/** a chained drag's dates: the bar's and those of the records that wait on it, as one step */
+		const setChain = (spans: ReadonlyArray<{ readonly item: Item; readonly start: number; readonly end: number }>) => {
+			let next = pending
+			let seq = model.seq
+			const asked: Array<Edit> = []
+			const undone: NonNullable<TimelineModel["undo"]> = []
+			for (const { item, start, end } of spans) {
+				if (lockedReason(props, item) !== undefined) continue
+				const made = dateEdits(props, next, (n) => `${model.nonce}.${n}`, seq, item, isoOf(start), isoOf(end))
+				next = [...next, ...made.edits]
+				seq = made.seq
+				asked.push(...made.edits)
+				if (made.edits.length > 0) undone.push({ item: item.id, ...made.before })
+			}
+			const [lead] = spans
+			if (asked.length === 0 || lead === undefined) return $.evolve({ drag: null })
+			const said = t($, "timeline.movedWithWaiting", {
+				name: recordName(lead.item),
+				start: spoken(isoOf(lead.start)),
+				end: spoken(isoOf(lead.end)),
+				count: String(undone.length - 1),
+			})
+			let step = $.evolve({ drag: null, seq, pending: next, undo: [...(model.undo ?? []), ...undone].slice(-50), said })
+			for (const e of asked) step = step.emit(TimelineEvents.RequestedEdit(e))
+			return step
+		}
+
 		/** a first span for a row with no dates: from today (or the range's first day), as long as a column */
 		const schedule = (itemId: string) => {
 			const { start, end } = firstSpan(props)
@@ -648,11 +699,11 @@ export const Timeline = /* @__PURE__ */ Html.component({
 						return $.model
 				}
 			},
-			PressedBar: ({ item, mode, x }) => {
+			PressedBar: ({ item, mode, x, chain }) => {
 				const row = rows.find((i) => i.id === item)
 				return row === undefined || lockedReason(props, row) !== undefined
 					? $.evolve({ focus: item })
-					: $.evolve({ focus: item, drag: { item, mode, x, days: 0 } })
+					: $.evolve({ focus: item, drag: { item, mode, x, days: 0, ...(chain === true && mode !== "start" ? { chain: true } : {}) } })
 			},
 			MovedPointer: ({ x }) => {
 				if (model.drag === null) return $.model
@@ -665,7 +716,16 @@ export const Timeline = /* @__PURE__ */ Html.component({
 				const item = rows.find((i) => i.id === drag.item)
 				if (item === undefined || drag.days === 0) return $.evolve({ drag: null })
 				const span = spanOf(model, props, item)
-				return span === null ? $.evolve({ drag: null }) : setDates(item.id, span.start, span.end)
+				if (span === null) return $.evolve({ drag: null })
+				if (drag.chain !== true) return setDates(item.id, span.start, span.end)
+				// the records that wait on it move by the same days
+				return setChain(
+					draggedIds(props, drag).flatMap((id) => {
+						const row = rows.find((i) => i.id === id)
+						const moved = row === undefined ? null : spanOf(model, props, row)
+						return row === undefined || moved === null ? [] : [{ item: row, ...moved }]
+					}),
+				)
 			},
 			MovedBar: ({ item, start, end }) =>
 				validDay(start) && validDay(end) && dayOf(start) <= dayOf(end)
@@ -719,6 +779,15 @@ export const Timeline = /* @__PURE__ */ Html.component({
 		const tickWidth = (i: number) => ((ticks[i + 1]?.day ?? last + 1) - ticks[i]!.day) * dayWidth
 
 		const lines = dependencyLines(model, withLocale(h, props))
+		const dragged = model.drag === null || model.drag.days === 0 ? undefined : rows.find((i) => i.id === model.drag?.item)
+		const draggedSpan = dragged === undefined ? null : spanOf(model, props, dragged)
+		const edgeDays =
+			draggedSpan === null || model.drag === null
+				? []
+				: [
+						...(model.drag.mode === "end" ? [] : [{ side: "start", day: draggedSpan.start, x: x(draggedSpan.start) }]),
+						...(model.drag.mode === "start" ? [] : [{ side: "end", day: draggedSpan.end, x: x(draggedSpan.end) + dayWidth }]),
+					]
 		// for each bar, what blocks it: read with its dates
 		const blockers = new Map<string, Array<string>>()
 		for (const line of lines) {
@@ -751,8 +820,8 @@ export const Timeline = /* @__PURE__ */ Html.component({
 				(said.length === 0 ? "" : `. ${said.join(". ")}`)
 			// why the bar can't move, where keyboard and touch reach it
 			const hint = locked === undefined ? undefined : cellHintId(hintPrefix, item.id)
-			const press = (mode: "move" | "start" | "end") => (p: { readonly x: number }) =>
-				TimelineMessage.PressedBar({ item: item.id, mode, x: p.x })
+			const press = (mode: "move" | "start" | "end") => (p: { readonly x: number; readonly shift: boolean }) =>
+				TimelineMessage.PressedBar({ item: item.id, mode, x: p.x, ...(p.shift ? { chain: true } : {}) })
 			return [
 					h.div
 						.attrs({ role: "rowheader", ...sx(styles.title) })
@@ -954,6 +1023,13 @@ export const Timeline = /* @__PURE__ */ Html.component({
 													.key(String(t.day))
 													.attrs({ "aria-hidden": "true", ...sx(styles.tick, t.strong && styles.tickStrong, at(x(t.day), tickWidth(i))) })
 													.children(t.label),
+											),
+											// while a bar moves, the axis names the day each moving edge lands on
+											...edgeDays.map((edge) =>
+												h.span
+													.key(`edge-${edge.side}`)
+													.attrs({ "aria-hidden": "true", "data-edge": edge.side, ...sx(styles.edgeDay, at(edge.x - EDGE_LABEL / 2, EDGE_LABEL)) })
+													.children(fmt(edge.day)),
 											),
 											...(props.milestones ?? [])
 												.filter((m) => validDay(m.date) && dayOf(m.date) >= first && dayOf(m.date) <= last)
