@@ -634,7 +634,6 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			native: {
 				agentId: "agents reach the browser's list; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
 				reorderable: "rows move by drag in the browser; a phone reorders on its own screen for now",
-				noun: "it names the rows in the selection bar's field buttons, which only the browser has",
 				peek: "a quick-look card over the list is the browser's; a tap on a phone opens the record",
 			},
 		},
