@@ -24,7 +24,7 @@ import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 const styles = themed((t) => ({
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.md, paddingVertical: t.space.xs },
 	name: { ...t.type.control, fontSize: t.font.lg, color: t.color.fg, flex: 1, minWidth: 0 },
-	what: { flex: 1, minWidth: 0, gap: 2 },
+	what: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	meta: { ...t.type.meta, color: t.color.muted },
 	empty: { ...t.type.body, color: t.color.muted, padding: t.space.md },
 	problem: { ...t.type.body, color: t.color.danger },

@@ -43,7 +43,7 @@ const styles = themed((t) => ({
 	list: { borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel, overflow: "hidden" },
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.xs, paddingEnd: t.space.xs },
 	main: { flex: 1, flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.md, paddingVertical: t.space.sm, paddingStart: t.space.lg },
-	text: { flex: 1, gap: 2 },
+	text: { flex: 1, gap: t.space.xxs },
 	name: { ...t.type.body, color: t.color.fg },
 	meta: { ...t.type.meta, color: t.color.muted },
 	pressed: { backgroundColor: t.color.hover },
