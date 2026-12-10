@@ -1,5 +1,6 @@
 import { Schema } from "effect"
 import { formatNumber } from "../../../domain/Format.ts"
+import type { MadeArtifact } from "../../../ArtifactTabs.core.ts"
 
 // Pages an agent made in a workspace: HTML it writes with the work (a report, a prototype, a
 // checklist), kept as numbered versions. Only people in the workspace see one until a person
@@ -58,6 +59,13 @@ export const latestOf = (a: Artifact): PageVersion => a.versions[a.versions.leng
 export const titleOf = (a: Artifact) => latestOf(a).title
 export const statusOf = (a: Artifact): ArtifactStatus => (a.link !== null ? "published" : a.ended !== undefined ? "unpublished" : "draft")
 export const STATUS_WORDS: Readonly<Record<ArtifactStatus, string>> = { draft: "Draft", published: "Published", unpublished: "Not shared" }
+
+/** A workspace's pages as the kit's Artifact Tabs list them: latest title, version and sharing, newest change first. */
+export const pageTabs = (pages: ReadonlyArray<Artifact>): ReadonlyArray<MadeArtifact> =>
+	pages.map((a) => {
+		const latest = latestOf(a)
+		return { id: a.name, title: latest.title, kind: "page", detail: `Version ${formatNumber(latest.version)} · ${STATUS_WORDS[statusOf(a)]}`, at: latest.at }
+	})
 
 /** Where the page stands, in a sentence for its Share section. */
 export const shareWords = (a: Artifact): string => {

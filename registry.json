@@ -515,6 +515,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/artifact.ts"
         },
         {
+          "path": "src/locale/en/artifactTabs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/artifactTabs.ts"
+        },
+        {
           "path": "src/locale/en/ask.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/ask.ts"
@@ -1943,6 +1948,11 @@
           "path": "src/locale/en/artifact.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/artifact.ts"
+        },
+        {
+          "path": "src/locale/en/artifactTabs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/artifactTabs.ts"
         },
         {
           "path": "src/locale/en/ask.ts",
@@ -3380,6 +3390,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/artifact.ts"
         },
         {
+          "path": "src/locale/en/artifactTabs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/artifactTabs.ts"
+        },
+        {
           "path": "src/locale/en/ask.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/ask.ts"
@@ -4813,6 +4828,11 @@
           "path": "src/locale/en/artifact.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/artifact.ts"
+        },
+        {
+          "path": "src/locale/en/artifactTabs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/artifactTabs.ts"
         },
         {
           "path": "src/locale/en/ask.ts",
@@ -6253,6 +6273,11 @@
           "path": "src/locale/en/artifact.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/artifact.ts"
+        },
+        {
+          "path": "src/locale/en/artifactTabs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/artifactTabs.ts"
         },
         {
           "path": "src/locale/en/ask.ts",
@@ -29541,6 +29566,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Artifact.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Artifact.core.ts"
+        },
+        {
           "path": "src/Artifact.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Artifact.ts"
@@ -37587,6 +37617,122 @@
       ]
     },
     {
+      "name": "artifact-tabs",
+      "type": "registry:item",
+      "title": "Artifact Tabs",
+      "description": "What a conversation made, as tabs beside it: a list of everything made, and a tab for each one opened from it.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/empty-state",
+        "checkfu/uicontext/tab-strip"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Artifact.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Artifact.core.ts"
+        },
+        {
+          "path": "src/ArtifactTabs.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ArtifactTabs.core.ts"
+        },
+        {
+          "path": "src/ArtifactTabs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ArtifactTabs.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/artifactTabs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/artifactTabs.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tints.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "flow-diagram",
       "type": "registry:item",
       "title": "Flow Diagram",
@@ -44411,9 +44557,24 @@
           "target": "~/src/ui/uicontext/components/Approval.ts"
         },
         {
+          "path": "src/Artifact.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Artifact.core.ts"
+        },
+        {
           "path": "src/Artifact.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Artifact.ts"
+        },
+        {
+          "path": "src/ArtifactTabs.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ArtifactTabs.core.ts"
+        },
+        {
+          "path": "src/ArtifactTabs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ArtifactTabs.ts"
         },
         {
           "path": "src/Ask.core.ts",
@@ -47564,6 +47725,11 @@
           "path": "src/locale/en/artifact.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/artifact.ts"
+        },
+        {
+          "path": "src/locale/en/artifactTabs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/artifactTabs.ts"
         },
         {
           "path": "src/locale/en/ask.ts",
@@ -58028,6 +58194,124 @@
           "path": "src/native/Switch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Switch.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "artifact-tabs-native",
+      "type": "registry:item",
+      "title": "Artifact Tabs for Effect UI Native",
+      "description": "The artifact tabs for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Artifact.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Artifact.core.ts"
+        },
+        {
+          "path": "src/ArtifactTabs.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ArtifactTabs.core.ts"
+        },
+        {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/artifactTabs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/artifactTabs.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/ArtifactTabs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ArtifactTabs.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Tabs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Tabs.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -86607,6 +86891,7 @@
         "checkfu/uicontext/app-frame",
         "checkfu/uicontext/approval",
         "checkfu/uicontext/artifact",
+        "checkfu/uicontext/artifact-tabs",
         "checkfu/uicontext/background-tasks",
         "checkfu/uicontext/badge",
         "checkfu/uicontext/bar-list",
@@ -86661,6 +86946,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/ArtifactTabs.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ArtifactTabs.core.ts"
         },
         {
           "path": "src/ChatFind.core.ts",
@@ -98138,6 +98428,16 @@
           "target": "~/src/ui/uicontext/components/Approval.core.ts"
         },
         {
+          "path": "src/Artifact.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Artifact.core.ts"
+        },
+        {
+          "path": "src/ArtifactTabs.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ArtifactTabs.core.ts"
+        },
+        {
           "path": "src/BackgroundTasks.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/BackgroundTasks.core.ts"
@@ -98493,6 +98793,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/approval.ts"
         },
         {
+          "path": "src/locale/en/artifactTabs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/artifactTabs.ts"
+        },
+        {
           "path": "src/locale/en/backgroundTasks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/backgroundTasks.ts"
@@ -98671,6 +98976,11 @@
           "path": "src/native/Approval.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Approval.ts"
+        },
+        {
+          "path": "src/native/ArtifactTabs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ArtifactTabs.ts"
         },
         {
           "path": "src/native/Avatar.ts",

@@ -36,6 +36,8 @@ import { ModeSwitch, PillSelect } from "../../components/Pickers.ts"
 import { tuned } from "../../../../domain/AgentDefault.ts"
 import { AgentPicker } from "../../../../AgentPicker.ts"
 import { BrowserPreview } from "../../components/BrowserPreview.ts"
+import { ArtifactTabs, closeArtifact, moveArtifact, noArtifactTabs, openArtifact, showArtifact } from "../../../../ArtifactTabs.ts"
+import { pageTabs } from "../../domain/Artifact.ts"
 import { Prose } from "../../../../Prose.ts"
 import { Attachment, changedFiles, findPartsOf, sentIn, harnesses, harnessOf, chatOf, chatRunning, chatsOf, diffSize, Effort, MAIN_CHAT, Mode, Model, models, planWaiting, running, statusOf, tasksOf, type Workspace } from "../../domain/Workspace.ts"
 import { type Capabilities, GetCapabilities, noCapabilities } from "../../queries/GetCapabilities.ts"
@@ -46,7 +48,7 @@ import { ReloadStudio } from "../../queries/Reload.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListCommands } from "../../queries/ListCommands.ts"
 import { ListFiles, ReadFile } from "../../queries/ListFiles.ts"
-import { homeHref, Pane, routinesHref, sharedHref, StudioRoute, workspaceHref, workspaceRoute } from "../../routes.ts"
+import { artifactHref, homeHref, Pane, routinesHref, sharedHref, StudioRoute, workspaceHref, workspaceRoute } from "../../routes.ts"
 import { startedByWords } from "../../domain/Routine.ts"
 import { PublicLink } from "../../../../PublicLink.ts"
 import { SettingList } from "../../../../SettingList.ts"
@@ -241,6 +243,11 @@ export const WorkspacePageMessage = UiSchema.TaggedEnum({
 	RequestedChat: { chat: Schema.String },
 	/** an agent opens a pane: changes, checks, terminal, browser or files */
 	RequestedPane: { pane: Pane },
+	/** a page the agent made, opened in its own tab in the Pages pane */
+	OpenedPage: { name: Schema.String },
+	ShowedPageTab: { name: Schema.String },
+	ClosedPageTab: { name: Schema.String },
+	MovedPageTab: { name: Schema.String, index: Schema.Number },
 })
 type WorkspacePageMessage = typeof WorkspacePageMessage.Type
 
@@ -409,6 +416,8 @@ const WorkspacePageModel = Schema.Struct({
 	error: Schema.NullOr(Schema.String),
 	/** pages of older turns drawn above the newest, for the chat they were drawn for */
 	older: Schema.optional(Schema.Struct({ chat: Schema.String, pages: Schema.Number })),
+	/** the Pages pane's open tabs and the shown one */
+	pageTabs: Schema.optional(Schema.Struct({ open: Schema.Array(Schema.String), current: Schema.String })),
 })
 type WorkspacePageModel = typeof WorkspacePageModel.Type
 
@@ -435,7 +444,7 @@ const WorkspaceAgent = Agent.contract({
 		ClickedBranch: { description: "Open a new chat that starts with the shown chat's turns up to this turn id, to try another way from there" },
 		QuotedSelection: { description: "Quote markdown (an answer, or the selected words) in the next message" },
 		ClickedAiReview: { description: "Ask an AI to review the change; its comments land as drafts in Changes" },
-		RequestedPane: { description: "Show a pane beside the conversation: changes, checks, terminal, browser, files, history (checkpoints) or tasks (background commands and subagents)" },
+		RequestedPane: { description: "Show a pane beside the conversation: changes, checks, terminal, browser, files, history (checkpoints), tasks (background commands and subagents) or pages (what the agent made, each in its own tab)" },
 		SentComposer: { description: "Send the agent a message; it queues while the agent works" },
 		PickedMode: { description: "Code (the agent edits files), Plan (it proposes a plan and waits) or Ask (it reads and answers)" },
 		RequestedStopComposer: { description: "Stop the agent where it is" },
@@ -590,6 +599,11 @@ const styles = stylex.create({
 	close: { marginInlineStart: "auto", flexShrink: 0 },
 	paneBody: { display: "flex", flexDirection: "column", gap: space.md, flexGrow: 1, minHeight: 0, overflow: "auto", overscrollBehavior: "contain", padding: space.lg },
 	flush: { padding: 0 },
+	// a page the agent made, in its tab: what version, a way to share it, and the page in a sandbox
+	madePage: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0 },
+	pageBar: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, minBlockSize: density.header, paddingInline: space.lg, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
+	pageMeta: { fontSize: font.sm, color: color.muted, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	pageFrame: { flexGrow: 1, inlineSize: "100%", minBlockSize: 0, borderWidth: 0, backgroundColor: "white" },
 	files: { display: "grid", gridTemplateColumns: { default: "14rem minmax(0, 1fr)", "@container (max-width: 639px)": "minmax(0, 1fr)" }, flexGrow: 1, minHeight: 0 },
 	tree: { minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.sm, borderInlineEndWidth: stroke.hairline, borderInlineEndStyle: "solid", borderInlineEndColor: color.line, display: { default: "block", "@container (max-width: 639px)": "none" } },
 	editor: { minWidth: 0, minHeight: 0, overflow: "auto", overscrollBehavior: "contain", padding: space.md },
@@ -932,6 +946,13 @@ export const WorkspacePageNoDeps = Html.component({
 		OpenedTask: ($, { task }) => ($.props.pane === "tasks" ? $.evolve({ task }) : $.evolve({ task, paneHidden: false }).run(push(workspaceRoute($.props.id, "tasks")))),
 		ReviewedTurn: ($) => $.evolve({ paneHidden: false }).run(push(workspaceRoute($.props.id, "changes"))),
 		RequestedPane: ($, { pane }) => $.evolve({ paneHidden: false }).run(push(workspaceRoute($.props.id, pane))),
+		OpenedPage: ($, { name }) => {
+			const opened = $.evolve({ pageTabs: (tabs) => openArtifact(tabs ?? noArtifactTabs, name), paneHidden: false })
+			return $.props.pane === "pages" ? opened : opened.run(push(workspaceRoute($.props.id, "pages")))
+		},
+		ShowedPageTab: ($, { name }) => $.evolve({ pageTabs: (tabs) => showArtifact(tabs ?? noArtifactTabs, name) }),
+		ClosedPageTab: ($, { name }) => $.evolve({ pageTabs: (tabs) => closeArtifact(tabs ?? noArtifactTabs, name) }),
+		MovedPageTab: ($, { name, index }) => $.evolve({ pageTabs: (tabs) => moveArtifact(tabs ?? noArtifactTabs, name, index) }),
 		ToggledChecks: ($, { open }) => $.evolve({ checksOpen: open }),
 		ClickedClosePane: ($) => $.evolve({ paneHidden: true }).run(push(workspaceRoute($.props.id))),
 		RequestedLayoutReview: ($, { layout }) => $.evolve({ layout }),
@@ -1028,6 +1049,7 @@ export const WorkspacePageNoDeps = Html.component({
 			{ id: "files", label: "Files", icon: "folder" },
 			...((w.checkpoints ?? []).length > 0 ? [{ id: "history" as const, label: "Checkpoints", icon: "clock" as const }] : []),
 			...(tasks.length > 0 ? [{ id: "tasks" as const, label: "Tasks", icon: "activity" as const, ...(runningTasks > 0 ? { badge: String(runningTasks) } : {}) }] : []),
+			...((w.artifacts ?? []).length > 0 ? [{ id: "pages" as const, label: "Pages", icon: "doc" as const, badge: String((w.artifacts ?? []).length) }] : []),
 		]
 
 		const mergeBlocked = pr === null || pr.state !== "open" ? "No open pull request" : w.conflicts.length > 0 ? `Resolve the conflicts with ${w.base} first`
@@ -1205,6 +1227,7 @@ export const WorkspacePageNoDeps = Html.component({
 					openedFile: (path) => WorkspacePageMessage.OpenedTurnFile({ path }),
 					reviewed: () => WorkspacePageMessage.ReviewedTurn(),
 					openedTask: (task) => WorkspacePageMessage.OpenedTask({ task }),
+					openedPage: (name) => WorkspacePageMessage.OpenedPage({ name }),
 					...(can.files || can.readFiles ? { mentionedFile: (path: string) => WorkspacePageMessage.OpenedMention({ path }) } : {}),
 					...(can.feedback ? { rated: (turn: string, rating: "up" | "down" | "none") => WorkspacePageMessage.ClickedAction({ action: { _tag: "Rate", turn, rating } }) } : {}),
 					...(mayChange && !w.archived ? { quoted: (markdown: string) => WorkspacePageMessage.QuotedSelection({ markdown }) } : {}),
@@ -1403,6 +1426,27 @@ export const WorkspacePageNoDeps = Html.component({
 					})
 				}
 				case "browser": return BrowserPreview(h, { workspace: w })
+				case "pages": return ArtifactTabs(h, {
+					key: `pages:${w.id}`,
+					made: pageTabs(w.artifacts ?? []),
+					state: model.pageTabs ?? noArtifactTabs,
+					onOpen: (name) => WorkspacePageMessage.OpenedPage({ name }),
+					onShow: (name) => WorkspacePageMessage.ShowedPageTab({ name }),
+					onClose: (name) => WorkspacePageMessage.ClosedPageTab({ name }),
+					onMove: (name, index) => WorkspacePageMessage.MovedPageTab({ name, index }),
+					empty: { title: "No pages yet", hint: "Reports and prototypes the agent writes show here." },
+					body: (page) => {
+						const shown = (w.artifacts ?? []).find((a) => a.name === page.id)
+						const latest = shown?.versions.at(-1)
+						return h.div.key(page.id).attrs(sx(styles.madePage)).children(
+							h.div.attrs(sx(styles.pageBar)).children(
+								h.span.attrs(sx(styles.pageMeta)).children(page.detail ?? ""),
+								h.a.attrs({ href: artifactHref(w.id, page.id), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).children("Share and comment"),
+							),
+							latest !== undefined && h.iframe.attrs({ title: `${page.title}, version ${latest.version}`, srcdoc: latest.html, sandbox: "allow-scripts", referrerpolicy: "no-referrer", ...sx(styles.pageFrame) }),
+						)
+					},
+				})
 				case "tasks": return BackgroundTasks(h, {
 					key: `tasks-pane:${w.id}`,
 					props: { id: w.id, tasks, now: props.now, layout: "pane", selected: model.task, can: mayChange && chatBusy ? ["stop"] : [], outcome: stopOutcome(chat.id) },
@@ -1498,7 +1542,7 @@ export const WorkspacePageNoDeps = Html.component({
 				h.button.attrs({ type: "button", "aria-label": model.wide ? "Close the pane" : "Back to the conversation", title: model.wide ? "Close" : "Back", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.close })) })
 					.on("click", WorkspacePageMessage.ClickedClosePane()).children(FrameIcon(h, model.wide ? "close" : "back", 15)),
 			),
-			h.div.attrs(sx(styles.paneBody, (p === "files" || p === "browser") && styles.flush)).children(paneBody(p)),
+			h.div.attrs(sx(styles.paneBody, (p === "files" || p === "browser" || p === "pages") && styles.flush)).children(paneBody(p)),
 		)
 
 		return h.div.attrs(sx(styles.page)).onMount(TrackWidth({ at: 640 }).pipe(Mount.map((wide) => WorkspacePageMessage.MeasuredPhone({ phone: !wide })))).children(h.div.attrs(sx(styles.measure)).onMount(TrackWidth({ at: 1100 }).pipe(Mount.map((wide) => WorkspacePageMessage.MeasuredWidth({ wide })))).children(

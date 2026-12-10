@@ -124,6 +124,8 @@ export interface ConversationOptions<M> {
 	readonly mentionedFile?: (path: string) => M
 	/** a subagent's Open was pressed: follow it in the tasks pane */
 	readonly openedTask?: (task: string) => M
+	/** a page the agent made was pressed: open it beside the chat; it links to the Pages screen where this is left out */
+	readonly openedPage?: (name: string) => M
 	/** the person's thumb on a finished turn ("none" takes it back); no thumbs where this is left out */
 	readonly rated?: (turn: string, rating: "up" | "down" | "none") => M
 	/** Quote under a turn: its answer goes into the composer as a quote */
@@ -225,7 +227,8 @@ export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 				// the pages the agent made or revised in this turn
 				(turn.artifacts ?? []).map((page) => h.div.key(`page:${page.name}`).attrs({ "data-anchor": "" }).children(ArtifactCard(h, {
 					key: `${turn.id}:page:${page.name}`,
-					props: { id: `${w.id}/${page.name}`, agentId: `agent-studio-page:${w.id}:${turn.id}:${page.name}`, kind: "page", title: page.title, href: artifactHref(w.id, page.name), detail: `Page · version ${page.version}`, layout: "row" },
+					props: { id: `${w.id}/${page.name}`, agentId: `agent-studio-page:${w.id}:${turn.id}:${page.name}`, kind: "page", title: page.title, ...(o.openedPage === undefined ? { href: artifactHref(w.id, page.name) } : {}), detail: `Page · version ${page.version}`, layout: "row" },
+					...(o.openedPage === undefined ? {} : { onEmit: only({ RequestedOpen: () => o.openedPage?.(page.name) }) }),
 					fallback: () => h.a.attrs({ href: artifactHref(w.id, page.name), ...sx(styles.pageWaiting) }).children(page.title),
 				}))),
 				last && main && w.gate !== null && h.div.attrs({ "data-anchor": "", ...sx(styles.gate) }).children(Approval(h, {
