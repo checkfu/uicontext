@@ -57,9 +57,9 @@ export const threadOutcome = (
 		: { state: "ran", label: d.by === "allow_rule" ? "Allowed by your rule" : d.by === "auto_review" ? "Allowed by Auto Review" : "Ran without review", why: `${action.title}.` }
 }
 
-/** "#roastery · Roastery sheet, an app · 9:10 AM" */
+/** "#roastery · Roastery sheet, an app · 9:10 AM", the name in a bidi isolate so an Arabic name doesn't pull the time around it */
 export const threadMeta = (t: ChannelThread) =>
-	`#${t.channel} · ${t.app === true ? `${t.from}, an app` : t.from} · ${formatTime(t.at, { timeZone, locale: "en-US" }, { timeStyle: "short" })}`
+	`#${t.channel} · \u2068${t.from}\u2069${t.app === true ? ", an app" : ""} · ${formatTime(t.at, { timeZone, locale: "en-US" }, { timeStyle: "short" })}`
 
 /** The badge tone of what came of a thread. */
 export const threadTone = (t: ChannelThread): Tone => (t.outcome.state === "stopped" ? "danger" : t.outcome.state === "waiting" ? "info" : "success")

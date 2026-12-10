@@ -409,7 +409,7 @@ describe("bots: sample service", () => {
 			expect((yield* Effect.flip(bots.changeChannels("sol", { _tag: "Join", channel: "leadership", on: true }))).reason).toBe("#leadership is private. Invite Sol from inside it.")
 			// the sample's team chat: Otto answers every message in #roastery, where the inventory sheet posts
 			const otto = (yield* first(bots.bots))!.find((b) => b.id === "otto")!
-			expect(otto.threads?.map((t) => [threadMeta(t).split(" · ").slice(0, 2).join(" · "), t.outcome.label])).toEqual([
+			expect(otto.threads?.map((t) => [threadMeta(t).replace(/[\u2068\u2069]/gu, "").split(" · ").slice(0, 2).join(" · "), t.outcome.label])).toEqual([
 				["#roastery · Roastery sheet, an app", "Ran with nobody to ask"],
 				["#roastery · Tomás Lind", "Waiting on Tomás Lind"],
 			])
@@ -761,6 +761,8 @@ describe("bots: the edge fixture", () => {
 		const otto = edge.bots.find((b) => b.id === "otto")!
 		expect(otto.threads!.map((t) => t.id).slice(0, 2)).toEqual(["w-thread-long", "w-thread-rtl"])
 		expect(otto.threads![1]!.text).toMatch(/[\u0600-\u06FF]/u)
+		// an Arabic name in a bidi isolate, so the time after it stays put
+		expect(threadMeta(otto.threads![1]!)).toContain("\u2068ليلى حداد\u2069 · ")
 		for (const text of [edge.routines[0]!.name, edge.reports[0]!.title, edge.pages[0]!.title, edge.activity[0]!.target!.label]) expect(text.split(" ").some((w) => w.length > 60)).toBe(true)
 		expect(edge.admin.members.map((m) => m.name)).toContain("ليلى حداد")
 	})

@@ -58,7 +58,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	cardText: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0, flexGrow: 1 },
-	cardTitle: { fontWeight: weight.semibold, fontSize: font.base },
+	cardTitle: { fontWeight: weight.semibold, fontSize: font.base, overflowWrap: "anywhere" },
 	summary: { color: color.muted, fontSize: font.sm, lineHeight: 1.45 },
 	meta: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, color: color.faint, fontSize: font.xs },
 	shared: { display: "inline-flex", alignItems: "center", gap: space.xxs, color: color.success },
