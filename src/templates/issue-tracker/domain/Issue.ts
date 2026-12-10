@@ -233,6 +233,7 @@ export const unrelatedPhrase: Record<RelationKey, string> = { parent: "a sub-iss
  */
 export const editSaid = (change: { readonly item: string; readonly key: string; readonly before: Value; readonly after: Value }): string | undefined => {
 	if (change.key === "archivedAt") return `${change.after === null ? "Unarchived" : "Archived"} ${change.item}`
+	if (change.key === "deletedAt") return `${change.after === null ? "Restored" : "Deleted"} ${change.item}`
 	if (!(relationKeys as ReadonlyArray<string>).includes(change.key)) return undefined
 	const list = (v: Value) => (Array.isArray(v) ? v : typeof v === "string" ? [v] : [])
 	const gone = list(change.before).find((x) => !list(change.after).includes(x))

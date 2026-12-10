@@ -346,6 +346,17 @@ export class ArchiveIssues extends Command.Service<ArchiveIssues>()("issue-track
 	})))
 }
 
+/** Deletes issues: out of every list and the search, restorable from Recently deleted for 30 days. */
+export class DeleteIssues extends Command.Service<DeleteIssues>()("issue-tracker/DeleteIssues", {
+	args: { ids: Schema.Array(Schema.String) },
+	invalidates: () => [IssuesTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ ids }) => Effect.gen(function* () {
+		const at = new Date(yield* Clock.currentTimeMillis).toISOString()
+		yield* Effect.forEach(ids, (id) => Effect.ignore(issues.update({ id, key: "deletedAt", value: at })), { discard: true })
+	})))
+}
+
 /**
  * A label typed into a picker that has none by that name: adds it, in the next color, and puts it on
  * `items` with the labels they hold. Succeeds with its id.

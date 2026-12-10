@@ -2,7 +2,7 @@ import { Option, Schema } from "effect"
 import { type Item, type Property, type PropertyOption, type SavedView, Value } from "../../domain/Record.ts"
 import type { CommandItem } from "../../CommandMenu.ts"
 import { issueShortcuts, relationLabels, relationsOf, type RelationKey, relationKeys, statusGlyph } from "./domain/Issue.ts"
-import { cycleName, cycleState, type Workspace, activeTeams, emptyWorkspace } from "./domain/Workspace.ts"
+import { cycleName, cycleState, type Workspace, activeTeams, emptyWorkspace, isDeleted } from "./domain/Workspace.ts"
 import { IssueTrackerRoute, MINE, searchRoute } from "./routes.ts"
 import { issueValues } from "./domain/IssueValues.ts"
 
@@ -21,6 +21,8 @@ export const TrackerCommand = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("unrelate", { key: Schema.Literals(relationKeys), target: Schema.String }),
 	/** archives a finished issue, or brings one back */
 	Schema.TaggedStruct("archive", { on: Schema.Boolean }),
+	/** deletes an issue, or restores a deleted one */
+	Schema.TaggedStruct("delete", { on: Schema.Boolean }),
 	Schema.TaggedStruct("create", {}),
 	Schema.TaggedStruct("shortcuts", {}),
 ])
@@ -85,6 +87,8 @@ export const navigationCommands: (issues: ReadonlyArray<Item>, views: ReadonlyAr
 		{ id: go(IssueTrackerRoute.Cycles()), label: "Go to Cycles", group: "Go to", shortcut: ["G", "C"] },
 		...(current === undefined ? [] : [{ id: go(IssueTrackerRoute.Cycle({ params: { id: current.id } })), label: `Go to the current cycle (${cycleName(current)})`, group: "Go to", keywords: ["cycle", "sprint"] }]),
 		{ id: go(IssueTrackerRoute.Projects()), label: "Go to Projects", group: "Go to", shortcut: ["G", "P"] },
+		{ id: go(IssueTrackerRoute.Archive()), label: "Go to Archive", group: "Go to", keywords: ["archived", "unarchive"] },
+		{ id: go(IssueTrackerRoute.Deleted()), label: "Go to Recently deleted", group: "Go to", keywords: ["trash", "restore", "deleted"] },
 		{ id: go(IssueTrackerRoute.Settings()), label: "Go to Settings", group: "Go to", keywords: ["members", "invite", "workflow", "templates", "keys", "import"], shortcut: ["G", "S"] },
 		{ id: idOf({ _tag: "shortcuts" }), label: "Keyboard shortcuts", group: "Help", keywords: ["keys", "help"], shortcut: ["?"] },
 		...activeTeams(workspace ?? emptyWorkspace).map((t) => ({ id: go(IssueTrackerRoute.Team({ params: { team: t.id } })), label: `${t.name} team`, group: "Teams", keywords: [t.key, "team"] })),
@@ -164,6 +168,9 @@ export const issueCommands: (issue: Item, fields: ReadonlyArray<Property>, issue
 	if (typeof duplicate === "string") out.push({ id: idOf({ _tag: "unrelate", key: "duplicateOf", target: duplicate }), label: "Remove duplicate", hint: duplicate, group: "Relations", keywords: ["duplicate", "unmark", "undo"] })
 	if (archive === "archive") out.push({ id: idOf({ _tag: "archive", on: true }), label: "Archive issue", group: "This issue", keywords: ["archive", "hide", "done"] })
 	if (archive === "unarchive") out.push({ id: idOf({ _tag: "archive", on: false }), label: "Unarchive issue", group: "This issue", keywords: ["archive", "restore"] })
+	out.push(isDeleted(issue)
+		? { id: idOf({ _tag: "delete", on: false }), label: "Restore issue", group: "This issue", keywords: ["undelete", "trash", "restore"] }
+		: { id: idOf({ _tag: "delete", on: true }), label: "Delete issue", group: "This issue", keywords: ["remove", "trash"] })
 	return out
 })
 

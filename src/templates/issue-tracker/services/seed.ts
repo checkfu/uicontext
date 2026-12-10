@@ -273,7 +273,24 @@ export const seedIssues = (time: SampleTime): ReadonlyArray<Item> => {
 			},
 		}
 	})
-	return [...triage, ...byId.values()]
+	// put away: a few finished issues archived by hand, and two deleted, one nearly out of time
+	const away = ([id, title, team, status, key, at]: readonly [string, string, string, string, "archivedAt" | "deletedAt", string]): Item => ({
+		id, prefix: id, title,
+		values: {
+			status, priority: null, assignee: null, estimate: 1, labels: [], cycle: null, project: null, milestone: null,
+			team, due: null, start: null, created: time.instant("2026-09-14T10:00:00.000Z"), creator: "kwame", subscribers: [], startedAt: null,
+			completedAt: status === "done" ? time.instant("2026-10-02T16:00:00.000Z") : null, added: null,
+			parent: null, blocks: [], blockedBy: [], duplicateOf: null, related: [], [key]: time.instant(at),
+		},
+	})
+	const putAway = ([
+		["WEB-4", "Old marketing banner on the pricing page", "web", "done", "archivedAt", "2026-10-20T09:00:00.000Z"],
+		["MOB-6", "Splash screen flickers on cold start", "mob", "done", "archivedAt", "2026-11-03T11:30:00.000Z"],
+		["PLT-7", "Rate limit dashboards for the staging cluster", "plat", "canceled", "archivedAt", "2026-11-18T15:10:00.000Z"],
+		["WEB-9", "Draft copy for the holiday promo", "web", "todo", "deletedAt", "2026-11-27T10:20:00.000Z"],
+		["PLT-8", "Spike: move cron jobs to the queue", "plat", "backlog", "deletedAt", "2026-11-02T09:00:00.000Z"],
+	] as const).map(away)
+	return [...triage, ...byId.values(), ...putAway]
 }
 
 /** The next free number per team's key. */
@@ -339,6 +356,13 @@ export const seedProjects = (time: SampleTime): ReadonlyArray<Project> => [
 		start: time.day("2027-01-11"), target: time.day("2027-03-26"),
 		milestones: [{ id: "onboarding-beta", name: "Invite flow", target: time.day("2027-02-19") }],
 		updates: [],
+	},
+	{
+		id: "help-center", name: "Help center refresh", color: "#f59e0b", status: "planned", priority: "low", labels: [],
+		summary: "Folded into the onboarding work.",
+		lead: "leo", members: ["leo"], teams: ["web"],
+		start: time.day("2026-12-07"), target: time.day("2027-02-05"),
+		milestones: [], updates: [], trashed: true, trashedAt: time.instant("2026-11-24T14:00:00.000Z"),
 	},
 	{
 		id: "magic-links", name: "Sign in by email link", color: "#a855f7", status: "completed", priority: "medium", labels: ["pl-customer"],

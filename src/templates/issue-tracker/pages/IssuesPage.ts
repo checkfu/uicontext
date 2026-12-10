@@ -31,7 +31,7 @@ import { boardFields, issueCard as card } from "../components/board.ts"
 import { TrackerCommands } from "../components/TrackerCommands.ts"
 import { issueFieldsFor, IssuesTag, issueShortcuts, ViewsTag } from "../domain/Issue.ts"
 import { addDays, emptyWorkspace, teamIn } from "../domain/Workspace.ts"
-import { AddLabelTo, ArchiveIssues, FavoriteIssues } from "../writes.ts"
+import { AddLabelTo, ArchiveIssues, DeleteIssues, FavoriteIssues } from "../writes.ts"
 import { copiedToast, rowAction, rowMenu, withColumn } from "../components/rowMenu.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListIssues } from "../queries/ListIssues.ts"
@@ -357,6 +357,12 @@ export const IssuesPageNoDeps = Html.component({
 				case "Copy": return $.run(CopyText.make({ text: picked.text }).pipe(Command.map((ok) => IssuesPageMessage.Copied({ copied: ok, what: picked.what }))))
 				case "Favorite": return $.run(FavoriteIssues.make({ issues: picked.issues })).send(ToastProvider, showToast({ id: "favorited", title: picked.toast }))
 				case "Archive": return $.run(ArchiveIssues.make({ ids: picked.ids })).send(ToastProvider, showToast({ id: "archived", title: picked.toast }))
+				case "Delete": {
+					// read before it lands, so the root's Undo brings them back
+					const change = changeOf(picked.ids.map((item) => ({ item, key: "deletedAt", value: $.props.now })), all)
+					const toast = changeToast(`delete:${picked.ids.join(",")}:${$.props.now}`)
+					return $.run(DeleteIssues.make({ ids: picked.ids }).pipe(Command.afterRefetch("3 seconds"))).emit(PageEvents.Changed({ change, toast })).send(ToastProvider, showToast({ id: toast, title: picked.toast }))
+				}
 				case "Refuse": return $.send(ToastProvider, showToast({ id: "archived", title: picked.toast }))
 				default: return $.model
 			}
@@ -517,5 +523,5 @@ export const IssuesPageNoDeps = Html.component({
 
 /** The page with its queries and Commands, over the root's `Issues`. */
 export const IssuesPage = IssuesPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, UpdateIssue.layer, ReorderIssue.layer, SaveView.layer, DeleteView.layer, ShareView.layer, FavoriteIssues.layer, ArchiveIssues.layer, AddLabelTo.layer).pipe(Layer.provide(IssuesLive)),
+	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, UpdateIssue.layer, ReorderIssue.layer, SaveView.layer, DeleteView.layer, ShareView.layer, FavoriteIssues.layer, ArchiveIssues.layer, DeleteIssues.layer, AddLabelTo.layer).pipe(Layer.provide(IssuesLive)),
 ))

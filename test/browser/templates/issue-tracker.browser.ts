@@ -294,6 +294,16 @@ describe("issue tracker template", () => {
 		await find(root, 'ul[aria-label="Labels"]')
 	})
 
+	it("restores a deleted issue from Recently deleted, back into the lists", async () => {
+		const root = start(IssueTrackerRoute.Deleted())
+		await find(root, 'ul[aria-label="Deleted projects"]')
+		expect(root.querySelector('ul[aria-label="Deleted issues"]')?.textContent).toContain("left")
+		await userEvent.click(await found(() => [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.getAttribute("aria-label") === "Restore Draft copy for the holiday promo"), "Restore"))
+		await until(() => !(root.querySelector('ul[aria-label="Deleted issues"]')?.textContent ?? "").includes("holiday promo"), "it leaves the trash")
+		await userEvent.click(await found(() => [...root.querySelectorAll<HTMLElement>('[role="tab"]')].find((t) => t.textContent === "Archived"), "the Archived tab"))
+		expect((await find(root, 'ul[aria-label="Archived issues"]')).querySelectorAll("li")).toHaveLength(3)
+	})
+
 	it("renames a label in place from Settings, and refuses a name taken", async () => {
 		const root = start(IssueTrackerRoute.SettingsTab({ params: { tab: "labels" } }))
 		await find<HTMLElement>(root, 'ul[aria-label="Type labels"]')

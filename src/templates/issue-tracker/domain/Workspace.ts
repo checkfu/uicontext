@@ -4,7 +4,7 @@ import { Schema } from "effect"
 import { closesLoop } from "../../../domain/Dependency.ts"
 import { Health } from "../../../domain/Goals.ts"
 import { addDays as addIsoDays, type IsoDate } from "../../../dates/DateMath.ts"
-import type { Item } from "../../../domain/Record.ts"
+import { Item } from "../../../domain/Record.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { categoryOf, isClosedCategory, isStartedCategory, WorkflowState } from "../../../domain/Workflow.ts"
 import { labelChoices, LabelSet } from "../../../domain/Labels.ts"
@@ -175,6 +175,8 @@ export const Project = /* @__PURE__ */ Schema.Struct({
 	updates: Schema.Array(ProjectUpdate),
 	/** in the trash: out of every list until it's restored */
 	trashed: Schema.optional(Schema.Boolean),
+	/** when it went to the trash, ISO: it can be restored for 30 days */
+	trashedAt: Schema.optional(Schema.String),
 	/** the projects that have to finish before this one starts */
 	blockedBy: Schema.optional(Schema.Array(Schema.String)),
 	/** the workspace status it's in; `status` is that status's kind. Unset: the kind's own status */
@@ -385,6 +387,11 @@ export const isDone = (states: States, issue: Item) => statusCategory(states, is
 export const isCanceled = (states: States, issue: Item) => statusCategory(states, issue) === "canceled"
 /** Archived by hand: out of every list; its page, search and Unarchive remain. */
 export const isArchived = (issue: Pick<Item, "values">) => typeof issue.values["archivedAt"] === "string"
+/** What the Archive lists: issues archived or deleted, and projects in the trash. */
+export const PutAway = /* @__PURE__ */ Schema.Struct({ issues: Schema.Array(Item), projects: Schema.Array(Project) })
+export type PutAway = typeof PutAway.Type
+/** Deleted: out of every list and the search; restorable from Recently deleted for 30 days. */
+export const isDeleted = (issue: Pick<Item, "values">) => typeof issue.values["deletedAt"] === "string"
 /** Only a finished issue (done or canceled) is archived. */
 export const canArchive = (states: States, issue: Item) => isClosed(states, issue) && !isArchived(issue)
 /** Waiting in triage. */

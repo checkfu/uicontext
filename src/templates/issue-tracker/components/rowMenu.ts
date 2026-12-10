@@ -16,6 +16,8 @@ export const rowMenu: { readonly entries: ReadonlyArray<MenuEntry> } = { entries
 	{ _tag: "Separator" },
 	{ _tag: "Item", value: "favorite", label: "Add to favorites" },
 	{ _tag: "Item", value: "archive", label: "Archive", description: "Done or canceled issues only" },
+	{ _tag: "Separator" },
+	{ _tag: "Item", value: "delete", label: "Delete", description: "Restorable for 30 days", tone: "danger" },
 ] }
 
 const copies: Readonly<Record<string, readonly [string, one: string, many: string]>> = {
@@ -28,6 +30,7 @@ export type RowAction =
 	| { readonly _tag: "Copy"; readonly text: string; readonly what: string }
 	| { readonly _tag: "Favorite"; readonly issues: ReadonlyArray<{ readonly id: string; readonly label: string }>; readonly toast: string }
 	| { readonly _tag: "Archive"; readonly ids: ReadonlyArray<string>; readonly toast: string }
+	| { readonly _tag: "Delete"; readonly ids: ReadonlyArray<string>; readonly toast: string }
 	| { readonly _tag: "Refuse"; readonly toast: string }
 
 /** What a menu pick does to `issues`; `origin` starts a link ("" on a phone). */
@@ -41,6 +44,7 @@ export const rowAction = (action: string, issues: ReadonlyArray<Item>, workspace
 		return { _tag: "Copy", text, what: issues.length === 1 ? single : many }
 	}
 	if (action === "favorite") return { _tag: "Favorite", issues: issues.map((i) => ({ id: i.id, label: `${i.id} ${i.title}` })), toast: `Added ${one} to favorites` }
+	if (action === "delete") return { _tag: "Delete", ids: issues.map((i) => i.id), toast: `Deleted ${one}` }
 	if (action === "archive") {
 		const closed = issues.filter((i) => canArchive(workspace.states, i))
 		if (closed.length === 0) return { _tag: "Refuse", toast: "Only done or canceled issues can be archived." }

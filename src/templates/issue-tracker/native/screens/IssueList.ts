@@ -22,7 +22,8 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { boardFields, issueCard } from "../../components/board.ts"
 import { scopeIssues, viewOrder } from "../../components/scope.ts"
-import { AddLabelTo, ArchiveIssues, ChangeView, EditIssue, FavoriteIssues } from "../../writes.ts"
+import { AddLabelTo, ArchiveIssues, ChangeView, DeleteIssues, EditIssue, FavoriteIssues } from "../../writes.ts"
+import { undoToastId } from "./Issue.ts"
 import { copiedToast, rowAction, rowMenu, withColumn } from "../../components/rowMenu.ts"
 import { CopyText } from "../../../../Clipboard.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
@@ -230,6 +231,8 @@ export const IssueList = Native.component({
 				case "Copy": return $.run(CopyText.make({ text: picked.text }).pipe(Command.map((ok) => IssueListMessage.Copied({ copied: ok, what: picked.what }))))
 				case "Favorite": return $.run(FavoriteIssues.make({ issues: picked.issues })).send(ToastProvider, showToast({ id: "favorited", title: picked.toast }))
 				case "Archive": return $.run(ArchiveIssues.make({ ids: picked.ids })).send(ToastProvider, showToast({ id: "archived", title: picked.toast }))
+				// one issue's toast offers Undo
+				case "Delete": return $.run(DeleteIssues.make({ ids: picked.ids })).send(ToastProvider, showToast({ id: picked.ids.length === 1 ? undoToastId({ item: picked.ids[0]!, key: "deletedAt", value: null }) : "deleted", title: picked.toast }))
 				case "Refuse": return $.send(ToastProvider, showToast({ id: "archived", title: picked.toast }))
 				default: return $.model
 			}
