@@ -147,7 +147,7 @@ export const UnreadsPageNoDeps = Html.component({
 				fill: true,
 				loading: () => h.div.attrs(sx(styles.empty)).children(SkeletonList(h, { label: "Loading unread messages", shape: "rows", count: 4 })),
 				isEmpty: () => groups.length === 0,
-				empty: () => h.div.attrs(sx(styles.empty)).children(EmptyState(h, { headingLevel: 2, title: "You’re all caught up", hint: "New messages in your channels and DMs show up here." })),
+				empty: () => h.div.attrs(sx(styles.empty)).children(EmptyState(h, { headingLevel: 2, art: "tray", title: "You’re all caught up", hint: "New messages in your channels and DMs show up here." })),
 				copy: { Unreachable: "Couldn’t load your unread messages." },
 				retry: UnreadsPageMessage.ClickedRetry(),
 				ready: () => h.div.children(...groups.map((g) => {

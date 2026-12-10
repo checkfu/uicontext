@@ -20,7 +20,7 @@ import { Sidebar, type SidebarPage } from "./components/Sidebar.ts"
 import { DirectoryPage } from "./pages/directory/DirectoryPage.ts"
 import { TodayPage } from "./pages/today/TodayPage.ts"
 import { WatchBots, WatchGroups, WatchReports, WatchRoutines, WatchWaiting } from "./queries/WatchBots.ts"
-import { botOf, BotsRoute, directoryHref, panelOf, todayHref } from "./routes.ts"
+import { botOf, BotsRoute, directoryHref, newHref, panelOf, todayHref } from "./routes.ts"
 import { BotsLive } from "./services/Bots.ts"
 import { localeSource } from "../../Locale.ts"
 
@@ -216,6 +216,7 @@ export const BotsAppNoDeps = Html.component({
 					sidebar: Sidebar(h, {
 						bots, groups, routines, loading: !ready, page: sidebarPage(route), bot: bot?.id, group: group?.id, now, query, waiting: waiting.length,
 						onQuery: (q) => BotsAppMessage.UpdatedSearch({ query: q }),
+						create: { label: "New bot", pressed: BotsAppMessage.FollowedLink({ href: newHref() }) },
 					}),
 					main: main(),
 				},

@@ -120,7 +120,7 @@ describe("team chat template", () => {
 		await until(() => text(root).includes("Starts a direct message."), "it says what it starts")
 		await userEvent.click(await found(() => [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Start conversation"), "Start"))
 		await find<HTMLTextAreaElement>(root, 'textarea[aria-label="Message Rosa Alvarez"]')
-		await userEvent.click(root.querySelector<HTMLAnchorElement>('a[href="/new-message"]')!)
+		await userEvent.click(await found(() => [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.includes("New message")), "New message"))
 		await userEvent.click(await find<HTMLInputElement>(root, 'input[placeholder="Search by name"]'))
 		await userEvent.keyboard("Rosa")
 		await userEvent.click(await found(() => [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((o) => o.textContent?.includes("Rosa")), "Rosa is offered again"))

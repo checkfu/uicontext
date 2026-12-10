@@ -100,7 +100,7 @@ export const UnreadsScreen = Native.component({
 				ready: (groups) => {
 					const left = model.all ? [] : groups.filter((g) => !read.has(g.conversation.id) && g.messages.length > 0)
 					if (left.length === 0) {
-						return h.view.style(s.empty).children(EmptyState(h, { title: "You're all caught up", hint: "New messages show here.", headingLevel: 2 }))
+						return h.view.style(s.empty).children(EmptyState(h, { art: "tray", title: "You're all caught up", hint: "New messages show here.", headingLevel: 2 }))
 					}
 					return h.scroll.contentContainerStyle(s.content).children(
 						h.view.style(s.bar).children(

@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { Avatar, type Glyph } from "../../Glyph.ts"
 import { AppShell } from "../../AppShell.ts"
-import { PageBar } from "../../AppFrame.ts"
+import { PageBar, SidebarCreate } from "../../AppFrame.ts"
 import { ButtonLink } from "../../Button.ts"
 import { Call, CallLayout } from "../../Call.ts"
 import { CallRing } from "../../CallRing.ts"
@@ -232,6 +232,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	jumpKeys: { marginInlineStart: "auto", fontSize: font.xs, color: color.faint, display: { default: "inline", "@media (pointer: coarse)": "none" } },
+	create: { display: "flex", flexDirection: "column", paddingInline: space.sm, paddingBlockStart: space.md },
 	places: { display: "flex", flexDirection: "column", gap: 1, paddingInline: space.sm, paddingBlockStart: space.md },
 	// nav rows: muted at rest, held with a fill; the highlight arrives at once and lingers as it leaves
 	place: {
@@ -308,7 +309,6 @@ const placeIcons = {
 	scheduled: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
 	channels: "M9 4 7 20M17 4l-2 16M4 9h16M3 15h16",
 	workflows: "M13 3 4 14h7l-1 7 9-11h-7z",
-	compose: "M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z",
 } as const
 
 export const TeamChatNoDeps = Html.component({
@@ -569,6 +569,8 @@ export const TeamChatNoDeps = Html.component({
 				h.span.attrs(sx(styles.placeLabel)).children(text),
 				count > 0 && h.span.attrs({ "aria-label": formatCount(count, noun), ...sx(styles.placeCount) }).children(formatNumber(count, localeOf(h, undefined) ?? "en-US")),
 			)
+		const create = (key: string) => h.div.key(key).attrs(sx(styles.create)).children(
+			SidebarCreate(h, { label: "New message", pressed: TeamChatMessage.FollowedLink({ href: newMessageHref() }) }))
 		const views = (key: string) => h.nav.key(key).attrs({ "aria-label": "Views", ...sx(styles.places) }).children(
 			place("unreads", unreadsHref(), "Unreads", workspace?.unreads ?? 0, route._tag === "Unreads", "conversation"),
 			place("threads", threadsHref(), "Threads", workspace?.threads ?? 0, route._tag === "Threads", "thread"),
@@ -576,7 +578,6 @@ export const TeamChatNoDeps = Html.component({
 			place("scheduled", scheduledHref(), "Scheduled", workspace?.scheduled ?? 0, route._tag === "Scheduled", "message"),
 			place("workflows", workflowsHref(), "Workflows", 0, route._tag === "Workflows" || route._tag === "Workflow"),
 			place("channels", channelsHref(), "Browse channels", 0, route._tag === "Channels"),
-			place("compose", newMessageHref(), "New message", 0, route._tag === "NewMessage"),
 		)
 		// the reader's own places, under their status: what they hear about, the workspace, and Sign out
 		const accountLinks = (key: string) => h.nav.key(key).attrs({ "aria-label": "Account", ...sx(styles.account) }).children(
@@ -597,6 +598,7 @@ export const TeamChatNoDeps = Html.component({
 							h.h1.attrs({ title: workspace?.name, ...sx(styles.workspaceName) }).children(workspace?.name ?? "Northwind Labs"),
 							h.a.attrs({ href: searchHref(), ...sx(styles.jump) }).children(RailIconView(h, "search", 16), "Search"),
 						),
+						create("home-create"),
 						views("home-views"),
 						h.div.attrs(sx(styles.page)).children(sidebarOf(undefined, "home-list", false)),
 					),
@@ -719,6 +721,7 @@ export const TeamChatNoDeps = Html.component({
 						h.h1.attrs({ title: workspace?.name, ...sx(styles.workspaceName) }).children(workspace?.name ?? "Northwind Labs"),
 					),
 					sidebar: h.div.attrs(sx(styles.side)).children(
+						create("create"),
 						h.a.attrs({ href: searchHref(), ...sx(styles.jump) }).children(
 							RailIconView(h, "search", 16),
 							"Search",

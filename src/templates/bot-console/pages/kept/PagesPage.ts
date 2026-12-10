@@ -130,7 +130,7 @@ export const PagesPageNoDeps = Html.component({
 			copy: { Unreachable: "Couldn’t load the pages." },
 			retry: PagesPageMessage.ClickedRetry(),
 			isEmpty: (all) => all.length === 0,
-			empty: () => EmptyState(h, { headingLevel: 2, title: "No pages yet", hint: "Ask a bot to keep a page, such as a weekly price watch, and it shows here." }),
+			empty: () => EmptyState(h, { headingLevel: 2, art: "docs", title: "No pages yet", hint: "Ask a bot to keep a page, such as a weekly price watch, and it shows here." }),
 			ready: (all) => h.ul.attrs({ "aria-label": "Pages", ...sx(styles.list) }).children(all.map(card)),
 		})
 

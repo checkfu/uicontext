@@ -90,7 +90,7 @@ export const PagesScreen = Native.component({
 		const when = (p: KeptPage) => relativeTime(p.updatedAt, h.props.now, format)
 
 		if (h.props.page === null) {
-			if (pages.length === 0) return h.view.style(s.screen).children(LargeTitle(h, list), EmptyState(h, { title: "No pages yet", hint: "Ask a bot to keep a page, such as a weekly price watch, and it shows here." }))
+			if (pages.length === 0) return h.view.style(s.screen).children(LargeTitle(h, list), EmptyState(h, { art: "docs", title: "No pages yet", hint: "Ask a bot to keep a page, such as a weekly price watch, and it shows here." }))
 			return h.scroll.style(s.screen).contentContainerStyle(s.content).pipe(pageScroll(h, list)).children(
 				LargeTitle(h, list),
 				h.text.style(s.lead).children("Pages your bots build and keep up to date. Only you see one until you share it by link."),
