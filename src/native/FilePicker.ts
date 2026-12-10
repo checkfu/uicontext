@@ -55,7 +55,7 @@ const styles = themed((t) => ({
 		backgroundColor: t.color.panel,
 	},
 	thumb: { width: 28, height: 28, borderRadius: t.corner.control - 2, alignItems: "center", justifyContent: "center", backgroundColor: t.color.raised },
-	ext: { fontSize: 9, fontWeight: t.weight.semibold, color: t.color.muted, letterSpacing: 0.3 },
+	ext: { fontSize: t.font.xxs, fontWeight: t.weight.semibold, color: t.color.muted, letterSpacing: 0.3 },
 	body: { flex: 1, minWidth: 0 },
 	name: { ...t.type.body, color: t.color.fg },
 	size: { ...t.type.meta, color: t.color.muted },

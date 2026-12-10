@@ -237,6 +237,7 @@ const styles = themed((t) => ({
 	inlineBox: { flex: 1, minWidth: 0, alignSelf: "stretch", justifyContent: "center" },
 	inline: {
 		textAlign: "center",
+		// fixed shape: the platform's bar title size, as the system draws it
 		fontSize: 17,
 		lineHeight: 22,
 		fontWeight: t.weight.semibold,

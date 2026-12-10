@@ -58,6 +58,7 @@ const styles = themed((t) => ({
 	stars: { flexDirection: "row", gap: t.space.xxs },
 	starButton: { width: t.density.control, height: t.density.control, alignItems: "center", justifyContent: "center", borderRadius: t.corner.control },
 	starPressed: { backgroundColor: t.color.hover },
+	// fixed shape: a star glyph drawn at one size
 	starText: { fontSize: 24, lineHeight: 28, color: t.color.lineStrong },
 	starOn: { color: t.color.caution },
 	links: { gap: t.space.xs },

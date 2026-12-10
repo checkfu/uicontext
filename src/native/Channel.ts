@@ -159,7 +159,7 @@ const styles = themed((t) => ({
 	meta: { ...t.type.meta, color: t.color.faint },
 	marks: { ...t.type.meta, color: t.color.muted },
 	status: { ...t.type.meta, color: t.color.muted },
-	body: { ...t.type.body, fontSize: 16, lineHeight: 23, color: t.color.fg },
+	body: { ...t.type.body, fontSize: t.font.lg, lineHeight: 23, color: t.color.fg },
 	deleted: { ...t.type.body, color: t.color.faint, fontStyle: "italic" },
 	from: { ...t.type.meta, color: t.color.muted },
 	quote: { gap: 2, marginTop: t.space.xxs, paddingStart: t.space.md, borderStartWidth: 3, borderColor: t.color.line },
@@ -187,7 +187,7 @@ const styles = themed((t) => ({
 	ephemeral: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
 	input: {
 		...t.type.body,
-		fontSize: 16,
+		fontSize: t.font.lg,
 		lineHeight: undefined,
 		color: t.color.fg,
 		backgroundColor: t.color.panel,

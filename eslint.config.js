@@ -385,8 +385,10 @@ const oneSpinner = {
 // Relative sizes (em, cqw, clamp) and large glyphs are left alone; a size that is the drawing itself
 // says so on the line before: `// fixed shape: <why>`.
 const typeScale = {
-	meta: { type: "problem", schema: [] },
+	meta: { type: "problem", schema: [{ type: "object", properties: { native: { type: "boolean" } }, additionalProperties: false }] },
 	create(context) {
+		// Native styles are plain objects inside themed((t) => ...), read from t.font
+		const native = context.options[0]?.native === true
 		const source = context.sourceCode
 		// a reason before the size, or before the style it sits in
 		const fixed = (node) => {
@@ -395,14 +397,14 @@ const typeScale = {
 		}
 		const px = (v) => (v.type === "Literal" && typeof v.value === "number" ? v.value : v.type === "Literal" && typeof v.value === "string" && /^\d+(\.\d+)?px$/u.test(v.value) ? Number.parseFloat(v.value) : undefined)
 		return {
-			"CallExpression[callee.object.name='stylex'][callee.property.name='create'] Property[key.name='fontSize']"(node) {
+			[native ? "Property[key.name='fontSize']" : "CallExpression[callee.object.name='stylex'][callee.property.name='create'] Property[key.name='fontSize']"](node) {
 				const values = node.value.type === "ObjectExpression" ? node.value.properties.filter((p) => p.type === "Property").map((p) => p.value) : [node.value]
 				// a field keeps 16px text on touch screens, or iOS zooms in on focus: a platform floor, not a theme's
 				const conditional = node.value.type === "ObjectExpression"
 				for (const v of values) {
 					const size = px(v)
 					if (conditional && size === 16) continue
-					if (size !== undefined && ((size >= 8 && size <= 20) || size === 24) && !fixed(node)) context.report({ node: v, message: "Use the type scale: font.xxs (10), xs (11), meta (12), sm (13), base (14), prose (15), lg (16), xl (20) or xxl (24)." })
+					if (size !== undefined && ((size >= 8 && size <= 20) || size === 24) && !fixed(node)) context.report({ node: v, message: native ? "Use the type scale: t.font.xxs (10), xs (11), meta (12), sm (13), base (14), prose (15), lg (16), xl (20) or xxl (24)." : "Use the type scale: font.xxs (10), xs (11), meta (12), sm (13), base (14), prose (15), lg (16), xl (20) or xxl (24)." })
 				}
 			},
 		}
@@ -724,6 +726,13 @@ export default [
 		ignores: ["src/templates/**", "src/native/**", "src/tui/**", "src/*.stylex.ts", "src/ThemeSpec.ts", "src/ThemeSignature.ts"],
 		plugins: { type: { rules: { scale: typeScale } } },
 		rules: { "type/scale": "error" },
+	},
+	{
+		// the kit's Native pieces
+		files: ["src/native/**/*.ts"],
+		ignores: ["src/native/tokens.ts", "src/native/Theme.ts"],
+		plugins: { type: { rules: { scale: typeScale } } },
+		rules: { "type/scale": ["error", { native: true }] },
 	},
 	{
 		files: ["src/templates/**/*.ts"],

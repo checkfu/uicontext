@@ -116,7 +116,7 @@ const styles = themed((t) => ({
 	pagerText: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	field: {
 		...t.type.body,
-		fontSize: 16,
+		fontSize: t.font.lg,
 		lineHeight: undefined,
 		color: t.color.fg,
 		backgroundColor: t.color.panel,
