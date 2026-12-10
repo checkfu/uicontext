@@ -90938,6 +90938,16 @@
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
         },
         {
+          "path": "src/templates/shared/leave.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/leave.ts"
+        },
+        {
+          "path": "src/templates/shared/native/leave.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/native/leave.ts"
+        },
+        {
           "path": "src/templates/shared/sample.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/sample.ts"

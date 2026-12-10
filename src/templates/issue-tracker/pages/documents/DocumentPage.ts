@@ -21,7 +21,7 @@ import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { SaveOnLeave } from "../../../shared/leave.ts"
 import { ago } from "../../components/ago.ts"
-import { DocumentCommentChange, type DocumentDetail, type DocumentHome, titleProblem } from "../../domain/Documents.ts"
+import { changedSince, DOCUMENT_CHANGED, DocumentCommentChange, type DocumentDetail, type DocumentHome, editsOf, titleProblem } from "../../domain/Documents.ts"
 import { meActor, members } from "../../domain/Issue.ts"
 import { personName, type Workspace, emptyWorkspace, teamIn } from "../../domain/Workspace.ts"
 import { GetDocument } from "../../queries/Documents.ts"
@@ -33,7 +33,8 @@ import { ChangeDocumentComment, SaveDocument, TrashDocument } from "../../writes
 import { AiMenu } from "../../components/AiMenu.ts"
 
 // `/documents/:id`: one document. Its title and content save themselves a moment after typing stops,
-// as focus leaves, and as the person leaves the page; who edited it last shows under the title. Its
+// as focus leaves, and as the person leaves the page; who edited it last shows under the title. A save
+// that finds someone else's ahead of it waits: the person keeps theirs or takes the other. Its
 // discussion is threads below. A document in the trash reads only, with Restore.
 
 export const DocumentPageMessage = UiSchema.TaggedEnum({
@@ -43,6 +44,10 @@ export const DocumentPageMessage = UiSchema.TaggedEnum({
 	PausedEditing: {},
 	SucceededSave: {},
 	FailedSave: { reason: Schema.String },
+	/** after a conflict: save what's typed over the other save */
+	ClickedOverwrite: {},
+	/** after a conflict: drop what's typed and read the other save */
+	ClickedTheirs: {},
 	ClickedTrash: { trashed: Schema.Boolean },
 	SucceededTrash: {},
 	RequestedComment: { request: Schema.String, change: DocumentCommentChange },
@@ -66,6 +71,9 @@ const styles = stylex.create({
 	spacer: { flexGrow: 1 },
 	banner: { display: "flex", alignItems: "center", gap: space.md, paddingBlock: space.sm, paddingInline: space.md, borderRadius: corner.card, backgroundColor: color.hover, fontSize: font.sm },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
+	conflict: { display: "grid", gap: space.sm, alignItems: "start", borderWidth: 1, borderStyle: "solid", borderColor: color.danger },
+	conflictText: { margin: 0, lineHeight: 1.5 },
+	conflictActions: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	discussion: { display: "grid", gap: space.md },
 	heading: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
 	loading: { padding: space.xl },
@@ -74,11 +82,12 @@ const styles = stylex.create({
 /** Saves what's still waiting on the autosave as the person leaves the document. */
 const SaveOnLeaveDocument = SaveOnLeave(
 	"DocumentPage.SaveOnLeave",
-	Schema.Struct({ id: Schema.String, title: Schema.String, icon: Schema.String, blocks: Schema.Array(Block), unsaved: Schema.Boolean }),
-	(node, { id, title, icon, blocks, unsaved }) => {
+	Schema.Struct({ id: Schema.String, title: Schema.String, icon: Schema.String, blocks: Schema.Array(Block), unsaved: Schema.Boolean, base: Schema.NullOr(Schema.Number) }),
+	(node, { id, title, icon, blocks, unsaved, base }) => {
 		const editor = node.querySelector("[data-editor]")
 		const typed = editor === null ? null : unsentBlocks(editor)
-		return !unsaved && typed === null ? null : { id, title, icon, blocks: typed ?? blocks }
+		// against the version it started from: someone else's save since wins
+		return !unsaved && typed === null ? null : { id, title, icon, blocks: typed ?? blocks, ...(base === null ? {} : { base }) }
 	},
 	(save) => Effect.ignore(Effect.gen(function* () {
 		yield* (yield* Issues).saveDocument(save)
@@ -101,10 +110,32 @@ const homeCrumb = (home: DocumentHome, workspace: Workspace) => {
 }
 
 
+/** The version a first keystroke starts from: the document as loaded. */
+const loadedEdits = (document: AsyncResult.AsyncResult<DocumentDetail, unknown>) => (AsyncResult.isSuccess(document) ? editsOf(document.value) : null)
+
+/** A save of what's typed against `base`, or why it can't go. */
+const saving = (doc: DocumentDetail, draft: typeof Draft.Type, base: number) => {
+	const title = draft.title ?? doc.title
+	const problem = titleProblem(title)
+	return problem !== null ? { problem, command: null } : {
+		problem: null,
+		command: SaveDocument.make({ id: doc.id, title, icon: doc.icon, blocks: draft.blocks ?? doc.blocks, base }).pipe(Command.match({
+			onSuccess: () => DocumentPageMessage.SucceededSave(),
+			onFailure: ({ reason }) => DocumentPageMessage.FailedSave({ reason }),
+		})),
+	}
+}
+
 export const DocumentPageNoDeps = Html.component({
 	name: "DocumentPage",
 	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
-	model: Schema.Struct({ draft: Draft, unsaved: Schema.Boolean, edits: Schema.Number, error: Schema.NullOr(Schema.String), commentOutcomes: Schema.Array(Outcome) }),
+	model: Schema.Struct({
+		draft: Draft, unsaved: Schema.Boolean, edits: Schema.Number, error: Schema.NullOr(Schema.String), commentOutcomes: Schema.Array(Outcome),
+		/** the document's saves when the person started typing, counting each of their own as it's sent */
+		base: Schema.NullOr(Schema.Number),
+		/** someone else saved first: what's typed waits for Save mine or Use theirs */
+		conflict: Schema.Boolean,
+	}),
 	message: DocumentPageMessage,
 	queries: {
 		document: { query: GetDocument, args: ({ props }) => ({ id: props.id }) },
@@ -113,28 +144,33 @@ export const DocumentPageNoDeps = Html.component({
 	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, commentOutcomes: [] }),
 }).make({
-	init: () => ({ draft: { title: null, blocks: null }, unsaved: false, edits: 0, error: null, commentOutcomes: [] }),
+	init: () => ({ draft: { title: null, blocks: null }, unsaved: false, edits: 0, error: null, commentOutcomes: [], base: null, conflict: false }),
 	// a second after the last change; `edits` in the key makes it a debounce
 	subscriptions: ({ model }) => [
 		model.unsaved && Subscription.make("DocumentPage/autosave", model.edits, () =>
 			Stream.fromEffect(Effect.as(Effect.sleep("1 second"), DocumentPageMessage.PausedEditing()))),
 	],
 	update: {
-		EditedTitle: ($, { title }) => $.evolve({ draft: (d) => ({ ...d, title }), unsaved: true, edits: (n) => n + 1, error: null }),
-		EditedContent: ($, { blocks }) => $.evolve({ draft: (d) => ({ ...d, blocks }), unsaved: true, edits: (n) => n + 1, error: null }),
+		EditedTitle: ($, { title }) => $.evolve({ draft: (d) => ({ ...d, title }), unsaved: true, edits: (n) => n + 1, error: null, base: $.model.base ?? loadedEdits($.queries.document) }),
+		EditedContent: ($, { blocks }) => $.evolve({ draft: (d) => ({ ...d, blocks }), unsaved: true, edits: (n) => n + 1, error: null, base: $.model.base ?? loadedEdits($.queries.document) }),
 		PausedEditing: ($) => {
 			const doc = AsyncResult.isSuccess($.queries.document) ? $.queries.document.value : undefined
-			if (!$.model.unsaved || doc === undefined || doc.trashed) return $.model
-			const title = $.model.draft.title ?? doc.title
-			const problem = titleProblem(title)
-			if (problem !== null) return $.evolve({ error: problem })
-			return $.evolve({ unsaved: false }).run(SaveDocument.make({ id: doc.id, title, icon: doc.icon, blocks: $.model.draft.blocks ?? doc.blocks }).pipe(Command.match({
-				onSuccess: () => DocumentPageMessage.SucceededSave(),
-				onFailure: ({ reason }) => DocumentPageMessage.FailedSave({ reason }),
-			})))
+			if (!$.model.unsaved || $.model.conflict || doc === undefined || doc.trashed) return $.model
+			if (changedSince(doc, $.model.base)) return $.evolve({ conflict: true, error: null })
+			const base = $.model.base ?? editsOf(doc)
+			const next = saving(doc, $.model.draft, base)
+			return next.command === null ? $.evolve({ error: next.problem }) : $.evolve({ unsaved: false, base: base + 1 }).run(next.command)
 		},
 		SucceededSave: ($) => $.model,
-		FailedSave: ($, { reason }) => $.evolve({ error: reason }),
+		// what's typed stays on the page, so nothing is lost; a save that didn't go isn't a version
+		FailedSave: ($, { reason }) => $.evolve(reason === DOCUMENT_CHANGED ? { conflict: true, unsaved: true, error: null } : { error: reason, base: (b) => (b === null ? null : b - 1) }),
+		ClickedOverwrite: ($) => {
+			const doc = AsyncResult.isSuccess($.queries.document) ? $.queries.document.value : undefined
+			if (doc === undefined || doc.trashed) return $.model
+			const next = saving(doc, $.model.draft, editsOf(doc))
+			return next.command === null ? $.evolve({ error: next.problem }) : $.evolve({ unsaved: false, conflict: false, base: editsOf(doc) + 1 }).run(next.command)
+		},
+		ClickedTheirs: ($) => $.evolve({ draft: { title: null, blocks: null }, unsaved: false, conflict: false, base: null, error: null }),
 		ClickedTrash: ($, { trashed }) => $.run(TrashDocument.make({ id: $.props.id, trashed }).pipe(Command.match({
 			onSuccess: () => DocumentPageMessage.SucceededTrash(),
 			onFailure: ({ reason }) => DocumentPageMessage.FailedSave({ reason }),
@@ -157,8 +193,9 @@ export const DocumentPageNoDeps = Html.component({
 		const ready = (doc: DocumentDetail) => {
 			const title = model.draft.title ?? doc.title
 			const blocks = model.draft.blocks ?? doc.blocks
+			const conflict = !doc.trashed && model.unsaved && (model.conflict || changedSince(doc, model.base))
 			const comment = (request: string, change: DocumentCommentChange) => DocumentPageMessage.RequestedComment({ request, change })
-			return h.article.attrs(sx(styles.body)).onMount(SaveOnLeaveDocument({ id: doc.id, title, icon: doc.icon, blocks, unsaved: model.unsaved && !doc.trashed })).children(
+			return h.article.attrs(sx(styles.body)).onMount(SaveOnLeaveDocument({ id: doc.id, title, icon: doc.icon, blocks, unsaved: model.unsaved && !doc.trashed, base: model.base })).children(
 				doc.trashed && h.div.attrs(sx(styles.banner)).children(
 					h.span.attrs(sx(styles.spacer)).children("This document is in the trash. Restore it to edit."),
 					Button(h, { size: "sm" }).attr("type", "button").on("click", DocumentPageMessage.ClickedTrash({ trashed: false })).children("Restore"),
@@ -171,9 +208,16 @@ export const DocumentPageNoDeps = Html.component({
 					.on("blur", DocumentPageMessage.PausedEditing())),
 				h.p.attrs(sx(styles.meta)).children(
 					h.span.children(`Edited by ${personName(doc.updatedBy)} ${ago(doc.updatedAt, h.props.now)}`),
-					h.span.attrs({ role: "status", ...sx(liveRegion.quiet) }).children(model.unsaved ? "Saving…" : null),
+					h.span.attrs({ role: "status", ...sx(liveRegion.quiet) }).children(model.unsaved && !conflict ? "Saving…" : null),
 					h.span.attrs(sx(styles.spacer)),
 					!doc.trashed && Button(h, { size: "sm", emphasis: "ghost", tone: "danger" }).attr("type", "button").on("click", DocumentPageMessage.ClickedTrash({ trashed: true })).children("Move to trash"),
+				),
+				conflict && h.div.attrs({ role: "alert", "aria-label": "Save conflict", ...sx(styles.banner, styles.conflict) }).children(
+					h.p.attrs(sx(styles.conflictText)).children(`${personName(doc.updatedBy)} saved this document while you were editing it (${ago(doc.updatedAt, h.props.now)}). What you wrote is still here, unsaved.`),
+					h.div.attrs(sx(styles.conflictActions)).children(
+						Button(h, { size: "sm", tone: "primary" }).attr("type", "button").on("click", DocumentPageMessage.ClickedOverwrite()).children("Save mine over theirs"),
+						Button(h, { size: "sm" }).attr("type", "button").on("click", DocumentPageMessage.ClickedTheirs()).children("Use their version"),
+					),
 				),
 				model.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.error),
 				RichEditor(h, {

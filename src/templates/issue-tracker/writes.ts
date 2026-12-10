@@ -247,9 +247,12 @@ export class CreateDocument extends Command.Service<CreateDocument>()("issue-tra
 	static readonly layer = this.toLayer(Issues.useSync((issues) => (create) => issues.createDocument(create)))
 }
 
-/** A document's title, icon and content. A save outlives the page: leaving mustn't cancel it. */
+/**
+ * A document's title, icon and content, against `base`, the saves it started from: refused when
+ * someone saved since. A save outlives the page: leaving mustn't cancel it.
+ */
 export class SaveDocument extends Command.Service<SaveDocument>()("issue-tracker/SaveDocument", {
-	args: { id: Schema.String, title: Schema.String, icon: Schema.String, blocks: Schema.Array(Block) },
+	args: { id: Schema.String, title: Schema.String, icon: Schema.String, blocks: Schema.Array(Block), base: Schema.optional(Schema.Number) },
 	error: IssueRefused,
 	mode: "switch",
 	invalidates: () => [DocumentsTag],
