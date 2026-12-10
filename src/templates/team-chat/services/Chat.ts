@@ -443,13 +443,14 @@ const othersReaction = (reactions: ReadonlyArray<Reaction>, emoji: string, name:
 /**
  * What `pick` finds in a list, kept per key. Lists are never changed in place, so a list that only grew
  * at the end (a post) is read from where it stopped, and an edit is read from the first message that
- * changed. A new `inputs` (say, the reader's keywords) reads it again from the start.
+ * changed. A new `inputs` (say, the reader's keywords) reads it again from the start. Each find comes with
+ * its place in the list.
  */
 const scanner = <A, B>(pick: (a: A) => B | null) => {
 	const kept = new Map<string, { readonly list: ReadonlyArray<A>; readonly inputs: unknown; readonly found: ReadonlyArray<readonly [number, B]> }>()
-	return (key: string, list: ReadonlyArray<A>, inputs?: unknown): ReadonlyArray<B> => {
+	return (key: string, list: ReadonlyArray<A>, inputs?: unknown): ReadonlyArray<readonly [number, B]> => {
 		const was = kept.get(key)
-		if (was !== undefined && was.list === list && was.inputs === inputs) return was.found.map(([, b]) => b)
+		if (was !== undefined && was.list === list && was.inputs === inputs) return was.found
 		let from = 0
 		if (was !== undefined && was.inputs === inputs) while (from < was.list.length && from < list.length && was.list[from] === list[from]) from++
 		const found: Array<readonly [number, B]> = was === undefined || from === 0 ? [] : was.found.filter(([i]) => i < from)
@@ -458,7 +459,7 @@ const scanner = <A, B>(pick: (a: A) => B | null) => {
 			if (b !== null) found.push([i, b])
 		}
 		kept.set(key, { list, inputs, found })
-		return found.map(([, b]) => b)
+		return found
 	}
 }
 
@@ -537,17 +538,30 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 
 	// The messages in a list that have a thread, kept until a thread starts or goes
 	const withThreads = scanner((m: ChannelMessage) => (state.threads[m.id] === undefined ? null : m))
-	const parentsIn = (conversation: string) => withThreads(conversation, state.messages[conversation] ?? [], Object.keys(state.threads).join("\n"))
+	const parentsIn = (conversation: string) => withThreads(conversation, state.messages[conversation] ?? [], Object.keys(state.threads).join("\n")).map(([, m]) => m)
+	/** Where a conversation's unread messages start: after the reader's mark. */
+	const unreadFrom = (c: Conversation, list: ReadonlyArray<ChannelMessage>) => {
+		const mark = state.lastRead[c.id] ?? null
+		return mark === null ? 0 : list.findLastIndex((m) => m.id === mark) + 1
+	}
+	const isUnread = (m: ChannelMessage) => m.actor.id !== me.id && m.deleted !== true
 	const unreadIn = (c: Conversation) => {
 		const list = state.messages[c.id] ?? []
-		const mark = state.lastRead[c.id] ?? null
-		const from = mark === null ? 0 : list.findLastIndex((m) => m.id === mark) + 1
-		return list.slice(Math.max(0, from)).filter((m) => m.actor.id !== me.id && m.deleted !== true)
+		return list.slice(unreadFrom(c, list)).filter(isUnread)
 	}
+	/** Whether a conversation has anything unread, read from the newest back so a long one stops early. */
+	const hasUnread = (c: Conversation) => {
+		const list = state.messages[c.id] ?? []
+		const from = unreadFrom(c, list)
+		for (let i = list.length - 1; i >= from; i--) if (isUnread(list[i]!)) return true
+		return false
+	}
+	const inUnreads = (c: Conversation | undefined): c is Conversation =>
+		c !== undefined && c.archived !== true && c.members.includes(me.id) && !state.muted.includes(c.id)
 	/** What's new, a group per conversation in the sidebar's order: the Unreads page, and its count in the sidebar. */
 	const unreadGroups = (): ReadonlyArray<UnreadGroup> => state.sections.flatMap((section) => section.rows).flatMap((id) => {
 		const c = state.conversations.find((x) => x.id === id)
-		if (c === undefined || c.archived === true || !c.members.includes(me.id) || state.muted.includes(c.id)) return []
+		if (!inUnreads(c)) return []
 		const unread = unreadIn(c)
 		return unread.length === 0 ? [] : [{ conversation: c, messages: unread.map((m) => view(m, c.id)) }]
 	})
@@ -567,19 +581,33 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		.sort((a, b) => Date.parse(b.last.at) - Date.parse(a.last.at))
 	// paused by hand, or in quiet hours: do not disturb; then away; then here
 	const myPresence = (now: string) => (state.pausedUntil !== null || isQuiet(state.prefs.quiet, now, me.timeZone) ? "dnd" as const : state.away ? "away" as const : "active" as const)
+	// A post changes one conversation, so the sidebar keeps every other row as it was. A row is made again
+	// when anything it reads changes; state is never changed in place, so comparing references is enough.
+	const rowsKept = new Map<string, { readonly inputs: ReadonlyArray<unknown>; readonly row: SidebarRow }>()
 	const rowOf = (c: Conversation): SidebarRow => {
-		const unread = unreadIn(c)
-		const last = (state.messages[c.id] ?? []).findLast((m) => m.deleted !== true && m.ephemeral !== true)
+		const inputs = [c, state.messages[c.id], state.lastRead[c.id], state.prefs.keywords, state.people, state.call, state.muted, state.drafts[c.id]]
+		const kept = rowsKept.get(c.id)
+		if (kept !== undefined && kept.inputs.every((input, i) => input === inputs[i])) return kept.row
+		const row = makeRow(c)
+		rowsKept.set(c.id, { inputs, row })
+		return row
+	}
+	const makeRow = (c: Conversation): SidebarRow => {
+		const list = state.messages[c.id] ?? []
+		const unread = hasUnread(c)
+		const last = list.findLast((m) => m.deleted !== true && m.ephemeral !== true)
 		const said = last === undefined ? "" : plain(last.body || last.card?.title || (last.attachments?.length ? `Sent ${last.attachments.length === 1 ? "a file" : `${last.attachments.length} files`}` : ""))
 		const direct = isDirect(c) && c.kind !== "app"
 		const other = state.people.find((p) => p.id === (seed.dmPerson[c.id] ?? c.members.find((m) => m !== me.id)))
-		const count = direct ? unread.length : unread.filter((m) => mentions(m.body, me) || keywordIn(m.body, state.prefs.keywords) !== null).length
+		// a direct conversation counts every unread message; any other, the ones that call the reader, kept by calledIn
+		const from = unread ? unreadFrom(c, list) : list.length
+		const count = !unread ? 0 : direct ? list.slice(from).filter(isUnread).length : calledIn(c.id, list, state.prefs.keywords).filter(([i, x]) => i >= from && !x.reacted).length
 		return {
 			id: c.id,
 			name: c.name,
 			kind: c.kind,
 			href: conversationHref(c.id),
-			...(unread.length > 0 ? { unread: true } : {}),
+			...(unread ? { unread: true } : {}),
 			...(count > 0 ? { mentions: count } : {}),
 			...(state.muted.includes(c.id) ? { muted: true } : {}),
 			...(c.kind === "dm" && other !== undefined && state.call?.participants.some((p) => p.id === other.id) === true ? { inCall: true } : {}),
@@ -607,8 +635,8 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			const label = c.kind === "public" || c.kind === "private" ? `#${c.name}` : c.name
 			const list = state.messages[c.id] ?? []
 			const parents = parentsIn(c.id)
-			const called = [...calledIn(c.id, list, keywords).map((x) => ({ ...x, parent: undefined as string | undefined })),
-				...parents.flatMap((p) => calledIn(`thread:${p.id}`, state.threads[p.id]!, keywords).map((x) => ({ ...x, parent: p.id as string | undefined })))]
+			const called = [...calledIn(c.id, list, keywords).map(([, x]) => ({ ...x, parent: undefined as string | undefined })),
+				...parents.flatMap((p) => calledIn(`thread:${p.id}`, state.threads[p.id]!, keywords).map(([, x]) => ({ ...x, parent: p.id as string | undefined })))]
 			for (const { m, parent, keyword, reacted } of called) {
 				if (!reacted) {
 					const id = `mention:${m.id}`
@@ -1160,7 +1188,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 				call: state.call === null ? null : { ...state.call, said: state.call.chat === undefined ? 0 : (state.threads[state.call.chat] ?? []).length },
 				ring: state.ring ?? null,
 				// conversations, as the Unreads page counts them
-				unreads: unreadGroups().length,
+				unreads: state.sections.flatMap((s) => s.rows).filter((id) => { const c = byId.get(id); return inUnreads(c) && hasUnread(c) }).length,
 				threads: followedThreads().filter((t) => t.unread > 0).length,
 				saved: state.saved.filter((id) => !state.done.includes(id)).length,
 				scheduled: state.scheduled.length,
