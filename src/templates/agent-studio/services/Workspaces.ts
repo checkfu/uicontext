@@ -8,14 +8,14 @@ import { type BackgroundTask, endTasks } from "../../../domain/BackgroundTask.ts
 import { arrange, type Arrangement, type ArrangementChange, emptyArrangement } from "../../../domain/Arrangement.ts"
 import { read, roundTrip, sampleFixture, sampleHuge, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {
-	AI_REVIEWER, type Attachment, type Budget, changedFiles, CHOSEN_STATUSES, type Chat, chatsOf, EDITED_MARK, chatRunning, harnesses, lockOf, planWaiting, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type PullRequest, type PullRequestLink, pullRequestUrl, type Relay, type Repo, running, sampleBudget, type Turn, type Workspace, type WorkspaceFile,
+	AI_REVIEWER, type Attachment, type HostRepo, type Budget, changedFiles, CHOSEN_STATUSES, type Chat, chatsOf, EDITED_MARK, chatRunning, harnesses, lockOf, planWaiting, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type PullRequest, type PullRequestLink, pullRequestUrl, type Relay, type Repo, running, sampleBudget, type Turn, type Workspace, type WorkspaceFile,
 	withLock, WorkspaceNotFound, WorkspaceRefused,
 	settingAsked,
 	type TurnSetting,
 } from "../domain/Workspace.ts"
 import type { ChangePolicy } from "../../../domain/ChangePolicy.ts"
 import { runScript } from "./runs.ts"
-import { aiReviewOf, answerFor, sampleRoutines, squashMessageFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, pullRequestBody, replyTo, repos as sampleRepos, sampleArrangement, sampleSettings, segmentedText, servedPreview, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, textOf, titleFor, treeOf } from "./seed.ts"
+import { aiReviewOf, answerFor, sampleRoutines, squashMessageFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, pullRequestBody, replyTo, hostRepos as sampleHostRepos, repos as sampleRepos, sampleArrangement, sampleSettings, segmentedText, servedPreview, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, textOf, titleFor, treeOf } from "./seed.ts"
 import { worstRepos, worstRoutines, worstWorkspaces } from "./worst.ts"
 import { hugeWorkspaces, streamHuge } from "./huge.ts"
 import { sampleClock } from "../../shared/clock.ts"
@@ -96,6 +96,10 @@ export interface FileList {
 
 export interface WorkspacesShape {
 	readonly repos: Effect.Effect<ReadonlyArray<Repo>, Unreachable>
+	/** the code host's repositories, each marked connected or not */
+	readonly hostRepos?: Effect.Effect<ReadonlyArray<HostRepo>, Unreachable>
+	/** connects a host repository, so workspaces can start in it */
+	readonly connectRepo?: (name: string) => Effect.Effect<Repo, WorkspaceRefused>
 	/** every workspace, newest first, and again after each change */
 	readonly list: Stream.Stream<ReadonlyArray<Workspace>, Unreachable>
 	readonly watch: (id: string) => Stream.Stream<Workspace, WorkspaceNotFound | Unreachable>
@@ -259,7 +263,8 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 	static readonly sample = Layer.effect(Workspaces, Effect.gen(function* () {
 		const t = yield* sampleTime
 		const fixture = sampleHuge() ? "huge" : sampleFixture() ?? (yield* Effect.service(WorkspacesFixture))
-		const repos = fixture === "worst" ? worstRepos : fixture === "no-repos" ? [] : sampleRepos
+		// connecting a host repository adds to this
+		let repos: ReadonlyArray<Repo> = fixture === "worst" ? worstRepos : fixture === "no-repos" ? [] : sampleRepos
 		// each workspace's files after each turn of its first chat, by checkpoint id
 		const snapshots = new Map<string, Map<string, ReadonlyArray<WorkspaceFile>>>()
 		const keep = (id: string, checkpoint: string, files: ReadonlyArray<WorkspaceFile>) => {
@@ -543,7 +548,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		}
 		/** Asked about a setting it can hand over, the agent answers with the setting itself, live. */
 		const settingSteps = (setting: TurnSetting): ReadonlyArray<Step> => [
-			say(setting === "autoFix" ? "I can. Turn it on here." : "It can. Turn it on here."),
+			say(setting === "autoFix" ? "I can, with this on." : "It can, with this on."),
 			{ _tag: "Do", apply: (x) => lastTurn(x, (turn) => ({ ...turn, setting })) },
 		]
 		const stepsFor = (mode: Mode, w: Workspace, text: string, mentions: ReadonlyArray<string> = [], attachments: ReadonlyArray<Attachment> = []) => {
@@ -1050,7 +1055,20 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 					truncated: matches.length > 50,
 				}
 			})),
-			repos: read(Effect.succeed(repos)),
+			repos: read(Effect.sync(() => repos)),
+			hostRepos: read(Effect.sync(() => sampleHostRepos.map((r) => ({ ...r, connected: repos.some((x) => x.id === r.name) })))),
+			connectRepo: (name) => roundTrip(Effect.gen(function* () {
+				const found = sampleHostRepos.find((r) => r.name === name)
+				if (found === undefined) return yield* refuse("That repository isn’t on the host.")
+				if (found.archived === true) return yield* refuse("An archived repository can’t be connected.")
+				const have = repos.find((r) => r.id === name)
+				if (have !== undefined) return have
+				const repo: Repo = { id: name, name, base: "main", branches: ["main"], setup: ["git worktree add", "bun install"] }
+				repos = [...repos, repo]
+				// a new repository starts with the defaults: no run command, actions or budget, and you administer it
+				yield* SubscriptionRef.update(settingsRef, (s) => ({ ...s, repos: [...s.repos, { repo: name, setup: [...repo.setup], run: "", env: [], budget: null, turnCap: 5, actions: [], admin: true, permission: "accept_edits" as const, rules: [] }] }))
+				return repo
+			})),
 			list: Stream.unwrap(read(Effect.succeed(SubscriptionRef.changes(ref)))).pipe(Stream.map((all) => all.map(withLock))),
 			watch: (id) => Stream.unwrap(read(Effect.as(find(id), SubscriptionRef.changes(ref)))).pipe(
 				Stream.mapEffect((all) => {

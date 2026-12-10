@@ -11,7 +11,7 @@ import { SearchList } from "../../../SearchList.ts"
 import { Switch } from "../../../Switch.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, elevation, font, space, stroke, family } from "../../../tokens.stylex.ts"
-import { Effort, harnesses, Mode, Model, type ModelInfo, models } from "../domain/Workspace.ts"
+import { Effort, harnesses, hostRepoItems, Mode, Model, type ModelInfo, models } from "../domain/Workspace.ts"
 import { AgentChoice, type ChoiceSource, type DefaultAgent, startingChoice, tuned } from "../../../domain/AgentDefault.ts"
 import { AgentPicker } from "../../../AgentPicker.ts"
 import { EnvironmentPicker } from "../../../EnvironmentPicker.ts"
@@ -21,6 +21,10 @@ import { GetCapabilities } from "../queries/GetCapabilities.ts"
 import { ListModels } from "../queries/ListModels.ts"
 import { ListBranches } from "../queries/ListBranches.ts"
 import { ListRepos } from "../queries/ListRepos.ts"
+import { ListHostRepos } from "../queries/ListHostRepos.ts"
+import { ConnectRepo } from "../queries/ConnectRepo.ts"
+import { Dialog, DialogBody } from "../../../Dialog.ts"
+import { only } from "../../../Emit.ts"
 import { Workspaces, WorkspacesLive } from "../services/Workspaces.ts"
 import { ModeSwitch, PillSelect } from "./Pickers.ts"
 import { localeSource } from "../../../Locale.ts"
@@ -44,6 +48,10 @@ export const NewWorkspaceMessage = UiSchema.TaggedEnum({
 	PickedBranch: { name: Schema.String, existing: Schema.Boolean },
 	SearchedBranches: { query: Schema.String },
 	ToggledDraft: { draft: Schema.Boolean },
+	ToggledConnect: { open: Schema.Boolean },
+	PickedHostRepo: { name: Schema.String },
+	ConnectedRepo: { id: Schema.String },
+	FailedConnectRepo: { reason: Schema.String },
 	SubmittedTask: {},
 	ClickedCancel: {},
 	SucceededCreateWorkspace: { id: Schema.String },
@@ -97,6 +105,10 @@ const NewWorkspaceModel = Schema.Struct({
 	existing: Schema.Boolean,
 	/** the pull request this workspace opens starts as a draft */
 	draft: Schema.Boolean,
+	/** "New environment…": the host's repositories are open to connect one, the one connecting, and why it couldn't */
+	connectOpen: Schema.Boolean,
+	connecting: Schema.NullOr(Schema.String),
+	connectError: Schema.NullOr(Schema.String),
 	creating: Schema.Boolean,
 	/** Create was pressed before the repositories loaded: it goes once they do */
 	queued: Schema.Boolean,
@@ -118,6 +130,8 @@ const NewWorkspaceAgent = Agent.contract({
 		PickedBase: { description: "Choose the branch the workspace starts from" },
 		SearchedBranches: { description: "Type to search the repository's branches by name" },
 		ToggledDraft: { description: "Open the pull request as a draft, or ready for review" },
+		ToggledConnect: { description: "Open or close the list of the code host's repositories, to connect another" },
+		PickedHostRepo: { description: "Connect a repository from the code host and start the workspace in it" },
 		DraftedTask: { description: "Write what the agent should work on" },
 		PickedMode: { description: "Code (edits files), Plan (proposes a plan and waits) or Ask (reads and answers)" },
 		PickedHarness: { description: "Choose the agent the workspace runs; it can't change once started" },
@@ -165,6 +179,8 @@ const styles = stylex.create({
 	spacer: { flexGrow: 1 },
 	// a setting, not an action: it stands off from Cancel and Create
 	draft: { display: "inline-flex", marginInlineEnd: space.lg },
+	connect: { display: "grid", gap: space.md },
+	connectError: { margin: 0, fontSize: font.sm, color: color.danger },
 	error: { margin: 0, paddingInline: space.lg, paddingBlockEnd: space.sm, fontSize: font.sm, color: color.danger },
 	create: { gap: space.sm },
 	branchButton: { fontFamily: family.mono, fontSize: font.xs },
@@ -210,10 +226,12 @@ export const NewWorkspaceNoDeps = Html.component({
 		capabilities: { query: GetCapabilities, args: () => ({}) }, models: { query: ListModels, args: () => ({}) },
 		// where a new workspace starts: the person's default, else the repository's
 		settings: { query: GetSettings, args: () => ({}) },
+		// read while "New environment…" is open
+		hostRepos: { query: ListHostRepos, args: ({ model }) => (model.connectOpen ? {} : undefined) },
 	},
-	restore: (model) => ({ ...model, branchOpen: false, branchQuery: "", creating: false, queued: false, error: null }),
+	restore: (model) => ({ ...model, branchOpen: false, branchQuery: "", connectOpen: false, connecting: null, connectError: null, creating: false, queued: false, error: null }),
 }).make({
-	init: () => ({ repo: null, base: null, task: "", mode: "code" as const, model: models[0]?.id ?? "", effort: "default" as const, harness: harnesses[0]?.id ?? "", fast: false, chosen: false, branchOpen: false, branchQuery: "", existing: false, draft: true, creating: false, queued: false, error: null }),
+	init: () => ({ repo: null, base: null, task: "", mode: "code" as const, model: models[0]?.id ?? "", effort: "default" as const, harness: harnesses[0]?.id ?? "", fast: false, chosen: false, branchOpen: false, branchQuery: "", existing: false, draft: true, connectOpen: false, connecting: null, connectError: null, creating: false, queued: false, error: null }),
 	subscriptions: ($) => [NewWorkspaceAgent($), sendQueued($.model.queued && !AsyncResult.isInitial($.queries.repos))],
 	update: (($, message) => {
 		const list = AsyncResult.getOrElse($.queries.models, () => models)
@@ -232,6 +250,14 @@ export const NewWorkspaceNoDeps = Html.component({
 			PickedBranch: ({ name, existing }) => $.evolve({ base: name, existing, branchOpen: false, branchQuery: "", error: null }),
 			SearchedBranches: ({ query }) => $.evolve({ branchQuery: query }),
 			ToggledDraft: ({ draft }) => $.evolve({ draft }),
+			ToggledConnect: ({ open }) => ($.model.connecting !== null ? $.model : $.evolve({ connectOpen: open, connectError: null })),
+			PickedHostRepo: ({ name }) => ($.model.connecting !== null ? $.model : $.evolve({ connecting: name, connectError: null }).run(ConnectRepo.make({ name }).pipe(Command.match({
+				onSuccess: (repo) => NewWorkspaceMessage.ConnectedRepo({ id: repo.id }),
+				onFailure: (e) => NewWorkspaceMessage.FailedConnectRepo({ reason: e.reason }),
+			})))),
+			// the new repository is where the workspace starts
+			ConnectedRepo: ({ id }) => $.evolve({ repo: id, base: null, existing: false, connectOpen: false, connecting: null, error: null }),
+			FailedConnectRepo: ({ reason }) => $.evolve({ connecting: null, connectError: reason }),
 			DraftedTask: ({ task }) => $.evolve({ task, error: null }),
 			PickedMode: ({ mode }) => $.evolve({ mode }),
 			PickedModel: ({ model }) => list.some((m) => m.id === model) ? pick({ model }) : $.model,
@@ -293,6 +319,28 @@ export const NewWorkspaceNoDeps = Html.component({
 					environments: repos.map((r) => ({ id: r.id, name: r.name, repo: r.name, location: "cloud" as const })),
 					// no "No environment" here, so an id always comes back
 					onChange: (id) => NewWorkspaceMessage.PickedRepo({ repo: id ?? repo?.id ?? "" }),
+					onCreate: NewWorkspaceMessage.ToggledConnect({ open: true }),
+				}),
+				// "New environment…": the code host's repositories, to connect one
+				Dialog(h, {
+					key: "connect", open: model.connectOpen, size: "sm",
+					onOpenChange: (open) => (open ? undefined : NewWorkspaceMessage.ToggledConnect({ open: false })),
+					title: "Connect a repository",
+					description: "Workspaces start in a branch of a connected repository.",
+					children: [DialogBody(h, [h.div.attrs(sx(styles.connect)).children(
+						AsyncResult.isFailure(h.queries.hostRepos)
+							? h.p.attrs({ role: "alert", ...sx(styles.error) }).children("The repositories didn’t load. Try again in a moment.")
+							: SearchList(h, {
+								key: "host-repos",
+								props: {
+									label: "Find a repository", placeholder: "Find a repository…",
+									items: hostRepoItems(AsyncResult.getOrElse(h.queries.hostRepos, () => []), model.connecting),
+									empty: AsyncResult.isSuccess(h.queries.hostRepos) ? "No repository by that name on the host." : "Loading repositories…",
+								},
+								onEmit: only({ Picked: ({ value }) => NewWorkspaceMessage.PickedHostRepo({ name: value }) }),
+							}),
+						model.connectError !== null && h.p.attrs({ role: "alert", ...sx(styles.connectError) }).children(model.connectError),
+					)])],
 				}),
 				h.span.attrs(sx(styles.branch)).children(BranchGlyph(h), branchSearch
 					? [
@@ -360,4 +408,4 @@ export const NewWorkspaceNoDeps = Html.component({
 	},
 })
 
-export const NewWorkspace = NewWorkspaceNoDeps.pipe(Component.provide(Layer.mergeAll(Layer.mergeAll(CreateWorkspace.layer, ListRepos.layer, ListBranches.layer, GetCapabilities.layer, GetSettings.layer).pipe(Layer.provide(WorkspacesLive)), ListModels.layer)))
+export const NewWorkspace = NewWorkspaceNoDeps.pipe(Component.provide(Layer.mergeAll(Layer.mergeAll(CreateWorkspace.layer, ListRepos.layer, ListHostRepos.layer, ConnectRepo.layer, ListBranches.layer, GetCapabilities.layer, GetSettings.layer).pipe(Layer.provide(WorkspacesLive)), ListModels.layer)))

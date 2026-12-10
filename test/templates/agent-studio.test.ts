@@ -8,7 +8,7 @@ import { toolCallSummary } from "../../src/ToolCallGroup.ts"
 import { rowOf } from "../../src/templates/agent-studio/App.ts"
 import { textFingerprint, viewedStates } from "../../src/domain/Diff.ts"
 import { actionOf, actionProblem, actionsProblem, freeTab, servedUrl, stageWords } from "../../src/templates/agent-studio/domain/Run.ts"
-import { agentPrompt, harnessOf, ownerOf, pullRequestLinksIn, pullRequestUrl, relayWords, settingAsked, settingOf, turnFiles, watchedOf } from "../../src/templates/agent-studio/domain/Workspace.ts"
+import { agentPrompt, harnessOf, ownerOf, pullRequestLinksIn, pullRequestUrl, relayWords, settingAsked, settingOf, turnFiles, hostRepoItems, watchedOf } from "../../src/templates/agent-studio/domain/Workspace.ts"
 import { modelOptions } from "../../src/templates/agent-studio/components/Pickers.ts"
 import { AI_REVIEWER, Model, me, modelName, models, setModels, chatOf, chatsOf, diffSize, MAIN_CHAT, running, statusOf, type Workspace } from "../../src/templates/agent-studio/domain/Workspace.ts"
 import { branchFor, titleFor } from "../../src/templates/agent-studio/services/seed.ts"
@@ -122,6 +122,25 @@ describe("agent studio: sample Workspaces service", () => {
 			expect(settingOf(done, "autoFix").locked).toBeUndefined()
 			const flipped = yield* ws.setAutoFix({ id: "webhook-retries", on: !settingOf(done, "autoFix").on })
 			expect(settingOf(flipped, "autoFix").on).toBe(!settingOf(done, "autoFix").on)
+		})))
+
+	it("connects a host repository: it joins the repositories with default settings; an archived one can't", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const host = yield* ws.hostRepos!
+			expect(host.filter((r) => r.connected).map((r) => r.name)).toEqual(["fieldwork/web", "fieldwork/api"])
+			expect(reasonOf(yield* Effect.flip(ws.connectRepo!("fieldwork/legacy-admin")))).toBe("An archived repository can’t be connected.")
+			expect(reasonOf(yield* Effect.flip(ws.connectRepo!("someone/else")))).toBe("That repository isn’t on the host.")
+			const repo = yield* ws.connectRepo!("fieldwork/mobile")
+			expect((yield* ws.repos).map((r) => r.id)).toContain(repo.id)
+			expect((yield* ws.settings!).repos.find((r) => r.repo === "fieldwork/mobile")).toMatchObject({ admin: true, actions: [] })
+			const made = yield* ws.create({ repo: "fieldwork/mobile", base: "main", task: "Tidy the tab bar", model: "quill-4", effort: "low", mode: "code" })
+			expect(made.repo).toBe("fieldwork/mobile")
+			// the list to pick from: what can be connected first, nothing pickable while one connects
+			const items = hostRepoItems(yield* ws.hostRepos!, null)
+			expect(items.at(-1)?.disabled).toBe(true)
+			expect(items.filter((i) => !i.disabled).map((i) => i.value)).not.toContain("fieldwork/mobile")
+			expect(hostRepoItems(yield* ws.hostRepos!, "fieldwork/docs").every((i) => i.disabled)).toBe(true)
 		})))
 
 	it("finds the setting a question names", () => {

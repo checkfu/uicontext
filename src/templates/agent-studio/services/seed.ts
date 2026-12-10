@@ -5,7 +5,7 @@ import type { TerminalEntry } from "../../../domain/Terminal.ts"
 import type { ToolCall } from "../../../domain/ToolCall.ts"
 import { samplePages } from "./pages.ts"
 import type { SampleTime } from "../../shared/sample.ts"
-import { me, type Preview, type Repo, type Turn, type Workspace, type WorkspaceFile } from "../domain/Workspace.ts"
+import { type HostRepo, me, type Preview, type Repo, type Turn, type Workspace, type WorkspaceFile } from "../domain/Workspace.ts"
 import type { StudioSettings } from "../domain/Settings.ts"
 import type { Routine } from "../domain/Routine.ts"
 
@@ -15,6 +15,18 @@ import type { Routine } from "../domain/Routine.ts"
 export const repos: ReadonlyArray<Repo> = [
 	{ id: "fieldwork/web", name: "fieldwork/web", base: "main", branches: ["main", "release/2026-12", "rohan/onboarding-copy"], setup: ["git worktree add", "bun install", "cp .env.example .env.local", "bun run dev --port 5173"] },
 	{ id: "fieldwork/api", name: "fieldwork/api", base: "main", branches: ["main", "staging"], setup: ["git worktree add", "bun install", "docker compose up -d db", "bun run db:migrate"] },
+]
+
+/** The code host's repositories: the two connected, more that could be, one archived. */
+export const hostRepos: ReadonlyArray<Omit<HostRepo, "connected">> = [
+	{ name: "fieldwork/web", description: "The customer app", private: true },
+	{ name: "fieldwork/api", description: "Invoices, payments and webhooks", private: true },
+	{ name: "fieldwork/mobile", description: "The phone app", private: true },
+	{ name: "fieldwork/docs", description: "Help center and API reference" },
+	{ name: "fieldwork/infra", description: "Deploys, databases and queues", private: true },
+	{ name: "fieldwork/design-tokens", description: "Colors, type and spacing shared by web and mobile" },
+	{ name: "fieldwork/billing-reconciliation-nightly-worker-and-ledger-exports", description: "Matches payouts to invoices every night and exports the ledger for the accountants", private: true },
+	{ name: "fieldwork/legacy-admin", description: "The old back office", private: true, archived: true },
 ]
 
 /** The sample studio's settings: each repository's worktree and spend, three saved prompts, a few apps. */
