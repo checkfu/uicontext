@@ -156,6 +156,7 @@ import { agentPickerLabels } from "./en/agentPicker.ts"
 import { environmentPickerLabels } from "./en/environmentPicker.ts"
 import { settingCardLabels } from "./en/settingCard.ts"
 import { artifactTabsLabels } from "./en/artifactTabs.ts"
+import { reviewQueueLabels } from "./en/reviewQueue.ts"
 import { modelPickerLabels } from "./en/modelPicker.ts"
 import { multiSelectLabels } from "./en/multiSelect.ts"
 import { navLabels } from "./en/nav.ts"
@@ -436,6 +437,7 @@ export const en = {
 	...environmentPickerLabels,
 	...settingCardLabels,
 	...artifactTabsLabels,
+	...reviewQueueLabels,
 	...modelPickerLabels,
 	...multiSelectLabels,
 	...navLabels,
