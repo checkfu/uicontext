@@ -410,11 +410,12 @@ export const columnMenuEntries = (props: BoardProps, words: ColumnMenuWords, opt
 }
 
 /** What a pick in a column's menu asks for. */
-export const columnMenuPick = (props: BoardProps, event: MenuEvents): { readonly _tag: "Collapse" } | { readonly _tag: "Hide" } | { readonly _tag: "View"; readonly view: View } | null => {
+export const columnMenuPick = (props: BoardProps, event: typeof MenuEvents.Type): { readonly _tag: "Collapse" } | { readonly _tag: "Hide" } | { readonly _tag: "View"; readonly view: View } | null => {
 	if (event._tag === "RequestedPick") return event.value === "collapse" ? { _tag: "Collapse" } : event.value === "hide" ? { _tag: "Hide" } : null
 	if (event._tag !== "RequestedPickRadio") return null
 	const view = viewOf(props.view, "board")
-	if (event.group === SORT) return { _tag: "View", view: { ...view, sort: event.value === MANUAL ? [] : [{ key: event.value, direction: view.sort[0]?.key === event.value ? view.sort[0].direction : "asc" }] } }
-	if (event.group === DIRECTION && view.sort[0] !== undefined) return { _tag: "View", view: { ...view, sort: [{ key: view.sort[0].key, direction: event.value === "desc" ? "desc" : "asc" }] } }
+	const first = view.sort[0]
+	if (event.group === SORT) return { _tag: "View", view: { ...view, sort: event.value === MANUAL ? [] : [{ key: event.value, direction: first?.key === event.value ? first.direction : "asc" }] } }
+	if (event.group === DIRECTION && first !== undefined) return { _tag: "View", view: { ...view, sort: [{ key: first.key, direction: event.value === "desc" ? "desc" : "asc" }] } }
 	return null
 }

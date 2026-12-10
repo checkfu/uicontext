@@ -342,7 +342,8 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 				.prop("accessibilityLabel", options.create.label)
 				.prop("testID", "bar-create")
 				.children(Icon(h, "plus", { size: 22, color: theme.color.accent }))
-	const actions = screenBar.main !== undefined ? screenActions(screenBar.main) : create === null ? options.actions : [options.actions, create]
+	const actions = screenBar.main !== undefined ? screenActions(screenBar.main) : options.actions
+	const barCreate = screenBar.main !== undefined ? null : create
 	const { app, current, drawer, account } = options
 	// `sidebar: false` leaves the drawer out, and its button
 	const nav = options.sidebar === false ? undefined : drawer
@@ -463,7 +464,7 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 	const endClear = screenBar.main !== undefined ? barEnd(screenBar.main.map((action) => action.label)) : INLINE_CLEAR
 	const views = options.tabs !== undefined
 	const bar =
-		title === undefined && lead === null && actions === undefined
+		title === undefined && lead === null && actions === undefined && barCreate === null
 			? undefined
 			: !ios
 				? h.view.style({ ...s.bar, ...(views ? s.barOpen : {}), ...(onGround ? s.barGrouped : {}) }).children(
@@ -474,13 +475,13 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 							: fadeInPast(h.view.key(`title:${page.scroll}`).style(s.inlineBox).prop("pointerEvents", "none").prop("importantForAccessibility", "no-hide-descendants").children(
 								h.text.style({ ...s.title, flex: undefined }).prop("numberOfLines", 1).prop("testID", "bar-title").children(title),
 							), page)),
-						actions !== undefined && h.view.style(s.actions).children(actions),
+						(actions !== undefined || barCreate !== null) && h.view.style(s.actions).children(actions, barCreate),
 					)
 				: h.view.children(
 						h.view.style({ ...s.bar, ...s.barIos, ...(large || views ? s.barOpen : {}), ...(onGround ? s.barGrouped : {}) }).children(
 							side("start", Math.max(backFit.clear, endClear)).children(lead),
 							inline ?? h.view.key("inline").style(s.inlineBox),
-							side("end", Math.max(backFit.clear, endClear)).children(actions),
+							side("end", Math.max(backFit.clear, endClear)).children(actions, barCreate),
 							large && page !== undefined && fadeInPast(h.view.key(`line:${page.scroll}`).style(s.barLine).prop("pointerEvents", "none"), page),
 						),
 						large && page === undefined && h.text.style(s.large).prop("role", "heading").prop("numberOfLines", 1).prop("maxFontSizeMultiplier", BAR_TEXT_MAX).children(title),

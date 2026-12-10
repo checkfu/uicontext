@@ -41,7 +41,7 @@ const styles = themed((t) => ({
 	status: { ...t.type.meta, color: t.color.muted, flexShrink: 1 },
 	saved: { ...t.type.meta, color: t.color.success, flexShrink: 1 },
 	failed: { ...t.type.meta, color: t.color.danger, flexShrink: 1 },
-}))
+} as const))
 
 export const SettingCard = <M>(h: Native.H<M>, o: SettingCardOptions<M>) => {
 	const s = styles(themeOf(h))
