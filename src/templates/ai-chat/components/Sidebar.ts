@@ -10,7 +10,7 @@ import { QueryView } from "../../../QueryView.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
-import { color, corner, font, motion, space, stroke, density, weight } from "../../../tokens.stylex.ts"
+import { color, corner, font, leading, motion, space, stroke, density, weight } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { ChatsTag } from "../domain/Chat.ts"
 import { ListChats } from "../queries/ListChats.ts"
@@ -87,7 +87,7 @@ const styles = stylex.create({
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
 	},
-	who: { display: "grid", flexGrow: 1, minWidth: 0, lineHeight: 1.3, fontSize: font.sm },
+	who: { display: "grid", flexGrow: 1, minWidth: 0, lineHeight: leading.label, fontSize: font.sm },
 	whoName: { fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	whoMeta: { color: color.faint, fontSize: font.xs },
 	settings: {

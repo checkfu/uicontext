@@ -9,7 +9,7 @@ import { accepted, Outcome, pending, pendingOf, refused } from "../../../domain/
 import { Switch } from "../../../Switch.ts"
 import { InlineNotice } from "../../../InlineNotice.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, font, leading, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { Bot, ChannelChange, workspace } from "../domain/Bot.ts"
 import { channelRowsOf, channelsSummary, inWorkspace, threadMeta, threadTone } from "../channels.ts"
 import { channelsHref } from "../routes.ts"
@@ -25,14 +25,14 @@ import { ChangeChannels } from "../writes.ts"
 
 const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", gap: space.lg },
-	hint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.45 },
+	hint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	actions: { display: "flex", gap: space.sm, flexWrap: "wrap", alignItems: "center" },
 	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
 	row: { display: "flex", flexDirection: "column", gap: space.sm, paddingBlock: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	head: { display: "flex", alignItems: "flex-start", gap: space.md },
 	text: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
 	name: { fontSize: font.sm, fontWeight: weight.medium },
-	meta: { color: color.muted, fontSize: font.xs, lineHeight: 1.4 },
+	meta: { color: color.muted, fontSize: font.xs, lineHeight: leading.label },
 	answers: { paddingInlineStart: space.md },
 	refusal: { margin: 0, color: color.danger, fontSize: font.sm },
 	heading: { margin: 0, fontSize: font.sm, fontWeight: weight.medium },
@@ -43,7 +43,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":active": color.hover },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
-	said: { margin: 0, fontSize: font.sm, lineHeight: 1.45, overflowWrap: "anywhere", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
+	said: { margin: 0, fontSize: font.sm, lineHeight: leading.body, overflowWrap: "anywhere", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
 	back: {
 		alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: space.xs, color: color.muted, fontSize: font.sm, textDecoration: "none", borderRadius: space.xs,
 		position: "relative", "::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },

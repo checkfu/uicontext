@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, weight } from "./tokens.stylex.ts"
 import type { Tone } from "./variants.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { calloutLabels } from "./locale/en/callout.ts"
@@ -26,7 +26,7 @@ const styles = stylex.create({
 		paddingBlock: space.md,
 		paddingInline: space.lg,
 		fontSize: font.sm,
-		lineHeight: 1.45,
+		lineHeight: leading.body,
 		color: color.fg,
 		overflowWrap: "anywhere",
 		backgroundColor: color.raised,

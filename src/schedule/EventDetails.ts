@@ -12,7 +12,7 @@ import { FormField, Input, Select, Textarea } from "../FormControls.ts"
 import { Switch } from "../Switch.ts"
 import { sx } from "../Sx.ts"
 import { TagInput } from "../TagInput.ts"
-import { choice, color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
+import { choice, color, corner, density, elevation, font, leading, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { describeRecurrence, EventColor, eventAnchor, eventColors, Guest, millis, type Occurrence, ScheduleEvent } from "./Events.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { draftOf, draftProblems, EndsChoice, EventDraft, eventFromDraft, recurrenceOf, RepeatChoice } from "./EventDraft.ts"
@@ -82,10 +82,10 @@ const pop = stylex.create({
 	},
 	head: { display: "flex", alignItems: "start", gap: space.md, paddingBlock: space.lg, paddingInline: space.lg, paddingBlockEnd: space.sm },
 	swatch: { flexShrink: 0, inlineSize: 12, blockSize: 12, marginBlockStart: 5, borderRadius: corner.tag },
-	title: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.lg, lineHeight: 1.3, fontWeight: weight.semibold, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
+	title: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.lg, lineHeight: leading.label, fontWeight: weight.semibold, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
 	close: { flexShrink: 0, marginBlockStart: `calc(-1 * ${space.xs})`, marginInlineEnd: `calc(-1 * ${space.sm})` },
 	body: { display: "grid", gap: space.md, paddingInline: space.lg, paddingBlockEnd: space.lg },
-	row: { display: "grid", gridTemplateColumns: "16px minmax(0, 1fr)", alignItems: "start", gap: space.md, fontSize: font.sm, color: color.fg, lineHeight: 1.45 },
+	row: { display: "grid", gridTemplateColumns: "16px minmax(0, 1fr)", alignItems: "start", gap: space.md, fontSize: font.sm, color: color.fg, lineHeight: leading.body },
 	icon: { inlineSize: 16, blockSize: 16, marginBlockStart: space.xxs, color: color.muted },
 	muted: { color: color.muted },
 	wrap: { overflowWrap: "anywhere", minWidth: 0 },

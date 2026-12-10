@@ -5,7 +5,7 @@ import type { FieldControlAttrs } from "./FormControls.ts"
 import { type Style, sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, icon, motion, space, stroke, state } from "./tokens.stylex.ts"
+import { color, corner, density, font, icon, leading, motion, space, stroke, state } from "./tokens.stylex.ts"
 
 // Checkbox: a box that is ticked, unticked, or mixed (some of the things it stands for are ticked).
 // It's a real button with role="checkbox", so Space toggles it and Tab reaches it; Enter does
@@ -27,7 +27,7 @@ const styles = stylex.create({
 		minBlockSize: { default: `calc(${density.row} - 8px)`, "@media (pointer: coarse)": density.row },
 		color: color.fg,
 		fontSize: font.base,
-		lineHeight: 1.4,
+		lineHeight: leading.label,
 		cursor: "pointer",
 		userSelect: "none",
 	},

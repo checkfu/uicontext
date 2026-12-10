@@ -11,7 +11,7 @@ import { formatKeys, Kbd, KeyHint } from "./Kbd.ts"
 import { ariaShortcut, Menu, type MenuEntry } from "./Menu.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight, family, state } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, family, state } from "./tokens.stylex.ts"
 import { FileName } from "./FileList.ts"
 import { mentionSegments, pathsIn } from "./Mention.ts"
 import { type Received, ReceiveFiles } from "./upload/Receive.ts"
@@ -110,7 +110,7 @@ const mirrorText = {
 	fontFamily: "inherit",
 	// 16px on touch screens, so a phone doesn't zoom into the field when it takes focus
 	fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" },
-	lineHeight: 1.5,
+	lineHeight: leading.body,
 	letterSpacing: "normal",
 	whiteSpace: "pre-wrap",
 	overflowWrap: "break-word",
@@ -226,7 +226,7 @@ const styles = stylex.create({
 	optionName: { flexGrow: 1, minWidth: 0, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	optionKind: { color: color.faint, fontSize: font.xs },
 	optionPath: { fontFamily: family.mono, fontSize: font.sm, fontWeight: weight.regular },
-	optionGlyph: { display: "grid", placeItems: "center", flexShrink: 0, width: 22, height: 22, color: color.muted, fontSize: font.lg, lineHeight: 1 },
+	optionGlyph: { display: "grid", placeItems: "center", flexShrink: 0, width: 22, height: 22, color: color.muted, fontSize: font.lg, lineHeight: leading.solid },
 	broadcast: { display: "inline-flex", alignItems: "center", gap: space.sm, minWidth: 0, minBlockSize: { default: 28, "@media (pointer: coarse)": density.control },
 		color: color.muted, fontSize: font.sm, cursor: "pointer" },
 	broadcastBox: { flexShrink: 0, width: 15, height: 15, margin: 0, accentColor: color.accent, cursor: "pointer" },
@@ -350,7 +350,7 @@ const styles = stylex.create({
 	thumb: { display: "block", flexShrink: 0, width: 40, height: 40, borderRadius: `calc(${corner.card} - 4px)`, objectFit: "cover", backgroundColor: color.hover },
 	fileTile: { display: "grid", placeItems: "center", flexShrink: 0, width: 40, height: 40, borderRadius: `calc(${corner.card} - 4px)`, backgroundColor: color.panel,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, color: color.muted, fontSize: font.xxs, fontWeight: weight.semibold, letterSpacing: "0.02em" },
-	fileText: { display: "flex", flexDirection: "column", minWidth: 0, lineHeight: 1.3 },
+	fileText: { display: "flex", flexDirection: "column", minWidth: 0, lineHeight: leading.label },
 	fileName: { fontSize: font.xs, fontWeight: weight.medium, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	fileMeta: { fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	fileFailed: { borderColor: tint.dangerEdge },
@@ -433,7 +433,7 @@ const styles = stylex.create({
 		},
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "transform, background-color, color",

@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Checkbox } from "./Checkbox.ts"
 import { type Style, sx, liveRegion } from "./Sx.ts"
-import { color, density, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, density, font, leading, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { checkboxGroupLabels } from "./locale/en/checkboxGroup.ts"
 
@@ -49,9 +49,9 @@ const styles = stylex.create({
 	// the box sits on the first line of the label
 	box: { marginBlockStart: space.xxs },
 	text: { display: "grid", gap: space.xxs, minInlineSize: 0 },
-	label: { fontSize: font.base, lineHeight: 1.4, color: { default: color.fg, ":is([data-disabled] *)": color.muted } },
+	label: { fontSize: font.base, lineHeight: leading.label, color: { default: color.fg, ":is([data-disabled] *)": color.muted } },
 	allLabel: { fontWeight: weight.medium },
-	hint: { fontSize: font.sm, lineHeight: 1.4, color: color.muted },
+	hint: { fontSize: font.sm, lineHeight: leading.label, color: color.muted },
 	error: { margin: 0, fontSize: font.sm, color: color.danger },
 	count: { fontWeight: weight.regular, color: color.muted, fontVariantNumeric: "tabular-nums" },
 })

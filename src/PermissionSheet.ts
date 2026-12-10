@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { buttonStyle } from "./Button.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { type Style, sx } from "./Sx.ts"
-import { choice, color, corner, elevation, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { choice, color, corner, elevation, font, leading, space, stroke, weight } from "./tokens.stylex.ts"
 import { AppMark, type WorkConnector } from "./WorkRail.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { permissionSheetLabels } from "./locale/en/permissionSheet.ts"
@@ -46,7 +46,7 @@ const styles = stylex.create({
 	mark: { width: 28, height: 28, fontSize: font.sm, borderRadius: corner.control },
 	text: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, flexBasis: "12rem", minWidth: 0 },
 	name: { fontSize: font.base, fontWeight: weight.medium, color: color.fg },
-	description: { color: color.muted, fontSize: font.sm, lineHeight: 1.4 },
+	description: { color: color.muted, fontSize: font.sm, lineHeight: leading.label },
 	off: { color: color.faint, fontSize: font.sm },
 	control: { flexShrink: 0, width: { default: "17.5rem", "@container (max-width: 460px)": "100%" } },
 	wrap: { containerType: "inline-size" },
@@ -67,7 +67,7 @@ const styles = stylex.create({
 		fontSize: font.xs, fontWeight: weight.medium, backgroundColor: color.selected, color: color.fg, whiteSpace: "nowrap" },
 	view: { backgroundColor: `color-mix(in srgb, ${choice.blue} 12%, transparent)`, color: choice.blue },
 	warning: { display: "flex", alignItems: "center", gap: space.sm, paddingInlineStart: 30, color: color.danger, fontSize: font.sm },
-	note: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
+	note: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	actions: { display: "flex", gap: space.sm, flexWrap: "wrap" },
 	answer: { display: "flex", alignItems: "center", gap: space.sm, margin: 0, color: color.muted, fontSize: font.sm },
 	answerApps: { color: color.fg, fontWeight: weight.medium },

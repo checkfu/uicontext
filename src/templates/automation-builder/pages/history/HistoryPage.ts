@@ -24,7 +24,7 @@ import { Sheet } from "../../../../Sheet.ts"
 import { Tabs } from "../../../../Tabs.ts"
 import { Switch } from "../../../../Switch.ts"
 import { sx, liveRegion, visuallyHidden } from "../../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { ConnectionsTag, findStep, type HistoryEntry, needsLook, RunSettings, RunsTag, SettingsTag, type TaskUsage, WorkflowsTag } from "../../domain/Workflow.ts"
@@ -192,7 +192,7 @@ const styles = stylex.create({
 	usage: { width: "100%", maxWidth: 880, marginInline: "auto", display: "grid", gap: space.xl, padding: { default: space.xl, [narrow]: space.lg } },
 	card: { display: "grid", gap: space.md, padding: space.xl, borderRadius: corner.card, backgroundColor: color.panel, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line },
 	stack: { display: "grid", gap: space.xl },
-	settingNote: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5 },
+	settingNote: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: leading.body },
 	label: { display: { default: "inline", [narrow]: "none" } },
 })
 

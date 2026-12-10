@@ -12,7 +12,7 @@ import { FileName, KindTile } from "../../../FileList.ts"
 import { formatKeys } from "../../../Kbd.ts"
 import { Menu } from "../../../Menu.ts"
 import { sx, visuallyHidden } from "../../../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { ReceiveFiles } from "../../../upload/Receive.ts"
 import { timeZone } from "../../shared/clock.ts"
 import { SaveOnLeave } from "../../shared/leave.ts"
@@ -194,7 +194,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
 	quote: { margin: 0, paddingInlineStart: space.lg, borderInlineStartWidth: 2, borderInlineStartStyle: "solid", borderInlineStartColor: color.lineStrong,
 		color: color.muted, whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: font.sm },
-	signature: { margin: 0, whiteSpace: "pre-wrap", color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
+	signature: { margin: 0, whiteSpace: "pre-wrap", color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	files: { display: "flex", flexWrap: "wrap", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
 	file: { display: "flex", alignItems: "center", gap: space.sm, width: "min(100%, 15rem)", minWidth: 0, height: density.listRow, paddingInlineStart: space.xs, paddingInlineEnd: space.xxs,
 		borderRadius: corner.control, backgroundColor: color.raised, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, fontSize: font.xs },

@@ -13,7 +13,7 @@ import {
 import { spinning } from "./Loop.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { fileName, formatValue, ratingMax, TITLE } from "./Property.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeOf } from "./Locale.ts"
@@ -269,12 +269,12 @@ const styles = stylex.create({
 	title: {
 		margin: 0,
 		fontSize: { default: font.xxl, "@container (max-width: 600px)": "22px" },
-		lineHeight: 1.2,
+		lineHeight: leading.title,
 		fontWeight: `calc(${weight.semibold} + 50)`,
 		letterSpacing: "-0.02em",
 		textWrap: "balance",
 	},
-	description: { margin: 0, color: color.muted, fontSize: font.prose, lineHeight: 1.6, textWrap: "pretty" },
+	description: { margin: 0, color: color.muted, fontSize: font.prose, lineHeight: leading.prose, textWrap: "pretty" },
 	requiredNote: { margin: 0, color: color.faint, fontSize: font.sm },
 	star: { color: color.danger, marginInlineStart: space.xxs },
 	starInline: { marginInlineStart: 0 },
@@ -286,8 +286,8 @@ const styles = stylex.create({
 		animationDuration: motion.base,
 		animationTimingFunction: motion.easeOut,
 	},
-	label: { fontWeight: `calc(${weight.medium} + 50)`, fontSize: font.base, lineHeight: 1.4, color: color.fg },
-	help: { margin: 0, marginBlockStart: `calc(-1 * ${space.xxs})`, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
+	label: { fontWeight: `calc(${weight.medium} + 50)`, fontSize: font.base, lineHeight: leading.label, color: color.fg },
+	help: { margin: 0, marginBlockStart: `calc(-1 * ${space.xxs})`, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	error: {
 		display: "flex",
 		alignItems: "flex-start",
@@ -295,7 +295,7 @@ const styles = stylex.create({
 		margin: 0,
 		color: color.danger,
 		fontSize: font.sm,
-		lineHeight: 1.45,
+		lineHeight: leading.body,
 		animationName: appear,
 		animationDuration: motion.base,
 	},
@@ -531,7 +531,7 @@ const styles = stylex.create({
 	count: { color: color.faint, fontSize: font.xs, fontWeight: weight.regular, marginInlineStart: space.sm, fontVariantNumeric: "tabular-nums" },
 	checkRow: { display: "flex", alignItems: "flex-start", gap: space.md },
 	checkText: { display: "grid", gap: space.xxs, paddingBlockStart: 1 },
-	checkLabel: { fontSize: font.base, fontWeight: weight.medium, lineHeight: 1.4, cursor: "pointer" },
+	checkLabel: { fontSize: font.base, fontWeight: weight.medium, lineHeight: leading.label, cursor: "pointer" },
 	// banners
 	alert: {
 		display: "grid",
@@ -547,7 +547,7 @@ const styles = stylex.create({
 		borderRadius: `calc(${corner.card} - 4px)`,
 		backgroundColor: `color-mix(in srgb, ${color.danger} 5%, ${color.panel})`,
 		fontSize: font.sm,
-		lineHeight: 1.5,
+		lineHeight: leading.body,
 		animationName: rise,
 		animationDuration: motion.base,
 		animationTimingFunction: motion.easeOut,
@@ -583,7 +583,7 @@ const styles = stylex.create({
 		borderBlockStartStyle: "solid",
 		borderBlockStartColor: color.line,
 	},
-	footerNote: { margin: 0, color: color.faint, fontSize: font.xs, lineHeight: 1.5, maxInlineSize: 300 },
+	footerNote: { margin: 0, color: color.faint, fontSize: font.xs, lineHeight: leading.body, maxInlineSize: 300 },
 	submit: {
 		minBlockSize: 42,
 		paddingInline: 22,
@@ -627,7 +627,7 @@ const styles = stylex.create({
 	badgeClosed: { backgroundColor: color.raised, color: color.muted },
 	badgeIcon: { inlineSize: 26, blockSize: 26 },
 	panelTitle: { margin: 0, fontSize: font.xl, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.01em" },
-	panelText: { margin: 0, maxInlineSize: 440, color: color.muted, fontSize: font.prose, lineHeight: 1.6, textWrap: "pretty" },
+	panelText: { margin: 0, maxInlineSize: 440, color: color.muted, fontSize: font.prose, lineHeight: leading.prose, textWrap: "pretty" },
 })
 
 // --- view ----------------------------------------------------------------------------------------

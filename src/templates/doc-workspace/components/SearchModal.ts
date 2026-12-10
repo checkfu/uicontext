@@ -9,7 +9,7 @@ import { Dialog } from "../../../Dialog.ts"
 import { Kbd } from "../../../Kbd.ts"
 import { Menu, type MenuEntry } from "../../../Menu.ts"
 import { sx, liveRegion } from "../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { meaningful, noFilters, pathOf, SearchFilters, type SearchHit } from "../domain/Brain.ts"
@@ -94,21 +94,21 @@ const styles = stylex.create({
 		minHeight: { default: 0, "@media (pointer: coarse)": 44 },
 	},
 	rowActive: { backgroundColor: color.hover },
-	icon: { textAlign: "center", fontSize: font.lg, lineHeight: 1 },
+	icon: { textAlign: "center", fontSize: font.lg, lineHeight: leading.solid },
 	title: { minWidth: 0, fontWeight: weight.medium, fontSize: font.base, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	enter: { color: color.faint, fontSize: font.sm, visibility: "hidden" },
 	enterOn: { visibility: "visible" },
 	path: { gridColumnStart: "2", gridColumnEnd: "4", minWidth: 0, color: color.faint, fontSize: font.xs, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	snippet: { gridColumnStart: "2", gridColumnEnd: "4", minWidth: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5,
+	snippet: { gridColumnStart: "2", gridColumnEnd: "4", minWidth: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body,
 		display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
 	mark: { backgroundColor: "transparent", color: color.fg, fontWeight: weight.semibold },
 	ask: { color: color.agent, display: "inline-flex", justifyContent: "center" },
 	askTitle: { minWidth: 0, fontWeight: weight.medium, fontSize: font.base, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	askQuery: { color: color.muted, fontWeight: weight.regular },
 	answer: { gridColumnStart: "2", gridColumnEnd: "4", display: "grid", gap: space.xs, marginTop: space.xs, padding: space.md, borderRadius: corner.control,
-		backgroundColor: color.raised, color: color.fg, fontSize: font.sm, lineHeight: 1.55 },
+		backgroundColor: color.raised, color: color.fg, fontSize: font.sm, lineHeight: leading.body },
 	answerFrom: { color: color.muted, fontSize: font.xs },
-	empty: { margin: 0, padding: space.xl, textAlign: "center", color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
+	empty: { margin: 0, padding: space.xl, textAlign: "center", color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	foot: { display: { default: "flex", "@media (pointer: coarse)": "none" }, alignItems: "center", gap: space.lg, flexShrink: 0, paddingInline: space.xl, paddingBlock: space.sm,
 		borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, color: color.faint, fontSize: font.xs },
 	footKey: { display: "inline-flex", alignItems: "center", gap: space.xs },

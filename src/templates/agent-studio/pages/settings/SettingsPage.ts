@@ -15,7 +15,7 @@ import { only } from "../../../../Emit.ts"
 import { EmptyState } from "../../../../States.ts"
 import { PageBar } from "../../../../AppFrame.ts"
 import { liveRegion, sx } from "../../../../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { localeSource } from "../../../../Locale.ts"
 import { ShownOnce } from "../../../../Secret.ts"
 import { NotificationPermission, notificationPermission, notificationsSentence, notificationsWanted, ShowNotice, TurnNotifications } from "../../../../Notifications.ts"
@@ -169,7 +169,7 @@ const styles = stylex.create({
 	section: { display: "flex", flexDirection: "column", gap: space.lg },
 	sectionHead: { display: "flex", flexDirection: "column", gap: space.xs },
 	heading: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
-	note: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5 },
+	note: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: leading.body },
 	card: { display: "flex", flexDirection: "column", gap: space.lg, padding: space.xl, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
 	pair: { display: "grid", gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (max-width: 639px)": "minmax(0, 1fr)" }, gap: space.lg },
 	mono: { fontFamily: "ui-monospace, monospace" },

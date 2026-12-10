@@ -10,7 +10,7 @@ import { Popover, PopoverTrigger } from "../../../Popover.ts"
 import { SearchList } from "../../../SearchList.ts"
 import { Switch } from "../../../Switch.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, elevation, font, space, stroke, family } from "../../../tokens.stylex.ts"
+import { color, corner, elevation, font, leading, space, stroke, family } from "../../../tokens.stylex.ts"
 import { Effort, harnesses, hostRepoItems, Mode, Model, type ModelInfo, models } from "../domain/Workspace.ts"
 import { AgentChoice, type ChoiceSource, type DefaultAgent, startingChoice, tuned } from "../../../domain/AgentDefault.ts"
 import { AgentPicker } from "../../../AgentPicker.ts"
@@ -169,7 +169,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" },
-		lineHeight: 1.55,
+		lineHeight: leading.body,
 		resize: "none",
 		fieldSizing: "content",
 		outline: { default: "none", ":focus": "2px solid transparent" },

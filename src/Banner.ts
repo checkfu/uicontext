@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { bannerLabels } from "./locale/en/banner.ts"
@@ -32,7 +32,7 @@ const styles = stylex.create({
 		paddingInlineStart: space.lg,
 		paddingInlineEnd: space.sm,
 		fontSize: font.sm,
-		lineHeight: 1.4,
+		lineHeight: leading.label,
 		borderBlockEndWidth: stroke.hairline,
 		borderBlockEndStyle: "solid",
 	},

@@ -5,7 +5,7 @@ import { contract } from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { Tip } from "./Tip.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { AiMark, Attribution } from "./Attribution.ts"
 import { InlineDiff } from "./Diff.ts"
 import { Prose } from "./Prose.ts"
@@ -116,7 +116,7 @@ const styles = stylex.create({
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 		fontSize: font.lg,
-		lineHeight: 1.6,
+		lineHeight: leading.prose,
 	},
 	prompt: { display: "flex", alignItems: "center", gap: space.sm, paddingBlock: space.sm, paddingInlineStart: space.lg, paddingInlineEnd: space.sm },
 	input: {

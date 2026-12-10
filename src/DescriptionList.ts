@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { CopyButton } from "./CopyButton.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, density, font, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, space, stroke } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { descriptionListLabels } from "./locale/en/descriptionList.ts"
 
@@ -57,7 +57,7 @@ const styles = stylex.create({
 		minInlineSize: 0,
 		paddingBlock: space.md,
 		fontSize: font.base,
-		lineHeight: 1.4,
+		lineHeight: leading.label,
 		color: color.fg,
 		overflowWrap: "anywhere",
 	},

@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
-import { color, font, motion, space, weight, family } from "../tokens.stylex.ts"
+import { color, font, leading, motion, space, weight, family } from "../tokens.stylex.ts"
 import { chart, series } from "./chart.stylex.ts"
 import type { ChartColor, ChartFormat } from "./Data.ts"
 import { formatShort, formatValue } from "./Format.ts"
@@ -40,7 +40,7 @@ const styles = stylex.create({
 	},
 	over: { stroke: color.warning },
 	center: { position: "absolute", inset: "14%", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "center", justifyItems: "center", textAlign: "center", pointerEvents: "none" },
-	value: { fontWeight: weight.semibold, letterSpacing: "-0.02em", lineHeight: 1.1, color: color.fg },
+	value: { fontWeight: weight.semibold, letterSpacing: "-0.02em", lineHeight: leading.title, color: color.fg },
 	valueSize: (size: string) => ({ fontSize: size }),
 	caption: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	group: {

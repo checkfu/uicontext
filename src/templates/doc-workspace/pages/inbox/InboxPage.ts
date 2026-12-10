@@ -9,7 +9,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, density, font, motion, space, weight, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, weight, stroke } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { pathOf } from "../../domain/Brain.ts"
@@ -48,7 +48,7 @@ const styles = stylex.create({
 	dot: { width: 8, height: 8, borderRadius: corner.pill, backgroundColor: color.accent, flexShrink: 0 },
 	tools: { display: "flex", justifyContent: "flex-end", marginBlockEnd: `calc(-1 * ${space.lg})` },
 	when: { flexShrink: 0, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
-	detail: { gridColumnStart: "2", gridColumnEnd: "4", minWidth: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5, overflowWrap: "anywhere",
+	detail: { gridColumnStart: "2", gridColumnEnd: "4", minWidth: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body, overflowWrap: "anywhere",
 		display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
 	warn: { color: color.warning, fontWeight: weight.medium },
 	ask: {
@@ -57,7 +57,7 @@ const styles = stylex.create({
 	},
 	askTitle: { minWidth: 0, fontSize: font.base, color: color.fg, overflowWrap: "anywhere" },
 	pageLink: { color: color.fg, fontWeight: weight.medium, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
-	note: { gridColumnStart: "2", margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5, overflowWrap: "anywhere" },
+	note: { gridColumnStart: "2", margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body, overflowWrap: "anywhere" },
 	answers: { gridColumnStart: "2", display: "flex", flexWrap: "wrap", gap: space.sm },
 })
 

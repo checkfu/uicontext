@@ -4,7 +4,7 @@ import { Actor, ActorKind, AttributionData } from "./domain/Actor.ts"
 import { formatTime } from "./domain/Time.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, font, space, stroke, density, weight } from "./tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, density, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { attributionLabels } from "./locale/en/attribution.ts"
 
@@ -44,7 +44,7 @@ const styles = stylex.create({
 		minWidth: 0,
 		fontSize: font.sm,
 		color: color.faint,
-		lineHeight: 1.4,
+		lineHeight: leading.label,
 	},
 	// a long name ends in an ellipsis rather than pushing the line wider than its container
 	name: {
@@ -98,7 +98,7 @@ const styles = stylex.create({
 		borderRadius: corner.pill,
 		fontSize: font.xs,
 		fontWeight: weight.medium,
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		color: color.muted,
 		backgroundColor: color.panel,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,

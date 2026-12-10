@@ -33,6 +33,10 @@ export interface ThemeValues {
 	readonly family: { readonly [K in "sans" | "mono" | "serif"]: string }
 	readonly typography: { readonly [K in TypeRoleName]: TypeRoleValue }
 	readonly weight: { readonly [K in "regular" | "medium" | "semibold" | "bold"]: string }
+	/** line height as a multiple of the text's size, by role */
+	readonly leading: { readonly [K in "solid" | "title" | "label" | "body" | "prose"]: string }
+	/** letter-spacing in em, by role */
+	readonly tracking: { readonly [K in "display" | "title" | "label" | "caps"]: string }
 	readonly stroke: { readonly [K in "hairline" | "control" | "focus" | "focusGap"]: string }
 	readonly corner: { readonly [K in "tag" | "control" | "card" | "popover" | "modal" | "pill"]: string }
 	/** card, menu and modal as `x y blur [spread] rgb(r g b / a)` layers; blur and opacity make a material */
@@ -115,6 +119,8 @@ export const defaultTheme: ThemeValues = {
 		code: { family: "mono", size: "12px", weight: "450", lineHeight: "18px", tracking: "0px" },
 	},
 	weight: { regular: "450", medium: "500", semibold: "600", bold: "700" },
+	leading: { solid: "1", title: "1.25", label: "1.35", body: "1.5", prose: "1.6" },
+	tracking: { display: "-0.02em", title: "-0.01em", label: "0.02em", caps: "0.04em" },
 	stroke: { hairline: "1px", control: "1px", focus: "2px", focusGap: "2px" },
 	corner: { tag: "6px", control: "8px", card: "12px", popover: "12px", modal: "12px", pill: "9999px" },
 	elevation: {
@@ -250,6 +256,8 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			code: { family: "mono", size: "12px", weight: "450", lineHeight: "18px", tracking: "0px" },
 		},
 		weight: { regular: "450", medium: "510", semibold: "590", bold: "680" },
+		leading: { solid: "1", title: "1.25", label: "1.35", body: "1.5", prose: "1.6" },
+		tracking: { display: "-0.02em", title: "-0.01em", label: "0.02em", caps: "0.04em" },
 		stroke: { hairline: "0.5px", control: "1px", focus: "2px", focusGap: "2px" },
 		corner: { tag: "4px", control: "6px", card: "8px", popover: "10px", modal: "12px", pill: "9999px" },
 		elevation: {
@@ -386,6 +394,8 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			code: { family: "mono", size: "13px", weight: "400", lineHeight: "20px", tracking: "0px" },
 		},
 		weight: { regular: "450", medium: "500", semibold: "600", bold: "700" },
+		leading: { solid: "1", title: "1.25", label: "1.35", body: "1.5", prose: "1.6" },
+		tracking: { display: "-0.02em", title: "-0.01em", label: "0.02em", caps: "0.04em" },
 		stroke: { hairline: "1px", control: "1px", focus: "2px", focusGap: "2px" },
 		corner: { tag: "4px", control: "6px", card: "8px", popover: "12px", modal: "12px", pill: "9999px" },
 		elevation: {
@@ -519,6 +529,8 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			code: { family: "mono", size: "13px", weight: "400", lineHeight: "20px", tracking: "0px" },
 		},
 		weight: { regular: "450", medium: "500", semibold: "600", bold: "700" },
+		leading: { solid: "1", title: "1.25", label: "1.35", body: "1.5", prose: "1.6" },
+		tracking: { display: "-0.02em", title: "-0.01em", label: "0.02em", caps: "0.04em" },
 		stroke: { hairline: "1px", control: "1px", focus: "2px", focusGap: "2px" },
 		corner: { tag: "4px", control: "6px", card: "10px", popover: "10px", modal: "12px", pill: "9999px" },
 		elevation: {
@@ -655,6 +667,8 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			code: { family: "mono", size: "13px", weight: "400", lineHeight: "20px", tracking: "0px" },
 		},
 		weight: { regular: "450", medium: "500", semibold: "600", bold: "700" },
+		leading: { solid: "1", title: "1.25", label: "1.35", body: "1.5", prose: "1.6" },
+		tracking: { display: "-0.02em", title: "-0.01em", label: "0.02em", caps: "0.04em" },
 		stroke: { hairline: "1px", control: "1px", focus: "2px", focusGap: "2px" },
 		corner: { tag: "4px", control: "6px", card: "8px", popover: "10px", modal: "12px", pill: "9999px" },
 		elevation: {
@@ -791,6 +805,8 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			code: { family: "mono", size: "13px", weight: "400", lineHeight: "20px", tracking: "0px" },
 		},
 		weight: { regular: "450", medium: "500", semibold: "600", bold: "700" },
+		leading: { solid: "1", title: "1.25", label: "1.35", body: "1.5", prose: "1.6" },
+		tracking: { display: "-0.02em", title: "-0.01em", label: "0.02em", caps: "0.04em" },
 		stroke: { hairline: "1px", control: "1px", focus: "2px", focusGap: "2px" },
 		corner: { tag: "8px", control: "10px", card: "16px", popover: "18px", modal: "24px", pill: "9999px" },
 		elevation: {
@@ -927,6 +943,8 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			code: { family: "mono", size: "13px", weight: "400", lineHeight: "20px", tracking: "0px" },
 		},
 		weight: { regular: "450", medium: "500", semibold: "600", bold: "700" },
+		leading: { solid: "1", title: "1.25", label: "1.35", body: "1.5", prose: "1.6" },
+		tracking: { display: "-0.02em", title: "-0.01em", label: "0.02em", caps: "0.04em" },
 		stroke: { hairline: "1px", control: "1px", focus: "2px", focusGap: "2px" },
 		corner: { tag: "4px", control: "6px", card: "8px", popover: "8px", modal: "10px", pill: "9999px" },
 		elevation: {
@@ -1060,6 +1078,8 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			code: { family: "mono", size: "12px", weight: "400", lineHeight: "18px", tracking: "0px" },
 		},
 		weight: { regular: "450", medium: "500", semibold: "600", bold: "700" },
+		leading: { solid: "1", title: "1.25", label: "1.35", body: "1.5", prose: "1.6" },
+		tracking: { display: "-0.02em", title: "-0.01em", label: "0.02em", caps: "0.04em" },
 		stroke: { hairline: "1px", control: "1px", focus: "2px", focusGap: "2px" },
 		corner: { tag: "4px", control: "8px", card: "10px", popover: "12px", modal: "16px", pill: "9999px" },
 		elevation: {
@@ -1196,6 +1216,8 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			code: { family: "mono", size: "13px", weight: "400", lineHeight: "20px", tracking: "0px" },
 		},
 		weight: { regular: "450", medium: "500", semibold: "600", bold: "700" },
+		leading: { solid: "1", title: "1.25", label: "1.35", body: "1.5", prose: "1.6" },
+		tracking: { display: "-0.02em", title: "-0.01em", label: "0.02em", caps: "0.04em" },
 		stroke: { hairline: "2px", control: "2px", focus: "2px", focusGap: "2px" },
 		corner: { tag: "4px", control: "8px", card: "10px", popover: "12px", modal: "12px", pill: "9999px" },
 		elevation: {
@@ -1332,6 +1354,8 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			code: { family: "mono", size: "13px", weight: "450", lineHeight: "20px", tracking: "0px" },
 		},
 		weight: { regular: "450", medium: "500", semibold: "600", bold: "680" },
+		leading: { solid: "1", title: "1.25", label: "1.4", body: "1.55", prose: "1.65" },
+		tracking: { display: "-0.02em", title: "-0.01em", label: "0.02em", caps: "0.04em" },
 		stroke: { hairline: "1px", control: "1px", focus: "2px", focusGap: "2px" },
 		corner: { tag: "8px", control: "12px", card: "18px", popover: "16px", modal: "20px", pill: "9999px" },
 		elevation: {

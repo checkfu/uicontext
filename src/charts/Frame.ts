@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { sx, visuallyHidden } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, family } from "../tokens.stylex.ts"
 import { chart, series } from "./chart.stylex.ts"
 import { quietTheme, slotThemes } from "./slots.ts"
 import type { ChartColor, ChartStatus } from "./Data.ts"
@@ -318,7 +318,7 @@ export const frameStyles = stylex.create({
 		fontSize: font.sm,
 	},
 	stateTitle: { margin: 0, color: color.fg, fontWeight: weight.medium },
-	stateText: { margin: 0, maxInlineSize: "42ch", lineHeight: 1.5 },
+	stateText: { margin: 0, maxInlineSize: "42ch", lineHeight: leading.body },
 	skeleton: {
 		position: "absolute",
 		inset: 0,

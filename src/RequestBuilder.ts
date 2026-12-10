@@ -10,7 +10,7 @@ import { Input, Select } from "./FormControls.ts"
 import { ShowText } from "./ShowText.ts"
 import { sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight, family, state } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight, family, state } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
 import { requestBuilderLabels } from "./locale/en/requestBuilder.ts"
@@ -253,7 +253,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: family.mono,
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
-		lineHeight: 1.5,
+		lineHeight: leading.body,
 		outline: { default: "none", ":focus-visible": "2px solid transparent" },
 		direction: "ltr",
 		tabSize: 2,
@@ -287,7 +287,7 @@ const styles = stylex.create({
 	s5: { color: color.danger, backgroundColor: tint.dangerWash },
 	fact: { color: color.muted, fontVariantNumeric: "tabular-nums", unicodeBidi: "plaintext" },
 	grow: { flexGrow: 1 },
-	pre: { margin: 0, padding: space.md, maxBlockSize: `calc(${density.row} * 9)`, overflow: "auto", overscrollBehavior: "contain", borderRadius: corner.control, backgroundColor: color.app, fontFamily: family.mono, fontSize: font.xs, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere", direction: "ltr", textAlign: "start" },
+	pre: { margin: 0, padding: space.md, maxBlockSize: `calc(${density.row} * 9)`, overflow: "auto", overscrollBehavior: "contain", borderRadius: corner.control, backgroundColor: color.app, fontFamily: family.mono, fontSize: font.xs, lineHeight: leading.prose, whiteSpace: "pre-wrap", overflowWrap: "anywhere", direction: "ltr", textAlign: "start" },
 	headerList: { display: "grid", gridTemplateColumns: "max-content minmax(0, 1fr)", columnGap: space.lg, rowGap: space.xs, margin: 0, fontFamily: family.mono, fontSize: font.xs, direction: "ltr" },
 	headerKey: { color: color.muted },
 	headerValue: { margin: 0, color: color.fg, overflowWrap: "anywhere" },

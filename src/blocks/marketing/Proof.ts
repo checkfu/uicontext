@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Avatar } from "../../Avatar.ts"
 import { type Style, sx } from "../../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, weight } from "../../tokens.stylex.ts"
 import { Section, SectionHeader } from "./Section.ts"
 
 // What others say and how much: customers' logos, their words, and the numbers that back them.
@@ -92,7 +92,7 @@ const styles = stylex.create({
 		borderRadius: `calc(${corner.card} + 4px)`,
 		backgroundColor: color.panel,
 	},
-	quoteText: { margin: 0, fontSize: font.lg, lineHeight: 1.55, color: color.fg, textWrap: "pretty" },
+	quoteText: { margin: 0, fontSize: font.lg, lineHeight: leading.body, color: color.fg, textWrap: "pretty" },
 	person: { display: "flex", alignItems: "center", gap: space.lg, minInlineSize: 0, margin: 0 },
 	personText: { display: "grid", minInlineSize: 0 },
 	name: { fontSize: font.base, fontWeight: weight.semibold, fontStyle: "normal", overflowWrap: "anywhere" },
@@ -101,7 +101,7 @@ const styles = stylex.create({
 	bigText: {
 		margin: 0,
 		fontSize: "clamp(1.375rem, 1.05rem + 1.5cqi, 2.125rem)",
-		lineHeight: 1.3,
+		lineHeight: leading.label,
 		fontWeight: `calc(${weight.medium} + 50)`,
 		letterSpacing: "-0.02em",
 		textWrap: "balance",
@@ -129,14 +129,14 @@ const styles = stylex.create({
 		order: -1,
 		margin: 0,
 		fontSize: "clamp(2rem, 1.5rem + 2.2cqi, 3.25rem)",
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		fontWeight: `calc(${weight.semibold} + 50)`,
 		letterSpacing: "-0.035em",
 		fontVariantNumeric: "tabular-nums",
 		overflowWrap: "anywhere",
 	},
 	statLabel: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
-	statDetail: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted, maxInlineSize: "28ch" },
+	statDetail: { margin: 0, fontSize: font.sm, lineHeight: leading.body, color: color.muted, maxInlineSize: "28ch" },
 })
 
 const marks = [

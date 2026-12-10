@@ -23,7 +23,7 @@ import "./Truncated.ts"
 import { motionStyles } from "./Motion.ts"
 import { ToastProvider } from "./Toast.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, icon, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, icon, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { collectionTouch } from "./collection.stylex.ts"
 import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { RestoreCollectionFocus } from "./CollectionFocus.ts"
@@ -631,7 +631,7 @@ const styles = stylex.create({
 		// on a phone the id sits under the title, small, so the title keeps the row's width
 		order: { default: 0, [NARROW]: 1 },
 		fontSize: { default: font.sm, [NARROW]: font.xs },
-		lineHeight: { default: null, [NARROW]: 1.3 },
+		lineHeight: { default: null, [NARROW]: leading.label },
 	},
 	// the id and the title: side by side in a row, stacked on a phone
 	titleStack: {

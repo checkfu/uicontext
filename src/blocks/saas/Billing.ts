@@ -9,7 +9,7 @@ import { SettingsBody, SettingsSection, sectionLevel } from "../../Settings.ts"
 import { UsageMeter } from "../../Usage.ts"
 import { RadioGroup } from "../../RadioGroup.ts"
 import { sx, visuallyHidden } from "../../Sx.ts"
-import { color, corner, font, space, stroke, density, weight, family } from "../../tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, density, weight, family } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { formatMoney, isPending, outcomeOf } from "./form.ts"
 import { PathIcon, cardIcon, downloadIcon, mailIcon, receiptIcon } from "./Icons.ts"
@@ -85,7 +85,7 @@ const styles = stylex.create({
 	emptyIcon: { color: color.muted },
 	emptyTitle: { margin: 0, fontWeight: weight.medium },
 	emptyHint: { margin: 0, fontSize: font.sm, color: color.muted },
-	consequences: { display: "grid", gap: space.sm, margin: 0, paddingInlineStart: 18, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
+	consequences: { display: "grid", gap: space.sm, margin: 0, paddingInlineStart: 18, fontSize: font.sm, lineHeight: leading.body, color: color.muted },
 	dialogBody: { display: "grid", gap: space.xl },
 })
 

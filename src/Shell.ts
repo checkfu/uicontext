@@ -8,7 +8,7 @@ import { Button, ButtonLabel } from "./Button.ts"
 import { blinking } from "./Loop.ts"
 import { sx } from "./Sx.ts"
 import { CopyButton } from "./CopyButton.ts"
-import { choice, color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { choice, color, corner, density, elevation, font, leading, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { EmptyState } from "./EmptyState.ts"
 import { SkeletonList } from "./Skeleton.ts"
 import { StatusBadge } from "./StatusBadge.ts"
@@ -32,7 +32,7 @@ const { t } = labels(shellLabels)
 //   a <pre> with line numbers from CSS counters.
 
 const mono = stylex.create({
-	block: { fontFamily: family.mono, fontVariantLigatures: "none", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, lineHeight: 1.55, tabSize: 4 },
+	block: { fontFamily: family.mono, fontVariantLigatures: "none", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, lineHeight: leading.body, tabSize: 4 },
 })
 
 // ---------------------------------------------------------------------------

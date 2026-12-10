@@ -10,7 +10,7 @@ import { formatTime } from "./domain/Time.ts"
 import { Button } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { rulesLabels } from "./locale/en/rules.ts"
 
@@ -226,7 +226,7 @@ const toneText = stylex.create({
 const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0, color: color.fg, fontSize: font.base },
 	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
-	description: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
+	description: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	table: {
 		margin: 0,
 		padding: 0,
@@ -268,7 +268,7 @@ const styles = stylex.create({
 		padding: 0,
 	},
 	name: { fontWeight: weight.medium, overflowWrap: "anywhere" },
-	rowHint: { color: color.muted, fontSize: font.sm, lineHeight: 1.45 },
+	rowHint: { color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	from: { color: color.faint, fontSize: font.sm },
 	locked: { color: color.faint, fontSize: font.sm },
 	why: { display: "flex", flexDirection: "column", gap: space.xxs, flexBasis: "100%", color: color.muted, fontSize: font.xs },
@@ -313,7 +313,7 @@ const styles = stylex.create({
 		cursor: "inherit",
 	},
 	reset: { flexShrink: 0 },
-	note: { margin: 0, color: color.faint, fontSize: font.sm, lineHeight: 1.45 },
+	note: { margin: 0, color: color.faint, fontSize: font.sm, lineHeight: leading.body },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
 	// plain rules
 	lists: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: space.lg },
@@ -347,11 +347,11 @@ const styles = stylex.create({
 		fontSize: font.sm,
 	},
 	ruleText: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
-	sentence: { margin: 0, lineHeight: 1.45, overflowWrap: "anywhere" },
+	sentence: { margin: 0, lineHeight: leading.body, overflowWrap: "anywhere" },
 	byline: { margin: 0, color: color.faint, fontSize: font.xs },
 	empty: { margin: 0, color: color.faint, fontSize: font.sm },
 	form: { display: "flex", flexDirection: "column", gap: space.sm },
-	textarea: { height: "auto", minHeight: 72, paddingBlock: space.md, resize: "vertical", lineHeight: 1.45 },
+	textarea: { height: "auto", minHeight: 72, paddingBlock: space.md, resize: "vertical", lineHeight: leading.body },
 	formFoot: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" },
 	chars: { marginInlineStart: "auto", color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	charsOver: { color: color.danger },
@@ -363,7 +363,7 @@ const styles = stylex.create({
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		color: color.muted,
 		fontSize: font.sm,
-		lineHeight: 1.45,
+		lineHeight: leading.body,
 	},
 	recent: { display: "flex", flexDirection: "column", gap: space.sm, minWidth: 0 },
 	recentTitle: { margin: 0, color: color.muted, fontSize: font.sm, fontWeight: weight.medium },
@@ -379,7 +379,7 @@ const styles = stylex.create({
 		borderStyle: "dashed",
 		borderColor: color.line,
 	},
-	caseText: { margin: 0, flexGrow: 1, flexBasis: 200, minWidth: 0, lineHeight: 1.45 },
+	caseText: { margin: 0, flexGrow: 1, flexBasis: 200, minWidth: 0, lineHeight: leading.body },
 	outcome: { color: color.faint, fontSize: font.sm },
 	rulePending: { opacity: 0.6 },
 	rowPending: { opacity: 0.7 },

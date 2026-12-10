@@ -12,7 +12,7 @@ import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { Sheet } from "../../../Sheet.ts"
 import { Switch } from "../../../Switch.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, space, weight } from "../../../tokens.stylex.ts"
+import { color, font, leading, space, weight } from "../../../tokens.stylex.ts"
 import { type ChatSettings, SettingsTag, Theme } from "../domain/Chat.ts"
 import { GetSettings } from "../queries/GetSettings.ts"
 import { ReloadChats } from "../queries/ReloadChats.ts"
@@ -57,7 +57,7 @@ const styles = stylex.create({
 	body: { display: "grid", gap: space.xxl },
 	section: { display: "grid", gap: space.md },
 	label: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
-	hint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
+	hint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	row: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
 	count: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	over: { color: color.danger },

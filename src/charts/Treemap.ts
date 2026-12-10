@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx, visuallyHidden } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
-import { color, corner, font, motion, space, weight, family, stroke } from "../tokens.stylex.ts"
+import { color, corner, font, leading, motion, space, weight, family, stroke } from "../tokens.stylex.ts"
 import { series } from "./chart.stylex.ts"
 import type { ChartColor, ChartFormat } from "./Data.ts"
 import { formatShort, formatValue } from "./Format.ts"
@@ -146,7 +146,7 @@ const styles = stylex.create({
 		display: { default: "none", "@container (min-width: 56px) and (min-height: 26px)": "block" },
 		fontSize: font.xs,
 		fontWeight: weight.semibold,
-		lineHeight: 1.25,
+		lineHeight: leading.title,
 		overflow: "hidden",
 		textOverflow: "ellipsis",
 		whiteSpace: "nowrap",

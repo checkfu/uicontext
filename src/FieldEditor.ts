@@ -22,7 +22,7 @@ import { SegmentedControl } from "./SegmentedControl.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { Switch } from "./Switch.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { formatDate, kindGlyph, kindLabel, Pill, ratingMax } from "./Property.ts"
 import { inlineKey, readingDirection } from "./direction/key.ts"
 import { only } from "./Emit.ts"
@@ -182,8 +182,8 @@ const FieldEditorAgent = Agent.contract({
 const styles = stylex.create({
 	form: { display: "contents" },
 	inlineHeader: { display: "flex", flexDirection: "column", gap: space.sm, paddingInline: space.xxl, paddingTop: space.xxl },
-	inlineTitle: { margin: 0, fontSize: font.lg, lineHeight: 1.3, fontWeight: weight.semibold, color: color.fg },
-	inlineDescription: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
+	inlineTitle: { margin: 0, fontSize: font.lg, lineHeight: leading.label, fontWeight: weight.semibold, color: color.fg },
+	inlineDescription: { margin: 0, fontSize: font.sm, lineHeight: leading.body, color: color.muted },
 	inline: {
 		display: "flex",
 		flexDirection: "column",
@@ -213,7 +213,7 @@ const styles = stylex.create({
 	},
 	sectionHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
 	sectionTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
-	hint: { margin: 0, color: color.muted, fontSize: font.xs, lineHeight: 1.5 },
+	hint: { margin: 0, color: color.muted, fontSize: font.xs, lineHeight: leading.body },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
 	choices: { display: "flex", flexDirection: "column", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
 	choice: { display: "flex", alignItems: "center", gap: space.xs },
@@ -336,7 +336,7 @@ const styles = stylex.create({
 		backgroundColor: `color-mix(in srgb, ${color.warning} 9%, ${color.panel})`,
 	},
 	warningTitle: { margin: 0, color: color.fg, fontSize: font.sm, fontWeight: weight.semibold },
-	warningText: { margin: 0, color: color.fg, fontSize: font.sm, lineHeight: 1.5 },
+	warningText: { margin: 0, color: color.fg, fontSize: font.sm, lineHeight: leading.body },
 	handle: {
 		// a finger reorders with the arrow buttons
 		display: { default: "inline-flex", "@media (pointer: coarse)": "none" },

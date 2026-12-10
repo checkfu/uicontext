@@ -11,7 +11,7 @@ import { allows, Can } from "./domain/Permission.ts"
 import { Button, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, elevation, font, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, leading, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { EmptyState } from "./EmptyState.ts"
 import { labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
 import { secretLabels } from "./locale/en/secret.ts"
@@ -125,7 +125,7 @@ const styles = stylex.create({
 	head: { display: "flex", alignItems: "flex-start", gap: space.lg },
 	titles: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
 	title: { margin: 0, fontWeight: weight.semibold, color: color.fg, letterSpacing: "-0.01em" },
-	description: { margin: 0, color: color.muted, lineHeight: 1.5 },
+	description: { margin: 0, color: color.muted, lineHeight: leading.body },
 	meta: { margin: 0, color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	usedBy: { margin: 0, color: color.faint, fontSize: font.sm },
 	actions: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, flexShrink: 0 },
@@ -153,7 +153,7 @@ const styles = stylex.create({
 		minHeight: 96,
 		paddingBlock: space.md,
 		resize: "vertical",
-		lineHeight: 1.45,
+		lineHeight: leading.body,
 	},
 	plain: { flexGrow: 1, minWidth: 0, fontFamily: "inherit", fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" } },
 	reveal: { height: "auto", fontFamily: "inherit" },
@@ -164,7 +164,7 @@ const styles = stylex.create({
 		gap: space.sm,
 		margin: 0,
 		fontSize: font.sm,
-		lineHeight: 1.45,
+		lineHeight: leading.body,
 		color: color.faint,
 	},
 	confirm: {
@@ -176,16 +176,16 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 	},
-	confirmText: { margin: 0, lineHeight: 1.5 },
-	confirmWarning: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
+	confirmText: { margin: 0, lineHeight: leading.body },
+	confirmWarning: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	status: { margin: 0, color: color.muted, fontSize: font.sm },
 	error: {
 		margin: 0,
 		color: color.danger,
 		fontSize: font.sm,
-		lineHeight: 1.45,
+		lineHeight: leading.body,
 	},
-	closed: { margin: 0, color: color.muted, lineHeight: 1.5 },
+	closed: { margin: 0, color: color.muted, lineHeight: leading.body },
 	expires: { color: color.warning, fontSize: font.sm, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	// Vault
 	vault: { display: "flex", flexDirection: "column", minWidth: 0, color: color.fg, fontSize: font.base },
@@ -250,7 +250,7 @@ const styles = stylex.create({
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		color: color.muted,
 		fontSize: font.sm,
-		lineHeight: 1.45,
+		lineHeight: leading.body,
 	},
 	agentName: { color: color.agent, fontWeight: weight.medium },
 	locked: { color: color.faint, fontSize: font.sm, whiteSpace: "nowrap" },
@@ -270,7 +270,7 @@ const styles = stylex.create({
 		fontSize: font.base,
 	},
 	onceFoot: { justifyContent: "space-between", flexShrink: 1 },
-	onceWarning: { margin: 0, color: color.fg, fontWeight: weight.medium, lineHeight: 1.5 },
+	onceWarning: { margin: 0, color: color.fg, fontWeight: weight.medium, lineHeight: leading.body },
 	copied: { color: color.success, fontSize: font.sm },
 	copyFailed: { color: color.danger, fontSize: font.sm },
 })

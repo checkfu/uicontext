@@ -10,7 +10,7 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Menu } from "../../../../Menu.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, density, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { accessOptions, me, nameOf, people, roles, TeamspaceAccess, TeamspaceRole, teamspaceRoles } from "../../domain/Doc.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
@@ -53,12 +53,12 @@ const TeamspaceAgent = Agent.contract({
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 760, marginInline: "auto", boxSizing: "border-box", paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, paddingBlock: space.xl, display: "grid", gap: space.xxl },
 	head: { display: "flex", alignItems: "center", gap: space.lg },
-	icon: { fontSize: 40, lineHeight: 1 },
+	icon: { fontSize: 40, lineHeight: leading.solid },
 	title: { margin: 0, fontSize: font.xxl, fontWeight: weight.bold, letterSpacing: "-0.02em" },
-	description: { margin: 0, color: color.muted, fontSize: font.base, lineHeight: 1.5 },
+	description: { margin: 0, color: color.muted, fontSize: font.base, lineHeight: leading.body },
 	section: { display: "grid", gap: space.md },
 	sectionTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
-	hint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
+	hint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	options: { display: "grid", gap: space.xs, margin: 0, padding: 0, borderWidth: 0 },
 	option: {
 		display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", columnGap: space.md, alignItems: "start", padding: space.md, borderRadius: corner.control,
@@ -66,7 +66,7 @@ const styles = stylex.create({
 	},
 	optionOn: { boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.focusRing}`, backgroundColor: color.raised },
 	optionLabel: { fontSize: font.sm, fontWeight: weight.medium },
-	optionHint: { gridColumn: "2", color: color.muted, fontSize: font.xs, lineHeight: 1.5 },
+	optionHint: { gridColumn: "2", color: color.muted, fontSize: font.xs, lineHeight: leading.body },
 	radio: { marginTop: 3, accentColor: color.fg },
 	membersHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
 })

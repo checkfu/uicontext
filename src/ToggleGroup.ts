@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { formatKeys } from "./Kbd.ts"
 import { type Style, sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 
 // ToggleGroup: a row of buttons that stay pressed, sharing one value: Bold, Italic and Underline in
 // an editor's toolbar, or the columns a report shows. With `multiple` any number can be on; without
@@ -67,7 +67,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: font.sm,
 		fontWeight: weight.medium,
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		whiteSpace: "nowrap",
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
 		opacity: { default: 1, ":disabled": state.disabled },

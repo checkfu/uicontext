@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import type { FieldControlAttrs } from "./FormControls.ts"
 import { type Style, sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, state } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, state } from "./tokens.stylex.ts"
 
 // Switch: turns a setting on or off at once, with no Save to press (use a Checkbox for a choice a form
 // submits later). A real button with role="switch": Space and Enter flip it, Tab reaches it, and a
@@ -23,7 +23,7 @@ const styles = stylex.create({
 		minBlockSize: { default: `calc(${density.row} - 8px)`, "@media (pointer: coarse)": density.row },
 		color: color.fg,
 		fontSize: font.base,
-		lineHeight: 1.4,
+		lineHeight: leading.label,
 		cursor: "pointer",
 		userSelect: "none",
 	},

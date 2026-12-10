@@ -15,7 +15,7 @@ import { Avatar } from "./Glyph.ts"
 import { Menu as KitMenu } from "effect/ui/kit"
 import { motionStyles } from "./Motion.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { Prose } from "./Prose.ts"
 import { ArtifactLink } from "./Artifact.ts"
 import { FileName } from "./FileList.ts"
@@ -152,7 +152,7 @@ const styles = stylex.create({
 	behalf: { minWidth: 0, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" },
 	meta: { color: color.faint, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	// the reading size: a touch larger than the interface around it
-	prose: { fontSize: font.prose, lineHeight: 1.6 },
+	prose: { fontSize: font.prose, lineHeight: leading.prose },
 	body: { display: "flex", flexDirection: "column", gap: space.sm, minWidth: 0 },
 	// the reader's own words: a soft bubble with even corners, no tail
 	mine: {
@@ -278,7 +278,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: { default: font.prose, "@media (pointer: coarse)": "1rem" },
-		lineHeight: 1.6,
+		lineHeight: leading.prose,
 		outline: "none",
 	},
 	editBar: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: space.sm },
@@ -429,7 +429,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
-		lineHeight: 1.5,
+		lineHeight: leading.body,
 		outline: { default: "none", ":focus": "2px solid transparent" },
 		"::placeholder": { color: color.faint },
 	},

@@ -10,7 +10,7 @@ import { acceptAttribute, checkFiles, describeAccept, UploadAccept, UploadRefusa
 import { Avatar } from "../Glyph.ts"
 import { spinning } from "../Loop.ts"
 import { sx, liveRegion } from "../Sx.ts"
-import { color, corner, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, font, leading, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { CropArea } from "./crop.ts"
 import { uploadWords } from "./parts.ts"
 import { cropImage, ImageCrop } from "./ImageCrop.ts"
@@ -158,8 +158,8 @@ const styles = stylex.create({
 	input: { position: "absolute", inset: 0, opacity: 0, cursor: { default: "pointer", ":disabled": "not-allowed" }, fontSize: 0 },
 	// the label is the button; the keyboard focuses the input inside it
 	focusRing: { outline: { default: "none", ":has(> input:focus-visible)": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap },
-	hint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.4, overflowWrap: "anywhere" },
-	error: { margin: 0, color: color.danger, fontSize: font.sm, lineHeight: 1.4, overflowWrap: "anywhere" },
+	hint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.label, overflowWrap: "anywhere" },
+	error: { margin: 0, color: color.danger, fontSize: font.sm, lineHeight: leading.label, overflowWrap: "anywhere" },
 	crop: { display: "grid", gap: space.md, inlineSize: "min(100%, 26rem)", marginInline: "auto" },
 })
 

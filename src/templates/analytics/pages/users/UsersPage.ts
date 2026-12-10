@@ -16,7 +16,7 @@ import { Pagination } from "../../../../Pagination.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight, family } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight, family } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { frame } from "../../../../AppFrame.ts"
 import { dateTime, money, number } from "../../components/format.ts"
@@ -62,7 +62,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})` },
 	current: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	who: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
-	whoText: { display: "grid", minWidth: 0, lineHeight: 1.35 },
+	whoText: { display: "grid", minWidth: 0, lineHeight: leading.label },
 	name: { fontSize: font.sm, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	email: { fontSize: font.meta, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	cell: { fontSize: font.sm, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: { default: "block", [narrow]: "none" } },

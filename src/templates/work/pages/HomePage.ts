@@ -10,7 +10,7 @@ import { Composer } from "../../../Composer.ts"
 import { ModePicker } from "../../../ModePicker.ts"
 import { CommandCards, PluginMenu } from "../../../PluginMenu.ts"
 import { sx } from "../../../Sx.ts"
-import { color, density, font, space, typography, weight } from "../../../tokens.stylex.ts"
+import { color, density, font, leading, space, typography, weight } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { App, agentName, Plugin, startText, WorkMode, workModes } from "../domain/Work.ts"
 import { scheduledHref, WorkRoute } from "../routes.ts"
@@ -82,7 +82,7 @@ const styles = stylex.create({
 		paddingInline: { default: space.xxl, "@container (max-width: 639px)": space.lg }, paddingTop: { default: "12svh", "@container (max-width: 639px)": space.xl }, paddingBottom: space.xxl },
 	title: {
 		margin: 0, fontFamily: typography.displayFamily, fontSize: { default: typography.displaySize, "@container (max-width: 639px)": typography.pageTitleSize },
-		fontWeight: typography.displayWeight, letterSpacing: typography.displayTracking, lineHeight: 1.2, textWrap: "balance",
+		fontWeight: typography.displayWeight, letterSpacing: typography.displayTracking, lineHeight: leading.title, textWrap: "balance",
 	},
 	label: { margin: 0, marginBottom: space.md, color: color.faint, fontSize: font.xs, fontWeight: weight.medium },
 	tools: { display: "flex", alignItems: "center", gap: space.xxs },

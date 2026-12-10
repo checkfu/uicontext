@@ -11,7 +11,7 @@ import { formatStamp, formatTime, type TimeFormat } from "./domain/Time.ts"
 import { Ring } from "./Glyph.ts"
 import { Switch } from "./Switch.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { RoutineResult } from "./Routine.ts"
 import { ConfirmDialog } from "./Dialog.ts"
 import { labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
@@ -130,7 +130,7 @@ const styles = stylex.create({
 	label: { margin: 0, color: color.muted, fontSize: font.sm, fontWeight: weight.medium },
 	input: { width: "100%" },
 	instruction: {
-		boxSizing: "border-box", width: "100%", minHeight: 120, height: "auto", paddingBlock: space.md, lineHeight: 1.5,
+		boxSizing: "border-box", width: "100%", minHeight: 120, height: "auto", paddingBlock: space.md, lineHeight: leading.body,
 		resize: "vertical", fieldSizing: "content", maxHeight: 360,
 	},
 	schedules: { display: "flex", flexDirection: "column", margin: 0, padding: space.xs, listStyle: "none",

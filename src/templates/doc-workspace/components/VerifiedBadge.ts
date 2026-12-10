@@ -8,7 +8,7 @@ import { Menu } from "../../../Menu.ts"
 import { Popover } from "../../../Popover.ts"
 import { sx } from "../../../Sx.ts"
 import { tint } from "../../../tints.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { me, nameOf, people, REMIND_WITHIN, Verification, verificationLabel, verificationState, type VerificationState } from "../domain/Doc.ts"
 import { formatCount } from "../../../domain/Format.ts"
 import { iconStroke } from "../../../IconStroke.ts"
@@ -101,7 +101,7 @@ const styles = stylex.create({
 	danger: { color: color.danger },
 	reminder: {
 		display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md, marginBlock: space.md,
-		paddingBlock: space.md, paddingInline: space.lg, borderRadius: corner.control, color: color.fg, fontSize: font.sm, lineHeight: 1.5,
+		paddingBlock: space.md, paddingInline: space.lg, borderRadius: corner.control, color: color.fg, fontSize: font.sm, lineHeight: leading.body,
 		backgroundColor: tint.warningWash, boxShadow: `inset 0 0 0 1px ${tint.warningStrong}`,
 	},
 	reminderText: { margin: 0, minWidth: 0, flexBasis: 280, flexGrow: 1 },

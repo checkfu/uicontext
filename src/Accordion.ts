@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import { Accordion as KitAccordion, AccordionItem, Collapsible } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
 
@@ -50,7 +50,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: font.base,
 		fontWeight: weight.medium,
-		lineHeight: 1.4,
+		lineHeight: leading.label,
 		textAlign: "start",
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
 		borderRadius: `calc(${corner.control} - 2px)`,
@@ -79,7 +79,7 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.easeOut,
 		color: color.muted,
 		fontSize: font.base,
-		lineHeight: 1.6,
+		lineHeight: leading.prose,
 	},
 	// content padding sits inside, so the height that moves includes it
 	panelInner: { paddingBlockEnd: space.lg, maxInlineSize: "65ch", overflowWrap: "anywhere" },

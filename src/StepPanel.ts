@@ -10,7 +10,7 @@ import { Popover } from "./Popover.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { AgentAvatar } from "./AgentEditor.ts"
 import { StatusBadge } from "./StatusBadge.ts"
@@ -546,7 +546,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: { default: font.base, [coarse]: "1rem" },
-		lineHeight: 1.45,
+		lineHeight: leading.body,
 		resize: "none",
 		overflow: "hidden",
 		fieldSizing: "content",
@@ -748,7 +748,7 @@ const styles = stylex.create({
 	samplePass: { color: color.success },
 	sampleFail: { color: color.warning },
 	ruleSummary: { display: "grid", gap: space.xxs, padding: space.md, borderRadius: `calc(${corner.card} - 4px)`, backgroundColor: color.raised },
-	ruleSummaryText: { margin: 0, fontSize: font.sm, lineHeight: 1.5, overflowWrap: "anywhere" },
+	ruleSummaryText: { margin: 0, fontSize: font.sm, lineHeight: leading.body, overflowWrap: "anywhere" },
 	ruleSummaryVerdict: { margin: 0, fontSize: font.sm, fontWeight: weight.medium },
 	// Setup › Configure › Test
 	stages: { display: "flex", alignItems: "stretch", gap: space.xxs, margin: 0, padding: 0, listStyle: "none", minWidth: 0,
@@ -766,7 +766,7 @@ const styles = stylex.create({
 	stageCurrent: { color: color.fg, borderBottomColor: color.fg },
 	stageLocked: { cursor: "not-allowed", color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.faint } } },
 	mark: { display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, width: 16, height: 16, borderRadius: corner.pill,
-		fontSize: font.xxs, fontWeight: weight.bold, lineHeight: 1 },
+		fontSize: font.xxs, fontWeight: weight.bold, lineHeight: leading.solid },
 	markDone: { backgroundColor: color.success, color: color.accentFg },
 	markAttention: { backgroundColor: color.caution, color: color.accentFg },
 	markTodo: { boxShadow: `inset 0 0 0 1.5px ${color.lineStrong}` },
@@ -815,7 +815,7 @@ const styles = stylex.create({
 		fontFamily: family.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.xs,
-		lineHeight: 1.5,
+		lineHeight: leading.body,
 		whiteSpace: "pre-wrap",
 		overflowWrap: "anywhere",
 	},

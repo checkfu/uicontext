@@ -7,7 +7,7 @@ import { Button, ButtonLabel } from "../../../Button.ts"
 import { accepted, Outcome, pending, pendingOf, refusalOf, refused } from "../../../domain/Outcome.ts"
 import { PersonaAvatar } from "../../../Persona.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { ListTeamBots } from "../queries/ListTeamBots.ts"
 import { BotsLive } from "../services/Bots.ts"
 import { AddTeamBot } from "../writes.ts"
@@ -28,7 +28,7 @@ const styles = stylex.create({
 	names: { display: "flex", flexDirection: "column", minWidth: 0, flexGrow: 1 },
 	name: { fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	meta: { color: color.muted, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	what: { margin: 0, fontSize: font.sm, lineHeight: 1.45, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" },
+	what: { margin: 0, fontSize: font.sm, lineHeight: leading.body, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" },
 	actions: { display: "flex", marginTop: "auto" },
 	refusal: { margin: 0, color: color.danger, fontSize: font.sm },
 })

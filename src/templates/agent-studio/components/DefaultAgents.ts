@@ -7,7 +7,7 @@ import { Button } from "../../../Button.ts"
 import { FormField, Select } from "../../../FormControls.ts"
 import { Switch } from "../../../Switch.ts"
 import { liveRegion, sx } from "../../../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { AgentChoice, choiceWords, defaultOf, Effort, effortName, effortsOf, hasFast, startingChoice, tuned } from "../../../domain/AgentDefault.ts"
 import { editsActions } from "../domain/Settings.ts"
 import { harnesses, type ModelInfo, models } from "../domain/Workspace.ts"
@@ -39,7 +39,7 @@ const styles = stylex.create({
 	section: { display: "flex", flexDirection: "column", gap: space.lg },
 	head: { display: "flex", flexDirection: "column", gap: space.xs },
 	heading: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
-	note: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5 },
+	note: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: leading.body },
 	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
 	row: { display: "flex", flexDirection: "column", gap: space.md, paddingBlock: space.md, paddingInline: space.lg, borderTopWidth: { default: stroke.hairline, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line },
 	line: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },

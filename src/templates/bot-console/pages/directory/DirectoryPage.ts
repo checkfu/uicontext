@@ -5,7 +5,7 @@ import { SidebarButton } from "../../../../AppShell.ts"
 import { PersonaAvatar } from "../../../../Persona.ts"
 import { buttonStyle } from "../../../../Button.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
 import { type Bot, nextRunOf, type Report, type Routine, timeZone } from "../../domain/Bot.ts"
 import { botHref, newGroupHref, newHref } from "../../routes.ts"
@@ -49,14 +49,14 @@ const styles = stylex.create({
 	waiting: { color: color.warning },
 	paused: { color: color.muted, backgroundColor: color.selected },
 	idle: { color: color.success },
-	status: { margin: 0, fontSize: font.sm, lineHeight: 1.45, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" },
+	status: { margin: 0, fontSize: font.sm, lineHeight: leading.body, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" },
 	foot: { display: "flex", flexDirection: "column", gap: space.xxs, marginTop: "auto", paddingTop: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, color: color.faint, fontSize: font.xs },
 	footLine: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	unread: { position: "absolute", top: space.lg, insetInlineEnd: space.lg, width: 8, height: 8, borderRadius: corner.pill, backgroundColor: color.info },
 	add: { alignItems: "center", justifyContent: "center", textAlign: "center", borderStyle: "dashed", color: color.muted, minHeight: 180 },
 	addIcon: { display: "grid", placeItems: "center", width: `calc(${density.control} + 8px)`, height: `calc(${density.control} + 8px)`, borderRadius: corner.pill, backgroundColor: color.selected, color: color.fg },
 	addTitle: { color: color.fg, fontWeight: weight.semibold, fontSize: font.base },
-	addHint: { fontSize: font.sm, lineHeight: 1.45, maxWidth: "26ch" },
+	addHint: { fontSize: font.sm, lineHeight: leading.body, maxWidth: "26ch" },
 })
 
 const stateOf = (bot: Bot) =>

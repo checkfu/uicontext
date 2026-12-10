@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { touchArea } from "./touch.stylex.ts"
 import { formatBytes } from "./domain/Upload.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight, typography } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, typography } from "./tokens.stylex.ts"
 import type { MessageAttachment } from "./Conversation.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { messageCardsLabels } from "./locale/en/messageCards.ts"
@@ -57,7 +57,7 @@ const styles = stylex.create({
 	pdf: { color: color.danger },
 	doc: { color: color.info },
 	sheet: { color: color.success },
-	text: { display: "grid", minWidth: 0, lineHeight: 1.35 },
+	text: { display: "grid", minWidth: 0, lineHeight: leading.label },
 	// a long file name keeps its start and its extension: "quarterly-report-…-final.pdf"
 	name: { display: "flex", minWidth: 0, fontSize: font.sm, fontWeight: weight.medium },
 	nameHead: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
@@ -109,7 +109,7 @@ const styles = stylex.create({
 		borderRadius: corner.tag,
 		"::after": { content: touchArea.content, position: "absolute", inset: 0 },
 	},
-	description: { margin: 0, fontSize: font.sm, lineHeight: 1.45, color: color.muted, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
+	description: { margin: 0, fontSize: font.sm, lineHeight: leading.body, color: color.muted, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
 	thumb: { inlineSize: 72, blockSize: 72, borderRadius: `calc(${corner.card} - 4px)`, objectFit: "cover", backgroundColor: color.raised },
 	card: {
 		display: "grid",
@@ -131,7 +131,7 @@ const styles = stylex.create({
 	info: { borderInlineStartColor: color.info },
 	cardHead: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
 	cardTitle: { margin: 0, fontSize: font.sm, fontFamily: typography.cardTitleFamily, fontWeight: typography.cardTitleWeight, letterSpacing: typography.cardTitleTracking, color: color.fg, overflowWrap: "anywhere" },
-	cardText: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
+	cardText: { margin: 0, fontSize: font.sm, lineHeight: leading.body, color: color.muted },
 	fields: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(9rem, 1fr))", gap: space.md, margin: 0 },
 	field: { display: "grid", gap: space.xxs, minWidth: 0 },
 	fieldLabel: { fontSize: font.xs, color: color.faint },

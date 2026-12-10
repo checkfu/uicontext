@@ -10,7 +10,7 @@ import { ConfirmDialog, DialogBody } from "./Dialog.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { initials } from "./domain/Format.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { Tone } from "./variants.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
@@ -66,7 +66,7 @@ const avatarStyles = stylex.create({
 		borderRadius: corner.control,
 		fontWeight: weight.semibold,
 		letterSpacing: "0.01em",
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		userSelect: "none",
 		objectFit: "cover",
 		// a hairline keeps pale tints and photos crisp against the panel
@@ -252,7 +252,7 @@ const cardStyles = stylex.create({
 		margin: 0,
 		color: color.muted,
 		fontSize: font.sm,
-		lineHeight: 1.45,
+		lineHeight: leading.body,
 		display: "-webkit-box",
 		WebkitLineClamp: 2,
 		WebkitBoxOrient: "vertical",
@@ -550,13 +550,13 @@ const styles = stylex.create({
 		letterSpacing: "-0.01em",
 		color: color.fg,
 	},
-	groupHint: { margin: 0, fontSize: font.sm, color: color.faint, lineHeight: 1.45 },
+	groupHint: { margin: 0, fontSize: font.sm, color: color.faint, lineHeight: leading.body },
 	textarea: {
 		height: "auto",
 		minHeight: 180,
 		paddingBlock: space.md,
 		paddingInline: space.lg,
-		lineHeight: 1.6,
+		lineHeight: leading.prose,
 		resize: "vertical",
 		fieldSizing: "content",
 		maxHeight: 480,
@@ -588,7 +588,7 @@ const styles = stylex.create({
 	optionText: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0 },
 	optionLabel: { fontWeight: weight.medium, color: color.fg },
 	optionNote: { marginInlineStart: space.sm, fontSize: font.xs, fontWeight: weight.regular, color: color.faint },
-	optionDescription: { fontSize: font.sm, color: color.muted, lineHeight: 1.4 },
+	optionDescription: { fontSize: font.sm, color: color.muted, lineHeight: leading.label },
 	optionReason: { fontSize: font.sm, color: color.faint },
 	sources: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
 	source: {

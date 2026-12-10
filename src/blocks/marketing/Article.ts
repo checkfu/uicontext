@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { Avatar } from "../../Avatar.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, font, space, stroke, weight, family } from "../../tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, weight, family } from "../../tokens.stylex.ts"
 import { PathIcon, arrowLeftIcon, infoIcon } from "../saas/Icons.ts"
 import { longDate, readingTime } from "./Content.ts"
 import { rhythm, type } from "./marketing.stylex.ts"
@@ -70,10 +70,10 @@ const styles = stylex.create({
 	header: { display: "grid", gap: space.xl, gridColumn: { default: "auto", "@container (min-width: 1024px)": "2" }, paddingBlockEnd: { default: space.md, "@container (min-width: 768px)": space.xxl } },
 	back: { display: "inline-flex", alignItems: "center", gap: space.xs, justifySelf: "start", fontSize: font.sm, color: color.muted, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textUnderlineOffset: 3 },
 	category: { justifySelf: "start", fontSize: font.sm, fontWeight: weight.semibold, color: color.muted, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textUnderlineOffset: 3 },
-	title: { margin: 0, fontSize: "clamp(2rem, 1.4rem + 2.6cqi, 3.25rem)", lineHeight: 1.08, fontWeight: weight.bold, letterSpacing: "-0.03em", textWrap: "balance" },
-	dek: { margin: 0, fontSize: type.lede, lineHeight: 1.55, color: color.muted, textWrap: "pretty" },
+	title: { margin: 0, fontSize: "clamp(2rem, 1.4rem + 2.6cqi, 3.25rem)", lineHeight: leading.title, fontWeight: weight.bold, letterSpacing: "-0.03em", textWrap: "balance" },
+	dek: { margin: 0, fontSize: type.lede, lineHeight: leading.body, color: color.muted, textWrap: "pretty" },
 	byline: { display: "flex", alignItems: "center", gap: space.lg, flexWrap: "wrap", marginBlockStart: space.sm },
-	bylineText: { display: "grid", fontSize: font.sm, lineHeight: 1.4, minInlineSize: 0 },
+	bylineText: { display: "grid", fontSize: font.sm, lineHeight: leading.label, minInlineSize: 0 },
 	bylineName: { fontWeight: weight.semibold, color: color.fg },
 	bylineMeta: { color: color.muted },
 	toc: {
@@ -102,7 +102,7 @@ const styles = stylex.create({
 		borderInlineStartColor: { default: "transparent", ":is([aria-current=true])": color.fg },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg }, ":is([aria-current=true])": color.fg },
 		fontWeight: { default: weight.regular, ":is([aria-current=true])": `calc(${weight.medium} + 50)` },
-		lineHeight: 1.45,
+		lineHeight: leading.body,
 		textDecoration: "none",
 		borderRadius: { default: `calc(${corner.control} - 2px)`, "@container (min-width: 1024px)": 0 },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
@@ -110,10 +110,10 @@ const styles = stylex.create({
 	},
 	tocSub: { paddingInlineStart: space.xxl },
 	tocRail: { borderInlineStartWidth: { default: 0, "@container (min-width: 1024px)": 1 }, borderInlineStartStyle: "solid", borderInlineStartColor: color.line },
-	body: { gridColumn: { default: "auto", "@container (min-width: 1024px)": "2" }, gridRow: { default: "auto", "@container (min-width: 1024px)": "2" }, minInlineSize: 0, maxInlineSize: "65ch", fontSize: type.prose, lineHeight: 1.75 },
+	body: { gridColumn: { default: "auto", "@container (min-width: 1024px)": "2" }, gridRow: { default: "auto", "@container (min-width: 1024px)": "2" }, minInlineSize: 0, maxInlineSize: "65ch", fontSize: type.prose, lineHeight: leading.prose },
 	p: { margin: 0, marginBlockEnd: "1.25em", textWrap: "pretty" },
-	h2: { margin: 0, marginBlockStart: "2.2em", marginBlockEnd: "0.6em", fontSize: "1.5em", lineHeight: 1.25, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.02em", scrollMarginBlockStart: 96 },
-	h3: { margin: 0, marginBlockStart: "1.8em", marginBlockEnd: "0.5em", fontSize: "1.2em", lineHeight: 1.3, fontWeight: weight.semibold, letterSpacing: "-0.01em", scrollMarginBlockStart: 96 },
+	h2: { margin: 0, marginBlockStart: "2.2em", marginBlockEnd: "0.6em", fontSize: "1.5em", lineHeight: leading.title, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.02em", scrollMarginBlockStart: 96 },
+	h3: { margin: 0, marginBlockStart: "1.8em", marginBlockEnd: "0.5em", fontSize: "1.2em", lineHeight: leading.label, fontWeight: weight.semibold, letterSpacing: "-0.01em", scrollMarginBlockStart: 96 },
 	first: { marginBlockStart: 0 },
 	list: { margin: 0, marginBlockEnd: "1.25em", paddingInlineStart: "1.35em" },
 	li: { marginBlockEnd: "0.4em", paddingInlineStart: "0.25em" },
@@ -125,7 +125,7 @@ const styles = stylex.create({
 		borderInlineStartStyle: "solid",
 		borderInlineStartColor: color.fg,
 		fontSize: "1.125em",
-		lineHeight: 1.6,
+		lineHeight: leading.prose,
 	},
 	quoteText: { margin: 0 },
 	cite: { display: "block", marginBlockStart: "0.5em", fontSize: font.sm, fontStyle: "normal", color: color.muted },
@@ -141,7 +141,7 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 		fontFamily: family.mono,
 		fontSize: font.sm,
-		lineHeight: 1.65,
+		lineHeight: leading.prose,
 		tabSize: 2,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
@@ -156,12 +156,12 @@ const styles = stylex.create({
 		borderRadius: corner.card,
 		backgroundColor: `color-mix(in srgb, ${color.info} 8%, ${color.panel})`,
 		fontSize: "0.9375em",
-		lineHeight: 1.6,
+		lineHeight: leading.prose,
 	},
 	noteIcon: { display: "inline-flex", color: color.info, marginBlockStart: 3 },
 	figure: { margin: 0, marginBlock: "1.75em" },
 	img: { display: "block", inlineSize: "100%", blockSize: "auto", borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line },
-	caption: { marginBlockStart: space.md, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
+	caption: { marginBlockStart: space.md, fontSize: font.sm, lineHeight: leading.body, color: color.muted },
 })
 
 /** Marks the heading nearest the top of the screen as the one being read. */

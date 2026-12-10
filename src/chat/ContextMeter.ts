@@ -6,7 +6,7 @@ import { Button } from "../Button.ts"
 import { CONTEXT_WARNING, contextShare, ContextUsage, formatTokens, usedTokens } from "../domain/Chat.ts"
 import { Popover } from "../Popover.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { anchorName } from "../Anchor.ts"
 import { labels, localeSource } from "../Locale.ts"
@@ -80,9 +80,9 @@ const styles = stylex.create({
 	freeSwatch: { backgroundColor: color.selected, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.lineStrong}` },
 	rowLabel: { color: color.muted },
 	rowValue: { fontVariantNumeric: "tabular-nums", color: color.fg },
-	note: { margin: 0, color: color.muted, fontSize: font.xs, lineHeight: 1.5 },
+	note: { margin: 0, color: color.muted, fontSize: font.xs, lineHeight: leading.body },
 	warning: { display: "grid", gap: space.md, paddingTop: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
-	warningText: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.fg },
+	warningText: { margin: 0, fontSize: font.sm, lineHeight: leading.body, color: color.fg },
 })
 
 const RING = 14

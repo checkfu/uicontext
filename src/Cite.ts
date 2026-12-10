@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Stream } from "effect"
 import { sx } from "./Sx.ts"
 import { Prose } from "./Prose.ts"
-import { color, corner, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { citeHost, citeTouch } from "./cite.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { citeLabels } from "./locale/en/cite.ts"
@@ -104,7 +104,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: font.xs,
 		fontWeight: weight.medium,
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		textDecoration: "none",
 		whiteSpace: "nowrap",
 		cursor: "pointer",
@@ -145,7 +145,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontSize: font.sm,
 		fontWeight: weight.regular,
-		lineHeight: 1.45,
+		lineHeight: leading.body,
 		whiteSpace: "normal",
 		textAlign: "start",
 		pointerEvents: "none",
@@ -331,8 +331,8 @@ const sourceStyles = stylex.create({
 	host: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, color: color.muted, fontSize: font.xs },
 	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 16, height: 16, borderRadius: corner.pill, backgroundColor: color.selected, fontSize: font.xxs, fontWeight: weight.bold, textTransform: "uppercase" },
 	hostName: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	title: { fontSize: font.sm, fontWeight: weight.semibold, lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
-	snippet: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" },
+	title: { fontSize: font.sm, fontWeight: weight.semibold, lineHeight: leading.label, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
+	snippet: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" },
 })
 
 

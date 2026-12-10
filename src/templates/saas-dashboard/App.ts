@@ -17,7 +17,7 @@ import { Menu } from "../../Menu.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { touchArea } from "../../touch.stylex.ts"
-import { color, corner, density, font, motion, space, weight, stroke } from "../../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, weight, stroke } from "../../tokens.stylex.ts"
 import { clock, sampleClock, sampleNow, since } from "../shared/clock.ts"
 import { frame, AppFrame } from "../../AppFrame.ts"
 import { followLinks, inMemory } from "../shared/links.ts"
@@ -158,7 +158,7 @@ const styles = stylex.create({
 		transform: { default: "none", ":active": `scale(calc((1 + ${motion.press}) / 2))` },
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut },
 	rowCurrent: { backgroundColor: { default: color.selected, [hover]: { default: color.selected, ":hover": color.selected } } },
-	rowText: { display: "grid", minWidth: 0, flexGrow: 1, lineHeight: 1.3 },
+	rowText: { display: "grid", minWidth: 0, flexGrow: 1, lineHeight: leading.label },
 	rowName: { fontSize: font.sm, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	rowMeta: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	risk: { flexShrink: 0, width: 8, height: 8, borderRadius: corner.pill, backgroundColor: color.danger },

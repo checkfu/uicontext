@@ -9,7 +9,7 @@ import { FormField, Input, Select } from "../../FormControls.ts"
 import { SettingsBody, SettingsSection, settingsStyles, sectionLevel } from "../../Settings.ts"
 import { sx } from "../../Sx.ts"
 import { tint } from "../../tints.stylex.ts"
-import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, weight } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { errorOf, isPending, outcomeOf } from "./form.ts"
 import { localeSource } from "../../Locale.ts"
@@ -70,9 +70,9 @@ const styles = stylex.create({
 	rowBorder: { borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	text: { display: "grid", gap: space.xs, flexGrow: 1, flexBasis: 260, minWidth: 0 },
 	title: { margin: 0, fontWeight: weight.medium },
-	sub: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5, overflowWrap: "anywhere" },
+	sub: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: leading.body, overflowWrap: "anywhere" },
 	form: { display: "grid", gap: space.xl },
-	lost: { margin: 0, padding: space.lg, borderRadius: corner.control, backgroundColor: `color-mix(in srgb, ${color.danger} 8%, ${color.panel})`, color: color.fg, fontSize: font.sm, lineHeight: 1.55, overflowWrap: "anywhere" },
+	lost: { margin: 0, padding: space.lg, borderRadius: corner.control, backgroundColor: `color-mix(in srgb, ${color.danger} 8%, ${color.panel})`, color: color.fg, fontSize: font.sm, lineHeight: leading.body, overflowWrap: "anywhere" },
 })
 
 export const DangerZone = /* @__PURE__ */ Html.component({

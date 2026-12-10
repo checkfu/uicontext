@@ -17,7 +17,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { Progress } from "../../../../Progress.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, Toaster, ToastProvider } from "../../../../Toast.ts"
-import { color, corner, density, font, space, stroke, weight, typography } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, space, stroke, weight, typography } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
 import { HealthBadge, shortDate, UpdateComposer } from "../../components/ProjectParts.ts"
@@ -96,8 +96,8 @@ const styles = stylex.create({
 	body: { width: "100%", maxWidth: 960, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.lg }, boxSizing: "border-box", display: "grid", gap: space.xl },
 	iconColor: (backgroundColor: string) => ({ backgroundColor }),
 	icon: { width: 36, height: 36, borderRadius: corner.control, display: "grid", placeItems: "center", color: color.accentFg, fontWeight: weight.bold, fontSize: font.base },
-	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.015em", lineHeight: 1.2 },
-	summary: { margin: 0, color: color.muted, fontSize: font.base, lineHeight: 1.55, maxWidth: "70ch" },
+	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.015em", lineHeight: leading.title },
+	summary: { margin: 0, color: color.muted, fontSize: font.base, lineHeight: leading.body, maxWidth: "70ch" },
 	props: { display: "grid", gridTemplateColumns: { default: "110px minmax(0, 1fr)", [narrow]: "minmax(0, 1fr)" }, gap: space.md, alignItems: "center", margin: 0 },
 	propLabel: { color: color.muted, fontSize: font.sm, margin: 0 },
 	propValue: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, margin: 0, fontSize: font.sm, minWidth: 0 },
@@ -108,7 +108,7 @@ const styles = stylex.create({
 	card: { display: "grid", gap: space.md, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	cardHead: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, color: color.muted, fontSize: font.sm },
 	cardTitle: { margin: 0, fontSize: font.sm, fontFamily: typography.cardTitleFamily, fontWeight: typography.cardTitleWeight, letterSpacing: typography.cardTitleTracking, color: color.fg },
-	updateBody: { margin: 0, fontSize: font.base, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
+	updateBody: { margin: 0, fontSize: font.base, lineHeight: leading.prose, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 	pendingUpdate: { opacity: 0.6 },
 	older: { display: "grid", gap: space.lg, margin: 0, padding: 0, listStyle: "none" },
 	olderItem: { display: "grid", gap: space.xs, paddingTop: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },

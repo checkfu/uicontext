@@ -11,7 +11,7 @@ import { field } from "./FormControls.ts"
 import { Dialog } from "./Dialog.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { labels } from "./Locale.ts"
 import { refusalOf } from "./domain/Outcome.ts"
 import { shareLabels } from "./locale/en/share.ts"
@@ -315,7 +315,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: "inherit",
 		fontSize: font.base,
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		// a finger gets 44px around the small ×
@@ -438,12 +438,12 @@ const styles = stylex.create({
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		fontSize: font.sm,
 	},
-	confirmText: { margin: 0, flexGrow: 1, minWidth: 200, lineHeight: 1.45 },
+	confirmText: { margin: 0, flexGrow: 1, minWidth: 200, lineHeight: leading.body },
 	general: { display: "flex", alignItems: "flex-start", gap: space.md },
 	generalText: { display: "flex", flexDirection: "column", gap: space.xs, flexGrow: 1, minWidth: 0 },
 	generalSelect: { alignSelf: "flex-start", height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control }, paddingInline: space.sm },
-	muted: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.45 },
-	note: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
+	muted: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
+	note: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	applying: { margin: 0, color: color.info, fontSize: font.sm },
 	error: {
 		margin: 0,

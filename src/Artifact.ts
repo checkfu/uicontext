@@ -9,7 +9,7 @@ import { Popover, PopoverTrigger } from "./Popover.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { relativeTime } from "./domain/Time.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight, family, state } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, family, state } from "./tokens.stylex.ts"
 import { Attribution, AttributionData } from "./Attribution.ts"
 import { safeHref } from "./Blocks.ts"
 import { Prose } from "./Prose.ts"
@@ -283,7 +283,7 @@ const styles = stylex.create({
 		maxHeight: "70dvh",
 		fontFamily: family.mono,
 		fontSize: font.sm,
-		lineHeight: 1.6,
+		lineHeight: leading.prose,
 		fontVariantLigatures: "none",
 		tabSize: 2,
 		color: color.fg,
@@ -1095,7 +1095,7 @@ const panelStyles = stylex.create({
 		color: color.fg,
 		fontFamily: family.mono,
 		fontSize: font.sm,
-		lineHeight: 1.65,
+		lineHeight: leading.prose,
 		fontVariantLigatures: "none",
 		tabSize: 2,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },

@@ -10,7 +10,7 @@ import {
 import { Button, buttonStyle } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, elevation, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, space, stroke, weight } from "./tokens.stylex.ts"
 import { EmptyState } from "./EmptyState.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { labels } from "./Locale.ts"
@@ -149,7 +149,7 @@ const styles = stylex.create({
 	text: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, flexBasis: 0, minWidth: 0 },
 	nameRow: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm },
 	name: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
-	description: { margin: 0, color: color.muted, lineHeight: 1.5 },
+	description: { margin: 0, color: color.muted, lineHeight: leading.body },
 	meta: { margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
 	detail: { margin: 0, color: color.faint, fontSize: font.sm },
 	detailWarn: { color: color.warning },
@@ -209,8 +209,8 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 	},
-	confirmText: { margin: 0, lineHeight: 1.5 },
-	confirmWarning: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
+	confirmText: { margin: 0, lineHeight: leading.body },
+	confirmWarning: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	// catalog
 	catalog: { display: "flex", flexDirection: "column", gap: space.lg, minWidth: 0 },
 	toolbar: { display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: space.md },

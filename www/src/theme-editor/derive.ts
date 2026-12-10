@@ -3,7 +3,8 @@ import type { ThemeValues } from "../../../src/themeValues.ts"
 import { tint as tintVars } from "../../../src/tints.stylex.ts"
 import { tintValues } from "../../../src/tokenValues.ts"
 import {
-	choice, color, corner, density, elevation, family, font, icon, motion, priority, signal, space, state, status, stroke, typography, weight,
+	choice, color, corner, density, elevation, family, font, icon, leading, motion, priority, signal, space, state, status, stroke, tracking, typography,
+	weight,
 } from "../../../src/tokens.stylex.ts"
 import { lift as defaultLift, type Pair, type RoleGroups, roles, roleValues, semantic, themes, type Typography, typeRoles } from "../../../tokens/source.ts"
 import { contrast, fromOklch, reachContrast, textOn, toOklch } from "./color.ts"
@@ -36,11 +37,13 @@ export interface Tokens {
 	readonly density: RoleGroups["density"]
 	readonly icon: RoleGroups["icon"]
 	readonly state: RoleGroups["state"]
+	readonly leading: RoleGroups["leading"]
+	readonly tracking: RoleGroups["tracking"]
 	readonly motion: RoleGroups["motion"]
 }
 
 /** The groups a design language adds, in the order the token file defines them. */
-export const roleGroupNames = ["signal", "family", "typography", "weight", "stroke", "corner", "elevation", "density", "icon", "state", "motion"] as const
+export const roleGroupNames = ["signal", "family", "typography", "weight", "leading", "tracking", "stroke", "corner", "elevation", "density", "icon", "state", "motion"] as const
 
 const p = (light: string, dark: string): Pair => ({ light, dark })
 
@@ -277,6 +280,8 @@ const deriveRoles = (spec: ThemeSpec, c: Colors<typeof semantic.color>, sans: st
 		},
 		icon: { size: base.icon.size, stroke: `${spec.iconStroke / 100}px` },
 		state: base.state,
+		leading: base.leading,
+		tracking: base.tracking,
 		motion: {
 			...base.motion,
 			easeOut: spec.curve === "auto" ? base.motion.easeOut : curves[spec.curve].value,
@@ -397,6 +402,8 @@ export const cssValues = (tokens: Tokens): Readonly<Record<keyof Tokens, Readonl
 		density: tokens.density,
 		icon: tokens.icon,
 		state: tokens.state,
+		leading: tokens.leading,
+		tracking: tokens.tracking,
 		motion: tokens.motion,
 		color: colors(tokens.color),
 		status: colors(tokens.status),
@@ -410,7 +417,7 @@ export const cssValues = (tokens: Tokens): Readonly<Record<keyof Tokens, Readonl
 }
 
 const variables = {
-	color, status, priority, choice, font, space, chart, series, signal, family, typography, weight, stroke, corner, elevation, density, icon, state, motion,
+	color, status, priority, choice, font, space, chart, series, signal, family, typography, weight, leading, tracking, stroke, corner, elevation, density, icon, state, motion,
 } as const
 
 /** The tokens as a sheet reads them: every role, with a name and a summary. */
@@ -427,6 +434,8 @@ export const themeValuesOf = (tokens: Tokens, spec: ThemeSpec, label = "Your the
 		family: tokens.family,
 		typography: tokens.typography,
 		weight: tokens.weight,
+		leading: tokens.leading,
+		tracking: tokens.tracking,
 		stroke: tokens.stroke,
 		corner: tokens.corner,
 		elevation: tokens.elevation,

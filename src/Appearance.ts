@@ -28,7 +28,7 @@ import { labels } from "./Locale.ts"
 import { appearanceLabels } from "./locale/en/appearance.ts"
 import { liveRegion, type Style, sx } from "./Sx.ts"
 import * as themes from "./themes.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 
 export { AppearanceEvents, AppearanceProps } from "./Appearance.core.ts"
 export {
@@ -113,7 +113,7 @@ const styles = stylex.create({
 	section: { display: "grid", gap: space.lg, minWidth: 0, margin: 0, padding: 0, borderWidth: 0 },
 	head: { display: "grid", gap: space.xxs },
 	heading: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, color: color.fg },
-	note: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5 },
+	note: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: leading.body },
 	error: { margin: 0, fontSize: font.sm, color: color.danger },
 	busy: { opacity: 0.6, transition: `opacity ${motion.base} ${motion.easeOut}` },
 	cards: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 120px), 1fr))", gap: space.md },

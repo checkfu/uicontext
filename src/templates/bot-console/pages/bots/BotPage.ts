@@ -16,7 +16,7 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
 import { Conversation, CONVERSATION_PAGE, drawnFrom, entryDomId } from "../../components/Conversation.ts"
@@ -206,7 +206,7 @@ const styles = stylex.create({
 		transitionProperty: "transform", transitionDuration: motion.fast, transform: { default: "none", ":active": `scale(${motion.press})` } },
 	hello: { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: space.md, height: "100%", padding: space.xl, textAlign: "center" },
 	helloTitle: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, color: color.fg },
-	helloHint: { margin: 0, maxWidth: "36ch", color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
+	helloHint: { margin: 0, maxWidth: "36ch", color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	screen: { display: "flex", flexDirection: "column", gap: space.md, flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: { default: space.xl, [phone]: space.md } },
 	screenBar: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap" },
 	textButton: { display: "inline-flex", alignItems: "center", gap: space.xs, height: density.control, paddingInline: space.sm, marginInlineStart: `calc(-1 * ${space.sm})`, borderWidth: 0, borderRadius: corner.control,
@@ -219,7 +219,7 @@ const styles = stylex.create({
 	panelTitle: { flexGrow: 1, margin: 0, paddingInline: space.sm, fontSize: font.sm, fontWeight: weight.semibold, textAlign: "center" },
 	panelBody: { display: "flex", flexDirection: "column", gap: space.xl, flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.lg },
 	routine: { display: "flex", flexDirection: "column", gap: space.lg },
-	none: { margin: 0, paddingInline: space.sm, color: color.faint, fontSize: font.sm, lineHeight: 1.5 },
+	none: { margin: 0, paddingInline: space.sm, color: color.faint, fontSize: font.sm, lineHeight: leading.body },
 	sheet: { maxHeight: "88dvh" },
 	sheetBody: { display: "flex", flexDirection: "column", gap: space.xl },
 	report: { paddingBlock: space.md },

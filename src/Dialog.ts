@@ -6,7 +6,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Button } from "./Button.ts"
 import { expandMark, shrinkMark } from "./icons/paths.ts"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
-import { color, corner, elevation, font, motion, space, stroke, typography } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, leading, motion, space, stroke, typography } from "./tokens.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { dialogLabels } from "./locale/en/dialog.ts"
@@ -110,8 +110,8 @@ const styles = stylex.create({
 	// the actions stay at the foot of the page
 	expandedFooter: { marginBlockStart: "auto" },
 	expandedForm: { display: "flex", flexDirection: "column", flex: 1, minBlockSize: 0 },
-	title: { margin: 0, fontSize: font.lg, lineHeight: 1.3, fontFamily: typography.sectionFamily, fontWeight: typography.sectionWeight, letterSpacing: typography.sectionTracking, overflowWrap: "anywhere", color: color.fg },
-	description: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted, overflowWrap: "anywhere" },
+	title: { margin: 0, fontSize: font.lg, lineHeight: leading.label, fontFamily: typography.sectionFamily, fontWeight: typography.sectionWeight, letterSpacing: typography.sectionTracking, overflowWrap: "anywhere", color: color.fg },
+	description: { margin: 0, fontSize: font.sm, lineHeight: leading.body, color: color.muted, overflowWrap: "anywhere" },
 	body: { paddingInline: space.xxl, paddingBlock: space.xl },
 	instant: { transitionProperty: "none" },
 	form: { display: "contents" },

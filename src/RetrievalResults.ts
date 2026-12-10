@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { formatNumber } from "./domain/Format.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { retrievalResultsLabels } from "./locale/en/retrievalResults.ts"
 import { EnterNew } from "./EnterNew.ts"
@@ -139,7 +139,7 @@ const styles = stylex.create({
 	sourceTitle: { fontWeight: weight.semibold, color: color.fg, overflowWrap: "anywhere" },
 	badge: { display: "inline-flex", alignItems: "center", paddingInline: space.xs, borderRadius: corner.tag, fontSize: font.xs, fontWeight: weight.semibold, color: color.success, backgroundColor: tint.successWash },
 	outBadge: { color: color.muted, backgroundColor: color.raised },
-	text: { margin: 0, fontSize: font.sm, lineHeight: 1.6, color: color.fg, overflowWrap: "anywhere", whiteSpace: "pre-wrap" },
+	text: { margin: 0, fontSize: font.sm, lineHeight: leading.prose, color: color.fg, overflowWrap: "anywhere", whiteSpace: "pre-wrap" },
 	clamped: { display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" },
 	faded: { color: color.muted },
 	mark: { backgroundColor: tint.warningEdge, color: color.fg, borderRadius: `calc(${corner.tag} / 2)` },

@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { labels, localeSource } from "../Locale.ts"
 import { promptSuggestionsLabels } from "../locale/en/promptSuggestions.ts"
@@ -106,7 +106,7 @@ const styles = stylex.create({
 		outlineOffset: stroke.focusGap,
 	},
 	chipMark: { flexShrink: 0, color: color.muted },
-	detail: { color: color.muted, fontSize: font.sm, lineHeight: 1.45, overflowWrap: "anywhere" },
+	detail: { color: color.muted, fontSize: font.sm, lineHeight: leading.body, overflowWrap: "anywhere" },
 })
 
 /** The prompt a suggestion sends: its own, or its title and detail as one sentence. */

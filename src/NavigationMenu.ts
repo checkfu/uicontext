@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { motionStyles } from "./Motion.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
 import { localeSource } from "./Locale.ts"
 
@@ -143,8 +143,8 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
-	linkLabel: { fontSize: font.sm, fontWeight: weight.medium, lineHeight: 1.35 },
-	linkText: { fontSize: font.sm, lineHeight: 1.4, color: color.muted },
+	linkLabel: { fontSize: font.sm, fontWeight: weight.medium, lineHeight: leading.label },
+	linkText: { fontSize: font.sm, lineHeight: leading.label, color: color.muted },
 })
 
 const Chevron = <M>(h: Html.H<M>) =>

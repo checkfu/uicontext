@@ -10,7 +10,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { SettingList } from "../../../../SettingList.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, density, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { ChangeAutoReview, ReviewChange, WatchAutoReview } from "../../queries/AutoReview.ts"
 import { ALWAYS_ASKS, effectWords, MAX_RULE_LENGTH, type ReviewRule, RuleBook, RuleEffect, ruleOwner, reviewSwitches } from "../../review.ts"
 import { BotsLive } from "../../services/Bots.ts"
@@ -28,7 +28,7 @@ const styles = stylex.create({
 	title: { margin: 0, flexGrow: 1, fontSize: font.sm, fontWeight: weight.medium },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	body: { display: "flex", flexDirection: "column", gap: space.xl, width: "100%", maxWidth: 720, marginInline: "auto", boxSizing: "border-box", padding: { default: space.xxl, [phone]: space.lg } },
-	lead: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.55 },
+	lead: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: leading.body },
 	section: { display: "flex", flexDirection: "column", gap: space.md },
 	heading: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 	list: { margin: 0, padding: 0, listStyle: "none", borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
@@ -38,7 +38,7 @@ const styles = stylex.create({
 	ask: { backgroundColor: `color-mix(in srgb, ${color.warning} 16%, ${color.panel})` },
 	text: { display: "flex", flexDirection: "column", gap: space.xs, flexGrow: 1, minWidth: 0 },
 	meta: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
-	words: { margin: 0, fontSize: font.sm, lineHeight: 1.5, overflowWrap: "anywhere", whiteSpace: "pre-wrap" },
+	words: { margin: 0, fontSize: font.sm, lineHeight: leading.body, overflowWrap: "anywhere", whiteSpace: "pre-wrap" },
 	owner: { margin: 0, fontSize: font.xs, color: color.muted },
 	empty: { margin: 0, fontSize: font.sm, color: color.muted },
 	form: { display: "flex", flexDirection: "column", gap: space.md, padding: space.lg, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card },

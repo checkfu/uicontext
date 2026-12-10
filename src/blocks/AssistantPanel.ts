@@ -8,7 +8,7 @@ import { Avatar } from "../Glyph.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { sx } from "../Sx.ts"
 import { tint } from "../tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, family } from "../tokens.stylex.ts"
 import { Composer } from "../Composer.ts"
 import { ConversationViewport } from "../ConversationViewport.ts"
 import { diffWords } from "../domain/Diff.ts"
@@ -95,12 +95,12 @@ const styles = stylex.create({
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 	},
-	headings: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, lineHeight: 1.3 },
+	headings: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, lineHeight: leading.label },
 	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, color: color.fg, letterSpacing: "-0.01em" },
 	context: { fontSize: font.xs, color: color.faint, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	scroll: { display: "grid", gridTemplateRows: "minmax(0, 1fr)", flexGrow: 1, minHeight: 0 },
 	inner: { display: "flex", flexDirection: "column", gap: space.xl, padding: space.lg },
-	empty: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: space.sm, paddingBlock: space.lg, color: color.muted, fontSize: font.sm, lineHeight: 1.55 },
+	empty: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: space.sm, paddingBlock: space.lg, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	emptyTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, color: color.fg },
 	changes: { display: "flex", flexDirection: "column", gap: space.sm },
 	changesHead: { display: "flex", alignItems: "center", gap: space.sm, minHeight: 28 },
@@ -125,7 +125,7 @@ const styles = stylex.create({
 	settled: { boxShadow: "none", backgroundColor: color.raised },
 	undone: { opacity: 0.65 },
 	changeHead: { display: "flex", alignItems: "flex-start", gap: space.sm, minWidth: 0 },
-	changeTitle: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.sm, fontWeight: weight.semibold, lineHeight: 1.4, color: color.fg },
+	changeTitle: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.sm, fontWeight: weight.semibold, lineHeight: leading.label, color: color.fg },
 	state: { flexShrink: 0, fontSize: font.xs, fontWeight: weight.medium, color: color.faint, lineHeight: "20px" },
 	applied: { color: color.success },
 	// the link to what the change targets: quiet until hovered
@@ -163,7 +163,7 @@ const styles = stylex.create({
 		paddingInline: space.sm,
 		borderRadius: corner.tag,
 		fontSize: font.sm,
-		lineHeight: 1.5,
+		lineHeight: leading.body,
 		overflowWrap: "anywhere",
 	},
 	mono: { fontFamily: family.mono, fontSize: font.xs },

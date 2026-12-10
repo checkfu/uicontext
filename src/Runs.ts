@@ -9,7 +9,7 @@ import { Menu } from "./Menu.ts"
 import { sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, font, space, stroke, density, weight } from "./tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, density, weight } from "./tokens.stylex.ts"
 import { LoadMore } from "./QueryView.ts"
 import { EmptyState } from "./EmptyState.ts"
 import { SkeletonList } from "./Skeleton.ts"
@@ -210,7 +210,7 @@ const styles = stylex.create({
 	filterOn: { backgroundColor: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, borderColor: color.fg, color: color.accentFg },
 	filterCount: { fontVariantNumeric: "tabular-nums", opacity: 0.75 },
 	problems: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
-	problemWhy: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5, overflowWrap: "anywhere" },
+	problemWhy: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: leading.body, overflowWrap: "anywhere" },
 	problem: {
 		display: "flex",
 		flexDirection: "column",

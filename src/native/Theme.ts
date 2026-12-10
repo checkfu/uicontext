@@ -71,6 +71,10 @@ export interface Theme {
 	readonly space: NativeLanguage["space"]
 	readonly type: Of<TypeRoleName, TypeStyle>
 	readonly weight: NativeLanguage["weight"]
+	/** line height as a multiple of the text's size, by role: read it with `lineOf` */
+	readonly leading: NativeLanguage["leading"]
+	/** letter-spacing as a multiple of the text's size, by role: read it with `trackOf` */
+	readonly tracking: NativeLanguage["tracking"]
 	readonly stroke: NativeLanguage["stroke"]
 	readonly corner: NativeLanguage["corner"]
 	readonly shadow: Of<Exclude<keyof NativeLanguage["elevation"], "opacity">, ShadowStyle>
@@ -199,6 +203,8 @@ const withTheme = (l: NativeLanguage, own: ThemeOptions | undefined): NativeLang
 		icon: { ...l.icon, ...read(own.icon, length) },
 		state: { ...l.state, ...read(own.state, (_, v) => (Number.isFinite(Number(v)) ? Number(v) : undefined)) },
 		weight: { ...l.weight, ...read(own.weight, (_, v) => nativeWeight(v)) },
+		leading: { ...l.leading, ...read(own.leading, (_, v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : undefined)) },
+		tracking: { ...l.tracking, ...read(own.tracking, (_, v) => (Number.isFinite(Number.parseFloat(v)) ? Number.parseFloat(v) : undefined)) },
 		density: { ...l.density, ...read(own.density, (k, v) => {
 			const n = points(v)
 			return n === undefined ? undefined : touchRoles.includes(k) ? Math.max(n, touchTarget) : n
@@ -245,6 +251,8 @@ const resolve = (value: ThemeValue): Theme => {
 			}),
 		) as Of<TypeRoleName, TypeStyle>,
 		weight: l.weight,
+		leading: l.leading,
+		tracking: l.tracking,
 		stroke: { ...l.stroke, hairline },
 		corner: l.corner,
 		shadow: Object.fromEntries(Object.entries(lifts).map(([k, pair]) => [k, shadowOf(pair[dark ? 1 : 0])])) as Theme["shadow"],
@@ -254,6 +262,12 @@ const resolve = (value: ThemeValue): Theme => {
 		motion: value.reduceMotion ? { ...l.motion, ...reducedMotion } : l.motion,
 	}
 }
+
+/** A line height in points for text of `size`, at the theme's leading for `role`. */
+export const lineOf = (t: Theme, role: keyof Theme["leading"], size: number): number => Math.round(size * t.leading[role])
+
+/** Letter-spacing in points for text of `size`, at the theme's tracking for `role`. */
+export const trackOf = (t: Theme, role: keyof Theme["tracking"], size: number): number => Math.round(size * t.tracking[role] * 100) / 100
 
 /** The reader's text size past which a row stacks its pieces: the system's accessibility sizes. */
 export const LARGE_TEXT = 1.4

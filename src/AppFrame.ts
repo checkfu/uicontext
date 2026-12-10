@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { AppShell, type ShellShortcut, SidebarButton } from "./AppShell.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight, typography } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, typography } from "./tokens.stylex.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { appFrameLabels } from "./locale/en/appFrame.ts"
@@ -86,8 +86,8 @@ export const frame = stylex.create({
 	heading: { display: "flex", flexWrap: "wrap", alignItems: "end", justifyContent: "space-between", gap: space.md,
 		paddingTop: space.xl, paddingBottom: space.md, paddingInline: { default: space.xl, [compact]: space.lg } },
 	// the page title role's face, weight and tracking, at the frame's own size
-	title: { fontSize: font.xl, lineHeight: 1.2, fontFamily: typography.pageTitleFamily, fontWeight: typography.pageTitleWeight, letterSpacing: typography.pageTitleTracking, margin: 0 },
-	hint: { color: color.muted, fontSize: font.sm, margin: 0, lineHeight: 1.55 },
+	title: { fontSize: font.xl, lineHeight: leading.title, fontFamily: typography.pageTitleFamily, fontWeight: typography.pageTitleWeight, letterSpacing: typography.pageTitleTracking, margin: 0 },
+	hint: { color: color.muted, fontSize: font.sm, margin: 0, lineHeight: leading.body },
 	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, minWidth: 0 },
 	tools: { display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: space.md,
 		paddingBlock: space.sm, paddingInline: { default: space.xl, [compact]: space.lg },
@@ -153,7 +153,7 @@ const side = stylex.create({
 	menuFooter: { marginTop: "auto" },
 	avatar: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: corner.pill,
 		backgroundColor: color.selected, color: color.fg, fontSize: font.xs, fontWeight: weight.semibold },
-	who: { display: "grid", minWidth: 0, lineHeight: 1.3 },
+	who: { display: "grid", minWidth: 0, lineHeight: leading.label },
 	whoName: { color: color.fg, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	whoMeta: { color: color.faint, fontSize: font.xs, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 })

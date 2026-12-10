@@ -21,7 +21,7 @@ import { ToastProvider } from "./Toast.ts"
 import { boardCard, boardVars } from "./board.stylex.ts"
 import { slot } from "./Slot.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { buttonStyle } from "./Button.ts"
 import { Peek } from "./Peek.ts"
@@ -638,7 +638,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color, color",
 		transitionDuration: motion.fast,
 		fontSize: font.lg,
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
@@ -729,7 +729,7 @@ const styles = stylex.create({
 		backgroundColor: { default: color.overlay, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontSize: font.sm,
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		cursor: "pointer",
 		// shows on the card's hover or focus, always on a touch screen
 		opacity: {
@@ -765,7 +765,7 @@ const styles = stylex.create({
 		overflow: "hidden",
 		fontSize: font.sm,
 		fontWeight: weight.medium,
-		lineHeight: 1.45,
+		lineHeight: leading.body,
 		color: "inherit",
 		textDecoration: "none",
 		overflowWrap: "anywhere",
@@ -797,7 +797,7 @@ const styles = stylex.create({
 		gap: space.xs,
 		color: color.danger,
 		fontSize: font.xs,
-		lineHeight: 1.4,
+		lineHeight: leading.label,
 	},
 	dismiss: {
 		marginInlineStart: "auto",

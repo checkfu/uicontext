@@ -15,7 +15,7 @@ import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { Menu } from "../../../Menu.ts"
 import { sx, liveRegion } from "../../../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import {
 	type Address,
 	type Attachment,
@@ -99,7 +99,7 @@ const styles = stylex.create({
 	body: { display: "grid", gap: space.md, maxWidth: 820, marginInline: "auto", paddingBlock: { default: space.xl, [narrow]: space.lg }, paddingInline: { default: space.xxl, [narrow]: space.lg }, boxSizing: "border-box" },
 	head: { display: "grid", gap: space.sm, paddingBottom: space.md },
 	subjectRow: { display: "flex", alignItems: "start", gap: space.md },
-	subject: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: { default: font.xl, [narrow]: font.lg }, lineHeight: 1.3, fontWeight: weight.semibold, letterSpacing: "-0.015em", overflowWrap: "anywhere", textWrap: "pretty" },
+	subject: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: { default: font.xl, [narrow]: font.lg }, lineHeight: leading.label, fontWeight: weight.semibold, letterSpacing: "-0.015em", overflowWrap: "anywhere", textWrap: "pretty" },
 	labels: { display: "flex", flexWrap: "wrap", gap: space.xs, alignItems: "center" },
 	list: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm, fontSize: font.sm, color: color.muted },
 	link: { padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: "inherit", fontWeight: weight.medium, textDecoration: "underline",
@@ -141,12 +141,12 @@ const styles = stylex.create({
 	dt: { color: color.faint },
 	dd: { margin: 0, overflowWrap: "anywhere", color: color.fg },
 	tools: { display: "flex", alignItems: "center", gap: space.xxs },
-	text: { minWidth: 0, maxWidth: "68ch", overflowWrap: "anywhere", fontSize: font.base, lineHeight: 1.6 },
+	text: { minWidth: 0, maxWidth: "68ch", overflowWrap: "anywhere", fontSize: font.base, lineHeight: leading.prose },
 	quoteToggle: { justifySelf: "start", display: "inline-grid", placeItems: "center", width: 32, height: 20, padding: 0, borderWidth: 0, borderRadius: corner.control,
 		backgroundColor: { default: color.raised, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, color: color.muted, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
 	quote: { margin: 0, paddingInlineStart: space.lg, borderInlineStartWidth: 2, borderInlineStartStyle: "solid", borderInlineStartColor: color.lineStrong,
-		color: color.muted, whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: font.sm, lineHeight: 1.55, maxWidth: "68ch" },
+		color: color.muted, whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: font.sm, lineHeight: leading.body, maxWidth: "68ch" },
 	files: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr))", gap: space.md },
 	file: { display: "grid", gridTemplateRows: "88px auto", padding: 0, overflow: "hidden", borderWidth: 0, borderRadius: corner.control, backgroundColor: color.panel,
 		boxShadow: { default: `inset 0 0 0 ${stroke.hairline} ${color.line}`, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `inset 0 0 0 ${stroke.hairline} ${color.lineStrong}` } }, color: color.fg, fontFamily: "inherit", textAlign: "start", cursor: "pointer",
@@ -159,7 +159,7 @@ const styles = stylex.create({
 	invite: { display: "grid", gap: space.md, padding: space.lg, borderRadius: corner.control, backgroundColor: color.raised, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, maxWidth: 520 },
 	inviteHead: { display: "flex", gap: space.md, alignItems: "start" },
 	inviteDate: { display: "grid", placeItems: "center", flexShrink: 0, width: 44, height: 48, borderRadius: corner.control, backgroundColor: color.panel,
-		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, lineHeight: 1.1, textAlign: "center" },
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, lineHeight: leading.title, textAlign: "center" },
 	inviteMonth: { fontSize: font.xxs, fontWeight: weight.semibold, textTransform: "uppercase", color: color.danger, letterSpacing: "0.04em" },
 	inviteDay: { fontSize: font.lg, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums" },
 	inviteText: { display: "grid", gap: space.xs, minWidth: 0 },

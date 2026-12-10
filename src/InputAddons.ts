@@ -6,7 +6,7 @@ import { formatKeys } from "./Kbd.ts"
 import { type Style, sx } from "./Sx.ts"
 import { touch } from "./Touch.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 
 // InputAddons: an input with things inside its frame, at its start or end: a search icon, a
 // currency, a domain, a ⌘K hint, a Copy or Show button, a unit picker. The frame and its focus ring
@@ -94,7 +94,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		lineHeight: 1.6,
+		lineHeight: leading.prose,
 		userSelect: "none",
 	},
 	content: { display: "flex", alignItems: "center", alignSelf: "stretch", flexShrink: 0 },

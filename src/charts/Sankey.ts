@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx, visuallyHidden } from "../Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight, family } from "../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight, family } from "../tokens.stylex.ts"
 import { series } from "./chart.stylex.ts"
 import { ChartColor, ChartFormat } from "./Data.ts"
 import { formatValue } from "./Format.ts"
@@ -191,7 +191,7 @@ const styles = stylex.create({
 	},
 	labelAfter: { position: "absolute", insetInlineStart: "100%", paddingInlineStart: space.xs },
 	labelBefore: { position: "absolute", insetInlineEnd: "100%", paddingInlineEnd: space.xs, textAlign: "end" },
-	label: { display: "grid", whiteSpace: "nowrap", fontSize: font.xs, lineHeight: 1.25, pointerEvents: "none" },
+	label: { display: "grid", whiteSpace: "nowrap", fontSize: font.xs, lineHeight: leading.title, pointerEvents: "none" },
 	labelName: { fontWeight: weight.semibold },
 	labelValue: { color: color.muted, fontVariantNumeric: "tabular-nums" },
 	stages: { display: "flex", justifyContent: "space-between", fontSize: font.xs, color: color.muted, minInlineSize: "34rem" },

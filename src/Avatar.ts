@@ -7,7 +7,7 @@ import { AgentMark } from "./Glyph.ts"
 import { inCallMark } from "./icons/paths.ts"
 import { Popover } from "./Popover.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { anchorName } from "./Anchor.ts"
 import { avatarVars } from "./avatar.stylex.ts"
 import { countLabel, labels } from "./Locale.ts"
@@ -41,7 +41,7 @@ const styles = stylex.create({
 		fontFamily: family.sans,
 		fontWeight: weight.semibold,
 		letterSpacing: "0.01em",
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		whiteSpace: "nowrap",
 		userSelect: "none",
 		// a hairline inside the edge, so a light picture doesn't melt into a light page

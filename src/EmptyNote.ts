@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { color, corner, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 
 // EmptyNote: the quiet line a panel shows when it has nothing to list: "No related deals", "No
 // unread messages", with one optional action to fix it ("Add a deal"). For a whole page with
@@ -23,7 +23,7 @@ const styles = stylex.create({
 		paddingBlock: space.md,
 		paddingInline: space.md,
 		fontSize: font.sm,
-		lineHeight: 1.45,
+		lineHeight: leading.body,
 		color: color.muted,
 		textWrap: "pretty",
 	},

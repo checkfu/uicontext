@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke } from "./tokens.stylex.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
 import { phoneInputLabels } from "./locale/en/phoneInput.ts"
 
@@ -243,7 +243,7 @@ const styles = stylex.create({
 	},
 	pickerInvalid: { borderColor: color.danger },
 	pickerDisabled: { cursor: "not-allowed" },
-	flag: { fontSize: "1.15em", lineHeight: 1 },
+	flag: { fontSize: "1.15em", lineHeight: leading.solid },
 	// the native list sits over the flag and code: a tap opens the phone's own picker
 	select: {
 		position: "absolute",

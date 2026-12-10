@@ -8,7 +8,7 @@ import { GalleryEvents, GalleryLogic, GalleryMessage, type GalleryModel, Gallery
 import { galleryVars } from "./gallery.stylex.ts"
 import { slot } from "./Slot.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { formatValue, ValueView } from "./Property.ts"
 import { EmptyState } from "./EmptyState.ts"
 import { SkeletonList } from "./Skeleton.ts"
@@ -197,7 +197,7 @@ const styles = stylex.create({
 		marginInline: space.xs,
 		fontWeight: weight.semibold,
 		fontSize: font.base,
-		lineHeight: 1.35,
+		lineHeight: leading.label,
 		letterSpacing: "-0.01em",
 		textAlign: "start",
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
@@ -241,7 +241,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
-	plus: { fontSize: font.lg, lineHeight: 1 },
+	plus: { fontSize: font.lg, lineHeight: leading.solid },
 })
 
 /** Records as cards, each opening its record. */

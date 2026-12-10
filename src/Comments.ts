@@ -9,7 +9,7 @@ import { Kbd, KeyHint } from "./Kbd.ts"
 import { blinking } from "./Loop.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import type { Actor } from "./domain/Actor.ts"
 import type { Comment, CommentThread } from "./domain/Comment.ts"
 import { isSettledOutcome, outcomeFor, refusalOf } from "./domain/Outcome.ts"
@@ -329,7 +329,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 		color: color.fg,
 		font: "inherit",
-		lineHeight: 1.5,
+		lineHeight: leading.body,
 		resize: "none",
 		fieldSizing: "content",
 		maxHeight: 240,

@@ -7,7 +7,7 @@ import * as Agent from "../agent/Agent.ts"
 import { capabilityLabel, ChatModel, costTier, formatTokens, type ModelCapability, priceText } from "../domain/Chat.ts"
 import { motionStyles } from "../Motion.ts"
 import { sx, visuallyHidden } from "../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight, state } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, state } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
 import { labels, localeSource } from "../Locale.ts"
@@ -168,7 +168,7 @@ const styles = stylex.create({
 	text: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0 },
 	nameRow: { display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: space.sm, rowGap: space.xxs, minWidth: 0 },
 	name: { fontSize: font.base, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
-	description: { color: color.muted, fontSize: font.xs, lineHeight: 1.4, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	description: { color: color.muted, fontSize: font.xs, lineHeight: leading.label, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	badges: { display: "flex", flexWrap: "wrap", gap: 3 },
 	badge: {
 		display: "inline-flex",

@@ -9,7 +9,7 @@ import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { Avatar } from "../../../Glyph.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { kitCitation, type Recap } from "../domain/Chat.ts"
 import { GetRecap } from "../queries/GetRecap.ts"
 import { ReloadChat } from "../queries/ReloadChat.ts"
@@ -39,7 +39,7 @@ const styles = stylex.create({
 	},
 	group: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
 	heading: { margin: 0, fontSize: font.meta, fontWeight: weight.medium, color: color.faint },
-	point: { display: "flex", gap: space.sm, alignItems: "baseline", fontSize: font.sm, lineHeight: 1.5, overflowWrap: "anywhere" },
+	point: { display: "flex", gap: space.sm, alignItems: "baseline", fontSize: font.sm, lineHeight: leading.body, overflowWrap: "anywhere" },
 	pointText: { flexGrow: 1, minWidth: 0 },
 	sources: { display: "flex", flexDirection: "column", gap: space.sm, paddingBlockStart: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	note: { margin: 0, fontSize: font.xs, color: color.faint },

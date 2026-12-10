@@ -27,7 +27,7 @@ import { Menu, type MenuEntry } from "./Menu.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, elevation, font, icon, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, icon, leading, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { viewPill } from "./ViewPill.ts"
 import {
 	choicesOf,
@@ -1588,7 +1588,7 @@ const bar = stylex.create({
 	locked: { color: color.faint, fontSize: font.xs, whiteSpace: "nowrap" },
 	panel: { display: "flex", flexDirection: "column", gap: space.md, padding: space.md, minWidth: 260 },
 	panelTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
-	panelHint: { margin: 0, color: color.muted, fontSize: font.xs, lineHeight: 1.45 },
+	panelHint: { margin: 0, color: color.muted, fontSize: font.xs, lineHeight: leading.body },
 	input: {
 		boxSizing: "border-box",
 		width: "100%",
@@ -1630,7 +1630,7 @@ const bar = stylex.create({
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap,
 	},
 	layoutTileOn: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } }, color: color.fg, borderColor: color.controlLine },
-	layoutTileGlyph: { fontSize: font.base, lineHeight: 1 },
+	layoutTileGlyph: { fontSize: font.base, lineHeight: leading.solid },
 	displayRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, minWidth: 0 },
 	displayLabel: { color: color.muted, fontSize: font.sm, whiteSpace: "nowrap" },
 	displaySelect: { width: "auto", minWidth: 0, maxWidth: 170, flexShrink: 1 },

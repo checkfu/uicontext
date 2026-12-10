@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Stream } from "effect"
 import { buttonStyle } from "./Button.ts"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
-import { color, corner, elevation, font, icon, motion, space, stroke, typography } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, icon, leading, motion, space, stroke, typography } from "./tokens.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 import { only } from "./Emit.ts"
 import { labels, localeSource } from "./Locale.ts"
@@ -180,8 +180,8 @@ const styles = stylex.create({
 		paddingBottom: space.md,
 	},
 	headings: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0 },
-	title: { margin: 0, fontSize: font.lg, lineHeight: 1.3, fontFamily: typography.sectionFamily, fontWeight: typography.sectionWeight, letterSpacing: typography.sectionTracking, overflowWrap: "anywhere" },
-	description: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted, overflowWrap: "anywhere" },
+	title: { margin: 0, fontSize: font.lg, lineHeight: leading.label, fontFamily: typography.sectionFamily, fontWeight: typography.sectionWeight, letterSpacing: typography.sectionTracking, overflowWrap: "anywhere" },
+	description: { margin: 0, fontSize: font.sm, lineHeight: leading.body, color: color.muted, overflowWrap: "anywhere" },
 	close: { marginTop: -4, marginInlineEnd: `calc(-1 * ${space.xs})`, color: color.muted },
 	body: {
 		flexGrow: 1,

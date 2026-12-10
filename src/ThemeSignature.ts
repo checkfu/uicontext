@@ -7,7 +7,7 @@ import { Kbd } from "./Kbd.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { signatureRow } from "./themeSpec.stylex.ts"
 import { SpecIcon, type SpecIcon as SpecIconName, typeStyle } from "./ThemeSpec.ts"
-import { color, corner, density, elevation, family, motion, signal, space, stroke, state } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, family, leading, motion, signal, space, stroke, state } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { themeSignatureLabels } from "./locale/en/themeSignature.ts"
 
@@ -353,7 +353,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.fg,
 		fontSize: "12px",
-		lineHeight: 1,
+		lineHeight: leading.solid,
 	},
 	checked: { backgroundColor: `color-mix(in srgb, ${signal.success} 40%, ${color.panel})` },
 	ask: { padding: space.md, borderRadius: corner.control, backgroundColor: color.hover },

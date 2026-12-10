@@ -8,7 +8,7 @@ import { field } from "./FormControls.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { Persona, PersonaAvatar, type PersonaColor, personaColors, type PersonaShape, personaShapes, personaWords } from "./Persona.ts"
 import { personaColor } from "./persona.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
@@ -132,7 +132,7 @@ const styles = stylex.create({
 	cardOn: { borderColor: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } } },
 	cardText: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0 },
 	cardName: { fontSize: font.base, fontWeight: weight.semibold, overflowWrap: "anywhere" },
-	cardJob: { color: color.muted, fontSize: font.sm, lineHeight: 1.4 },
+	cardJob: { color: color.muted, fontSize: font.sm, lineHeight: leading.label },
 	brown: { backgroundColor: personaColor.brown }, red: { backgroundColor: personaColor.red }, orange: { backgroundColor: personaColor.orange },
 	amber: { backgroundColor: personaColor.amber }, green: { backgroundColor: personaColor.green }, teal: { backgroundColor: personaColor.teal },
 	blue: { backgroundColor: personaColor.blue }, purple: { backgroundColor: personaColor.purple }, pink: { backgroundColor: personaColor.pink },

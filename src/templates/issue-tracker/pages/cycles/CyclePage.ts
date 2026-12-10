@@ -16,7 +16,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { FormField, Input } from "../../../../FormControls.ts"
 import { liveRegion, sx } from "../../../../Sx.ts"
 import { showToast, Toaster, ToastProvider } from "../../../../Toast.ts"
-import { color, corner, font, space } from "../../../../tokens.stylex.ts"
+import { color, corner, font, leading, space } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
 import { cycleBreakdowns, cycleEntry } from "../../components/CycleProgress.ts"
@@ -100,9 +100,9 @@ const styles = stylex.create({
 		maxHeight: { default: "45dvh", [wide]: "none" },
 	},
 	rollover: { display: "grid", gap: space.sm, padding: space.md, borderRadius: corner.control, backgroundColor: color.raised },
-	rolloverText: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
+	rolloverText: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	loading: { padding: space.xl },
-	confirm: { margin: 0, fontSize: font.sm, lineHeight: 1.55 },
+	confirm: { margin: 0, fontSize: font.sm, lineHeight: leading.body },
 	actions: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	form: { display: "grid", gap: space.md },
 	pair: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: space.md },

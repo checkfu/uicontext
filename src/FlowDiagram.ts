@@ -8,7 +8,7 @@ import { Button } from "./Button.ts"
 import { Menu, type MenuEntry } from "./Menu.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { Tone } from "./variants.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
@@ -609,7 +609,7 @@ const styles = stylex.create({
 			":active": `scale(${motion.press})`,
 		},
 		fontSize: font.base,
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
 		opacity: { default: 1, ":disabled": state.disabled },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },

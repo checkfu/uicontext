@@ -12,7 +12,7 @@ import { TurnFooter } from "../../../TurnFooter.ts"
 import { only } from "../../../Emit.ts"
 import { sx } from "../../../Sx.ts"
 import { tint } from "../../../tints.stylex.ts"
-import { color, corner, density, font, space, stroke, weight, family } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, space, stroke, weight, family } from "../../../tokens.stylex.ts"
 import { formatBytes } from "../../../domain/Upload.ts"
 import { agentPrompt, type Chat, findPartsOf, MAIN_CHAT, modelName, pullRequestLinksIn, relayWords, SETTING_WORDS, settingOf, type Turn, turnFiles, type TurnSetting, type Workspace } from "../domain/Workspace.ts"
 import { SettingCard, type SettingSave } from "../../../SettingCard.ts"
@@ -44,7 +44,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		fontSize: font.base,
-		lineHeight: 1.5,
+		lineHeight: leading.body,
 		color: color.fg,
 		whiteSpace: "pre-wrap",
 		overflowWrap: "anywhere",
@@ -55,7 +55,7 @@ const styles = stylex.create({
 	ciTag: { backgroundColor: tint.dangerSoft, color: color.danger },
 	reviewList: { margin: 0, paddingInlineStart: space.xl, fontSize: font.sm },
 	reviewPath: { fontFamily: family.mono, fontSize: font.xs, color: color.muted },
-	text: { fontSize: font.base, lineHeight: 1.6, color: color.fg, minWidth: 0 },
+	text: { fontSize: font.base, lineHeight: leading.prose, color: color.fg, minWidth: 0 },
 	setup: { display: "flex", flexDirection: "column", gap: space.xs },
 	setupTitle: { margin: 0, fontSize: font.meta, fontWeight: weight.medium, color: color.faint },
 	gate: { minWidth: 0 },
@@ -100,7 +100,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 		fontFamily: family.mono,
 		fontSize: font.xs,
-		lineHeight: 1.5,
+		lineHeight: leading.body,
 		color: color.fg,
 		whiteSpace: "pre-wrap",
 		overflowWrap: "anywhere",

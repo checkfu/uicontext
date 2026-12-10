@@ -8,7 +8,7 @@ import { Button, ButtonLabel } from "./Button.ts"
 import { pulsing, spinning } from "./Loop.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, signal, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, leading, signal, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import type { Tone } from "./variants.ts"
 import { ConfirmDialog } from "./Dialog.ts"
 import { formatDateTime } from "./domain/Time.ts"
@@ -202,7 +202,7 @@ const styles = stylex.create({
 		textAlign: "center",
 	},
 	overlayTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
-	overlayText: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.45 },
+	overlayText: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: leading.body },
 	spinner: {
 		width: 28,
 		height: 28,
@@ -227,7 +227,7 @@ const styles = stylex.create({
 	},
 	bannerOffered: { backgroundColor: color.raised },
 	bannerPerson: { backgroundColor: color.raised },
-	bannerText: { flexGrow: 1, minWidth: 0, margin: 0, lineHeight: 1.45 },
+	bannerText: { flexGrow: 1, minWidth: 0, margin: 0, lineHeight: leading.body },
 	bannerStrong: { fontWeight: weight.semibold },
 	why: { fontSize: font.xs, color: color.muted },
 	rec: { display: "inline-flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.muted },
@@ -522,7 +522,7 @@ const previewStyles = stylex.create({
 	dot: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: signal.success },
 	personDot: { backgroundColor: signal.warning },
 	caption: { margin: 0, color: color.muted, fontSize: font.sm, textAlign: "center", overflowWrap: "anywhere" },
-	note: { margin: 0, color: color.fg, fontSize: font.sm, textAlign: "center", lineHeight: 1.45 },
+	note: { margin: 0, color: color.fg, fontSize: font.sm, textAlign: "center", lineHeight: leading.body },
 	actions: { display: "flex", justifyContent: "center", gap: space.sm },
 })
 

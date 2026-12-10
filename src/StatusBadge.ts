@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx, visuallyHidden } from "./Sx.ts"
-import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, weight } from "./tokens.stylex.ts"
 import type { Tone } from "./variants.ts"
 
 // A status as a hairline pill with a colored dot, and text only screen readers hear.
@@ -19,7 +19,7 @@ const styles = stylex.create({
 		fontSize: font.xs,
 		fontWeight: weight.medium,
 		whiteSpace: "nowrap",
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		fontVariantNumeric: "tabular-nums",
 	},
 	dot: { width: 6, height: 6, borderRadius: corner.pill, flexShrink: 0 },

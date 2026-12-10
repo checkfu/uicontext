@@ -9,7 +9,7 @@ import { Schedule, ScheduleDraft, ScheduledTask, ScheduleRepeat, formatClock, ne
 import { FormField, Input, Select, Textarea } from "./FormControls.ts"
 import { Switch } from "./Switch.ts"
 import { type Style, sx } from "./Sx.ts"
-import { choice, color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { choice, color, corner, font, leading, space, stroke, weight } from "./tokens.stylex.ts"
 import { given, labels, localeOf, timeZoneOf } from "./Locale.ts"
 import { scheduledTasksLabels } from "./locale/en/scheduledTasks.ts"
 
@@ -42,8 +42,8 @@ const styles = stylex.create({
 	top: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
 	label: { flexGrow: 1, margin: 0, color: choice.blue, fontSize: font.xs, fontWeight: weight.semibold, letterSpacing: "0.06em", textTransform: "uppercase" },
 	labelPaused: { color: color.faint },
-	title: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em", lineHeight: 1.3, overflowWrap: "anywhere" },
-	instruction: { margin: 0, color: color.muted, fontSize: font.base, lineHeight: 1.55, overflowWrap: "anywhere",
+	title: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em", lineHeight: leading.label, overflowWrap: "anywhere" },
+	instruction: { margin: 0, color: color.muted, fontSize: font.base, lineHeight: leading.body, overflowWrap: "anywhere",
 		display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden" },
 	foot: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md, marginTop: space.sm, paddingTop: space.md,
 		borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, color: color.faint, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },

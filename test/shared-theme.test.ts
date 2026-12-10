@@ -5,10 +5,10 @@ import { describe, expect, it } from "vitest"
 import { createAppTheme, defineTheme } from "../src/AppTheme.ts"
 import { chart } from "../src/charts/chart.stylex.ts"
 import { Switch } from "../src/native/Switch.ts"
-import { themeFor, ThemeProvider, themeSource } from "../src/native/Theme.ts"
+import { lineOf, themeFor, ThemeProvider, themeSource, trackOf } from "../src/native/Theme.ts"
 import { run } from "./hosts/native.ts"
 import { tint } from "../src/tints.stylex.ts"
-import { color, density, motion, typography } from "../src/tokens.stylex.ts"
+import { color, density, leading, motion, tracking, typography } from "../src/tokens.stylex.ts"
 
 const property = (variable: string) => /var\((--[^,)\s]+)/u.exec(variable)?.[1] ?? variable
 
@@ -59,6 +59,23 @@ describe("one theme for the browser and Native", () => {
 		expect(t.motion.easeOut).toEqual([0.2, 0.8, 0.2, 1])
 		const still = themeFor({ name: "default", scheme: "light", reduceMotion: true, fonts: {}, custom: brand })
 		expect(still.motion.move).toBe(0)
+	})
+
+	it("sets line height and letter-spacing by role on both", () => {
+		const own = defineTheme({ leading: { body: "1.7" }, tracking: { title: "-0.03em" } })
+		const web = createAppTheme(own).vars
+		expect(web[property(leading.body)]).toBe("1.7")
+		expect(web[property(tracking.title)]).toBe("-0.03em")
+
+		const t = themeFor({ name: "default", scheme: "light", reduceMotion: false, fonts: {}, custom: own })
+		expect(lineOf(t, "body", 20)).toBe(34)
+		expect(trackOf(t, "title", 20)).toBe(-0.6)
+		// what the theme leaves alone stays the language's
+		const plain = themeFor({ name: "default", scheme: "light", reduceMotion: false, fonts: {} })
+		expect(t.leading.prose).toBe(plain.leading.prose)
+		expect(lineOf(plain, "body", 13)).toBe(20)
+		const roomy = themeFor({ name: "roomy", scheme: "light", reduceMotion: false, fonts: {} })
+		expect(roomy.leading.body).toBeGreaterThan(plain.leading.body)
 	})
 
 	it("lays the theme over a language, and leaves the language alone without one", () => {

@@ -6,7 +6,7 @@ import { describeRejection, RejectionCopy } from "./domain/Rejection.ts"
 import * as Agent from "./agent/Agent.ts"
 import { Button, buttonStyle } from "./Button.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, elevation, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, leading, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { statesLabels } from "./locale/en/states.ts"
 
@@ -37,7 +37,7 @@ const styles = stylex.create({
 		boxShadow: elevation.card,
 		fontSize: font.base,
 		color: color.fg,
-		lineHeight: 1.5,
+		lineHeight: leading.body,
 	},
 	// the tone shows only in the small dot beside the sentence
 	danger: {},

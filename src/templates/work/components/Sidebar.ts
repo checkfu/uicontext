@@ -4,7 +4,7 @@ import { Avatar } from "../../../Avatar.ts"
 import { formatAge } from "../../../domain/Time.ts"
 import { Spoken } from "../../../Spoken.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, font, motion, space, weight, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, weight, stroke } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import type { Overview, Task } from "../domain/Work.ts"
 import { homeHref, scheduledHref, taskHref } from "../routes.ts"
@@ -39,9 +39,9 @@ const styles = stylex.create({
 	unread: { flexShrink: 0, width: 7, height: 7, borderRadius: corner.pill, backgroundColor: color.info },
 	unreadText: { fontWeight: weight.semibold, color: color.fg },
 	scroll: { display: "flex", flexDirection: "column", gap: space.lg, flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", marginInline: `calc(-1 * ${space.md})`, paddingInline: space.md },
-	empty: { margin: 0, paddingInline: space.md, color: color.faint, fontSize: font.sm, lineHeight: 1.5 },
+	empty: { margin: 0, paddingInline: space.md, color: color.faint, fontSize: font.sm, lineHeight: leading.body },
 	footer: { display: "flex", alignItems: "center", gap: space.md, paddingInline: space.md, paddingBlock: space.sm, color: color.muted, fontSize: font.sm },
-	who: { display: "grid", minWidth: 0, lineHeight: 1.3 },
+	who: { display: "grid", minWidth: 0, lineHeight: leading.label },
 	whoName: { color: color.fg, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	whoMeta: { color: color.faint, fontSize: font.xs, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 })

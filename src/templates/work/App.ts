@@ -13,7 +13,7 @@ import { SkeletonList } from "../../Skeleton.ts"
 import { iconStroke } from "../../IconStroke.ts"
 import { Sheet } from "../../Sheet.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, font, space, weight } from "../../tokens.stylex.ts"
+import { color, corner, font, leading, space, weight } from "../../tokens.stylex.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { frame } from "../../AppFrame.ts"
 import { followLinks, inMemory } from "../shared/links.ts"
@@ -98,7 +98,7 @@ const styles = stylex.create({
 	brand: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, paddingInline: space.xs, color: color.fg, fontSize: font.base, fontWeight: weight.semibold, textDecoration: "none", borderRadius: corner.control },
 	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: corner.tag, color: color.panel, backgroundColor: color.agent, fontSize: font.xs },
 	sheet: { display: "flex", flexDirection: "column", gap: space.lg },
-	intro: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
+	intro: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	notice: { margin: 0, color: color.danger, fontSize: font.sm },
 	page: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, height: "100%", backgroundColor: color.panel },
 })

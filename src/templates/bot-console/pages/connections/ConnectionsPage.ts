@@ -5,7 +5,7 @@ import { Effect, Schema } from "effect"
 import { SidebarButton } from "../../../../AppShell.ts"
 import { ConnectorCatalog, ConnectorStatus } from "../../../../Connect.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, density, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, density, font, leading, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { Bot } from "../../domain/Bot.ts"
 import { connectorsOf, initialConnectorStatus, settledStatus, signIn } from "../../connectors.ts"
 import { only } from "../../../../Emit.ts"
@@ -34,7 +34,7 @@ const styles = stylex.create({
 	title: { margin: 0, flexGrow: 1, fontSize: font.sm, fontWeight: weight.medium },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	body: { display: "flex", flexDirection: "column", gap: space.md, width: "100%", maxWidth: 720, marginInline: "auto", boxSizing: "border-box", padding: { default: space.xxl, [phone]: space.lg } },
-	lead: { margin: 0, marginBottom: space.sm, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
+	lead: { margin: 0, marginBottom: space.sm, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 })
 
 const Props = Schema.Struct({ bots: Schema.Array(Bot), sidebarId: Schema.String })

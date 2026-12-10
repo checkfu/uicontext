@@ -9,7 +9,7 @@ import { RadioGroup } from "../../../RadioGroup.ts"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { Switch } from "../../../Switch.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, space, weight } from "../../../tokens.stylex.ts"
+import { color, font, leading, space, weight } from "../../../tokens.stylex.ts"
 import { Bot, checkIns, modelOf, type SettingChange } from "../domain/Bot.ts"
 import { BotsLive } from "../services/Bots.ts"
 import { alertsHint, alertsState, checkInHint, fallbackChoices, modelChoices, modelNote } from "../settings.ts"
@@ -24,7 +24,7 @@ const styles = stylex.create({
 	title: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
 	setting: { display: "flex", flexDirection: "column", gap: space.xs },
 	label: { fontSize: font.sm, fontWeight: weight.medium },
-	hint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.45 },
+	hint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	warn: { color: color.warning },
 	refusal: { margin: 0, color: color.danger, fontSize: font.sm },
 })

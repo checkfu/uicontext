@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Slider } from "../Slider.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { chart, series } from "./chart.stylex.ts"
 import { ChartColor, ChartFormat } from "./Data.ts"
 import { formatShort, formatValue } from "./Format.ts"
@@ -135,7 +135,7 @@ const styles = stylex.create({
 	body: { display: "grid", gap: space.xs, direction: "ltr" },
 	plot: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", columnGap: space.sm },
 	yAxis: { position: "relative", minInlineSize: "2.5ch" },
-	yTick: { position: "absolute", insetInlineEnd: 0, transform: "translateY(50%)", fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", lineHeight: 1, whiteSpace: "nowrap" },
+	yTick: { position: "absolute", insetInlineEnd: 0, transform: "translateY(50%)", fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", lineHeight: leading.solid, whiteSpace: "nowrap" },
 	at: (bottom: string) => ({ bottom }),
 	area: { position: "relative", borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: chart.axis },
 	gridLine: { position: "absolute", insetInline: 0, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: chart.grid, pointerEvents: "none" },
@@ -167,7 +167,7 @@ const styles = stylex.create({
 	// the comparison: a step line at each bin's height
 	ghost: { position: "absolute", insetInline: 0, borderTopWidth: 2, borderTopStyle: "solid", borderTopColor: color.fg, opacity: 0.55, pointerEvents: "none" },
 	marker: { position: "absolute", insetBlock: 0, borderInlineStartWidth: 1, borderInlineStartStyle: "dashed", borderInlineStartColor: color.fg, pointerEvents: "none" },
-	markerLabel: { position: "absolute", insetBlockStart: 0, insetInlineStart: 4, paddingInline: space.xxs, borderRadius: corner.tag, backgroundColor: color.panel, fontSize: font.xs, color: color.fg, whiteSpace: "nowrap", lineHeight: 1.4 },
+	markerLabel: { position: "absolute", insetBlockStart: 0, insetInlineStart: 4, paddingInline: space.xxs, borderRadius: corner.tag, backgroundColor: color.panel, fontSize: font.xs, color: color.fg, whiteSpace: "nowrap", lineHeight: leading.label },
 	markerLabelEnd: { insetInlineStart: "auto", insetInlineEnd: 4 },
 	left: (start: string) => ({ insetInlineStart: start }),
 	xAxis: { position: "relative", blockSize: "1.4em", marginInlineStart: 0 },

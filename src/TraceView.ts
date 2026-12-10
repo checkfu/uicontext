@@ -8,7 +8,7 @@ import { iconStroke } from "./IconStroke.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { EmptyState } from "./EmptyState.ts"
 import { tint } from "./tints.stylex.ts"
-import { choice, color, corner, density, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { choice, color, corner, density, font, leading, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { treeKey, visibleRows, type TreeNode } from "./TreeView.ts"
 import { Typeahead } from "./Typeahead.core.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
@@ -234,7 +234,7 @@ const styles = stylex.create({
 	errorWord: { color: color.danger, fontWeight: weight.semibold },
 	io: { display: "grid", gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (max-width: 560px)": "minmax(0, 1fr)" }, gap: space.md },
 	ioTitle: { margin: 0, marginBlockEnd: space.xs, fontSize: font.xs, fontWeight: weight.semibold, color: color.muted },
-	pre: { margin: 0, padding: space.md, maxBlockSize: 200, overflow: "auto", overscrollBehavior: "contain", borderRadius: corner.control, backgroundColor: color.app, fontFamily: family.mono, fontSize: font.xs, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
+	pre: { margin: 0, padding: space.md, maxBlockSize: 200, overflow: "auto", overscrollBehavior: "contain", borderRadius: corner.control, backgroundColor: color.app, fontFamily: family.mono, fontSize: font.xs, lineHeight: leading.prose, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 	// times read left to right in any page
 	ltr: { direction: "ltr", unicodeBidi: "isolate" },
 })

@@ -12,7 +12,7 @@ import { anchoredTo, anchorName, followAnchor, withAttr } from "./Anchor.ts"
 import { spinning } from "./Loop.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { ConversationViewport } from "./ConversationViewport.ts"
 import { EmojiCategory, EmojiPanel, emojiName, FREQUENT_EMOJI, withCustomEmoji } from "./Emoji.ts"
 import { AppCardView, AttachmentCards, LinkCard, PendingLinkCard } from "./MessageCards.ts"
@@ -288,7 +288,7 @@ const styles = stylex.create({
 	},
 	quoteHead: { display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: space.xs, color: color.faint, fontSize: font.xs },
 	quoteName: { color: color.fg, fontWeight: weight.semibold, fontSize: font.sm },
-	quoteBody: { fontSize: font.sm, lineHeight: 1.55, display: "-webkit-box", WebkitLineClamp: 8, WebkitBoxOrient: "vertical", overflow: "hidden" },
+	quoteBody: { fontSize: font.sm, lineHeight: leading.body, display: "-webkit-box", WebkitLineClamp: 8, WebkitBoxOrient: "vertical", overflow: "hidden" },
 	quoteLink: {
 		position: "relative", color: color.muted, fontSize: font.xs, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, justifySelf: "start",
 		// small type, a full tap
@@ -345,7 +345,7 @@ const styles = stylex.create({
 		textTransform: "uppercase",
 	},
 	meta: { fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
-	prose: { fontSize: font.prose, lineHeight: 1.6 },
+	prose: { fontSize: font.prose, lineHeight: leading.prose },
 	only: { display: "flex", alignItems: "center", gap: space.sm, fontSize: font.xs, fontWeight: weight.medium, color: color.info },
 	dismiss: {
 		marginInlineStart: "auto",
@@ -459,7 +459,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
-	quick: { fontSize: font.lg, lineHeight: 1, transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast },
+	quick: { fontSize: font.lg, lineHeight: leading.solid, transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast },
 	toolSep: { inlineSize: 1, blockSize: 16, marginInline: space.xxs, backgroundColor: color.line },
 	toolOn: { color: { default: color.success, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.success } } },
 	addInBar: {
@@ -500,7 +500,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: { default: font.prose, "@media (pointer: coarse)": 16 },
-		lineHeight: 1.5,
+		lineHeight: leading.body,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: stroke.focusGap,
 	},

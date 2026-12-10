@@ -5,7 +5,7 @@ import { Effect, Stream } from "effect"
 import { GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, space, stroke, weight } from "./tokens.stylex.ts"
 
 // Typed properties, as the work-object kit shares them: List, Table, Board, Timeline and Detail
 // describe their rows, columns and fields with these, so an app maps its own domain onto plain
@@ -187,7 +187,7 @@ const styles = stylex.create({
 	purple: { backgroundColor: color.agent },
 	failed: { color: color.danger, fontSize: font.xs, fontWeight: weight.semibold, letterSpacing: "0.02em", fontVariantNumeric: "tabular-nums" },
 	computed: { color: color.muted },
-	stars: { display: "inline-flex", alignItems: "center", gap: 1, fontSize: font.sm, lineHeight: 1, letterSpacing: 0 },
+	stars: { display: "inline-flex", alignItems: "center", gap: 1, fontSize: font.sm, lineHeight: leading.solid, letterSpacing: 0 },
 	star: { color: color.lineStrong },
 	starOn: { color: color.caution },
 	record: { maxWidth: 180, color: color.fg },

@@ -24,7 +24,7 @@ import { EmptyState } from "../../../../States.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, FrameIcon } from "../../../../AppFrame.ts"
 import { ProjectHome } from "../../components/ProjectHome.ts"
 import { chatType } from "../../components/typography.ts"
@@ -333,7 +333,7 @@ const styles = stylex.create({
 		fontSize: { default: 40, [narrow]: 30 },
 		fontWeight: weight.regular,
 		letterSpacing: "-0.02em",
-		lineHeight: 1.15,
+		lineHeight: leading.title,
 		textAlign: "center",
 		textWrap: "balance",
 	},

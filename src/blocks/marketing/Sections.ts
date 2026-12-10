@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Accordion } from "../../Accordion.ts"
 import { Avatar } from "../../Avatar.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, font, motion, space, stroke, weight } from "../../tokens.stylex.ts"
+import { color, corner, font, leading, motion, space, stroke, weight } from "../../tokens.stylex.ts"
 import { PathIcon, arrowRightIcon, checkIcon, plusIcon, type IconPaths } from "../saas/Icons.ts"
 import { type Action, ActionLink, ArrowLink, Section, SectionHeader, sectionStyles } from "./Section.ts"
 
@@ -48,7 +48,7 @@ const styles = stylex.create({
 		alignItems: "start",
 	},
 	faqHeader: { position: { default: "static", "@container (min-width: 1024px)": "sticky" }, insetBlockStart: space.xxl },
-	faqAnswer: { margin: 0, maxInlineSize: "65ch", fontSize: font.base, lineHeight: 1.65, color: color.muted, textWrap: "pretty" },
+	faqAnswer: { margin: 0, maxInlineSize: "65ch", fontSize: font.base, lineHeight: leading.prose, color: color.muted, textWrap: "pretty" },
 	faqItems: { fontSize: font.lg },
 	cta: {
 		display: "grid",
@@ -71,7 +71,7 @@ const styles = stylex.create({
 	},
 	ctaCopy: { display: "grid", gap: space.lg },
 	ctaTitle: { color: "inherit" },
-	ctaLede: { margin: 0, maxInlineSize: "44ch", fontSize: font.lg, lineHeight: 1.55, color: color.muted },
+	ctaLede: { margin: 0, maxInlineSize: "44ch", fontSize: font.lg, lineHeight: leading.body, color: color.muted },
 	ctaLedeBrand: { color: `light-dark(color-mix(in srgb, ${color.brandFg} 84%, ${color.brand}), ${color.muted})` },
 	ctaActions: { display: "flex", flexWrap: "wrap", gap: space.lg },
 	// on the band the main button is paper in light and the brand in dark, so it still reads as main
@@ -197,7 +197,7 @@ const styles = stylex.create({
 		borderColor: color.line,
 	},
 	cardName: { fontSize: font.base, fontWeight: weight.semibold, display: "flex", alignItems: "center", gap: space.xs, minInlineSize: 0 },
-	cardText: { fontSize: font.sm, lineHeight: 1.5, color: color.muted },
+	cardText: { fontSize: font.sm, lineHeight: leading.body, color: color.muted },
 	cardArrow: { display: "inline-flex", color: color.faint, marginInlineStart: "auto" },
 	tag: { fontSize: font.xs, color: color.muted, fontWeight: weight.medium },
 	people: {
@@ -210,7 +210,7 @@ const styles = stylex.create({
 	personAvatar: { marginBlockEnd: space.md },
 	personName: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, overflowWrap: "anywhere" },
 	personRole: { margin: 0, fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
-	personBio: { margin: 0, marginBlockStart: space.xs, fontSize: font.sm, lineHeight: 1.5, color: color.muted, maxInlineSize: "32ch" },
+	personBio: { margin: 0, marginBlockStart: space.xs, fontSize: font.sm, lineHeight: leading.body, color: color.muted, maxInlineSize: "32ch" },
 })
 
 // ---------------------------------------------------------------------------

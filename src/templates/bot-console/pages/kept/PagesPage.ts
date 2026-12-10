@@ -16,7 +16,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { EmptyState } from "../../../../States.ts"
 import { liveRegion, sx } from "../../../../Sx.ts"
-import { color, corner, density, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { only } from "../../../../Emit.ts"
 import { Bot, type KeptPage, timeZone } from "../../domain/Bot.ts"
 import { ListPages, ReloadPages } from "../../queries/ListPages.ts"
@@ -49,7 +49,7 @@ const styles = stylex.create({
 	back: { display: "inline-flex", alignItems: "center", gap: space.xs, fontSize: font.sm, textDecoration: "none", color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } } },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	body: { display: "flex", flexDirection: "column", gap: space.lg, width: "100%", maxWidth: 720, marginInline: "auto", boxSizing: "border-box", padding: { default: space.xxl, [phone]: space.lg } },
-	lead: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
+	lead: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	list: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: space.sm },
 	card: {
 		display: "flex", gap: space.md, alignItems: "flex-start", padding: space.lg, borderRadius: corner.card, textDecoration: "none", color: color.fg,
@@ -59,7 +59,7 @@ const styles = stylex.create({
 	},
 	cardText: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0, flexGrow: 1 },
 	cardTitle: { fontWeight: weight.semibold, fontSize: font.base, overflowWrap: "anywhere" },
-	summary: { color: color.muted, fontSize: font.sm, lineHeight: 1.45 },
+	summary: { color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	meta: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, color: color.faint, fontSize: font.xs },
 	shared: { display: "inline-flex", alignItems: "center", gap: space.xxs, color: color.success },
 	page: { display: "flex", flexDirection: "column", gap: space.md },

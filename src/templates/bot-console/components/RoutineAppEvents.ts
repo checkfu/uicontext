@@ -11,7 +11,7 @@ import { accepted, Outcome, pending, pendingOf, refused } from "../../../domain/
 import { localeOf, localeSource } from "../../../Locale.ts"
 import { ShownOnce } from "../../../Secret.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, family, font, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, family, font, leading, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { EventApp, eventAppName, eventApps, Routine, timeZone } from "../domain/Bot.ts"
 import { BotsLive } from "../services/Bots.ts"
 import { type AppEventChange, ChangeAppEvent } from "../writes.ts"
@@ -23,7 +23,7 @@ import { type AppEventChange, ChangeAppEvent } from "../writes.ts"
 const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", gap: space.md, paddingTop: space.lg, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	title: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
-	hint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.45 },
+	hint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	address: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
 	url: {
 		flexGrow: 1, minWidth: 0, paddingBlock: space.xs, paddingInline: space.sm, borderRadius: corner.control, overflowWrap: "anywhere",

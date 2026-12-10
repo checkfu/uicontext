@@ -5,7 +5,7 @@ import { Effect, Schema } from "effect"
 import { Button } from "./Button.ts"
 import { Switch } from "./Switch.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { cookieConsentLabels } from "./locale/en/cookieConsent.ts"
 
@@ -104,7 +104,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 		color: color.fg,
 		fontSize: font.sm,
-		lineHeight: 1.5,
+		lineHeight: leading.body,
 	},
 	// over the page, at the bottom corner on a wide window and across the bottom on a phone
 	fixed: {

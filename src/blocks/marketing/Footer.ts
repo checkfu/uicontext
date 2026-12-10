@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx, visuallyHidden } from "../../Sx.ts"
-import { color, corner, density, font, space, stroke, weight, family } from "../../tokens.stylex.ts"
+import { color, corner, density, font, leading, space, stroke, weight, family } from "../../tokens.stylex.ts"
 import { rhythm } from "./marketing.stylex.ts"
 import { type Action, type Brand, BrandLink } from "./Section.ts"
 
@@ -57,7 +57,7 @@ const styles = stylex.create({
 		paddingBlock: { default: 48, "@container (min-width: 768px)": 64 },
 	},
 	about: { display: "grid", gap: space.lg, alignContent: "start", justifyItems: "start", maxInlineSize: "24rem" },
-	blurb: { margin: 0, fontSize: font.base, lineHeight: 1.6, color: color.muted },
+	blurb: { margin: 0, fontSize: font.base, lineHeight: leading.prose, color: color.muted },
 	columns: {
 		display: "grid",
 		columnGap: space.xxl,

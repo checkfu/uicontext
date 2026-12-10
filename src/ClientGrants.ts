@@ -24,7 +24,7 @@ import { labels, localeOf } from "./Locale.ts"
 import { clientGrantsLabels } from "./locale/en/clientGrants.ts"
 import { ShownOnce } from "./Secret.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, family, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, family, font, leading, space, stroke, weight } from "./tokens.stylex.ts"
 
 // Grants for outside AI clients: a form to make one, its token once with setup to paste, and the
 // grants that stand, each with Revoke behind a confirmation. Ended grants stay listed, dimmed.
@@ -61,7 +61,7 @@ const styles = stylex.create({
 	setupLabel: { margin: 0, fontSize: font.sm, color: color.muted },
 	code: {
 		margin: 0, padding: space.md, borderRadius: corner.control, backgroundColor: color.raised, color: color.fg,
-		fontFamily: family.mono, fontSize: font.xs, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere",
+		fontFamily: family.mono, fontSize: font.xs, lineHeight: leading.prose, whiteSpace: "pre-wrap", overflowWrap: "anywhere",
 	},
 	list: {
 		listStyle: "none", margin: 0, padding: 0, display: "grid",

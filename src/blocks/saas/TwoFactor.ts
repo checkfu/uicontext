@@ -8,7 +8,7 @@ import { CopyButton } from "../../CopyButton.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input } from "../../FormControls.ts"
 import { sx, liveRegion } from "../../Sx.ts"
-import { color, corner, font, space, stroke, weight, family } from "../../tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, weight, family } from "../../tokens.stylex.ts"
 import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert, TextButton, TextLink } from "./AuthFrame.ts"
 import { CodeField, codeDigits, CodeInputRef } from "./CodeField.ts"
 import { errorOf, FocusById, isPending, outcomeOf } from "./form.ts"
@@ -63,7 +63,7 @@ const styles = stylex.create({
 		// content color: a QR code scans dark on light in any theme
 		backgroundColor: "#ffffff",
 	},
-	scanText: { display: "grid", gap: space.md, fontSize: font.sm, lineHeight: 1.55, color: color.muted, minWidth: 0 },
+	scanText: { display: "grid", gap: space.md, fontSize: font.sm, lineHeight: leading.body, color: color.muted, minWidth: 0 },
 	ol: { margin: 0, paddingInlineStart: 18, display: "grid", gap: space.xs },
 	keyBox: {
 		display: "flex",

@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { iconStroke } from "./IconStroke.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, space } from "./tokens.stylex.ts"
+import { color, font, leading, space } from "./tokens.stylex.ts"
 
 // InlineNotice: one line under a form, a list or a button that says what just happened or what's
 // wrong: "Saved 2 minutes ago", "Couldn't reach the server. Retrying in 10s.", "3 rows skipped".
@@ -15,7 +15,7 @@ import { color, font, space } from "./tokens.stylex.ts"
 //   InlineNotice(h, { tone: "danger", text: "Couldn't save. Check your connection and try again." })
 
 const styles = stylex.create({
-	root: { display: "flex", alignItems: "flex-start", gap: space.xs, minBlockSize: "1.45em", margin: 0, fontSize: font.sm, lineHeight: 1.45, color: color.muted, textWrap: "pretty" },
+	root: { display: "flex", alignItems: "flex-start", gap: space.xs, minBlockSize: "1.45em", margin: 0, fontSize: font.sm, lineHeight: leading.body, color: color.muted, textWrap: "pretty" },
 	sm: { fontSize: font.xs },
 	icon: { flexShrink: 0, marginBlockStart: "0.18em" },
 	neutral: { color: color.muted },

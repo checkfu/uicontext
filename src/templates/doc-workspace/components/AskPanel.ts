@@ -9,7 +9,7 @@ import { type Citation, CitedProse } from "../../../Cite.ts"
 import { Menu } from "../../../Menu.ts"
 import { Chip, ChipList } from "../../../Chip.ts"
 import { sx, visuallyHidden } from "../../../Sx.ts"
-import { color, corner, density, elevation, family, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, elevation, family, font, leading, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { parseInline, plainText } from "../../../Blocks.ts"
 import { toBase64 } from "../../../FilePicker.core.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
@@ -146,7 +146,7 @@ const styles = stylex.create({
 	threadPage: { maxWidth: 760, paddingTop: space.xxl },
 	empty: { display: "grid", gap: space.lg, paddingBlock: space.xl },
 	hello: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
-	helloHint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
+	helloHint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	suggestions: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	suggestion: {
 		display: "flex", alignItems: "center", gap: space.md, width: "100%", minHeight: density.row,
@@ -159,8 +159,8 @@ const styles = stylex.create({
 	suggestionIcon: { color: color.muted, display: "inline-flex", flexShrink: 0 },
 	turn: { display: "grid", gap: space.lg, minWidth: 0 },
 	question: { justifySelf: "end", maxWidth: "85%", margin: 0, paddingBlock: space.md, paddingInline: space.lg, borderRadius: corner.card,
-		backgroundColor: color.selected, fontSize: font.base, lineHeight: 1.5, overflowWrap: "anywhere", whiteSpace: "pre-wrap" },
-	answer: { minWidth: 0, fontSize: font.base, lineHeight: 1.6 },
+		backgroundColor: color.selected, fontSize: font.base, lineHeight: leading.body, overflowWrap: "anywhere", whiteSpace: "pre-wrap" },
+	answer: { minWidth: 0, fontSize: font.base, lineHeight: leading.prose },
 	thinking: { display: "flex", alignItems: "center", gap: space.md, color: color.muted, fontSize: font.sm },
 	dot: { width: 8, height: 8, borderRadius: corner.pill, backgroundColor: color.agent,
 		animationName: { default: stylex.keyframes({ "0%": { opacity: 0.3 }, "50%": { opacity: 1 }, "100%": { opacity: 0.3 } }), "@media (prefers-reduced-motion: reduce)": "none" },
@@ -179,7 +179,7 @@ const styles = stylex.create({
 	sourceIcon: { flexShrink: 0 },
 	sourceTitle: { minWidth: 0, fontSize: font.sm, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	sourceN: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
-	sourceMeta: { gridColumnStart: "2", gridColumnEnd: "4", minWidth: 0, color: color.muted, fontSize: font.xs, lineHeight: 1.45,
+	sourceMeta: { gridColumnStart: "2", gridColumnEnd: "4", minWidth: 0, color: color.muted, fontSize: font.xs, lineHeight: leading.body,
 		display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
 	quoteCode: { fontFamily: family.mono, fontVariantLigatures: "none", fontSize: "0.92em", paddingInline: space.xxs, borderRadius: corner.tag, backgroundColor: color.selected, overflowWrap: "anywhere" },
 	quoteBold: { fontWeight: weight.semibold },
@@ -194,14 +194,14 @@ const styles = stylex.create({
 		transform: { default: null, ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
-	notFound: { margin: 0, color: color.muted, fontSize: font.base, lineHeight: 1.6 },
+	notFound: { margin: 0, color: color.muted, fontSize: font.base, lineHeight: leading.prose },
 	composerWrap: { flexShrink: 0, padding: space.lg, paddingTop: 0 },
 	composerPage: { maxWidth: 760, marginInline: "auto", width: "100%", boxSizing: "border-box" },
 	composer: { display: "grid", gap: space.sm, padding: space.md, borderRadius: corner.card, backgroundColor: color.panel,
 		boxShadow: { default: `inset 0 0 0 ${stroke.hairline} ${color.lineStrong}, ${elevation.card}`, ":focus-within": `inset 0 0 0 ${stroke.hairline} ${color.focusRing}, ${elevation.card}` },
 		outline: { default: "none", ":focus-within": "2px solid transparent" } },
 	input: { width: "100%", boxSizing: "border-box", minHeight: density.field, maxHeight: 180, resize: "none", padding: space.xs, borderWidth: 0,
-		backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" }, lineHeight: 1.5, outline: "none", fieldSizing: "content" },
+		backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" }, lineHeight: leading.body, outline: "none", fieldSizing: "content" },
 	composerRow: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0 },
 	grow: { flexGrow: 1 },
 	pickFile: { position: "relative", cursor: "pointer", outline: { default: "none", ":focus-within": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap },

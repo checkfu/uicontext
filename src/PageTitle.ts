@@ -6,7 +6,7 @@ import { Can } from "./domain/Permission.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { Popover } from "./Popover.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { Item, Property, readValue, ValueView } from "./Property.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { anchorName } from "./Anchor.ts"
@@ -315,7 +315,7 @@ const styles = stylex.create({
 		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		fontSize: 62,
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
@@ -371,7 +371,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: { default: 40, "@media (max-width: 639px)": 32 },
 		fontWeight: `calc(${weight.semibold} + 50)`,
-		lineHeight: 1.2,
+		lineHeight: leading.title,
 		letterSpacing: "-0.025em",
 		resize: "none",
 		overflow: "hidden",

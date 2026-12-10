@@ -5,7 +5,7 @@ import { boxKey, cellOn, channelState, hasCadence, hasLocks, NotificationMatrixL
 import { Checkbox } from "./Checkbox.ts"
 import { Select } from "./FormControls.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
-import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels } from "./Locale.ts"
 import { notificationMatrixLabels } from "./locale/en/notificationMatrix.ts"
 
@@ -66,7 +66,7 @@ const styles = stylex.create({
 	corner: { textAlign: "start", inlineSize: "10rem" },
 	channel: { display: "grid", justifyItems: "center", gap: space.xs },
 	unavailable: { color: color.muted },
-	reason: { maxInlineSize: "9rem", fontSize: font.xs, fontWeight: weight.regular, color: color.muted, lineHeight: 1.35 },
+	reason: { maxInlineSize: "9rem", fontSize: font.xs, fontWeight: weight.regular, color: color.muted, lineHeight: leading.label },
 	groupRow: { backgroundColor: color.app },
 	group: { paddingBlock: space.sm, paddingInline: space.md, fontSize: font.xs, fontWeight: weight.semibold, color: color.muted, textAlign: "start" },
 	event: { paddingBlock: space.sm, paddingInline: space.md, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, textAlign: "start", fontWeight: weight.regular, color: color.fg },
