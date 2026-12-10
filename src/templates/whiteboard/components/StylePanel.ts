@@ -37,7 +37,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: stroke.focusGap,
 	},
-	chip: { width: 20, height: 20, borderRadius: `calc(${corner.tag} - 1px)`, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
+	chip: { width: 20, height: 20, borderRadius: corner.tag, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
 	chipOn: { boxShadow: `0 0 0 2px ${color.overlay}, 0 0 0 4px ${color.accent}` },
 	clear: {
 		backgroundImage: "linear-gradient(135deg, transparent 45%, #E03131 45%, #E03131 55%, transparent 55%)",

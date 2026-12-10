@@ -79,7 +79,7 @@ const styles = themed((t) => ({
 	colors: { gap: t.space.sm },
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
 	swatches: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
-	swatch: { width: 36, height: 36, borderRadius: 18, borderWidth: t.stroke.hairline, borderColor: t.color.lineStrong },
+	swatch: { width: 36, height: 36, borderRadius: t.corner.pill, borderWidth: t.stroke.hairline, borderColor: t.color.lineStrong },
 	swatchOn: { borderWidth: 3, borderColor: t.color.info },
 } as const))
 

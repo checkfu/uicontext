@@ -59,7 +59,7 @@ const styles = stylex.create({
 	chips: { display: "flex", flexWrap: "wrap", gap: space.xxs },
 	chip: {
 		paddingInline: space.sm,
-		minHeight: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": 36 },
+		minHeight: { default: density.chip, "@media (pointer: coarse)": density.control },
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
