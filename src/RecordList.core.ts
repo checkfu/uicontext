@@ -76,6 +76,11 @@ export const RecordListProps = /* @__PURE__ */ Schema.Struct({
 	 * entries. It applies to the selection when the record is in it. Without it, the browser's own menu
 	 */
 	menu: Schema.optional(RecordMenu),
+	/**
+	 * How Space shows a record: a card over the view's top end that follows focus and the pointer
+	 * while it's open ("card", the default), or a side sheet that takes focus ("sheet").
+	 */
+	peek: Schema.optional(Schema.Literals(["card", "sheet"])),
 })
 export type RecordListProps = typeof RecordListProps.Type
 
