@@ -518,6 +518,7 @@ export const ViewToolbarSection = Html.component({
 						RequestedRenameView: (e) => Message.RequestedRenameViewToolbar(e),
 						RequestedShareView: (e) => Message.RequestedShareViewToolbar(e),
 						RequestedEditField: ({ key }) => Message.RequestedEditFieldToolbar({ key }),
+						RequestedMakeDefault: () => undefined,
 					},
 				}),
 				RecordPreview(h, { records: deals, fields: model.fields, view: model.view, label: "Deals", locale: "en-US" }),

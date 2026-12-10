@@ -36,11 +36,11 @@ parity<Accepts<PageHeaderOptions<never>, Omit<Parameters<typeof WebPageHeader<ne
 // StyleX is the browser's; text on a phone sits in a text element, so children are views
 parity<Accepts<ScrollAreaOptions<never>, Omit<WebScrollAreaOptions<never, never>, "style">>>(true)
 
-// left out: the rail (the phone's tab bar), the brand slot, stored widths, keyboard shortcuts and the
+// left out: the rail (the phone's tab bar), the brand slot and the actions on its row, stored widths, keyboard shortcuts and the
 // agent are a desktop's; the document tabs are the phone's `tabs`, a native control under the bar; `sidebarId` places the browser's drawer button, which the phone's bar always has;
 // the panel opens as a sheet, so it has no ⌘. toggle and always its own header
 parity<Accepts<AppFrameOptions<never>, Omit<WebAppFrameOptions<never, never, never, never, never, never, never, never, never>,
-	"agentId" | "rail" | "sidebarHeader" | "storageKey" | "shortcuts" | "sidebarId" | "panel" | "tabs">>>(true)
+	"agentId" | "rail" | "sidebarHeader" | "sidebarActions" | "storageKey" | "shortcuts" | "sidebarId" | "panel" | "tabs">>>(true)
 
 const Message = UiSchema.TaggedEnum({
 	ChangedTab: { tab: Schema.String },
