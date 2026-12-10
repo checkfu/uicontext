@@ -7,7 +7,7 @@ import * as Agent from "../agent/Agent.ts"
 import { Menu } from "../Menu.ts"
 import { isTypingTarget } from "../PageKeys.ts"
 import { sx, visuallyHidden } from "../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, weight, family, stroke } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, weight, family, stroke, leading } from "../tokens.stylex.ts"
 import { touchArea } from "../touch.stylex.ts"
 import { boxToScreen, type Camera, gridSpacing, toScreen, toWorld, visibleBounds, zoomLabel } from "./Camera.ts"
 import { canvasColor } from "./canvas.stylex.ts"
@@ -506,7 +506,7 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 		textOverflow: "ellipsis",
 		fontSize: font.xs,
-		lineHeight: "16px",
+		lineHeight: leading.body,
 		color: { default: canvasColor.frameLabel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		pointerEvents: "auto",
 		cursor: "default",
@@ -529,7 +529,7 @@ const styles = stylex.create({
 		paddingInline: 5,
 		borderRadius: `calc(${corner.tag} - 2px)`,
 		fontSize: font.xs,
-		lineHeight: "16px",
+		lineHeight: leading.body,
 		fontVariantNumeric: "tabular-nums",
 		whiteSpace: "nowrap",
 		color: canvasColor.selectionFg,
@@ -552,7 +552,7 @@ const styles = stylex.create({
 		borderRadius: corner.pill,
 		fontSize: font.xs,
 		fontWeight: weight.medium,
-		lineHeight: "16px",
+		lineHeight: leading.body,
 		whiteSpace: "nowrap",
 		color: canvasColor.selectionFg,
 	},

@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { spinning } from "./Loop.ts"
 import { type Style, sx, liveRegion } from "./Sx.ts"
-import { color, corner, font, motion, space, stroke, density } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, density, leading } from "./tokens.stylex.ts"
 import { Spoken } from "./Spoken.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { runSummaryLabels } from "./locale/en/runSummary.ts"
@@ -64,7 +64,7 @@ const styles = stylex.create({
 		display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0, paddingBlock: 3,
 		animationName: { default: enter, "@media (prefers-reduced-motion: reduce)": "none" }, animationDuration: motion.enter, animationTimingFunction: motion.easeOut,
 	},
-	line: { display: "flex", alignItems: "flex-start", gap: space.sm, minWidth: 0, color: color.muted, fontSize: font.sm, lineHeight: "20px" },
+	line: { display: "flex", alignItems: "flex-start", gap: space.sm, minWidth: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body },
 	icon: { display: "grid", placeItems: "center", flexShrink: 0, height: 20, color: color.faint },
 	text: { minWidth: 0, overflowWrap: "anywhere" },
 	strong: { color: color.fg },

@@ -136,6 +136,7 @@ const styles = stylex.create({
 		minWidth: 0,
 		minHeight: 20,
 		fontSize: font.sm,
+		// eslint-disable-next-line no-restricted-syntax -- the row's line matches the avatar beside it
 		lineHeight: "20px",
 	},
 	// beside its 20px avatar, never pushed under it

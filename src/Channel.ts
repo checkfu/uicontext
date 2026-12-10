@@ -190,7 +190,7 @@ const styles = stylex.create({
 	separatorLabel: {
 		position: "relative",
 		fontSize: font.xs,
-		lineHeight: "16px",
+		lineHeight: leading.body,
 		fontWeight: weight.semibold,
 		letterSpacing: tracking.label,
 		paddingInline: space.md,
@@ -310,13 +310,14 @@ const styles = stylex.create({
 	gutterTime: {
 		paddingBlockStart: space.xs,
 		fontSize: font.xxs,
-		lineHeight: "16px",
+		lineHeight: leading.prose,
 		color: color.faint,
 		fontVariantNumeric: "tabular-nums",
 		whiteSpace: "nowrap",
 		opacity: { default: 0, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, [stylex.when.ancestor(":focus-within")]: 1 },
 	},
 	main: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0 },
+	// eslint-disable-next-line no-restricted-syntax -- one line for the name and the time, so they share a baseline
 	head: { display: "flex", alignItems: "baseline", flexWrap: "wrap", columnGap: space.sm, minWidth: 0, lineHeight: "20px" },
 	name: { fontSize: font.base, fontWeight: weight.semibold, color: color.fg, letterSpacing: tracking.title },
 	nameButton: {
@@ -335,6 +336,7 @@ const styles = stylex.create({
 		alignSelf: "center",
 		paddingInline: 5,
 		height: 16,
+		// eslint-disable-next-line no-restricted-syntax -- the line is the badge's height, so the text sits centered
 		lineHeight: "16px",
 		borderRadius: `calc(${corner.tag} - 2px)`,
 		backgroundColor: color.selected,

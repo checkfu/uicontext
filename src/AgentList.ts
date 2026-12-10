@@ -60,7 +60,7 @@ const styles = stylex.create({
 	role: {
 		// the role keeps up to 40% of the line and gives way before the name, which keeps ~10 letters
 		flexShrink: 4, maxWidth: "40%", minWidth: "3ch", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-		paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: color.selected, color: color.muted, fontSize: font.xs, lineHeight: "18px",
+		paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: color.selected, color: color.muted, fontSize: font.xs, lineHeight: leading.prose,
 	},
 	stamp: { flexShrink: 0, marginInlineStart: "auto", paddingInlineStart: space.xs, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	bottom: { display: "flex", alignItems: "flex-start", gap: space.md, minWidth: 0 },

@@ -65,6 +65,7 @@ const styles = stylex.create({
 	summary: {
 		display: "flex",
 		alignItems: "flex-start",
+		// eslint-disable-next-line no-restricted-syntax -- the icon, duration and chevron sit on the title's first 20px line
 		lineHeight: "20px",
 		gap: space.md,
 		minHeight: { default: 32, "@media (pointer: coarse)": density.control },

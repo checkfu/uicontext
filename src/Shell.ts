@@ -837,6 +837,7 @@ const switchStyles = stylex.create({
 		fontSize: font.xs,
 		fontWeight: weight.medium,
 		fontVariantNumeric: "tabular-nums",
+		// eslint-disable-next-line no-restricted-syntax -- the line is the badge's height, so the text sits centered
 		lineHeight: "16px",
 		textAlign: "center",
 	},

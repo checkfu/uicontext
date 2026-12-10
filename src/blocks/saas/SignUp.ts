@@ -7,7 +7,7 @@ import { Checkbox } from "../../Checkbox.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input } from "../../FormControls.ts"
 import { sx, liveRegion } from "../../Sx.ts"
-import { color, font, space, weight } from "../../tokens.stylex.ts"
+import { color, font, space, weight, leading } from "../../tokens.stylex.ts"
 import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert, LegalLinks, OrDivider, Testimonial, TextLink } from "./AuthFrame.ts"
 import { AuthProvider, providerIcons, emailProblem, errorOf, FocusById, isPending, refusal, requiredProblem } from "./form.ts"
 import { PathIcon } from "./Icons.ts"
@@ -80,7 +80,7 @@ const styles = stylex.create({
 	label: { fontWeight: weight.medium, fontSize: font.sm, color: color.fg },
 	terms: { display: "grid", gap: space.sm },
 	termsRow: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", columnGap: space.md, alignItems: "start" },
-	termsText: { fontSize: font.sm, lineHeight: "20px", color: color.muted, cursor: "pointer" },
+	termsText: { fontSize: font.sm, lineHeight: leading.body, color: color.muted, cursor: "pointer" },
 })
 
 export const SignUp = /* @__PURE__ */ Html.component({

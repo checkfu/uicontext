@@ -238,7 +238,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontSize: font.xs,
 		fontWeight: weight.medium,
-		lineHeight: "18px",
+		lineHeight: leading.prose,
 	},
 	itemMeta: { margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
 	agentNote: {

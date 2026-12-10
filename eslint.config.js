@@ -93,7 +93,7 @@ const LOOP_SPEED = {
 
 // A line height is the theme's for what the text is (leading.solid, title, label, body, prose).
 const LEADING = {
-	selector: "CallExpression[callee.object.name='stylex'][callee.property.name='create'] Property[key.name='lineHeight'] Literal[raw=/^(?!0$)(\\d*\\.)?\\d+$/]",
+	selector: "CallExpression[callee.object.name='stylex'][callee.property.name='create'] Property[key.name='lineHeight'] Literal:matches([raw=/^(?!0$)(\\d*\\.)?\\d+$/], [value=/^\\d*\\.?\\d+px$/])",
 	message: "Set lineHeight from leading.* (solid, title, label, body, prose), so the theme sets it.",
 }
 
