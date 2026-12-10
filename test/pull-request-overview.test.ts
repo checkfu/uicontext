@@ -1,6 +1,12 @@
+import * as Native from "@effect/ui-native/Native"
+import { Schema } from "effect"
+import { Locator, Scene } from "effect/ui/testing"
 import { describe, expect, it } from "vitest"
 import { checksProgress, issueActions, type PullRequestOverviewData, reviewerGroups } from "../src/PullRequestOverview.core.ts"
 import { PullRequestOverview } from "../src/PullRequestOverview.ts"
+import { PullRequestOverview as PullRequestOverviewNative } from "../src/native/PullRequestOverview.ts"
+import { themeSource } from "../src/native/Theme.ts"
+import { role } from "./hosts/native.ts"
 import { serverHtml, textOf } from "./kit-harness.ts"
 
 // One pull request's overview: reviewers by kind, how far the checks are, what can be done about the
@@ -47,5 +53,20 @@ describe("pull request overview", () => {
 		const text = textOf(await serverHtml((h) => PullRequestOverview(h, { pullRequest: { ...pr, reviewers: [], issue: { key: "FW-431", title: "Totals are slow", state: "done" } } })))
 		expect(text).toContain("Closes FW-431 Totals are slow Done")
 		expect(text).toContain("People Not requested Agents Not requested")
+	})
+})
+
+// On a phone: the state leads the byline, and the size is one element a screen reader hears in words.
+const NativeOverview = Native.component({ name: "Overview", props: Schema.Struct({}), model: Schema.Struct({}), reads: { theme: themeSource } }).make({
+	init: () => ({}),
+	view: (h) => PullRequestOverviewNative(h, { pullRequest: { ...pr, additions: 28, deletions: 1 } }),
+})
+
+describe("pull request overview on native", () => {
+	it("puts the state beside the author, with no card of its own, and reads the size in words", () => {
+		const s = Scene.start(NativeOverview, {})
+		s.expect(role("img", { name: "28 lines added, 1 removed" })).toExist()
+		expect(Locator.textOf(s.root)).toMatch(/#512\s*Open\s*Sam Ortiz/u)
+		expect(s.all(Locator.text("Status"))).toEqual([])
 	})
 })

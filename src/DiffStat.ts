@@ -4,12 +4,10 @@ import { formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, leading, space, stroke, family } from "./tokens.stylex.ts"
 import { changeCount, sumChanges } from "./domain/Diff.ts"
-import { countLabel, labels, localeOf } from "./Locale.ts"
-import { diffStatLabels } from "./locale/en/diffStat.ts"
+import { localeOf } from "./Locale.ts"
+import { diffStatText } from "./DiffStat.core.ts"
 
-const { t } = labels(diffStatLabels)
-
-export { changeCount, sumChanges }
+export { changeCount, diffStatText, sumChanges }
 
 // Diff Stat: the size of a change, "+297 −2", in green and red. It goes everywhere a change is
 // named: a workspace row, a file in a list, a pull request, a branch. Numbers never truncate and use
@@ -27,15 +25,6 @@ export interface DiffStatOptions {
 	readonly hideZero?: boolean
 	readonly size?: "xs" | "sm"
 	readonly locale?: string
-}
-
-/** "297 lines added, 2 removed": the stat in words; in the reader's language when given `h`. */
-export const diffStatText = (additions: number, deletions: number, locale?: string, from: object = {}) => {
-	const lines = (n: number) => countLabel(from, n, "line", locale)
-	if (additions === 0 && deletions === 0) return t(from, "diffStat.noChanges")
-	if (deletions === 0) return t(from, "diffStat.added", { lines: lines(additions) })
-	if (additions === 0) return t(from, "diffStat.removed", { lines: lines(deletions) })
-	return t(from, "diffStat.addedRemoved", { lines: lines(additions), removed: formatNumber(deletions, locale) })
 }
 
 const styles = stylex.create({

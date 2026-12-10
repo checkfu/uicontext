@@ -23,7 +23,7 @@ describe("code review on native", () => {
 	it("shows each file's change, comments on a tapped line and sends the drafts as one review", () =>
 		run(Effect.gen(function* () {
 			const play = yield* Play.make(DiffReview, props)
-			yield* play.expect(Locator.text("src/retry.ts")).toExist()
+			yield* play.expect(Locator.text("retry.ts")).toExist()
 			yield* play.expect(Locator.text("export const tries = 3")).toExist()
 			yield* play.expect(Locator.text("1 comment on 1 file ")).toExist()
 			yield* play.fire(role("button", { name: "Added 1: export const tries = 3" }), "press", press)
@@ -93,8 +93,8 @@ describe("code review on native", () => {
 		run(Effect.gen(function* () {
 			const files = Array.from({ length: 300 }, (_, i) => ({ path: `src/case-${i}.ts`, before: Array.from({ length: 60 }, (_, k) => `const a${k} = ${k}`).join("\n"), after: Array.from({ length: 60 }, (_, k) => `const a${k} = ${k + i}`).join("\n") }))
 			const play = yield* Play.make(DiffReview, { ...props, comments: [], files, scroll: true })
-			yield* play.expect(Locator.text("src/case-0.ts")).toExist()
-			yield* play.expect(Locator.text("src/case-299.ts")).toBeAbsent()
-			yield* play.expect(Locator.text("src/case-150.ts")).toBeAbsent()
+			yield* play.expect(Locator.text("case-0.ts")).toExist()
+			yield* play.expect(Locator.text("case-299.ts")).toBeAbsent()
+			yield* play.expect(Locator.text("case-150.ts")).toBeAbsent()
 		})))
 })

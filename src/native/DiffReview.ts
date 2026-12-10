@@ -4,7 +4,9 @@ import * as Native from "@effect/ui-native/Native"
 import { DiffReviewLogic, DiffReviewMessage, drafts, lineKey, refusalOf, type ReviewVerdict, sending, threadAt, verdictProblem } from "../DiffReview.core.ts"
 import { type DiffLine, diffLines, firstChangedLine, hunks, type ReviewCommentState } from "../domain/Diff.ts"
 import { type CodeToken, type CodeTokenKind, languageOfPath, paintLine, tokenLines } from "../domain/Syntax.ts"
+import { splitPath } from "../ChangeSummary.core.ts"
 import { CopyButton } from "./CopyButton.ts"
+import { DiffStat, diffStatText } from "./DiffStat.ts"
 import type { Theme } from "./Theme.ts"
 import { countLabel, labels } from "../locale/labels.ts"
 import { diffReviewLabels } from "../locale/en/diffReview.ts"
@@ -39,6 +41,7 @@ const styles = themed((t) => ({
 	file: { borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel, overflow: "hidden" },
 	fileHead: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.lg, paddingVertical: t.space.md, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised },
 	path: { ...t.type.code, color: t.color.fg },
+	dir: { ...t.type.meta, color: t.color.faint },
 	pathOpen: { color: t.color.accent },
 	added_: { backgroundColor: alpha(t.color.success, 0.22) },
 	removed_: { backgroundColor: alpha(t.color.danger, 0.22) },
@@ -51,8 +54,6 @@ const styles = themed((t) => ({
 	viewedBoxOn: { backgroundColor: t.color.accent, borderColor: t.color.accent },
 	viewedText: { ...t.type.meta, color: t.color.fg },
 	status: { ...t.type.meta, color: t.color.muted },
-	added: { ...t.type.meta, color: t.color.success, fontVariant: ["tabular-nums"] },
-	removed: { ...t.type.meta, color: t.color.danger, fontVariant: ["tabular-nums"] },
 	gap: { ...t.type.meta, paddingHorizontal: t.space.lg, paddingVertical: t.space.xs, color: t.color.faint, backgroundColor: t.color.raised },
 	line: { flexDirection: "row", minHeight: 24 },
 	lineInsert: { backgroundColor: alpha(t.color.success, 0.1) },
@@ -207,9 +208,12 @@ export const DiffReview = Native.component(DiffReviewLogic).make({
 			const mark = props.viewed?.[file.path]
 			// a file marked viewed folds to its head; one that changed since shows again, and says so
 			const folded = mark === "viewed"
-			const nameLabel = `${file.path}, ${added} added, ${removed} removed${mark === "changed" ? `, ${t(h, "diff.changedSinceViewed")}` : ""}`
+			const nameLabel = `${file.path}, ${diffStatText(added, removed, undefined, h)}${mark === "changed" ? `, ${t(h, "diff.changedSinceViewed")}` : ""}`
+			// the name on its own line and the folder under it, so a long path never breaks mid-word
+			const { dir, name } = splitPath(file.path)
 			const nameBody = [
-				h.text.style({ ...s.path, ...(props.can.includes("open") ? s.pathOpen : {}) }).prop("numberOfLines", 2).children(file.path),
+				h.text.style({ ...s.path, ...(props.can.includes("open") ? s.pathOpen : {}) }).prop("numberOfLines", 1).prop("ellipsizeMode", "middle").children(name),
+				dir !== "" && h.text.style(s.dir).prop("numberOfLines", 1).prop("ellipsizeMode", "head").children(dir),
 				mark === "changed" && h.text.style(s.changedSince).children(t(h, "diff.changedSinceViewed")),
 			]
 			return h.view.key(file.path).style(s.file).children(
@@ -222,8 +226,7 @@ export const DiffReview = Native.component(DiffReviewLogic).make({
 						: h.view.style(s.fileName).prop("accessible", true).prop("accessibilityLabel", nameLabel).children(...nameBody),
 					props.can.includes("copy") && CopyButton(h, { key: `copy-${file.path}`, props: { value: file.path, label: t(h, "diff.copyPath"), accessibleName: t(h, "diff.copyPathOf", { path: file.path }), emphasis: "ghost", iconOnly: true } }),
 					file.status === "added" && h.text.style(s.status).children("New"),
-					h.text.style(s.added).children(`+${added}`),
-					h.text.style(s.removed).children(`−${removed}`),
+					DiffStat(h, { additions: added, deletions: removed, size: "sm" }),
 					viewing && Pressable(h, { onPress: DiffReviewMessage.ToggledViewed({ path: file.path, viewed: !folded }), props: { ...pressFeedback(s.pressed), hitSlop: 8 } })
 						.style({ ...s.viewed, ...(folded ? s.viewedOn : {}) })
 						.prop("role", "checkbox").prop("accessibilityLabel", `${t(h, "diff.viewed")}, ${file.path}`).prop("accessibilityState", a11yState({ checked: folded }))

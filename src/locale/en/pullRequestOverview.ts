@@ -5,8 +5,6 @@ export const pullRequestOverviewLabels = {
 	"pullRequestOverview.open": "Open",
 	"pullRequestOverview.merged": "Merged",
 	"pullRequestOverview.closed": "Closed",
-	"pullRequestOverview.added": "{n} lines added",
-	"pullRequestOverview.removed": "{n} lines removed",
 	"pullRequestOverview.noIssue": "No linked issue",
 	"pullRequestOverview.issue": "Closes",
 	"pullRequestOverview.linkIssue": "Link issue",
