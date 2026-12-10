@@ -92,6 +92,35 @@ const styles = stylex.create({
 	text: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, flexBasis: 0, minWidth: 180 },
 	label: { fontSize: font.sm, fontWeight: weight.medium, color: color.fg, cursor: "pointer" },
 	labelOff: { cursor: "default" },
+	// a row that opens its own page: the whole row is the button
+	openItem: { borderTopWidth: { default: 1, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line },
+	opens: {
+		display: "flex",
+		alignItems: "center",
+		gap: space.lg,
+		inlineSize: "100%",
+		margin: 0,
+		paddingBlock: space.lg,
+		paddingInline: 0,
+		borderWidth: 0,
+		backgroundColor: "transparent",
+		color: "inherit",
+		font: "inherit",
+		textAlign: "start",
+		cursor: "pointer",
+	},
+	summary: { display: "inline-flex", alignItems: "center", gap: space.sm, minWidth: 0, maxInlineSize: "45%", color: color.muted, fontSize: font.sm },
+	summaryText: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	dot: { flexShrink: 0, inlineSize: 8, blockSize: 8, borderRadius: corner.pill },
+	dot_on: { backgroundColor: color.success },
+	dot_off: { backgroundColor: color.lineStrong },
+	dot_attention: { backgroundColor: color.caution },
+	chevron: {
+		flexShrink: 0,
+		color: { default: color.faint, ":is(button:hover > *)": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
+		fontSize: font.lg,
+		lineHeight: 1,
+	},
 	description: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
 	whenOff: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.faint },
 	readOnly: { margin: 0, fontSize: font.sm, color: color.faint },
@@ -172,6 +201,29 @@ export const SettingList = /* @__PURE__ */ Html.component(SettingListLogic).make
 					const described = describedBy === "" ? undefined : describedBy
 					const busy = pendingOf(item.outcome) !== null ? "true" : undefined
 					const refusal = refusalOf(item.outcome)
+					// a row that opens its own page is one button: dot, label, summary and ›
+					if (item.opens === true) {
+						return h.li.key(item.id).attrs(sx(styles.openItem)).children(
+							h.button
+								.attrs({ type: "button", id, "aria-describedby": described, ...sx(styles.opens) })
+								.on("click", SettingListCoreMessage.PressedOpen({ id: item.id }))
+								.children(
+									h.span
+										.attrs(sx(styles.text))
+										.children(
+											h.span.attrs(sx(styles.label)).children(item.label),
+											item.description !== undefined && h.span.attrs({ id: `${id}-d`, ...sx(styles.description) }).children(item.description),
+											item.readOnly !== undefined && h.span.attrs({ id: `${id}-r`, ...sx(styles.readOnly) }).children(item.readOnly),
+										),
+									h.span.attrs(sx(styles.summary)).children(
+										item.status !== undefined &&
+											h.span.attrs({ "aria-hidden": "true", "data-status": item.status, ...sx(styles.dot, styles[`dot_${item.status}`]) }),
+										item.summary !== undefined && h.span.attrs(sx(styles.summaryText)).children(item.summary),
+									),
+									h.span.attrs({ "aria-hidden": "true", ...sx(styles.chevron) }).children("›"),
+								),
+						)
+					}
 					return h.li
 						.key(item.id)
 						.attrs(sx(styles.row))

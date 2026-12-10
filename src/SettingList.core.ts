@@ -20,6 +20,15 @@ export const SettingItem = /* @__PURE__ */ Schema.Struct({
 	/** a choice row: its options and the chosen value */
 	options: Schema.optional(Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String }))),
 	value: Schema.optional(Schema.String),
+	/**
+	 * a row that opens its own page: it shows `summary` ("Slack, #eng-alerts") and a ›, and a press
+	 * asks with `RequestedOpen`
+	 */
+	opens: Schema.optional(Schema.Boolean),
+	/** what the opened page holds, in a few words: "Daily at 9:00 on weekdays" */
+	summary: Schema.optional(Schema.String),
+	/** a dot before an opening row's summary: set up and working, not set up, or needs a look */
+	status: Schema.optional(Schema.Literals(["on", "off", "attention"])),
 	/** why it can't change here; absent when it can */
 	readOnly: Schema.optional(Schema.String),
 	/**
@@ -52,6 +61,7 @@ export const SettingListCoreMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	Picked: { id: Schema.String, value: Schema.String },
 	OpenedChoice: { id: Schema.String },
 	ClosedChoice: {},
+	PressedOpen: { id: Schema.String },
 })
 export type SettingListCoreMessage = typeof SettingListCoreMessage.Type
 
@@ -60,10 +70,12 @@ export const SettingListEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedSwitch: { id: Schema.String, on: Schema.Boolean },
 	/** choose a value for a choice row */
 	RequestedChoice: { id: Schema.String, value: Schema.String },
+	/** open an opening row's page */
+	RequestedOpen: { id: Schema.String },
 })
 
 export const valueOf = (item: SettingItem): string =>
-	item.options === undefined ? (item.on === true ? "on" : "off") : (item.value ?? "")
+	item.opens === true ? (item.summary ?? "") : item.options === undefined ? (item.on === true ? "on" : "off") : (item.value ?? "")
 
 export const editable = (props: SettingListProps, item: SettingItem | undefined) =>
 	props.readOnly === undefined && item !== undefined && item.readOnly === undefined && pendingOf(item.outcome) === null
@@ -77,6 +89,9 @@ export const problem = (props: SettingListProps, id: string, kind: "switch" | "c
 	const item = props.items.find((i) => i.id === id)
 	if (item === undefined) {
 		return `There's no setting ${id}.`
+	}
+	if (item.opens === true) {
+		return `${item.label} opens its own page; it has no value to set here.`
 	}
 	if ((item.options === undefined) !== (kind === "switch")) {
 		return kind === "switch" ? `${item.label} is a choice: use Picked.` : `${item.label} is on or off: use Toggled.`
@@ -114,7 +129,7 @@ export const SettingListLogic = SettingListDefinition.logic({
 		SettingListCoreMessage.match(message, {
 			Toggled: ({ id, on }) => {
 				const item = $.props.items.find((i) => i.id === id)
-				return item !== undefined && editable($.props, item) && item.options === undefined && item.on !== on
+				return item !== undefined && editable($.props, item) && item.options === undefined && item.opens !== true && item.on !== on
 					? $.emit(SettingListEvents.RequestedSwitch({ id, on }))
 					: $.model
 			},
@@ -130,5 +145,7 @@ export const SettingListLogic = SettingListDefinition.logic({
 				return item?.options === undefined || !editable($.props, item) ? $.model : $.evolve({ choosing: id })
 			},
 			ClosedChoice: () => ($.model.choosing === null ? $.model : $.evolve({ choosing: null })),
+			// an opening row opens even where its settings are read-only: its page says why
+			PressedOpen: ({ id }) => ($.props.items.some((i) => i.id === id && i.opens === true) ? $.emit(SettingListEvents.RequestedOpen({ id })) : $.model),
 		}),
 })
