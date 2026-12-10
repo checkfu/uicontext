@@ -18,7 +18,7 @@ import { formatCount } from "../../../domain/Format.ts"
 const styles = stylex.create({
 	section: { display: "grid", gap: space.sm },
 	heading: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
-	headingRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm, minBlockSize: `calc(${density.row} - 8px)` },
+	headingRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm, minBlockSize: density.control },
 	form: { display: "grid", gap: space.md },
 	purpose: { minBlockSize: 64 },
 	formActions: { display: "flex", gap: space.sm, justifyContent: "flex-end" },

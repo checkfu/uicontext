@@ -4,8 +4,9 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { Button } from "../../../../Button.ts"
 import { MultiSelect } from "../../../../MultiSelect.ts"
+import { PageBar } from "../../../../AppFrame.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, space, weight } from "../../../../tokens.stylex.ts"
+import { color, font, space } from "../../../../tokens.stylex.ts"
 import { Conversation, existingDm, MessagesTag, Person, WorkspaceTag } from "../../domain/Chat.ts"
 import { TeamChatRoute } from "../../routes.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
@@ -34,8 +35,9 @@ export class OpenDm extends Command.Service<OpenDm>()("team-chat/OpenDm", {
 }
 
 const styles = stylex.create({
+	// the page's header row over its scrolling body
+	column: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0 },
 	page: { display: "grid", alignContent: "start", gap: space.lg, padding: { default: space.xl, "@container (max-width: 639px)": space.md }, minWidth: 0, maxWidth: 560, overflowY: "auto", overscrollBehavior: "contain", flexGrow: 1 },
-	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold },
 	hint: { margin: 0, fontSize: font.sm, color: color.muted },
 	error: { margin: 0, fontSize: font.sm, color: color.danger },
 	actions: { display: "flex", gap: space.sm },
@@ -58,30 +60,32 @@ export const NewMessagePageNoDeps = Html.component({
 		const { me, people, conversations } = h.props
 		const existing = existingDm(conversations, me, model.picked)
 		const n = model.picked.length
-		return h.div.attrs(sx(styles.page)).children(
-			h.h1.attrs(sx(styles.title)).children("New message"),
-			MultiSelect(h, {
-				key: "to",
-				props: {
-					label: "To",
-					placeholder: "Search by name",
-					options: people.filter((p) => p.kind === "person" && p.id !== me).map((p) => ({
-						value: p.id, label: p.name, glyph: { _tag: "Person" as const, id: p.id, name: p.name, agent: false, presence: p.presence },
-						...(p.title === undefined ? {} : { description: p.title }),
-					})),
-					selected: model.picked,
-					max: 8,
-					description: "One person for a direct message, or up to eight for a group.",
-				},
-				onEmit: { RequestedChange: ({ selected }) => NewMessagePageMessage.PickedPeople({ people: selected }) },
-			}),
-			h.p.attrs({ role: "status", ...sx(styles.hint) }).children(
-				n === 0 ? null : existing !== undefined ? `You already have a conversation with ${n === 1 ? "them" : "these people"}. It opens with your history.` : n === 1 ? "Starts a direct message." : `Starts a group of ${n + 1}, with you.`,
-			),
-			model.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.error),
-			h.div.attrs(sx(styles.actions)).children(
-				Button(h, { tone: "primary" }).disabled(n === 0 || model.busy).on("click", NewMessagePageMessage.ClickedOpen()).children(model.busy ? "Opening…" : existing !== undefined ? "Open conversation" : "Start conversation"),
-			),
+		return h.div.attrs(sx(styles.column)).children(
+			PageBar(h, { trail: [{ label: "New message" }] }),
+			h.div.attrs(sx(styles.page)).children(
+				MultiSelect(h, {
+					key: "to",
+					props: {
+						label: "To",
+						placeholder: "Search by name",
+						options: people.filter((p) => p.kind === "person" && p.id !== me).map((p) => ({
+							value: p.id, label: p.name, glyph: { _tag: "Person" as const, id: p.id, name: p.name, agent: false, presence: p.presence },
+							...(p.title === undefined ? {} : { description: p.title }),
+						})),
+						selected: model.picked,
+						max: 8,
+						description: "One person for a direct message, or up to eight for a group.",
+					},
+					onEmit: { RequestedChange: ({ selected }) => NewMessagePageMessage.PickedPeople({ people: selected }) },
+				}),
+				h.p.attrs({ role: "status", ...sx(styles.hint) }).children(
+					n === 0 ? null : existing !== undefined ? `You already have a conversation with ${n === 1 ? "them" : "these people"}. It opens with your history.` : n === 1 ? "Starts a direct message." : `Starts a group of ${n + 1}, with you.`,
+				),
+				model.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.error),
+				h.div.attrs(sx(styles.actions)).children(
+					Button(h, { tone: "primary" }).disabled(n === 0 || model.busy).on("click", NewMessagePageMessage.ClickedOpen()).children(model.busy ? "Opening…" : existing !== undefined ? "Open conversation" : "Start conversation"),
+				),
+			)
 		)
 	},
 })

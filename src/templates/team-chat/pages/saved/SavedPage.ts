@@ -12,7 +12,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { Menu } from "../../../../Menu.ts"
 import { sx } from "../../../../Sx.ts"
 import { tint } from "../../../../tints.stylex.ts"
-import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { MessagesTag, SavedTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { reminderChoices, whenPhrase } from "../../domain/Schedule.ts"
@@ -55,10 +55,10 @@ export class Unsave extends Command.Service<Unsave>()("team-chat/Unsave", {
 
 const styles = stylex.create({
 	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", backgroundColor: color.panel },
-	head: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingInline: space.xl, paddingBlock: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	title: { margin: 0, fontSize: font.lg, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.01em" },
-	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
-	item: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", gap: space.md, alignItems: "start", paddingInline: space.xl, paddingBlock: space.md, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
+	head: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md, minHeight: density.header, boxSizing: "border-box", paddingInline: space.xl, paddingBlock: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
+	title: { margin: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
+	list: { display: "flex", flexDirection: "column", gap: 1, margin: 0, paddingInline: space.md, paddingBlock: space.sm, listStyle: "none" },
+	item: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", gap: space.md, alignItems: "start", paddingInline: space.md, paddingBlock: space.md, borderRadius: corner.control, backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } }, transitionProperty: "background-color", transitionDuration: { default: motion.hover, "@media (hover: hover) and (pointer: fine)": { default: motion.hover, ":hover": "0s" } }, transitionTimingFunction: motion.ease },
 	check: { inlineSize: 18, blockSize: 18, marginBlockStart: 2, accentColor: color.accent, cursor: "pointer" },
 	main: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0 },
 	meta: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, fontSize: font.xs, color: color.muted },

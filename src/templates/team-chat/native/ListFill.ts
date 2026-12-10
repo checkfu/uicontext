@@ -26,7 +26,7 @@ const styles = themed((t) => ({
 	now: { ...t.type.meta, color: t.color.muted },
 	cite: { ...t.type.meta, color: t.color.muted, fontStyle: "italic" },
 	footer: { flexDirection: "row", justifyContent: "space-between", gap: t.space.sm },
-	waiting: { flexDirection: "row", alignItems: "center", gap: t.space.sm, minHeight: 44, paddingHorizontal: t.space.md, borderRadius: t.corner.card, backgroundColor: t.color.raised, borderWidth: t.stroke.hairline, borderColor: t.color.line },
+	waiting: { flexDirection: "row", alignItems: "center", gap: t.space.sm, minHeight: t.density.listRow, paddingHorizontal: t.space.md, borderRadius: t.corner.card, backgroundColor: t.color.raised, borderWidth: t.stroke.hairline, borderColor: t.color.line },
 	waitingText: { ...t.type.body, flex: 1, color: t.color.fg },
 	waitingMeta: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	pressed: { backgroundColor: t.color.hover },

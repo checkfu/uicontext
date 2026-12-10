@@ -5,8 +5,9 @@ import { Effect, Layer, Schema } from "effect"
 import { ChannelBrowser } from "../../../../ChannelBrowser.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
+import { PageBar } from "../../../../AppFrame.ts"
 import { sx } from "../../../../Sx.ts"
-import { font, space, weight } from "../../../../tokens.stylex.ts"
+import { space } from "../../../../tokens.stylex.ts"
 import { NewChannelDialog } from "../../components/NewChannelDialog.ts"
 import { channelNameOf, channelNameProblem, Conversation, MessagesTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { TeamChatRoute } from "../../routes.ts"
@@ -61,8 +62,9 @@ const open = (id: string) => Router.push(TeamChatRoute, TeamChatRoute.Conversati
 const Creating = Schema.Struct({ name: Schema.String, private: Schema.Boolean, topic: Schema.String, tried: Schema.Boolean, busy: Schema.Boolean, error: Schema.NullOr(Schema.String) })
 
 const styles = stylex.create({
+	// the page's header row over its scrolling body
+	column: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0 },
 	page: { display: "grid", alignContent: "start", gap: space.lg, padding: space.xl, minWidth: 0, overflowY: "auto", overscrollBehavior: "contain", flexGrow: 1 },
-	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold },
 })
 
 export const ChannelsPageNoDeps = Html.component({
@@ -110,32 +112,34 @@ export const ChannelsPageNoDeps = Html.component({
 			}))
 		const c = model.creating
 		const problem = c === null || !c.tried ? null : channelNameProblem(channelNameOf(c.name), conversations)
-		return h.div.attrs(sx(styles.page)).children(
-			h.h1.attrs(sx(styles.title)).children("Channels"),
-			h.props.loading === true ? SkeletonList(h, { label: "Loading channels", shape: "rows", count: 6 }) : ChannelBrowser(h, {
-				key: "browse",
-				props: { id: "team-chat-channels", channels, can: ["join", "leave", "create"], outcome: model.outcome },
-				onEmit: {
-					RequestedJoin: ({ request, channel }) => ChannelsPageMessage.RequestedMembership({ request, channel, join: true }),
-					RequestedLeave: ({ request, channel }) => ChannelsPageMessage.RequestedMembership({ request, channel, join: false }),
-					RequestedOpen: ({ channel }) => ChannelsPageMessage.RequestedOpen({ channel }),
-					RequestedCreate: ({ name }) => ChannelsPageMessage.RequestedCreate({ name }),
-				},
-			}),
-			NewChannelDialog(h, {
-				open: c !== null,
-				name: c?.name ?? "",
-				private: c?.private ?? false,
-				topic: c?.topic ?? "",
-				problem,
-				error: c?.error ?? null,
-				busy: c?.busy ?? false,
-				onName: (value) => ChannelsPageMessage.UpdatedName({ value }),
-				onPrivate: (on) => ChannelsPageMessage.ToggledPrivate({ on }),
-				onTopic: (value) => ChannelsPageMessage.UpdatedTopic({ value }),
-				onConfirm: ChannelsPageMessage.ClickedConfirmCreate(),
-				onClose: ChannelsPageMessage.ClosedCreate(),
-			}),
+		return h.div.attrs(sx(styles.column)).children(
+			PageBar(h, { trail: [{ label: "Channels" }] }),
+			h.div.attrs(sx(styles.page)).children(
+				h.props.loading === true ? SkeletonList(h, { label: "Loading channels", shape: "rows", count: 6 }) : ChannelBrowser(h, {
+					key: "browse",
+					props: { id: "team-chat-channels", channels, can: ["join", "leave", "create"], outcome: model.outcome },
+					onEmit: {
+						RequestedJoin: ({ request, channel }) => ChannelsPageMessage.RequestedMembership({ request, channel, join: true }),
+						RequestedLeave: ({ request, channel }) => ChannelsPageMessage.RequestedMembership({ request, channel, join: false }),
+						RequestedOpen: ({ channel }) => ChannelsPageMessage.RequestedOpen({ channel }),
+						RequestedCreate: ({ name }) => ChannelsPageMessage.RequestedCreate({ name }),
+					},
+				}),
+				NewChannelDialog(h, {
+					open: c !== null,
+					name: c?.name ?? "",
+					private: c?.private ?? false,
+					topic: c?.topic ?? "",
+					problem,
+					error: c?.error ?? null,
+					busy: c?.busy ?? false,
+					onName: (value) => ChannelsPageMessage.UpdatedName({ value }),
+					onPrivate: (on) => ChannelsPageMessage.ToggledPrivate({ on }),
+					onTopic: (value) => ChannelsPageMessage.UpdatedTopic({ value }),
+					onConfirm: ChannelsPageMessage.ClickedConfirmCreate(),
+					onClose: ChannelsPageMessage.ClosedCreate(),
+				}),
+			)
 		)
 	},
 })

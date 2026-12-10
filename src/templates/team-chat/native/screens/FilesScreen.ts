@@ -31,7 +31,7 @@ const styles = themed((t) => ({
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingVertical: t.space.sm },
 	tile: { width: 36, height: 36, borderRadius: t.corner.control, backgroundColor: t.color.hover, alignItems: "center", justifyContent: "center" },
 	tileText: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.muted },
-	text: { flex: 1, minWidth: 0, gap: 2 },
+	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	name: { ...t.type.body, color: t.color.fg },
 	meta: { ...t.type.meta, color: t.color.faint },
 	empty: { ...t.type.body, color: t.color.muted },

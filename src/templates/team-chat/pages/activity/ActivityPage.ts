@@ -6,8 +6,9 @@ import { ActivityFilter, ActivityInbox } from "../../../../ActivityInbox.ts"
 import { only } from "../../../../Emit.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
+import { PageBar } from "../../../../AppFrame.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, space, weight } from "../../../../tokens.stylex.ts"
+import { color, space } from "../../../../tokens.stylex.ts"
 import { ActivityTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { GetActivity } from "../../queries/GetActivity.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
@@ -32,7 +33,6 @@ export class MarkActivityRead extends Command.Service<MarkActivityRead>()("team-
 
 const styles = stylex.create({
 	page: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, backgroundColor: color.panel },
-	head: { margin: 0, paddingInline: space.lg, paddingBlockStart: space.lg, fontSize: font.lg, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.01em" },
 	loading: { padding: space.lg },
 })
 
@@ -55,7 +55,7 @@ export const ActivityPageNoDeps = Html.component({
 		const result = h.queries.activity
 		const read = new Set(model.read)
 		return h.div.attrs(sx(styles.page)).children(
-			h.h1.attrs(sx(styles.head)).children("Activity"),
+			PageBar(h, { trail: [{ label: "Activity" }] }),
 			QueryView(h, result, {
 				label: "Loading activity",
 				fill: true,

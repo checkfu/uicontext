@@ -35,11 +35,11 @@ export const RecapSheetEvents = UiSchema.TaggedEnum({
 const styles = themed((t) => ({
 	body: { gap: t.space.lg, paddingBottom: t.space.lg },
 	who: { flexDirection: "row", alignItems: "center", gap: t.space.md },
-	whoText: { flex: 1, minWidth: 0, gap: 2 },
+	whoText: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	title: { ...t.type.cardTitle, color: t.color.fg },
 	scope: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	group: { gap: t.space.sm },
-	heading: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.muted, textTransform: "uppercase", letterSpacing: 0.4 },
+	heading: { ...t.type.meta, fontWeight: t.weight.medium, color: t.color.faint },
 	point: { flexDirection: "row", gap: t.space.sm },
 	bullet: { ...t.type.body, color: t.color.faint },
 	pointText: { flex: 1, minWidth: 0 },

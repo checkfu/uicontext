@@ -22,7 +22,7 @@ const styles = themed((t) => ({
 	inline: { gap: t.space.sm, padding: t.space.md, marginHorizontal: t.space.xl, marginVertical: t.space.sm, borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised },
 	push: { flexDirection: "row", alignItems: "flex-start", gap: t.space.sm, padding: t.space.md, borderRadius: t.corner.card, borderCurve: "continuous", backgroundColor: t.color.raised, ...t.shadow.raised },
 	pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
-	text: { flex: 1, gap: 2 },
+	text: { flex: 1, gap: t.space.xxs },
 	title: { ...t.type.body, fontWeight: "600", color: t.color.fg },
 	body: { ...t.type.meta, color: t.color.muted },
 	actions: { flexDirection: "row", justifyContent: "flex-end", gap: t.space.xs },

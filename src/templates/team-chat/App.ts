@@ -6,6 +6,8 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { Avatar, type Glyph } from "../../Glyph.ts"
 import { AppShell } from "../../AppShell.ts"
+import { PageBar } from "../../AppFrame.ts"
+import { ButtonLink } from "../../Button.ts"
 import { Call, CallLayout } from "../../Call.ts"
 import { CallRing } from "../../CallRing.ts"
 import { ChannelSidebar, PresenceDot, type SidebarSection } from "../../ChannelSidebar.ts"
@@ -189,6 +191,7 @@ const push = (route: TeamChatRoute) => Router.push(TeamChatRoute, route).pipe(Co
 
 // one screen at a time below this width: the shell's own narrow width
 const phone = "@container (max-width: 639px)"
+const fine = "@media (hover: hover) and (pointer: fine)"
 
 const answer = (accept: boolean, video: boolean, at: string) =>
 	AnswerRing.make({ accept, video, at }).pipe(Command.match({ onSuccess: () => TeamChatMessage.Rang(), onFailure: ({ reason }) => TeamChatMessage.FailedRing({ reason }) }))
@@ -208,7 +211,7 @@ const styles = stylex.create({
 	// the frame is the container Home measures: the list on a phone, the last conversation otherwise
 	frame: { containerType: "inline-size", blockSize: "100%", minBlockSize: 0, color: color.fg, backgroundColor: color.app },
 	brand: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, flexGrow: 1 },
-	workspaceName: { margin: 0, minWidth: 0, fontSize: font.base, fontWeight: `calc(${weight.semibold} + 50)`, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	workspaceName: { margin: 0, minWidth: 0, fontSize: font.base, fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	side: { display: "flex", flexDirection: "column", blockSize: "100%", minBlockSize: 0 },
 	jump: {
 		display: "flex",
@@ -216,7 +219,7 @@ const styles = stylex.create({
 		gap: space.sm,
 		marginInline: space.md,
 		marginBlockStart: space.md,
-		minBlockSize: { default: 32, "@media (pointer: coarse)": density.control },
+		minBlockSize: density.field,
 		paddingInline: space.md,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
@@ -230,17 +233,18 @@ const styles = stylex.create({
 	},
 	jumpKeys: { marginInlineStart: "auto", fontSize: font.xs, color: color.faint, display: { default: "inline", "@media (pointer: coarse)": "none" } },
 	places: { display: "flex", flexDirection: "column", gap: 1, paddingInline: space.sm, paddingBlockStart: space.md },
+	// nav rows: muted at rest, held with a fill; the highlight arrives at once and lingers as it leaves
 	place: {
-		display: "flex", alignItems: "center", gap: space.sm, minBlockSize: { default: 30, "@media (pointer: coarse)": density.control }, paddingInline: space.sm, borderRadius: corner.control,
-		color: color.fg, fontSize: font.sm, textDecoration: "none",
-		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		transitionProperty: "background-color", transitionDuration: motion.fast,
+		display: "flex", alignItems: "center", gap: space.md, minBlockSize: density.navRow, paddingInline: space.sm, borderRadius: corner.control,
+		color: { default: color.muted, [fine]: { default: color.muted, ":hover": color.fg } }, fontSize: font.sm, fontWeight: weight.medium, textDecoration: "none",
+		backgroundColor: { default: "transparent", ":active": color.pressed, [fine]: { default: "transparent", ":hover": color.hover, ":active": color.pressed } },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})`,
+		transitionProperty: "background-color, color", transitionDuration: { default: motion.hover, [fine]: { default: motion.hover, ":hover": "0s" } }, transitionTimingFunction: motion.ease,
 	},
-	placeOn: { backgroundColor: color.selected, fontWeight: weight.semibold },
-	placeIcon: { flexShrink: 0, color: color.muted },
+	placeOn: { color: color.fg, backgroundColor: { default: color.selected, [fine]: { default: color.selected, ":hover": color.selected } } },
+	placeIcon: { flexShrink: 0 },
 	placeLabel: { flexGrow: 1, minWidth: 0 },
-	placeCount: { flexShrink: 0, color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
+	placeCount: { flexShrink: 0, color: color.faint, fontSize: font.meta, fontWeight: weight.regular, fontVariantNumeric: "tabular-nums" },
 	list: { flexGrow: 1, minBlockSize: 0, overflowY: "auto", overscrollBehavior: "contain", paddingInline: space.sm, paddingBlock: space.md },
 	// the huddle you're in, docked under the list
 	callDock: { padding: space.sm, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, flexShrink: 0 },
@@ -254,10 +258,7 @@ const styles = stylex.create({
 		// the status, availability and the account's links fit a laptop's height without scrolling
 		maxHeight: `calc(100dvh - 2 * ${space.md})` },
 	page: { display: "flex", flexDirection: "column", flexGrow: 1, minBlockSize: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.lg, backgroundColor: color.panel },
-	flushTitle: { marginBlockEnd: 0 },
 	phoneHead: { display: "grid", gap: space.sm, paddingInline: space.md, paddingBlockStart: space.md },
-	pageHead: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md, marginBlockEnd: space.md },
-	newLink: { fontSize: font.sm, fontWeight: weight.medium, color: color.accent, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
 	// the account's links under the status: a list of rows, Sign out last, set apart
 	account: { display: "flex", flexDirection: "column", marginBlockStart: space.md, paddingBlockStart: space.sm, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	accountLink: {
@@ -269,7 +270,6 @@ const styles = stylex.create({
 	},
 	signOut: { color: color.muted },
 	signIn: { display: "grid", placeItems: "center", minBlockSize: "100%", padding: space.xl, boxSizing: "border-box" },
-	pageTitle: { margin: 0, marginBlockEnd: space.md, fontSize: font.lg, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.01em" },
 	main: { display: "flex", flexDirection: "column", blockSize: "100%", minBlockSize: 0, minWidth: 0 },
 	stage: { flexGrow: 1, minBlockSize: 0 },
 	// Home on a phone is the list; on a wider frame it's the last conversation
@@ -607,12 +607,9 @@ export const TeamChatNoDeps = Html.component({
 				Files: (r) => conversationPage(r.params.id, null, undefined, "files"),
 				// the conversation, with the assistant asked about it beside
 				Ask: (r) => conversationPage(r.params.id, r.search.t ?? null),
-				Dms: () => h.div.attrs(sx(styles.page)).children(
-					h.div.attrs(sx(styles.pageHead)).children(
-						h.h1.attrs(sx(styles.pageTitle, styles.flushTitle)).children("Direct messages"),
-						h.a.attrs({ href: newMessageHref(), ...sx(styles.newLink) }).children("New message"),
-					),
-					sidebarOf(dmSections, "dms", true, true),
+				Dms: () => h.div.attrs(sx(styles.main)).children(
+					PageBar(h, { trail: [{ label: "Direct messages" }], actions: ButtonLink(h, newMessageHref(), { size: "sm" }).children("New message") }),
+					h.div.attrs(sx(styles.page)).children(sidebarOf(dmSections, "dms", true, true)),
 				),
 				Activity: () => ActivityPage(h, { key: "activity", props: { now } }),
 				Unreads: () => UnreadsPage(h, { key: "unreads", props: { now }, onEmit: { RequestedCatchUp: () => TeamChatMessage.RequestedCatchUpUnreads() } }),
@@ -624,19 +621,23 @@ export const TeamChatNoDeps = Html.component({
 				Search: (r) => SearchPage(h, { key: "search", props: { query: r.search.q ?? "", people, conversations } }),
 				NewMessage: () => NewMessagePage(h, { key: "new-message", props: { me: me.id, people, conversations } }),
 				Channels: (r) => ChannelsPage(h, { key: `channels:${r.search.new ?? ""}`, props: { me: me.id, conversations, loading: workspace === undefined, ...(r.search.new === undefined ? {} : { create: r.search.new }) } }),
-				You: () => h.div.attrs(sx(styles.page)).children(
-					h.h1.attrs(sx(styles.pageTitle)).children("You"),
-					StatusPanel(h, { key: "you", props: { now, timeZone } }),
-					accountLinks("you"),
+				You: () => h.div.attrs(sx(styles.main)).children(
+					PageBar(h, { trail: [{ label: "You" }] }),
+					h.div.attrs(sx(styles.page)).children(
+						StatusPanel(h, { key: "you", props: { now, timeZone } }),
+						accountLinks("you"),
+					),
 				),
 				Settings: () => SettingsPage(h, { key: "settings", props: { tab: "members", me: me.id } }),
 				SettingsTab: (r) => SettingsPage(h, { key: "settings", props: { tab: r.params.tab, me: me.id } }),
 				// signing in stands alone, outside the frame
 				SignIn: () => null,
 				Join: () => null,
-				Notifications: () => h.div.attrs(sx(styles.page)).children(
-					h.h1.attrs(sx(styles.pageTitle)).children("Notifications"),
-					NotificationSettings(h, { key: "notifications", props: { now }, fallback: loading("notification settings") }),
+				Notifications: () => h.div.attrs(sx(styles.main)).children(
+					PageBar(h, { trail: [{ label: "Notifications" }] }),
+					h.div.attrs(sx(styles.page)).children(
+						NotificationSettings(h, { key: "notifications", props: { now }, fallback: loading("notification settings") }),
+					),
 				),
 				NotFound: () => EmptyState(h, {
 					headingLevel: 2, title: "Page not found", hint: "This link doesn’t match any conversation.",

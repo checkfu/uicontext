@@ -20,7 +20,7 @@ import { ChannelAiLive } from "../services/ChannelAi.ts"
 const styles = themed((t) => ({
 	sheet: { gap: t.space.lg },
 	problem: { ...t.type.meta, color: t.color.danger, paddingHorizontal: t.space.xl },
-	waiting: { flexDirection: "row", alignItems: "center", gap: t.space.sm, minHeight: 44, marginHorizontal: t.space.xl, marginBottom: t.space.sm, paddingHorizontal: t.space.md, borderRadius: t.corner.card, backgroundColor: t.color.raised, borderWidth: t.stroke.hairline, borderColor: t.color.line },
+	waiting: { flexDirection: "row", alignItems: "center", gap: t.space.sm, minHeight: t.density.listRow, marginHorizontal: t.space.xl, marginBottom: t.space.sm, paddingHorizontal: t.space.md, borderRadius: t.corner.card, backgroundColor: t.color.raised, borderWidth: t.stroke.hairline, borderColor: t.color.line },
 	waitingText: { ...t.type.body, flex: 1, color: t.color.fg },
 	waitingMeta: { ...t.type.meta, color: t.color.muted },
 	pressed: { backgroundColor: t.color.hover },

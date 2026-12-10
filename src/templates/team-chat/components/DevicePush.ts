@@ -31,7 +31,7 @@ const styles = stylex.create({
 		animationName: enter, animationDuration: motion.enter, animationTimingFunction: motion.easeOut,
 	},
 	open: {
-		appearance: "none", backgroundColor: "transparent", borderWidth: 0, padding: 0, margin: 0, font: "inherit", color: "inherit", textAlign: "start", cursor: "pointer", display: "grid", gap: 2, minWidth: 0, borderRadius: corner.control,
+		appearance: "none", backgroundColor: "transparent", borderWidth: 0, padding: 0, margin: 0, font: "inherit", color: "inherit", textAlign: "start", cursor: "pointer", display: "grid", gap: space.xxs, minWidth: 0, borderRadius: corner.control,
 		transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap,

@@ -5,8 +5,9 @@ import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { QueryView } from "../../../../QueryView.ts"
 import { Search } from "../../../../Search.ts"
+import { PageBar } from "../../../../AppFrame.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, space, weight } from "../../../../tokens.stylex.ts"
+import { color, space } from "../../../../tokens.stylex.ts"
 import { Conversation, kitCitation, Person } from "../../domain/Chat.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { SearchChat } from "../../queries/SearchChat.ts"
@@ -27,8 +28,9 @@ const SearchPageMessage = UiSchema.TaggedEnum({
 })
 
 const styles = stylex.create({
+	// the page's header row over its scrolling body
+	column: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0 },
 	page: { display: "flex", flexDirection: "column", gap: space.md, flexGrow: 1, minWidth: 0, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.lg, backgroundColor: color.panel },
-	head: { margin: 0, fontSize: font.lg, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.01em" },
 })
 
 export const SearchPageNoDeps = Html.component({
@@ -56,43 +58,45 @@ export const SearchPageNoDeps = Html.component({
 		const query = h.props.query
 		// the search couldn't run: say so where the results go, with a way to run it again
 		const failed = query.trim() !== "" && AsyncResult.isFailure(result)
-		return h.div.attrs(sx(styles.page)).children(
-			h.h1.attrs(sx(styles.head)).children("Search"),
-			failed ? QueryView(h, result, {
-				label: "Searching",
-				fill: true,
-				copy: { Unreachable: "Couldn’t search messages." },
-				retry: SearchPageMessage.ClickedRetry(),
-				ready: () => null,
-			}) : Search(h, {
-				props: {
-					query,
-					results: query.trim() === "" ? [] : value?.results ?? [],
-					status: query.trim() === "" ? "idle" : AsyncResult.isSuccess(result) && !result.waiting ? "ready" : "loading",
-					total: value?.total ?? 0,
-					placeholder: "Search messages, files, channels and people",
-					hint: "Narrow it with from:, in: or has:file.",
-					recent: model.recent,
-					grouped: true,
-					// a question gets an answer at the top, citing the messages it read
-					answer: query.trim() === "" || value?.answer == null ? null : {
-						status: "succeeded",
-						text: value.answer.text,
-						citations: value.answer.citations.map((c, i) => kitCitation(c, i)),
-						notice: "Written by Scout from this workspace’s messages. Check the sources.",
+		return h.div.attrs(sx(styles.column)).children(
+			PageBar(h, { trail: [{ label: "Search" }] }),
+			h.div.attrs(sx(styles.page)).children(
+				failed ? QueryView(h, result, {
+					label: "Searching",
+					fill: true,
+					copy: { Unreachable: "Couldn’t search messages." },
+					retry: SearchPageMessage.ClickedRetry(),
+					ready: () => null,
+				}) : Search(h, {
+					props: {
+						query,
+						results: query.trim() === "" ? [] : value?.results ?? [],
+						status: query.trim() === "" ? "idle" : AsyncResult.isSuccess(result) && !result.waiting ? "ready" : "loading",
+						total: value?.total ?? 0,
+						placeholder: "Search messages, files, channels and people",
+						hint: "Narrow it with from:, in: or has:file.",
+						recent: model.recent,
+						grouped: true,
+						// a question gets an answer at the top, citing the messages it read
+						answer: query.trim() === "" || value?.answer == null ? null : {
+							status: "succeeded",
+							text: value.answer.text,
+							citations: value.answer.citations.map((c, i) => kitCitation(c, i)),
+							notice: "Written by Scout from this workspace’s messages. Check the sources.",
+						},
+						agentId: "team-chat-search",
+						scopes: [
+							{ token: "from:", label: "From", values: h.props.people.filter((p) => p.kind === "person").map((p) => ({ value: `@${p.id}`, label: p.name })) },
+							{ token: "in:", label: "In", values: h.props.conversations.filter((c) => c.kind === "public" || c.kind === "private").map((c) => ({ value: `#${c.name}`, label: `#${c.name}` })) },
+							{ token: "has:", label: "Has", values: [{ value: "file", label: "A file" }, { value: "link", label: "A link" }] },
+						],
 					},
-					agentId: "team-chat-search",
-					scopes: [
-						{ token: "from:", label: "From", values: h.props.people.filter((p) => p.kind === "person").map((p) => ({ value: `@${p.id}`, label: p.name })) },
-						{ token: "in:", label: "In", values: h.props.conversations.filter((c) => c.kind === "public" || c.kind === "private").map((c) => ({ value: `#${c.name}`, label: `#${c.name}` })) },
-						{ token: "has:", label: "Has", values: [{ value: "file", label: "A file" }, { value: "link", label: "A link" }] },
-					],
-				},
-				onEmit: only({
-					RequestedSearch: ({ query }) => SearchPageMessage.RequestedSearchQuery({ query }),
-					RequestedOpen: ({ id }) => SearchPageMessage.RequestedOpenResult({ id }),
+					onEmit: only({
+						RequestedSearch: ({ query }) => SearchPageMessage.RequestedSearchQuery({ query }),
+						RequestedOpen: ({ id }) => SearchPageMessage.RequestedOpenResult({ id }),
+					}),
 				}),
-			}),
+			)
 		)
 	},
 })
