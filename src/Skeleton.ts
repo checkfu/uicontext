@@ -33,7 +33,7 @@ const styles = stylex.create({
 		backgroundColor: color.selected,
 		// with reduced motion the shape breathes in place instead
 		animationName: { default: "none", "@media (prefers-reduced-motion: reduce)": breathe },
-		animationDuration: "2s",
+		animationDuration: `calc(${motion.pulse} * 1.25)`,
 		animationTimingFunction: motion.easeInOut,
 		animationIterationCount: "infinite",
 		userSelect: "none",
@@ -71,7 +71,7 @@ const pseudo = stylex.create({
 			backgroundImage: `linear-gradient(90deg, transparent 0, ${shine} 50%, transparent 100%)`,
 			transform: "translateX(-100%)",
 			animationName: { default: sweep, "@media (prefers-reduced-motion: reduce)": "none" },
-			animationDuration: "1.6s",
+			animationDuration: motion.sweep,
 			animationTimingFunction: motion.easeInOut,
 			animationIterationCount: "infinite",
 		},

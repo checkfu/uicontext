@@ -156,7 +156,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -1,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	tool: {
 		blockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
@@ -196,7 +196,7 @@ const styles = stylex.create({
 		color: color.fg,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	container: { cursor: "pointer" },
 	chevron: { display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, inlineSize: 16, blockSize: 16, color: color.muted },

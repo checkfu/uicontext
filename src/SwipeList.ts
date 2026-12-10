@@ -92,7 +92,7 @@ const styles = stylex.create({
 		color: "inherit",
 		textDecoration: "none",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 		"::after": { content: "''", position: "absolute", inset: 0 },
 	},
 	title: { fontSize: font.base, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },

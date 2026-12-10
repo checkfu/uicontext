@@ -135,7 +135,7 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.easeOut,
 		transform: { default: "none", ":active:not(:disabled)": `scale(${motion.press})` },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	picked: { borderColor: color.accent, boxShadow: `0 0 0 1px ${color.accent}` },
 	locked: { cursor: "default" },

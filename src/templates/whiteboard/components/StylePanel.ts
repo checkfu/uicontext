@@ -35,7 +35,7 @@ const styles = stylex.create({
 		backgroundColor: "transparent",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 1,
+		outlineOffset: stroke.focusGap,
 	},
 	chip: { width: 20, height: 20, borderRadius: `calc(${corner.tag} - 1px)`, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
 	chipOn: { boxShadow: `0 0 0 2px ${color.overlay}, 0 0 0 4px ${color.accent}` },

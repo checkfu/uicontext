@@ -52,7 +52,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		borderRadius: corner.tag,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "text-decoration-color, transform",
 		transitionDuration: motion.fast,

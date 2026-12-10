@@ -45,7 +45,7 @@ const styles = stylex.create({
 		display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: density.control, paddingInline: space.lg,
 		borderRadius: corner.pill, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: { default: color.panel, [fine]: { default: color.panel, ":hover": color.hover } },
 		color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, textDecoration: "none", cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap,
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 	},

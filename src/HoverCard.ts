@@ -62,7 +62,7 @@ const styles = stylex.create({
 		textUnderlineOffset: 3,
 		borderRadius: corner.tag,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 })
 

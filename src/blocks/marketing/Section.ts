@@ -85,7 +85,7 @@ export const sectionStyles = stylex.create({
 		flexGrow: { default: 1, "@container (min-width: 560px)": 0 },
 	},
 	list: { margin: 0, padding: 0, listStyle: "none" },
-	focus: { outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2, borderRadius: corner.tag },
+	focus: { outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap, borderRadius: corner.tag },
 	textLink: {
 		display: "inline-flex",
 		alignItems: "center",

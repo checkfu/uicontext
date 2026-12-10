@@ -46,7 +46,7 @@ const styles = stylex.create({
 	groups: { display: "flex", flexDirection: "column", gap: 1, margin: 0, padding: 0, listStyle: "none" },
 	group: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, paddingBlock: space.sm, paddingInline: space.md, borderRadius: corner.control, color: color.fg, textDecoration: "none",
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2 },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})` },
 	faces: { display: "flex", flexShrink: 0, width: 40 },
 	face: { marginInlineStart: -10, ":first-child": { marginInlineStart: 0 } },
 	groupText: { display: "flex", flexDirection: "column", minWidth: 0, flexGrow: 1 },

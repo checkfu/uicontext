@@ -148,7 +148,7 @@ const styles = stylex.create({
 		// the whole row is the link's target
 		"::after": { content: '""', position: "absolute", inset: 0 },
 	},
-	itemFocus: { outline: { default: "none", ":has(a:focus-visible)": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2, backgroundColor: { default: null, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } } },
+	itemFocus: { outline: { default: "none", ":has(a:focus-visible)": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})`, backgroundColor: { default: null, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } } },
 	sentence: { overflowWrap: "anywhere" },
 	name: { fontWeight: weight.semibold },
 	target: { fontWeight: weight.medium },

@@ -63,7 +63,7 @@ const styles = stylex.create({
 	unread: { backgroundColor: tint.accentWash },
 	link: { display: "grid", gap: 2, flexGrow: 1, minWidth: 0, color: color.fg, textDecoration: "none", fontSize: font.sm, lineHeight: 1.45, outline: "none",
 		"::after": { content: "''", position: "absolute", inset: 0, borderRadius: corner.control },
-		":focus-visible::after": { outline: `${stroke.focus} solid ${color.focusRing}`, outlineOffset: -2 } },
+		":focus-visible::after": { outline: `${stroke.focus} solid ${color.focusRing}`, outlineOffset: `calc(-1 * ${stroke.focusGap})` } },
 	what: { overflowWrap: "anywhere" },
 	strong: { fontWeight: weight.semibold },
 	excerpt: { color: color.muted, overflowWrap: "anywhere" },

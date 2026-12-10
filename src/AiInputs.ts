@@ -33,7 +33,7 @@ const styles = stylex.create({
 	root: { display: "grid", gap: space.sm, minWidth: 0 },
 	bar: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 	// the file input sits inside the button-styled label, so the label takes its focus ring
-	picker: { outline: { default: null, ":has(:focus-visible)": `2px solid ${color.accent}` }, outlineOffset: 2, cursor: "pointer" },
+	picker: { outline: { default: null, ":has(:focus-visible)": `2px solid ${color.accent}` }, outlineOffset: stroke.focusGap, cursor: "pointer" },
 	off: { opacity: 0.5, cursor: "not-allowed" },
 	hint: { margin: 0, fontSize: font.sm, color: color.muted },
 	recording: { display: "inline-flex", alignItems: "center", gap: space.xs, fontSize: font.sm, color: color.fg, fontVariantNumeric: "tabular-nums" },
@@ -56,7 +56,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":active": color.hover },
 		color: color.muted, cursor: "pointer", transitionProperty: "background-color", transitionDuration: motion.fast,
 	},
-	over: { outline: `2px dashed ${color.accent}`, outlineOffset: 4, borderRadius: corner.card },
+	over: { outline: `2px dashed ${color.accent}`, outlineOffset: stroke.focusGap, borderRadius: corner.card },
 	problem: { margin: 0, fontSize: font.sm, color: color.danger },
 })
 

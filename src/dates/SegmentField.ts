@@ -119,7 +119,7 @@ const styles = stylex.create({
 		textAlign: "center",
 		// as wide as its digits or its placeholder, so "mm" and "TT" fit and "07" doesn't float
 		fieldSizing: "content",
-		outline: { default: "none", ":focus": "2px solid transparent" }, outlineOffset: -2,
+		outline: { default: "none", ":focus": "2px solid transparent" }, outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		cursor: { default: "text", ":disabled": "not-allowed", ":read-only": "default" },
 		"::placeholder": { color: color.faint, opacity: 1 },
 		"::selection": { backgroundColor: "transparent" },
@@ -142,7 +142,7 @@ const styles = stylex.create({
 		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		transform: { default: null, ":active": `scale(${motion.press})` },
 		transitionProperty: "transform, color, background-color",
 		transitionDuration: motion.fast,

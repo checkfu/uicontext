@@ -111,7 +111,7 @@ const styles = stylex.create({
 	// the file input sits under its label, which is styled as a button
 	fileInput: { opacity: 0 },
 	fileLabel: { position: "relative" },
-	fileFocus: { outline: { default: "none", ":has(:focus-visible)": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2 },
+	fileFocus: { outline: { default: "none", ":has(:focus-visible)": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap },
 	error: { margin: 0, fontSize: font.sm, color: color.danger },
 	fields: { display: "grid", gap: space.xl, paddingBlock: space.xl },
 	pair: { display: "grid", gap: space.xl, alignItems: "start", gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 600px)": "repeat(2, minmax(0, 1fr))" } },

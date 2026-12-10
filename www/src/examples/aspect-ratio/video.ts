@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { AspectImage, AspectRatio } from "../../../../src/AspectRatio.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../../src/tokens.stylex.ts"
 import { picture } from "../_shared/pictures.ts"
 
 const styles = stylex.create({
@@ -26,7 +26,7 @@ const styles = stylex.create({
 		fontWeight: 600,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": "2px solid white" },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	row: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", alignItems: "center", gap: space.md },
 	thumb: { inlineSize: 64 },

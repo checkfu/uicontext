@@ -134,7 +134,7 @@ const styles = stylex.create({
 	pane: { display: "flex", flexDirection: "column", flexShrink: 0, width: "clamp(420px, 54%, 900px)", minHeight: 0,
 		borderInlineStartWidth: stroke.hairline, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, backgroundColor: color.panel },
 	// the agent is driving the browser: a dashed frame says so
-	driving: { outlineWidth: 2, outlineStyle: "dashed", outlineColor: color.info, outlineOffset: -4 },
+	driving: { outlineWidth: 2, outlineStyle: "dashed", outlineColor: color.info, outlineOffset: `calc(-1 * ${stroke.focusGap})` },
 	drivingBar: { display: "flex", alignItems: "center", gap: space.md, flexShrink: 0, minHeight: 36, paddingInline: space.lg, color: color.info, fontSize: font.sm,
 		backgroundColor: `color-mix(in srgb, ${color.info} 8%, ${color.panel})` },
 	drivingText: { flexGrow: 1, minWidth: 0 },

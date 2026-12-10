@@ -59,7 +59,7 @@ const styles = stylex.create({
 		color: color.fg,
 		tabSize: 2,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	// room for the copy button on the first line when there's no head
 	preTight: { paddingInlineEnd: 72 },

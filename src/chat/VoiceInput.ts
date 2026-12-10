@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Context, Data, Effect, Queue, Schema, Stream } from "effect"
 import { pulsing } from "../Loop.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, elevation, font, motion, space, stroke, density } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke, density, state } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { labels, localeSource } from "../Locale.ts"
 import { voiceInputLabels } from "../locale/en/voiceInput.ts"
@@ -204,7 +204,7 @@ const iconButton = {
 	transitionDuration: motion.fast,
 	transitionTimingFunction: motion.ease,
 	outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-	outlineOffset: 2,
+	outlineOffset: stroke.focusGap,
 } as const
 
 const styles = stylex.create({
@@ -237,7 +237,7 @@ const styles = stylex.create({
 		outline: "none",
 	},
 	cancel: { ...iconButton, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.fg },
-	send: { ...iconButton, backgroundColor: color.accent, color: color.accentFg, ":disabled": { opacity: 0.5, cursor: "not-allowed" } },
+	send: { ...iconButton, backgroundColor: color.accent, color: color.accentFg, ":disabled": { opacity: state.disabled, cursor: "not-allowed" } },
 	meter: { display: "flex", alignItems: "center", gap: 2, flexShrink: 0, height: 28 },
 	bar: {
 		width: 3,

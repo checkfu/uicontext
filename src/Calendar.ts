@@ -250,7 +250,7 @@ const styles = stylex.create({
 		cursor: { default: "pointer", ":disabled": "default" },
 		backgroundColor: { default: "transparent", ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 1,
+		outlineOffset: stroke.focusGap,
 	},
 	navToday: { borderColor: color.line, color: color.fg, paddingInline: space.md },
 	arrow: { fontSize: font.lg, lineHeight: 1, marginTop: -2 },

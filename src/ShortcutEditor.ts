@@ -169,7 +169,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 1,
+		outlineOffset: stroke.focusGap,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "transform, border-color",
 		transitionDuration: motion.fast,

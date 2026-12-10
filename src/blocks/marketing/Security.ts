@@ -72,7 +72,7 @@ const styles = stylex.create({
 		borderRadius: `calc(${corner.card} + 4px)`,
 		backgroundColor: color.panel,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	table: { inlineSize: "100%", minInlineSize: 520, borderCollapse: "collapse", fontSize: font.base, textAlign: "start" },
 	th: { paddingBlock: space.lg, paddingInline: space.xl, fontSize: font.sm, fontWeight: weight.semibold, color: color.muted, textAlign: "start", borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },

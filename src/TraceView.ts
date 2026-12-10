@@ -156,7 +156,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		minBlockSize: { default: `calc(${density.row} - 6px)`, "@media (pointer: coarse)": 44 },
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": "2px solid transparent" }, outlineOffset: -2,
+		outline: { default: "none", ":focus-visible": "2px solid transparent" }, outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		backgroundColor: {
 			default: "transparent",
 			":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover },

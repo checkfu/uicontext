@@ -6,7 +6,7 @@ import { direction, inlineKey } from "./Direction.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { choice, color, corner, density, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { choice, color, corner, density, font, motion, space, stroke, weight, family, state } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { textAnnotatorLabels } from "./locale/en/textAnnotator.ts"
 
@@ -163,9 +163,9 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		fontWeight: weight.medium,
 		cursor: { default: "pointer", ":disabled": "default" },
-		opacity: { default: 1, ":disabled": 0.5 },
+		opacity: { default: 1, ":disabled": state.disabled },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 		transform: { default: "none", ":active:not(:disabled)": `scale(${motion.press})` },
 		transitionProperty: "background-color, transform",
 		transitionDuration: motion.fast,
@@ -202,7 +202,7 @@ const styles = stylex.create({
 		overflowY: "auto",
 		overscrollBehavior: "contain",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 		cursor: "text",
 	},
 	word: { borderRadius: `calc(${corner.tag} / 2)` },
@@ -218,7 +218,7 @@ const styles = stylex.create({
 		animationName: { default: markIn, "@media (prefers-reduced-motion: reduce)": "none" },
 		animationDuration: motion.base,
 	},
-	markChosen: { outlineWidth: 2, outlineStyle: "solid", outlineOffset: 1 },
+	markChosen: { outlineWidth: 2, outlineStyle: "solid", outlineOffset: stroke.focusGap },
 	tag: { marginInlineStart: 4, paddingInline: 4, borderRadius: corner.tag, fontSize: font.xs, fontWeight: weight.semibold, verticalAlign: "1px", color: color.fg, backgroundColor: color.panel, userSelect: "none" },
 	status: { margin: 0, fontSize: font.xs, color: color.muted, minBlockSize: "1.2em" },
 	side: { display: "grid", gap: space.sm, minInlineSize: 0 },
@@ -243,7 +243,7 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	empty: { margin: 0, fontSize: font.sm, color: color.muted },
 })

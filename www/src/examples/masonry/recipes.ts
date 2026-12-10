@@ -20,7 +20,7 @@ const styles = stylex.create({
 		color: color.fg,
 		textDecoration: "none",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	image: { display: "block", inlineSize: "100%", blockSize: "100%", objectFit: "cover" },
 	body: { display: "grid", alignContent: "start", gap: space.xxs, blockSize: 64, boxSizing: "border-box", paddingBlock: space.sm, paddingInline: space.md },

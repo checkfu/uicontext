@@ -487,7 +487,7 @@ const styles = stylex.create({
 		fontSize: font.base,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		transitionProperty: "background-color, color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
@@ -662,7 +662,7 @@ const styles = stylex.create({
 		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	plus: { width: 14, height: 14 },
 	// the handle's own button is the menu's: the same 24px box and 14px icon as "+"

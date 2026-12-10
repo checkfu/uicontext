@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { sx, visuallyHidden } from "../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, state } from "../tokens.stylex.ts"
 import { areaAtZoom, clampArea, coverArea, CropArea, panArea, placement, type Size, zoomArea, zoomOf } from "./crop.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { labels, localeSource } from "../Locale.ts"
@@ -84,7 +84,7 @@ const styles = stylex.create({
 		touchAction: "none",
 		userSelect: "none",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	stageAspect: (ratio: string) => ({ aspectRatio: ratio }),
 	stageDisabled: { cursor: "default" },
@@ -157,7 +157,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.muted, ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		cursor: { default: "pointer", ":disabled": "default" },
-		opacity: { default: 1, ":disabled": 0.4 },
+		opacity: { default: 1, ":disabled": state.disabled },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		transform: { default: null, ":active:not(:disabled)": `scale(${motion.press})` },
 		transitionProperty: "background-color, color, transform",

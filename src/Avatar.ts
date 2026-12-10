@@ -203,7 +203,7 @@ const groupStyles = stylex.create({
 		transitionTimingFunction: motion.easeOut,
 		transform: { default: null, ":active": `scale(${motion.press})` },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 		// a finger gets a bigger target than the face it sits beside
 		"::after": { content: '""', position: "absolute", inset: -6 },
 		position: "relative",

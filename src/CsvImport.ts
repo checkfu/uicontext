@@ -7,7 +7,7 @@ import { formatCount, formatNumber } from "./domain/Format.ts"
 import { Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { Dropzone } from "./upload/Dropzone.ts"
 import { only } from "./Emit.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
@@ -213,9 +213,9 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		fontWeight: weight.semibold,
 		cursor: { default: "pointer", ":is([aria-disabled=true])": "not-allowed" },
-		opacity: { default: 1, ":is([aria-disabled=true])": 0.5 },
+		opacity: { default: 1, ":is([aria-disabled=true])": state.disabled },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 		transform: { default: "none", ":active:not([aria-disabled=true])": `scale(${motion.press})` },
 		transitionProperty: "transform, opacity",
 		transitionDuration: motion.fast,

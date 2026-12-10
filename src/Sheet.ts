@@ -101,7 +101,7 @@ const styles = stylex.create({
 		fontSize: font.base,
 		pointerEvents: "auto",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		// the drawer curve in, a quicker way out; while a finger drags it, it follows with no lag, and
 		// with reduced motion it doesn't travel: it fades in place with the backdrop
 		opacity: { default: 1, ":is([data-starting-style], [data-ending-style])": { default: 1, "@media (prefers-reduced-motion: reduce)": 0 } },

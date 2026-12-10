@@ -11,7 +11,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Button, buttonStyle, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
-import { color, corner, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
@@ -110,7 +110,7 @@ const styles = stylex.create({
 	head: { display: "flex", alignItems: "flex-start", gap: space.md, flexWrap: "wrap" },
 	tools: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" },
 	search: { flexGrow: 1, flexBasis: "12rem", minWidth: 0 },
-	importLabel: { position: "relative", ":focus-within": { outline: `${stroke.focus} solid ${color.focusRing}`, outlineOffset: 2 } },
+	importLabel: { position: "relative", ":focus-within": { outline: `${stroke.focus} solid ${color.focusRing}`, outlineOffset: stroke.focusGap } },
 	// the file input covers its label, so a click anywhere on it opens the picker
 	fileInput: { position: "absolute", inset: 0, opacity: 0, cursor: "pointer", fontSize: 0 },
 	headText: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
@@ -130,12 +130,12 @@ const styles = stylex.create({
 		borderRadius: corner.pill,
 		backgroundColor: { default: color.controlLine, ":checked": color.accent },
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
-		opacity: { default: 1, ":disabled": 0.5 },
+		opacity: { default: 1, ":disabled": state.disabled },
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 		"::before": {
 			content: '""',
 			position: "absolute",

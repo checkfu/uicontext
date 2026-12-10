@@ -22,7 +22,7 @@ import { SegmentedControl } from "./SegmentedControl.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { Switch } from "./Switch.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { formatDate, kindGlyph, kindLabel, Pill, ratingMax } from "./Property.ts"
 import { inlineKey, readingDirection } from "./direction/key.ts"
 import { only } from "./Emit.ts"
@@ -271,7 +271,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: font.sm,
 		cursor: { default: "pointer", ":is([aria-disabled])": "default" },
-		opacity: { default: 1, ":is([aria-disabled])": 0.35 },
+		opacity: { default: 1, ":is([aria-disabled])": state.disabled },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	pills: { display: "flex", flexWrap: "wrap", gap: space.xs, minHeight: 20 },

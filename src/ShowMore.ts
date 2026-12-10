@@ -48,7 +48,7 @@ const styles = stylex.create({
 		fontWeight: weight.medium,
 		cursor: { default: "pointer", ":is([aria-disabled=true])": "progress" },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 		transform: { default: "none", ":active:not([aria-disabled=true])": `scale(${motion.press})` },
 		transitionProperty: "background-color, transform",
 		transitionDuration: motion.fast,

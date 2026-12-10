@@ -96,7 +96,7 @@ const styles = stylex.create({
 		color: color.muted,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	chevron: { transitionProperty: "transform", transitionDuration: motion.base, transitionTimingFunction: motion.easeOut, transform: { default: "none", ":is([data-popup-open] *)": "rotate(180deg)" } },
 	positioner: { margin: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", overflow: "visible", outline: "none" },

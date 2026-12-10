@@ -20,7 +20,7 @@ const styles = stylex.create({
 	row: {
 		display: "flex", alignItems: "center", gap: space.md, inlineSize: "100%", minBlockSize: 40, paddingInline: space.md, borderWidth: 0, borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.fg, fontFamily: "inherit", textAlign: "start", cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		transitionProperty: "background-color", transitionDuration: motion.fast, WebkitTapHighlightColor: "transparent",
 	},
 	rowCurrent: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
@@ -28,7 +28,7 @@ const styles = stylex.create({
 	name: { fontSize: font.sm, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	meta: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	risk: { flexShrink: 0, inlineSize: 8, blockSize: 8, borderRadius: corner.pill, backgroundColor: color.danger },
-	account: { position: "relative", display: "grid", placeItems: "center", borderRadius: corner.pill, "::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach }, textDecoration: "none", outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2 },
+	account: { position: "relative", display: "grid", placeItems: "center", borderRadius: corner.pill, "::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach }, textDecoration: "none", outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap },
 	page: { display: "grid", gap: space.lg, alignContent: "start", padding: space.xl, overflowY: "auto", overscrollBehavior: "contain" },
 	title: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold },
 	facts: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(9rem, 1fr))", gap: space.md, margin: 0 },

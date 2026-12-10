@@ -134,7 +134,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color, color",
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	chevron: {
 		display: "inline-flex",
@@ -181,7 +181,7 @@ const styles = stylex.create({
 		textDecoration: "none",
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":focus-visible": color.hover },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	panelIcon: {
 		display: "grid",
@@ -230,7 +230,7 @@ const styles = stylex.create({
 		textDecoration: "none",
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": { default: color.hover, ":active": color.selected } }, ":active": color.selected, ":is([aria-current=page])": color.selected },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	sheetIcon: { display: "inline-flex", color: color.muted },
 	sheetFooter: { display: "grid", gap: space.md, inlineSize: "100%" },

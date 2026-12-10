@@ -73,7 +73,7 @@ const styles = stylex.create({
 		minHeight: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": density.control },
 		paddingInlineStart: space.md, paddingInlineEnd: space.sm, borderRadius: corner.control,
 		color: color.fg, textDecoration: "none", fontSize: font.sm,
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	assistantName: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: weight.medium },
 	meta: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },

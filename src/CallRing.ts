@@ -46,7 +46,7 @@ const styles = stylex.create({
 		backgroundColor: color.success,
 		pointerEvents: "none",
 		animationName: { default: pulse, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "1.6s",
+		animationDuration: motion.pulse,
 		animationIterationCount: "infinite",
 		animationTimingFunction: motion.ease,
 		opacity: { default: null, "@media (prefers-reduced-motion: reduce)": 0 },

@@ -5,7 +5,7 @@ import { Chip } from "../../../Chip.ts"
 import { Textarea } from "../../../FormControls.ts"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, motion, space, weight } from "../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, weight, stroke } from "../../../tokens.stylex.ts"
 import { areaCells, areaName, cellNames, imageOps, needsImage, needsLayer, opLabels, promptLabels, takesCount, takesPrompt } from "../domain/Imagery.ts"
 import { ImageStudioLogic, ImageStudioMessage as Message, studioBlocked } from "./ImageStudio.core.ts"
 
@@ -39,7 +39,7 @@ const styles = stylex.create({
 		// lines on a picture are white in either theme
 		borderWidth: 1, borderStyle: "dashed", borderColor: "rgb(255 255 255 / 0.7)",
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		":focus-visible": { outlineWidth: 2, outlineStyle: "solid", outlineColor: color.focusRing, outlineOffset: -2 },
+		":focus-visible": { outlineWidth: 2, outlineStyle: "solid", outlineColor: color.focusRing, outlineOffset: `calc(-1 * ${stroke.focusGap})` },
 	},
 	cellKept: { backgroundColor: color.scrim },
 	cellOn: { borderStyle: "solid", borderWidth: 2, borderColor: "rgb(255 255 255)" },

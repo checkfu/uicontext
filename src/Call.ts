@@ -167,7 +167,7 @@ const pseudo = stylex.create({
 			pointerEvents: "none",
 			opacity: 0,
 			animationName: { default: pulse, "@media (prefers-reduced-motion: reduce)": "none" },
-			animationDuration: "1.2s",
+			animationDuration: motion.pulse,
 			animationIterationCount: "infinite",
 			animationTimingFunction: motion.ease,
 		},
@@ -271,7 +271,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color, color, transform",
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	controlOff: { backgroundColor: { default: `color-mix(in srgb, ${color.danger} 14%, ${color.panel})`, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.danger} 20%, ${color.panel})` } }, color: color.danger },
 	controlOn: { backgroundColor: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, color: color.panel },
@@ -325,7 +325,7 @@ const styles = stylex.create({
 	screenLive: { blockSize: "min(55svh, 52cqi)" },
 	barScreen: { position: "relative", aspectRatio: "16 / 9", borderRadius: corner.control, overflow: "hidden", backgroundColor: color.raised },
 	// an outline, drawn over a live camera as over a face
-	tileSpeaking: { outline: `3px solid ${color.success}`, outlineOffset: -3 },
+	tileSpeaking: { outline: `3px solid ${color.success}`, outlineOffset: `calc(-1 * ${stroke.focusGap})` },
 	screen: { gridColumnStart: "1", gridColumnEnd: "-1", gridRowEnd: "span 2", backgroundColor: color.selected },
 	screenText: { fontSize: font.sm, color: color.muted },
 	tileName: {
@@ -350,7 +350,7 @@ const styles = stylex.create({
 	stageLeave: { marginInlineStart: 0 },
 	icon: { display: "block" },
 	// someone asked in who hasn't picked up: faded, breathing
-	ringing: { display: "grid", opacity: 0.5, animationName: { default: pulse, "@media (prefers-reduced-motion: reduce)": "none" }, animationDuration: "1.6s", animationIterationCount: "infinite", animationTimingFunction: motion.ease },
+	ringing: { display: "grid", opacity: 0.5, animationName: { default: pulse, "@media (prefers-reduced-motion: reduce)": "none" }, animationDuration: motion.pulse, animationIterationCount: "infinite", animationTimingFunction: motion.ease },
 	chat: { position: "relative" },
 	chatCount: {
 		position: "absolute",

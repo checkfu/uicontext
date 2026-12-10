@@ -74,7 +74,7 @@ const styles = stylex.create({
 		"::after": { content: "''", position: "absolute", inset: 0 },
 		borderRadius: corner.control,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	box: { position: "relative", zIndex: 1, display: "inline-flex" },
 	text: { display: "flex", flexDirection: "column", minWidth: 0 },

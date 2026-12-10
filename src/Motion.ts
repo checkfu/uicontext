@@ -23,7 +23,7 @@ const band = {
 	pointerEvents: "none",
 	transform: "translateX(-100%)",
 	animationName: { default: sweep, "@media (prefers-reduced-motion: reduce)": "none" },
-	animationDuration: "1.4s",
+	animationDuration: motion.sweep,
 	animationIterationCount: "infinite",
 	animationTimingFunction: "linear",
 } as const

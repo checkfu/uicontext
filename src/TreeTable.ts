@@ -292,7 +292,7 @@ const styles = stylex.create({
 			":is([aria-selected=true])": color.selected,
 		},
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		cursor: "default",
 	},
 	disabled: { color: color.faint, cursor: "not-allowed" },
@@ -307,7 +307,7 @@ const styles = stylex.create({
 		borderBlockEndStyle: "solid",
 		borderBlockEndColor: stylex.firstThatWorks(gridVars.line, color.line),
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	// a touch row is 44px inside its rule, so the cells that clip still hold a 44px target
 	compact: { blockSize: { default: 32, "@media (pointer: coarse)": 45 } },

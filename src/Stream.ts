@@ -165,7 +165,7 @@ const styles = stylex.create({
 		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	codePre: {
 		margin: 0,
@@ -178,7 +178,7 @@ const styles = stylex.create({
 		lineHeight: 1.6,
 		tabSize: 2,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 })
 

@@ -40,7 +40,7 @@ const styles = stylex.create({
 	link: {
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
 	},
@@ -77,7 +77,7 @@ const styles = stylex.create({
 		textAlign: "start",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
 	},

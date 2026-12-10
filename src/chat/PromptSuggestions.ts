@@ -66,7 +66,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	title: { fontSize: font.sm, fontWeight: weight.semibold, overflowWrap: "anywhere" },
 	chips: {
@@ -103,7 +103,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	chipMark: { flexShrink: 0, color: color.muted },
 	detail: { color: color.muted, fontSize: font.sm, lineHeight: 1.45, overflowWrap: "anywhere" },

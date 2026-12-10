@@ -55,7 +55,7 @@ const styles = stylex.create({
 			":is([aria-selected=true])": color.selected,
 		},
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	disabled: { color: color.faint, cursor: "not-allowed" },
 	chevron: {

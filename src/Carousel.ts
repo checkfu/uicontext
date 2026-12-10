@@ -171,7 +171,7 @@ const styles = stylex.create({
 		"::-webkit-scrollbar": { display: "none" },
 		borderRadius: corner.card,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	slide: {
 		flexShrink: 0,
@@ -210,7 +210,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	prev: { insetInlineStart: -12 },
 	next: { insetInlineEnd: -12 },

@@ -256,7 +256,7 @@ const styles = stylex.create({
 		fontWeight: weight.medium,
 		textDecoration: "none",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	footCurrent: { color: color.fg, backgroundColor: color.selected },
 	footButton: { inlineSize: "100%", borderWidth: 0, fontFamily: "inherit", textAlign: "start", cursor: "pointer" },

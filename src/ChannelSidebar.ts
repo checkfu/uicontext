@@ -220,7 +220,7 @@ const styles = stylex.create({
 		textAlign: "start",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	// the section a dragged row is over
 	sectionOver: { backgroundColor: { default: null, ":is([data-drag-over])": color.hover }, borderRadius: corner.control },
@@ -246,7 +246,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		textDecoration: "none",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		WebkitTapHighlightColor: "transparent",
 	},
 	rowTall: { alignItems: "center", minBlockSize: 60, paddingBlock: space.sm },

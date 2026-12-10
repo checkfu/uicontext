@@ -11,7 +11,7 @@ import { formatKeys, Kbd, KeyHint } from "./Kbd.ts"
 import { ariaShortcut, Menu, type MenuEntry } from "./Menu.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, family, state } from "./tokens.stylex.ts"
 import { FileName } from "./FileList.ts"
 import { mentionSegments, pathsIn } from "./Mention.ts"
 import { type Received, ReceiveFiles } from "./upload/Receive.ts"
@@ -290,11 +290,11 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		cursor: "pointer",
 		outline: { default: "none", ":focus-within": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 		// a finger gets 44px around the small round button
 		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 	},
-	attachDisabled: { opacity: 0.5, cursor: "not-allowed", pointerEvents: "none" },
+	attachDisabled: { opacity: state.disabled, cursor: "not-allowed", pointerEvents: "none" },
 	file: { opacity: 0 },
 	icon16: { display: "block", width: 16, height: 16 },
 	// quotes sit above the text as one-line chips, each behind a bar like a quote in the message
@@ -361,7 +361,7 @@ const styles = stylex.create({
 	retry: {
 		flexShrink: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.accent, fontFamily: "inherit", fontSize: font.xs, fontWeight: weight.semibold,
 		cursor: "pointer", textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 1,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap,
 	},
 	// a hairline along the card's foot fills as the file goes up
 	track: { position: "absolute", insetInline: space.sm, insetBlockEnd: 3, blockSize: 3, borderRadius: corner.pill, backgroundColor: color.hover, overflow: "hidden" },
@@ -387,7 +387,7 @@ const styles = stylex.create({
 		transitionProperty: "opacity",
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 1,
+		outlineOffset: stroke.focusGap,
 		// a 20px dot looks right on the card; a finger gets 40px around it
 		"::after": { content: '""', position: "absolute", inset: -10 },
 	},
@@ -398,10 +398,10 @@ const styles = stylex.create({
 		paddingInline: 0,
 		borderRadius: corner.pill,
 		// unavailable reads as the same button, faded: never a dead gray
-		opacity: { default: 1, ":disabled": 0.3 },
+		opacity: { default: 1, ":disabled": state.disabled },
 	},
 	// Send as words ("Save"), for a composer that edits
-	sendWords: { height: density.control, paddingInline: space.lg, borderRadius: corner.pill, opacity: { default: 1, ":disabled": 0.3 } },
+	sendWords: { height: density.control, paddingInline: space.lg, borderRadius: corner.pill, opacity: { default: 1, ":disabled": state.disabled } },
 	stopIcon: { display: "block", width: 10, height: 10, borderRadius: `calc(${corner.tag} - 4px)`, backgroundColor: "currentColor" },
 	// Send and its schedule menu read as one control
 	split: { display: "inline-flex", alignItems: "center", gap: 2, flexShrink: 0 },

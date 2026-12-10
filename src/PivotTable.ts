@@ -168,7 +168,7 @@ const styles = stylex.create({
 		fontWeight: weight.semibold,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	arrow: { color: color.muted, inlineSize: 10 },
 	rowHead: { paddingBlock: space.sm, paddingInline: space.md, textAlign: "start", fontWeight: weight.medium, whiteSpace: "nowrap", borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },

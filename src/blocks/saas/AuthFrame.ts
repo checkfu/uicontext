@@ -66,7 +66,7 @@ export const authStyles = stylex.create({
 		textDecoration: "none",
 		borderRadius: corner.tag,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 4,
+		outlineOffset: stroke.focusGap,
 	},
 	card: {
 		boxSizing: "border-box",
@@ -138,7 +138,7 @@ export const authStyles = stylex.create({
 		cursor: "pointer",
 		borderRadius: `calc(${corner.tag} - 4px)`,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 		transitionProperty: "text-decoration-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,

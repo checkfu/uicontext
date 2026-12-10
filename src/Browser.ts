@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { spinning } from "./Loop.ts"
 import { type Style, sx } from "./Sx.ts"
-import { choice, color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { choice, color, corner, density, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { browserLabels } from "./locale/en/browser.ts"
 
@@ -76,7 +76,7 @@ const styles = stylex.create({
 	tabButton: {
 		display: "flex", alignItems: "center", gap: space.sm, flexGrow: 1, minWidth: 0, height: "100%", padding: 0, borderWidth: 0,
 		backgroundColor: "transparent", color: "inherit", font: "inherit", textAlign: "start", cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2, borderRadius: `calc(${corner.control} - 2px)`,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})`, borderRadius: `calc(${corner.control} - 2px)`,
 		"::after": { content: '""', position: "absolute", inset: 0 },
 	},
 	tabTitle: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
@@ -88,7 +88,7 @@ const styles = stylex.create({
 		width: { default: `calc(${density.control} - 4px)`, [coarse]: density.control }, height: { default: `calc(${density.control} - 4px)`, [coarse]: density.control }, padding: 0,
 		borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg }, ":disabled": color.faint }, cursor: { default: "pointer", ":disabled": "default" },
-		opacity: { default: 1, ":disabled": 0.45 },
+		opacity: { default: 1, ":disabled": state.disabled },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		transform: { default: "none", ":active:not(:disabled)": `scale(${motion.press})` },

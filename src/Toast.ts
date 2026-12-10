@@ -66,7 +66,7 @@ const styles = stylex.create({
 		color: color.fg,
 		overflow: "visible",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 4,
+		outlineOffset: stroke.focusGap,
 		pointerEvents: "none",
 	},
 	toast: {
@@ -88,7 +88,7 @@ const styles = stylex.create({
 		fontFamily: family.sans,
 		pointerEvents: "auto",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 		gridRow: "1",
 		gridColumn: "1",
 		// rises and fades in, and leaves the same way, faster: transitions, so a toast that arrives while

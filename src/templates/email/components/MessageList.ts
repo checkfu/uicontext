@@ -31,7 +31,7 @@ const styles = stylex.create({
 	underArchive: { display: "flex", alignItems: "center", justifyContent: "end", gap: space.sm, paddingInlineEnd: space.xl, backgroundColor: color.success },
 	face: { position: "relative", display: "grid", gridTemplateColumns: "36px minmax(0, 1fr) 32px", columnGap: space.md, alignItems: "start",
 		paddingBlock: space.md, paddingInlineStart: space.lg, paddingInlineEnd: space.sm, backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
-		touchAction: "pan-y", outline: { default: "none", [stylex.when.descendant(":focus-visible", linkMarker)]: `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
+		touchAction: "pan-y", outline: { default: "none", [stylex.when.descendant(":focus-visible", linkMarker)]: `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },
 	cursor: { boxShadow: `inset 2px 0 0 ${color.fg}` },
 	current: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },

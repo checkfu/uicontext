@@ -193,7 +193,7 @@ const styles = stylex.create({
 		fontSize: font.xs,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 1,
+		outlineOffset: stroke.focusGap,
 	},
 	actions: { display: "flex", gap: space.sm },
 })

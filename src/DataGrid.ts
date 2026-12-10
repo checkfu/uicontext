@@ -1025,7 +1025,7 @@ const styles = stylex.create({
 		overflow: "auto",
 		overscrollBehavior: "contain",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		// a fade 32px wide sits just past the right edge, so nothing fades until the grid scrolls
 		// sideways; the scroll timeline slides it in while columns remain to the right
 		maskImage: "linear-gradient(to right, black calc(100% - 32px), transparent)",
@@ -1069,7 +1069,7 @@ const styles = stylex.create({
 		userSelect: "none",
 		cursor: "default",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	thInner: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
 	thLabel: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" },
@@ -1220,7 +1220,7 @@ const styles = stylex.create({
 		textAlign: "start",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	menuDanger: { color: color.danger },
 	addColumn: { padding: 0, textAlign: "center" },
@@ -1234,7 +1234,7 @@ const styles = stylex.create({
 		fontSize: font.lg,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	groupRow: {},
 	groupCell: {
@@ -1247,7 +1247,7 @@ const styles = stylex.create({
 		borderBottomColor: stylex.firstThatWorks(gridVars.line, color.line),
 		cursor: "default",
 		outline: { default: "none", ":focus": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	groupInner: {
 		position: "sticky",
@@ -1309,7 +1309,7 @@ const styles = stylex.create({
 		borderInlineEndColor: stylex.firstThatWorks(gridVars.line, color.line),
 		cursor: "default",
 		outline: { default: "none", ":focus": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	tdEditing: { paddingInline: 0, outline: { default: "none", ":focus": "2px solid transparent" } },
 	tdPending: { color: color.muted },

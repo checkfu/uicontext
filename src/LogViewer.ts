@@ -112,7 +112,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -1,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	levels: { display: "flex", flexWrap: "wrap", gap: 2 },
 	toggle: {

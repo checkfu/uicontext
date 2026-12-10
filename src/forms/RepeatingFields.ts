@@ -5,7 +5,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { Button } from "../Button.ts"
 import { formatCount } from "../domain/Format.ts"
 import { type Style, sx, visuallyHidden } from "../Sx.ts"
-import { color, corner, elevation, font, motion, space, density, weight, stroke } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, density, weight, stroke, state } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { rowsVars } from "./repeatingFields.stylex.ts"
 import { labels, localeSource } from "../Locale.ts"
@@ -89,9 +89,9 @@ const styles = stylex.create({
 		},
 		color: { default: color.muted, ":disabled": color.faint },
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
-		opacity: { default: 1, ":disabled": 0.5 },
+		opacity: { default: 1, ":disabled": state.disabled },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		transform: { default: null, ":active:not(:disabled)": `scale(${motion.press})` },
 		transitionProperty: "background-color, transform",
 		transitionDuration: motion.fast,

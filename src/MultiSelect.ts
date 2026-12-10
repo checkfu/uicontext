@@ -8,7 +8,7 @@ import { motionStyles } from "./Motion.ts"
 import { sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
 import { labels, localeSource } from "./Locale.ts"
@@ -131,7 +131,7 @@ const styles = stylex.create({
 		borderRadius: `calc(${corner.control} - 2px)`,
 		fontSize: font.base,
 		cursor: { default: "default", ":is([data-disabled])": "not-allowed" },
-		opacity: { default: 1, ":is([data-disabled])": 0.5 },
+		opacity: { default: 1, ":is([data-disabled])": state.disabled },
 		backgroundColor: { default: "transparent", ":is([data-highlighted])": color.hover },
 	},
 	box: {

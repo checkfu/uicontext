@@ -10,7 +10,7 @@ import { sx, liveRegion } from "./Sx.ts"
 import { relativeTime } from "./domain/Time.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, family, state } from "./tokens.stylex.ts"
 import { Attribution, AttributionData } from "./Attribution.ts"
 import { safeHref } from "./Blocks.ts"
 import { Prose } from "./Prose.ts"
@@ -168,7 +168,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		outline: { default: "none", ":focus": "2px solid transparent" },
 		"::after": { content: '""', position: "absolute", inset: 0, borderRadius: corner.card },
-		":focus-visible::after": { outline: `${stroke.focus} solid ${color.focusRing}`, outlineOffset: 2 },
+		":focus-visible::after": { outline: `${stroke.focus} solid ${color.focusRing}`, outlineOffset: stroke.focusGap },
 	},
 	meta: { display: "flex", alignItems: "center", gap: space.sm, fontSize: font.xs, color: color.muted, minWidth: 0, flexWrap: "wrap", fontVariantNumeric: "tabular-nums" },
 	status: { fontWeight: weight.medium },
@@ -306,7 +306,7 @@ const styles = stylex.create({
 		tabSize: 2,
 		color: color.fg,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	codeLine: { display: "block", paddingInlineEnd: space.xl, whiteSpace: "pre" },
 	lineNo: {
@@ -871,7 +871,7 @@ const linkStyles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	mark: {
 		display: "grid",
@@ -1090,7 +1090,7 @@ const panelStyles = stylex.create({
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: { default: color.muted, ":disabled": color.faint },
 		cursor: { default: "pointer", ":disabled": "default" },
-		opacity: { default: 1, ":disabled": 0.5 },
+		opacity: { default: 1, ":disabled": state.disabled },
 		textDecoration: "none",
 		transform: { default: "none", ":active:not(:disabled)": `scale(${motion.press})` },
 		transitionProperty: "background-color, transform",
@@ -1117,7 +1117,7 @@ const panelStyles = stylex.create({
 		fontVariantLigatures: "none",
 		tabSize: 2,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	line: { display: "block", paddingInlineEnd: space.xl, whiteSpace: "pre" },
 	lineNo: { display: "inline-block", minWidth: "3ch", paddingInline: space.md, marginInlineEnd: space.sm, textAlign: "end", color: color.faint, userSelect: "none", fontVariantNumeric: "tabular-nums" },

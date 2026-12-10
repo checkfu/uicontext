@@ -146,7 +146,7 @@ const styles = stylex.create({
 		color: "#18181b",
 		boxShadow: elevation.raised,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "transform",
 		transitionDuration: motion.fast,

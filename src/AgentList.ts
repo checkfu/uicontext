@@ -43,7 +43,7 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.ease,
 		transform: { default: "none", ":active": `scale(calc((1 + ${motion.press}) / 2))` },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		cursor: "pointer",
 		width: "100%",
 		boxSizing: "border-box",
@@ -81,7 +81,7 @@ const styles = stylex.create({
 	pin: {
 		position: "relative", display: "flex", flexDirection: "column", alignItems: "center", gap: space.sm, scrollSnapAlign: "start",
 		minWidth: 0, paddingBlock: space.md, paddingInline: space.xs, borderRadius: corner.card, color: color.muted, textDecoration: "none",
-		fontSize: font.xs, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
+		fontSize: font.xs, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 	},

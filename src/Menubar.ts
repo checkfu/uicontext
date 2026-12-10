@@ -71,7 +71,7 @@ const styles = stylex.create({
 		cursor: "default",
 		whiteSpace: "nowrap",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
 	},

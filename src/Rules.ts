@@ -297,7 +297,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		whiteSpace: "nowrap",
 		outline: { default: "none", ":focus-within": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 1,
+		outlineOffset: stroke.focusGap,
 	},
 	segmentOn: { backgroundColor: color.panel, boxShadow: elevation.control },
 	segmentInherited: { backgroundColor: `color-mix(in srgb, ${color.panel} 55%, transparent)` },

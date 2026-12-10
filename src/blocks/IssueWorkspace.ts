@@ -34,7 +34,7 @@ const styles = stylex.create({
 		borderWidth: 0, borderRadius: corner.control, textAlign: "start", color: color.fg, fontFamily: "inherit", fontSize: font.base,
 		cursor: "pointer", backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		outlineWidth: { default: 0, ":focus-visible": 2 }, outlineStyle: "solid", outlineColor: color.focusRing, outlineOffset: -2,
+		outlineWidth: { default: 0, ":focus-visible": 2 }, outlineStyle: "solid", outlineColor: color.focusRing, outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	selected: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	key: { color: color.faint, fontSize: font.xs, fontFamily: family.mono, fontVariantNumeric: "tabular-nums" },

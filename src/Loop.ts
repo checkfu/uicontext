@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex"
 import type { Style } from "./Sx.ts"
 import { color, motion } from "./tokens.stylex.ts"
 
-// The kit's loops, so every spinner, live dot and caret keeps one speed. With reduced motion a
+// The kit's loops, at the theme's speeds (motion.spin, pulse, blink, sweep). With reduced motion a
 // spinner breathes in place, so the wait still shows; the rest hold still.
 const turn = stylex.keyframes({ to: { rotate: "360deg" } })
 const breathe = stylex.keyframes({ "0%, 100%": { opacity: 1 }, "50%": { opacity: 0.4 } })
@@ -16,19 +16,19 @@ const loops = stylex.create({
 		transformBox: "fill-box",
 		transformOrigin: "center",
 		animationName: { default: turn, "@media (prefers-reduced-motion: reduce)": breathe },
-		animationDuration: { default: "0.8s", "@media (prefers-reduced-motion: reduce)": "2s" },
+		animationDuration: { default: motion.spin, "@media (prefers-reduced-motion: reduce)": `calc(${motion.spin} * 2.5)` },
 		animationTimingFunction: "linear",
 		animationIterationCount: "infinite",
 	},
 	pulsing: {
 		animationName: { default: dip, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "1.6s",
+		animationDuration: motion.pulse,
 		animationTimingFunction: motion.easeInOut,
 		animationIterationCount: "infinite",
 	},
 	blinking: {
 		animationName: { default: blink, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "1s",
+		animationDuration: motion.blink,
 		animationIterationCount: "infinite",
 	},
 	textSweep: {
@@ -38,7 +38,7 @@ const loops = stylex.create({
 		backgroundClip: "text",
 		WebkitBackgroundClip: "text",
 		animationName: { default: pass, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "1.6s",
+		animationDuration: motion.sweep,
 		animationTimingFunction: "linear",
 		animationIterationCount: "infinite",
 	},

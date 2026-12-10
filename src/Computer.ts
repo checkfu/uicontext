@@ -505,7 +505,7 @@ const previewStyles = stylex.create({
 	frame: {
 		position: "relative", display: "block", width: "100%", aspectRatio: "16 / 10", padding: 0, overflow: "hidden",
 		borderWidth: 0, borderRadius: corner.card, backgroundColor: color.raised, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
-		cursor: "zoom-in", outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2,
+		cursor: "zoom-in", outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap,
 		transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		transform: { default: "none", ":active": `scale(calc((1 + ${motion.press}) / 2))` },
 	},

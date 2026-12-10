@@ -284,7 +284,7 @@ const styles = stylex.create({
 		cursor: { default: "grab", ":active": "grabbing" },
 		touchAction: "none",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: -2,
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	moveHint: {
 		position: "absolute",
@@ -468,7 +468,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		overflow: "hidden",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: stroke.focusGap,
 	},
 	swatchImage: { display: "block", width: "100%", height: "100%", objectFit: "cover" },
 	remove: {
