@@ -69,7 +69,7 @@ const styles = themed((t) => ({
 		borderWidth: t.stroke.hairline,
 		borderColor: t.color.line,
 	},
-	kindText: { fontSize: 11, lineHeight: 13, color: t.color.fg },
+	kindText: { fontSize: t.font.xs, lineHeight: 13, color: t.color.fg },
 	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	what: { ...t.type.body, color: t.color.muted },
 	whatUnread: { color: t.color.fg, fontWeight: t.weight.semibold },

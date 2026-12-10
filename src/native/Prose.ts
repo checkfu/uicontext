@@ -32,7 +32,7 @@ const styles = themed((t) => {
 		root: { gap: t.space.lg },
 		body: { ...t.type.body, color: t.color.fg },
 		// a conversation reads a size up
-		reading: { fontSize: 16, lineHeight: 23 },
+		reading: { fontSize: t.font.lg, lineHeight: 23 },
 		heading1: { ...t.type.section, color: t.color.fg },
 		heading2: { ...t.type.cardTitle, fontSize: t.font.lg, color: t.color.fg },
 		heading3: { ...t.type.cardTitle, color: t.color.fg },
@@ -62,7 +62,7 @@ const styles = themed((t) => {
 		caret: { color: t.color.faint },
 		mention: { color: t.color.info, fontWeight: t.weight.medium },
 		mentionAgent: { color: t.color.agent },
-		cite: { ...t.type.meta, fontSize: 12, fontWeight: t.weight.semibold, color: t.color.accent, backgroundColor: t.color.selected, fontVariant: ["tabular-nums"] },
+		cite: { ...t.type.meta, fontSize: t.font.meta, fontWeight: t.weight.semibold, color: t.color.accent, backgroundColor: t.color.selected, fontVariant: ["tabular-nums"] },
 	} as const
 })
 

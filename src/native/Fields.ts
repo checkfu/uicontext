@@ -28,7 +28,8 @@ const styles = themed((t) => ({
 	dot: { width: 8, height: 8, borderRadius: 4 },
 	chip: { flexDirection: "row", alignItems: "center", gap: t.space.xs, paddingHorizontal: t.space.sm, paddingVertical: 2, borderRadius: t.corner.tag, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel, maxWidth: "100%" },
 	chipText: { ...t.type.meta, color: t.color.fg, flexShrink: 1 },
-	mark: { ...t.type.meta, fontSize: 10, fontWeight: t.weight.semibold, color: t.color.muted },
+	mark: { ...t.type.meta, fontSize: t.font.xxs, fontWeight: t.weight.semibold, color: t.color.muted },
+	// fixed shape: a star glyph drawn at one size
 	star: { fontSize: 16, color: t.color.lineStrong },
 	starOn: { color: t.color.caution },
 	ring: { width: 20, height: 20, borderRadius: 10, borderWidth: 1, borderStyle: "dashed", borderColor: t.color.lineStrong },

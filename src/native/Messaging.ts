@@ -30,7 +30,7 @@ const styles = themed((t) => ({
 	ink: { backgroundColor: t.color.fg },
 	tint: { backgroundColor: mix(t.color.info, t.color.panel, 0.14) },
 	theirs: { backgroundColor: t.color.selected },
-	text: { ...t.type.body, fontSize: 16, lineHeight: 22, color: t.color.fg },
+	text: { ...t.type.body, fontSize: t.font.lg, lineHeight: 22, color: t.color.fg },
 	inkText: { color: t.color.panel },
 	mention: { fontWeight: t.weight.semibold, color: t.color.info },
 	mentionInk: { color: t.color.panel, textDecorationLine: "underline" },

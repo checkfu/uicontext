@@ -81,7 +81,7 @@ const styles = themed((t) => ({
 	leave: { marginStart: "auto", width: 56, backgroundColor: t.color.danger },
 	pressed: { opacity: 0.6 },
 	count: { position: "absolute", top: -2, end: -2, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: t.corner.pill, backgroundColor: t.color.fg, alignItems: "center", justifyContent: "center" },
-	countText: { fontSize: 10, fontWeight: t.weight.semibold, color: t.color.panel, fontVariant: ["tabular-nums"] },
+	countText: { fontSize: t.font.xxs, fontWeight: t.weight.semibold, color: t.color.panel, fontVariant: ["tabular-nums"] },
 	stageArea: { flex: 1, backgroundColor: t.color.app },
 	stage: { flex: 1, gap: t.space.lg, padding: t.space.lg },
 	tilesScroll: { flex: 1, marginHorizontal: -t.space.lg },

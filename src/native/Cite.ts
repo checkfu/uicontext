@@ -17,7 +17,7 @@ const { t } = labels(citeLabels)
 
 const styles = themed((t) => ({
 	text: { ...t.type.body, fontSize: t.font.lg, lineHeight: 26, color: t.color.fg },
-	marker: { ...t.type.meta, fontSize: 12, fontWeight: t.weight.semibold, color: t.color.accent, backgroundColor: t.color.selected, fontVariant: ["tabular-nums"] },
+	marker: { ...t.type.meta, fontSize: t.font.meta, fontWeight: t.weight.semibold, color: t.color.accent, backgroundColor: t.color.selected, fontVariant: ["tabular-nums"] },
 	gone: { color: t.color.faint, textDecorationLine: "line-through" },
 	list: { gap: t.space.xxs },
 	item: { flexDirection: "row", gap: t.space.md, paddingVertical: t.space.md, paddingHorizontal: t.space.md, borderRadius: t.corner.control },
@@ -27,7 +27,7 @@ const styles = themed((t) => ({
 	body: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	host: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
 	mark: { width: 16, height: 16, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: t.color.selected },
-	markText: { fontSize: 9, fontWeight: t.weight.bold, color: t.color.fg, textTransform: "uppercase" },
+	markText: { fontSize: t.font.xxs, fontWeight: t.weight.bold, color: t.color.fg, textTransform: "uppercase" },
 	hostName: { ...t.type.meta, color: t.color.muted, flexShrink: 1 },
 	title: { ...t.type.body, fontWeight: t.weight.semibold, color: t.color.fg },
 	snippet: { ...t.type.body, color: t.color.muted },

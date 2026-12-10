@@ -168,7 +168,7 @@ const styles = themed((t) => ({
 	file: { flexDirection: "row", alignItems: "center", gap: t.space.sm, padding: t.space.xs, flexBasis: "100%", borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised },
 	fileFailed: { borderColor: t.color.danger },
 	tile: { width: 40, height: 40, borderRadius: t.corner.control - 2, alignItems: "center", justifyContent: "center", backgroundColor: t.color.hover },
-	tileText: { fontSize: 9, fontWeight: t.weight.semibold, color: t.color.muted, letterSpacing: 0.3 },
+	tileText: { fontSize: t.font.xxs, fontWeight: t.weight.semibold, color: t.color.muted, letterSpacing: 0.3 },
 	fileText: { flex: 1, minWidth: 0 },
 	fileName: { ...t.type.body, color: t.color.fg },
 	fileState: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
