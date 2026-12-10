@@ -1342,7 +1342,7 @@ export const ViewToolbarMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the icon and color picker opened or closed */
 	ToggledMarkPanel: { open: Schema.Boolean },
 	/** a new icon or color for a saved view: from the picker, or an agent */
-	ChangedViewMark: { view: Schema.String, mark: ViewMark },
+	PickedViewMark: { view: Schema.String, mark: ViewMark },
 })
 export type ViewToolbarMessage = typeof ViewToolbarMessage.Type
 
@@ -1489,7 +1489,7 @@ const ViewToolbarAgent = Agent.contract({
 				(props.views ?? []).some((v) => v.id === message.view) ? undefined : `There's no view ${message.view}.`,
 			targetOf: (_model, _props, message: { readonly view: string }) => ({ view: message.view }),
 		},
-		ChangedViewMark: {
+		PickedViewMark: {
 			description: `Give a saved view an icon and a color: { view: its id, mark: { icon: one of ${ViewIcon.literals.join(", ")} or null, tone: one of ${OptionTone.literals.join(", ")} or null } }`,
 			enabled: (_model, props) => props.locked === undefined && (props.views ?? []).length > 0,
 			check: (_model, props, message: { readonly view: string }) =>
@@ -1956,7 +1956,7 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 			PickedMarkView: ({ view: id }) =>
 				props.locked !== undefined || id !== props.active ? $.model : $.evolve({ marking: id, marked: null, deleting: null, renaming: null }),
 			ToggledMarkPanel: ({ open }) => (open || model.marking == null ? $.model : $.evolve({ marking: null, marked: null })),
-			ChangedViewMark: ({ view: id, mark }) => {
+			PickedViewMark: ({ view: id, mark }) => {
 				const saved = (props.views ?? []).find((v) => v.id === id)
 				if (saved === undefined || props.locked !== undefined) return $.model
 				const before = model.marking === id ? (model.marked ?? markOf(saved)) : markOf(saved)
@@ -2192,7 +2192,7 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 					ViewMarkPicker(h, {
 						name: markId,
 						mark: model.marked ?? markOf(active),
-						onChange: (mark) => ViewToolbarMessage.ChangedViewMark({ view: active.id, mark }),
+						onChange: (mark) => ViewToolbarMessage.PickedViewMark({ view: active.id, mark }),
 					}),
 				],
 			})

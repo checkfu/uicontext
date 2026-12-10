@@ -97,6 +97,6 @@ export interface KitContracts {
 	readonly ToolRules: "ClickedReset" | "PickedMode"
 	readonly UsageLimit: "ClickedClearLimit" | "ClickedRequestMore" | "SubmittedLimit"
 	readonly Vault: "ClickedReplace" | "ConfirmedRemove"
-	readonly ViewToolbar: "ClickedDeleteView" | "ClickedDuplicateView" | "ClickedResetView" | "ClickedSaveView" | "ClickedShareView" | "ClickedView" | "PickedEditField" | "PickedLayout" | "RequestedView" | "SubmittedNewView" | "SubmittedRename"
+	readonly ViewToolbar: "ClickedDeleteView" | "ClickedDuplicateView" | "ClickedResetView" | "ClickedSaveView" | "ClickedShareView" | "ClickedView" | "PickedEditField" | "PickedLayout" | "PickedViewMark" | "RequestedView" | "SubmittedNewView" | "SubmittedRename"
 	readonly WorkspaceList: "ClickedArchive" | "ClickedDone" | "ClickedGroup" | "ClickedNew" | "ClickedPick"
 }

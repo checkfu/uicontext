@@ -14,8 +14,8 @@ const tabs = [
 	{ label: "Windows", code: "winget install Relay", language: "text" },
 ]
 
-const tabsOf = (root: TestHost.TestRoot<any, any, any, any>) => root.all(Locator.attr("role", "tab")).map((n) => [Locator.textOf(n), n.attrs?.["aria-selected"]])
-const copyName = (root: TestHost.TestRoot<any, any, any, any>) => root.all(Locator.attr("aria-label")).map((n) => n.attrs?.["aria-label"]).find((name) => String(name).startsWith("Copy"))
+const tabsOf = <A, B, C, D>(root: TestHost.TestRoot<A, B, C, D>) => root.all(Locator.attr("role", "tab")).map((n) => [Locator.textOf(n), n.attrs?.["aria-selected"]])
+const copyName = <A, B, C, D>(root: TestHost.TestRoot<A, B, C, D>) => root.all(Locator.attr("aria-label")).map((n) => n.attrs?.["aria-label"]).find((name) => String(name).startsWith("Copy"))
 
 describe("code block tabs", () => {
 	it("shows the picked tab's code, else the first tab's, else its own", () => {

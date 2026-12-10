@@ -227,7 +227,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	},
 	avatar: { title: "Avatar", views: { native: ["src/native/Avatar.ts"] } },
 	"persona-avatar": { title: "Persona Avatar", views: { native: ["src/native/Persona.ts"] } },
-	"code-block": { title: "Code Block", core: "src/CodeBlock.core.ts", views: { native: ["src/native/CodeBlock.ts"] }, props: "CodeBlockProps" },
+	"code-block": { title: "Code Block", core: "src/CodeBlock.core.ts", views: { native: ["src/native/CodeBlock.ts"] }, props: "CodeBlockProps", skips: { native: { code: "read through the core's shownCode", tab: "read through the core's shownCode" } } },
 	"copy-button": { title: "Copy Button", core: "src/CopyButton.core.ts", views: { native: ["src/native/CopyButton.ts"] }, props: "CopyButtonProps", skips: { native: { value: "the core copies it; the button never shows it" } } },
 	"copy-actions": { title: "Copy Actions", core: "src/CopyActions.core.ts", views: { native: ["src/native/CopyActions.ts"] }, props: "CopyActionsProps" },
 	"date-range-picker": { title: "Date Range Picker", core: "src/DateRangePicker.core.ts", views: { native: ["src/native/DateRangePicker.ts"] }, props: "DateRangePickerProps", skips: { native: { id: "the browser's element id; a phone names it by its label" } } },
@@ -700,7 +700,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	"view-toolbar": {
 		title: "View Toolbar",
 		core: "src/ViewToolbar.core.ts",
-		views: { native: ["src/native/ViewToolbar.ts"] },
+		views: { native: ["src/native/ViewToolbar.ts", "src/native/ViewMark.ts"] },
 		props: "ViewToolbarProps",
 		skips: {
 			native: {
