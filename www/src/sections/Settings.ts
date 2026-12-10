@@ -91,7 +91,7 @@ export const SettingsPageSection = Html.component({
 										props: { label: "Behavior", agentId: "gallery-settings", items: model.items },
 										onEmit: {
 											RequestedSwitch: ({ id, on }) => Message.RequestedSwitch({ id, on }),
-											RequestedChoice: ({ id, value }) => Message.RequestedChoice({ id, value }),
+											RequestedOpen: () => undefined, RequestedChoice: ({ id, value }) => Message.RequestedChoice({ id, value }),
 										},
 									}),
 								],

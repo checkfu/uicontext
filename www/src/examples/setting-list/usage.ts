@@ -13,6 +13,6 @@ export const Notifications = (h: Html.H<typeof Message.Type>, items: ReadonlyArr
 		props: { label: "Notifications", items },
 		onEmit: {
 			RequestedSwitch: ({ id, on }) => Message.SwitchedSetting({ id, on }),
-			RequestedChoice: ({ id, value }) => Message.PickedSetting({ id, value }),
+			RequestedOpen: () => undefined, RequestedChoice: ({ id, value }) => Message.PickedSetting({ id, value }),
 		},
 	})

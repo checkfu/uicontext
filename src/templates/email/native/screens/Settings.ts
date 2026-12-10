@@ -183,7 +183,7 @@ export const SettingsScreen = Native.component({
 									{ id: "vacation-contacts", label: "Only people I know", description: "Skip senders who aren't in your contacts.", on: v.contactsOnly },
 								],
 							},
-							onEmit: { RequestedSwitch: ({ id, on }) => SettingsMessage.Switched({ id, on }), RequestedChoice: ({ id, value }) => SettingsMessage.PickedChoice({ id, value }) },
+							onEmit: { RequestedSwitch: ({ id, on }) => SettingsMessage.Switched({ id, on }), RequestedOpen: () => undefined, RequestedChoice: ({ id, value }) => SettingsMessage.PickedChoice({ id, value }) },
 						}),
 						h.view.key("fields").style(s.fields).children(
 							TextField(h, { key: "subject", label: "Subject", value: v.subject, disabled: !v.on, onChange: (value) => SettingsMessage.EditedVacation({ field: "subject", value }), testID: "vacation-subject" }),
@@ -207,7 +207,7 @@ export const SettingsScreen = Native.component({
 										value: settings.defaultSignature ?? "none",
 									}],
 								},
-								onEmit: { RequestedSwitch: ({ id, on }) => SettingsMessage.Switched({ id, on }), RequestedChoice: ({ id, value }) => SettingsMessage.PickedChoice({ id, value }) },
+								onEmit: { RequestedSwitch: ({ id, on }) => SettingsMessage.Switched({ id, on }), RequestedOpen: () => undefined, RequestedChoice: ({ id, value }) => SettingsMessage.PickedChoice({ id, value }) },
 							}),
 							...settings.signatures.map((sig) =>
 								h.view.key(sig.id).style(s.fields).children(
