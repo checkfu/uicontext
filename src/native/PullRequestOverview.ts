@@ -9,11 +9,12 @@ import {
 } from "../PullRequestOverview.core.ts"
 import { Avatar } from "./Avatar.ts"
 import { Button } from "./Button.ts"
+import { DiffStat } from "./DiffStat.ts"
 import { Menu } from "./Menu.ts"
 import { PathIcon } from "./Icon.ts"
 import { Progress } from "./Progress.ts"
 import { StatusBadge } from "./StatusBadge.ts"
-import { lineOf, themed, themeOf } from "./Theme.ts"
+import { themed, themeOf } from "./Theme.ts"
 
 export {
 	type BranchSync, checksProgress, issueActions, type LinkedIssue, type OverviewReviewer, type PullRequestOverviewData, reviewerGroups,
@@ -48,19 +49,18 @@ const styles = themed((t) => ({
 	head: { flexDirection: "row", alignItems: "flex-start", gap: t.space.md },
 	headText: { flex: 1, minWidth: 0, gap: t.space.xs },
 	title: { ...t.type.section, color: t.color.fg },
-	titleLarge: { ...t.type.section, fontSize: 22, lineHeight: lineOf(t, "title", 22), color: t.color.fg },
+	titleLarge: { ...t.type.pageTitle, color: t.color.fg },
 	number: { color: t.color.faint, fontWeight: t.weight.regular },
 	byline: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.sm },
+	branches: { flexDirection: "row", alignItems: "center", gap: t.space.sm, minWidth: 0 },
+	headBranch: { flexShrink: 1 },
 	meta: { ...t.type.meta, color: t.color.muted },
 	branch: { ...t.type.code, fontSize: t.type.meta.fontSize, color: t.color.fg, backgroundColor: t.color.selected, borderRadius: t.corner.tag, paddingHorizontal: t.space.xs, overflow: "hidden" },
-	add: { ...t.type.code, fontSize: t.type.meta.fontSize, color: t.color.success },
-	del: { ...t.type.code, fontSize: t.type.meta.fontSize, color: t.color.danger },
 	issue: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.sm, minHeight: t.density.field, paddingHorizontal: t.space.md, paddingVertical: t.space.xxs, borderRadius: t.corner.control, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line },
 	issueNone: { ...t.type.meta, color: t.color.muted, flex: 1 },
 	issueKey: { ...t.type.code, fontSize: t.type.meta.fontSize, color: t.color.muted },
 	issueTitle: { ...t.type.meta, color: t.color.fg, flex: 1, minWidth: 0 },
 	section: { gap: t.space.sm },
-	badgeRow: { flexDirection: "row" },
 	term: { ...t.type.meta, fontWeight: t.weight.medium, color: t.color.faint },
 	card: { gap: t.space.md, padding: t.space.lg, borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	group: { gap: t.space.xs },
@@ -107,12 +107,15 @@ export const PullRequestOverview = <M, R = never>(h: Native.H<M>, o: PullRequest
 			h.view.style(s.headText).children(
 				h.text.style(o.headingLevel === 1 ? s.titleLarge : s.title).prop("role", "heading").children(pr.title, h.text.style(s.number).children(` #${formatNumber(pr.number)}`)),
 				h.view.style(s.byline).children(
+					StatusBadge(h, { tone: STATE_TONES[pr.state], label: t(h, `pullRequestOverview.${pr.state}`) }),
 					h.text.style(s.meta).children(pr.author),
+					pr.additions !== undefined && pr.deletions !== undefined && DiffStat(h, { additions: pr.additions, deletions: pr.deletions, size: "sm" }),
+				),
+				// the branches get a line of their own, so a long head name ends in "…" rather than wrapping the arrow
+				h.view.style(s.branches).children(
 					h.text.style(s.branch).prop("numberOfLines", 1).children(pr.base),
 					h.text.style(s.meta).prop("accessibilityLabel", t(h, "pullRequestOverview.from")).children("←"),
-					h.text.style(s.branch).prop("numberOfLines", 1).children(pr.head),
-					pr.additions !== undefined && h.text.style(s.add).prop("accessibilityLabel", t(h, "pullRequestOverview.added", { n: formatNumber(pr.additions) })).children(`+${formatNumber(pr.additions)}`),
-					pr.deletions !== undefined && h.text.style(s.del).prop("accessibilityLabel", t(h, "pullRequestOverview.removed", { n: formatNumber(pr.deletions) })).children(`−${formatNumber(pr.deletions)}`),
+					h.text.style({ ...s.branch, ...s.headBranch }).prop("numberOfLines", 1).prop("ellipsizeMode", "middle").children(pr.head),
 				),
 			),
 			o.actions,
@@ -128,9 +131,6 @@ export const PullRequestOverview = <M, R = never>(h: Native.H<M>, o: PullRequest
 			issue?.state === "closed" && StatusBadge(h, { tone: "neutral", label: t(h, "pullRequestOverview.issueClosed") }),
 			issue !== null && actions.includes("unlink") && o.onUnlinkIssue !== undefined && Button(h, { label: t(h, "pullRequestOverview.unlinkIssue", { key: issue.key }), iconOnly: true, size: "sm", emphasis: "ghost", icon: PathIcon(h, iconPaths.close, { size: theme.icon.size, color: theme.color.muted }), onPress: o.onUnlinkIssue, testID: "unlink-issue" }),
 		),
-		h.view.style(s.section).children(term(t(h, "pullRequestOverview.status")), h.view.style(s.card).children(
-			h.view.style(s.badgeRow).children(StatusBadge(h, { tone: STATE_TONES[pr.state], label: t(h, `pullRequestOverview.${pr.state}`) })),
-		)),
 		h.view.style(s.section).children(term(t(h, "pullRequestOverview.reviewers")), h.view.style(s.card).children(
 			h.view.style(s.group).children(h.text.style(s.groupName).children(t(h, "pullRequestOverview.people")), reviewers(people, false)),
 			h.view.style(s.group).children(h.text.style(s.groupName).children(t(h, "pullRequestOverview.agents")), reviewers(agents, true)),

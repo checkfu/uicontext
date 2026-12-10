@@ -28577,6 +28577,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/DiffStat.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DiffStat.core.ts"
+        },
+        {
           "path": "src/DiffStat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/DiffStat.ts"
@@ -48347,6 +48352,11 @@
           "target": "~/src/ui/uicontext/components/DiffReview.ts"
         },
         {
+          "path": "src/DiffStat.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DiffStat.core.ts"
+        },
+        {
           "path": "src/DiffStat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/DiffStat.ts"
@@ -65489,6 +65499,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/DiffStat.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DiffStat.core.ts"
+        },
+        {
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
@@ -65517,6 +65532,11 @@
           "path": "src/domain/Checks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Checks.ts"
+        },
+        {
+          "path": "src/domain/Diff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Diff.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -65564,6 +65584,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
+          "path": "src/locale/en/diffStat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/diffStat.ts"
+        },
+        {
           "path": "src/locale/en/pullRequestOverview.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pullRequestOverview.ts"
@@ -65607,6 +65632,11 @@
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/DiffStat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/DiffStat.ts"
         },
         {
           "path": "src/native/Direction.ts",
@@ -65706,6 +65736,16 @@
           "target": "~/src/ui/uicontext/components/ChangesToolbar.core.ts"
         },
         {
+          "path": "src/DiffStat.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DiffStat.core.ts"
+        },
+        {
+          "path": "src/domain/Diff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Diff.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -65719,6 +65759,11 @@
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/diffStat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/diffStat.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -65741,9 +65786,91 @@
           "target": "~/src/ui/uicontext/components/native/ChangesToolbar.ts"
         },
         {
+          "path": "src/native/DiffStat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/DiffStat.ts"
+        },
+        {
           "path": "src/native/Tabs.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Tabs.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/custom.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/custom.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "diff-stat-native",
+      "type": "registry:item",
+      "title": "Diff Stat for Effect UI Native",
+      "description": "The diff stat for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/DiffStat.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DiffStat.core.ts"
+        },
+        {
+          "path": "src/domain/Diff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Diff.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/diffStat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/diffStat.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/DiffStat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/DiffStat.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -73627,6 +73754,11 @@
           "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
         },
         {
+          "path": "src/ChangeSummary.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChangeSummary.core.ts"
+        },
+        {
           "path": "src/Clipboard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Clipboard.ts"
@@ -73640,6 +73772,11 @@
           "path": "src/DiffReview.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/DiffReview.core.ts"
+        },
+        {
+          "path": "src/DiffStat.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DiffStat.core.ts"
         },
         {
           "path": "src/domain/AiFill.ts",
@@ -73717,6 +73854,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/diffReview.ts"
         },
         {
+          "path": "src/locale/en/diffStat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/diffStat.ts"
+        },
+        {
           "path": "src/locale/en/formControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
@@ -73755,6 +73897,11 @@
           "path": "src/native/DiffReview.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/DiffReview.ts"
+        },
+        {
+          "path": "src/native/DiffStat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/DiffStat.ts"
         },
         {
           "path": "src/native/Icon.ts",
@@ -109529,6 +109676,11 @@
           "target": "~/src/ui/uicontext/components/DiffReview.core.ts"
         },
         {
+          "path": "src/DiffStat.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DiffStat.core.ts"
+        },
+        {
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
@@ -109919,6 +110071,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/diffReview.ts"
         },
         {
+          "path": "src/locale/en/diffStat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/diffStat.ts"
+        },
+        {
           "path": "src/locale/en/filePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/filePicker.ts"
@@ -110157,6 +110314,11 @@
           "path": "src/native/DiffReview.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/DiffReview.ts"
+        },
+        {
+          "path": "src/native/DiffStat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/DiffStat.ts"
         },
         {
           "path": "src/native/Direction.ts",
