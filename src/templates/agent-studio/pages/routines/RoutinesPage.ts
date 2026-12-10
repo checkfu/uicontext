@@ -10,8 +10,9 @@ import { QueryView } from "../../../../QueryView.ts"
 import { RoutineCard, type RoutineResult } from "../../../../Routine.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { EmptyState } from "../../../../States.ts"
+import { PageBar } from "../../../../AppFrame.ts"
 import { liveRegion, sx } from "../../../../Sx.ts"
-import { color, corner, density, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { localeSource } from "../../../../Locale.ts"
 import { only } from "../../../../Emit.ts"
 import type { Outcome } from "../../../../domain/Outcome.ts"
@@ -25,7 +26,7 @@ import { ActOnRoutine, GetRoutines, SaveRoutine } from "../../queries/GetRoutine
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListModels } from "../../queries/ListModels.ts"
 import { ListRepos } from "../../queries/ListRepos.ts"
-import { workspaceHref } from "../../routes.ts"
+import { homeHref, SIDEBAR, workspaceHref } from "../../routes.ts"
 import { WorkspacesLive } from "../../services/Workspaces.ts"
 
 // `/routines`: prompts an agent runs on a schedule (cron, UTC) or when something happens on the code
@@ -54,13 +55,8 @@ type Msg = typeof RoutinesPageMessage.Type
 const styles = stylex.create({
 	page: { position: "relative", containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	body: { display: "flex", flexDirection: "column", gap: space.xl, inlineSize: "100%", maxInlineSize: 820, marginInline: "auto", padding: { default: space.xxl, "@container (max-width: 639px)": space.lg } },
-	// the page's header row over its scrolling body, as every page in the app heads itself
-	bar: {
-		position: "sticky", insetBlockStart: 0, zIndex: 1, display: "flex", alignItems: "center", gap: space.md, flexShrink: 0, minBlockSize: density.header, boxSizing: "border-box",
-		paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, paddingBlock: space.xs, backgroundColor: color.panel,
-		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
-	},
-	title: { margin: 0, flexGrow: 1, minWidth: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	// the page's header row stays over its scrolling body
+	bar: { position: "sticky", insetBlockStart: 0, zIndex: 1, flexShrink: 0, backgroundColor: color.panel },
 	copy: { margin: 0, fontSize: font.sm, color: color.muted, maxInlineSize: "62ch" },
 	// rows divided by hairlines, not cards
 	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
@@ -244,10 +240,10 @@ const RoutinesPageNoDeps = Html.component({
 				})),
 			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.meta) }).children(model.notice),
 		)
-		return h.div.attrs(sx(styles.page)).children(h.header.attrs(sx(styles.bar)).children(
-			h.h1.attrs(sx(styles.title)).children("Routines"),
-			model.draft === null && repos.length > 0 && Button(h, { size: "sm", tone: "primary", emphasis: "solid" }).on("click", RoutinesPageMessage.ClickedNew()).children("New routine"),
-		), QueryView(h, h.queries.routines, {
+		return h.div.attrs(sx(styles.page)).children(h.div.attrs(sx(styles.bar)).children(PageBar(h, {
+			trail: [{ label: "Routines" }], sidebarId: SIDEBAR, back: { href: homeHref(), label: "All workspaces" },
+			actions: model.draft === null && repos.length > 0 && Button(h, { size: "sm", tone: "primary", emphasis: "solid" }).on("click", RoutinesPageMessage.ClickedNew()).children("New routine"),
+		})), QueryView(h, h.queries.routines, {
 			label: "Loading routines",
 			loading: () => h.div.attrs(sx(styles.body)).children(SkeletonList(h, { label: "Loading routines", shape: "block" })),
 			copy: { Unreachable: "Couldn’t load the routines." },

@@ -69,6 +69,14 @@ export const frame = stylex.create({
 	crumbLast: { flexShrink: 1 },
 	// the sidebar's button and the trail, at the start of a page's header row on a phone
 	lead: { display: "flex", alignItems: "center", gap: space.sm, minWidth: "min(9rem, 50%)", flexShrink: 1 },
+	// a phone's way back to the list a page came from: only while the sidebar is a drawer
+	back: {
+		display: { default: "none", "@container shell (max-width: 639px)": "inline-grid" }, placeItems: "center", flexShrink: 0,
+		inlineSize: density.control, blockSize: density.control, marginInlineStart: `calc(-1 * ${space.xs})`, borderRadius: corner.control, color: color.muted,
+		backgroundColor: { default: "transparent", ":active": color.pressed, "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover, ":active": color.pressed } },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
+	},
+	backIcon: { display: "grid", transform: { default: null, ":dir(rtl)": "scaleX(-1)" } },
 	trailHide: { display: { default: "flex", [compact]: "none" } },
 	trailCurrent: { color: color.fg, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis" },
 	// the page's heading, read as one but drawn as the trail's last crumb
@@ -358,6 +366,8 @@ export const PageBar = <M, const A extends View.Input<M, unknown> = never>(
 		readonly actions?: A
 		/** the frame's sidebar, when it is a drawer on a phone: its button leads this row instead of a row of its own */
 		readonly sidebarId?: string | undefined
+		/** where this page goes back to on a phone: a link that leads the row in place of the sidebar's button */
+		readonly back?: { readonly href: string; readonly label: string } | undefined
 		/** the last crumb is the page's h1; false when the page draws its own, such as Detail's title */
 		readonly heading?: boolean | undefined
 		/** the page's own title stands right under the bar: on a phone the bar leaves its last crumb out, so the name shows once */
@@ -370,7 +380,7 @@ export const PageBar = <M, const A extends View.Input<M, unknown> = never>(
 				// on narrow frames the early crumbs hide, and so does a section name that links nowhere, so
 				// the current page's name has the room; each separator hides with what it follows. Beside
 				// the sidebar's button every crumb but the page's own hides: the drawer has the way back
-				const keep = options.sidebarId === undefined ? 2 : 1
+				const keep = options.sidebarId === undefined && options.back === undefined ? 2 : 1
 				const hides = (at: number) => at < options.trail.length - keep || (at < options.trail.length - 1 && options.trail[at]!.href === undefined)
 				const early = hides(index)
 				const leads = index > 0 && !early && hides(index - 1)
@@ -385,7 +395,12 @@ export const PageBar = <M, const A extends View.Input<M, unknown> = never>(
 			}),
 		)
 	return h.header.attrs(sx(frame.bar)).children(
-		options.sidebarId === undefined
+		options.back !== undefined
+			? h.div.attrs(sx(frame.lead)).children(
+				h.a.attrs({ href: options.back.href, "aria-label": options.back.label, title: options.back.label, ...sx(frame.back) }).children(h.span.attrs(sx(frame.backIcon)).children(FrameIcon(h, "back", 18))),
+				trail,
+			)
+			: options.sidebarId === undefined
 			? trail
 			: h.div.attrs(sx(frame.lead)).children(SidebarButton(h, { sidebarId: options.sidebarId, label: t(h, "appFrame.showNavigation") }), trail),
 		options.actions !== undefined && h.div.attrs(sx(frame.actions)).children(options.actions),

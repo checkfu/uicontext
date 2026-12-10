@@ -27,7 +27,7 @@ import { WorkspacePage } from "./pages/workspaces/WorkspacePage.ts"
 import { ListRepos } from "./queries/ListRepos.ts"
 import { ListWorkspaces } from "./queries/ListWorkspaces.ts"
 import { ReloadStudio } from "./queries/Reload.ts"
-import { artifactsHref, homeHref, routinesHref, settingsHref, StudioRoute, usageHref, workspaceHref, workspaceRoute } from "./routes.ts"
+import { artifactsHref, homeHref, routinesHref, settingsHref, SIDEBAR, StudioRoute, usageHref, workspaceHref, workspaceRoute } from "./routes.ts"
 import { Workspaces, WorkspacesFixture, WorkspacesLive } from "./services/Workspaces.ts"
 import { pageKeys } from "../../PageKeys.ts"
 import { CommandMenu } from "../../CommandMenu.ts"
@@ -438,6 +438,7 @@ export const AgentStudioNoDeps = Html.component({
 			AppFrame(h, {
 				app: { name: brand, mark: brand.slice(0, 1).toUpperCase(), href: homeHref() },
 				agentId: "agent-studio-shell",
+				sidebarId: SIDEBAR,
 				mainLabel: "Workspace",
 				account: { name: account.name, meta: account.meta },
 				create: { label: "New workspace", key: "n", pressed: AgentStudioMessage.ClickedNew() },

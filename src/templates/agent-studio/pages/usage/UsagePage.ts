@@ -10,14 +10,15 @@ import { UsageMeter } from "../../../../Usage.ts"
 import { BarList } from "../../../../BarList.ts"
 import { FactGrid } from "../../../../FactGrid.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
+import { PageBar } from "../../../../AppFrame.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, density, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, space, weight } from "../../../../tokens.stylex.ts"
 import { chatsOf, me, models, ownerOf, Repo, usageOf, Workspace } from "../../domain/Workspace.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { GetBudget } from "../../queries/GetBudget.ts"
 import { ListModels } from "../../queries/ListModels.ts"
 import { WorkspacesLive } from "../../services/Workspaces.ts"
-import { workspaceHref } from "../../routes.ts"
+import { homeHref, SIDEBAR, workspaceHref } from "../../routes.ts"
 import { localeSource } from "../../../../Locale.ts"
 
 // `/usage`: what the agents cost. Spend against the runner's budget (when it sets one), tokens and
@@ -34,13 +35,8 @@ const UsagePageMessage = UiSchema.TaggedEnum({ ClickedSort: { by: Schema.Literal
 const styles = stylex.create({
 	page: { position: "relative", containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	body: { display: "flex", flexDirection: "column", gap: space.xxl, inlineSize: "100%", maxInlineSize: 960, marginInline: "auto", padding: { default: space.xxl, "@container (max-width: 639px)": space.lg } },
-	// the page's header row over its scrolling body, as every page in the app heads itself
-	bar: {
-		position: "sticky", insetBlockStart: 0, zIndex: 1, display: "flex", alignItems: "center", gap: space.md, flexShrink: 0, minBlockSize: density.header, boxSizing: "border-box",
-		paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, paddingBlock: space.xs, backgroundColor: color.panel,
-		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
-	},
-	title: { margin: 0, flexGrow: 1, minWidth: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	// the page's header row stays over its scrolling body
+	bar: { position: "sticky", insetBlockStart: 0, zIndex: 1, flexShrink: 0, backgroundColor: color.panel },
 	section: { display: "flex", flexDirection: "column", gap: space.md },
 	head: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
 	label: { margin: 0, fontSize: font.meta, fontWeight: weight.medium, color: color.faint },
@@ -120,7 +116,7 @@ export const UsagePageNoDeps = Html.component({
 						items: list.map((m) => ({ id: m.name, label: m.name, value: m.cost, columns: [formatTokenCount(m.tokens)] })),
 					}),
 			)
-		return h.div.attrs(sx(styles.page)).children(h.header.attrs(sx(styles.bar)).children(h.h1.attrs(sx(styles.title)).children("Usage")), h.div.attrs(sx(styles.body)).children(
+		return h.div.attrs(sx(styles.page)).children(h.div.attrs(sx(styles.bar)).children(PageBar(h, { trail: [{ label: "Usage" }], sidebarId: SIDEBAR, back: { href: homeHref(), label: "All workspaces" } })), h.div.attrs(sx(styles.body)).children(
 			FactGrid(h, {
 				label: "This month",
 				columns: 3,

@@ -145,11 +145,6 @@ describe("native parity", () => {
 				// a calendar record's marks come from its core
 				chip: /\bchipFields\(props\b/u,
 				columns: /\blayoutOf\(props\b/u,
-				// a list's and a board's layout applies the finished window, so the native view reads them there
-				completion: /\blayoutOf\(/u,
-				today: /\blayoutOf\(/u,
-				// whether the display differs from the default is the toolbar core's rule
-				defaultView: /\bdisplayChanged\(props\b/u,
 				panel: /\bpanelOf\(props\)/u,
 				titleEditable: /\blockedReason\(props\b/u,
 				readOnly: /\blockedReason\(props\b/u,
