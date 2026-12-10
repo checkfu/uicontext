@@ -232,7 +232,8 @@ export class Mail extends Context.Service<Mail, {
 				yield* deliver
 				const s = yield* Ref.get(state)
 				const outgoing = s.outbox.find((o) => o.id === id)
-				if (outgoing === undefined) return yield* new MailRefused({ reason: "It’s already sent." })
+				// gone from the outbox: back in the drafts if a cancel got there first, else out
+				if (outgoing === undefined) return yield* new MailRefused({ reason: s.drafts.some((d) => d.id === id) ? "It’s already back in your drafts." : "It’s already sent." })
 				const draft = { ...outgoing.draft, updatedAt: yield* now }
 				yield* Ref.set(state, { ...s, outbox: s.outbox.filter((o) => o.id !== id), drafts: [draft, ...s.drafts.filter((d) => d.id !== id)] })
 				return draft

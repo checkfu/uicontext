@@ -100,6 +100,8 @@ describe("email: sample Mail service", () => {
 			const back = yield* mail.cancelSend("dx")
 			expect(back.subject).toBe("Re: Lunch Wednesday?")
 			expect((yield* mail.drafts).some((d) => d.id === "dx")).toBe(true)
+			// a second cancel finds it a draft, not sent
+			expect((yield* Effect.flip(mail.cancelSend("dx"))).reason).toBe("It’s already back in your drafts.")
 			yield* mail.send(draft, null)
 			yield* TestClock.adjust("6 seconds")
 			const thread = yield* mail.thread("t4")
