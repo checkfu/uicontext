@@ -28,7 +28,8 @@ import { bulkNotice, bulkVerb, organizeChange, organizeEntries, organizeOrder, s
 import { Organize } from "../../src/templates/agent-studio/queries/GetArrangement.ts"
 import { homeChoices, homeSections, shownStatus, startersIn } from "../../src/templates/agent-studio/domain/Home.ts"
 import { noticesBetween } from "../../src/domain/Attention.ts"
-import { ACCESS_ADMIN_ONLY, accessLine, accessProblem, applyAccess, managedBy } from "../../src/templates/agent-studio/domain/Access.ts"
+import { ACCESS_ADMIN_ONLY, RULES_ADMIN_ONLY, type RepoAccess, accessLine, accessProblem, applyAccess, managedBy } from "../../src/templates/agent-studio/domain/Access.ts"
+import { newBranchRule } from "../../src/domain/BranchRule.ts"
 import { connectionLine, connectionReposOf, connectorOf, usesConnection, decide, modeIn, modesUnder, dollarsOf, editsActions, expandPrompt, grantProblem, promptNameProblem, withPrompts } from "../../src/templates/agent-studio/domain/Settings.ts"
 import { ssr, textOf } from "../kit-harness.ts"
 import { SettingsPage } from "../../src/templates/agent-studio/pages/settings/SettingsPage.ts"
@@ -1083,6 +1084,22 @@ describe("agent studio: settings", () => {
 			const removed = (yield* ws.changeAccess!({ repo: "fieldwork/web", change: { _tag: "Remove", person: "lena" } })).access!.find((a) => a.repo === "fieldwork/web")!
 			expect(removed.members.some((m) => m.id === "lena")).toBe(false)
 			expect(reasonOf(yield* Effect.flip(ws.changeAccess!({ repo: "fieldwork/api", change: { _tag: "Remove", person: "sam" } })))).toBe(ACCESS_ADMIN_ONLY)
+		})))
+
+	it("keeps a repository's branch rules: adds, changes and removes one where you're an admin", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const web = (settings: { readonly access?: ReadonlyArray<RepoAccess> }) => settings.access!.find((a) => a.repo === "fieldwork/web")!.rules!
+			const added = web(yield* ws.changeAccess!({ repo: "fieldwork/web", change: { _tag: "SaveRule", rule: { ...newBranchRule("new-1"), pattern: " hotfix/* " } } }))
+			expect(added.at(-1)).toMatchObject({ pattern: "hotfix/*", reviews: 1, agents: "pullRequest" })
+			expect(added.at(-1)!.id).not.toBe("new-1")
+			const base = added.find((r) => r.pattern === "main")!
+			const changed = web(yield* ws.changeAccess!({ repo: "fieldwork/web", change: { _tag: "SaveRule", rule: { ...base, agents: "none" } } }))
+			expect(changed.find((r) => r.id === base.id)?.agents).toBe("none")
+			expect(reasonOf(yield* Effect.flip(ws.changeAccess!({ repo: "fieldwork/web", change: { _tag: "SaveRule", rule: { ...newBranchRule("new-2"), pattern: "main" } } })))).toBe("Another rule covers those branches.")
+			const removed = web(yield* ws.changeAccess!({ repo: "fieldwork/web", change: { _tag: "RemoveRule", id: base.id } }))
+			expect(removed.some((r) => r.id === base.id)).toBe(false)
+			expect(reasonOf(yield* Effect.flip(ws.changeAccess!({ repo: "fieldwork/api", change: { _tag: "RemoveRule", id: "rule-base" } })))).toBe(RULES_ADMIN_ONLY)
 		})))
 
 	it("says where an app stands and which repositories use it", () => {

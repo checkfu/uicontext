@@ -20,8 +20,9 @@ import { connectionLine, connectionReposOf, connectorOf, editsActions, PERMISSIO
 import { ConnectorCard } from "../../../../native/Connect.ts"
 import { only } from "../../../../Emit.ts"
 import { Members } from "../../../../native/Members.ts"
+import { BranchRules } from "../../../../native/BranchRules.ts"
 import { Outcome } from "../../../../domain/Outcome.ts"
-import { ACCESS_ADMIN_ONLY, AccessChange, accessLine, INVITE_NOTE, INVITE_ROLES, inviteLinkOf, managedBy, managesAccess, REPO_ROLES } from "../../domain/Access.ts"
+import { ACCESS_ADMIN_ONLY, AccessChange, accessLine, INVITE_NOTE, INVITE_ROLES, inviteLinkOf, managedBy, managesAccess, REPO_ROLES, RULES_ADMIN_ONLY } from "../../domain/Access.ts"
 import { ChangeAccess } from "../../queries/ChangeAccess.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
@@ -399,6 +400,15 @@ export const Settings = Native.component({
 								RequestedRemove: ({ person }) => ask(person, { _tag: "Remove", person }),
 								RequestedResend: ({ invitation }) => ask(invitation, { _tag: "Resend", id: invitation }),
 								RequestedRevoke: ({ invitation }) => ask(invitation, { _tag: "Revoke", id: invitation }),
+							}),
+						}),
+						a.rules !== undefined && h.text.style(s.peopleHead).prop("role", "heading").children("Branch rules"),
+						a.rules !== undefined && BranchRules(h, {
+							key: `rules-${a.repo}`,
+							props: { label: `Branch rules for ${repoName}`, rules: a.rules, outcome, ...(managesAccess(a, me.id) ? {} : { readOnly: RULES_ADMIN_ONLY }) },
+							onEmit: only({
+								RequestedSave: ({ rule }) => ask(rule.id, { _tag: "SaveRule", rule }),
+								RequestedRemove: ({ id }) => ask(id, { _tag: "RemoveRule", id }),
 							}),
 						}),
 					)

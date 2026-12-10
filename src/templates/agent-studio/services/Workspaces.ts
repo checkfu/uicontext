@@ -1075,7 +1075,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				const problem = accessProblem(access, me.id, change)
 				if (problem !== null) return yield* refuse(problem)
 				invited += 1
-				const at = { id: `invite-${invited}`, sent: "Sent just now" }
+				const at = { id: `${change._tag === "SaveRule" ? "rule" : "invite"}-${invited}`, sent: "Sent just now" }
 				return yield* SubscriptionRef.updateAndGet(settingsRef, (x) => ({ ...x, access: (x.access ?? []).map((a) => (a.repo === repo ? applyAccess(a, change, at) : a)) }))
 			})),
 			searchBranches: ({ repo: repoId, query }) => read(Effect.gen(function* () {

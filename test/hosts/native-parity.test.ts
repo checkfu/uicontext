@@ -153,6 +153,8 @@ describe("native parity", () => {
 				panel: /\bpanelOf\(props\)/u,
 				titleEditable: /\blockedReason\(props\b/u,
 				readOnly: /\blockedReason\(props\b/u,
+				// whether rules may change is the core's rule
+				editable: /\beditableOf\(props\)/u,
 				// which nav items are open is the core's rule, and its shared logic seeds the folded sections
 				expanded: /\bopenItems\(props\b/u,
 				closed: /\bNative\.component\(NavLogic\b/u,
@@ -171,7 +173,8 @@ describe("native parity", () => {
 				textBar: /\bshowsTextBar\(props\b/u,
 				// an approval's answer in flight, or refused, is its core's rule
 				// as is a delegation's request in flight, or refused
-				outcome: /\b(?:sending|refusalOf|pendingRequest)\(props\)|\b(?:inFlight|refusal)\(props, model\)/u,
+				// as is a branch rule's save in flight, or refused
+				outcome: /\b(?:sending|refusalOf|pendingRequest)\(props\)|\b(?:inFlight|refusal)\(props, model\)|\b(?:busyOf|refusedOf)\(props, /u,
 				// the access picked at first is the core's rule
 				defaultRole: /\bpickedRole\(props, model\)/u,
 				// a request on its way, by either name, is the core's rule
