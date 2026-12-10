@@ -35,7 +35,7 @@ export const CycleScheduleDemo = Html.component({ name: "CycleScheduleDemo", mod
 		h.div.attrs(sx(styles.root)).children(
 			DatePicker(h, {
 				props: { label: "First cycle starts", value: schedule.start, today: now, months: 2, weekends: true, typing: false, clearable: false, description: "Later cycles start on the same weekday." },
-				onEmit: { RequestedChange: ({ value }) => Message.PickedStart({ value }) },
+				onEmit: { RequestedClose: () => undefined, RequestedChange: ({ value }) => Message.PickedStart({ value }) },
 			}),
 			h.p.attrs({ "aria-live": "polite", ...sx(styles.note) }).children(scheduleNote(cycleSay(h), schedule, now)),
 			SettingList(h, {

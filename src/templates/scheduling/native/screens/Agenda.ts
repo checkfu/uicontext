@@ -399,7 +399,7 @@ export const Agenda = Native.component({
 				children: editing === null ? h.view : h.view.style(s.form).children(
 					TextField(h, { key: "title", label: "Title", value: editing.draft.title, onChange: (title) => AgendaMessage.ChangedDraft({ patch: { title } }), ...(problems.title === undefined ? {} : { error: problems.title }), testID: "event-title" }),
 					Switch(h, { key: "all-day", label: "All day", checked: editing.draft.allDay, onToggle: (allDay) => AgendaMessage.ChangedDraft({ patch: { allDay } }) }),
-					DatePicker(h, { key: "day", props: { label: "Day", clearable: false, value: editing.draft.start.slice(0, 10) as IsoDate, today }, onEmit: { RequestedChange: ({ value }) => AgendaMessage.PickedDay({ value }) } }),
+					DatePicker(h, { key: "day", props: { label: "Day", clearable: false, value: editing.draft.start.slice(0, 10) as IsoDate, today }, onEmit: { RequestedClose: () => undefined, RequestedChange: ({ value }) => AgendaMessage.PickedDay({ value }) } }),
 					!editing.draft.allDay && h.view.style(s.times).children(
 						h.view.style(s.half).children(TimePicker(h, { key: "start", props: { label: "Starts", required: true, value: editing.draft.start.slice(11, 16) as IsoTime, step: 15 }, onEmit: { RequestedChange: ({ value }) => AgendaMessage.PickedTime({ edge: "start", value }) } })),
 						h.view.style(s.half).children(TimePicker(h, { key: "end", props: { label: "Ends", required: true, value: editing.draft.end.slice(11, 16) as IsoTime, step: 15, error: problems.end ?? null }, onEmit: { RequestedChange: ({ value }) => AgendaMessage.PickedTime({ edge: "end", value }) } })),

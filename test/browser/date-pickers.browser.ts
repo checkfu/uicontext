@@ -41,7 +41,7 @@ const Host = Html.component({
 			h.output.attrs({ id: "time" }).children(model.time ?? "none"),
 			DatePicker(h, {
 				props: { label: "Due date", value: model.day, today, locale: "en-US", min: "2026-01-01", unavailable: { weekdays: [0, 6] } },
-				onEmit: { RequestedChange: ({ value }) => Message.PickedDay({ value }) },
+				onEmit: { RequestedClose: () => undefined, RequestedChange: ({ value }) => Message.PickedDay({ value }) },
 			}),
 			DateRangePicker(h, {
 				props: { label: "Period", value: model.range, today, locale: "en-US", max: today, offerCompare: true, compare: model.compare },

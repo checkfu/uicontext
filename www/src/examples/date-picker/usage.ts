@@ -9,5 +9,5 @@ const Message = UiSchema.TaggedEnum({ PickedDue: { value: Schema.NullOr(Schema.S
 export const DueDate = (h: Html.H<typeof Message.Type>, due: string | null, today: string) =>
 	DatePicker(h, {
 		props: { label: "Due date", value: due, today },
-		onEmit: { RequestedChange: ({ value }) => Message.PickedDue({ value }) },
+		onEmit: { RequestedClose: () => undefined, RequestedChange: ({ value }) => Message.PickedDue({ value }) },
 	})

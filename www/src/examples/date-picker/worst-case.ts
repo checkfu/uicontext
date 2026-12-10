@@ -43,7 +43,7 @@ export const DatePickerWorstCase = Html.component({
 					DatePicker(h, {
 						key,
 						props: { ...rest, id: `worst-day-${key}`, value: model.values[key] ?? null, today },
-						onEmit: { RequestedChange: ({ value }) => Message.Picked({ key, value }) },
+						onEmit: { RequestedClose: () => undefined, RequestedChange: ({ value }) => Message.Picked({ key, value }) },
 					}),
 				)),
 		),

@@ -170,7 +170,7 @@ export const ProjectSheetNoDeps = Native.component({
 					props: { name: "Lead", options: people.map((p) => ({ value: p.id, label: p.name, glyph: { _tag: "Person" as const, id: p.id, name: p.name, agent: false } })), selected: draft.lead, empty: { value: "", label: "Lead", glyph: noGlyph } },
 					onEmit: only({ RequestedChange: ({ value }) => ProjectSheetMessage.Edited({ field: "lead", value }) }),
 				}),
-				DatePicker(h, { key: "start", props: { label: "Start", value: draft.start, today, clearable: false }, onEmit: { RequestedChange: ({ value }) => ProjectSheetMessage.Edited({ field: "start", value: value ?? "" }) } }),
+				DatePicker(h, { key: "start", props: { label: "Start", value: draft.start, today, clearable: false }, onEmit: { RequestedClose: () => undefined, RequestedChange: ({ value }) => ProjectSheetMessage.Edited({ field: "start", value: value ?? "" }) } }),
 				DatePicker(h, {
 					key: "target",
 					props: { label: "Target", value: draft.target, today, clearable: false, min: draft.start, periods: ["day", "month", "quarter", "half", "year"], period: draft.targetPeriod ?? "day" },
