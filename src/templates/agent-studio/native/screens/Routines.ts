@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { cronProblem, cronWords, nextCrons } from "../../../../domain/Cron.ts"
 import { relativeTime } from "../../../../domain/Time.ts"
+import { ScreenActions } from "../../../../native/BarActions.ts"
 import { Button } from "../../../../native/Button.ts"
 import { ConfirmDialog } from "../../../../native/Dialog.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
@@ -33,6 +34,7 @@ const RoutinesMessage = UiSchema.TaggedEnum({
 	PressedWorkspace: { id: Schema.String },
 	PressedNew: {},
 	PressedEdit: {},
+	LoadedRoutines: { owned: Schema.Array(Schema.String) },
 	ClosedEditor: {},
 	EditedDraft: { draft: RoutineDraft },
 	PressedSave: {},
@@ -76,17 +78,34 @@ export const RoutinesScreen = Native.component({
 	name: "RoutinesScreen",
 	// `routine`: the one shown, or null for the list; `page`: the list as a first screen
 	props: Schema.Struct({ routine: Schema.NullOr(Schema.String), now: Schema.String, page: Schema.optional(PageProp) }),
-	model: Schema.Struct({ draft: Schema.NullOr(RoutineDraft), saving: Schema.Boolean, problem: Schema.NullOr(Schema.String), busy: Schema.NullOr(RoutineAct), deleting: Schema.Boolean, notice: Schema.NullOr(Schema.String) }),
+	model: Schema.Struct({
+		draft: Schema.NullOr(RoutineDraft), saving: Schema.Boolean, problem: Schema.NullOr(Schema.String), busy: Schema.NullOr(RoutineAct), deleting: Schema.Boolean, notice: Schema.NullOr(Schema.String),
+		/** the routines the reader changes: the bar's Edit reads them from here, as it sees only the Model */
+		owned: Schema.Array(Schema.String),
+	}),
 	message: RoutinesMessage,
-	reads: { theme: themeSource },
+	reads: {
+		theme: themeSource,
+		// Edit sits in the bar over a routine its reader owns; a teammate's has none
+		bar: {
+			provider: ScreenActions,
+			optional: true,
+			report: (model, props) => (props.routine !== null && model.owned.includes(props.routine) ? [{ id: "edit", label: "Edit", disabled: model.busy !== null }] : []),
+			onChange: ({ pressed }) => (pressed?.action === "edit" ? RoutinesMessage.PressedEdit() : undefined),
+		},
+	},
 	queries: {
-		routines: { query: GetRoutines, args: () => ({}) },
+		routines: {
+			query: GetRoutines,
+			args: () => ({}),
+			onChange: (result) => (AsyncResult.isSuccess(result) ? RoutinesMessage.LoadedRoutines({ owned: result.value.filter((r) => mayChange(r, me.id)).map((r) => r.id) }) : undefined),
+		},
 		repos: { query: ListRepos, args: () => ({}) },
 		settings: { query: GetSettings, args: () => ({}) },
 		models: { query: ListModels, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ draft: null, saving: false, problem: null, busy: null, deleting: false, notice: null }),
+	init: () => ({ draft: null, saving: false, problem: null, busy: null, deleting: false, notice: null, owned: [] }),
 	update: {
 		PressedRoutine: ($, { id }) => $.run(push(StudioRoute.Routines({ search: { routine: id } }))),
 		PressedWorkspace: ($, { id }) => $.run(push(workspaceRoute(id))),
@@ -98,6 +117,7 @@ export const RoutinesScreen = Native.component({
 			const r = AsyncResult.getOrElse($.queries.routines, () => []).find((x) => x.id === $.props.routine)
 			return r === undefined ? $.model : $.evolve({ draft: draftOf(r), problem: null, notice: null })
 		},
+		LoadedRoutines: ($, { owned }) => $.evolve({ owned }),
 		ClosedEditor: ($) => ($.model.saving ? $.model : $.evolve({ draft: null, problem: null })),
 		EditedDraft: ($, { draft }) => $.evolve({ draft, problem: null }),
 		PressedSave: ($) => {
@@ -181,7 +201,6 @@ export const RoutinesScreen = Native.component({
 				!owner && h.text.style(s.status).children(stopper ? `It runs as ${r.ownerName}, so only they change it or run it. As an admin you can turn it off or delete it.` : `Only ${r.ownerName} changes this routine. It runs as them.`),
 				h.view.style(s.actions).children(
 					owner && Button(h, { label: "Run now", size: "sm", emphasis: "outline", busy: model.busy === "run", busyLabel: "Starting…", disabled: model.busy !== null || !r.on || running !== undefined, onPress: RoutinesMessage.Requested({ act: "run" }), testID: "routine-run" }),
-					owner && Button(h, { label: "Edit", size: "sm", emphasis: "ghost", disabled: model.busy !== null, onPress: RoutinesMessage.PressedEdit(), testID: "routine-edit" }),
 					stopper && Button(h, { label: "Delete", size: "sm", emphasis: "ghost", tone: "danger", disabled: model.busy !== null, onPress: RoutinesMessage.AskedDelete({ open: true }), testID: "routine-delete" }),
 				),
 				model.notice !== null && h.text.style(s.status).prop("accessibilityLiveRegion", "polite").children(model.notice),

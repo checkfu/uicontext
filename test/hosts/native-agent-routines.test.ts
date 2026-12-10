@@ -59,5 +59,19 @@ describe("routines on native", () => {
 			yield* play.expect(Locator.text("Off after 3 refused runs in a row.")).toExist()
 			yield* play.expect(Locator.testId("routine-run")).toBeAbsent()
 			yield* play.expect(Locator.testId("routine-delete")).toBeAbsent()
+			yield* play.expect(Locator.testId("bar-edit")).toBeAbsent()
+		})))
+
+	it("puts Edit in the bar over the reader's own routine, and it opens the sheet", () =>
+		run(Effect.gen(function* () {
+			yield* (yield* Router.Router).navigate("/routines")
+			const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+			// the list has no Edit; the app's own New workspace holds the bar
+			yield* play.expect(Locator.testId("new-workspace")).toExist()
+			yield* play.fire(Locator.testId("routine-row-routine-checks"), "press", press)
+			// Edit takes the bar's end, in place of New workspace
+			yield* play.expect(Locator.testId("new-workspace")).toBeAbsent()
+			yield* play.fire(Locator.testId("bar-edit"), "press", press)
+			yield* play.expect(Locator.text("Edit routine")).toExist()
 		})))
 })
