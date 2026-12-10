@@ -1,7 +1,8 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { Component } from "effect/ui"
-import { CommentsLogic, CommentsMessage, may, NEW } from "../Comments.core.ts"
+import { CommentsLogic, CommentsMessage, isFolded, may, NEW, participants } from "../Comments.core.ts"
+import { Icon } from "./Icon.ts"
 import type { Comment, CommentThread } from "../domain/Comment.ts"
 import { isSettledOutcome, outcomeFor, refusalOf } from "../domain/Outcome.ts"
 import { relativeTime } from "../domain/Time.ts"
@@ -51,6 +52,13 @@ const styles = themed((t) => ({
 	spacer: { flex: 1 },
 	resolvedBar: { flexDirection: "row", alignItems: "center", gap: t.space.md },
 	resolvedText: { ...t.type.meta, color: t.color.muted, flex: 1 },
+	// a folded resolved thread: one line to tap open
+	foldRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm, minHeight: t.density.row, flex: 1 },
+	foldCount: { ...t.type.meta, fontWeight: t.weight.medium, color: t.color.muted },
+	foldWho: { ...t.type.meta, color: t.color.faint, flexShrink: 1 },
+	foldChevron: { marginStart: "auto" },
+	summary: { ...t.type.meta, color: t.color.muted, paddingBottom: t.space.sm },
+	foldedThread: { paddingVertical: t.space.xs, gap: t.space.xs },
 	comment: { flexDirection: "row", gap: t.space.md },
 	commentPending: { opacity: 0.6 },
 	mark: { width: 24, alignItems: "center" },
@@ -287,7 +295,10 @@ export const Comments = Native.component(CommentsLogic).make({
 				),
 			)
 
+		/** "fold" keeps resolved threads in their places; "hide" moves them behind a toggle at the end */
+		const hide = props.resolved === "hide"
 		const fold = Math.max(4, props.fold ?? 6)
+
 		const commentsView = (thread: CommentThread) => {
 			const all = thread.comments
 			if (all.length <= fold || model.unfolded.includes(thread.id)) return all.map(commentView)
@@ -300,13 +311,40 @@ export const Comments = Native.component(CommentsLogic).make({
 
 		const threadView = (thread: CommentThread) => {
 			if (thread.resolved === true) {
-				return h.view.key(thread.id).style({ ...s.thread, ...s.resolvedThread }).prop("accessibilityLabel", t(h, "comments.resolvedDiscussion")).children(
+				const resolvedLine = t(h, "comments.resolvedCount", { count: count(thread.comments.length, "comment") })
+				const reopen = may(props, "resolve") && Button(h, { label: t(h, "comments.reopen"), size: "sm", emphasis: "ghost", onPress: CommentsMessage.ClickedResolve({ thread: thread.id, resolved: false }) })
+				const quote = thread.quote !== undefined && h.text.style(s.quote).children(thread.quote)
+				if (hide) {
+					return h.view.key(thread.id).style({ ...s.thread, ...s.resolvedThread }).prop("accessibilityLabel", t(h, "comments.resolvedDiscussion")).children(
+						h.view.style(s.resolvedBar).children(h.text.style(s.resolvedText).children(resolvedLine), reopen),
+						quote,
+						...commentsView(thread),
+					)
+				}
+				// folded to one line: who took part, and the summary; a tap opens it to read or reopen
+				const folded = isFolded(props, model, thread)
+				const names = participants(thread)
+				const who = new Intl.ListFormat(locale ?? "en", { type: "conjunction" }).format(
+					names.length > 3 ? [...names.slice(0, 2), t(h, "comments.moreNames", { count: names.length - 2 })] : names,
+				)
+				return h.view.key(thread.id).style({ ...s.thread, ...s.resolvedThread, ...(folded ? s.foldedThread : {}) }).prop("accessibilityLabel", t(h, "comments.resolvedDiscussion")).children(
 					h.view.style(s.resolvedBar).children(
-						h.text.style(s.resolvedText).children(t(h, "comments.resolvedCount", { count: count(thread.comments.length, "comment") })),
-						may(props, "resolve") && Button(h, { label: t(h, "comments.reopen"), size: "sm", emphasis: "ghost", onPress: CommentsMessage.ClickedResolve({ thread: thread.id, resolved: false }) }),
+						Pressable(h, { onPress: CommentsMessage.ToggledThread({ thread: thread.id }), props: { ...pressFeedback(s.pressed), hitSlop: 8 } })
+							.style(s.foldRow)
+							.prop("role", "button")
+							.prop("accessibilityLabel", `${resolvedLine}, ${who}`)
+							.prop("accessibilityState", a11yState({ expanded: !folded }))
+							.prop("testID", `fold-${thread.id}`)
+							.children(
+								Icon(h, "check", { size: 14, color: theme.color.success }),
+								h.text.style(s.foldCount).children(resolvedLine),
+								h.text.style(s.foldWho).prop("numberOfLines", 1).children(who),
+								h.view.style({ ...s.foldChevron, transform: [{ rotate: folded ? "0deg" : "180deg" }] }).children(Icon(h, "chevronDown", { size: 14, color: theme.color.faint })),
+							),
+						!folded && reopen,
 					),
-					thread.quote !== undefined && h.text.style(s.quote).children(thread.quote),
-					...commentsView(thread),
+					thread.summary !== undefined && thread.summary.trim() !== "" && h.text.style(s.summary).children(thread.summary),
+					...(folded ? [] : [quote, ...commentsView(thread)]),
 				)
 			}
 			const posting = shownPending.filter((p) => p.thread === thread.id && !isSettledOutcome(outcomeOf(p.request)))
@@ -345,19 +383,20 @@ export const Comments = Native.component(CommentsLogic).make({
 									? t(h, "comments.reopenOneBelowOr")
 									: t(h, "comments.askAQuestionOr")
 								: resolved.length > 0
-									? t(h, "comments.showThemBelowTo")
+									? hide ? t(h, "comments.showThemBelowTo") : t(h, "comments.openOneBelow")
 									: t(h, "comments.discussionsOnThisWill"),
 					),
 				),
-			...open.map(threadView),
-			resolved.length > 0 &&
+			...(hide ? open : props.threads.filter((th) => th.comments.length > 0)).map(threadView),
+			hide &&
+				resolved.length > 0 &&
 				Button(h, {
 					label: model.showResolved ? t(h, "comments.hideResolved") : t(h, "comments.showLengthResolved", { length: resolved.length }),
 					size: "sm",
 					emphasis: "ghost",
 					onPress: CommentsMessage.ToggledResolved(),
 				}),
-			...(model.showResolved ? resolved.map(threadView) : []),
+			...(hide && model.showResolved ? resolved.map(threadView) : []),
 			newPosting.length > 0 && h.view.style(s.thread).children(...newPosting.map(pendingView)),
 			props.newThread !== false && boxView(NEW, open.length === 0 ? "Leave a comment…" : "Start a new discussion…"),
 			!canPost && h.text.style(s.note).children(props.cannotComment ?? t(h, "comments.youCanReadComments")),

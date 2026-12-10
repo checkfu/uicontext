@@ -177,7 +177,72 @@ describe("Comments logic", () => {
 	})
 })
 
+describe("resolved threads", () => {
+	const settled = (extra: Partial<CommentsProps> = {}) =>
+		props({
+			threads: [
+				{
+					id: "t0",
+					resolved: true,
+					summary: "Paging starts at zero from now on.",
+					comments: [
+						{ id: "r1", actor: alan, body: "Page one shows twice.", at: "2026-11-28T09:00:00Z" },
+						{ id: "r2", actor: ada, body: "Fixed in the export.", at: "2026-11-28T10:00:00Z", mine: true },
+						{ id: "r3", actor: alan, body: "Confirmed.", at: "2026-11-28T11:00:00Z" },
+					],
+				},
+				...props().threads,
+			],
+			...extra,
+		})
+
+	it("folds a resolved thread in its place to one line: count, who, summary", async () => {
+		const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Comments, settled()))
+		expect(html).toContain("Resolved · 3 comments")
+		expect(html).toContain("Alan Turing and Ada Lovelace")
+		expect(html).toContain("Paging starts at zero from now on.")
+		expect(html).toContain('aria-expanded="false"')
+		expect(html).not.toContain("Page one shows twice.")
+		expect(html).not.toContain("Show 1 resolved")
+		// in its place: before the open thread
+		expect(html.indexOf("Resolved · 3 comments")).toBeLessThan(html.indexOf("Paging is off by one."))
+	})
+
+	it("opens a folded thread and closes it again; resolving folds it", () => {
+		const s = Story.start(Comments, settled())
+		s.send(CommentsMessage.ToggledThread({ thread: "t0" }))
+		expect(s.model.opened).toEqual(["t0"])
+		s.send(CommentsMessage.ToggledThread({ thread: "t0" }))
+		expect(s.model.opened).toEqual([])
+		const open = Story.start(Comments, props())
+		open.send(CommentsMessage.ToggledThread({ thread: "t1" }))
+		open.send(CommentsMessage.ClickedResolve({ thread: "t1", resolved: true }))
+		expect(open.model.opened).toEqual([])
+		open.emitted(CommentsEvents.RequestedResolve({ thread: "t1", resolved: true }))
+	})
+
+	it("names two people and a count past three", async () => {
+		const many = settled()
+		const grace: Actor = { id: "grace", name: "Grace Hopper", kind: "person" }
+		const thread = many.threads[0]!
+		const { html } = await Effect.runPromise(
+			HtmlServer.renderToHtml(Comments, {
+				...many,
+				threads: [{ ...thread, comments: [...thread.comments, { id: "r4", actor: grace, body: "+1", at: "2026-11-28T12:00:00Z" }, { id: "r5", actor: scout, body: "Done.", at: "2026-11-28T12:05:00Z" }] }],
+			}),
+		)
+		expect(html).toContain("Alan Turing, Ada Lovelace, and 2 more")
+	})
+
+	it("moves them behind a toggle at the end with `resolved: \"hide\"`", async () => {
+		const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Comments, settled({ resolved: "hide" })))
+		expect(html).toContain("Show 1 resolved")
+		expect(html).not.toContain("Paging starts at zero from now on.")
+	})
+})
+
 describe("Comments on the server", () => {
+
 	it("renders the thread, a mention chip, a Stop for a streaming reply, and the reply box", async () => {
 		const withMention = props()
 		const { html } = await Effect.runPromise(
