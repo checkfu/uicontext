@@ -83,20 +83,21 @@ const styles = themed((t) => ({
 		flexWrap: "wrap",
 		alignItems: "center",
 		gap: t.space.sm,
-		paddingHorizontal: t.space.lg,
+		// the screen's gutter, in line with its large title
+		paddingHorizontal: t.space.xl,
 		paddingVertical: t.space.sm,
 		borderBottomWidth: t.stroke.hairline,
 		borderColor: t.color.line,
 		backgroundColor: t.color.panel,
 	},
 	barText: { ...t.type.control, flex: 1, minWidth: 80, color: t.color.fg },
-	notice: { ...t.type.body, color: t.color.muted, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm },
+	notice: { ...t.type.body, color: t.color.muted, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm },
 	group: {
 		flexDirection: "row",
 		alignItems: "center",
 		gap: t.space.sm,
 		minHeight: t.density.row,
-		paddingStart: t.space.lg,
+		paddingStart: t.space.xl,
 		paddingEnd: t.space.sm,
 		backgroundColor: t.color.sidebar,
 		borderBottomWidth: t.stroke.hairline,
@@ -114,7 +115,7 @@ const styles = themed((t) => ({
 		gap: t.space.md,
 		minHeight: 56,
 		paddingVertical: t.space.sm,
-		paddingHorizontal: t.space.lg,
+		paddingHorizontal: t.space.xl,
 		backgroundColor: t.color.panel,
 		borderBottomWidth: t.stroke.hairline,
 		borderColor: t.color.line,
@@ -310,7 +311,7 @@ export const RecordList = Native.component({
 				.key(rowKey(item.id))
 				.style({
 					...s.row,
-					...((item.depth ?? 0) > 0 ? { paddingStart: theme.space.lg + Math.min(5, item.depth ?? 0) * 20 } : {}),
+					...((item.depth ?? 0) > 0 ? { paddingStart: theme.space.xl + Math.min(5, item.depth ?? 0) * 20 } : {}),
 					...(on ? s.rowSelected : props.fresh?.includes(item.id) === true ? s.rowFresh : {}),
 					...(busy ? s.pending : {}),
 				})
