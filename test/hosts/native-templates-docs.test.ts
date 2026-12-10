@@ -681,6 +681,9 @@ describe("agent studio on a phone", () => {
 				yield* play.expect(Locator.text("Repository limits")).toExist()
 				yield* play.expect(Locator.text("By person")).toExist()
 				yield* play.expect(Locator.text("Mei Tan")).toExist()
+				// a name sits level with its figures: it doesn't stretch down its row
+				const name = Locator.elements(play.root.container).find((n) => n.tag === "text" && Locator.textOf(n) === "Mei Tan")!
+				expect(name.props?.["flex"]).toBeUndefined()
 			}),
 			{ routes: StudioRoute },
 		))
