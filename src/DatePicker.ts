@@ -73,6 +73,12 @@ const styles = stylex.create({
 	spanButton: { gap: space.sm, maxInlineSize: "100%" },
 	spanEmpty: { color: color.muted },
 	hint: { margin: 0, fontSize: font.xs, color: color.muted },
+	// two months side by side; stacked on a phone
+	months: { display: "flex", flexWrap: "wrap", gap: space.xl, alignItems: "start" },
+	month: { display: "grid", gap: space.sm, minInlineSize: 0 },
+	monthTitle: { margin: 0, paddingInline: space.xs, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
+	// a weekend column: a quiet band behind Saturday and Sunday
+	weekend: { backgroundColor: color.hover },
 	presets: { display: "flex", flexWrap: "wrap", gap: space.xxs },
 	views: {
 		display: "grid",
@@ -475,6 +481,7 @@ export const DatePicker = /* @__PURE__ */ Html.component({
 								...(min === null ? {} : { min: toCalendarDay(min) }),
 								...(max === null ? {} : { max: toCalendarDay(max) }),
 								firstDayOfWeek: (p.firstDayOfWeek ?? firstDayOfWeek(p.locale)) as 0 | 1 | 2 | 3 | 4 | 5 | 6,
+								...(p.months === 2 ? { months: 2 } : {}),
 								...(p.locale === undefined ? {} : { locale: p.locale }),
 								...(p.disabled === undefined ? {} : { disabled: p.disabled }),
 								...(p.readOnly === undefined ? {} : { readOnly: p.readOnly }),
@@ -484,7 +491,29 @@ export const DatePicker = /* @__PURE__ */ Html.component({
 								RequestedMonth: ({ month: next }) => DatePickerMessage.RequestedMonth({ month: next }),
 							},
 							view: (calendar) => {
-								const [shown] = calendar.months
+								const two = calendar.months.length > 1
+								const grid = (shown: (typeof calendar.months)[number]) =>
+									h.div.key(shown.title).attrs(sx(styles.month)).children(
+										shown.heading(h.h2.attrs(sx(two ? styles.monthTitle : visuallyHidden))).children(shown.title),
+										shown.grid(h.table.attrs(sx(pickerStyles.grid))).children(
+											h.thead(
+												h.tr(...calendar.weekdays.map((day, index) => calendar.weekday({ element: h.th.attrs(sx(pickerStyles.weekday)), index }).children(day.short))),
+											),
+											h.tbody(
+												...shown.weeks.map((week) =>
+													h.tr.key(DateTime.formatIsoDateUtc(week[0]!)).children(
+														...week.map((date) => {
+															const iso = fromCalendarDay(date)
+															const weekend = p.weekends === true && [0, 6].includes(new Date(`${iso}T00:00:00Z`).getUTCDay())
+															return shown.cell({ element: h.td.attrs(sx(pickerStyles.cell, weekend && styles.weekend)), date }).children(
+																shown.day({ element: h.button.attrs(sx(pickerStyles.day, todayMark)), date, unavailable: isUnavailable(iso, p.unavailable) }).children(String(DateTime.getPartUtc(date, "day"))),
+															)
+														}),
+													),
+												),
+											),
+										),
+									)
 								return calendar.root(h.div.attrs(sx(pickerStyles.calendar))).children(
 									h.div.attrs(sx(pickerStyles.header)).children(
 										h.div.attrs(sx(pickerStyles.jump)).children(
@@ -504,24 +533,7 @@ export const DatePicker = /* @__PURE__ */ Html.component({
 										calendar.previous(h.button.attrs({ "aria-label": t(h, "datePicker.previousMonth"), "aria-keyshortcuts": "PageUp", ...sx(pickerStyles.nav) })).children(icon(chevronPath.previous, true)),
 										calendar.next(h.button.attrs({ "aria-label": t(h, "datePicker.nextMonth"), "aria-keyshortcuts": "PageDown", ...sx(pickerStyles.nav) })).children(icon(chevronPath.next, true)),
 									),
-									shown.heading(h.h2.attrs(sx(visuallyHidden))).children(shown.title),
-									shown.grid(h.table.attrs(sx(pickerStyles.grid))).children(
-										h.thead(
-											h.tr(...calendar.weekdays.map((day, index) => calendar.weekday({ element: h.th.attrs(sx(pickerStyles.weekday)), index }).children(day.short))),
-										),
-										h.tbody(
-											...shown.weeks.map((week) =>
-												h.tr.key(DateTime.formatIsoDateUtc(week[0]!)).children(
-													...week.map((date) => {
-														const iso = fromCalendarDay(date)
-														return shown.cell({ element: h.td.attrs(sx(pickerStyles.cell)), date }).children(
-															shown.day({ element: h.button.attrs(sx(pickerStyles.day, todayMark)), date, unavailable: isUnavailable(iso, p.unavailable) }).children(String(DateTime.getPartUtc(date, "day"))),
-														)
-													}),
-												),
-											),
-										),
-									),
+									two ? h.div.attrs(sx(styles.months)).children(...calendar.months.map(grid)) : grid(calendar.months[0]!),
 								)
 							},
 						}),

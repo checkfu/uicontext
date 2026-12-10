@@ -48,6 +48,10 @@ export const DatePickerProps = /* @__PURE__ */ Schema.Struct({
 	 * value as a button: "Q4 2026".
 	 */
 	periods: Schema.optional(Schema.Array(DatePeriod)),
+	/** months shown side by side, 1 by default; a phone shows one */
+	months: Schema.optional(Schema.Literals([1, 2])),
+	/** shade Saturdays and Sundays, for picking around a working week */
+	weekends: Schema.optional(Schema.Boolean),
 	/** quick picks above the calendar: a label and the words it stands for, such as "end of week" */
 	presets: Schema.optional(Schema.Array(Schema.Struct({ label: Schema.String, words: Schema.String }))),
 })

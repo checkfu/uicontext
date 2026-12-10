@@ -4,7 +4,8 @@ import { Locator, Play } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import type { CycleEntry } from "../../src/domain/Cycle.ts"
-import { CyclePanel, CycleTimeline } from "../../src/native/Cycles.ts"
+import { CyclePanel, CycleSchedule, cycleSay, CycleTimeline, scheduleItems, scheduleNote, withScheduleChoice } from "../../src/native/Cycles.ts"
+import { SettingList } from "../../src/native/SettingList.ts"
 import { themeSource } from "../../src/native/Theme.ts"
 import { role, run } from "./native.ts"
 
@@ -67,6 +68,34 @@ describe("native cycles", () => {
 				yield* play.fire(Locator.testId("breakdown-labels"), "press", { x: 0, y: 0 })
 				yield* play.expect(Locator.text("Bug")).toExist()
 				yield* play.expect(Locator.text("25% of 4")).toExist()
+			}),
+		))
+})
+
+const ScheduleHarness = Native.component({
+	name: "ScheduleHarness",
+	props: Schema.Struct({}),
+	model: CycleSchedule,
+	message: UiSchema.TaggedEnum({ Picked: { id: Schema.String, value: Schema.String } }),
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({ weeks: 2, cooldown: 1, start: "2026-12-07", ahead: 2 }),
+	update: { Picked: ($, { id, value }) => withScheduleChoice($.model, id, value) },
+	view: (h, schedule) =>
+		h.view.children(
+			h.text.children(scheduleNote(cycleSay(h), schedule, now)),
+			SettingList(h, { props: { label: "Cycle schedule", items: scheduleItems(cycleSay(h), schedule) }, onEmit: {} }),
+		),
+})
+
+describe("native cycle schedule", () => {
+	it("says what runs now and draws the schedule rows", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(ScheduleHarness, {})
+				yield* play.expect(Locator.text("This cycle runs Dec 7 to Dec 20; the next starts Dec 28")).toExist()
+				yield* play.expect(Locator.text("Cooldown")).toExist()
+				yield* play.expect(Locator.text("Plan ahead")).toExist()
 			}),
 		))
 })
