@@ -37,7 +37,8 @@ import { formatTime } from "../../../../domain/Time.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { DecideSuggestion, EditIssue, TriageIssue } from "../../writes.ts"
 import { TriageActions } from "../../../../TriageActions.ts"
-import { TriagePanel } from "../../../../TriageActions.core.ts"
+import { TriagePanel, triageMenu, triagePicked } from "../../../../TriageActions.core.ts"
+import { ContextMenu, contextMenuClosed, ContextMenuState } from "../../../../ContextMenu.ts"
 import { isSnoozed, minuteOf, snoozedUntil, triagePresets } from "../../components/triage.ts"
 import { TriageSuggestions } from "../../components/TriageSuggestions.ts"
 import { ListSuggestions } from "../../queries/ListSuggestions.ts"
@@ -67,6 +68,7 @@ export const TriagePageMessage = UiSchema.TaggedEnum({
 	PickedDuplicate: { of: Schema.String },
 	UpdatedMergeQuery: { query: Schema.String },
 	ClosedMerge: {},
+	ChangedMenu: { menu: ContextMenuState },
 	SucceededTriage: { id: Schema.String, text: Schema.String },
 	FailedTriage: { id: Schema.String, reason: Schema.String },
 	RequestedCommand: { id: Schema.String },
@@ -86,6 +88,7 @@ const TriagePageModel = Schema.Struct({
 	/** the duplicate picker: which issue, what's typed, which match is highlighted */
 	merge: Schema.NullOr(Schema.Struct({ id: Schema.String, query: Schema.String, row: Schema.Boolean })),
 	/** an issue and the one it may duplicate, side by side until confirmed */
+	menu: ContextMenuState,
 	compare: Schema.NullOr(Schema.Struct({ id: Schema.String, of: Schema.String })),
 	/** why a suggestion's answer was refused, by suggestion */
 	notices: Schema.Record(Schema.String, Schema.String),
@@ -97,6 +100,8 @@ const TriagePageModel = Schema.Struct({
 type TriagePageModel = typeof TriagePageModel.Type
 
 const wide = "@container (min-width: 900px)"
+// the row menu offers the queue's decisions; snoozing needs its window, so it stays in the buttons
+const menuNames = { accept: "Accept", decline: "Decline", duplicate: "Mark as duplicate", snooze: "Snooze" } as const
 const Row = Html.ref("TriagePage.row", "li")
 const silent = () => Component.noop
 
@@ -194,7 +199,7 @@ export const TriagePageNoDeps = Html.component({
 	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 	restore: (model) => ({ ...model, handled: [], merge: null, notices: {}, panel: null }),
 }).make({
-	init: () => ({ focus: null, handled: [], merge: null, compare: null, notices: {}, panel: null, showSnoozed: false }),
+	init: () => ({ focus: null, handled: [], merge: null, compare: null, menu: contextMenuClosed, notices: {}, panel: null, showSnoozed: false }),
 	// the same keys from anywhere on the page, and from the queue when it has focus (a listbox keeps
 	// page keys out, so it answers them itself)
 	subscriptions: ($) => [
@@ -247,6 +252,7 @@ export const TriagePageNoDeps = Html.component({
 		},
 		UpdatedMergeQuery: ($, { query }) => $.evolve({ merge: (m) => (m === null ? m : { ...m, query }) }),
 		ClosedMerge: ($) => $.evolve({ merge: null }),
+		ChangedMenu: ($, { menu }) => $.evolve({ menu }),
 		SucceededTriage: ($, { text }) => $.send(ToastProvider, showToast({ id: `triaged:${text}`, title: text, variant: "success", timeout: 2500 })),
 		FailedTriage: ($, { id, reason }) =>
 			$.evolve({ handled: (h) => h.filter((x) => x !== id), focus: id })
@@ -348,7 +354,19 @@ export const TriagePageNoDeps = Html.component({
 				copy: { Unreachable: "Couldn’t load the triage queue." },
 				retry: TriagePageMessage.ClickedRetry(),
 				ready: () => h.div.attrs(sx(styles.split)).children(
-						h.ul
+						ContextMenu(h, {
+							state: model.menu,
+							onStateChange: (menu) => TriagePageMessage.ChangedMenu({ menu }),
+							entries: triageMenu({ subject: model.menu.target ?? "", shortcuts: false }, (action) => menuNames[action]),
+							// the same decisions as the queue's 1, 2 and 3
+							onSelect: (event, id) => {
+								if (event._tag !== "RequestedPick" || id === null) return undefined
+								const picked = triagePicked(event.value)
+								return picked === "duplicate" ? TriagePageMessage.RequestedMerge({ id })
+									: picked === "accept" || picked === "decline" ? decide(id, { _tag: picked === "accept" ? "Accept" : "Decline" })
+									: undefined
+							},
+							view: (area) => h.ul
 							.attrs({ role: "listbox", tabindex: "0", "aria-label": "Issues to triage", "aria-activedescendant": focus === undefined ? undefined : `triage-${focus.id}`, ...sx(styles.queue) })
 							.on("keydown", HtmlKeyboard.shortcuts(queueKeys(focus)), { preventDefault: true })
 							.children(
@@ -357,10 +375,11 @@ export const TriagePageNoDeps = Html.component({
 								const created = issueValues(issue).created ?? now
 								const on = issue.id === focus?.id
 								return h.li.key(issue.id).ref(Row.at(issue.id))
-									.attrs({ id: `triage-${issue.id}`, role: "option", "aria-selected": `${on}`, "data-triage-row": issue.id, ...sx(styles.row, on && styles.rowOn) })
+									.attrs({ id: `triage-${issue.id}`, role: "option", "aria-selected": `${on}`, "data-triage-row": issue.id })
 									.on("click", TriagePageMessage.ClickedRow({ id: issue.id }))
 									.on("dblclick", TriagePageMessage.PressedOpen())
-									.children(
+									// a right click or a long press opens the row's menu
+									.children(area(h.div, issue.id, [styles.row, on && styles.rowOn]).children(
 										h.span.attrs(sx(styles.title)).children(issue.title),
 										h.span.attrs(sx(styles.key)).children(issue.id),
 										h.span.attrs(sx(styles.source)).children(
@@ -373,9 +392,10 @@ export const TriagePageNoDeps = Html.component({
 											actions(issue, true),
 											h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id: issue.id } })), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).children("Open"),
 										),
-									)
+									))
 							}),
 						),
+						}),
 						h.section.attrs({ "aria-label": "Selected issue", ...sx(styles.preview) }).children(focus === undefined ? null : [
 							h.h2.attrs(sx(styles.previewTitle)).children(focus.title),
 							h.div.attrs(sx(styles.meta)).children(

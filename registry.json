@@ -92646,6 +92646,7 @@
         "checkfu/uicontext/color-dot",
         "checkfu/uicontext/command-menu",
         "checkfu/uicontext/comments",
+        "checkfu/uicontext/context-menu",
         "checkfu/uicontext/copy-actions",
         "checkfu/uicontext/csv-import",
         "checkfu/uicontext/cycles",
