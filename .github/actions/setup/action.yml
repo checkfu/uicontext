@@ -2,7 +2,7 @@ name: Set up
 description: Bun, the dependencies, and Chromium when a job drives a browser
 inputs:
   browser:
-    description: Install Playwright's Chromium and the system libraries it needs
+    description: Install Playwright's Chromium and the system packages it needs
     default: "false"
 runs:
   using: composite
@@ -12,12 +12,36 @@ runs:
         bun-version: 1.4.2
     - run: bun install --frozen-lockfile
       shell: bash
-    # the browser download is cached by lockfile; the system libraries install every time
+    # both caches follow Playwright's version; the system packages also follow the runner image they were added to
+    - if: inputs.browser == 'true'
+      id: browser
+      run: |
+        echo "playwright=$(jq -r .version node_modules/playwright-core/package.json)" >> "$GITHUB_OUTPUT"
+        echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      shell: bash
     - if: inputs.browser == 'true'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/ms-playwright
-        key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+        key: playwright-${{ runner.os }}-${{ steps.browser.outputs.playwright }}
     - if: inputs.browser == 'true'
-      run: bunx playwright install --with-deps chromium
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/playwright-debs
+        key: playwright-debs-${{ steps.browser.outputs.image }}-${{ steps.browser.outputs.playwright }}
+    # with the packages saved, install them as they are and skip apt's index update; otherwise let Playwright
+    # install them and keep what apt downloaded
+    - if: inputs.browser == 'true'
+      run: |
+        debs=~/.cache/playwright-debs
+        if compgen -G "$debs/*.deb" > /dev/null; then
+          sudo DEBIAN_FRONTEND=noninteractive dpkg -i "$debs"/*.deb
+          bunx playwright install chromium
+        else
+          echo 'Binary::apt::APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/99keep-debs > /dev/null
+          sudo rm -f /var/cache/apt/archives/*.deb
+          bunx playwright install --with-deps chromium
+          mkdir -p "$debs"
+          cp /var/cache/apt/archives/*.deb "$debs"/ 2> /dev/null || true
+        fi
       shell: bash
