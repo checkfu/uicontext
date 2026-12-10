@@ -5,7 +5,12 @@ import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { ArtifactTabs, closeArtifact, type MadeArtifact, noArtifactTabs, openArtifact, showArtifact } from "../../src/native/ArtifactTabs.ts"
 import { themeSource } from "../../src/native/Theme.ts"
-import { role, run } from "./native.ts"
+import type { ArtifactTabsOptions as WebArtifactTabsOptions } from "../../src/ArtifactTabs.ts"
+import type { ArtifactTabsOptions } from "../../src/native/ArtifactTabs.ts"
+import { type Accepts, parity, role, run } from "./native.ts"
+
+// a phone's pills don't drag, so the browser's onMove stays there
+parity<Accepts<ArtifactTabsOptions<never, never>, Omit<WebArtifactTabsOptions<never, never>, "onMove">>>(true)
 
 // What a chat made, on a phone: a tap in Made here opens a tab, the pills move between tabs, the ×
 // closes the shown one, and something still being made doesn't open.
