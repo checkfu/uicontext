@@ -461,7 +461,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 	"Settings": {
 		"sign-in-form": ["Sign-in Form", "Sign in, accept an invitation and manage sessions.", "src/Session.ts"],
 		"session-timeout": ["Session Timeout", "Warns before a session ends for lack of activity, counts down, and offers Stay signed in.", "src/SessionTimeout.ts"],
-		settings: ["Settings", "A settings page with sections, fields and a save bar.", "src/Settings.ts"],
+		settings: ["Settings", "A settings page with sections, fields and a save bar, or settings in a window over the app.", "src/Settings.ts", "src/SettingsDialog.ts", "src/SettingsDialog.core.ts"],
 		"env-editor": ["Env Editor", "Names and values such as API keys and URLs, one row each: secrets hidden, a pasted .env file split into rows, mistakes marked.", "src/EnvEditor.ts", "src/touch.stylex.ts"],
 		"request-builder": ["Request Builder", "An HTTP request to edit and send, with params in step with the URL, {{variables}}, a JSON body, and the response with Copy as curl.", "src/RequestBuilder.ts", "src/touch.stylex.ts"],
 		"setting-list": ["Setting List", "Settings as rows, each with its control.", "src/SettingList.ts"],

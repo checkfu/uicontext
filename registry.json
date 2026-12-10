@@ -40646,13 +40646,15 @@
       "name": "settings",
       "type": "registry:item",
       "title": "Settings",
-      "description": "A settings page with sections, fields and a save bar.",
+      "description": "A settings page with sections, fields and a save bar, or settings in a window over the app.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.1"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button"
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/dialog",
+        "checkfu/uicontext/glyphs"
       ],
       "files": [
         {
@@ -40681,6 +40683,16 @@
           "target": "~/src/ui/uicontext/components/Settings.ts"
         },
         {
+          "path": "src/SettingsDialog.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SettingsDialog.core.ts"
+        },
+        {
+          "path": "src/SettingsDialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SettingsDialog.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -40694,6 +40706,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -45701,6 +45718,16 @@
           "path": "src/Settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Settings.ts"
+        },
+        {
+          "path": "src/SettingsDialog.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SettingsDialog.core.ts"
+        },
+        {
+          "path": "src/SettingsDialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SettingsDialog.ts"
         },
         {
           "path": "src/Share.core.ts",
@@ -62577,7 +62604,8 @@
       "description": "The settings for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.1",
-        "effect@4.2.1"
+        "effect@4.2.1",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -62586,9 +62614,39 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/SettingsDialog.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SettingsDialog.core.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/layout/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/key.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -62599,6 +62657,11 @@
           "path": "src/locale/en/settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/settings.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -62616,9 +62679,29 @@
           "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
         },
         {
+          "path": "src/native/BarActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/BarActions.ts"
+        },
+        {
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
           "path": "src/native/LargeTitle.ts",
@@ -62626,9 +62709,24 @@
           "target": "~/src/ui/uicontext/components/native/LargeTitle.ts"
         },
         {
+          "path": "src/native/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
           "path": "src/native/Settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Settings.ts"
+        },
+        {
+          "path": "src/native/SettingsDialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SettingsDialog.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
         },
         {
           "path": "src/native/Theme.ts",
