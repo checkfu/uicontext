@@ -51,7 +51,7 @@ export const UpdateTalk = <M>(h: Html.H<M>, o: UpdateTalkOptions<M>) => {
 		Comments(h, {
 			key: `replies:${o.update.id}`,
 			props: {
-				label: "Replies to this update",
+				label: "Replies to this update", agentId: `replies:${o.update.id}`,
 				threads: comments.length === 0 ? [] : [{ id: o.update.id, comments }],
 				me: meActor, mentionables: mentionable, can: ["comment", "react"], newThread: comments.length === 0,
 				empty: "", outcomes: o.outcomes, now: o.now, locale: o.locale,

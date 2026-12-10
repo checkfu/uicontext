@@ -68,7 +68,7 @@ export const UpdateTalk = Native.component({
 			Comments(h, {
 				key: `replies:${update.id}`,
 				props: {
-					label: "Replies to this update", threads: comments.length === 0 ? [] : [{ id: update.id, comments }],
+					label: "Replies to this update", agentId: `replies:${update.id}`, threads: comments.length === 0 ? [] : [{ id: update.id, comments }],
 					me: meActor, mentionables: mentionable, can: ["comment", "react"], newThread: comments.length === 0, empty: "", outcomes: model.outcomes, now: h.props.now, rich: false,
 				},
 				onEmit: only({
