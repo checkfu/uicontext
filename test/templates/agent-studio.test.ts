@@ -12,7 +12,7 @@ import { textFingerprint, viewedStates } from "../../src/domain/Diff.ts"
 import { actionOf, actionProblem, actionsProblem, freeTab, servedUrl, stageWords } from "../../src/templates/agent-studio/domain/Run.ts"
 import { agentPrompt, harnessOf, ownerOf, pullRequestLinksIn, pullRequestUrl, relayWords, settingAsked, settingOf, turnFiles, hostRepoItems, watchedOf } from "../../src/templates/agent-studio/domain/Workspace.ts"
 import { modelOptions } from "../../src/templates/agent-studio/components/Pickers.ts"
-import { AI_REVIEWER, Model, me, modelName, models, setModels, chatOf, chatsOf, diffSize, MAIN_CHAT, running, statusOf, type Workspace } from "../../src/templates/agent-studio/domain/Workspace.ts"
+import { AI_REVIEWER, Model, me, modelName, models, setModels, chatOf, chatsOf, diffSize, MAIN_CHAT, running, statusOf, usageOf, type Workspace } from "../../src/templates/agent-studio/domain/Workspace.ts"
 import { branchFor, titleFor } from "../../src/templates/agent-studio/services/seed.ts"
 import { Workspaces, WorkspacesFixture } from "../../src/templates/agent-studio/services/Workspaces.ts"
 import { SampleLatency, sampleTimeAt } from "../../src/templates/shared/sample.ts"
@@ -30,6 +30,7 @@ import { homeChoices, homeSections, shownStatus, startersIn } from "../../src/te
 import { noticesBetween } from "../../src/domain/Attention.ts"
 import { ACCESS_ADMIN_ONLY, RULES_ADMIN_ONLY, type RepoAccess, accessLine, accessProblem, applyAccess, managedBy } from "../../src/templates/agent-studio/domain/Access.ts"
 import { newBranchRule } from "../../src/domain/BranchRule.ts"
+import { alertNotice, alertsOf, alertsProblem, crossedAlert, usageBy } from "../../src/templates/agent-studio/domain/Usage.ts"
 import { connectionLine, connectionReposOf, connectorOf, usesConnection, decide, modeIn, modesUnder, dollarsOf, editsActions, expandPrompt, grantProblem, promptNameProblem, withPrompts } from "../../src/templates/agent-studio/domain/Settings.ts"
 import { ssr, textOf } from "../kit-harness.ts"
 import { SettingsPage } from "../../src/templates/agent-studio/pages/settings/SettingsPage.ts"
@@ -1234,6 +1235,41 @@ describe("agent studio: sharing", () => {
 			expect((yield* Effect.flip(ws.sharedWorkspace!(token)))._tag).toBe("WorkspaceNotFound")
 			const again = yield* ws.shareWorkspace!({ id: "webhook-retries", on: true })
 			expect(again.share).not.toBe(token)
+		})))
+})
+
+describe("agent studio: usage depth", () => {
+	const budget = { dollars: 100, period: "this month", resets: "Resets Jan 1", alerts: [90, 50] }
+
+	it("cuts spend by model, repository and person, most first, naming each", () =>
+		run(Effect.gen(function* () {
+			const list = yield* Stream.runHead((yield* Workspaces).list)
+			const all = list._tag === "Some" ? list.value : []
+			const byRepo = usageBy(all, "repo", (id) => id.toUpperCase())
+			expect(byRepo.map((r) => r.name)).toContain("FIELDWORK/WEB")
+			expect(byRepo.every((r, i) => i === 0 || byRepo[i - 1]!.cost >= r.cost)).toBe(true)
+			const total = all.reduce((sum, w) => sum + usageOf(w).cost, 0)
+			for (const cut of ["model", "repo", "person"] as const) expect(usageBy(all, cut).reduce((sum, r) => sum + r.cost, 0)).toBeCloseTo(total)
+			expect(usageBy(all, "person").map((r) => r.name)).toContain(me.name)
+		})))
+
+	it("says which alert spend has passed, and what happens next", () => {
+		expect(alertsOf(budget)).toEqual([50, 90])
+		expect(crossedAlert(49, budget)).toBeNull()
+		expect(crossedAlert(91, budget)).toBe(90)
+		expect(alertNotice(49, budget)).toBeNull()
+		expect(alertNotice(91.5, budget)).toBe("You’ve used 91% of the budget for this month. Resets Jan 1.")
+		expect(alertNotice(120, { ...budget, alerts: [100] })).toBe("The budget for this month is spent. New turns wait until it resets.")
+		expect(alertsProblem([10, 20, 30, 40, 50])).toBe("Pick at most four alerts.")
+		expect(alertsProblem([0])).toBe("Alerts are whole percents from 1 to 100.")
+	})
+
+	it("keeps the alerts an owner picks, in order, and refuses a bad set", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			expect((yield* ws.setBudgetAlerts!([100, 50, 50])).alerts).toEqual([50, 100])
+			expect((yield* ws.budget!)?.alerts).toEqual([50, 100])
+			expect(reasonOf(yield* Effect.flip(ws.setBudgetAlerts!([150])))).toBe("Alerts are whole percents from 1 to 100.")
 		})))
 })
 

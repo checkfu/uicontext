@@ -1,4 +1,4 @@
-import { Component, UiSchema } from "effect/ui"
+import { Command, Component, UiSchema } from "effect/ui"
 import { EmptyState } from "../../../../States.ts"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
@@ -10,10 +10,14 @@ import { UsageMeter } from "../../../../Usage.ts"
 import { BarList } from "../../../../BarList.ts"
 import { FactGrid } from "../../../../FactGrid.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
+import { ToggleGroup } from "../../../../ToggleGroup.ts"
+import { InlineNotice } from "../../../../InlineNotice.ts"
 import { PageBar } from "../../../../AppFrame.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, space, weight } from "../../../../tokens.stylex.ts"
-import { chatsOf, me, models, ownerOf, Repo, usageOf, Workspace } from "../../domain/Workspace.ts"
+import { models, Repo, usageOf, Workspace } from "../../domain/Workspace.ts"
+import { ALERT_STEPS, alertNotice, alertsOf, type Share, usageBy } from "../../domain/Usage.ts"
+import { SetBudgetAlerts } from "../../queries/SetBudgetAlerts.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { GetBudget } from "../../queries/GetBudget.ts"
 import { ListModels } from "../../queries/ListModels.ts"
@@ -30,7 +34,11 @@ const UsagePageProps = Schema.Struct({
 	/** the repositories, to show each by its name rather than its id */
 	repos: Schema.optional(Schema.Array(Repo)),
 })
-const UsagePageMessage = UiSchema.TaggedEnum({ ClickedSort: { by: Schema.Literals(["cost", "tokens"]) } })
+const UsagePageMessage = UiSchema.TaggedEnum({
+	ClickedSort: { by: Schema.Literals(["cost", "tokens"]) },
+	PickedAlerts: { alerts: Schema.Array(Schema.Number) },
+	AnsweredAlerts: { refused: Schema.NullOr(Schema.String) },
+})
 
 const styles = stylex.create({
 	page: { position: "relative", containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
@@ -60,45 +68,41 @@ const styles = stylex.create({
 	meter: { blockSize: 6, borderRadius: corner.pill, backgroundColor: color.raised, overflow: "hidden", display: { default: "block", "@container (max-width: 639px)": "none" } },
 	fill: { display: "block", blockSize: "100%", borderRadius: corner.pill, backgroundColor: color.agent },
 	share: (inlineSize: string) => ({ inlineSize }),
+	alerts: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md },
+	hint: { margin: 0, fontSize: font.sm, color: color.muted },
 	groups: { display: "grid", gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (max-width: 720px)": "minmax(0, 1fr)" }, gap: space.xxl },
 })
-
-/** Tokens and spend for one model or repository, with its share of all tokens. */
-interface Share { readonly name: string; readonly tokens: number; readonly cost: number }
 
 const spent = (r: { readonly tokens: number; readonly cost: number }) => r.tokens > 0 || r.cost > 0
 
 export const UsagePageNoDeps = Html.component({
 	name: "UsagePage",
 	props: UsagePageProps,
-	model: Schema.Struct({ by: Schema.Literals(["cost", "tokens"]) }),
+	model: Schema.Struct({ by: Schema.Literals(["cost", "tokens"]), refused: Schema.NullOr(Schema.String) }),
 	message: UsagePageMessage,
 	reads: { locale: localeSource },
 	queries: { budget: { query: GetBudget, args: () => ({}) }, models: { query: ListModels, args: () => ({}) }, settings: { query: GetSettings, args: () => ({}) } },
 }).make({
-	init: () => ({ by: "cost" as const }),
-	update: { ClickedSort: ($, { by }) => $.evolve({ by }) },
+	init: () => ({ by: "cost" as const, refused: null }),
+	update: {
+		ClickedSort: ($, { by }) => $.evolve({ by }),
+		PickedAlerts: ($, { alerts }) => $.evolve({ refused: null }).run(SetBudgetAlerts.make({ alerts }).pipe(Command.match({
+			onSuccess: () => UsagePageMessage.AnsweredAlerts({ refused: null }),
+			onFailure: ({ reason }) => UsagePageMessage.AnsweredAlerts({ refused: reason }),
+		}))),
+		AnsweredAlerts: ($, { refused }) => $.evolve({ refused }),
+	},
 	view: (h, model) => {
 		const all = h.props.workspaces
 		const repoName = (id: string) => h.props.repos?.find((r) => r.id === id)?.name ?? id
 		const rows = all.map((w) => ({ w, ...usageOf(w) })).filter(spent).sort((a, b) => (model.by === "cost" ? b.cost - a.cost : b.tokens - a.tokens))
 		const total = rows.reduce((s, r) => ({ tokens: s.tokens + r.tokens, cost: s.cost + r.cost }), { tokens: 0, cost: 0 })
 		const top = Math.max(...rows.map((r) => (model.by === "cost" ? r.cost : r.tokens)), 1)
-		const turns = all.flatMap((w) => chatsOf(w).flatMap((c) => c.turns))
 		// the models anything was spent on, by the provider's names; a model that's gone keeps its id
 		const known = AsyncResult.isSuccess(h.queries.models) ? h.queries.models.value : models
-		const byModel: ReadonlyArray<Share> = [...new Set([...known.map((m) => m.id), ...turns.map((t) => t.model)])].map((id) => {
-			const of = turns.filter((t) => t.model === id)
-			return { name: known.find((m) => m.id === id)?.name ?? id, tokens: of.reduce((s, t) => s + t.tokens, 0), cost: of.reduce((s, t) => s + t.cost, 0) }
-		}).filter(spent).sort((a, b) => b.cost - a.cost || b.tokens - a.tokens)
-		const byRepo: ReadonlyArray<Share> = [...new Set(rows.map((r) => r.w.repo))].map((repo) => {
-			const of = rows.filter((r) => r.w.repo === repo)
-			return { name: repoName(repo), tokens: of.reduce((s, r) => s + r.tokens, 0), cost: of.reduce((s, r) => s + r.cost, 0) }
-		}).sort((a, b) => b.cost - a.cost || b.tokens - a.tokens)
-		const byPerson: ReadonlyArray<Share> = [...new Set(rows.map((r) => ownerOf(r.w, me.name)))].map((name) => {
-			const of = rows.filter((r) => ownerOf(r.w, me.name) === name)
-			return { name, tokens: of.reduce((s, r) => s + r.tokens, 0), cost: of.reduce((s, r) => s + r.cost, 0) }
-		}).sort((a, b) => b.cost - a.cost || b.tokens - a.tokens)
+		const byModel = usageBy(all, "model", (id) => known.find((m) => m.id === id)?.name ?? id)
+		const byRepo = usageBy(all, "repo", repoName)
+		const byPerson = usageBy(all, "person")
 		const limits = (AsyncResult.isSuccess(h.queries.settings) ? h.queries.settings.value.repos : []).flatMap((r) => (r.budget === null ? [] : [{
 			repo: r.repo, limit: r.budget, used: Math.round(rows.filter((x) => x.w.repo === r.repo).reduce((s, x) => s + x.cost, 0) * 100) / 100,
 		}]))
@@ -128,10 +132,24 @@ export const UsagePageNoDeps = Html.component({
 					{ label: "Tokens", value: formatTokenCount(total.tokens) },
 				],
 			}),
+			budget !== null && alertNotice(total.cost, budget) !== null && InlineNotice(h, { tone: "warning", text: alertNotice(total.cost, budget)! }),
 			budget !== null && UsageMeter(h, {
 				label: "Budget", used: Math.round(total.cost * 100) / 100, limit: budget.dollars, unit: "USD", period: budget.period,
 				...(budget.resets === undefined ? {} : { resets: budget.resets }), ...(budget.atLimit === undefined ? {} : { atLimit: budget.atLimit }),
 			}),
+			budget !== null && h.section.attrs({ "aria-labelledby": "usage-alerts", ...sx(styles.section) }).children(
+				h.h2.attrs({ id: "usage-alerts", ...sx(styles.label) }).children("Alerts"),
+				h.div.attrs(sx(styles.alerts)).children(
+					ToggleGroup(h, {
+						label: "Tell owners at",
+						multiple: true,
+						value: alertsOf(budget).map(String),
+						items: ALERT_STEPS.map((n) => ({ value: String(n), label: `${formatNumber(n)}%` })),
+						onChange: (value) => UsagePageMessage.PickedAlerts({ alerts: value.map(Number) }),
+					}),
+					h.p.attrs(sx(styles.hint)).children(model.refused ?? "Owners hear when spend passes each share of the budget."),
+				),
+			),
 			limits.length > 0 && h.section.attrs({ "aria-labelledby": "usage-limits", ...sx(styles.section) }).children(
 				h.h2.attrs({ id: "usage-limits", ...sx(styles.label) }).children("Repository limits"),
 				h.div.attrs(sx(styles.groups)).children(limits.map((l) => h.div.key(l.repo).children(UsageMeter(h, {
@@ -173,4 +191,4 @@ export const UsagePageNoDeps = Html.component({
 })
 
 /** The usage page, reading the budget from `Workspaces`. */
-export const UsagePage = UsagePageNoDeps.pipe(Component.provide(Layer.mergeAll(GetBudget.layer, GetSettings.layer).pipe(Layer.provide(WorkspacesLive), Layer.merge(ListModels.layer))))
+export const UsagePage = UsagePageNoDeps.pipe(Component.provide(Layer.mergeAll(GetBudget.layer, GetSettings.layer, SetBudgetAlerts.layer).pipe(Layer.provide(WorkspacesLive), Layer.merge(ListModels.layer))))
