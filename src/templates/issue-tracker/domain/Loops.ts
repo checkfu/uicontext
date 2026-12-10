@@ -12,10 +12,10 @@ import { personName, teams } from "./Workspace.ts"
 // person can. Each edit publishes the next version; a run keeps the version it started with. A failed
 // run can run again. No host: the page and the phone screen draw these.
 
-export const LoopTrigger = Schema.Literals(["schedule", "issue", "project", "cycle"])
+export const LoopTrigger = /* @__PURE__ */ Schema.Literals(["schedule", "issue", "project", "cycle"])
 export type LoopTrigger = typeof LoopTrigger.Type
 
-export const Loop = Schema.Struct({
+export const Loop = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	instructions: Schema.String,
@@ -38,7 +38,7 @@ export const Loop = Schema.Struct({
 })
 export type Loop = typeof Loop.Type
 
-export const LoopRun = Schema.Struct({
+export const LoopRun = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	loop: Schema.String,
 	version: Schema.Number,
@@ -52,11 +52,11 @@ export const LoopRun = Schema.Struct({
 })
 export type LoopRun = typeof LoopRun.Type
 
-export const Loops = Schema.Struct({ loops: Schema.Array(Loop), runs: Schema.Array(LoopRun) })
+export const Loops = /* @__PURE__ */ Schema.Struct({ loops: Schema.Array(Loop), runs: Schema.Array(LoopRun) })
 export type Loops = typeof Loops.Type
 
 /** What a person can do to a loop; the service answers each, or refuses with a sentence. */
-export const LoopChange = Schema.Union([
+export const LoopChange = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Create", { name: Schema.String, instructions: Schema.String }),
 	Schema.TaggedStruct("Save", { id: Schema.String, name: Schema.optional(Schema.String), instructions: Schema.optional(Schema.String) }),
 	Schema.TaggedStruct("Choose", { id: Schema.String, choice: Schema.String, value: Schema.String }),
