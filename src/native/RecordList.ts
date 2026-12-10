@@ -126,7 +126,7 @@ const styles = themed((t) => ({
 		flexDirection: "row",
 		alignItems: "center",
 		gap: t.space.md,
-		minHeight: 56,
+		minHeight: t.density.listRow,
 		paddingVertical: t.space.sm,
 		paddingHorizontal: t.space.xl,
 		backgroundColor: t.color.panel,

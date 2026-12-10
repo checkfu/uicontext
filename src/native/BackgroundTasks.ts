@@ -41,12 +41,12 @@ const { t } = labels(backgroundTasksLabels)
 
 const styles = themed((t) => ({
 	bar: { borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel, overflow: "hidden" },
-	summary: { flexDirection: "row", alignItems: "center", gap: t.space.sm, minHeight: 44, paddingHorizontal: t.space.lg },
+	summary: { flexDirection: "row", alignItems: "center", gap: t.space.sm, minHeight: t.density.row, paddingHorizontal: t.space.lg },
 	pressed: { backgroundColor: t.color.hover },
 	title: { ...t.type.control, fontWeight: t.weight.semibold, color: t.color.fg },
 	count: { ...t.type.meta, flex: 1, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	rows: { paddingBottom: t.space.sm },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.sm, minHeight: 44, paddingHorizontal: t.space.lg },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.sm, minHeight: t.density.row, paddingHorizontal: t.space.lg },
 	rowOn: { backgroundColor: t.color.selected },
 	kind: { ...t.type.meta, paddingHorizontal: t.space.xs, borderRadius: t.corner.pill, overflow: "hidden", color: t.color.muted, backgroundColor: t.color.raised },
 	name: { ...t.type.body, flex: 1, minWidth: 0, color: t.color.fg },

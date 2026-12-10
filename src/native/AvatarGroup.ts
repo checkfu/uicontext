@@ -23,7 +23,7 @@ const styles = themed((t) => ({
 	more: { alignItems: "center", justifyContent: "center", borderRadius: t.corner.pill, borderWidth: 2, borderColor: t.color.panel, backgroundColor: t.color.hover },
 	moreText: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.fg, fontVariant: ["tabular-nums"] },
 	pressed: { opacity: 0.6 },
-	listRow: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: 44 },
+	listRow: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.listRow },
 	name: { ...t.type.body, color: t.color.fg, flex: 1 },
 	status: { ...t.type.meta, color: t.color.muted },
 	rest: { ...t.type.meta, color: t.color.muted, paddingVertical: t.space.sm },

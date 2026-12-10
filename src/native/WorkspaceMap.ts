@@ -20,7 +20,7 @@ const styles = themed((t) => ({
 	root: { gap: t.space.lg },
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold, paddingHorizontal: t.space.xl, paddingTop: t.space.md, paddingBottom: t.space.xs },
 	group: { backgroundColor: t.color.panel },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, minHeight: 56 },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, minHeight: t.density.listRow },
 	rule: { borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 	pressed: { backgroundColor: t.color.hover },
 	bar: { width: 3, alignSelf: "stretch", borderRadius: t.corner.pill },

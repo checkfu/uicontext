@@ -24,7 +24,7 @@ const styles = themed((t) => ({
 	countLabel: { ...t.type.meta, color: t.color.muted },
 	countValue: { ...t.type.figure, color: t.color.fg, fontVariant: ["tabular-nums"] },
 	list: { borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: 52, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.listRow, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm },
 	rowLine: { borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	nameRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
