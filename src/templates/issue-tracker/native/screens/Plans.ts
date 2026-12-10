@@ -85,6 +85,8 @@ const styles = themed((t) => ({
 	dot: { width: 10, height: 10, borderRadius: t.corner.pill },
 	name: { ...t.type.cardTitle, color: t.color.fg, flex: 1, minWidth: 0 },
 	meta: { ...t.type.meta, color: t.color.muted },
+	milestones: { gap: t.space.xs },
+	milestoneName: { ...t.type.body, color: t.color.fg, flex: 1, minWidth: 0 },
 	late: { color: t.color.danger },
 	summary: { ...t.type.body, color: t.color.fg },
 	head: { gap: t.space.sm, padding: t.space.xl, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
@@ -381,7 +383,7 @@ export const ProjectsScreen = Native.component({
 				key: "projects-view",
 				props: {
 					label: "Projects", fields, view, layouts: ["list", "board"], defaultView: defaultProjectsView, completion: projectCompletion, items: all, today,
-					count: !AsyncResult.isSuccess(h.queries.workspace) ? undefined : { shown: records.length, total: all.length, noun: { one: "project", other: "projects" } },
+					count: !AsyncResult.isSuccess(h.queries.issues) ? undefined : { shown: records.length, total: all.length, noun: { one: "project", other: "projects" } },
 				},
 				onEmit: only({ RequestedView: ({ view }) => ProjectsMessage.ChangedView({ view }) }),
 			}),
@@ -516,6 +518,16 @@ export const ProjectScreen = Native.component({
 							h.text.style(s.meta).children(`${personName(update.author)} · ${shortDate(update.at, now)}`),
 						),
 						h.text.style(s.summary).prop("numberOfLines", 6).children(update.body),
+					),
+					project.milestones.length > 0 && h.text.style(s.section).prop("role", "heading").children("Milestones"),
+					project.milestones.length > 0 && h.view.style(s.milestones).prop("role", "list").prop("accessibilityLabel", "Milestones").children(
+						...project.milestones.map((m) => {
+							const of = projectProgress(project.id, all, workspace.states, m.id)
+							return h.view.key(m.id).style(s.top).prop("role", "listitem").children(
+								h.text.style(s.milestoneName).prop("numberOfLines", 1).children(m.name),
+								h.text.style(s.meta).children(`${shortDate(m.target, now)} · ${doneOf(of.done, of.issues)}`),
+							)
+						}),
 					),
 					progress.issues > 0 && Breakdown(h, { title: "Progress", breakdowns: projectBreakdowns(project.id, all, workspace), breakdown: model.breakdown, onBreakdown: (id) => ProjectsMessage.PickedBreakdown({ id }) }),
 				),
