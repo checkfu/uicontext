@@ -30,17 +30,17 @@ export async function run({ page, baseURL }) {
 					assert.equal(await dialog.evaluate((node) => getComputedStyle(node).colorScheme), theme)
 					const trigger = await dialog.getByRole("button", { name: "Stage: Todo", exact: true }).elementHandle()
 					await trigger.click()
-					const filter = dialog.getByRole("searchbox", { name: "Filter stage" })
+					const filter = dialog.getByRole("searchbox", { name: "Set stage…" })
 					const option = dialog.getByRole("menuitem", { name: "In Progress", exact: true })
 					await option.waitFor()
-					await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Filter stage")
+					await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Set stage…")
 					await settle()
 					if (mode === "highlighted") {
 						const previous = await filter.getAttribute("aria-activedescendant")
 						await page.keyboard.press("ArrowDown")
 						await page.waitForFunction((old) => {
 							const active = document.activeElement?.getAttribute("aria-activedescendant")
-							return active != null && active !== old && document.activeElement?.getAttribute("aria-label") === "Filter stage"
+							return active != null && active !== old && document.activeElement?.getAttribute("aria-label") === "Set stage…"
 						}, previous)
 					}
 					if (mode === "option") {

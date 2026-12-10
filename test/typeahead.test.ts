@@ -46,6 +46,6 @@ describe("type to jump", () => {
 		const entries = visibleEntries(grid, [])
 		const cell = treeTableKey(entries, [], { id: "a", column: -1 }, "b", { columns: 1, first: "name" })
 		expect(cell.focus).toEqual({ id: "b", column: -1 })
-		expect(treeTableKey(entries, [], { id: "b", column: -1 }, "b", { columns: 1, first: "name", typeahead: cell.typeahead }).focus).toEqual({ id: "r", column: -1 })
+		expect(treeTableKey(entries, [], { id: "b", column: -1 }, "b", { columns: 1, first: "name", ...(cell.typeahead === undefined ? {} : { typeahead: cell.typeahead }) }).focus).toEqual({ id: "r", column: -1 })
 	})
 })

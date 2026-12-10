@@ -117,7 +117,7 @@ export interface EmptyStateOptions<C, A = never> {
 /** One of the kit's empty-state drawings, in the theme's colors. EmptyState's `art` draws it. */
 export const EmptyArt = <M>(h: Html.H<M>, name: EmptyArtName) =>
 	h.svg
-		.attrs({ viewBox: `0 0 ${EMPTY_ART_GRID.width} ${EMPTY_ART_GRID.height}`, "aria-hidden": "true", focusable: "false", "data-empty-art": name, ...sx(styles.artSvg) })
+		.attrs({ viewBox: `0 0 ${EMPTY_ART_GRID.width} ${EMPTY_ART_GRID.height}`, "aria-hidden": "true", "data-empty-art": name, ...sx(styles.artSvg) })
 		.children(...emptyArt[name].map((shape, i) => h.path.key(String(i)).attrs({ d: shape.d, ...sx(styles[shape.tone]) })))
 
 /** A purposeful empty state: what isn't here, why, and what to do. Also the "not found" page of an object. */

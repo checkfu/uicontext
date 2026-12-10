@@ -171,7 +171,7 @@ const VerdictBar = (h: Html.H<DiffReviewMessageType>, props: DiffReviewProps, mo
 			h.span.attrs(sx(styles.barHint)).children(pending.length === 0 ? t(h, "diffReview.noCommentsYet") : t(h, "diffReview.formatcountOnFormatcount", { formatCount: countLabel(h, pending.length, "comment"), formatCount2: countLabel(h, new Set(pending.map((c) => c.path)).size, "file") })),
 			props.verdict !== undefined && h.span.attrs(sx(styles.verdictLast)).children(t(h, lastKey[props.verdict])),
 		),
-		h.textarea.attrs({ "aria-label": t(h, "diffReview.summary"), placeholder: t(h, "diffReview.summaryHint"), rows: 2, ...sx(styles.summary) })
+		h.textarea.attrs({ "aria-label": t(h, "diffReview.summary"), placeholder: t(h, "diffReview.summaryHint"), rows: "2", ...sx(styles.summary) })
 			.value(model.summary)
 			.on("input", ({ value }) => DiffReviewMessage.UpdatedSummary({ text: value })),
 		h.div.attrs(sx(styles.verdictRow)).children(

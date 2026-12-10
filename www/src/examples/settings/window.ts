@@ -71,7 +71,7 @@ export const SettingsWindow = Html.component({
 				title: "Settings",
 				groups,
 				value: model.page,
-				onPick: (value) => Message.Opened({ page: value }),
+				onChange: (value) => Message.Opened({ page: value }),
 				query: model.query,
 				onQuery: (query) => Message.Typed({ query }),
 				children: SettingsBody(h, {

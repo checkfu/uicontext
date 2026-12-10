@@ -36,7 +36,7 @@ const Host = Native.component({
 			title: "Settings",
 			groups,
 			value: model.page,
-			onPick: (page) => Message.Opened({ page }),
+			onChange: (page) => Message.Opened({ page }),
 			query: model.query,
 			onQuery: (query) => Message.Typed({ query }),
 			children: h.text.children(`Page: ${model.page}`),

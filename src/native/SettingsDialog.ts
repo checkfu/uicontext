@@ -45,7 +45,7 @@ export interface SettingsDialogOptions<M, R = never> {
 	readonly title: string
 	readonly groups: ReadonlyArray<SettingsGroup>
 	readonly value: string
-	readonly onPick: (value: string) => M
+	readonly onChange: (value: string) => M
 	readonly query?: string | undefined
 	readonly onQuery?: ((query: string) => M) | undefined
 	readonly children: Exclude<Native.NoTextInput<M, R>, ReadonlyArray<unknown>>
@@ -75,7 +75,7 @@ export const SettingsDialog = <M, R = never>(h: Native.H<M>, options: SettingsDi
 					.prop("returnKeyType", "search")
 					.prop("accessibilityLabel", t(h, "settings.search"))
 					.on("input", ({ value }) => options.onQuery!(value))
-					.on("submit", () => (pages[0] === undefined ? undefined : options.onPick(pages[0].value))),
+					.on("submit", () => (pages[0] === undefined ? undefined : options.onChange(pages[0].value))),
 			h.scroll
 				.style(s.tabs)
 				.prop("horizontal", true)
@@ -85,7 +85,7 @@ export const SettingsDialog = <M, R = never>(h: Native.H<M>, options: SettingsDi
 				.children(
 					...pages.map((page) => {
 						const on = page.value === options.value
-						return Pressable(h, { onPress: options.onPick(page.value), props: { ...pressFeedback(s.pressed) } })
+						return Pressable(h, { onPress: options.onChange(page.value), props: { ...pressFeedback(s.pressed) } })
 							.key(page.value)
 							.style({ ...s.tab, ...(on ? s.tabOn : {}) })
 							.prop("role", "tab")

@@ -42,7 +42,7 @@ export interface KitContracts {
 	readonly DeliverableViewer: "ClickedDownload" | "PickedPage" | "PickedSheet" | "PickedZoom"
 	readonly Detail: "ClickedAction" | "ClickedBannerAction" | "ClickedStep" | "CommittedEdit"
 	readonly Diff: "ClickedAccept" | "ClickedAcceptAll" | "ClickedReject" | "ClickedRejectAll"
-	readonly DiffReview: "ClickedSend" | "RequestedComment"
+	readonly DiffReview: "ClickedSend" | "ClickedVerdict" | "RequestedComment"
 	readonly Editor: "AgentChecked" | "AgentDeleted" | "AgentInserted" | "AgentRanSelectionAction" | "AgentReplaced"
 	readonly EffortPicker: "PickedEffort"
 	readonly ErrorBanner: "ClickedAction" | "ClickedDismiss"
@@ -98,5 +98,5 @@ export interface KitContracts {
 	readonly UsageLimit: "ClickedClearLimit" | "ClickedRequestMore" | "SubmittedLimit"
 	readonly Vault: "ClickedReplace" | "ConfirmedRemove"
 	readonly ViewToolbar: "ClickedDeleteView" | "ClickedDuplicateView" | "ClickedResetView" | "ClickedSaveView" | "ClickedShareView" | "ClickedView" | "PickedEditField" | "PickedLayout" | "RequestedView" | "SubmittedNewView" | "SubmittedRename"
-	readonly WorkspaceList: "ClickedArchive" | "ClickedGroup" | "ClickedNew"
+	readonly WorkspaceList: "ClickedArchive" | "ClickedDone" | "ClickedGroup" | "ClickedNew"
 }
