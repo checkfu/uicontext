@@ -25,7 +25,7 @@ export const SnoozeToCycle = Html.component({
 	update: { Typed: ($, { text }) => $.evolve({ text }), Snoozed: ($, { until }) => $.evolve({ until, text: "" }) },
 	view: (h, { text, until }) =>
 		h.div.children(
-			SnoozePicker(h, { now: NOW, text, presets, onText: (next) => Message.Typed({ text: next }), onPick: (at) => Message.Snoozed({ until: at }) }),
+			SnoozePicker(h, { now: NOW, text, presets, onText: (next) => Message.Typed({ text: next }), onChange: (at) => Message.Snoozed({ until: at }) }),
 			h.p.attrs({ role: "status" }).children(until === null ? "" : `Back ${formatSnooze(until, NOW)}`),
 		),
 })

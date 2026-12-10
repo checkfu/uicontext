@@ -32,7 +32,7 @@ export interface SnoozePickerOptions<M> {
 	readonly now: IsoDateTime
 	readonly text: string
 	readonly onText: (text: string) => M
-	readonly onPick: (until: IsoDateTime) => M
+	readonly onChange: (until: IsoDateTime) => M
 	readonly presets?: ReadonlyArray<SnoozePreset> | undefined
 	readonly subject?: string | undefined
 	readonly morning?: string | undefined
@@ -56,13 +56,13 @@ export const SnoozePicker = <M>(h: Native.H<M>, options: SnoozePickerOptions<M>)
 			value: options.text,
 			placeholder: t(h, "snoozePicker.placeholder"),
 			onChange: options.onText,
-			...(pick === null ? {} : { onSubmit: options.onPick(pick) }),
+			...(pick === null ? {} : { onSubmit: options.onChange(pick) }),
 		}),
 		unread && h.text.style(s.unread).prop("accessibilityLiveRegion", "polite").children(t(h, "snoozePicker.unread")),
 		rows.length > 0 && h.view.style(s.card).prop("accessibilityLabel", t(h, "snoozePicker.choices")).children(
 			...rows.map((row, i) =>
 				h.view.key(row.key).children(
-					Pressable(h, { onPress: options.onPick(row.until), props: { ...pressFeedback(s.pressed) } })
+					Pressable(h, { onPress: options.onChange(row.until), props: { ...pressFeedback(s.pressed) } })
 						.style(s.row).prop("role", "button").prop("testID", `snooze-${row.key}`)
 						.prop("accessibilityLabel", `${row.label}, ${row.when}`)
 						.children(

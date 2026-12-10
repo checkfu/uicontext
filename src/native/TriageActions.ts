@@ -87,7 +87,7 @@ export const TriageActions = Native.component(TriageActionsLogic).make({
 						...(locale === undefined ? {} : { locale }),
 						...(p.presets === undefined ? {} : { presets: p.presets }),
 						onText: (text) => TriageActionsMessage.TypedSnooze({ text }),
-						onPick: (until) => TriageActionsMessage.PickedSnooze({ until }),
+						onChange: (until) => TriageActionsMessage.PickedSnooze({ until }),
 					}),
 					snoozed !== null && Button(h, { label: t(h, "triageActions.unsnooze"), emphasis: "ghost", onPress: TriageActionsMessage.PressedUnsnooze(), testID: "triage-unsnooze" }),
 				),

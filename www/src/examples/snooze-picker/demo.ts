@@ -37,7 +37,7 @@ export const SnoozeIssue = Html.component({
 					subject: "LAB-151 · Export drops the last row",
 					text,
 					onText: (next) => Message.Typed({ text: next }),
-					onPick: (at) => Message.Snoozed({ until: at }),
+					onChange: (at) => Message.Snoozed({ until: at }),
 				}),
 			),
 			h.p.attrs({ role: "status", ...sx(styles.result) }).children(until === null ? "Not snoozed" : `Back ${formatSnooze(until, NOW)}`),

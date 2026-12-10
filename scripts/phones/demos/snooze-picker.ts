@@ -7,5 +7,5 @@ export default padded((h, s) =>
 		subject: "LAB-151 · Export drops the last row",
 		text: s.get("text", ""),
 		onText: s.set("text"),
-		onPick: s.set("until"),
+		onChange: s.set("until"),
 	}))

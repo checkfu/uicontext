@@ -125,7 +125,7 @@ export const TriageActions = /* @__PURE__ */ Html.component(TriageActionsLogic).
 						locale,
 						...(p.presets === undefined ? {} : { presets: p.presets }),
 						onText: (text) => TriageActionsMessage.TypedSnooze({ text }),
-						onPick: (until) => TriageActionsMessage.PickedSnooze({ until }),
+						onChange: (until) => TriageActionsMessage.PickedSnooze({ until }),
 					}),
 					snoozed !== null && Button(h, { emphasis: "ghost", size: "sm", style: styles.unsnooze })
 						.attrs({ type: "button" })
