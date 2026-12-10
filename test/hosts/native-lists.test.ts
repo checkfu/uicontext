@@ -25,6 +25,7 @@ import { type TreeNode, TreeViewEvents } from "../../src/TreeView.core.ts"
 import { DescriptionList, type DescriptionListOptions } from "../../src/native/DescriptionList.ts"
 import { SettingList } from "../../src/native/SettingList.ts"
 import { SwipeList } from "../../src/native/SwipeList.ts"
+import { avatarBox } from "../../src/native/Avatar.ts"
 import { GroupedList, GroupedRow, GroupedSection } from "../../src/native/GroupedList.ts"
 import { SettingsBody, SettingsSaveBar, type SettingsSaveBarOptions, SettingsSection } from "../../src/native/Settings.ts"
 import { themeFor, themeSource } from "../../src/native/Theme.ts"
@@ -81,6 +82,18 @@ const draws = {
 					],
 				}),
 			],
+		}),
+	people: (h: Native.H<Message>) =>
+		GroupedList(h, {
+			label: "Members",
+			children: GroupedSection(h, {
+				key: "members",
+				avatars: true,
+				rows: [
+					GroupedRow(h, { key: "ada", label: "Ada Lovelace", detail: "Design", avatar: { id: "ada", name: "Ada Lovelace", presence: "away" }, onPress: Message.Saved() }),
+					GroupedRow(h, { key: "ben", label: "Ben Okafor", avatar: { id: "ben", name: "Ben Okafor" } }),
+				],
+			}),
 		}),
 	dirty: (h: Native.H<Message>) => SettingsSaveBar(h, { state: "dirty", changes: 3, onSave: Message.Saved(), onDiscard: Message.Discarded() }),
 	failed: (h: Native.H<Message>) => SettingsSaveBar(h, { state: "failed", error: "The name is taken.", onSave: Message.Saved(), onDiscard: Message.Discarded() }),
@@ -144,6 +157,16 @@ describe("native lists and records", () => {
 		// three rows, the false left out: two hairlines, drawn and not read
 		const rules = Locator.make("hairlines", (root) => Locator.elements(root).filter((n) => n.props?.importantForAccessibility === "no-hide-descendants" && styleOf(n).height === light.stroke.hairline))
 		expect(s.all(rules)).toHaveLength(2)
+	})
+
+	it("GroupedList: a person's row leads with their avatar, says whether they're here, and its hairline starts at the text", () => {
+		const s = start("people")
+		s.fire(role("link", { name: "Ada Lovelace, away, Design" }), "press", press)
+		expect(heard(s)).toBe("saved")
+		// the row names them, so the avatar itself is silent
+		s.expect(role("img", { name: "Ada Lovelace, away" })).toBeAbsent()
+		const rule = Locator.make("hairline", (root) => Locator.elements(root).filter((n) => n.props?.importantForAccessibility === "no-hide-descendants" && styleOf(n).height === light.stroke.hairline))
+		expect(styleOf(s.get(rule)).marginStart).toBe(light.space.xl + avatarBox("md") + light.space.lg)
 	})
 
 	it("SettingsSaveBar: says how many changed and offers Discard and Save; a refusal is an alert; clean shows nothing", () => {
