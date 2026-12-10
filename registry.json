@@ -22249,7 +22249,7 @@
       "name": "cycles",
       "type": "registry:item",
       "title": "Cycles",
-      "description": "A team's planned stretches of work down a line through time, and one cycle's panel: its burn-up or plan and how it splits by person or label.",
+      "description": "A team's planned stretches of work down a line through time, one cycle's panel with its burn-up and splits, and the schedule settings behind them.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.1"
@@ -22264,6 +22264,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Cycles.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Cycles.core.ts"
         },
         {
           "path": "src/Cycles.ts",
@@ -22284,6 +22289,11 @@
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/SettingList.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SettingList.core.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -22309,6 +22319,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -22339,6 +22354,16 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/custom.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/custom.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/tints.stylex.ts",
@@ -46556,6 +46581,11 @@
           "target": "~/src/ui/uicontext/components/CustomerRequests.ts"
         },
         {
+          "path": "src/Cycles.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Cycles.core.ts"
+        },
+        {
           "path": "src/Cycles.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Cycles.ts"
@@ -56763,6 +56793,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Cycles.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Cycles.core.ts"
+        },
+        {
           "path": "src/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Direction.ts"
@@ -56776,6 +56811,11 @@
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/SettingList.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SettingList.core.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -56856,6 +56896,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
           "path": "src/domain/Time.ts",

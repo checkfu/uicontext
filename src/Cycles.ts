@@ -9,11 +9,14 @@ import { formatTime } from "./domain/Time.ts"
 import { GlyphView } from "./Glyph.ts"
 import { labels, localeOf } from "./Locale.ts"
 import { cyclesLabels } from "./locale/en/cycles.ts"
+import type { CycleSay } from "./Cycles.core.ts"
 import { sx } from "./Sx.ts"
 import { Tabs } from "./Tabs.ts"
 import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 
+export { type CycleSay, type ScheduleSetting, scheduleItems, scheduleNote, withScheduleChoice } from "./Cycles.core.ts"
+export { cooldownWeeks, CycleSchedule, cycleSpan, cyclesAhead, cycleWeeks, plannedCycles, scheduleAt } from "./domain/Cycle.ts"
 export { type CycleBreakdown, type CycleBreakdownRow, type CycleEntry, CyclePlan, cycleState, type CycleState, CycleTotals, timelineOrder } from "./domain/Cycle.ts"
 
 const { t } = labels(cyclesLabels)
@@ -146,6 +149,9 @@ const styles = stylex.create({
 	splitShare: { display: "inline-flex", alignItems: "center", gap: space.sm, flexShrink: 0, color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	quiet: { margin: 0, paddingInline: space.md, color: color.muted, fontSize: font.sm },
 })
+
+/** The cycle labels, bound to this view: what `scheduleItems` and `scheduleNote` take. */
+export const cycleSay = <M>(h: Html.H<M>): CycleSay => (key, params) => t(h, key, params)
 
 /** "Dec 9" */
 const day = (iso: string, locale: string | undefined) =>

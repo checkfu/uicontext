@@ -258,7 +258,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"release-pipeline": ["Release Pipeline", "One pipeline's stages and its releases, each with its stage, its target day and whether it's on time, plus the chip a record shows for the release it ships in.", "src/ReleasePipeline.ts", "src/domain/Release.ts"],
 		"goal-tree": ["Goal Tree", "Goals under goals, each with its health rolled up from its work (the worst wins), its owner, target and progress.", "src/GoalTree.ts", "src/domain/Goals.ts"],
 		"period-digest": ["Period Digest", "A team's week written up from its records: what shipped, what's in flight, what needs attention and what was filed.", "src/PeriodDigest.ts", "src/domain/PeriodDigest.ts"],
-		cycles: ["Cycles", "A team's planned stretches of work down a line through time, and one cycle's panel: its burn-up or plan and how it splits by person or label.", "src/Cycles.ts", "src/domain/Cycle.ts"],
+		cycles: ["Cycles", "A team's planned stretches of work down a line through time, one cycle's panel with its burn-up and splits, and the schedule settings behind them.", "src/Cycles.ts", "src/Cycles.core.ts", "src/domain/Cycle.ts"],
 		"team-pace": ["Team Pace", "How a team's work moves: what it closed each week, how long work takes from started to done, and what's open on each person.", "src/TeamPace.ts", "src/domain/TeamPace.ts"],
 		"record-detail": ["Record Detail", "One record's title, fields and actions, edited in place.", "src/Detail.ts"],
 		fields: ["Fields", "How each field kind's value looks in a record, from pills to dates.", "src/Property.ts"],

@@ -7,12 +7,14 @@ import { formatNumber } from "../domain/Format.ts"
 import { formatTime } from "../domain/Time.ts"
 import { labels, localeRead } from "../locale/labels.ts"
 import { cyclesLabels } from "../locale/en/cycles.ts"
+import type { CycleSay } from "../Cycles.core.ts"
 import { Chart } from "./Chart.ts"
 import { GlyphView } from "./Glyph.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { alpha, pressFeedback, themed, themeOf } from "./Theme.ts"
 
-export { type CycleBreakdown, type CycleEntry, timelineOrder } from "../domain/Cycle.ts"
+export { type CycleBreakdown, type CycleEntry, CycleSchedule, timelineOrder } from "../domain/Cycle.ts"
+export { scheduleItems, scheduleNote, withScheduleChoice } from "../Cycles.core.ts"
 
 const { t: say } = labels(cyclesLabels)
 
@@ -64,6 +66,9 @@ const styles = themed((t) => ({
 	splitShare: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	quiet: { ...t.type.meta, color: t.color.muted, paddingHorizontal: t.space.md },
 } as const))
+
+/** The cycle labels, bound to this view: what `scheduleItems` and `scheduleNote` take. */
+export const cycleSay = <M>(h: Native.H<M>): CycleSay => (key, params) => say(h, key, params)
 
 const day = (iso: string, locale: string | undefined) =>
 	formatTime(`${iso.slice(0, 10)}T12:00:00.000Z`, locale === undefined ? {} : { locale }, { month: "short", day: "numeric", timeZone: "UTC" })

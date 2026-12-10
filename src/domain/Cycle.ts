@@ -76,3 +76,50 @@ export interface CycleBreakdown {
 	readonly label: string
 	readonly rows: ReadonlyArray<CycleBreakdownRow>
 }
+
+// --- the schedule: how long a cycle runs, the rest after it, and how many are planned ahead -------
+
+/** A team's rhythm: cycles `weeks` long from `start`, `cooldown` weeks off after each, `ahead` kept planned. */
+export const CycleSchedule = /* @__PURE__ */ Schema.Struct({
+	/** 1 to 8 */
+	weeks: Schema.Number,
+	/** weeks off between cycles, 0 for none */
+	cooldown: Schema.Number,
+	/** the ISO day the first cycle starts; later ones start on the same weekday */
+	start: Schema.String,
+	/** how many upcoming cycles stay planned */
+	ahead: Schema.Number,
+})
+export type CycleSchedule = typeof CycleSchedule.Type
+
+/** The choices a schedule's settings offer. */
+export const cycleWeeks = [1, 2, 3, 4, 5, 6, 7, 8] as const
+export const cooldownWeeks = [0, 1, 2, 3] as const
+export const cyclesAhead = [1, 2, 3, 4, 6, 8, 12] as const
+
+const addDays = (iso: string, n: number) => new Date(msOf(iso) + n * 86_400_000).toISOString().slice(0, 10)
+
+/** The `n`th cycle of the schedule, from 0: its first and last day. */
+export const cycleSpan = (schedule: CycleSchedule, n: number): { readonly start: string; readonly end: string } => {
+	const start = addDays(schedule.start, n * 7 * (schedule.weeks + schedule.cooldown))
+	return { start, end: addDays(start, schedule.weeks * 7 - 1) }
+}
+
+/**
+ * Where today sits in the schedule: the cycle running (null in a cooldown or before the first) and
+ * the next to start.
+ */
+export const scheduleAt = (schedule: CycleSchedule, now: string) => {
+	const today = now.slice(0, 10)
+	const stride = 7 * (schedule.weeks + schedule.cooldown)
+	const n = today < schedule.start ? -1 : Math.floor(daysBetween(schedule.start, today) / stride)
+	const span = n < 0 ? null : cycleSpan(schedule, n)
+	return { current: span !== null && today <= span.end ? span : null, next: cycleSpan(schedule, n + 1) }
+}
+
+/** The cycles to keep planned: the running one, if any, then `ahead` more. */
+export const plannedCycles = (schedule: CycleSchedule, now: string) => {
+	const { current, next } = scheduleAt(schedule, now)
+	const first = Math.round(daysBetween(schedule.start, next.start) / (7 * (schedule.weeks + schedule.cooldown)))
+	return [...(current === null ? [] : [current]), ...Array.from({ length: Math.max(0, schedule.ahead) }, (_, i) => cycleSpan(schedule, first + i))]
+}

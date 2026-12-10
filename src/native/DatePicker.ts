@@ -120,6 +120,7 @@ const styles = themed((t) => ({
 	weekday: { ...t.type.meta, width: DAY, textAlign: "center", color: t.color.muted, paddingVertical: t.space.xs },
 	day: { width: DAY, height: DAY, alignItems: "center", justifyContent: "center", borderRadius: t.corner.pill },
 	blank: { width: DAY, height: DAY },
+	weekend: { backgroundColor: t.color.hover },
 	today: { borderWidth: t.stroke.control, borderColor: t.color.lineStrong },
 	picked: { backgroundColor: t.color.accent },
 	dayText: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg, fontVariant: ["tabular-nums"] },
@@ -237,7 +238,7 @@ export const DatePicker = Native.component({
 			const today = d === props.today
 			return Pressable(h, off || locked ? {} : { onPress: DatePickerMessage.PickedDay({ day: d }), props: { ...pressFeedback(s.pressed) } })
 				.key(d)
-				.style({ ...s.day, ...(today ? s.today : {}), ...(picked ? s.picked : {}) })
+				.style({ ...s.day, ...(props.weekends === true && [0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay()) ? s.weekend : {}), ...(today ? s.today : {}), ...(picked ? s.picked : {}) })
 				.prop("role", "button")
 				.prop("accessibilityLabel", today ? `${t(h, "datePicker.today")}, ${long(d)}` : long(d))
 				.prop("accessibilityState", off ? { selected: picked, disabled: true } : { selected: picked })
