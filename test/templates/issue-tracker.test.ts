@@ -1010,10 +1010,13 @@ describe("issue tracker: row menus", () => {
 			const all = yield* (yield* Issues).list
 			const open = all.find((i) => i.values["status"] === "todo")!
 			const done = all.find((i) => i.values["status"] === "done" && i.values["archivedAt"] === undefined)!
-			expect(rowMenu.entries.flatMap((e) => ("value" in e ? [e.value] : []))).toEqual(["copy-id", "copy-link", "copy-branch", "favorite", "archive", "delete"])
+			expect(rowMenu.entries.flatMap((e) => ("value" in e ? [e.value] : []))).toEqual(["copy-id", "copy-link", "copy-branch", "duplicate", "convert", "favorite", "archive", "delete"])
 			expect(rowAction("copy-id", [open, done], { states: S }, "")).toEqual({ _tag: "Copy", text: `${open.id}\n${done.id}`, what: "IDs" })
 			expect(rowAction("copy-link", [open], { states: S }, "https://x.test")).toEqual({ _tag: "Copy", text: `https://x.test/issues/${open.id}`, what: "link" })
 			expect(rowAction("favorite", [open], { states: S }, "")).toMatchObject({ _tag: "Favorite", issues: [{ id: open.id }], toast: `Added ${open.id} to favorites` })
+			expect(rowAction("duplicate", [open], { states: S }, "")).toEqual({ _tag: "Duplicate", id: open.id })
+			expect(rowAction("convert", [open], { states: S }, "")).toEqual({ _tag: "Convert", id: open.id })
+			expect(rowAction("convert", [open, done], { states: S }, "")?._tag).toBe("Refuse")
 			expect(rowAction("archive", [open], { states: S }, "")).toEqual({ _tag: "Refuse", toast: "Only done or canceled issues can be archived." })
 			expect(rowAction("archive", [open, done], { states: S }, "")).toEqual({ _tag: "Archive", ids: [done.id], toast: `Archived ${done.id}` })
 			expect(rowAction("archive", [], { states: S }, "")).toBeNull()

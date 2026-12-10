@@ -31,7 +31,7 @@ import { boardFields, issueCard as card } from "../components/board.ts"
 import { TrackerCommands } from "../components/TrackerCommands.ts"
 import { issueFieldsFor, IssuesTag, issueShortcuts, ViewsTag } from "../domain/Issue.ts"
 import { addDays, emptyWorkspace, teamIn } from "../domain/Workspace.ts"
-import { AddLabelTo, ArchiveIssues, ChangeView, DeleteIssues, FavoriteIssues } from "../writes.ts"
+import { AddLabelTo, ArchiveIssues, ChangeView, ConvertToProject, CopyIssue, DeleteIssues, FavoriteIssues } from "../writes.ts"
 import { copiedToast, rowAction, rowMenu, withColumn } from "../components/rowMenu.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListIssues } from "../queries/ListIssues.ts"
@@ -82,6 +82,10 @@ export const IssuesPageMessage = UiSchema.TaggedEnum({
 	/** a name typed into the labels picker that no label has */
 	RequestedNewLabel: { label: Schema.String, items: Schema.Array(Schema.String) },
 	Refused: { reason: Schema.String },
+	/** a copy made from a row's menu: open it */
+	Opened: { id: Schema.String, toast: Schema.String },
+	/** a project made from a row's menu: open it */
+	OpenedProject: { id: Schema.String, toast: Schema.String },
 	Settled: {},
 	/** a board column's menu hid it, or the hidden-columns rail showed it again */
 	RequestedColumnVisibility: { group: Schema.String, hidden: Schema.Boolean },
@@ -368,6 +372,14 @@ export const IssuesPageNoDeps = Html.component({
 					const toast = changeToast(`delete:${picked.ids.join(",")}:${$.props.now}`)
 					return $.run(DeleteIssues.make({ ids: picked.ids }).pipe(Command.afterRefetch("3 seconds"))).emit(PageEvents.Changed({ change, toast })).send(ToastProvider, showToast({ id: toast, title: picked.toast }))
 				}
+				case "Duplicate": return $.run(CopyIssue.make({ id: picked.id }).pipe(Command.match({
+					onSuccess: (copy) => IssuesPageMessage.Opened({ id: copy.id, toast: `Made a copy: ${copy.id}` }),
+					onFailure: (e) => IssuesPageMessage.Refused({ reason: e._tag === "IssueRefused" ? e.reason : "This issue no longer exists." }),
+				})))
+				case "Convert": return $.run(ConvertToProject.make({ id: picked.id }).pipe(Command.match({
+					onSuccess: (project) => IssuesPageMessage.OpenedProject({ id: project.id, toast: `${picked.id} is now the project ${project.name}` }),
+					onFailure: (e) => IssuesPageMessage.Refused({ reason: e._tag === "IssueRefused" ? e.reason : "This issue no longer exists." }),
+				})))
 				case "Refuse": return $.send(ToastProvider, showToast({ id: "archived", title: picked.toast }))
 				default: return $.model
 			}
@@ -378,6 +390,10 @@ export const IssuesPageNoDeps = Html.component({
 			onFailure: ({ reason }) => IssuesPageMessage.Refused({ reason }),
 		}))),
 		Refused: ($, { reason }) => $.send(ToastProvider, showToast({ id: "refused", title: reason })),
+		Opened: ($, { id, toast }) => $.send(ToastProvider, showToast({ id: `opened:${id}`, title: toast }))
+			.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id } })).pipe(Command.asNoop)),
+		OpenedProject: ($, { id, toast }) => $.send(ToastProvider, showToast({ id: `opened:${id}`, title: toast }))
+			.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Project({ params: { id } })).pipe(Command.asNoop)),
 		Settled: ($) => $.model,
 		RequestedColumnVisibility: ($, { group, hidden }) => {
 			const views = inScope(AsyncResult.getOrElse($.queries.views, () => []), $.props.scope)
@@ -529,5 +545,5 @@ export const IssuesPageNoDeps = Html.component({
 
 /** The page with its queries and Commands, over the root's `Issues`. */
 export const IssuesPage = IssuesPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, UpdateIssue.layer, ReorderIssue.layer, SaveView.layer, DeleteView.layer, ShareView.layer, ChangeView.layer, FavoriteIssues.layer, ArchiveIssues.layer, DeleteIssues.layer, AddLabelTo.layer).pipe(Layer.provide(IssuesLive)),
+	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, UpdateIssue.layer, ReorderIssue.layer, SaveView.layer, DeleteView.layer, ShareView.layer, ChangeView.layer, FavoriteIssues.layer, ArchiveIssues.layer, DeleteIssues.layer, AddLabelTo.layer, CopyIssue.layer, ConvertToProject.layer).pipe(Layer.provide(IssuesLive)),
 ))
