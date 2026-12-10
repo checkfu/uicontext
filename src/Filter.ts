@@ -61,6 +61,7 @@ import {
 	resetDisplay,
 	showsEmptyGroups,
 	sortable,
+	suggestViewName,
 	TITLE_FIELD,
 	toolbarUnsaved,
 	toolbarView,
@@ -98,6 +99,7 @@ const { t } = labels(filterLabels)
 
 export {
 	copyName,
+	suggestViewName,
 	describeCondition,
 	describeFilter,
 	groupable,
@@ -1708,6 +1710,7 @@ const directionLabel = (field: Property | undefined, direction: "asc" | "desc") 
 
 const RenameInput = /* @__PURE__ */ Html.ref("ViewToolbar.rename", "input")
 const ViewTab = /* @__PURE__ */ Html.ref("ViewToolbar.tab", "button")
+const ViewName = /* @__PURE__ */ Html.ref("ViewToolbar.name", "input")
 const silent = () => Component.noop
 
 export const ViewToolbar = /* @__PURE__ */ Html.component({
@@ -1847,7 +1850,13 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 				active === undefined || props.locked !== undefined
 					? $.model
 					: $.emit(ViewToolbarEvents.RequestedSaveView({ view: active.id, label: active.label, config: view })),
-			ToggledSaveAs: ({ open }) => (open === model.naming ? $.model : $.evolve({ naming: open })),
+			// opens with a name drawn from what the view shows, ready to keep or type over
+			ToggledSaveAs: ({ open }) => {
+				if (open === model.naming) return $.model
+				if (!open || model.name !== "") return $.evolve({ naming: open })
+				const name = suggestViewName(props.fields, view, (props.views ?? []).map((v) => v.label))
+				return $.evolve({ naming: true, name }).run(HtmlCommand.focus(ViewName, silent)).run(HtmlCommand.select(ViewName, silent, { start: 0, end: name.length }))
+			},
 			UpdatedViewName: ({ name }) => (model.saving !== null ? $.model : $.evolve({ name, saveError: null })),
 			SubmittedNewView: ({ label }) => {
 				const name = (label ?? model.name).trim()
@@ -2063,6 +2072,7 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 									.attrs(sx(bar.panelHint))
 									.children(t(h, "filter.keepsTheTolowercaseLayout", { toLowerCase: layoutNames[view.layout].toLowerCase() })),
 								h.input
+									.ref(ViewName)
 									.attrs({
 										type: "text",
 										placeholder: t(h, "filter.viewName"),

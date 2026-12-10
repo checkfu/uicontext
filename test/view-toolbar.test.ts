@@ -8,6 +8,7 @@ import { makeTools } from "../src/agent/AgentPage.ts"
 import { defaultView, type SavedView, sameView, View, type ViewInput, viewOf } from "../src/domain/Record.ts"
 import {
 	copyName,
+	suggestViewName,
 	toolbarUnsaved,
 	toolbarView,
 	ViewToolbar,
@@ -169,6 +170,9 @@ describe("ViewToolbar's saved views", () => {
 	it("tracks a new view's request until the app answers", () => {
 		const s = Story.start(ViewToolbar, props({ outcome: null }))
 		s.send(ViewToolbarMessage.ToggledSaveAs({ open: true }))
+		// the name field takes focus, its suggested name selected
+		s.resolve(HtmlCommand.Focus, { found: true })
+		s.resolve(HtmlCommand.Select, { found: true })
 		s.send(ViewToolbarMessage.SubmittedNewView({ label: "Closing soon" }))
 		const request = s.model.saving!
 		s.emitted(ViewToolbarEvents.RequestedSaveView({ view: null, label: "Closing soon", config: base, request }))
@@ -269,6 +273,25 @@ describe("ViewToolbar manages saved views", () => {
 		// an agent names the view and the name at once
 		s.send(ViewToolbarMessage.SubmittedRename({ view: "all", label: "Everything" }))
 		s.emitted(ViewToolbarEvents.RequestedRenameView({ view: "all", label: "Everything" }))
+	})
+
+	it("suggests a new view's name from what it shows, never one in use", () => {
+		const won = (op: "is" | "isNot", value: ReadonlyArray<string>) => defaultView("table", { filter: { match: "all", conditions: [{ key: "stage", op, value }, { key: "company", op: "is", value: ["c1"] }] } })
+		expect(suggestViewName(fields, won("is", ["won"]))).toBe("Won · Kestrel Robotics")
+		expect(suggestViewName(fields, won("is", ["lead", "won"]), ["Lead, Won · Kestrel Robotics"])).toBe("Lead, Won · Kestrel Robotics 2")
+		expect(suggestViewName(fields, won("isNot", ["won"]))).toBe("Kestrel Robotics")
+		expect(suggestViewName(fields, defaultView("board", { groupBy: "stage" }))).toBe("Stage")
+		expect(suggestViewName(fields, defaultView("board"))).toBe("Board")
+	})
+
+	it("opens Save as new with the suggested name", () => {
+		const s = Story.start(ViewToolbar, props({ view: { ...base, filter: { match: "all", conditions: [{ key: "stage", op: "is", value: ["won"] }] } } }))
+		s.send(ViewToolbarMessage.ToggledSaveAs({ open: true }))
+		// the name field takes focus, its suggested name selected
+		s.resolve(HtmlCommand.Focus, { found: true })
+		s.resolve(HtmlCommand.Select, { found: true })
+		s.send(ViewToolbarMessage.SubmittedNewView({}))
+		s.emitted(ViewToolbarEvents.RequestedSaveView({ view: null, label: "Won", config: viewOf({ ...base, filter: { match: "all", conditions: [{ key: "stage", op: "is", value: ["won"] }] } }) }))
 	})
 
 	it("duplicates under a free name: the shown view with its changes, another as saved", () => {

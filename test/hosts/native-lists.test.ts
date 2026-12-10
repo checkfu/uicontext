@@ -783,6 +783,21 @@ describe("native lists and records", () => {
 			}),
 		))
 
+	it("ViewToolbar: Save as new opens named after what the view shows", () =>
+		run(
+			Effect.gen(function* () {
+				const saved = { layout: "list" as const, filter: { match: "all" as const, conditions: [] }, sort: [], groupBy: null, hidden: [] }
+				const play = yield* Play.make(ViewToolbar, {
+					label: "Issues", fields, active: "all", views: [{ id: "all", label: "All", view: saved }],
+					view: { layout: "list" as const, filter: { match: "all" as const, conditions: [{ key: "status", op: "is" as const, value: ["todo"] }] } },
+				})
+				yield* play.fire(role("button", { name: "Save as new" }), "press", press)
+				yield* play.fire(role("button", { name: "Save view" }), "press", press)
+				const [save] = play.root.emitted
+				expect(save?._tag === "RequestedSaveView" && save.label).toBe("Todo")
+			}),
+		))
+
 	it("ViewToolbar: Display picks which finished records show, the latest first, and empty groups", () =>
 		run(
 			Effect.gen(function* () {
