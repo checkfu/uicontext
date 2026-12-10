@@ -76,6 +76,8 @@ const Host = Html.component({
 							records: model.records,
 							fields,
 							outcomes: model.outcomes,
+							// the side sheet: j and k step through rows in it, and Escape gives focus back
+							peek: "sheet",
 							shortcuts: [
 								{ key: "s", field: "stage" },
 								{ key: "r", field: "rating" },
