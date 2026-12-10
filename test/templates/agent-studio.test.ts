@@ -6,6 +6,8 @@ import { checksSummary } from "../../src/Checks.ts"
 import { changeCount } from "../../src/DiffStat.ts"
 import { toolCallSummary } from "../../src/ToolCallGroup.ts"
 import { rowOf } from "../../src/templates/agent-studio/domain/Rows.ts"
+import { queueItemsOf, reviewOf } from "../../src/templates/agent-studio/domain/Reviews.ts"
+import { queueGroups } from "../../src/ReviewQueue.core.ts"
 import { textFingerprint, viewedStates } from "../../src/domain/Diff.ts"
 import { actionOf, actionProblem, actionsProblem, freeTab, servedUrl, stageWords } from "../../src/templates/agent-studio/domain/Run.ts"
 import { agentPrompt, harnessOf, ownerOf, pullRequestLinksIn, pullRequestUrl, relayWords, settingAsked, settingOf, turnFiles, hostRepoItems, watchedOf } from "../../src/templates/agent-studio/domain/Workspace.ts"
@@ -75,6 +77,21 @@ describe("agent studio: sample Workspaces service", () => {
 			expect(status["invoices-paging"]).toBe("failed")
 			expect(status["webhook-retries"]).toBe("ready")
 			expect(status["date-picker-zone"]).toBe("merged")
+		})))
+
+	it("lists the pull requests that concern you: a teammate's that waits on your review, and the ones you opened", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const all = yield* Stream.runHead(ws.list).pipe(Effect.map((o) => (o._tag === "Some" ? o.value : [])))
+			const items = queueItemsOf(all, me.name)
+			const of = (view: "review" | "created") => queueGroups(items, me.name, view).map((g) => [g.stage, g.items.map((i) => i.number)])
+			expect(of("review")).toEqual([["waiting", [514]]])
+			expect(of("created")).toEqual([["waiting", [512]], ["changes", [509]]])
+			// the queue waits on people: an agent's review neither asks nor decides; a change asked wins over an approval
+			expect(items.find((i) => i.number === 514)).toMatchObject({ author: "Sam Ortiz", requested: [me.name], checks: "pending", unread: true })
+			expect(items.find((i) => i.number === 512)!.requested).toEqual(["Mei Tan"])
+			expect(reviewOf([{ name: "A", state: "approved" }, { name: "B", state: "changes" }])).toBe("changes")
+			expect(reviewOf([{ name: AI_REVIEWER, kind: "agent", state: "approved" }])).toBe("none")
 		})))
 
 	it("creates a workspace: worktree setup, then the agent edits, tests and reports", () =>
@@ -673,7 +690,7 @@ describe("agent studio: words and rows", () => {
 			const sam = all.find((w) => w.id === "date-picker-zone")!
 			expect(sam.locked).toBe("Only Sam Ortiz can change this workspace.")
 			// Mei lets anyone change hers; yours are never locked
-			expect(all.filter((w) => w.locked !== undefined).map((w) => w.id)).toEqual(["date-picker-zone"])
+			expect(all.filter((w) => w.locked !== undefined).map((w) => w.id)).toEqual(["date-picker-zone", "invoice-filters-link"])
 			const locked = "Only Sam Ortiz can change this workspace."
 			for (const attempt of [
 				ws.send({ id: sam.id, text: "One more test", mode: "code", model: "quill-4", effort: "low" }),
@@ -1082,7 +1099,7 @@ describe("agent studio: Home, every workspace by status", () => {
 				["needs-input", ["audit-export"]],
 				["backlog", ["reminders-twice"]],
 				["in-progress", ["dark-mode", "morning-triage"]],
-				["in-review", ["invoices-paging", "webhook-retries"]],
+				["in-review", ["invoice-filters-link", "invoices-paging", "webhook-retries"]],
 				["done", ["date-picker-zone"]],
 			])
 			// a choice moves a workspace, but never hides an agent waiting on the person
@@ -1090,9 +1107,9 @@ describe("agent studio: Home, every workspace by status", () => {
 			expect(shownStatus(all.find((w) => w.id === "dark-mode")!, chosen)).toBe("done")
 			expect(shownStatus(all.find((w) => w.id === "audit-export")!, chosen)).toBe("needs-input")
 			expect(groups({ repo: "fieldwork/api", view: "active", person: "" }).flatMap(([, ids]) => ids)).toEqual(["audit-export", "reminders-twice", "webhook-retries"])
-			expect(groups({ repo: "", view: "in-review", person: "" })).toEqual([["in-review", ["invoices-paging", "webhook-retries"]]])
+			expect(groups({ repo: "", view: "in-review", person: "" })).toEqual([["in-review", ["invoice-filters-link", "invoices-paging", "webhook-retries"]]])
 			expect(startersIn(all)).toEqual(["me", "Mei Tan", "Sam Ortiz"])
-			expect(groups({ repo: "", view: "all", person: "Sam Ortiz" })).toEqual([["done", ["date-picker-zone"]]])
+			expect(groups({ repo: "", view: "all", person: "Sam Ortiz" })).toEqual([["in-review", ["invoice-filters-link"]], ["done", ["date-picker-zone"]]])
 			// archived ones leave the open list for their own group, and come back as they were
 			yield* organize(["webhook-retries"], { _tag: "Archive" })
 			const after = (yield* read(ws.list))!

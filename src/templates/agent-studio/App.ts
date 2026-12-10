@@ -13,6 +13,8 @@ import { formatCost } from "../../TurnFooter.ts"
 import { defaultWorkspaceDisplay, dueToArchive, WorkspaceDisplay, WorkspaceDisplayMenu, WorkspaceList } from "../../WorkspaceList.ts"
 import { emptyArrangement } from "../../domain/Arrangement.ts"
 import { workspaceGroups } from "./domain/Rows.ts"
+import { queueItemsOf } from "./domain/Reviews.ts"
+import { queueCounts } from "../../ReviewQueue.core.ts"
 import { Arrange, GetArrangement, Organize } from "./queries/GetArrangement.ts"
 import { OrganizePanel } from "./components/OrganizePanel.ts"
 import { sx, liveRegion } from "../../Sx.ts"
@@ -28,7 +30,7 @@ import { WorkspacePage } from "./pages/workspaces/WorkspacePage.ts"
 import { ListRepos } from "./queries/ListRepos.ts"
 import { ListWorkspaces } from "./queries/ListWorkspaces.ts"
 import { ReloadStudio } from "./queries/Reload.ts"
-import { artifactsHref, homeHref, routinesHref, settingsHref, SIDEBAR, StudioRoute, usageHref, workspaceRoute } from "./routes.ts"
+import { artifactsHref, homeHref, reviewsHref, routinesHref, settingsHref, SIDEBAR, StudioRoute, usageHref, workspaceRoute } from "./routes.ts"
 import { Workspaces, WorkspacesFixture, WorkspacesLive } from "./services/Workspaces.ts"
 import { pageKeys } from "../../PageKeys.ts"
 import { CommandMenu } from "../../CommandMenu.ts"
@@ -41,6 +43,7 @@ import { attentionCount, type Notice, noticesBetween, NotificationPermission, no
 const UsagePage = Component.lazy("UsagePage", () => import("./pages/usage/UsagePage.ts").then((module) => module.UsagePage))
 const SettingsPage = Component.lazy("SettingsPage", () => import("./pages/settings/SettingsPage.ts").then((module) => module.SettingsPage))
 const ArtifactsPage = Component.lazy("ArtifactsPage", () => import("./pages/artifacts/ArtifactsPage.ts").then((module) => module.ArtifactsPage))
+const ReviewsPage = Component.lazy("ReviewsPage", () => import("./pages/reviews/ReviewsPage.ts").then((module) => module.ReviewsPage))
 const RoutinesPage = Component.lazy("RoutinesPage", () => import("./pages/routines/RoutinesPage.ts").then((module) => module.RoutinesPage))
 const SharedPage = Component.lazy("SharedPage", () => import("./pages/shared/SharedPage.ts").then((module) => module.SharedPage))
 
@@ -335,6 +338,7 @@ export const AgentStudioNoDeps = Html.component({
 				case "Act": return current === undefined ? step : step.run(PaletteAction.make({ id: current, action: command.action }))
 				case "New": return $.evolve({ query: "", newOpen: true, newRepo: null, newCount: (n) => n + 1 })
 				case "Home": return step.run(push(StudioRoute.Home()))
+				case "Reviews": return step.run(push(StudioRoute.Reviews()))
 				case "Usage": return step.run(push(StudioRoute.Usage()))
 				case "Artifacts": return step.run(push(StudioRoute.Artifacts({ search: {} })))
 				case "Routines": return step.run(push(StudioRoute.Routines({ search: {} })))
@@ -359,6 +363,7 @@ export const AgentStudioNoDeps = Html.component({
 		const groups = workspaceGroups({ workspaces, repos, arrangement, display: model.display, collapsed: model.collapsed, now: model.now })
 		const spend = workspaces.reduce((sum, w) => sum + usageOf(w).cost, 0)
 		const pages = workspaces.reduce((sum, w) => sum + (w.artifacts?.length ?? 0), 0)
+		const asked = queueCounts(queueItemsOf(workspaces, me.name), me.name).review
 		const account = h.props.account ?? { name: me.name, meta: me.meta }
 		const archivedTitle = model.archived === null ? null : workspaces.find((w) => w.id === model.archived)?.title ?? null
 		const main = StudioRoute.match(route, {
@@ -373,6 +378,7 @@ export const AgentStudioNoDeps = Html.component({
 			}),
 			Artifacts: (r) => ArtifactsPage(h, { key: "artifacts", props: { workspaces, now: model.now, ...(r.search.workspace === undefined ? {} : { workspace: r.search.workspace }), ...(r.search.artifact === undefined ? {} : { artifact: r.search.artifact }) } }),
 			Routines: () => RoutinesPage(h, { key: "routines", props: { now: model.now } }),
+			Reviews: () => ReviewsPage(h, { key: "reviews", props: { workspaces, now: model.now } }),
 			Settings: () => SettingsPage(h, { key: "settings" }),
 			// a reader of a shared link sees the page alone, below
 			Shared: () => null,
@@ -416,13 +422,14 @@ export const AgentStudioNoDeps = Html.component({
 					}),
 				}),
 				sections: [{ end: true, items: [
+					{ id: "reviews", label: "Reviews", href: reviewsHref(), icon: "review", ...(asked > 0 ? { count: asked } : {}) },
 					{ id: "usage", label: "Usage", href: usageHref(), icon: "chart", value: formatCost(spend) },
 					{ id: "artifacts", label: "Artifacts", href: artifactsHref(), icon: "doc", ...(pages > 0 ? { count: pages } : {}) },
 					...(capabilities?.routines === true ? [{ id: "routines", label: "Routines", href: routinesHref(), icon: "clock" as const }] : []),
 					...(h.props.settingsHref !== undefined ? [{ id: "app-settings", label: "Settings", href: h.props.settingsHref, icon: "settings" as const }]
 						: capabilities?.settings === true ? [{ id: "settings", label: "Settings", href: settingsHref(), icon: "settings" as const }] : []),
 				] }],
-				current: route._tag === "Usage" ? "usage" : route._tag === "Artifacts" ? "artifacts" : route._tag === "Routines" ? "routines" : route._tag === "Settings" ? "settings" : undefined,
+				current: route._tag === "Reviews" ? "reviews" : route._tag === "Usage" ? "usage" : route._tag === "Artifacts" ? "artifacts" : route._tag === "Routines" ? "routines" : route._tag === "Settings" ? "settings" : undefined,
 				main,
 			}),
 			Dialog(h, {
