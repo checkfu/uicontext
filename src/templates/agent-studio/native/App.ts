@@ -6,6 +6,7 @@ import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
+import { screenActions } from "../../../native/BarActions.ts"
 import { Button } from "../../../native/Button.ts"
 import { Icon } from "../../../native/Icon.ts"
 import { LayoutProvider, screenTransition } from "../../../native/Layout.ts"
@@ -129,7 +130,8 @@ const StudioShell = Native.component({
 					main: Stack(h, {
 						transition: screenTransition(h),
 						entries: model.stack,
-						screen: (s, entry) => {
+						// each screen can put its own buttons in the bar, such as a routine's Edit
+						screen: (s, entry) => screenActions(s, { entry, top: entry.id === model.stack.at(-1)?.id, view: () => {
 							const page = pageFor(entry)
 							return StudioRoute.match(entry.route, {
 								Home: () => WorkspaceList(s, { key: "list", props: { now: model.now, ...withPage(page) } }),
@@ -142,7 +144,7 @@ const StudioShell = Native.component({
 								Shared: () => WorkspaceList(s, { key: "list", props: { now: model.now, ...withPage(page) } }),
 								NotFound: () => WorkspaceList(s, { key: "list", props: { now: model.now, ...withPage(page) } }),
 							})
-						},
+						} }),
 					}),
 				}),
 				model.creating !== null && NewWorkspace(h, {
