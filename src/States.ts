@@ -9,7 +9,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Button, buttonStyle } from "./Button.ts"
 import { sx } from "./Sx.ts"
 import type { Style } from "./Sx.ts"
-import { color, corner, elevation, font, space, stroke, weight, typography } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, icon, space, stroke, weight, typography } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { statesLabels } from "./locale/en/states.ts"
 
@@ -36,9 +36,6 @@ const styles = stylex.create({
 	},
 	// inside a table, a list or a panel: smaller type, and it fills the space it's given
 	emptyCompact: { flexGrow: 1, gap: space.xs, paddingInline: space.xxl },
-	emptyCompactTitle: { fontSize: font.base },
-	emptyCompactHint: { fontSize: font.sm },
-	emptyIcon: { fontSize: font.xl, color: color.faint, lineHeight: 1 },
 	emptyArt: { display: "grid", placeItems: "center", inlineSize: 120, marginBlockEnd: space.xs },
 	emptyArtCompact: { inlineSize: 84, marginBlockEnd: 0 },
 	artSvg: { display: "block", inlineSize: "100%", blockSize: "auto", overflow: "visible" },
@@ -47,8 +44,10 @@ const styles = stylex.create({
 	accent: { fill: color.accent, stroke: "none" },
 	accentLine: { fill: "none", stroke: color.accent, strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" },
 	onAccent: { fill: "none", stroke: color.accentFg, strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round" },
-	emptyTitle: { margin: 0, fontSize: font.lg, fontFamily: typography.sectionFamily, fontWeight: typography.sectionWeight, letterSpacing: typography.sectionTracking, color: color.fg },
-	emptyHint: { margin: 0, maxWidth: "48ch", fontSize: font.base, lineHeight: 1.5, color: color.muted },
+	// a line icon at twice the icon size, in the faint text color
+	emptyIcon: { display: "grid", placeItems: "center", minBlockSize: `calc(${icon.size} * 2)`, fontSize: `calc(${icon.size} * 2)`, color: color.faint, lineHeight: 1, marginBlockEnd: space.xs },
+	emptyTitle: { margin: 0, fontFamily: typography.controlFamily, fontSize: typography.controlSize, fontWeight: typography.controlWeight, lineHeight: typography.controlLineHeight, letterSpacing: typography.controlTracking, color: color.fg },
+	emptyHint: { margin: 0, maxWidth: "48ch", fontFamily: typography.bodyFamily, fontSize: typography.bodySize, lineHeight: typography.bodyLineHeight, color: color.muted },
 	emptyActions: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: space.md, marginTop: space.sm },
 	banner: {
 		display: "flex",
@@ -135,8 +134,8 @@ export const EmptyState = <M, C extends View.Input<M, unknown> = never, A extend
 					.children(typeof options.art === "string" ? EmptyArt(h, options.art as EmptyArtName) : (options.art as A)),
 			options.icon !== undefined &&
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.emptyIcon) }).children(options.icon),
-			title.attrs(sx(styles.emptyTitle, compact && styles.emptyCompactTitle)).children(options.title),
-			options.hint !== undefined && h.p.attrs(sx(styles.emptyHint, compact && styles.emptyCompactHint)).children(options.hint),
+			title.attrs(sx(styles.emptyTitle)).children(options.title),
+			options.hint !== undefined && h.p.attrs(sx(styles.emptyHint)).children(options.hint),
 			options.actions !== undefined && h.div.attrs(sx(styles.emptyActions)).children(options.actions),
 		)
 }
