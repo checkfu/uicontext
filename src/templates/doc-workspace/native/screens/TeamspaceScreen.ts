@@ -6,7 +6,7 @@ import { Avatar } from "../../../../native/Avatar.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, lineOf } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { accessOptions, nameOf, roles, teamspaceRoles } from "../../domain/Doc.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
@@ -27,7 +27,7 @@ const styles = themed((t) => ({
 	titled: { paddingHorizontal: 0, paddingTop: 0 },
 	titledColumn: { paddingHorizontal: t.space.xl },
 	head: { gap: t.space.sm },
-	icon: { fontSize: 40, lineHeight: 48 },
+	icon: { fontSize: 40, lineHeight: lineOf(t, "title", 40) },
 	title: { ...t.type.section, fontSize: t.font.xl, color: t.color.fg },
 	body: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	muted: { ...t.type.body, color: t.color.muted },

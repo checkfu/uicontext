@@ -39,7 +39,7 @@ import { deviceClipboard } from "./Clipboard.ts"
 import { Reactions } from "./Reactions.ts"
 import { Receipt, SeenBy } from "./ReadReceipts.ts"
 import { Sheet } from "./Sheet.ts"
-import { alpha, themed, themeOf, pressFeedback, holdDelay } from "./Theme.ts"
+import { alpha, themed, themeOf, pressFeedback, holdDelay, lineOf } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 import type { MessageAttachment } from "../Conversation.core.ts"
 import { Video } from "./Video.ts"
@@ -159,7 +159,7 @@ const styles = themed((t) => ({
 	meta: { ...t.type.meta, color: t.color.faint },
 	marks: { ...t.type.meta, color: t.color.muted },
 	status: { ...t.type.meta, color: t.color.muted },
-	body: { ...t.type.body, fontSize: t.font.lg, lineHeight: 23, color: t.color.fg },
+	body: { ...t.type.body, fontSize: t.font.lg, lineHeight: lineOf(t, "body", t.font.lg), color: t.color.fg },
 	deleted: { ...t.type.body, color: t.color.faint, fontStyle: "italic" },
 	from: { ...t.type.meta, color: t.color.muted },
 	quote: { gap: t.space.xxs, marginTop: t.space.xxs, paddingStart: t.space.md, borderStartWidth: 3, borderColor: t.color.line },
@@ -203,7 +203,7 @@ const styles = themed((t) => ({
 	typing: { ...t.type.meta, color: t.color.muted, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm },
 	quick: { flexDirection: "row", justifyContent: "space-around", paddingBottom: t.space.md },
 	quickChoice: { width: 52, height: 52, borderRadius: t.corner.pill, alignItems: "center", justifyContent: "center", backgroundColor: t.color.hover },
-	quickText: { fontSize: 26, lineHeight: 32 },
+	quickText: { fontSize: 26, lineHeight: lineOf(t, "title", 26) },
 	option: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.md, borderRadius: t.corner.control },
 	optionPressed: { backgroundColor: t.color.hover },
 	optionText: { ...t.type.control, fontSize: t.font.lg, color: t.color.fg, flex: 1 },

@@ -4,7 +4,7 @@ import { countLabels } from "../locale/en/count.ts"
 import { settingsLabels } from "../locale/en/settings.ts"
 import { Button } from "./Button.ts"
 import { drawsLargeTitle, LargeTitle, type Page, pageScroll } from "./LargeTitle.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, lineOf } from "./Theme.ts"
 
 const { t } = labels({ ...settingsLabels, "count.unsavedChange.one": countLabels["count.unsavedChange.one"], "count.unsavedChange.other": countLabels["count.unsavedChange.other"] })
 
@@ -72,7 +72,7 @@ const styles = themed((t) => ({
 	intro: { gap: t.space.sm },
 	title: { ...t.type.pageTitle, color: t.color.fg },
 	nestedTitle: { ...t.type.section },
-	lead: { ...t.type.body, fontSize: t.font.lg, lineHeight: 24, color: t.color.muted },
+	lead: { ...t.type.body, fontSize: t.font.lg, lineHeight: lineOf(t, "body", t.font.lg), color: t.color.muted },
 	section: { gap: t.space.sm, minWidth: 0 },
 	// the heading and its words on the group's text margin
 	// an aside (a New button) centers on the words, and lets its touch target reach past them rather

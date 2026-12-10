@@ -7,7 +7,7 @@ import { Badge } from "../../../../native/Badge.ts"
 import { Button } from "../../../../native/Button.ts"
 import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { RowSeparator } from "../../../../native/Separator.ts"
-import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback, lineOf } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { browsable, me, membersLine } from "../../domain/Doc.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
@@ -35,7 +35,7 @@ const styles = themed((t) => ({
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingVertical: t.space.md, paddingHorizontal: t.space.xl, backgroundColor: t.color.panel },
 	pressed: { backgroundColor: t.color.hover },
 	// a set width, so every row's hairline starts where its name does
-	icon: { fontSize: 28, lineHeight: 34, width: ICON, textAlign: "center" },
+	icon: { fontSize: 28, lineHeight: lineOf(t, "title", 28), width: ICON, textAlign: "center" },
 	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	nameRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
 	name: { ...t.type.body, fontSize: t.font.lg, fontWeight: t.weight.semibold, color: t.color.fg, flexShrink: 1 },

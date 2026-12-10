@@ -48,6 +48,7 @@ const TEXT_MAX = 1.6
 const styles = themed((t) => ({
 	title: {
 		fontSize: 34,
+		// eslint-disable-next-line no-restricted-syntax -- the platform's bar title, as the system draws it
 		lineHeight: 41,
 		fontWeight: t.weight.bold,
 		// eslint-disable-next-line no-restricted-syntax -- the platform's bar title, as the system draws it

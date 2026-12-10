@@ -33,7 +33,7 @@ import { PublicLink } from "../../../../native/PublicLink.ts"
 import { Share } from "../../../../native/Share.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { type Theme, themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
+import { type Theme, themed, themeOf, themeSource, pressFeedback, lineOf } from "../../../../native/Theme.ts"
 import { PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
@@ -220,7 +220,7 @@ const styles = themed((t) => ({
 	toolEnd: { flexDirection: "row", alignItems: "center", marginStart: "auto" },
 	boardHead: { flexDirection: "row", alignItems: "center", gap: t.space.xxs, paddingStart: t.space.lg, paddingEnd: t.space.sm, paddingVertical: t.space.xs, borderBottomWidth: t.stroke.hairline, borderBottomColor: t.color.line },
 	boardTitle: { ...t.type.section, flex: 1, color: t.color.fg },
-	icon: { fontSize: 40, lineHeight: 48 },
+	icon: { fontSize: 40, lineHeight: lineOf(t, "title", 40) },
 	title: { ...t.type.section, fontSize: t.font.xl + 6, lineHeight: t.font.xl + 14, color: t.color.fg },
 	untitled: { color: t.color.faint },
 	trust: { flexDirection: "row", alignItems: "center", gap: t.space.xs },

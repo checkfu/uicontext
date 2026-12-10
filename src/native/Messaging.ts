@@ -2,7 +2,7 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
 import { splitMentions } from "../Mention.ts"
 import { PathIcon } from "./Icon.ts"
-import { mix, themed, themeOf, pressFeedback } from "./Theme.ts"
+import { mix, themed, themeOf, pressFeedback, lineOf } from "./Theme.ts"
 
 // Messaging on a phone: the pieces of a one-to-one conversation with an agent.
 //
@@ -30,7 +30,7 @@ const styles = themed((t) => ({
 	ink: { backgroundColor: t.color.fg },
 	tint: { backgroundColor: mix(t.color.info, t.color.panel, 0.14) },
 	theirs: { backgroundColor: t.color.selected },
-	text: { ...t.type.body, fontSize: t.font.lg, lineHeight: 22, color: t.color.fg },
+	text: { ...t.type.body, fontSize: t.font.lg, lineHeight: lineOf(t, "label", t.font.lg), color: t.color.fg },
 	inkText: { color: t.color.panel },
 	mention: { fontWeight: t.weight.semibold, color: t.color.info },
 	mentionInk: { color: t.color.panel, textDecorationLine: "underline" },

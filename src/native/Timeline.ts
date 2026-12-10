@@ -32,7 +32,7 @@ import { Button } from "./Button.ts"
 import { GlyphView } from "./Glyph.ts"
 import { PathIcon } from "./Icon.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
-import { alpha, themed, themeOf, pressFeedback } from "./Theme.ts"
+import { alpha, themed, themeOf, pressFeedback, lineOf } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 export { TimelineDependency, TimelineEvents, TimelineMilestone, TimelineProps } from "../Timeline.core.ts"
@@ -92,7 +92,7 @@ const styles = themed((t) => ({
 		top: 3,
 		width: EDGE_LABEL,
 		...t.type.meta,
-		lineHeight: 20,
+		lineHeight: lineOf(t, "prose", t.font.meta),
 		textAlign: "center",
 		overflow: "hidden",
 		borderRadius: t.corner.pill,

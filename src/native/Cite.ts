@@ -3,7 +3,7 @@ import type * as Native from "@effect/ui-native/Native"
 import { type Citation, citationName, sourceHost, splitCitations } from "../Conversation.core.ts"
 import { labels } from "../locale/labels.ts"
 import { citeLabels } from "../locale/en/cite.ts"
-import { themed, themeOf, pressFeedback } from "./Theme.ts"
+import { themed, themeOf, pressFeedback, lineOf } from "./Theme.ts"
 import { TextLink } from "./TextLink.ts"
 
 const { t } = labels(citeLabels)
@@ -16,7 +16,7 @@ const { t } = labels(citeLabels)
 //   SourceList(h, { citations, onOpen: (id) => Msg.OpenedSource({ id }) })
 
 const styles = themed((t) => ({
-	text: { ...t.type.body, fontSize: t.font.lg, lineHeight: 26, color: t.color.fg },
+	text: { ...t.type.body, fontSize: t.font.lg, lineHeight: lineOf(t, "prose", t.font.lg), color: t.color.fg },
 	marker: { ...t.type.meta, fontSize: t.font.meta, fontWeight: t.weight.semibold, color: t.color.accent, backgroundColor: t.color.selected, fontVariant: ["tabular-nums"] },
 	gone: { color: t.color.faint, textDecorationLine: "line-through" },
 	list: { gap: t.space.xxs },

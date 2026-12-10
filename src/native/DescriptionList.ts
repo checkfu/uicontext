@@ -3,7 +3,7 @@ import { labels } from "../locale/labels.ts"
 import { descriptionListLabels } from "../locale/en/descriptionList.ts"
 import { Button } from "./Button.ts"
 import { PathIcon } from "./Icon.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, lineOf } from "./Theme.ts"
 
 const { t } = labels(descriptionListLabels)
 
@@ -52,7 +52,7 @@ const styles = themed((t) => ({
 	column: { width: "50%", paddingEnd: t.space.lg, gap: t.space.xs },
 	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	term: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted },
-	value: { ...t.type.body, fontSize: t.font.lg, lineHeight: 22, color: t.color.fg, fontVariant: ["tabular-nums"] },
+	value: { ...t.type.body, fontSize: t.font.lg, lineHeight: lineOf(t, "label", t.font.lg), color: t.color.fg, fontVariant: ["tabular-nums"] },
 	hint: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted },
 } as const))
 

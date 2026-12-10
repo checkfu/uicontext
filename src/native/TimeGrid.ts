@@ -12,7 +12,7 @@ import { a11yState } from "./AccessibilityState.ts"
 import { Button } from "./Button.ts"
 import { Icon } from "./Icon.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
-import { alpha, themed, themeOf, pressFeedback } from "./Theme.ts"
+import { alpha, themed, themeOf, pressFeedback, lineOf } from "./Theme.ts"
 
 export { daysOf, periodDays, periodTitle, TimeGridView } from "../schedule/Period.ts"
 
@@ -100,8 +100,8 @@ const styles = themed((t) => ({
 	slotPressed: { backgroundColor: t.color.hover },
 	event: { position: "absolute", borderRadius: t.corner.tag, borderStartWidth: 3, paddingHorizontal: t.space.xs, paddingVertical: t.space.xxs, overflow: "hidden" },
 	eventPressed: { opacity: 0.8 },
-	eventTitle: { fontSize: t.font.meta, lineHeight: 15, fontWeight: t.weight.semibold, color: t.color.fg },
-	eventTime: { fontSize: t.font.xs, lineHeight: 14, color: t.color.muted, fontVariant: ["tabular-nums"] },
+	eventTitle: { fontSize: t.font.meta, lineHeight: lineOf(t, "title", t.font.meta), fontWeight: t.weight.semibold, color: t.color.fg },
+	eventTime: { fontSize: t.font.xs, lineHeight: lineOf(t, "label", t.font.xs), color: t.color.muted, fontVariant: ["tabular-nums"] },
 	now: { position: "absolute", start: -4, end: 0, height: 2, backgroundColor: t.color.danger, flexDirection: "row", alignItems: "center" },
 	nowDot: { width: 8, height: 8, borderRadius: t.corner.pill, marginTop: -3, backgroundColor: t.color.danger },
 } as const))

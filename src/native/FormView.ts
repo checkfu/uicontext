@@ -26,7 +26,7 @@ import { DatePicker } from "./DatePicker.ts"
 import { Combobox } from "./Picker.ts"
 import { RadioGroup } from "./RadioGroup.ts"
 import { TextField } from "./TextField.ts"
-import { themed, themeOf, pressFeedback } from "./Theme.ts"
+import { themed, themeOf, pressFeedback, lineOf } from "./Theme.ts"
 
 export { FormViewEvents, FormViewLogic, FormViewMessage, FormViewProps } from "../FormView.core.ts"
 
@@ -59,7 +59,7 @@ const styles = themed((t) => ({
 	starButton: { width: t.density.control, height: t.density.control, alignItems: "center", justifyContent: "center", borderRadius: t.corner.control },
 	starPressed: { backgroundColor: t.color.hover },
 	// fixed shape: a star glyph drawn at one size
-	starText: { fontSize: 24, lineHeight: 28, color: t.color.lineStrong },
+	starText: { fontSize: 24, lineHeight: lineOf(t, "title", 24), color: t.color.lineStrong },
 	starOn: { color: t.color.caution },
 	links: { gap: t.space.xs },
 	link: { flexDirection: "row", alignItems: "center", gap: t.space.sm },

@@ -4,7 +4,7 @@ import { Command, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { type Block, fromMarkdown, type Inline, indentOf, numbering, parseInline, plainText, tableRows } from "../Blocks.ts"
 import { Icon } from "./Icon.ts"
-import { themed, themeOf, themeSource } from "./Theme.ts"
+import { themed, themeOf, themeSource, lineOf } from "./Theme.ts"
 import { TextLink } from "./TextLink.ts"
 import { Citation, citationName, splitCitations } from "../domain/Citation.ts"
 import { Actor } from "../domain/Actor.ts"
@@ -32,7 +32,7 @@ const styles = themed((t) => {
 		root: { gap: t.space.lg },
 		body: { ...t.type.body, color: t.color.fg },
 		// a conversation reads a size up
-		reading: { fontSize: t.font.lg, lineHeight: 23 },
+		reading: { fontSize: t.font.lg, lineHeight: lineOf(t, "body", t.font.lg) },
 		heading1: { ...t.type.section, color: t.color.fg },
 		heading2: { ...t.type.cardTitle, fontSize: t.font.lg, color: t.color.fg },
 		heading3: { ...t.type.cardTitle, color: t.color.fg },

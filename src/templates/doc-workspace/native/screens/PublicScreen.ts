@@ -4,7 +4,7 @@ import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { QueryView } from "../../../../native/QueryView.ts"
-import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback, lineOf } from "../../../../native/Theme.ts"
 import { company } from "../../domain/Doc.ts"
 import { GetPublicPage } from "../../queries/GetPublicPage.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
@@ -28,7 +28,7 @@ const styles = themed((t) => ({
 	content: { padding: t.space.xl, paddingBottom: t.space.xxl * 2, gap: t.space.xl, width: "100%", maxWidth: t.density.prose + t.space.xl * 2, alignSelf: "center" },
 	head: { gap: t.space.sm },
 	trail: { ...t.type.meta, color: t.color.muted },
-	icon: { fontSize: 40, lineHeight: 48 },
+	icon: { fontSize: 40, lineHeight: lineOf(t, "title", 40) },
 	title: { ...t.type.section, fontSize: t.font.xl + 6, lineHeight: t.font.xl + 14, color: t.color.fg },
 	note: { ...t.type.meta, color: t.color.muted },
 	section: { gap: t.space.xs },
