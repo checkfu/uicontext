@@ -6,7 +6,7 @@ import { labels } from "../locale/labels.ts"
 import { reactionsLabels } from "../locale/en/reactions.ts"
 import { PathIcon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
-import { mix, themed, themeOf, pressFeedback } from "./Theme.ts"
+import { mix, themed, themeOf, pressFeedback, lineOf } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 export type { Reaction } from "../domain/Comment.ts"
@@ -42,7 +42,7 @@ const styles = themed((t) => ({
 	chipPressed: { backgroundColor: t.color.hover, transform: [{ scale: t.motion.press }] },
 	disabled: { opacity: t.state.disabled },
 	// fixed shape: an emoji drawn at one size
-	emoji: { fontSize: 14, lineHeight: 18 },
+	emoji: { fontSize: 14, lineHeight: lineOf(t, "label", 14) },
 	count: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	countMine: { color: t.color.info },
 	add: { width: t.density.control, height: t.density.control, borderRadius: t.corner.pill, alignItems: "center", justifyContent: "center" },
@@ -51,7 +51,7 @@ const styles = themed((t) => ({
 	choice: { width: 52, height: 52, borderRadius: t.corner.control, alignItems: "center", justifyContent: "center" },
 	chosen: { backgroundColor: t.color.selected },
 	choicePressed: { backgroundColor: t.color.hover, transform: [{ scale: t.motion.press }] },
-	choiceText: { fontSize: 26, lineHeight: 32 },
+	choiceText: { fontSize: 26, lineHeight: lineOf(t, "title", 26) },
 } as const))
 
 export interface ReactionPickerOptions<M> {

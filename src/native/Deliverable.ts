@@ -73,8 +73,11 @@ const styles = themed((t) => ({
 	// grid
 	grid: { flexGrow: 0 },
 	row: { flexDirection: "row" },
+	// eslint-disable-next-line no-restricted-syntax -- a grid cell: the line is the cell's height, so the text sits centered
 	letter: { ...t.type.meta, height: 24, fontSize: t.font.xs, color: t.color.faint, textAlign: "center", lineHeight: 24, backgroundColor: t.color.raised, borderBottomWidth: t.stroke.hairline, borderEndWidth: t.stroke.hairline, borderColor: t.color.line },
+	// eslint-disable-next-line no-restricted-syntax -- a grid cell: the line is the cell's height, so the text sits centered
 	number: { ...t.type.meta, width: 36, fontSize: t.font.xs, color: t.color.faint, textAlign: "center", lineHeight: 32, backgroundColor: t.color.raised, borderBottomWidth: t.stroke.hairline, borderEndWidth: t.stroke.hairline, borderColor: t.color.line },
+	// eslint-disable-next-line no-restricted-syntax -- a grid cell: the line is the cell's height, so the text sits centered
 	cell: { ...t.type.meta, height: 32, lineHeight: 32, paddingHorizontal: t.space.md, color: t.color.fg, fontVariant: ["tabular-nums"], borderBottomWidth: t.stroke.hairline, borderEndWidth: t.stroke.hairline, borderColor: t.color.line },
 	head: { fontWeight: t.weight.semibold, backgroundColor: t.color.raised },
 	end: { textAlign: "right" },

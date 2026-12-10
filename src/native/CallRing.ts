@@ -4,7 +4,7 @@ import { labels } from "../locale/labels.ts"
 import { callRingLabels } from "../locale/en/callRing.ts"
 import { Avatar } from "./Avatar.ts"
 import { Button } from "./Button.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, lineOf } from "./Theme.ts"
 
 export { CallRingEvents, CallRingProps } from "../CallRing.core.ts"
 
@@ -20,7 +20,7 @@ const { t } = labels(callRingLabels)
 const styles = themed((t) => ({
 	root: { flex: 1, alignItems: "center", justifyContent: "space-between", paddingHorizontal: t.space.xl, paddingTop: t.space.xxl * 2, paddingBottom: t.space.xxl, backgroundColor: t.color.app },
 	who: { alignItems: "center", gap: t.space.md },
-	name: { ...t.type.section, fontSize: 28, lineHeight: 34, color: t.color.fg, textAlign: "center" },
+	name: { ...t.type.section, fontSize: 28, lineHeight: lineOf(t, "title", 28), color: t.color.fg, textAlign: "center" },
 	line: { ...t.type.body, color: t.color.muted, textAlign: "center", fontVariant: ["tabular-nums"] },
 	actions: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: t.space.lg, alignSelf: "stretch" },
 	action: { flexGrow: 1, flexBasis: 0, minWidth: 120 },

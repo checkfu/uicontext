@@ -109,6 +109,12 @@ const NATIVE_TRACKING = {
 	message: "Set letterSpacing with trackOf(t, role, size) (display, title, label, caps), so the theme sets it.",
 }
 
+// Native line heights in points from the theme: lineOf(t, role, size).
+const NATIVE_LEADING = {
+	selector: "Property[key.name='lineHeight'] > Literal[raw=/^(\\d*\\.)?\\d+$/]:not([raw='0'])",
+	message: "Set lineHeight with lineOf(t, role, size) (solid, title, label, body, prose), so the theme sets it.",
+}
+
 // Text hidden for screen readers comes from one style, visuallyHidden in src/Sx.ts.
 const HIDDEN = {
 	selector: "CallExpression[callee.object.name='stylex'][callee.property.name='create'] Property[key.name='clipPath'] > Literal[value='inset(50%)']",
@@ -932,13 +938,15 @@ export default [
 	// an inline accessibilityState object is resent on every render
 	{
 		files: ["src/native/**/*.ts", "src/templates/*/native/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES, NATIVE_WEIGHT, INLINE_STATE, NATIVE_TRACKING] },
+		// the generated tokens write the type roles' line heights
+		ignores: ["src/native/tokens.ts"],
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES, NATIVE_WEIGHT, INLINE_STATE, NATIVE_TRACKING, NATIVE_LEADING] },
 	},
 	// the kit's own pieces hold for one time
 	{
 		files: ["src/native/**/*.ts"],
 		ignores: ["src/native/tokens.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES, NATIVE_WEIGHT, INLINE_STATE, HOLD, ...DISABLED, NATIVE_TRACKING] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES, NATIVE_WEIGHT, INLINE_STATE, HOLD, ...DISABLED, NATIVE_TRACKING, NATIVE_LEADING] },
 	},
 	{
 		files: ["src/**/*.ts"],

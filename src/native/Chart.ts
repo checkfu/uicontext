@@ -8,7 +8,7 @@ import { chartLabels } from "../locale/en/chart.ts"
 import { frameLabels } from "../locale/en/frame.ts"
 import { Button } from "./Button.ts"
 import { Drawing, Shape } from "./Icon.ts"
-import { type Theme, themed, themeOf, pressFeedback } from "./Theme.ts"
+import { type Theme, themed, themeOf, pressFeedback, lineOf } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 const { t } = labels({ ...chartLabels, ...frameLabels })
@@ -76,8 +76,8 @@ const styles = themed((t) => ({
 	readingValue: { ...t.type.control, color: t.color.fg, fontVariant: ["tabular-nums"] },
 	readingLabel: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted },
 	plot: { position: "relative", overflow: "hidden" },
-	tick: { position: "absolute", fontSize: t.font.xs, lineHeight: 14, color: t.color.muted, fontVariant: ["tabular-nums"] },
-	value: { position: "absolute", fontSize: t.font.xs, lineHeight: 14, color: t.color.fg, fontVariant: ["tabular-nums"] },
+	tick: { position: "absolute", fontSize: t.font.xs, lineHeight: lineOf(t, "label", t.font.xs), color: t.color.muted, fontVariant: ["tabular-nums"] },
+	value: { position: "absolute", fontSize: t.font.xs, lineHeight: lineOf(t, "label", t.font.xs), color: t.color.fg, fontVariant: ["tabular-nums"] },
 	column: { position: "absolute", top: 0, bottom: 0 },
 	legend: { flexDirection: "row", flexWrap: "wrap", columnGap: t.space.lg, rowGap: t.space.xs },
 	key: { flexDirection: "row", alignItems: "center", gap: t.space.xs, minHeight: 24 },

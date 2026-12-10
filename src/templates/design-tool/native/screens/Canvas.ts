@@ -34,7 +34,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Icon, PathIcon } from "../../../../native/Icon.ts"
 import { GroupedRow, GroupedSection } from "../../../../native/GroupedList.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
-import { pressFeedback, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { pressFeedback, themed, themeOf, themeSource, lineOf } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { bindChanges, colorIn, type DesignFile, fillTokenChanges, type FileTokens, layerFacts, layerKind, linkWires, PinnedThread, resolveTokens, settleBindings, TokenMode, topFrameOf } from "../../domain/Design.ts"
 import { detach, followMains, reinstance, resetOverride } from "../../components/instances.ts"
@@ -234,7 +234,7 @@ const styles = themed((t) => ({
 	},
 	sideSlot: { position: "relative" },
 	count: { position: "absolute", top: 4, end: 2, minWidth: 16, height: 16, paddingHorizontal: t.space.xs, borderRadius: t.corner.pill, alignItems: "center", justifyContent: "center", backgroundColor: t.color.accent },
-	countText: { color: t.color.accentFg, fontSize: t.font.xxs, lineHeight: 16, fontWeight: t.weight.semibold, fontVariant: ["tabular-nums"] },
+	countText: { color: t.color.accentFg, fontSize: t.font.xxs, lineHeight: lineOf(t, "solid", t.font.xxs), fontWeight: t.weight.semibold, fontVariant: ["tabular-nums"] },
 	agentBar: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm, backgroundColor: t.color.panel, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 	agentTitle: { ...t.type.meta, color: t.color.agent, fontWeight: t.weight.semibold },
 	agentNote: { ...t.type.meta, color: t.color.muted },

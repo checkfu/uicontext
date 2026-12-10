@@ -10,7 +10,7 @@ import { activityInboxLabels } from "../locale/en/activityInbox.ts"
 import { Button } from "./Button.ts"
 import { GlyphView } from "./Glyph.ts"
 import { Icon } from "./Icon.ts"
-import { alpha, themed, themeOf, pressFeedback } from "./Theme.ts"
+import { alpha, themed, themeOf, pressFeedback, lineOf } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 export { ActivityFilter, ActivityInboxEvents, ActivityInboxProps, ActivityItem } from "../ActivityInbox.core.ts"
@@ -69,7 +69,7 @@ const styles = themed((t) => ({
 		borderWidth: t.stroke.hairline,
 		borderColor: t.color.line,
 	},
-	kindText: { fontSize: t.font.xs, lineHeight: 13, color: t.color.fg },
+	kindText: { fontSize: t.font.xs, lineHeight: lineOf(t, "title", t.font.xs), color: t.color.fg },
 	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	what: { ...t.type.body, color: t.color.muted },
 	whatUnread: { color: t.color.fg, fontWeight: t.weight.semibold },
