@@ -155,6 +155,7 @@ export const midnightIcon = stylex.createTheme(icon, {
 })
 export const midnightMotion = stylex.createTheme(motion, {
 	fast: "100ms",
+	hover: "100ms",
 	base: "150ms",
 	slow: "250ms",
 	enter: "200ms",
@@ -341,6 +342,7 @@ export const inkIcon = stylex.createTheme(icon, {
 })
 export const inkMotion = stylex.createTheme(motion, {
 	fast: "120ms",
+	hover: "100ms",
 	base: "150ms",
 	slow: "250ms",
 	enter: "200ms",
@@ -537,6 +539,7 @@ export const slateIcon = stylex.createTheme(icon, {
 })
 export const slateMotion = stylex.createTheme(motion, {
 	fast: "120ms",
+	hover: "100ms",
 	base: "150ms",
 	slow: "250ms",
 	enter: "200ms",
@@ -743,6 +746,7 @@ export const paperIcon = stylex.createTheme(icon, {
 })
 export const paperMotion = stylex.createTheme(motion, {
 	fast: "120ms",
+	hover: "100ms",
 	base: "150ms",
 	slow: "250ms",
 	enter: "200ms",
@@ -939,6 +943,7 @@ export const parchmentIcon = stylex.createTheme(icon, {
 })
 export const parchmentMotion = stylex.createTheme(motion, {
 	fast: "150ms",
+	hover: "100ms",
 	base: "150ms",
 	slow: "250ms",
 	enter: "200ms",
@@ -1125,6 +1130,7 @@ export const carbonIcon = stylex.createTheme(icon, {
 })
 export const carbonMotion = stylex.createTheme(motion, {
 	fast: "100ms",
+	hover: "100ms",
 	base: "150ms",
 	slow: "250ms",
 	enter: "200ms",
@@ -1321,6 +1327,7 @@ export const glassIcon = stylex.createTheme(icon, {
 })
 export const glassMotion = stylex.createTheme(motion, {
 	fast: "80ms",
+	hover: "100ms",
 	base: "150ms",
 	slow: "250ms",
 	enter: "200ms",
@@ -1517,6 +1524,7 @@ export const sunburstIcon = stylex.createTheme(icon, {
 })
 export const sunburstMotion = stylex.createTheme(motion, {
 	fast: "120ms",
+	hover: "100ms",
 	base: "150ms",
 	slow: "250ms",
 	enter: "200ms",

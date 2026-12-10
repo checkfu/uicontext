@@ -1708,6 +1708,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 						const rowStyle: ReadonlyArray<Style> = [
 							stylex.defaultMarker(),
 							styles.row,
+							motionStyles.hoverFade,
 							isSelected && styles.rowSelected,
 							item.attention === true && !isSelected && styles.rowAttention,
 							model.peek === item.id && styles.rowPeeked,

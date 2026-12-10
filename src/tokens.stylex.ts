@@ -188,6 +188,7 @@ export const icon = stylex.defineVars({
 
 export const motion = stylex.defineVars({
 	fast: "100ms",
+	hover: "100ms",
 	base: "150ms",
 	slow: "250ms",
 	enter: "200ms",

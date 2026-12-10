@@ -405,7 +405,8 @@ const styles = stylex.create({
 		cursor: "pointer",
 		userSelect: "none",
 		transitionProperty: "background-color, color",
-		transitionDuration: motion.fast,
+		// the hover fill arrives at once and lingers as the pointer leaves
+		transitionDuration: { default: motion.hover, ":hover": "0s" },
 		transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,

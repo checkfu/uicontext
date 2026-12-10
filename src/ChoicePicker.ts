@@ -3,6 +3,7 @@ import type { Menu as KitMenu } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import type { Glyph } from "./domain/Glyph.ts"
 import { GlyphView } from "./Glyph.ts"
+import { motionStyles } from "./Motion.ts"
 import { Kbd } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
@@ -173,7 +174,7 @@ export const ChoicePicker = <M>(h: Html.H<M>, menu: KitMenuParts<M>, options: Ch
 				options.multi === true
 					? menu
 							.checkboxItem({ element: h.div, value: item.value })
-							.attrs(sx(styles.item))
+							.attrs(sx(motionStyles.highlightFade, styles.item))
 							.children(
 								h.span.attrs({ "aria-hidden": "true", ...sx(styles.box, item.checked === true && styles.boxOn) }).children("✓"),
 								mark(item.glyph),
@@ -182,7 +183,7 @@ export const ChoicePicker = <M>(h: Html.H<M>, menu: KitMenuParts<M>, options: Ch
 							)
 					: menu
 							.item({ element: h.div, value: item.value })
-							.attrs({ "aria-current": item.checked === true ? "true" : undefined, ...sx(styles.item) })
+							.attrs({ "aria-current": item.checked === true ? "true" : undefined, ...sx(motionStyles.highlightFade, styles.item) })
 							.children(
 								mark(item.glyph),
 								h.span.attrs(sx(styles.text)).children(item.label),
