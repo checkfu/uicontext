@@ -25,7 +25,7 @@ import { ProjectEditor } from "../../components/ProjectEditor.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { issueFieldsFor, IssuesTag, issueShortcuts, quietFields } from "../../domain/Issue.ts"
-import { blockerChoices, Health, latestUpdate, personName, projectLabelsOf, projectProgress, projectStatusName, WorkspaceTag, emptyWorkspace, teamIn } from "../../domain/Workspace.ts"
+import { blockerChoices, Health, latestUpdate, personName, projectLabelsOf, projectProgress, projectStatusName, targetLabel, WorkspaceTag, emptyWorkspace, teamIn } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { SetBlockers } from "../../writes.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
@@ -246,7 +246,7 @@ export const ProjectPageNoDeps = Html.component({
 					...prop("Members", h.span.attrs({ role: "list", "aria-label": `${project.members.length} members`, ...sx(styles.faces) }).children(
 						...project.members.map((m, i) => h.span.key(m).attrs({ role: "listitem", ...sx(i > 0 && styles.face) }).children(Avatar(h, { id: m, name: personName(m), size: "xs" }))),
 					)),
-					...prop("Dates", h.span.attrs(sx(styles.chip)).children(`${shortDate(project.start, now, localeOf(h, undefined) ?? "en-US")} → ${shortDate(project.target, now, localeOf(h, undefined) ?? "en-US")}`)),
+					...prop("Dates", h.span.attrs(sx(styles.chip)).children(`${shortDate(project.start, now, localeOf(h, undefined) ?? "en-US")} → ${targetLabel(project, now, localeOf(h, undefined) ?? "en-US")}`)),
 					...prop("Blocked by", h.span.attrs(sx(styles.blockers)).children(
 						...blockers.map((b) => h.a.key(b.id).attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Project({ params: { id: b.id } })), ...sx(styles.chip, styles.chipLink) }).children(
 							ColorDot(h, { color: b.color, shape: "square" }), b.name,

@@ -87766,6 +87766,11 @@
           "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
         },
         {
+          "path": "src/dates/Periods.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/Periods.ts"
+        },
+        {
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"

@@ -6,6 +6,9 @@ import { Button } from "../../../Button.ts"
 import { Checkbox } from "../../../Checkbox.ts"
 import { Dialog, DialogBody } from "../../../Dialog.ts"
 import { FormField, Input, Select, Textarea } from "../../../FormControls.ts"
+import { DatePicker } from "../../../DatePicker.ts"
+import { DatePeriod } from "../../../dates/Periods.ts"
+import { only } from "../../../Emit.ts"
 import { liveRegion, sx } from "../../../Sx.ts"
 import { color, font, space } from "../../../tokens.stylex.ts"
 import { Label } from "../../../domain/Labels.ts"
@@ -29,10 +32,14 @@ export const ProjectEditorEvents = UiSchema.TaggedEnum({
 	Closed: {},
 })
 
+/** a target can be a day, or the end of a month, quarter, half or year */
+const targetSpans = ["day", "month", "quarter", "half", "year"] as const
+
 const Field = Schema.Literals(["name", "summary", "status", "lead", "start", "target"])
 
 export const ProjectEditorMessage = UiSchema.TaggedEnum({
 	Edited: { field: Field, value: Schema.String },
+	PickedTarget: { value: Schema.String, period: DatePeriod },
 	ToggledTeam: { team: Schema.String, on: Schema.Boolean },
 	ToggledLabel: { label: Schema.String, on: Schema.Boolean },
 	ClickedNewLabel: {},
@@ -82,6 +89,7 @@ export const ProjectEditorNoDeps = Html.component({
 			const picked = pickStatus($.model.draft, AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).projectStatuses, value)
 			return $.evolve({ draft: picked.draft, adding: picked.adding ?? $.model.adding, problem: null })
 		},
+		PickedTarget: ($, { value, period }) => $.evolve({ draft: (d) => ({ ...d, target: value, targetPeriod: period }), problem: null }),
 		ToggledLabel: ($, { label, on }) => $.evolve({ draft: (d) => toggleLabel(d, label, on), problem: null }),
 		ClickedNewLabel: ($) => $.evolve({ adding: { kind: "label", name: "", category: $.model.draft.status }, problem: null }),
 		EditedNewName: ($, { name }) => ($.model.adding === null ? $.model : $.evolve({ adding: { ...$.model.adding, name }, problem: null })),
@@ -162,10 +170,16 @@ export const ProjectEditorNoDeps = Html.component({
 							...people.map((p) => h.option.key(p.id).attrs({ value: p.id }).children(p.name)))),
 				),
 				h.div.attrs(sx(styles.pair)).children(
-					FormField(h, { id: "project-start", label: "Start" }, (attrs) =>
-						Input(h).attrs({ ...attrs, type: "date" }).value(draft.start).on("input", edit("start"))),
-					FormField(h, { id: "project-target", label: "Target" }, (attrs) =>
-						Input(h).attrs({ ...attrs, type: "date", min: draft.start }).value(draft.target).on("input", edit("target"))),
+					DatePicker(h, {
+						key: "start",
+						props: { label: "Start", value: draft.start, today: h.props.now.slice(0, 10), clearable: false },
+						onEmit: only({ RequestedChange: ({ value }) => (value === null ? undefined : ProjectEditorMessage.Edited({ field: "start", value })) }),
+					}),
+					DatePicker(h, {
+						key: "target",
+						props: { label: "Target", value: draft.target, today: h.props.now.slice(0, 10), min: draft.start, clearable: false, periods: targetSpans, period: draft.targetPeriod ?? "day" },
+						onEmit: only({ RequestedChange: ({ value, period }) => (value === null ? undefined : ProjectEditorMessage.PickedTarget({ value, period: period ?? "day" })) }),
+					}),
 				),
 				FormField(h, { id: "project-teams", label: "Teams", group: true }, (field) =>
 					h.div.attrs({ role: "group", ...field, ...sx(styles.teams) }).children(...activeTeams(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)).map((t) =>

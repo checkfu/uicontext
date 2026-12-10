@@ -1,4 +1,5 @@
 import * as Native from "@effect/ui-native/Native"
+import { DatePeriod } from "../../../../dates/Periods.ts"
 import { Command, Component, UiSchema } from "effect/ui"
 import { Layer, Schema } from "effect"
 import { only } from "../../../../Emit.ts"
@@ -30,6 +31,7 @@ const Field = Schema.Literals(["name", "summary", "status", "lead", "start", "ta
 
 export const ProjectSheetMessage = UiSchema.TaggedEnum({
 	Edited: { field: Field, value: Schema.String },
+	PickedTarget: { value: Schema.String, period: DatePeriod },
 	PickedTeams: { teams: Schema.Array(Schema.String) },
 	PickedLabels: { labels: Schema.Array(Schema.String) },
 	PressedNewLabel: {},
@@ -78,6 +80,7 @@ export const ProjectSheetNoDeps = Native.component({
 		},
 		PickedLabels: ($, { labels }) => $.evolve({ draft: (d) => ({ ...d, labels }), problem: null }),
 		PressedNewLabel: ($) => $.evolve({ adding: { kind: "label", name: "", category: $.model.draft.status }, problem: null }),
+		PickedTarget: ($, { value, period }) => $.evolve({ draft: (d) => ({ ...d, target: value, targetPeriod: period }), problem: null }),
 		EditedNewName: ($, { name }) => ($.model.adding === null ? $.model : $.evolve({ adding: { ...$.model.adding, name }, problem: null })),
 		PickedNewKind: ($, { category }) => ($.model.adding === null || !Schema.is(ProjectStatus)(category) ? $.model : $.evolve({ adding: { ...$.model.adding, category } })),
 		PressedCancelNew: ($) => ($.model.busy === "add" ? $.model : $.evolve({ adding: null, problem: null })),
@@ -150,7 +153,11 @@ export const ProjectSheetNoDeps = Native.component({
 					onEmit: only({ RequestedChange: ({ value }) => ProjectSheetMessage.Edited({ field: "lead", value }) }),
 				}),
 				DatePicker(h, { key: "start", props: { label: "Start", value: draft.start, today, clearable: false }, onEmit: { RequestedChange: ({ value }) => ProjectSheetMessage.Edited({ field: "start", value: value ?? "" }) } }),
-				DatePicker(h, { key: "target", props: { label: "Target", value: draft.target, today, clearable: false, min: draft.start }, onEmit: { RequestedChange: ({ value }) => ProjectSheetMessage.Edited({ field: "target", value: value ?? "" }) } }),
+				DatePicker(h, {
+					key: "target",
+					props: { label: "Target", value: draft.target, today, clearable: false, min: draft.start, periods: ["day", "month", "quarter", "half", "year"], period: draft.targetPeriod ?? "day" },
+					onEmit: only({ RequestedChange: ({ value, period }) => (value === null ? undefined : ProjectSheetMessage.PickedTarget({ value, period: period ?? "day" })) }),
+				}),
 				CheckboxGroup(h, { key: "teams", legend: "Teams", options: activeTeams(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)).map((t) => ({ value: t.id, label: t.name })), value: draft.teams, onChange: (picked) => ProjectSheetMessage.PickedTeams({ teams: picked }) }),
 				adding?.kind === "status" && naming("naming-status"),
 				CheckboxGroup(h, { key: "labels", legend: "Labels", options: workspace.projectLabels.labels.map((l) => ({ value: l.id, label: l.name })), value: draft.labels ?? [], onChange: (picked) => ProjectSheetMessage.PickedLabels({ labels: picked }) }),
