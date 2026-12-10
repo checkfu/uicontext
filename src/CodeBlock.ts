@@ -1,11 +1,11 @@
-import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
+import { CodeBlockLogic, CodeBlockMessage as Message, shownCode } from "./CodeBlock.core.ts"
 import { CopyButton } from "./CopyButton.ts"
 import { sx } from "./Sx.ts"
+import { Tabs } from "./Tabs.ts"
 import { choice, color, corner, density, font, space, stroke, typography } from "./tokens.stylex.ts"
-import { labels, localeSource } from "./Locale.ts"
+import { labels } from "./Locale.ts"
 import { codeBlockLabels } from "./locale/en/codeBlock.ts"
 
 const { t } = labels(codeBlockLabels)
@@ -13,14 +13,17 @@ const { t } = labels(codeBlockLabels)
 // CodeBlock: code to read and copy: an install command, an API example, a config file, the snippet
 // an agent wrote. It colors TypeScript, JavaScript, JSON and shell, numbers the lines of a whole
 // file, marks the lines a step talks about, and folds a long file behind "Show all 120 lines".
+// Versions of the same code (a command per platform) sit behind tabs, and Copy takes the one showing.
 //
 //   CodeBlock(h, { props: { code: "npm install effect", language: "sh" } })
 //   CodeBlock(h, { props: { code: source, language: "ts", filename: "server.ts", lineNumbers: true, highlight: [4, 5] } })
+//   CodeBlock(h, { props: { language: "sh", tabs: [{ label: "macOS", code: "brew install acme" }, { label: "Windows", code: "winget install acme" }] } })
 //
 // Code always reads left to right, in right-to-left pages too, and scrolls sideways rather than
 // wrapping unless `wrap` is set. Copy puts the whole code on the clipboard, folded lines included.
 
 export { type CodeToken, type CodeTokenKind, tokenize } from "./domain/Syntax.ts"
+export { CodeBlockEvents, CodeBlockProps, CodeBlockTab, shownCode } from "./CodeBlock.core.ts"
 import { type CodeTokenKind, tokenize } from "./domain/Syntax.ts"
 
 const styles = stylex.create({
@@ -38,7 +41,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
-		minBlockSize: 40,
+		minBlockSize: density.header,
 		paddingInlineStart: space.lg,
 		paddingInlineEnd: space.xs,
 		borderBlockEndWidth: stroke.hairline,
@@ -47,6 +50,19 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		color: color.muted,
 	},
+	// the tab row is the head: tabs at the start, Copy at the end
+	tabs: { display: "flex", flexDirection: "column", gap: 0 },
+	tabHead: {
+		flexWrap: "nowrap",
+		gap: space.md,
+		minBlockSize: density.header,
+		paddingInlineStart: space.xs,
+		paddingInlineEnd: space.xs,
+		borderBlockEndWidth: stroke.hairline,
+		borderBlockEndStyle: "solid",
+		borderBlockEndColor: color.line,
+	},
+	tabActions: { marginInlineStart: "auto", display: "flex", alignItems: "center", gap: space.md, minInlineSize: 0 },
 	filename: { flexGrow: 1, minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: typography.codeFamily },
 	floatingCopy: { position: "absolute", insetBlockStart: space.xs, insetInlineEnd: space.xs, zIndex: 1 },
 	pre: {
@@ -112,54 +128,23 @@ const tokenStyle: Readonly<Record<CodeTokenKind, stylex.StyleXStyles>> = {
 	plain: styles.plain,
 }
 
-export const CodeBlockProps = /* @__PURE__ */ Schema.Struct({
-	code: Schema.String,
-	/** "ts", "tsx", "js", "json", "sh" or "text"; "ts" by default */
-	language: Schema.optional(Schema.String),
-	/** a file name over the code, which also names it for screen readers and the Copy button */
-	filename: Schema.optional(Schema.String),
-	/** numbers in the margin, for a whole file */
-	lineNumbers: Schema.optional(Schema.Boolean),
-	/** lines to mark, counted from 1: the ones a step talks about */
-	highlight: Schema.optional(Schema.Array(Schema.Number)),
-	/** wrap long lines instead of scrolling sideways */
-	wrap: Schema.optional(Schema.Boolean),
-	/** lines shown before the rest folds behind "Show all"; 0 never folds, 24 by default */
-	fold: Schema.optional(Schema.Number),
-})
-export type CodeBlockProps = typeof CodeBlockProps.Type
-
-const Message = /* @__PURE__ */ UiSchema.TaggedEnum({ ClickedShowAll: {}, ClickedShowLess: {} })
-
-export const CodeBlock = /* @__PURE__ */ Html.component({
-	name: "CodeBlock",
-	props: CodeBlockProps,
-	model: Schema.Struct({ expanded: Schema.Boolean }),
-	message: Message,
-	reads: { locale: localeSource },
-}).make({
-	init: () => ({ expanded: false }),
-	update: {
-		ClickedShowAll: ($) => $.evolve({ expanded: true }),
-		ClickedShowLess: ($) => $.evolve({ expanded: false }),
-	},
+export const CodeBlock = /* @__PURE__ */ Html.component(CodeBlockLogic).make({
 	view: (h, model) => {
 		const props = h.props
-		const language = props.language ?? "ts"
-		const lines = tokenize(props.code, language)
+		const { code, language, tab } = shownCode(props, model.tab)
+		const tabs = props.tabs ?? []
+		const lines = tokenize(code, language)
 		const fold = props.fold ?? 24
 		// a fold that would hide only a few lines isn't worth the button
 		const long = fold > 0 && lines.length > fold + 4
 		const shown = long && !model.expanded ? lines.slice(0, fold) : lines
 		const marked = new Set(props.highlight ?? [])
-		const name = props.filename ?? (language === "sh" ? "Command" : "Code")
-		const copy = CopyButton(h, { key: "copy", props: { value: props.code, label: t(h, "codeBlock.copy"), accessibleName: `Copy ${props.filename ?? name.toLowerCase()}` } })
-		return h.div.attrs({ dir: "ltr", ...sx(styles.root) }).children(
-			props.filename === undefined
-				? h.div.attrs(sx(styles.floatingCopy)).children(copy)
-				: h.div.attrs(sx(styles.head)).children(h.span.attrs({ title: props.filename, ...sx(styles.filename) }).children(props.filename), copy),
+		const name = props.filename ?? ((props.language ?? language) === "sh" ? "Command" : "Code")
+		const tight = props.filename === undefined && tabs.length === 0
+		const copy = CopyButton(h, { key: "copy", props: { value: code, label: t(h, "codeBlock.copy"), accessibleName: `Copy ${props.filename ?? name.toLowerCase()}${tab === null ? "" : ` (${tab})`}` } })
+		const body = [
 			h.pre
-				.attrs({ tabindex: "0", role: "region", "aria-label": name, ...sx(styles.pre, props.filename === undefined && styles.preTight) })
+				.attrs({ tabindex: "0", role: "region", "aria-label": name, ...sx(styles.pre, tight && styles.preTight) })
 				.children(
 					h.code.attrs(sx(styles.code, props.wrap && styles.codeWrap)).children(
 						shown.map((line, i) =>
@@ -181,6 +166,29 @@ export const CodeBlock = /* @__PURE__ */ Html.component({
 							.children(model.expanded ? t(h, "codeBlock.showLess") : t(h, "codeBlock.showAllFormatLines", { format: new Intl.NumberFormat().format(lines.length) })),
 					)
 				: null,
+		]
+		if (tabs.length > 0 && tab !== null)
+			return h.div.attrs({ dir: "ltr", ...sx(styles.root) }).children(
+				Tabs(h, {
+					label: name,
+					value: tab,
+					items: tabs.map((x) => ({ value: x.label, label: x.label })),
+					onChange: (label) => Message.PickedTab({ label }),
+					panelMode: "shared",
+					panel: () => body,
+					actions: h.div.attrs(sx(styles.tabActions)).children(
+						props.filename !== undefined && h.span.attrs({ title: props.filename, ...sx(styles.filename) }).children(props.filename),
+						copy,
+					),
+					style: styles.tabs,
+					toolbarStyle: styles.tabHead,
+				}),
+			)
+		return h.div.attrs({ dir: "ltr", ...sx(styles.root) }).children(
+			props.filename === undefined
+				? h.div.attrs(sx(styles.floatingCopy)).children(copy)
+				: h.div.attrs(sx(styles.head)).children(h.span.attrs({ title: props.filename, ...sx(styles.filename) }).children(props.filename), copy),
+			...body,
 		)
 	},
 })

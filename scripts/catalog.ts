@@ -316,7 +316,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		editor: ["Editor", "A block editor with a slash menu for headings, lists, to-dos and more.", "src/Editor.ts"],
 		"document-blocks": ["Document Blocks", "Read-only rendering of a document's blocks.", "src/Blocks.ts"],
 		markdown: ["Markdown", "Renders Markdown with readable type.", "src/Prose.ts"],
-		"code-block": ["Code Block", "Code to read and copy, with highlighting, a file name and line numbers.", "src/CodeBlock.ts"],
+		"code-block": ["Code Block", "Code to read and copy, with highlighting, a file name, line numbers and a tab per platform.", "src/CodeBlock.ts", "src/CodeBlock.core.ts"],
 		"json-viewer": ["JSON Viewer", "A JSON value as a tree to open, search and walk with the arrow keys, such as a webhook's payload or a tool call's result.", "src/JsonViewer.ts"],
 		"log-viewer": ["Log Viewer", "A log that follows its newest line, with a filter, level buttons and Wrap, such as a deploy's or a server's.", "src/LogViewer.ts"],
 		diff: ["Diff", "Added and removed lines in a change, side by side or inline.", "src/Diff.ts"],

@@ -29,5 +29,5 @@ export const DeployWorkflow = <M>(h: Html.H<M>) =>
 export const example = {
 	title: "A long file, folded",
 	description: "`fold` shows the first lines and folds the rest behind Show all. Copy still takes all of it.",
-	order: 2,
+	order: 3,
 }
