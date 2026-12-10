@@ -63,6 +63,7 @@ const themeStyles: Readonly<Record<AppearanceTheme, ReadonlyArray<Style>>> = {
 	carbon: themes.carbon,
 	glass: themes.glass,
 	sunburst: themes.sunburst,
+	roomy: themes.roomy,
 }
 
 /** Rows and controls a step tighter; a finger still gets 44 points. */

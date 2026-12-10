@@ -148,7 +148,7 @@ const Card = <M>(h: Html.H<M>, name: ThemeName) => {
 	)
 }
 
-/** The eight design languages, each card drawn in its own language. */
+/** The nine design languages, each card drawn in its own language. */
 export const ThemesGallery = Html.component({ name: "ThemesGallery", model: Schema.Struct({}), message: Schema.Never }).make({
 	init: () => ({}),
 	update: ($) => $.model,

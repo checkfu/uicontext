@@ -21,8 +21,8 @@ const ratio = (a: string, b: string) => {
 const ms = (value: string) => Number.parseFloat(value) * (value.endsWith("ms") ? 1 : 1000)
 
 describe("design languages", () => {
-	it("ship eight themes, and the first themes' names still resolve", () => {
-		expect(themeNames).toEqual(["midnight", "ink", "slate", "paper", "parchment", "carbon", "glass", "sunburst"])
+	it("ship nine themes, and the first themes' names still resolve", () => {
+		expect(themeNames).toEqual(["midnight", "ink", "slate", "paper", "parchment", "carbon", "glass", "sunburst", "roomy"])
 		for (const target of Object.values(themeAliases)) expect(themeNames).toContain(target)
 		for (const target of Object.values(templateThemes)) expect(themeNames).toContain(target)
 	})
