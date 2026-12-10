@@ -608,7 +608,7 @@ const styles = stylex.create({
 		borderRadius: corner.tag,
 		backgroundColor: color.fg,
 		color: color.app,
-		fontSize: 10,
+		fontSize: font.xxs,
 		fontWeight: weight.bold,
 	},
 	peek: {

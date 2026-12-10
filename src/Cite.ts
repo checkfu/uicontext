@@ -329,7 +329,7 @@ const sourceStyles = stylex.create({
 	gone: { opacity: 0.6 },
 	number: { gridRowStart: "1", gridRowEnd: "span 3", alignSelf: "start", paddingTop: 1, color: color.faint, fontSize: font.xs, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", textAlign: "end" },
 	host: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, color: color.muted, fontSize: font.xs },
-	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 16, height: 16, borderRadius: corner.pill, backgroundColor: color.selected, fontSize: 9, fontWeight: weight.bold, textTransform: "uppercase" },
+	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 16, height: 16, borderRadius: corner.pill, backgroundColor: color.selected, fontSize: font.xxs, fontWeight: weight.bold, textTransform: "uppercase" },
 	hostName: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	title: { fontSize: font.sm, fontWeight: weight.semibold, lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
 	snippet: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" },

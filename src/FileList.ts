@@ -73,7 +73,7 @@ const styles = stylex.create({
 	},
 	kind: {
 		display: "grid", placeItems: "center", flexShrink: 0, width: 36, height: 36, borderRadius: corner.control,
-		fontSize: 9, fontWeight: weight.bold, letterSpacing: "0.04em",
+		fontSize: font.xxs, fontWeight: weight.bold, letterSpacing: "0.04em",
 	},
 	text: { display: "flex", flexDirection: "column", gap: 1, flexGrow: 1, minWidth: 0 },
 	// a name cut in the middle: the head shrinks with an ellipsis, the tail and extension stay

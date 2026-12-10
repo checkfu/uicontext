@@ -72,7 +72,7 @@ const avatarStyles = stylex.create({
 		// a hairline keeps pale tints and photos crisp against the panel
 		boxShadow: `inset 0 0 0 1px ${tint.fgWash}`,
 	},
-	sm: { width: 20, height: 20, fontSize: 9, borderRadius: corner.tag },
+	sm: { width: 20, height: 20, fontSize: font.xxs, borderRadius: corner.tag },
 	md: { width: 32, height: 32, fontSize: font.xs },
 	lg: { width: 48, height: 48, fontSize: font.base, borderRadius: corner.card },
 	emoji: { backgroundColor: color.raised },

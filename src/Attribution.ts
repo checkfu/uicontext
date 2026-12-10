@@ -82,7 +82,7 @@ const styles = stylex.create({
 		width: 16,
 		height: 16,
 		borderRadius: corner.tag,
-		fontSize: 9,
+		fontSize: font.xxs,
 		fontWeight: weight.semibold,
 		color: color.agent,
 		backgroundColor: color.selected,
@@ -104,7 +104,7 @@ const styles = stylex.create({
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		whiteSpace: "nowrap",
 	},
-	spark: { color: color.agent, fontSize: 10 },
+	spark: { color: color.agent, fontSize: font.xxs },
 })
 
 const MARKS: Record<ActorKind, string> = { person: "", agent: "✦", routine: "↻", integration: "⇄", system: "⚙" }

@@ -152,7 +152,7 @@ const styles = stylex.create({
 	behalf: { minWidth: 0, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" },
 	meta: { color: color.faint, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	// the reading size: a touch larger than the interface around it
-	prose: { fontSize: 15, lineHeight: 1.6 },
+	prose: { fontSize: font.prose, lineHeight: 1.6 },
 	body: { display: "flex", flexDirection: "column", gap: space.sm, minWidth: 0 },
 	// the reader's own words: a soft bubble with even corners, no tail
 	mine: {
@@ -277,7 +277,7 @@ const styles = stylex.create({
 		backgroundColor: "transparent",
 		color: color.fg,
 		fontFamily: "inherit",
-		fontSize: { default: 15, "@media (pointer: coarse)": "1rem" },
+		fontSize: { default: font.prose, "@media (pointer: coarse)": "1rem" },
 		lineHeight: 1.6,
 		outline: "none",
 	},
@@ -343,7 +343,7 @@ const styles = stylex.create({
 		backgroundColor: color.selected,
 		boxShadow: `0 0 0 2px ${color.panel}`,
 		color: color.muted,
-		fontSize: 9,
+		fontSize: font.xxs,
 		fontWeight: weight.bold,
 	},
 	// versions and actions share a row under an assistant's reply

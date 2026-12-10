@@ -143,7 +143,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.lineStrong,
 		color: "transparent",
-		fontSize: 10,
+		fontSize: font.xxs,
 		lineHeight: 1,
 	},
 	boxOn: { borderColor: color.accent, backgroundColor: color.accent, color: color.accentFg },

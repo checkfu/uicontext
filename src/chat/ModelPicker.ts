@@ -178,7 +178,7 @@ const styles = stylex.create({
 		borderRadius: corner.tag,
 		backgroundColor: color.selected,
 		color: color.muted,
-		fontSize: 10,
+		fontSize: font.xxs,
 		fontWeight: weight.medium,
 		letterSpacing: "0.01em",
 		whiteSpace: "nowrap",

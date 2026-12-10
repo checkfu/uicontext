@@ -173,6 +173,7 @@ const styles = stylex.create({
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		// fixed shape: an emoji drawn as the button's picture
 		fontSize: 18,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },

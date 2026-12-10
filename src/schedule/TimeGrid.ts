@@ -634,7 +634,7 @@ const styles = stylex.create({
 	row: { display: "grid", gridColumn: "2", minWidth: 0 },
 	gutterHead: {
 		gridColumn: "1", display: "flex", alignItems: "end", justifyContent: "end", gap: space.xs, paddingInlineEnd: space.sm, paddingBlockEnd: space.xs,
-		fontSize: 10, color: color.faint, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap",
+		fontSize: font.xxs, color: color.faint, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap",
 	},
 	zoneTag: { minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", textAlign: "end" },
 	dayHead: {
@@ -668,7 +668,7 @@ const styles = stylex.create({
 	allDay: { position: "relative", display: "grid", gridColumn: "2", minWidth: 0, paddingBlock: space.xxs, gap: space.xxs },
 	allDayGutter: {
 		gridColumn: "1", display: "flex", alignItems: "start", justifyContent: "end", paddingInlineEnd: space.sm, paddingBlockStart: space.xs,
-		fontSize: 10, color: color.faint, borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line,
+		fontSize: font.xxs, color: color.faint, borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line,
 	},
 	allDayBorder: { borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
 	allDayCell: {
@@ -691,14 +691,14 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	moreToggle: {
-		borderWidth: 0, padding: 0, backgroundColor: "transparent", color: color.muted, cursor: "pointer", fontFamily: "inherit", fontSize: 10,
+		borderWidth: 0, padding: 0, backgroundColor: "transparent", color: color.muted, cursor: "pointer", fontFamily: "inherit", fontSize: font.xxs,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	body: { display: "grid", position: "relative", blockSize: { default: 1152, [COARSE]: 1344 } },
 	gutter: { position: "relative", gridColumn: "1" },
 	hourLabel: {
 		position: "absolute", insetInlineEnd: space.sm, transform: "translateY(-50%)", display: "flex", gap: space.xs,
-		fontSize: 10, color: color.faint, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", lineHeight: 1,
+		fontSize: font.xxs, color: color.faint, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", lineHeight: 1,
 	},
 	secondLabel: { color: color.faint },
 	columns: {
@@ -744,8 +744,8 @@ const styles = stylex.create({
 	eventLine: { fontSize: font.xs, lineHeight: "14px", color: color.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontVariantNumeric: "tabular-nums" },
 	// a 15-minute event is 10 to 12px tall: no padding, a tighter line, centered, and a corner small
 	// enough that the color bar stays straight
-	eventTiny: { paddingBlock: 0, gap: 0, fontSize: 10, lineHeight: "11px", justifyContent: "center", borderRadius: `calc(${corner.tag} / 2)` },
-	eventOneLineTiny: { fontSize: 10, lineHeight: "11px" },
+	eventTiny: { paddingBlock: 0, gap: 0, fontSize: font.xxs, lineHeight: "11px", justifyContent: "center", borderRadius: `calc(${corner.tag} / 2)` },
+	eventOneLineTiny: { fontSize: font.xxs, lineHeight: "11px" },
 	eventOneLine: { display: "flex", alignItems: "baseline", gap: space.xs, minWidth: 0, fontSize: font.xs, lineHeight: "14px", whiteSpace: "nowrap", overflow: "hidden" },
 	eventOneTitle: { fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", minWidth: 0, flexShrink: 1, flexGrow: 0 },
 	// the time gives way first, so a narrow column still reads the title

@@ -73,7 +73,7 @@ const styles = stylex.create({
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
-		fontSize: 16,
+		fontSize: font.lg,
 		lineHeight: 1,
 		cursor: "pointer",
 		filter: { default: "grayscale(1)", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "none" } },

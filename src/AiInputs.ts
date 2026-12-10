@@ -48,7 +48,7 @@ const styles = stylex.create({
 	},
 	thumb: { flexShrink: 0, inlineSize: 28, blockSize: 28, borderRadius: `calc(${corner.control} - 2px)`, objectFit: "cover", backgroundColor: color.raised },
 	glyph: { flexShrink: 0, display: "grid", placeItems: "center", inlineSize: 28, blockSize: 28, borderRadius: `calc(${corner.control} - 2px)`, backgroundColor: color.raised, color: color.muted },
-	ext: { fontSize: 9, fontWeight: weight.semibold, letterSpacing: "0.03em" },
+	ext: { fontSize: font.xxs, fontWeight: weight.semibold, letterSpacing: "0.03em" },
 	name: { minWidth: 0, maxInlineSize: 180, fontSize: font.sm, color: color.fg },
 	meta: { flexShrink: 0, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	remove: {

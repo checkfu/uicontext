@@ -37,7 +37,7 @@ const styles = stylex.create({
 		borderRadius: corner.pill,
 		backgroundColor: color.muted,
 		color: color.panel,
-		fontSize: 11,
+		fontSize: font.xs,
 		fontWeight: weight.semibold,
 		fontVariantNumeric: "tabular-nums",
 	},

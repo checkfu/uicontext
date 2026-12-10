@@ -29,7 +29,7 @@ const styles = stylex.create({
 		blockSize: 18,
 		paddingInline: 5,
 		borderRadius: corner.pill,
-		fontSize: 11,
+		fontSize: font.xs,
 		fontWeight: weight.semibold,
 		lineHeight: 1,
 		fontVariantNumeric: "tabular-nums",

@@ -3,7 +3,7 @@ import { Positioning } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, weight } from "./tokens.stylex.ts"
+import { color, corner, weight, font } from "./tokens.stylex.ts"
 import {
 	afterMentionSpace,
 	backspaceAtStart,
@@ -293,7 +293,7 @@ const styles = stylex.create({
 		borderRadius: corner.pill,
 		backgroundColor: color.fg,
 		color: color.panel,
-		fontSize: 11,
+		fontSize: font.xs,
 		fontWeight: weight.semibold,
 		lineHeight: "18px",
 		textAlign: "center",

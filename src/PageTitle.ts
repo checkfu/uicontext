@@ -452,7 +452,7 @@ const styles = stylex.create({
 		borderWidth: 0,
 		borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
-		fontSize: 20,
+		fontSize: font.xl,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},

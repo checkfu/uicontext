@@ -166,8 +166,8 @@ const styles = stylex.create({
 	surface: { position: "absolute", inset: 0, inlineSize: "100%", blockSize: "100%", touchAction: "none", cursor: "crosshair", display: "block", direction: "ltr" },
 	ink: { fill: "none", stroke: color.fg, strokeWidth: 3, strokeLinecap: "round", strokeLinejoin: "round" },
 	line: { stroke: color.lineStrong, strokeWidth: 1 },
-	sign: { fill: color.faint, fontSize: 14, fontFamily: family.sans },
-	nameUnder: { fill: color.muted, fontSize: 13, fontFamily: family.sans },
+	sign: { fill: color.faint, fontSize: font.base, fontFamily: family.sans },
+	nameUnder: { fill: color.muted, fontSize: font.sm, fontFamily: family.sans },
 	typed: { fill: color.fg, fontSize: 64, fontFamily: "'Snell Roundhand', 'Segoe Script', 'Brush Script MT', cursive", fontStyle: "italic", unicodeBidi: "plaintext" },
 	input: {
 		boxSizing: "border-box",
