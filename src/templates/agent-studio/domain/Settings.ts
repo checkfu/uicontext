@@ -1,5 +1,6 @@
 import { Schema } from "effect"
 import { RepoAction } from "./Run.ts"
+import { DefaultAgent } from "../../../domain/AgentDefault.ts"
 
 // The studio's settings: how each repository's worktrees start (setup, the command that runs the
 // app, its environment) and what its agents may spend; the prompts saved as slash commands; and the
@@ -109,6 +110,7 @@ export const decide = (repo: Pick<RepoSettings, "permission" | "rules"> | undefi
 export const editsActions = (repo: RepoSettings): boolean => repo.admin !== false
 
 export const ACTIONS_ADMIN_ONLY = "Only owners and admins change a repository's actions."
+export const DEFAULTS_ADMIN_ONLY = "Only owners and admins set a repository's default agent."
 export const PERMISSIONS_ADMIN_ONLY = "Only owners and admins change what a repository's agents may do."
 
 /** A prompt saved as a slash command: `/name` sends `body`, with what follows the name as `$ARGUMENTS`. */
@@ -155,6 +157,8 @@ export const StudioSettings = /* @__PURE__ */ Schema.Struct({
 	connections: Schema.Array(Connection),
 	/** grants for outside AI tools, newest first; absent when the runner offers none */
 	grants: Schema.optional(Schema.Array(AccessGrant)),
+	/** where a new workspace starts: the person's own default and each repository's (see `startingChoice`) */
+	defaults: Schema.optional(Schema.Array(DefaultAgent)),
 })
 export type StudioSettings = typeof StudioSettings.Type
 

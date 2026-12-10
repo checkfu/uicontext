@@ -22,7 +22,8 @@ import { type CatchUp, writeCatchUp } from "../domain/CatchUp.ts"
 import { type Artifact, type ArtifactAct, commentProblem, latestOf, looksSecret, publishProblem, revisedPage } from "../domain/Artifact.ts"
 import { afterRun, draftProblem, eventNote, eventWords, type HostEvent, mayChange, mayStop, type Routine, type RoutineAct, type RoutineDraft, type RoutineRun, runningOf, type RunCause, takes, triggerOf } from "../domain/Routine.ts"
 import { nextCron } from "../../../domain/Cron.ts"
-import { ACTIONS_ADMIN_ONLY, decide, holdProblem, type Permission, PERMISSIONS_ADMIN_ONLY, ruleProblem, editsActions, grantProblem, promptNameProblem, type RepoSettings, type SavedPrompt, type StudioSettings, withPrompts } from "../domain/Settings.ts"
+import { ACTIONS_ADMIN_ONLY, decide, DEFAULTS_ADMIN_ONLY, holdProblem, type Permission, PERMISSIONS_ADMIN_ONLY, ruleProblem, editsActions, grantProblem, promptNameProblem, type RepoSettings, type SavedPrompt, type StudioSettings, withPrompts } from "../domain/Settings.ts"
+import { type AgentChoice, choiceProblem, hasFast, withDefault } from "../../../domain/AgentDefault.ts"
 
 // Every read and write the agent studio makes goes through this service: your runner (worktrees on
 // this computer, cloud sandboxes, a hosted agent API) and your code host behind one interface.
@@ -42,6 +43,8 @@ export interface NewWorkspace {
 	readonly branch?: string | undefined
 	/** open the pull request this workspace makes as a draft; the runner remembers it for `createPullRequest` */
 	readonly draft?: boolean | undefined
+	/** run the model in its fast mode, where it has one */
+	readonly fast?: boolean | undefined
 }
 
 /** A branch the New workspace search lists. */
@@ -193,6 +196,8 @@ export interface WorkspacesShape {
 	readonly settings?: Effect.Effect<StudioSettings, Unreachable> | undefined
 	/** saves one repository's settings; new worktrees start with them */
 	readonly saveRepoSettings?: (input: RepoSettings) => Effect.Effect<StudioSettings, WorkspaceRefused>
+	/** sets the agent new workspaces start with, yours or a repository's (owners and admins only), or clears it with `choice: null` */
+	readonly saveDefaultAgent?: (input: { readonly scope: "person" | "repo"; readonly repo?: string | undefined; readonly choice: AgentChoice | null }) => Effect.Effect<StudioSettings, WorkspaceRefused>
 	/** replaces the saved prompts; each is a slash command in every composer */
 	readonly savePrompts?: (prompts: ReadonlyArray<SavedPrompt>) => Effect.Effect<StudioSettings, WorkspaceRefused>
 	/** connects an app or tool server, or disconnects it */
@@ -978,6 +983,15 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				const saved: RepoSettings = current?.admin === undefined ? asked : { ...asked, admin: current.admin }
 				return yield* SubscriptionRef.updateAndGet(settingsRef, (s) => ({ ...s, repos: s.repos.map((r) => (r.repo === input.repo ? saved : r)) }))
 			})),
+			saveDefaultAgent: (input) => roundTrip(Effect.gen(function* () {
+				if (input.scope === "repo") {
+					if (input.repo === undefined || !repos.some((r) => r.id === input.repo)) return yield* refuse("That repository isn’t connected.")
+					if (!(yield* adminOn(input.repo))) return yield* refuse(DEFAULTS_ADMIN_ONLY)
+				}
+				const problem = input.choice === null ? null : choiceProblem(models, harnesses.map((x) => x.id), input.choice)
+				if (problem !== null) return yield* refuse(problem)
+				return yield* SubscriptionRef.updateAndGet(settingsRef, (s) => ({ ...s, defaults: withDefault(s.defaults ?? [], input.scope, input.repo, input.choice) }))
+			})),
 			savePrompts: (prompts) => roundTrip(Effect.gen(function* () {
 				for (const [i, p] of prompts.entries()) {
 					const problem = promptNameProblem(p.name, prompts.slice(0, i).map((x) => x.name))
@@ -1048,7 +1062,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				const id = `ws-${counter.workspace++}`
 				const workspace: Workspace = {
 					id, repo: repo.id, title: titleFor(task), branch: input.branch ?? branchFor(task, all.map((w) => w.branch)), base: input.base, createdAt: at, updatedAt: at,
-					model: input.model, effort: input.effort, ...(harness === undefined ? {} : { harness }), setup: ((yield* SubscriptionRef.get(settingsRef)).repos.find((r) => r.repo === repo.id)?.setup ?? repo.setup).map((command) => ({ command, state: "queued" })),
+					model: input.model, effort: input.effort, ...(input.fast === true && hasFast(models, input.model) ? { fast: true } : {}), ...(harness === undefined ? {} : { harness }), setup: ((yield* SubscriptionRef.get(settingsRef)).repos.find((r) => r.repo === repo.id)?.setup ?? repo.setup).map((command) => ({ command, state: "queued" })),
 					turns: [{ id: nextId("turn"), prompt: task, mode: input.mode, items: [], state: "running", startedAt: at, endedAt: null, model: input.model, tokens: 0, cost: 0 }],
 					gate: null, files: [], comments: [], terminal: [], preview: null, pullRequest: null, behind: 0, conflicts: [], queued: [], unread: false, archived: false,
 					checkpoints: [{ id: `${id}-cp0`, turn: 0, files: 0, at }], checkpoint: `${id}-cp0`,

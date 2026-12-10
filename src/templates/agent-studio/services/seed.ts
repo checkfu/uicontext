@@ -65,6 +65,8 @@ export const sampleSettings = (list: ReadonlyArray<Repo>): StudioSettings => ({
 		{ id: "grant-laptop", name: "Editor on my laptop", scope: "drive", repo: "fieldwork/web", expiresAt: "2026-12-28T12:00:00.000Z", status: "active", lastUsedAt: "2026-11-30T08:10:00.000Z" },
 		{ id: "grant-notes", name: "Release notes script", scope: "read", repo: "*", expiresAt: "2026-11-15T12:00:00.000Z", status: "expired", lastUsedAt: "2026-11-14T18:00:00.000Z" },
 	],
+	// the API's admins start its workspaces on the deeper model; you have no default of your own yet
+	defaults: list[1] === undefined ? [] : [{ scope: "repo" as const, repo: list[1].id, harness: "terminal", model: "quill-4-deep", effort: "high" as const, fast: false }],
 })
 
 // ---------------------------------------------------------------------------

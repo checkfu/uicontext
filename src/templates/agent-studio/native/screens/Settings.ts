@@ -22,6 +22,11 @@ import { TextField } from "../../../../native/TextField.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { cost } from "../words.ts"
+import { AgentChoice, choiceWords, defaultOf, Effort, startingChoice, tuned } from "../../../../domain/AgentDefault.ts"
+import { harnesses, models } from "../../domain/Workspace.ts"
+import { ListModels } from "../../queries/ListModels.ts"
+import { SaveDefaultAgent } from "../../queries/SaveDefaultAgent.ts"
+import { AgentFields } from "../AgentFields.ts"
 
 // The studio's settings on a phone: each repository's setup and spend limits and the saved prompts
 // to read, the apps to connect or disconnect, and the outside AI tools let in, to revoke. Setup,
@@ -50,7 +55,17 @@ const SettingsMessage = UiSchema.TaggedEnum({
 	PickedRuleEffect: { repo: Schema.String, effect: Schema.String },
 	PressedAddRule: { repo: Schema.String },
 	AddedRule: {},
+	/** where new workspaces start: yours (repo null) or a repository's */
+	PressedStart: { scope: Schema.Literals(["person", "repo"]), repo: Schema.NullOr(Schema.String) },
+	PickedStart: { field: Schema.Literals(["harness", "model", "effort"]), value: Schema.String },
+	ToggledStartFast: { on: Schema.Boolean },
+	ClosedStart: {},
+	PressedSaveStart: { clear: Schema.Boolean },
+	SavedStart: {},
+	RefusedStart: { reason: Schema.String },
 })
+
+const StartForm = Schema.Struct({ scope: Schema.Literals(["person", "repo"]), repo: Schema.NullOr(Schema.String), choice: AgentChoice })
 
 const RuleDraft = Schema.Struct({ repo: Schema.String, kind: Schema.Literals(["command", "tool", "host"]), effect: Schema.Literals(["allow", "deny"]), pattern: Schema.String })
 type RuleDraft = typeof RuleDraft.Type
@@ -131,10 +146,12 @@ export const Settings = Native.component({
 		action: Schema.optional(Schema.NullOr(ActionForm)), actionError: Schema.optional(Schema.NullOr(Schema.String)),
 		/** the rule being written, for one repository */
 		rule: Schema.optional(Schema.NullOr(RuleDraft)), ruleError: Schema.optional(Schema.NullOr(Schema.String)),
+		/** the default being set, and why the last save was refused */
+		start: Schema.optional(Schema.NullOr(StartForm)), startError: Schema.optional(Schema.NullOr(Schema.String)),
 	}),
 	message: SettingsMessage,
 	reads: { theme: themeSource },
-	queries: { settings: { query: GetSettings, args: () => ({}) }, repos: { query: ListRepos, args: () => ({}) } },
+	queries: { settings: { query: GetSettings, args: () => ({}) }, repos: { query: ListRepos, args: () => ({}) }, models: { query: ListModels, args: () => ({}) } },
 }).make({
 	init: () => ({ busy: null }),
 	update: {
@@ -204,6 +221,32 @@ export const Settings = Native.component({
 				})))
 		},
 		SavedAction: ($) => $.evolve({ busy: null, action: null, actionError: null }),
+		// opens on what's set, else on the first model
+		PressedStart: ($, { scope, repo }) => {
+			const list = AsyncResult.getOrElse($.queries.models, () => models)
+			const set = defaultOf(AsyncResult.isSuccess($.queries.settings) ? $.queries.settings.value.defaults ?? [] : [], scope, repo ?? undefined)
+			const { from: _, ...first } = startingChoice([], list, harnesses.map((x) => x.id), undefined)
+			return $.evolve({ start: { scope, repo, choice: set === undefined ? first : { harness: set.harness, model: set.model, effort: set.effort, fast: set.fast } }, startError: null })
+		},
+		PickedStart: ($, { field, value }) => {
+			const form = $.model.start
+			if (form == null || (field === "effort" && !Schema.is(Effort)(value))) return $.model
+			const c = { ...form.choice, [field]: value }
+			const list = AsyncResult.getOrElse($.queries.models, () => models)
+			return $.evolve({ start: { ...form, choice: { ...c, ...tuned(list, c.model, c.effort, c.fast) } }, startError: null })
+		},
+		ToggledStartFast: ($, { on }) => ($.model.start == null ? $.model : $.evolve({ start: { ...$.model.start, choice: { ...$.model.start.choice, fast: on } } })),
+		ClosedStart: ($) => $.evolve({ start: null, startError: null }),
+		PressedSaveStart: ($, { clear }) => {
+			const form = $.model.start
+			if (form == null || $.model.busy !== null) return $.model
+			return $.evolve({ busy: "start", startError: null }).run(SaveDefaultAgent.make({ scope: form.scope, ...(form.repo === null ? {} : { repo: form.repo }), choice: clear ? null : form.choice }).pipe(Command.match({
+				onSuccess: () => SettingsMessage.SavedStart(),
+				onFailure: (e) => SettingsMessage.RefusedStart({ reason: e.reason }),
+			})))
+		},
+		SavedStart: ($) => $.evolve({ busy: null, start: null, startError: null }),
+		RefusedStart: ($, { reason }) => $.evolve({ busy: null, startError: reason }),
 		RefusedAction: ($, { reason }) => $.evolve({ busy: null, actionError: reason }),
 		Failed: ($, { reason }) => $.evolve({ busy: null }).send(ToastProvider, showToast({ id: "settings-failed", title: "That didn't work", description: reason, variant: "danger" })),
 	},
@@ -216,6 +259,12 @@ export const Settings = Native.component({
 		const grants = settings.grants ?? []
 		const revoking = grants.find((g) => g.id === model.revoking)
 		const day = (iso: string) => formatTime(iso, {}, { month: "short", day: "numeric" })
+		const list = AsyncResult.getOrElse(h.queries.models, () => models)
+		const defaults = settings.defaults ?? []
+		const words = (c: AgentChoice) => choiceWords(c, { model: (id) => list.find((m) => m.id === id)?.name ?? id, ...(harnesses.length > 1 ? { harness: (id) => harnesses.find((x) => x.id === id)?.name ?? id } : {}) })
+		const firstModel = list[0]?.name ?? "the first model"
+		const start = model.start ?? null
+		const startSet = start === null ? undefined : defaultOf(defaults, start.scope, start.repo ?? undefined)
 		return GroupedList(h, {
 			page,
 			label: "Settings",
@@ -293,6 +342,24 @@ export const Settings = Native.component({
 					})
 				}),
 				GroupedSection(h, {
+					key: "defaults",
+					title: "Where a new workspace starts",
+					note: `Yours wins, then the repository’s, then ${firstModel}. Owners and admins set a repository’s.`,
+					rows: [
+						{ scope: "person" as const, repo: null, name: "You", editable: true },
+						...settings.repos.map((r) => ({ scope: "repo" as const, repo: r.repo, name: names.find((n) => n.id === r.repo)?.name ?? r.repo, editable: editsActions(r) })),
+					].map((row) => {
+						const set = defaultOf(defaults, row.scope, row.repo ?? undefined)
+						return GroupedRow(h, {
+							key: `${row.scope}:${row.repo ?? ""}`,
+							label: row.name,
+							detail: set === undefined ? "Not set" : words(set),
+							...(row.editable ? { onPress: SettingsMessage.PressedStart({ scope: row.scope, repo: row.repo }) } : { value: "Admins" }),
+							testID: `default-${row.repo ?? "you"}`,
+						})
+					}),
+				}),
+				GroupedSection(h, {
 					key: "prompts",
 					title: "Saved prompts",
 					note: settings.prompts.length === 0 ? "No saved prompts. Edit setup, environment and prompts on a computer." : "Edit setup, environment and prompts on a computer.",
@@ -349,6 +416,23 @@ export const Settings = Native.component({
 					footer: [
 						model.action != null && model.action.index >= 0 && Button(h, { label: "Remove", tone: "danger", emphasis: "outline", disabled: model.busy !== null, onPress: SettingsMessage.PressedSaveAction({ remove: true }), testID: "action-remove" }),
 						Button(h, { label: "Save", tone: "accent", busy: model.busy === "action", busyLabel: "Saving…", onPress: SettingsMessage.PressedSaveAction({ remove: false }), testID: "action-save" }),
+					],
+				}),
+				Sheet(h, {
+					key: "start", open: start !== null, size: "lg",
+					title: start === null ? "" : start.scope === "person" ? "Your default" : `Default for ${names.find((n) => n.id === start.repo)?.name ?? start.repo ?? ""}`,
+					onOpenChange: (open) => (open ? undefined : SettingsMessage.ClosedStart()),
+					children: start === null ? [] : [
+						...AgentFields(h, {
+							choice: start.choice, list,
+							picked: (field, value) => SettingsMessage.PickedStart({ field, value }),
+							toggledFast: (on) => SettingsMessage.ToggledStartFast({ on }),
+						}),
+						model.startError != null && h.text.key("start-error").style(s.line).prop("role", "alert").prop("accessibilityLiveRegion", "polite").children(model.startError),
+					],
+					footer: [
+						startSet !== undefined && Button(h, { label: "Clear", tone: "danger", emphasis: "outline", disabled: model.busy !== null, onPress: SettingsMessage.PressedSaveStart({ clear: true }), testID: "default-clear" }),
+						Button(h, { label: "Save", tone: "accent", busy: model.busy === "start", busyLabel: "Saving…", onPress: SettingsMessage.PressedSaveStart({ clear: false }), testID: "default-save" }),
 					],
 				}),
 				ConfirmDialog(h, {
