@@ -7,7 +7,7 @@ import { sampleClock } from "../../src/templates/shared/clock.ts"
 import { scopeIssues, viewOrder } from "../../src/templates/issue-tracker/components/scope.ts"
 import { issueFieldsFor } from "../../src/templates/issue-tracker/domain/Issue.ts"
 import { issueValues } from "../../src/templates/issue-tracker/domain/IssueValues.ts"
-import { addDays, blankProject, blockerChoices, burnUp, changeCycle, draftOf, projectProblem, projectStatusName, cycleName, cycleState, cycleTotals, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
+import { addDays, blankProject, blockerChoices, burnUp, changeCycle, targetLabel, draftOf, projectProblem, projectStatusName, cycleName, cycleState, cycleTotals, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { IssueTrackerRoute, viewRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
 import { likeness } from "../../src/templates/issue-tracker/domain/Suggestions.ts"
@@ -564,6 +564,13 @@ describe("issue tracker: projects", () => {
 			expect(made).toMatchObject({ name: "Search", lead: "noor", members: ["noor"], milestones: [], updates: [] })
 			const moved = yield* issues.saveProject({ id: made.id, draft: { ...draftOf(made), status: "started", lead: "ada" } })
 			expect(moved).toMatchObject({ status: "started", lead: "ada", members: ["noor", "ada"] })
+			// a target can stand for the end of a quarter, and reads as one
+			const quarter = yield* issues.saveProject({ id: made.id, draft: { ...draftOf(moved), target: "2027-03-31", targetPeriod: "quarter" } })
+			expect(draftOf(quarter)).toMatchObject({ target: "2027-03-31", targetPeriod: "quarter" })
+			expect(targetLabel(quarter)).toBe("Q1 2027")
+			expect(targetLabel({ target: "2027-06-30", targetPeriod: "half" })).toBe("H1 2027")
+			expect(targetLabel({ target: "2027-05-31", targetPeriod: "month" })).toBe("May 2027")
+			expect(targetLabel({ target: "2027-12-31", targetPeriod: "year" })).toBe("2027")
 			yield* issues.trashProject({ id: made.id, trashed: true })
 			expect((yield* issues.workspace).projects.some((p) => p.id === made.id)).toBe(false)
 			// a name in the trash is free again

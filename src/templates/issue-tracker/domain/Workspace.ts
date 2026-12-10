@@ -1,4 +1,5 @@
 import { Query } from "effect/ui"
+import { DatePeriod } from "../../../dates/Periods.ts"
 import { Schema } from "effect"
 import { closesLoop } from "../../../domain/Dependency.ts"
 import { Health } from "../../../domain/Goals.ts"
@@ -159,6 +160,8 @@ export const Project = /* @__PURE__ */ Schema.Struct({
 	teams: Schema.Array(Schema.String),
 	start: Schema.String,
 	target: Schema.String,
+	/** what the target stands for: the day, or the end of its month, quarter, half or year */
+	targetPeriod: Schema.optional(DatePeriod),
 	milestones: Schema.Array(Milestone),
 	/** newest last */
 	updates: Schema.Array(ProjectUpdate),
@@ -183,13 +186,14 @@ export const ProjectDraft = /* @__PURE__ */ Schema.Struct({
 	/** YYYY-MM-DD */
 	start: Schema.String,
 	target: Schema.String,
+	targetPeriod: Schema.optional(DatePeriod),
 	/** a workspace status; the service sets `status` to its kind */
 	statusId: Schema.optional(Schema.String),
 	labels: Schema.optional(Schema.Array(Schema.String)),
 })
 export type ProjectDraft = typeof ProjectDraft.Type
 
-export const draftOf = (p: Project): ProjectDraft => ({ name: p.name, summary: p.summary, status: p.status, statusId: p.statusId ?? p.status, labels: p.labels ?? [], lead: p.lead, teams: p.teams, start: p.start.slice(0, 10), target: p.target.slice(0, 10) })
+export const draftOf = (p: Project): ProjectDraft => ({ name: p.name, summary: p.summary, status: p.status, statusId: p.statusId ?? p.status, labels: p.labels ?? [], lead: p.lead, teams: p.teams, start: p.start.slice(0, 10), target: p.target.slice(0, 10), ...(p.targetPeriod === undefined ? {} : { targetPeriod: p.targetPeriod }) })
 
 /** A new project: planned, led by the reader, from today for six weeks. */
 export const blankProject = (lead: string, team: string, today: string): ProjectDraft =>
@@ -439,6 +443,19 @@ export const latestUpdate = (project: Project): ProjectUpdate | undefined => pro
 export const cycleDates = (cycle: Cycle, locale = "en-US") => {
 	const day = (iso: string) => formatTime(`${iso}T12:00:00.000Z`, { locale }, { month: "short", day: "numeric", timeZone: "UTC" })
 	return `${day(cycle.start)} → ${day(cycle.end)}`
+}
+
+/** A project's target as it was picked: "Jan 29", "May 2027", "Q4 2026", "H1 2027" or "2027". */
+export const targetLabel = (project: Pick<Project, "target" | "targetPeriod">, now?: string, locale = "en-US") => {
+	const year = project.target.slice(0, 4)
+	const month = Number(project.target.slice(5, 7))
+	switch (project.targetPeriod) {
+		case "month": return formatTime(`${project.target.slice(0, 10)}T12:00:00.000Z`, { locale }, { month: "long", year: "numeric", timeZone: "UTC" })
+		case "quarter": return `Q${Math.ceil(month / 3)} ${year}`
+		case "half": return `H${month <= 6 ? 1 : 2} ${year}`
+		case "year": return year
+		default: return shortDate(project.target, now, locale)
+	}
 }
 
 /** "Jan 29", or "Jan 29, 2027" in another year than `now`'s. */

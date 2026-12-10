@@ -21,7 +21,7 @@ import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/
 import { QueryView } from "../../../../native/QueryView.ts"
 import { pushTo } from "../../../../layout/stack.ts"
 import { issueFieldsFor } from "../../domain/Issue.ts"
-import { blockerChoices, burnUp, changeCycle, type CycleChange, cycleName, cycleState, healthColor, healthLabel, latestUpdate, personName, type Project, projectLabelsOf, projectProgress, projectStatusName, shortDate, type Workspace, emptyWorkspace } from "../../domain/Workspace.ts"
+import { blockerChoices, burnUp, changeCycle, targetLabel, type CycleChange, cycleName, cycleState, healthColor, healthLabel, latestUpdate, personName, type Project, projectLabelsOf, projectProgress, projectStatusName, shortDate, type Workspace, emptyWorkspace } from "../../domain/Workspace.ts"
 import { Pill } from "../../../../native/Fields.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
@@ -284,7 +284,7 @@ const projectCard = <M>(h: Native.H<M>, s: S, project: Project, issues: Readonly
 		.key(project.id)
 		.style(s.card)
 		.prop("role", "button")
-		.prop("accessibilityLabel", [project.name, status, ...labels.map((l) => l.label), health === undefined ? undefined : healthLabel[health], `Target ${shortDate(project.target, now)}`, doneOf(progress.done, progress.issues)].filter((x) => x !== undefined).join(". "))
+		.prop("accessibilityLabel", [project.name, status, ...labels.map((l) => l.label), health === undefined ? undefined : healthLabel[health], `Target ${targetLabel(project, now)}`, doneOf(progress.done, progress.issues)].filter((x) => x !== undefined).join(". "))
 		.prop("testID", `project-${project.id}`)
 		.children(
 			h.view.style(s.top).children(
@@ -292,7 +292,7 @@ const projectCard = <M>(h: Native.H<M>, s: S, project: Project, issues: Readonly
 				h.text.style(s.name).prop("numberOfLines", 1).children(project.name),
 				health !== undefined && h.text.style({ ...s.meta, color: healthColor[health] }).children(healthLabel[health]),
 			),
-			h.text.style(s.meta).children(`${status} · ${personName(project.lead)} · Target ${shortDate(project.target, now)}`),
+			h.text.style(s.meta).children(`${status} · ${personName(project.lead)} · Target ${targetLabel(project, now)}`),
 			labels.length > 0 && h.view.style(s.pills).children(...labels.map((l) => h.view.key(l.value).children(Pill(h, l)))),
 			Progress(h, { label: "Done", hideLabel: true, value: progress.share * 100, size: "sm", tone: "success" }),
 		)
@@ -410,7 +410,7 @@ export const ProjectScreen = Native.component({
 			h.scroll.style(s.list).contentContainerStyle(s.issues).pipe(pageScroll(h, h.props.page)).children(
 				h.view.style(s.head).children(
 					h.text.style(s.title).prop("role", "heading").children(project.name),
-					h.text.style(s.meta).children(`${projectStatusName(project, workspace.projectStatuses)} · Led by ${personName(project.lead)} · Target ${shortDate(project.target, now)}`),
+					h.text.style(s.meta).children(`${projectStatusName(project, workspace.projectStatuses)} · Led by ${personName(project.lead)} · Target ${targetLabel(project, now)}`),
 					(project.labels?.length ?? 0) > 0 && h.view.style(s.pills).prop("testID", "project-labels").children(...projectLabelsOf(project, workspace.projectLabels).map((l) => h.view.key(l.value).children(Pill(h, l)))),
 					h.view.style(s.actions).children(Button(h, { label: "Edit project", emphasis: "outline", size: "sm", onPress: ProjectsMessage.PressedEditProject(), testID: "edit-project" })),
 					project.summary !== "" && h.text.style(s.summary).children(project.summary),
