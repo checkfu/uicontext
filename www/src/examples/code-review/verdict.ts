@@ -8,7 +8,7 @@ import { sx } from "../../../../src/Sx.ts"
 
 export const example = {
 	title: "Approve or request changes",
-	description: "A teammate's change, with the file tree beside it. Comment on lines, sum up, then Approve, Request changes or only Comment. Requesting changes needs a summary or a comment.",
+	description: "A teammate’s change; Show files opens its file tree. Comment on lines, sum up, then Approve, Request changes or only Comment. Requesting changes needs a summary or a comment.",
 	stage: "fill",
 	order: 2,
 }

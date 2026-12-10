@@ -6,7 +6,7 @@ import { buttonStyle, ButtonLabel } from "./Button.ts"
 import { Kbd, KeyHint } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, space, state, stroke, weight } from "./tokens.stylex.ts"
 import { ChangedFiles, type DiffComment, type DiffSide } from "./Diff.ts"
 import type { ReviewComment, ReviewCommentState } from "./domain/Diff.ts"
 import { type DiffReviewModel, DiffReviewLogic, DiffReviewMessage, type DiffReviewProps, drafts, lineKey, refusalOf, type ReviewVerdict, sending, threadAt, verdictProblem } from "./DiffReview.core.ts"
@@ -108,6 +108,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	verdictRow: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap", justifyContent: "flex-end" },
+	blocked: { opacity: state.disabled, cursor: "not-allowed" },
 	verdictNote: { marginInlineEnd: "auto", fontSize: font.xs, color: color.muted },
 	refusal: { margin: 0, fontSize: font.sm, color: color.danger },
 	thread: { display: "flex", flexDirection: "column", gap: space.md, maxInlineSize: 600 },
@@ -161,7 +162,7 @@ const VerdictBar = (h: Html.H<DiffReviewMessageType>, props: DiffReviewProps, mo
 	const busy = sending(props)
 	const problem = (v: ReviewVerdict) => verdictProblem(props, v, model.summary)
 	const button = (v: ReviewVerdict, label: string, look: Parameters<typeof buttonStyle>[0]) =>
-		h.button.attrs({ type: "button", "aria-disabled": busy || problem(v) !== null ? "true" : undefined, ...sx(...buttonStyle(look)) })
+		h.button.attrs({ type: "button", "aria-disabled": busy || problem(v) !== null ? "true" : undefined, ...sx(...buttonStyle(look), problem(v) !== null && styles.blocked) })
 			.on("click", DiffReviewMessage.ClickedVerdict({ verdict: v }))
 			.children(label)
 	return h.div.attrs({ role: "region", "aria-label": t(h, "diffReview.yourReview"), ...sx(styles.verdictBar) }).children(
