@@ -274,6 +274,8 @@ export const makeAnimatedModule = (views: AnimatedViews, emit: (event: string, p
 				forget(tag)
 				const frame = animation(n, config)
 				if (reduced()) {
+					// the first frame starts the clock at 0; the next ones are past any end
+					frame(0)
 					while (frame(Number.MAX_SAFE_INTEGER)) {}
 					draw()
 					end?.({ finished: true })
