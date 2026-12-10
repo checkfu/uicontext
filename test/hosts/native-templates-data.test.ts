@@ -192,6 +192,51 @@ describe("design tool on a phone", () => {
 			{ routes: DesignRoute },
 		))
 
+	it("moves and renames a page from a long press on it in the drawer", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/files/habit-app")
+				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
+				yield* play.expect(role("heading", { name: "Cover" })).toExist()
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
+				const order = () => Locator.elements(play.root.container).filter((n) => n.props?.role === "link").map((n) => String(n.props?.accessibilityLabel ?? ""))
+				expect(order().indexOf("Flows")).toBeGreaterThan(order().indexOf("Cover"))
+				yield* play.fire(role("link", { name: "Flows" }), "longPress", press)
+				yield* play.expect(role("menuitem", { name: "Open" })).toExist()
+				yield* play.fire(role("menuitem", { name: "Move up" }), "press", press)
+				yield* play.expect(role("menuitem", { name: "Move up" })).toBeAbsent()
+				expect(order().indexOf("Flows")).toBeLessThan(order().indexOf("Cover"))
+				yield* play.fire(role("link", { name: "Flows" }), "longPress", press)
+				yield* play.fire(role("menuitem", { name: "Rename…" }), "press", press)
+				yield* play.fire(Locator.testId("drawer-name"), "input", { value: "User flows" })
+				yield* play.fire(Locator.testId("drawer-name-save"), "press", press)
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
+				yield* play.expect(role("link", { name: "User flows" })).toExist()
+			}),
+			{ routes: DesignRoute },
+		))
+
+	it("renames and deletes a folder from a long press on it in the drawer, and its files stay", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
+				yield* play.fire(role("link", { name: "Website" }), "longPress", press)
+				yield* play.fire(role("menuitem", { name: "Rename…" }), "press", press)
+				yield* play.fire(Locator.testId("drawer-name"), "input", { value: "Web" })
+				yield* play.fire(Locator.testId("drawer-name-save"), "press", press)
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
+				yield* play.fire(role("link", { name: "Web" }), "longPress", press)
+				yield* play.fire(role("menuitem", { name: "Delete folder…" }), "press", press)
+				yield* play.expect(Locator.text("Delete the folder “Web”?")).toExist()
+				yield* play.fire(role("button", { name: "Delete folder" }), "press", press)
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
+				yield* play.expect(role("link", { name: "Web" })).toBeAbsent()
+				yield* play.expect(role("link", { name: "Mobile app" })).toExist()
+			}),
+			{ routes: DesignRoute },
+		))
+
 	it("resets an instance's override, binds a field to a token and keeps the theme from page to page", () =>
 		run(
 			Effect.gen(function* () {
