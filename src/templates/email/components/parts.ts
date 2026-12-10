@@ -67,7 +67,7 @@ export const styles = stylex.create({
 	chipText: { overflow: "hidden", textOverflow: "ellipsis" },
 	chipDot: { width: 6, height: 6, borderRadius: corner.pill, flexShrink: 0 },
 	chipFill: (label: string) => ({ backgroundColor: label }),
-	chipRemove: { display: "grid", placeItems: "center", width: 14, height: 14, marginInlineEnd: -4, padding: 0, borderWidth: 0, borderRadius: corner.tag,
+	chipRemove: { display: "grid", placeItems: "center", width: 14, height: 14, marginInlineEnd: `calc(-1 * ${space.xs})`, padding: 0, borderWidth: 0, borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.muted, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
 	kbd: { fontFamily: family.sans, fontSize: font.xs, color: color.faint },

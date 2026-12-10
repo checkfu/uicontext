@@ -64,12 +64,13 @@ export const SettingsPageMessage = UiSchema.TaggedEnum({
 type SettingsPageMessage = typeof SettingsPageMessage.Type
 
 const styles = stylex.create({
-	tabs: { display: "flex", gap: space.xs, paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, paddingTop: space.md,
+	// the settings' pages are pills, as every page's views
+	tabs: { display: "flex", alignItems: "center", gap: space.xxs, minHeight: density.header, boxSizing: "border-box", paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, paddingBlock: space.sm,
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, overflowX: "auto" },
-	tab: { display: "inline-flex", alignItems: "center", height: `calc(${density.control} + 4px)`, paddingInline: space.md, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontSize: font.sm, fontWeight: weight.medium,
-		textDecoration: "none", whiteSpace: "nowrap", borderBottomWidth: 2, borderBottomStyle: "solid", borderBottomColor: "transparent", marginBottom: -1,
+	tab: { display: "inline-flex", alignItems: "center", flexShrink: 0, height: density.control, paddingInline: space.md, borderRadius: corner.pill, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontSize: font.sm, fontWeight: weight.medium,
+		textDecoration: "none", whiteSpace: "nowrap", backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})` },
-	tabOn: { color: color.fg, borderBottomColor: color.fg },
+	tabOn: { color: color.fg, backgroundColor: color.selected },
 	list: { display: "grid", gap: space.lg },
 	item: { display: "grid", gap: space.md, padding: space.lg, borderRadius: corner.control, backgroundColor: color.raised, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
 	itemHead: { display: "flex", alignItems: "end", gap: space.md, flexWrap: "wrap" },
