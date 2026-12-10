@@ -34,6 +34,7 @@ export const studioCommands = (workspaces: ReadonlyArray<Workspace>, current: st
 		{ id: "new", label: "New workspace", group: "Go to", keywords: ["start", "task", "agent", "branch"], shortcut: ["N"] },
 		...workspaces.filter((x) => !x.archived && x.id !== current).map((x) => ({ id: `open:${x.id}`, label: x.title, group: "Go to", keywords: [x.branch, x.repo], hint: x.repo })),
 		{ id: "home", label: "All workspaces", group: "Go to", keywords: ["home", "list"] },
+		{ id: "reviews", label: "Reviews", group: "Go to", keywords: ["pull request", "review", "approve", "code review"] },
 		{ id: "usage", label: "Usage", group: "Go to", keywords: ["cost", "spend", "tokens", "budget"] },
 		{ id: "artifacts", label: "Artifacts", group: "Go to", keywords: ["pages", "html", "publish", "share", "report"] },
 		{ id: "routines", label: "Routines", group: "Go to", keywords: ["schedule", "cron", "every", "event", "automate"] },
@@ -57,6 +58,7 @@ export type StudioCommand =
 	| { readonly _tag: "Act"; readonly action: "stop" | "pull-request" | "merge" }
 	| { readonly _tag: "New" }
 	| { readonly _tag: "Home" }
+	| { readonly _tag: "Reviews" }
 	| { readonly _tag: "Usage" }
 	| { readonly _tag: "Artifacts" }
 	| { readonly _tag: "Routines" }
@@ -74,6 +76,7 @@ export const commandOf = (id: string): StudioCommand | null => {
 		case "act": return a === "stop" || a === "pull-request" || a === "merge" ? { _tag: "Act", action: a } : null
 		case "new": return { _tag: "New" }
 		case "home": return { _tag: "Home" }
+		case "reviews": return { _tag: "Reviews" }
 		case "usage": return { _tag: "Usage" }
 		case "artifacts": return { _tag: "Artifacts" }
 		case "routines": return { _tag: "Routines" }

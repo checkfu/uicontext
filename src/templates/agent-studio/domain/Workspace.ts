@@ -250,8 +250,19 @@ export const CommitMessage = /* @__PURE__ */ Schema.Struct({
 })
 export type CommitMessage = typeof CommitMessage.Type
 
+/** Someone asked to review a pull request: a teammate or a review agent, and where their review stands. */
+export const Reviewer = /* @__PURE__ */ Schema.Struct({
+	name: Schema.String,
+	/** a person by default */
+	kind: Schema.optional(Schema.Literals(["person", "agent"])),
+	state: Schema.Literals(["requested", "approved", "changes", "commented"]),
+})
+export type Reviewer = typeof Reviewer.Type
+
 export const PullRequest = /* @__PURE__ */ Schema.Struct({
 	number: Schema.Number,
+	/** who is asked to review it, and how each answered */
+	reviewers: Schema.optional(Schema.Array(Reviewer)),
 	/** the base the host is being asked to move it onto, until it answers; the workspace's `base` is where it merges now */
 	movingTo: Schema.optional(Schema.String),
 	/** why the host refused the last move of the base */

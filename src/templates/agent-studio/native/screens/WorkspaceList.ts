@@ -159,6 +159,9 @@ export const WorkspaceList = Native.component({
 			const go = (route: StudioRoute) => $.evolve({ query: "" }).run(Router.push(StudioRoute, route).pipe(Command.asNoop))
 			switch (command?._tag) {
 				case "Open": return go(workspaceRoute(command.workspace))
+				case "Reviews": return go(StudioRoute.Reviews())
+				case "Artifacts": return go(StudioRoute.Artifacts({ search: {} }))
+				case "Routines": return go(StudioRoute.Routines({ search: {} }))
 				case "Usage": return go(StudioRoute.Usage())
 				case "Settings": return go(StudioRoute.Settings())
 				default: return $.evolve({ query: "" })

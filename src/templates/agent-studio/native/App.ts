@@ -31,6 +31,9 @@ import { WorkspacesLive } from "../services/Workspaces.ts"
 import { ActOnWorkspace, CatchUpPhone, MarkSeen, OpenPhoneChat, StartWorkspace } from "./commands.ts"
 import { NewWorkspace } from "./screens/NewWorkspace.ts"
 import { Usage } from "./screens/Usage.ts"
+import { ReviewsScreen } from "./screens/Reviews.ts"
+import { queueItemsOf } from "../domain/Reviews.ts"
+import { queueCounts } from "../../../ReviewQueue.core.ts"
 import { ArtifactsScreen } from "./screens/Artifacts.ts"
 import { RoutinesScreen } from "./screens/Routines.ts"
 import { RevokeGrant, SaveActions, SetConnection, Settings } from "./screens/Settings.ts"
@@ -69,7 +72,7 @@ const StudioModel = Schema.Struct({
 const push = pushTo(StudioRoute)
 
 
-const currentLink = (route: StudioRoute): string | undefined => (route._tag === "Usage" ? "usage" : route._tag === "Settings" ? "settings" : route._tag === "Artifacts" ? "artifacts" : route._tag === "Routines" ? "routines" : route._tag === "Workspace" ? undefined : "workspaces")
+const currentLink = (route: StudioRoute): string | undefined => (route._tag === "Reviews" ? "reviews" : route._tag === "Usage" ? "usage" : route._tag === "Settings" ? "settings" : route._tag === "Artifacts" ? "artifacts" : route._tag === "Routines" ? "routines" : route._tag === "Workspace" ? undefined : "workspaces")
 
 /** The places whose screens draw their large title at the top of what they scroll: all but a workspace and an open page. */
 const scrollsTitle = (route: StudioRoute) => route._tag !== "Workspace" && !(route._tag === "Artifacts" && route.search.artifact !== undefined) && !(route._tag === "Routines" && route.search.routine !== undefined)
@@ -103,9 +106,11 @@ const StudioShell = Native.component({
 		const top = topOf(model.stack)
 		const workspaces = AsyncResult.getOrElse(h.queries.workspaces, () => [])
 		const waiting = workspaces.filter((w) => !w.archived && statusOf(w) === "waiting").length
+		const asked = queueCounts(queueItemsOf(workspaces, me.name), me.name).review
 		const link = (route: StudioRoute) => StudioRoute.print(route)
 		const places: FrameSection = { items: [
 			{ id: "workspaces", label: "Workspaces", href: link(StudioRoute.Home()), icon: "branch", ...(waiting > 0 ? { count: waiting } : {}) },
+			{ id: "reviews", label: "Reviews", href: link(StudioRoute.Reviews()), icon: "review", ...(asked > 0 ? { count: asked } : {}) },
 			{ id: "usage", label: "Usage", href: link(StudioRoute.Usage()), icon: "chart" },
 			{ id: "artifacts", label: "Artifacts", href: link(StudioRoute.Artifacts({ search: {} })), icon: "doc" },
 			{ id: "routines", label: "Routines", href: link(StudioRoute.Routines({ search: {} })), icon: "clock" },
@@ -114,7 +119,7 @@ const StudioShell = Native.component({
 		const routines = AsyncResult.getOrElse(h.queries.routines, () => [])
 		// a page or a routine is named in the bar by its own name
 		const pageNamed = (key: string) => workspaces.flatMap((w) => (w.artifacts ?? []).filter((a) => `${w.id}/${a.name}` === key).map(artifactTitle))[0]
-		const titleOf = (route: StudioRoute) => route._tag === "Workspace" ? workspaces.find((w) => w.id === route.params.id)?.title ?? "Workspace" : route._tag === "Usage" ? "Usage" : route._tag === "Settings" ? "Settings" : route._tag === "Artifacts" ? (route.search.artifact === undefined ? "Artifacts" : pageNamed(route.search.artifact) ?? "Page") : route._tag === "Routines" ? (route.search.routine === undefined ? "Routines" : routines.find((r) => r.id === route.search.routine)?.name ?? "Routine") : "Workspaces"
+		const titleOf = (route: StudioRoute) => route._tag === "Workspace" ? workspaces.find((w) => w.id === route.params.id)?.title ?? "Workspace" : route._tag === "Reviews" ? "Reviews" : route._tag === "Usage" ? "Usage" : route._tag === "Settings" ? "Settings" : route._tag === "Artifacts" ? (route.search.artifact === undefined ? "Artifacts" : pageNamed(route.search.artifact) ?? "Page") : route._tag === "Routines" ? (route.search.routine === undefined ? "Routines" : routines.find((r) => r.id === route.search.routine)?.name ?? "Routine") : "Workspaces"
 		const title = titleOf(top)
 		// a page or a routine heads itself with its name: the bar's title waits until that is under the bar
 		const t = themeOf(h)
@@ -134,7 +139,8 @@ const StudioShell = Native.component({
 					overlay: toasts,
 					app: { name: "Agent studio", mark: "A", href: link(StudioRoute.Home()) },
 					sections: [places],
-					...(composing ? { bottomBar: true } : { tabBar: places.items }),
+					// five fit a phone's tab bar: Usage stays in the drawer
+					...(composing ? { bottomBar: true } : { tabBar: places.items.filter((item) => item.id !== "usage") }),
 					current: currentLink(top),
 					title,
 					// a list's large title on a first screen; a page's or routine's own title on any
@@ -153,6 +159,7 @@ const StudioShell = Native.component({
 							return StudioRoute.match(entry.route, {
 								Home: () => WorkspaceList(s, { key: "list", props: { now: model.now, ...withPage(page) } }),
 								Workspace: ({ params, search }) => WorkspaceScreen(s, { key: `workspace:${params.id}`, props: { id: params.id, now: model.now, ...(search.pane === undefined ? {} : { pane: search.pane }) } }),
+								Reviews: () => ReviewsScreen(s, { key: "reviews", props: { now: model.now, ...withPage(page) } }),
 								Usage: () => Usage(s, { key: "usage", props: withPage(page) }),
 								Artifacts: ({ search }) => ArtifactsScreen(s, { key: `artifacts:${search.artifact ?? ""}`, props: { artifact: search.artifact ?? null, now: model.now, ...withPage(page) } }),
 								Routines: ({ search }) => RoutinesScreen(s, { key: `routines:${search.routine ?? ""}`, props: { routine: search.routine ?? null, now: model.now, ...withPage(page) } }),

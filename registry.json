@@ -96834,6 +96834,7 @@
         "checkfu/uicontext/query-view",
         "checkfu/uicontext/radio-group",
         "checkfu/uicontext/resizable-panels",
+        "checkfu/uicontext/review-queue",
         "checkfu/uicontext/routines",
         "checkfu/uicontext/search-list",
         "checkfu/uicontext/secrets",
@@ -96889,6 +96890,11 @@
           "path": "src/Notifications.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Notifications.ts"
+        },
+        {
+          "path": "src/ReviewQueue.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ReviewQueue.core.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -97136,6 +97142,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Home.ts"
         },
         {
+          "path": "src/templates/agent-studio/domain/Reviews.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Reviews.ts"
+        },
+        {
           "path": "src/templates/agent-studio/domain/Routine.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Routine.ts"
@@ -97184,6 +97195,11 @@
           "path": "src/templates/agent-studio/pages/artifacts/ArtifactsPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/pages/artifacts/ArtifactsPage.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/pages/reviews/ReviewsPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/pages/reviews/ReviewsPage.ts"
         },
         {
           "path": "src/templates/agent-studio/pages/routines/RoutinesPage.ts",
@@ -108826,6 +108842,11 @@
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
         },
         {
+          "path": "src/ReviewQueue.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ReviewQueue.core.ts"
+        },
+        {
           "path": "src/RunClock.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RunClock.core.ts"
@@ -109191,6 +109212,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
         },
         {
+          "path": "src/locale/en/reviewQueue.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/reviewQueue.ts"
+        },
+        {
           "path": "src/locale/en/search.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/search.ts"
@@ -109451,6 +109477,11 @@
           "target": "~/src/ui/uicontext/components/native/RadioGroup.ts"
         },
         {
+          "path": "src/native/ReviewQueue.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ReviewQueue.ts"
+        },
+        {
           "path": "src/native/SearchList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/SearchList.ts"
@@ -109581,6 +109612,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Home.ts"
         },
         {
+          "path": "src/templates/agent-studio/domain/Reviews.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Reviews.ts"
+        },
+        {
           "path": "src/templates/agent-studio/domain/Routine.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Routine.ts"
@@ -109659,6 +109695,11 @@
           "path": "src/templates/agent-studio/native/screens/Organize.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/native/screens/Organize.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/native/screens/Reviews.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/native/screens/Reviews.ts"
         },
         {
           "path": "src/templates/agent-studio/native/screens/Routines.ts",

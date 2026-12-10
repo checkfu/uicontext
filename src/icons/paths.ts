@@ -45,6 +45,8 @@ export const iconPaths = {
 	grid: "M3 4h18v16H3zm0 5h18m-18 5h18M10 4v16",
 	building: "M5 21V5l14-2v18M3 21h18M9 8h1m4 0h1m-6 4h1m4 0h1m-6 4h1m4 0h1",
 	branch: "M6 8v8m0-8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM18 8v1a6 6 0 0 1-6 6H6m12-7a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z",
+	/** a pull request: a branch's change asking to join the base */
+	review: "M6 8v8m0-8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM18 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm0 0V9a3 3 0 0 0-3-3h-4m2-2-2 2 2 2",
 	chat: "M4 5h16v11H9l-5 4V5Zm4 4h8m-8 3h5",
 	thread: "M3 4h12v9H7l-4 3V4Zm12 4h6v12l-4-3h-7v-4",
 	sun: "M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2m-17.1 7.1 1.4-1.4M17.7 6.3l1.4-1.4M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z",

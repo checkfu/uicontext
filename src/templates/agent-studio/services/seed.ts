@@ -5,7 +5,7 @@ import type { TerminalEntry } from "../../../domain/Terminal.ts"
 import type { ToolCall } from "../../../domain/ToolCall.ts"
 import { samplePages } from "./pages.ts"
 import type { SampleTime } from "../../shared/sample.ts"
-import { type HostRepo, me, type Preview, type Repo, type Turn, type Workspace, type WorkspaceFile } from "../domain/Workspace.ts"
+import { AI_REVIEWER, type HostRepo, me, type Preview, type Repo, type Turn, type Workspace, type WorkspaceFile } from "../domain/Workspace.ts"
 import type { StudioSettings } from "../domain/Settings.ts"
 import type { Routine } from "../domain/Routine.ts"
 
@@ -311,6 +311,14 @@ it("gives up on a 404 at once", async () => {
 })
 `
 
+const filtersBefore = `export function InvoiceFilters({ onChange }: Props) {
+  const [status, setStatus] = useState<Status>("all")
+`
+const filtersAfter = `export function InvoiceFilters({ onChange }: Props) {
+  // the filter lives in the link, so a shared or reloaded page keeps it
+  const [status, setStatus] = useSearchParam<Status>("status", "all")
+`
+
 const pickerBefore = `export const toDay = (iso: string) => new Date(iso).toISOString().slice(0, 10)
 `
 const pickerAfter = `/** The calendar day an instant falls on, in the reader's time zone. */
@@ -469,7 +477,7 @@ const seedCode = (t: SampleTime): ReadonlyArray<Workspace> => [
 		comments: [],
 		terminal: [term("t1", "~/fieldwork/web", "bun test src/invoices", "✓ sorts by due date\n✓ pages 25 invoices at a time\n✓ keeps the page after sorting\n\n3 passed · 0 failed")],
 		preview: previewOf("Invoices"),
-		pullRequest: { number: 512, title: "Paginate the invoices table", body: "## Summary\n\nThe invoices table shows 25 rows a page, with Previous and Next.\n", state: "open", commitMessage: { state: "written", text: "Paginate the invoices table (#512)\n\nShow 25 invoices a page with Previous and Next, and keep the page when the table is sorted." }, checks: checks(true, true), autoFix: false, autoMerge: false },
+		pullRequest: { number: 512, reviewers: [{ name: "Mei Tan", state: "requested" }, { name: AI_REVIEWER, kind: "agent", state: "commented" }], title: "Paginate the invoices table", body: "## Summary\n\nThe invoices table shows 25 rows a page, with Previous and Next.\n", state: "open", commitMessage: { state: "written", text: "Paginate the invoices table (#512)\n\nShow 25 invoices a page with Previous and Next, and keep the page when the table is sorted." }, checks: checks(true, true), autoFix: false, autoMerge: false },
 	},
 	{
 		id: "webhook-retries", repo: "fieldwork/api", title: "Retry webhook deliveries", branch: "rohan/webhook-retries", base: "main",
@@ -494,7 +502,7 @@ const seedCode = (t: SampleTime): ReadonlyArray<Workspace> => [
 		files: [file("src/webhooks/send.ts", sendBefore, sendAfter), file("src/config.ts", configBefore, configWithRetry), file("src/webhooks/send.test.ts", null, sendTest)],
 		comments: [],
 		terminal: [term("t1", "~/fieldwork/api", "bun test src/webhooks", "✓ retries a 503, then delivers\n✓ gives up on a 404 at once\n\n2 passed · 0 failed")],
-		pullRequest: { number: 509, title: "Retry webhook deliveries with backoff", body: "## Summary\n\nA 5xx or a network error no longer drops a delivery: it tries again after 1s, 2s and 4s, up to `config.webhookAttempts`.\n\n## Changes\n\n- `src/webhooks/send.ts`\n- `src/config.ts`\n- `src/webhooks/send.test.ts` (new)\n", state: "open", commitMessage: { state: "edited", text: "Retry webhook deliveries with backoff (#509)\n\nA 5xx or a network error tries again after 1s, 2s and 4s, up to config.webhookAttempts." }, checks: checks(false, false), autoFix: true, autoMerge: false },
+		pullRequest: { number: 509, reviewers: [{ name: "Sam Ortiz", state: "changes" }], title: "Retry webhook deliveries with backoff", body: "## Summary\n\nA 5xx or a network error no longer drops a delivery: it tries again after 1s, 2s and 4s, up to `config.webhookAttempts`.\n\n## Changes\n\n- `src/webhooks/send.ts`\n- `src/config.ts`\n- `src/webhooks/send.test.ts` (new)\n", state: "open", commitMessage: { state: "edited", text: "Retry webhook deliveries with backoff (#509)\n\nA 5xx or a network error tries again after 1s, 2s and 4s, up to config.webhookAttempts." }, checks: checks(false, false), autoFix: true, autoMerge: false },
 	},
 	{
 		id: "date-picker-zone", repo: "fieldwork/web", title: "Fix the date picker’s time zone", branch: "sam/date-picker-zone", owner: "Sam Ortiz", base: "main",
@@ -507,7 +515,20 @@ const seedCode = (t: SampleTime): ReadonlyArray<Workspace> => [
 		files: [file("src/dates/day.ts", pickerBefore, pickerAfter)],
 		comments: [],
 		terminal: [],
-		pullRequest: { number: 505, title: "Read the picked day in the reader’s time zone", state: "merged", checks: checks(false, true), autoFix: false, autoMerge: true, mergedAt: t.instant("2026-11-29T16:40:00.000Z") },
+		pullRequest: { number: 505, reviewers: [{ name: me.name, state: "approved" }], title: "Read the picked day in the reader’s time zone", state: "merged", checks: checks(false, true), autoFix: false, autoMerge: true, mergedAt: t.instant("2026-11-29T16:40:00.000Z") },
+	},
+	{
+		id: "invoice-filters-link", repo: "fieldwork/web", title: "Keep invoice filters in the link", branch: "sam/invoice-filters-link", owner: "Sam Ortiz", base: "main",
+		createdAt: t.instant("2026-11-30T10:15:00.000Z"), updatedAt: t.instant("2026-11-30T13:12:00.000Z"), model: "quill-4", effort: "medium",
+		setup: [], gate: null, behind: 0, conflicts: [], queued: [], unread: true, archived: false, preview: null,
+		turns: [turn(t, "t1", "When I reload the invoices page the status filter resets. Keep it in the URL.", "2026-11-30T10:15:00.000Z", 4, [
+			{ _tag: "Tools", id: "c1", calls: [call("r1", "read", "src/invoices/InvoiceFilters.tsx", 200), call("e1", "edit", "src/invoices/InvoiceFilters.tsx", 1400, changeCount(filtersBefore, filtersAfter)), call("p1", "fetch", "Open pull request #514", 900)] },
+			{ _tag: "Text", id: "a1", body: "The status filter now reads and writes `?status=`, so a reload or a shared link keeps it. Opened [#514](https://fieldwork.dev/fieldwork/web/pull/514) and asked Rohan to review." },
+		], { tokens: 11_400, cost: 0.09 })],
+		files: [file("src/invoices/InvoiceFilters.tsx", filtersBefore, filtersAfter)],
+		comments: [],
+		terminal: [],
+		pullRequest: { number: 514, reviewers: [{ name: me.name, state: "requested" }, { name: AI_REVIEWER, kind: "agent", state: "approved" }], title: "Keep the invoice status filter in the link", body: "## Summary\n\nThe status filter is a search parameter now, so reloading or sharing the page keeps it.\n", state: "open", checks: checks(false, true).map((c) => (c.name === "Unit tests" ? { name: c.name, status: "pending" as const, required: true } : c)), autoFix: false, autoMerge: false },
 	},
 	{
 		id: "reminders-twice", repo: "fieldwork/api", title: "Why do reminders send twice?", branch: "rohan/reminders-question", base: "main",
