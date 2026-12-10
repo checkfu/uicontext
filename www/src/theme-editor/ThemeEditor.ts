@@ -74,8 +74,8 @@ const targetId = (t: ColorTarget) =>
 const sameTarget = (a: ColorTarget | null, b: ColorTarget) => a !== null && targetId(a) === targetId(b)
 
 const PreviewView = Schema.Literals(["both", "light", "dark"])
-/** What the stages show: real screens, or the spec sheet the design language makes. */
-const StageShow = Schema.Literals(["screens", "sheet"])
+/** What the stages show: real screens, a whole app, or the spec sheet the design language makes. */
+const StageShow = Schema.Literals(["screens", "app", "sheet"])
 type StageShow = typeof StageShow.Type
 const ChoiceField = Schema.Literals(["serif", "elevation", "curve"])
 const ExportTab = Schema.Literals(["stylex", "css", "source", "install"])
@@ -163,6 +163,72 @@ const ApplyTheme = Mount.make(
 		}
 		return Effect.sync(() => apply(initial)).pipe(
 			Effect.andThen(Stream.runForEach(changes, (next) => Effect.sync(() => apply(next)))),
+			Effect.as(Component.noop),
+		)
+	},
+)
+
+/** The app a stage shows whole: the issue tracker, drawn at a desktop width and scaled to fit. */
+const APP_PREVIEW = "/blocks/issue-tracker/preview"
+const APP_WIDTH = 1280
+const APP_HEIGHT = 800
+
+/**
+ * Themes the app in a stage's frame: writes each token on the frame's root, where the token set
+ * declares them, so every value that reads another follows too; sets the frame's light or dark; and
+ * scales the desktop-width frame to the stage.
+ */
+const ApplyThemeToApp = Mount.make(
+	"ThemeEditor.ApplyThemeToApp",
+	{ args: { vars: Schema.Record(Schema.String, Schema.String), href: Schema.NullOr(Schema.String), mode: Schema.Literals(["light", "dark"]) } },
+	(frame: HTMLIFrameElement, initial, changes) => {
+		let latest = initial
+		let written: Readonly<Record<string, string>> = {}
+		const apply = () => {
+			const doc = frame.contentDocument
+			if (doc === null || doc.readyState === "loading") return
+			const root = doc.documentElement
+			root.dataset["appearance"] = latest.mode
+			for (const [name, value] of Object.entries(latest.vars)) if (written[name] !== value) root.style.setProperty(name, value)
+			for (const name of Object.keys(written)) if (!(name in latest.vars)) root.style.removeProperty(name)
+			written = latest.vars
+			const href = latest.href
+			if (href !== null && doc.head.querySelector(`link[data-theme-font="${CSS.escape(href)}"]`) === null) {
+				const link = doc.createElement("link")
+				link.rel = "stylesheet"
+				link.href = href
+				link.dataset["themeFont"] = href
+				doc.head.append(link)
+			}
+		}
+		const onLoad = () => {
+			written = {}
+			apply()
+		}
+		const box = frame.parentElement!
+		const fit = () => {
+			const scale = Math.min(1, box.clientWidth / APP_WIDTH)
+			frame.style.transform = `scale(${scale})`
+			box.style.height = `${Math.round(APP_HEIGHT * scale)}px`
+		}
+		return Effect.acquireRelease(
+			Effect.sync(() => {
+				frame.addEventListener("load", onLoad)
+				const observer = new ResizeObserver(fit)
+				observer.observe(box)
+				fit()
+				apply()
+				return observer
+			}),
+			(observer) => Effect.sync(() => {
+				observer.disconnect()
+				frame.removeEventListener("load", onLoad)
+			}),
+		).pipe(
+			Effect.andThen(Stream.runForEach(changes, (next) => Effect.sync(() => {
+				latest = next
+				apply()
+			}))),
 			Effect.as(Component.noop),
 		)
 	},
@@ -531,6 +597,10 @@ const styles = stylex.create({
 		fontFamily: family.sans,
 		fontSize: font.base,
 	},
+	// the app's frame keeps its desktop width and scales down to the stage
+	appBox: { position: "relative", overflow: "hidden", borderRadius: `calc(${corner.modal} - 4px)` },
+	appFrame: { display: "block", width: 1280, height: 800, borderWidth: 0, transformOrigin: "0 0" },
+	stageApp: { padding: 0, overflow: "hidden" },
 	hidden: { display: "none" },
 	bar: {
 		display: { default: "grid", "@media (min-width: 901px)": "none" },
@@ -1084,7 +1154,16 @@ export const ThemeEditor = ThemeEditorDef.make({
 		const stage = (mode: "light" | "dark") =>
 			h.div.key(mode).attrs(sx(styles.stageWrap, model.view !== "both" && model.view !== mode && styles.hidden)).children(
 				h.h2.attrs(sx(styles.stageLabel)).children(mode === "light" ? "Light" : "Dark"),
-				h.div
+				model.show === "app"
+					? h.div.attrs({ "data-theme-stage": mode, ...sx(scheme[mode], styles.stage, styles.stageApp) }).children(
+						h.div.attrs(sx(styles.appBox)).children(
+							h.iframe
+								.key(`app-${mode}`)
+								.attrs({ src: APP_PREVIEW, title: `Issue tracker, ${mode}`, loading: "lazy", tabIndex: -1, ...sx(styles.appFrame) })
+								.onMount(ApplyThemeToApp({ vars, href, mode })),
+						),
+					)
+					: h.div
 					.attrs({ "data-theme-stage": mode, ...sx(scheme[mode], styles.stage) })
 					.onMount(ApplyTheme({ vars, href }))
 					.children(
@@ -1118,9 +1197,10 @@ export const ThemeEditor = ThemeEditorDef.make({
 						value: model.show,
 						options: [
 							{ value: "screens", label: "Screens" },
+							{ value: "app", label: "App" },
 							{ value: "sheet", label: "Spec sheet" },
 						],
-						onChange: (value) => M.PickedShow({ show: value === "sheet" ? "sheet" : "screens" }),
+						onChange: (value) => M.PickedShow({ show: value === "sheet" || value === "app" ? value : "screens" }),
 					}),
 					SegmentedControl(h, {
 						key: "view",
