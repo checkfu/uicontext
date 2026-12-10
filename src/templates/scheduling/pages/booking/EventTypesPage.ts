@@ -177,14 +177,14 @@ export const EventTypesPageNoDeps = Html.component({
 		const mine = types.filter((t) => t.host === me)
 		const team = types.filter((t) => t.host !== me)
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Booking pages" }], actions: [Button(h, { tone: "primary", size: "sm" }).on("click", EventTypesPageMessage.ClickedNew()).children(FrameIcon(h, "plus"), "New page")] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Booking pages" }], actions: [Button(h, { emphasis: "ghost" }).on("click", EventTypesPageMessage.ClickedNew()).children(FrameIcon(h, "plus"), "New page")] }),
 			h.div.attrs(sx(styles.body)).children(
 				QueryView(h, AsyncResult.all({ types: h.queries.types, people: h.queries.people }), {
 					label: "Loading booking pages",
 					fill: true,
 					loading: () => h.p.attrs({ role: "status", ...sx(styles.meta) }).children("Loading…"),
 					isEmpty: ({ types }) => types.length === 0,
-					empty: () => EmptyState(h, { headingLevel: 2, title: "No booking pages yet", hint: "A booking page lets people pick a time on your calendar from a link.", actions: [Button(h, { tone: "primary", size: "sm" }).on("click", EventTypesPageMessage.ClickedNew()).children("Make one")] }),
+					empty: () => EmptyState(h, { headingLevel: 2, title: "No booking pages yet", hint: "A booking page lets people pick a time on your calendar from a link.", actions: [Button(h, { emphasis: "ghost" }).on("click", EventTypesPageMessage.ClickedNew()).children("Make one")] }),
 					copy: { Unreachable: "Couldn’t load your booking pages." },
 					retry: EventTypesPageMessage.ClickedRetry(),
 					ready: () => [

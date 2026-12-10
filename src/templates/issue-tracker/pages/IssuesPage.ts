@@ -470,7 +470,7 @@ export const IssuesPageNoDeps = Html.component({
 						: saved !== undefined && FavoriteStar(h, { key: `favorite:view:${saved.id}`, props: { kind: "view", target: saved.id, label: scope._tag === "Mine" ? `My issues: ${saved.label}` : saved.label } }),
 					h.div.attrs(sx(styles.search)).children(Input(h, { style: frame.control }).attrs({ type: "search", "aria-label": "Search issues", placeholder: "Search…" })
 						.value(query).on("input", ({ value }) => IssuesPageMessage.SearchedIssues({ query: value }))),
-					Button(h, { tone: "primary", size: "sm" }).attrs({ "aria-label": "New issue", "aria-keyshortcuts": "C" }).on("click", IssuesPageMessage.RequestedCreate({}))
+					Button(h, { emphasis: "ghost" }).attrs({ "aria-label": "New issue", "aria-keyshortcuts": "C" }).on("click", IssuesPageMessage.RequestedCreate({}))
 						.children(FrameIcon(h, "plus"), h.span.attrs(sx(styles.newLabel)).children("New issue")),
 				],
 			}),

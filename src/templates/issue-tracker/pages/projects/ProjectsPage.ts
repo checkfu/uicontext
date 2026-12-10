@@ -128,7 +128,7 @@ export const ProjectsPageNoDeps = Html.component({
 				props: { project: null, projects, me: "kwame", now },
 				onEmit: { Saved: ({ id, name }) => ProjectsPageMessage.CreatedProject({ id, name }), Trashed: () => ProjectsPageMessage.ClosedNewProject(), Closed: () => ProjectsPageMessage.ClosedNewProject() },
 			}),
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Projects" }], actions: [Button(h, { tone: "primary", size: "sm" }).attr("type", "button").on("click", ProjectsPageMessage.ClickedNewProject()).children("New project"), SegmentedControl(h, {
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Projects" }], actions: [Button(h, { emphasis: "ghost" }).attr("type", "button").on("click", ProjectsPageMessage.ClickedNewProject()).children("New project"), SegmentedControl(h, {
 				label: "Layout",
 				size: "sm",
 				value: model.layout,

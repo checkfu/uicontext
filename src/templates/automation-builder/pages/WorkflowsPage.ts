@@ -281,7 +281,7 @@ export const WorkflowsPageNoDeps = Html.component({
 		const failing = inScope.filter((w) => w.failing > 0)
 		const failedRuns = failing.reduce((n, w) => n + w.failing, 0)
 		const groups = folder !== undefined ? [{ folder, items: shown }] : folders.map((f) => ({ folder: f, items: shown.filter((w) => w.folder === f.id) })).filter((g) => g.items.length > 0)
-		const newButton = (label: string) => Button(h, { tone: "primary", size: "sm" }).attrs({ "aria-label": label, disabled: model.creating ? "" : undefined })
+		const newButton = (label: string) => Button(h, { emphasis: "ghost" }).attrs({ "aria-label": label, disabled: model.creating ? "" : undefined })
 			.on("click", WorkflowsPageMessage.ClickedNewWorkflow())
 		const table = (items: ReadonlyArray<WorkflowSummary>, label: string) => h.div.children(
 			h.div.attrs({ "aria-hidden": "true", ...sx(styles.head) }).children(h.span.children("Workflow"), h.span.children("Status"), h.span.children("Last run"), h.span.children("Folder · owner")),
