@@ -540,6 +540,23 @@ describe("native lists and records", () => {
 	]
 	const listProps = { label: "Issues", records: issues, fields, view: { groupBy: "status" }, actions: [{ id: "archive", label: "Archive" }], create: "New issue" }
 
+	it("RecordList: a filtered list counts each group in all and offers Clear filters under the rows", () =>
+		run(
+			Effect.gen(function* () {
+				const view = { groupBy: "status", filter: { match: "all" as const, conditions: [{ key: "labels", op: "hasAny" as const, value: ["bug"] }] } }
+				const play = yield* Play.make(RecordList, { ...listProps, view, noun: { one: "issue", other: "issues" } })
+				yield* play.expect(role("button", { name: "Todo, 1 of 2" })).toExist()
+				yield* play.expect(Locator.text("2 issues hidden by filters")).toExist()
+				yield* play.fire(role("button", { name: "Clear filters" }), "press", press)
+				const [cleared] = play.root.emitted
+				expect(cleared?._tag === "RequestedView" && cleared.view.filter.conditions).toEqual([])
+				expect(cleared?._tag === "RequestedView" && cleared.view.groupBy).toBe("status")
+				const none = yield* Play.make(RecordList, { ...listProps, view: { filter: { match: "all" as const, conditions: [{ key: "status", op: "is" as const, value: ["later"] }] } } })
+				yield* none.expect(Locator.text("Nothing matches these filters")).toExist()
+				yield* none.expect(Locator.text("3 records hidden by filters")).toExist()
+			}),
+		))
+
 	it("RecordList: its rows start at the screen's gutter, in line with a large title", () =>
 		run(
 			Effect.gen(function* () {

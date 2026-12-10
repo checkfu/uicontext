@@ -15,7 +15,7 @@ import {
 } from "./domain/Record.ts"
 import { GlyphView } from "./Glyph.ts"
 import { groupValue, sortedDropValues } from "./domain/RecordQuery.ts"
-import { createIn, type Entry, foldKey, groupKey, iconOnly, type Layout, layoutOf, type Moves, placingKeys, type RecordListColumn, RecordListEvents, RecordListProps } from "./RecordList.core.ts"
+import { createIn, type Entry, foldKey, groupKey, iconOnly, type Layout, layoutOf, type Moves, placingKeys, type RecordListColumn, RecordListEvents, RecordListProps, unfiltered } from "./RecordList.core.ts"
 import { slot } from "./Slot.ts"
 import { EmptyState } from "./States.ts"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
@@ -76,7 +76,7 @@ import { only } from "./Emit.ts"
 import { countLabel, labels, localeOf, localeSource, withLocale } from "./Locale.ts"
 import { recordListLabels } from "./locale/en/recordList.ts"
 import { dragSort, dragSortAttrs } from "./DragSort.ts"
-import { formatNumber } from "./domain/Format.ts"
+import { formatCount, formatNumber } from "./domain/Format.ts"
 
 const { t } = labels(recordListLabels)
 
@@ -156,6 +156,8 @@ export const RecordListMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedDismissRefusal: { request: Schema.String },
 	/** a group header's + (with its group) or the empty state's button */
 	ClickedCreate: { group: Schema.optional(Schema.String) },
+	/** "Clear filters" under a list the filter thins out */
+	ClickedClearFilters: {},
 	ClickedPeek: { item: Schema.String },
 	/** the pointer came onto a row while the peek card is open: it shows that row */
 	HoveredRow: { item: Schema.String },
@@ -177,7 +179,7 @@ export const RecordListMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 })
 export type RecordListMessage = typeof RecordListMessage.Type
 
-/** The record views' shared events. A list never changes its own view, so it never emits `RequestedView`. */
+/** The record views' shared events. A list changes its own view only to clear its filter (`RequestedView`). */
 const NONE = ":none"
 
 /** The action a single key runs, if one claims it. */
@@ -433,6 +435,23 @@ const styles = stylex.create({
 		color: color.muted,
 	},
 	notice: { color: color.danger, fontSize: font.sm },
+	// under the rows, inside the list's edges: what the filter hides and Clear filters
+	hiddenFooter: {
+		display: "flex",
+		flexShrink: 0,
+		alignItems: "center",
+		flexWrap: "wrap",
+		gap: space.sm,
+		minHeight: density.row,
+		paddingInline: { default: space.xl, [NARROW]: space.lg },
+		borderTopWidth: stroke.hairline,
+		borderTopStyle: "solid",
+		borderTopColor: color.line,
+		color: color.muted,
+		fontSize: font.sm,
+		fontVariantNumeric: "tabular-nums",
+	},
+	filteredOut: { display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center", gap: space.md },
 	body: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0 },
 	viewport: {
 		flexGrow: 1,
@@ -1318,6 +1337,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 				}),
 			// a sub-group's + starts the record in its group and its sub-group
 			ClickedCreate: ({ group }) => $.emit(createIn(layout, group)),
+			ClickedClearFilters: () => $.emit(RecordListEvents.RequestedView({ view: unfiltered(props) })),
 			ClickedPeek: ({ item }) => peekAt(item),
 			HoveredRow: ({ item }) => (card && model.peek !== null && model.peek !== item && layout.byId.has(item) ? $.evolve({ peek: item }) : $.model),
 			ClosedPeek: closePeek,
@@ -1474,13 +1494,35 @@ export const RecordList = /* @__PURE__ */ Html.component({
 				.children(...[0, 1, 2, 3, 4].map((i) => h.div.key(String(i)).attrs(sx(styles.skeleton))))
 		}
 
+		// what the filter hides, and the way back: "41 issues hidden by filters · Clear filters"
+		const filteredFooter =
+			layout.hidden > 0 &&
+			h.div.key("hidden").attrs(sx(styles.hiddenFooter)).children(
+				h.span.children(
+					t(h, "recordList.hiddenByFilters", {
+						count: props.noun === undefined ? countLabel(h, layout.hidden, "record", props.locale) : formatCount(layout.hidden, props.noun.one, props.noun.other, localeOf(h, props.locale)),
+					}),
+				),
+				h.button
+					.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+					.on("click", RecordListMessage.ClickedClearFilters())
+					.children(t(h, "recordList.clearFilters")),
+			)
+
 		if (layout.order.length === 0) {
-			const title = props.empty?.title ?? "Nothing here"
+			const title = layout.hidden > 0 ? t(h, "recordList.noneMatch") : (props.empty?.title ?? "Nothing here")
 			// the one thing to do sits under the words, not apart from them
 			const create = props.empty?.create === undefined ? undefined : h.button
 				.attrs({ type: "button", ...sx(...buttonStyle({ tone: "primary", size: "sm" })) })
 				.on("click", RecordListMessage.ClickedCreate({}))
 				.children(props.empty.create)
+			// a filter that leaves nothing says so, with the way back in place of the usual hint and button
+			if (layout.hidden > 0) {
+				return h.div.attrs(sx(styles.root)).children(
+					actionBar,
+					h.div.attrs(sx(styles.filteredOut)).children(EmptyState(h, { title, density: "compact" }), filteredFooter),
+				)
+			}
 			return h.div.attrs(sx(styles.root)).children(
 				actionBar,
 				// the caller's own empty state, when it passes `slots.empty`, replaces this one
@@ -1781,7 +1823,11 @@ export const RecordList = /* @__PURE__ */ Html.component({
 											.children("▾"),
 										entry.group.glyph !== undefined && GlyphView(h, entry.group.glyph),
 										h.span.attrs(sx(styles.groupLabel)).children(entry.group.label),
-										h.span.attrs(sx(styles.count)).children(String(entry.group.items.length)),
+										entry.total === undefined
+											? h.span.attrs(sx(styles.count)).children(formatNumber(entry.group.items.length, localeOf(h, props.locale)))
+											: h.span
+													.attrs({ "aria-label": t(h, "recordList.shownOfTotal", { shown: formatNumber(entry.group.items.length, localeOf(h, props.locale)), total: formatNumber(entry.total, localeOf(h, props.locale)) }), ...sx(styles.count) })
+													.children(`${formatNumber(entry.group.items.length, localeOf(h, props.locale))} / ${formatNumber(entry.total, localeOf(h, props.locale))}`),
 										props.create !== undefined &&
 											h.button
 												.attrs({
@@ -1869,6 +1915,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 							})
 				},
 			}),
+			filteredFooter,
 		)
 	},
 })
