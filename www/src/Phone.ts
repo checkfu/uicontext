@@ -97,6 +97,11 @@ const schemeNow = () => (document.documentElement.dataset["appearance"] === "dar
 
 /** The reader's platform for every phone on the site: on <html data-os>, which index.html sets first. */
 export const osKey = "uicontext-phone-os"
+/** `?textScale=1.4` in the page's URL: the phone runs at that system text size, to check large text */
+const textScaleNow = (): { readonly fontScale?: number } => {
+	const scale = Number(new URLSearchParams(location.search).get("textScale"))
+	return Number.isFinite(scale) && scale >= 0.8 && scale <= 3.2 ? { fontScale: scale } : {}
+}
 const osNow = (): Os => (document.documentElement.dataset["os"] === "android" ? "android" : "ios")
 
 const PickOs = Command.make("Phone/PickOs", { args: { os: Os } }, ({ os }) =>
@@ -156,7 +161,7 @@ const ShowPhone = Mount.make(
 				const mine = ++run
 				app?.dispose()
 				app = undefined
-				const options = { scheme: schemeNow(), os, ...sizes[size], ...insets[os][size] } as const
+				const options = { scheme: schemeNow(), os, ...sizes[size], ...insets[os][size], ...textScaleNow() } as const
 				const next = first.template ? await live.startTemplate(first.slug, screen, options).catch(() => undefined) : live.startPiece(first.slug, screen, options)
 				if (mine !== run) return next?.dispose()
 				app = next

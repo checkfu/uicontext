@@ -26,6 +26,8 @@ export interface Platform {
 	readonly insets: { readonly top: number; readonly bottom: number }
 	/** Android's Back, when no modal takes it */
 	readonly back: () => void
+	/** the reader's text size, as the system's setting: 1 is the default; text that allows it grows */
+	readonly fontScale?: number
 }
 
 interface Entry {
@@ -364,6 +366,17 @@ export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
 		return e
 	}
 
+	// larger text, as a phone draws it: a text's size and line height grow unless it opts out
+	const fontScale = platform.fontScale ?? 1
+	const sized = (p: Props, block: boolean): Props => {
+		if (fontScale === 1 || p["allowFontScaling"] === false) return p
+		const size = typeof p["fontSize"] === "number" ? p["fontSize"] : block ? 14 : undefined
+		return {
+			...p,
+			...(size === undefined ? {} : { fontSize: size * fontScale }),
+			...(typeof p["lineHeight"] === "number" ? { lineHeight: p["lineHeight"] * fontScale } : {}),
+		}
+	}
 	const paint = (e: Entry, p: Props) => {
 		const node = e.node
 		if (e.kind === "raw") {
@@ -376,10 +389,10 @@ export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
 		const pressable = handles(e.handle, "press", "pressIn", "click")
 		switch (e.kind) {
 			case "text":
-				el.style.cssText = `${textBlock};${css(p, false, true)}${lines(p)}${pointerEventsOf(p)}${hidden}`
+				el.style.cssText = `${textBlock};${css(sized(p, true), false, true)}${lines(p)}${pointerEventsOf(p)}${hidden}`
 				break
 			case "span":
-				el.style.cssText = css(p, false, true)
+				el.style.cssText = css(sized(p, false), false, true)
 				break
 			case "scroll": {
 				const across = p["horizontal"] === true
