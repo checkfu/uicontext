@@ -633,6 +633,28 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("makes a copy of a card from its long-press menu, then a project of it", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/views/board")
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				const card = Locator.testId("card-PLT-44")
+				// a long press with no move opens the card's menu when the finger lifts
+				const menu = (item: string) => Effect.gen(function* () {
+					yield* play.fire(card, "longPress", press)
+					yield* play.fire(card, "pressOut", press)
+					yield* play.fire(role("menuitem", { name: item }), "press", press)
+				})
+				yield* menu("Make a copy")
+				yield* play.expect(Locator.text("Made a copy: PLT-")).toExist()
+				// the copy opened over the board
+				yield* play.fire(role("button", { name: /^Back(?!log)/u }), "press", press)
+				yield* menu("Convert to project")
+				yield* play.expect(Locator.text("PLT-44 is now the project")).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("hides a board column from its menu and shows it again from the rail", () =>
 		run(
 			Effect.gen(function* () {
@@ -997,6 +1019,24 @@ describe("issue tracker on native", () => {
 				yield* play.expect(Locator.testId(`triage-${triaged.issue.id}`)).toExist()
 				yield* play.fire(Locator.testId("triage-confirm-duplicate"), "press", press)
 				yield* play.expect(Locator.text(`Merged ${triaged.issue.id} into PLT-44`)).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
+	it("declines an issue from its long-press menu in triage, and asks what another duplicates", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/triage")
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				const id = triaged.issue.id
+				yield* play.fire(role("button", { name: `${id} ${triaged.issue.title}` }), "longPress", press)
+				yield* play.fire(role("menuitem", { name: "Decline" }), "press", press)
+				yield* play.expect(Locator.text(`Declined ${id}`)).toExist()
+				yield* play.expect(Locator.testId(`triage-${id}`)).toBeAbsent()
+				yield* play.expect(role("menuitem", { name: "Decline" })).toBeAbsent()
+				yield* play.fire(role("button", { name: "PLT-63 Webhook retries flood our endpoint" }), "longPress", press)
+				yield* play.fire(role("menuitem", { name: "Mark as duplicate" }), "press", press)
+				yield* play.expect(Locator.testId("triage-merge-search")).toExist()
 			}),
 			{ routes: IssueTrackerRoute },
 		))
