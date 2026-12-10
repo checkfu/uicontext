@@ -55,7 +55,10 @@ export async function run({ page, baseURL }) {
 						await page.keyboard.press("ArrowDown")
 						await page.waitForFunction(() => {
 							const id = document.activeElement?.getAttribute("aria-activedescendant")
-							return id && document.getElementById(id)?.textContent?.trim() === "In Progress"
+							const row = id ? document.getElementById(id)?.cloneNode(true) : null
+							// the picker's row also holds its digit and check, hidden from readers
+							row?.querySelectorAll("[aria-hidden=true]").forEach((mark) => mark.remove())
+							return row?.textContent?.trim() === "In Progress"
 						})
 						await page.keyboard.press("Enter")
 						await dialog.getByRole("button", { name: "Stage: In Progress", exact: true }).waitFor()
