@@ -470,7 +470,7 @@ const styles = stylex.create({
 		backgroundColor: { default: tint.warningWash, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 	},
 	// a finger resting on a row picks it up rather than selecting its text
-	rowMovable: { WebkitTouchCallout: "none" },
+	rowMovable: { userSelect: { default: null, "@media (pointer: coarse)": "none" }, WebkitTouchCallout: "none" },
 	group: {
 		display: "flex",
 		alignItems: "center",
