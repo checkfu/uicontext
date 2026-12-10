@@ -309,7 +309,7 @@ const styles = stylex.create({
 	// a continued message's time sits in the gutter, shown while the row is hovered or focused
 	gutterTime: {
 		paddingBlockStart: 4,
-		fontSize: 10,
+		fontSize: font.xxs,
 		lineHeight: "16px",
 		color: color.faint,
 		fontVariantNumeric: "tabular-nums",
@@ -339,13 +339,13 @@ const styles = stylex.create({
 		borderRadius: `calc(${corner.tag} - 2px)`,
 		backgroundColor: color.selected,
 		color: color.muted,
-		fontSize: 10,
+		fontSize: font.xxs,
 		fontWeight: weight.semibold,
 		letterSpacing: "0.02em",
 		textTransform: "uppercase",
 	},
 	meta: { fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
-	prose: { fontSize: 15, lineHeight: 1.6 },
+	prose: { fontSize: font.prose, lineHeight: 1.6 },
 	only: { display: "flex", alignItems: "center", gap: space.sm, fontSize: font.xs, fontWeight: weight.medium, color: color.info },
 	dismiss: {
 		marginInlineStart: "auto",
@@ -459,7 +459,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
-	quick: { fontSize: 16, lineHeight: 1, transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast },
+	quick: { fontSize: font.lg, lineHeight: 1, transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast },
 	toolSep: { inlineSize: 1, blockSize: 16, marginInline: space.xxs, backgroundColor: color.line },
 	toolOn: { color: { default: color.success, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.success } } },
 	addInBar: {
@@ -499,7 +499,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 		color: color.fg,
 		fontFamily: "inherit",
-		fontSize: { default: 15, "@media (pointer: coarse)": 16 },
+		fontSize: { default: font.prose, "@media (pointer: coarse)": 16 },
 		lineHeight: 1.5,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 1,

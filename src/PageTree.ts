@@ -416,7 +416,7 @@ const styles = stylex.create({
 	},
 	chevronOpen: { rotate: "90deg" },
 	chevronIcon: { width: 12, height: 12 },
-	icon: { display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, width: 20, fontSize: 15, lineHeight: 1 },
+	icon: { display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, width: 20, fontSize: font.prose, lineHeight: 1 },
 	glyph: { width: 15, height: 15, color: color.faint },
 	label: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", color: "inherit", textDecoration: "none" },
 	untitled: { color: color.faint },

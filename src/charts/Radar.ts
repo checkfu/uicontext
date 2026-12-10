@@ -85,6 +85,7 @@ const styles = stylex.create({
 	ring: { fill: "none", stroke: chart.grid, strokeWidth: 1 },
 	spoke: { stroke: chart.grid, strokeWidth: 1 },
 	spokeOn: { stroke: color.muted },
+	// fixed shape: chart units in the SVG's viewBox, which scales with the chart
 	axisLabel: { fill: color.muted, fontSize: 19, fontFamily: family.sans },
 	axisLabelOn: { fill: color.fg, fontWeight: weight.semibold },
 	shape: {

@@ -92,7 +92,7 @@ const styles = stylex.create({
 		outlineOffset: -2,
 	},
 	current: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontWeight: weight.medium, cursor: "default", backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "transparent" } }, maxWidth: 320 },
-	icon: { flexShrink: 0, fontSize: 14, lineHeight: 1 },
+	icon: { flexShrink: 0, fontSize: font.base, lineHeight: 1 },
 	label: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" },
 	// in a narrow container a step above with an icon shows only the icon, rather than two letters of
 	// its name; the name stays for screen readers and in the title

@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx } from "../../Sx.ts"
 import { tint } from "../../tints.stylex.ts"
-import { color, corner, motion, space, stroke, weight, family } from "../../tokens.stylex.ts"
+import { color, corner, motion, space, stroke, weight, family, font } from "../../tokens.stylex.ts"
 import { localeSource } from "../../Locale.ts"
 
 // A one-time code: one real input drawn as a row of boxes. Because it's one input, paste, the
@@ -94,7 +94,7 @@ const styles = stylex.create({
 		backgroundColor: "transparent",
 		color: "transparent",
 		caretColor: "transparent",
-		fontSize: 16,
+		fontSize: font.lg,
 		letterSpacing: "1em",
 		cursor: { default: "text", ":disabled": "not-allowed" },
 		outline: "none",

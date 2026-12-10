@@ -363,7 +363,7 @@ const styles = stylex.create({
 		borderRadius: corner.pill,
 		backgroundColor: color.fg,
 		color: color.panel,
-		fontSize: 10,
+		fontSize: font.xxs,
 		fontWeight: weight.semibold,
 		lineHeight: "16px",
 		textAlign: "center",

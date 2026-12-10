@@ -33,7 +33,7 @@ const styles = stylex.create({
 		paddingBlock: 9,
 		paddingInline: 14,
 		borderRadius: `calc(${corner.card} + 6px)`,
-		fontSize: 15,
+		fontSize: font.prose,
 		lineHeight: 1.45,
 		// break-word, not anywhere: anywhere shrinks a short bubble to one letter per line
 		overflowWrap: "break-word",

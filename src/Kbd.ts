@@ -140,7 +140,7 @@ const styles = stylex.create({
 	md: { minWidth: 20, height: 20, fontSize: font.xs },
 	// on a filled surface (inside a solid button): the ink of what it sits on, a faint outline
 	inherit: { borderColor: "color-mix(in srgb, currentColor 30%, transparent)", backgroundColor: "transparent", boxShadow: "none", color: "inherit" },
-	sm: { minWidth: 16, height: 16, paddingInline: 3, fontSize: 10 },
+	sm: { minWidth: 16, height: 16, paddingInline: 3, fontSize: font.xxs },
 	// no box of its own; gone on a touch screen with no keyboard to press
 	hint: { display: { default: "contents", "@media (hover: none) and (pointer: coarse)": "none" } },
 })

@@ -112,7 +112,7 @@ const styles = stylex.create({
 		borderRadius: corner.pill,
 		backgroundColor: color.selected,
 		color: color.muted,
-		fontSize: 10,
+		fontSize: font.xxs,
 		fontWeight: weight.semibold,
 		textTransform: "uppercase",
 	},

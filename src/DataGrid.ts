@@ -1083,7 +1083,7 @@ const styles = stylex.create({
 		borderRadius: corner.pill,
 		backgroundColor: color.danger,
 		color: color.panel,
-		fontSize: 10,
+		fontSize: font.xxs,
 		fontWeight: weight.bold,
 	},
 	kind: { flexShrink: 0, width: 14, color: color.faint, fontSize: font.xs, textAlign: "center" },

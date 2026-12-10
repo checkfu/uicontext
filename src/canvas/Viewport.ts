@@ -495,7 +495,7 @@ const styles = stylex.create({
 	rulerLeft: { top: 0, left: 0, bottom: 0, width: 20, borderRightWidth: 1, borderRightStyle: "solid", borderRightColor: color.line, cursor: "ew-resize" },
 	// eslint-disable-next-line no-restricted-syntax -- canvas coordinates run left to right in every direction
 	rulerCorner: { top: 0, left: 0, width: 20, height: 20, borderRightWidth: 1, borderBottomWidth: 1, borderRightStyle: "solid", borderBottomStyle: "solid", borderRightColor: color.line, borderBottomColor: color.line },
-	rulerSvg: { position: "absolute", inset: 0, width: "100%", height: "100%", fontSize: 10, fill: "currentColor" },
+	rulerSvg: { position: "absolute", inset: 0, width: "100%", height: "100%", fontSize: font.xxs, fill: "currentColor" },
 	label: {
 		position: "absolute",
 		// eslint-disable-next-line no-restricted-syntax -- canvas coordinates run left to right in every direction

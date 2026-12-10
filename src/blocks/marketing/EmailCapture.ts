@@ -57,8 +57,8 @@ const styles = stylex.create({
 		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 360px)": "minmax(0, 1fr) auto" },
 	},
 	// the field and button share the marketing buttons' height
-	input: { blockSize: `calc(${density.control} + 12px)`, fontSize: { default: 16, "@media (pointer: fine)": 15 }, paddingInline: space.lg, borderRadius: `calc(${corner.control} + 4px)` },
-	button: { blockSize: `calc(${density.control} + 12px)`, paddingInline: 20, fontSize: 15 },
+	input: { blockSize: `calc(${density.control} + 12px)`, fontSize: { default: 16, "@media (pointer: fine)": font.prose }, paddingInline: space.lg, borderRadius: `calc(${corner.control} + 4px)` },
+	button: { blockSize: `calc(${density.control} + 12px)`, paddingInline: 20, fontSize: font.prose },
 	error: { margin: 0, display: "flex", alignItems: "center", gap: space.xs, fontSize: font.sm, color: color.danger, textAlign: "start" },
 	errorCenter: { justifyContent: "center" },
 	note: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5 },

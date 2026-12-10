@@ -50,7 +50,7 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		color: color.muted,
-		fontSize: 10,
+		fontSize: font.xxs,
 		fontWeight: weight.bold,
 		letterSpacing: "0.02em",
 	},

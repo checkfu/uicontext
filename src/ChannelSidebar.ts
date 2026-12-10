@@ -259,7 +259,7 @@ const styles = stylex.create({
 	// a finger resting on a row picks it up rather than opening the link's preview
 	rowMovable: { WebkitTouchCallout: "none", userSelect: "none" },
 	hash: { "::before": { content: "'#'" } },
-	icon: { position: "relative", display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 20, blockSize: 20, color: "inherit", fontSize: 15, lineHeight: 1 },
+	icon: { position: "relative", display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 20, blockSize: 20, color: "inherit", fontSize: font.prose, lineHeight: 1 },
 	// two faces offset on the diagonal, the front one ringed in the sidebar's background; one initial each, so both read
 	faces: { position: "relative", flexShrink: 0, inlineSize: 24, blockSize: 24 },
 	faceBack: { position: "absolute", insetBlockStart: 0, insetInlineStart: 0, display: "grid" },
@@ -282,7 +282,7 @@ const styles = stylex.create({
 	inCall: { display: "grid", placeItems: "center", inlineSize: 13, blockSize: 13, insetInlineEnd: -4, insetBlockEnd: -4, backgroundColor: color.success, color: color.accentFg },
 	inCallGlyph: { display: "block", inlineSize: 9, blockSize: 9 },
 	name: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	status: { flexShrink: 0, fontSize: 13, lineHeight: 1 },
+	status: { flexShrink: 0, fontSize: font.sm, lineHeight: 1 },
 	trailing: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0, marginInlineStart: "auto" },
 	count: {
 		boxSizing: "border-box",
@@ -292,7 +292,7 @@ const styles = stylex.create({
 		borderRadius: corner.pill,
 		backgroundColor: color.danger,
 		color: color.panel,
-		fontSize: 11,
+		fontSize: font.xs,
 		fontWeight: weight.bold,
 		lineHeight: "18px",
 		textAlign: "center",
@@ -300,7 +300,7 @@ const styles = stylex.create({
 	},
 	glyph: { flexShrink: 0, color: color.faint },
 	// a call going on: a headphones glyph and the count, in the color of something live
-	live: { display: "inline-flex", alignItems: "center", gap: 2, paddingInline: 5, blockSize: 18, borderRadius: corner.pill, backgroundColor: tint.successSoft, color: color.success, fontSize: 11, fontWeight: weight.bold, fontVariantNumeric: "tabular-nums" },
+	live: { display: "inline-flex", alignItems: "center", gap: 2, paddingInline: 5, blockSize: 18, borderRadius: corner.pill, backgroundColor: tint.successSoft, color: color.success, fontSize: font.xs, fontWeight: weight.bold, fontVariantNumeric: "tabular-nums" },
 	liveGlyph: { color: color.success },
 	empty: { margin: 0, paddingInline: space.md, paddingBlock: space.lg, fontSize: font.sm, color: color.muted },
 	// a row with its last message: two lines beside a bigger face

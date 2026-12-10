@@ -356,7 +356,7 @@ const styles = stylex.create({
 		borderRadius: corner.pill,
 		backgroundColor: color.selected,
 		color: color.muted,
-		fontSize: 10,
+		fontSize: font.xxs,
 		fontWeight: weight.semibold,
 	},
 	reviewerName: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },

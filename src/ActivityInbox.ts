@@ -126,7 +126,7 @@ const styles = stylex.create({
 		borderRadius: corner.pill,
 		backgroundColor: color.panel,
 		boxShadow: `0 0 0 ${stroke.hairline} ${color.line}`,
-		fontSize: 11,
+		fontSize: font.xs,
 		lineHeight: 1,
 	},
 	link: {

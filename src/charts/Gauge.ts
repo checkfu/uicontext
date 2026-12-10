@@ -50,7 +50,7 @@ const styles = stylex.create({
 	target: { stroke: color.fg, strokeWidth: 2, strokeLinecap: "round" },
 	ends: { fill: color.muted, fontSize: 5.5, fontFamily: family.sans, fontVariantNumeric: "tabular-nums" },
 	reading: { display: "grid", justifyItems: "center", gap: 2 },
-	number: { fill: color.fg, fontSize: 13, fontWeight: weight.semibold, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums", fontFamily: family.sans },
+	number: { fill: color.fg, fontSize: font.sm, fontWeight: weight.semibold, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums", fontFamily: family.sans },
 	label: { fontSize: font.sm, color: color.muted, textAlign: "center" },
 	verdict: { fontSize: font.xs, fontWeight: weight.semibold },
 	goodText: { color: color.success },

@@ -274,7 +274,7 @@ const styles = stylex.create({
 		letterSpacing: "-0.02em",
 		textWrap: "balance",
 	},
-	description: { margin: 0, color: color.muted, fontSize: "15px", lineHeight: 1.6, textWrap: "pretty" },
+	description: { margin: 0, color: color.muted, fontSize: font.prose, lineHeight: 1.6, textWrap: "pretty" },
 	requiredNote: { margin: 0, color: color.faint, fontSize: font.sm },
 	star: { color: color.danger, marginInlineStart: 2 },
 	starInline: { marginInlineStart: 0 },
@@ -627,7 +627,7 @@ const styles = stylex.create({
 	badgeClosed: { backgroundColor: color.raised, color: color.muted },
 	badgeIcon: { inlineSize: 26, blockSize: 26 },
 	panelTitle: { margin: 0, fontSize: font.xl, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.01em" },
-	panelText: { margin: 0, maxInlineSize: 440, color: color.muted, fontSize: "15px", lineHeight: 1.6, textWrap: "pretty" },
+	panelText: { margin: 0, maxInlineSize: 440, color: color.muted, fontSize: font.prose, lineHeight: 1.6, textWrap: "pretty" },
 })
 
 // --- view ----------------------------------------------------------------------------------------

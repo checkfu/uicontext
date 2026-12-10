@@ -443,7 +443,7 @@ const viewer = stylex.create({
 	thumbOn: { boxShadow: `0 0 0 2px ${choice.indigo}` },
 	thumbOnNumber: { color: color.fg, fontWeight: weight.semibold },
 	fresh: { position: "absolute", top: 4, insetInlineEnd: 4, paddingInline: 5, borderRadius: corner.pill, backgroundColor: choice.indigo, color: color.panel,
-		fontSize: 10, fontWeight: weight.semibold, lineHeight: "16px" },
+		fontSize: font.xxs, fontWeight: weight.semibold, lineHeight: "16px" },
 	stage: {
 		containerType: "size", position: "relative", display: "flex", flexGrow: 1, minWidth: 0, minHeight: 0, overflow: "auto", overscrollBehavior: "contain",
 		backgroundColor: color.raised, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,

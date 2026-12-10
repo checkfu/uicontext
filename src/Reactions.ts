@@ -62,7 +62,7 @@ const styles = stylex.create({
 		backgroundColor: { default: `color-mix(in srgb, ${color.info} 10%, ${color.panel})`, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.info} 16%, ${color.panel})` } },
 		color: color.info,
 	},
-	emoji: { fontSize: 14, lineHeight: 1 },
+	emoji: { fontSize: font.base, lineHeight: 1 },
 	add: {
 		display: "inline-grid",
 		placeItems: "center",
@@ -89,7 +89,7 @@ const styles = stylex.create({
 		borderWidth: 0,
 		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":focus-visible": color.hover },
-		fontSize: 20,
+		fontSize: font.xl,
 		cursor: "pointer",
 		transitionProperty: "transform, background-color",
 		transitionDuration: motion.fast,

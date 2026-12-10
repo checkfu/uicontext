@@ -80,7 +80,7 @@ export const sectionStyles = stylex.create({
 	action: {
 		height: `calc(${density.control} + 12px)`,
 		paddingInline: 20,
-		fontSize: 15,
+		fontSize: font.prose,
 		textDecoration: "none",
 		flexGrow: { default: 1, "@container (min-width: 560px)": 0 },
 	},

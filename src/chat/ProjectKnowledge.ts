@@ -214,7 +214,7 @@ const styles = stylex.create({
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.lineStrong}`,
 		backgroundColor: color.panel,
 		color: color.muted,
-		fontSize: 10,
+		fontSize: font.xxs,
 		fontWeight: weight.bold,
 		letterSpacing: "0.02em",
 	},

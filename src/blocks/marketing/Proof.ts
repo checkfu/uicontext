@@ -53,9 +53,10 @@ const styles = stylex.create({
 	logoBlock: { display: "grid", gap: space.xl },
 	logo: { display: "flex", alignItems: "center", justifyContent: "center", color: color.muted, minBlockSize: 32 },
 	logoImage: { display: "block", blockSize: 28, inlineSize: "auto", maxInlineSize: 140, objectFit: "contain", opacity: 0.8 },
+	// fixed shape: a sample logo's wordmark, drawn at one size
 	wordmark: { display: "inline-flex", alignItems: "center", gap: space.sm, fontSize: 17, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.02em", whiteSpace: "nowrap" },
 	wordmarkSerif: { fontFamily: "ui-serif, Georgia, serif", fontWeight: weight.semibold, letterSpacing: "-0.01em" },
-	wordmarkWide: { textTransform: "uppercase", letterSpacing: "0.08em", fontSize: 14, fontWeight: weight.bold },
+	wordmarkWide: { textTransform: "uppercase", letterSpacing: "0.08em", fontSize: font.base, fontWeight: weight.bold },
 	mark: { flexShrink: 0, fill: "currentColor" },
 	logoGrid: {
 		display: "grid",
