@@ -22,6 +22,8 @@ import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { GetRepoActions } from "../queries/GetRepoActions.ts"
 import { ListModels } from "../queries/ListModels.ts"
 import { ListBranches } from "../queries/ListBranches.ts"
+import { ListHostRepos } from "../queries/ListHostRepos.ts"
+import { ConnectRepo } from "../queries/ConnectRepo.ts"
 import { ListRepos } from "../queries/ListRepos.ts"
 import { ListWorkspaces } from "../queries/ListWorkspaces.ts"
 import { StudioRoute, workspaceRoute } from "../routes.ts"
@@ -185,7 +187,7 @@ const StudioNoDeps = Native.component({
 
 const services = Layer.mergeAll(
 	SwitchTab.layer,
-	ListWorkspaces.layer, ListRepos.layer, ListModels.layer, ListBranches.layer, GetWorkspace.layer, GetRepoActions.layer, GetBudget.layer,
+	ListWorkspaces.layer, ListRepos.layer, ListHostRepos.layer, ConnectRepo.layer, ListModels.layer, ListBranches.layer, GetWorkspace.layer, GetRepoActions.layer, GetBudget.layer,
 	ActOnWorkspace.layer, OpenPhoneChat.layer, CatchUpPhone.layer, PullRequestStatuses.layer, GetArrangement.layer, Arrange.layer, Organize.layer, MarkSeen.layer, StartWorkspace.layer, GetSettings.layer, SaveDefaultAgent.layer, SetConnection.layer, RevokeGrant.layer, SaveActions.layer, GetCapabilities.layer,
 	GetRoutines.layer, SaveRoutine.layer, ActOnRoutine.layer,
 )

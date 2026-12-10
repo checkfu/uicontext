@@ -91999,6 +91999,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/pages/workspaces/WorkspacePage.ts"
         },
         {
+          "path": "src/templates/agent-studio/queries/ConnectRepo.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/ConnectRepo.ts"
+        },
+        {
           "path": "src/templates/agent-studio/queries/GetArrangement.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/GetArrangement.ts"
@@ -92052,6 +92057,11 @@
           "path": "src/templates/agent-studio/queries/ListFiles.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/ListFiles.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/queries/ListHostRepos.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/ListHostRepos.ts"
         },
         {
           "path": "src/templates/agent-studio/queries/ListModels.ts",
@@ -104219,6 +104229,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/native/words.ts"
         },
         {
+          "path": "src/templates/agent-studio/queries/ConnectRepo.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/ConnectRepo.ts"
+        },
+        {
           "path": "src/templates/agent-studio/queries/GetArrangement.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/GetArrangement.ts"
@@ -104257,6 +104272,11 @@
           "path": "src/templates/agent-studio/queries/ListBranches.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/ListBranches.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/queries/ListHostRepos.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/ListHostRepos.ts"
         },
         {
           "path": "src/templates/agent-studio/queries/ListModels.ts",

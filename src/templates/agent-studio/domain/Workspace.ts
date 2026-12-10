@@ -98,6 +98,28 @@ export const Repo = /* @__PURE__ */ Schema.Struct({
 })
 export type Repo = typeof Repo.Type
 
+/** A repository on the code host, which the studio can connect so workspaces start in it. */
+export const HostRepo = /* @__PURE__ */ Schema.Struct({
+	/** "fieldwork/mobile" */
+	name: Schema.String,
+	description: Schema.optional(Schema.String),
+	private: Schema.optional(Schema.Boolean),
+	/** read only on the host; it can't be connected */
+	archived: Schema.optional(Schema.Boolean),
+	connected: Schema.Boolean,
+})
+export type HostRepo = typeof HostRepo.Type
+
+/** The host's repositories to pick one to connect: the ones that can be first; a connected or archived one can't be picked, nor any while one connects. */
+export const hostRepoItems = (list: ReadonlyArray<HostRepo>, connecting: string | null) =>
+	[...list]
+		.sort((a, b) => Number(a.connected || a.archived === true) - Number(b.connected || b.archived === true))
+		.map((r) => ({
+			value: r.name, label: r.name,
+			detail: r.name === connecting ? "Connecting…" : r.connected ? "Connected" : r.archived === true ? "Archived" : [r.private === true ? "Private" : "Public", r.description].filter((x) => x !== undefined).join(" · "),
+			disabled: r.connected || r.archived === true || connecting !== null,
+		}))
+
 /** A file in the workspace's worktree. `before` is the base branch's text; null for a new file. */
 export const WorkspaceFile = /* @__PURE__ */ Schema.Struct({ path: Schema.String, before: Schema.NullOr(Schema.String), after: Schema.String })
 export type WorkspaceFile = typeof WorkspaceFile.Type
