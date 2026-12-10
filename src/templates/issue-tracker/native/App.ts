@@ -39,7 +39,6 @@ import { IssueScreen, undoOf } from "./screens/Issue.ts"
 import { IssueList } from "./screens/IssueList.ts"
 import { NewIssue } from "./screens/NewIssue.ts"
 import { CycleScreen, CyclesScreen, ProjectScreen, ProjectsScreen } from "./screens/Plans.ts"
-import { InsightsScreen } from "./screens/Insights.ts"
 import { IssueDraftsScreen } from "./screens/IssueDrafts.ts"
 import { ListIssueDrafts } from "../queries/IssueDrafts.ts"
 import { FavoritesScreen } from "./screens/Favorites.ts"
@@ -57,7 +56,7 @@ import { TriageScreen } from "./screens/Triage.ts"
 // All issues and My issues, and the drawer triage, cycles, projects, the saved views and the teams.
 // New issue is on every screen's bar. On a tablet the places sit in a sidebar, and held sideways an
 // issue, a cycle or a project opens beside the list it came from. A long press on a view or a team in
-// the drawer stars it, renames or deletes a view, or opens a team's insights.
+// the drawer stars it, or renames or deletes a view.
 
 const TrackerMessage = UiSchema.TaggedEnum({
 	Navigated: { navigation: RouterStack.Navigation(IssueTrackerRoute) },
@@ -121,7 +120,7 @@ const linkEntries = (link: string, starred: boolean): ReadonlyArray<MenuEntry> =
 	]
 	return kind === "view"
 		? [...common, { _tag: "Item", value: "rename", label: "Rename…" }, { _tag: "Separator" }, { _tag: "Item", value: "delete", label: "Delete view…", tone: "danger" }]
-		: [...common, { _tag: "Separator" }, { _tag: "Item", value: "insights", label: "Insights" }]
+		: common
 }
 
 const settled = () => TrackerMessage.Settled()
@@ -143,7 +142,6 @@ const currentLink = (route: IssueTrackerRoute): string | undefined => {
 		case "Triage": return "triage"
 		case "Cycles": case "Cycle": return "cycles"
 		case "Projects": case "Project": return "projects"
-		case "Insights": return "insights"
 		case "IssueDrafts": return "issue-drafts"
 		case "Favorites": return "favorites"
 		case "Search": return "search"
@@ -161,7 +159,6 @@ const titleOf = (route: IssueTrackerRoute, workspace: Workspace): string => {
 		case "Triage": return "Triage"
 		case "Cycles": case "Cycle": return "Cycles"
 		case "Projects": case "Project": return "Projects"
-		case "Insights": return "Insights"
 		case "IssueDrafts": return "Drafts"
 		case "Favorites": return "Favorites"
 		case "Search": return "Search"
@@ -205,7 +202,7 @@ const favoriteOn = (route: IssueTrackerRoute, workspace: Workspace, issues: Read
 const scrollsTitle = (route: IssueTrackerRoute) => {
 	switch (route._tag) {
 		case "Issues": case "View": case "Team": case "TeamView": case "MyIssues": case "MyView":
-		case "Triage": case "Cycles": case "Projects": case "Insights": case "IssueDrafts": case "Favorites": case "Settings": case "SettingsTab":
+		case "Triage": case "Cycles": case "Projects": case "IssueDrafts": case "Favorites": case "Settings": case "SettingsTab":
 			return true
 		default: return false
 	}
@@ -232,7 +229,6 @@ const screen = (s: Native.H<never>, route: IssueTrackerRoute, now: string, page?
 		Cycle: ({ params }) => CycleScreen(s, { key: `cycle:${params.id}`, props: { id: params.id, now, ...withPage(page) } }),
 		Projects: () => ProjectsScreen(s, { key: "projects", props: { now, ...withPage(page) } }),
 		Project: ({ params }) => ProjectScreen(s, { key: `project:${params.id}`, props: { id: params.id, now, ...withPage(page) } }),
-		Insights: ({ search }) => InsightsScreen(s, { key: "insights", props: { team: search.team ?? null, now, ...withPage(page) } }),
 		IssueDrafts: () => IssueDraftsScreen(s, { key: "issue-drafts", props: { now, ...withPage(page) } }),
 		Favorites: () => FavoritesScreen(s, { key: "favorites", props: { ...withPage(page) } }),
 		Search: ({ search }) => SearchScreen(s, { key: "search", props: { query: search.q ?? "" } }),
@@ -325,7 +321,6 @@ const TrackerShell = Native.component({
 			switch (value) {
 				case "open": return leave(IssueTrackerRoute.Team({ params: { team: team.id } }))
 				case "star": return star("team", team.id, team.name)
-				case "insights": return leave(IssueTrackerRoute.Insights({ search: { team: team.id } }))
 				default: return closed
 			}
 		},
@@ -416,7 +411,6 @@ const TrackerShell = Native.component({
 				...(drafts.length > 0 || current === "issue-drafts" ? [{ id: "issue-drafts", label: "Drafts", href: link(IssueTrackerRoute.IssueDrafts()), icon: "pencil" as const, ...(drafts.length > 0 ? { count: drafts.length } : {}) }] : []),
 				{ id: "cycles", label: "Cycles", href: link(IssueTrackerRoute.Cycles()), icon: "clock" },
 				{ id: "projects", label: "Projects", href: link(IssueTrackerRoute.Projects()), icon: "target" },
-				{ id: "insights", label: "Insights", href: link(IssueTrackerRoute.Insights({ search: {} })), icon: "pulse" },
 				{ id: "settings", label: "Settings", href: link(IssueTrackerRoute.Settings()), icon: "settings" },
 			] },
 			{ label: "Views", items: views.slice(1).map((v) => ({ id: `view:${v.id}`, label: v.label, href: link(IssueTrackerRoute.View({ params: { view: v.id } })), icon: "grid" })) },

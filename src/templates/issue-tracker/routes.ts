@@ -20,8 +20,6 @@ export const IssueTrackerRoute = Route.union({
 	Cycle: Route.make("/cycles/:id", { params: { id: Schema.String } }),
 	Projects: Route.make("/projects"),
 	Project: Route.make("/projects/:id", { params: { id: Schema.String } }),
-	/** a team's numbers: closed per week, cycle time, workload; the first team's when `team` is left out */
-	Insights: Route.make("/insights", { search: { team: Schema.optional(Schema.String) } }),
 	/** what the person starred, to reorder or take off */
 	Favorites: Route.make("/favorites"),
 	/** new issues closed before they were created, kept to pick up again */

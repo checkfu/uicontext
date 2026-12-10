@@ -27,14 +27,13 @@ import { RefetchChanged, trackerEvents } from "./queries/TrackerEvents.ts"
 import { commandOf, navigationCommands } from "./commands.ts"
 import { scopeIssues, viewOrder } from "./components/scope.ts"
 import { issueFieldsFor, me } from "./domain/Issue.ts"
-import { emptyWorkspace, inTriage, teamOf, teams, type Workspace } from "./domain/Workspace.ts"
+import { emptyWorkspace, inTriage, teamOf, teams } from "./domain/Workspace.ts"
 import { firstOf, type WorkflowState } from "../../domain/Workflow.ts"
 import { CyclePage } from "./pages/cycles/CyclePage.ts"
 import { CyclesPage } from "./pages/cycles/CyclesPage.ts"
 import { InboxPage } from "./pages/inbox/InboxPage.ts"
 import { IssuePage } from "./pages/issues/IssuePage.ts"
 import { IssuesPage } from "./pages/IssuesPage.ts"
-import { InsightsPage } from "./pages/insights/InsightsPage.ts"
 import { SettingsPage } from "./pages/settings/SettingsPage.ts"
 import { ProjectPage } from "./pages/projects/ProjectPage.ts"
 import { ProjectsPage } from "./pages/projects/ProjectsPage.ts"
@@ -46,11 +45,10 @@ import { ListNotifications } from "./queries/ListNotifications.ts"
 import { ListViews } from "./queries/ListViews.ts"
 import { GetSettings } from "./queries/Settings.ts"
 import { type IssueScope, IssueTrackerRoute, MINE, searchRoute, SIDEBAR, viewHref } from "./routes.ts"
-import { Issues, IssuesLive } from "./services/Issues.ts"
+import { IssuesLive } from "./services/Issues.ts"
 import { pageKeys } from "../../PageKeys.ts"
 import { labels, localeOf, localeSource } from "../../Locale.ts"
 import { CreateIssue, SetIssueValues, TrashProject } from "./writes.ts"
-import { issueValues } from "./domain/IssueValues.ts"
 import { IssueDraftsPage } from "./pages/drafts/IssueDraftsPage.ts"
 import { ListIssueDrafts } from "./queries/IssueDrafts.ts"
 import { FavoritesPage } from "./pages/favorites/FavoritesPage.ts"
@@ -194,7 +192,7 @@ const goKeys: ReadonlyArray<readonly [string, string, IssueTrackerRoute]> = [
 ]
 
 /** Screens with no command menu of their own: the root mounts the shared one there, so Mod+K works everywhere. */
-const menuless: ReadonlySet<IssueTrackerRoute["_tag"]> = new Set(["Insights", "IssueDrafts", "Favorites", "Settings", "SettingsTab"])
+const menuless: ReadonlySet<IssueTrackerRoute["_tag"]> = new Set(["IssueDrafts", "Favorites", "Settings", "SettingsTab"])
 
 /** The keyboard shortcut sheet's groups: what each key does, where. */
 const sheet: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, ReadonlyArray<string>]>]> = [
@@ -349,7 +347,6 @@ export const IssueTrackerNoDeps = Html.component({
 				case "Triage": return "triage"
 				case "Cycles": case "Cycle": return "cycles"
 				case "Projects": case "Project": return "projects"
-				case "Insights": return "insights"
 				case "IssueDrafts": return "issue-drafts"
 				case "Favorites": return "favorites"
 				case "Search": return "search"
@@ -389,7 +386,6 @@ export const IssueTrackerNoDeps = Html.component({
 			Cycle: (r) => CyclePage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now }, onEmit: onCreate }),
 			Projects: () => ProjectsPage(h, { key: "projects", props: { now }, onEmit: onCreate }),
 			Project: (r) => ProjectPage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now }, onEmit: onCreate }),
-			Insights: (r) => InsightsPage(h, { key: "insights", props: { team: r.search.team ?? null, now } }),
 			IssueDrafts: () => IssueDraftsPage(h, { key: "issue-drafts", props: { now }, onEmit: { RequestedOpenDraft: ({ id }) => IssueTrackerMessage.RequestedOpenDraft({ id }) } }),
 			Favorites: () => FavoritesPage(h, { key: "favorites", props: {} }),
 			Search: (r) => SearchPage(h, { key: "search", props: { query: r.search.q ?? "", now }, onEmit: onCreate }),
@@ -416,7 +412,6 @@ export const IssueTrackerNoDeps = Html.component({
 			{ id: "issues", label: teamViews[0]?.label ?? "All issues", href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()), icon: "issues" },
 			{ id: "cycles", label: "Cycles", href: IssueTrackerRoute.print(IssueTrackerRoute.Cycles()), icon: "clock" },
 			{ id: "projects", label: "Projects", href: IssueTrackerRoute.print(IssueTrackerRoute.Projects()), icon: "target" },
-			{ id: "insights", label: "Insights", href: IssueTrackerRoute.print(IssueTrackerRoute.Insights({ search: {} })), icon: "pulse" },
 			{ id: "settings", label: "Settings", href: IssueTrackerRoute.print(IssueTrackerRoute.Settings()), icon: "settings" },
 		] }
 		// what the person starred, in their order, then the way to reorder them
