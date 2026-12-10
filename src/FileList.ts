@@ -87,7 +87,7 @@ const styles = stylex.create({
 		width: { default: 32, "@media (pointer: coarse)": density.control }, height: { default: 32, "@media (pointer: coarse)": density.control },
 		borderRadius: corner.control, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 	},
@@ -96,7 +96,7 @@ const styles = stylex.create({
 		display: "flex", alignItems: "center", gap: space.lg, minWidth: 0, paddingBlock: space.md, paddingInline: space.md, borderRadius: corner.control,
 		color: color.fg, textDecoration: "none",
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
 	},
 	empty: { margin: 0, paddingBlock: 40, paddingInline: space.xl, color: color.muted, fontSize: font.sm, textAlign: "center", lineHeight: 1.5 },
 })

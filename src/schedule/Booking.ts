@@ -177,7 +177,7 @@ const styles = stylex.create({
 		minBlockSize: { default: 30, [COARSE]: density.control }, paddingInline: space.md, borderRadius: corner.pill, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
 		backgroundColor: { default: color.panel, [HOVER]: { default: color.panel, ":hover": color.hover } }, color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium,
 		fontVariantNumeric: "tabular-nums", cursor: "pointer", transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 1,
 	},
 	durationOn: { backgroundColor: { default: color.fg, [HOVER]: color.fg }, color: color.panel, borderColor: color.fg },
 	was: { margin: 0, padding: space.md, borderRadius: corner.control, backgroundColor: color.raised, fontSize: font.sm, color: color.muted },
@@ -193,7 +193,7 @@ const styles = stylex.create({
 	nav: {
 		display: "inline-grid", placeItems: "center", inlineSize: { default: 32, [COARSE]: density.control }, blockSize: { default: 32, [COARSE]: density.control }, borderRadius: corner.pill, borderWidth: 0,
 		backgroundColor: { default: "transparent", [HOVER]: { default: "transparent", ":hover:not(:disabled)": color.hover } }, color: { default: color.fg, ":disabled": color.faint },
-		cursor: { default: "pointer", ":disabled": "default" }, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		cursor: { default: "pointer", ":disabled": "default" }, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	flip: { transform: { default: "none", ":dir(rtl)": "scaleX(-1)" } },
 	grid: {
@@ -208,7 +208,7 @@ const styles = stylex.create({
 		fontFamily: "inherit", fontSize: font.sm, fontVariantNumeric: "tabular-nums", cursor: "pointer", color: color.fg,
 		backgroundColor: { default: tint.infoWash, [HOVER]: { default: tint.infoWash, ":hover": tint.infoStrong } },
 		fontWeight: weight.semibold, transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 1,
 		// a tap anywhere in the day's cell picks it
 		"::after": { content: touchArea.content, position: "absolute", inset: -2 },
 	},
@@ -222,7 +222,7 @@ const styles = stylex.create({
 	clock: { display: "inline-flex", padding: 2, borderRadius: corner.control, backgroundColor: color.raised, gap: 2 },
 	clockButton: {
 		minBlockSize: { default: `calc(${density.control} - 8px)`, [COARSE]: density.control }, paddingInline: space.sm, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`, backgroundColor: "transparent", color: color.muted,
-		fontFamily: "inherit", fontSize: font.xs, fontWeight: weight.medium, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		fontFamily: "inherit", fontSize: font.xs, fontWeight: weight.medium, cursor: "pointer", outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	clockOn: { backgroundColor: color.panel, color: color.fg, boxShadow: elevation.control },
 	slotList: {
@@ -234,7 +234,7 @@ const styles = stylex.create({
 		borderColor: { default: tint.infoEdge, [HOVER]: { default: tint.infoEdge, ":hover": color.info } },
 		backgroundColor: color.panel, color: color.info, fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform, border-color", transitionDuration: motion.fast,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 1,
 	},
 	noDay: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5 },
 	form: { display: "grid", gap: space.lg, padding: { default: space.xxl, [NARROW]: space.lg }, maxInlineSize: 520 },

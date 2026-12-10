@@ -148,7 +148,7 @@ const styles = stylex.create({
 		// the whole row is the link's target
 		"::after": { content: '""', position: "absolute", inset: 0 },
 	},
-	itemFocus: { outline: { default: "none", ":has(a:focus-visible)": `2px solid ${color.focusRing}` }, outlineOffset: -2, backgroundColor: { default: null, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } } },
+	itemFocus: { outline: { default: "none", ":has(a:focus-visible)": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2, backgroundColor: { default: null, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } } },
 	sentence: { overflowWrap: "anywhere" },
 	name: { fontWeight: weight.semibold },
 	target: { fontWeight: weight.medium },
@@ -165,7 +165,7 @@ const styles = stylex.create({
 		borderRadius: corner.pill,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	dotMark: { width: 8, height: 8, borderRadius: corner.pill, borderWidth: 1.5, borderStyle: "solid", borderColor: color.lineStrong },
 	dotUnread: { backgroundColor: color.info, borderColor: color.info },

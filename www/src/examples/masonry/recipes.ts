@@ -19,7 +19,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 		color: color.fg,
 		textDecoration: "none",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 	image: { display: "block", inlineSize: "100%", blockSize: "100%", objectFit: "cover" },

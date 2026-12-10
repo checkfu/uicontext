@@ -6,7 +6,7 @@ import { Button } from "../../../src/Button.ts"
 import { EmptyState, ErrorBanner, type RejectionCopy } from "../../../src/States.ts"
 import { SkeletonList } from "../../../src/Skeleton.ts"
 import { sx, liveRegion } from "../../../src/Sx.ts"
-import { color, corner, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, space, stroke } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 
 // Loading, empty and error: skeletons in three shapes, a purposeful empty state, and a banner that
@@ -65,7 +65,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.lineStrong,
 		fontFamily: "inherit",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 })
 

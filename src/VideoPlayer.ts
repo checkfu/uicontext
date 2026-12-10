@@ -5,7 +5,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { Select } from "./FormControls.ts"
 import { spinning } from "./Loop.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, font, motion, space, weight } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, weight, stroke } from "./tokens.stylex.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { videoPlayerLabels } from "./locale/en/videoPlayer.ts"
 
@@ -272,7 +272,7 @@ const styles = stylex.create({
 		color: white,
 		colorScheme: "dark",
 		containerType: "inline-size",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 	full: { borderRadius: 0, display: "grid", placeItems: "center" },
@@ -394,7 +394,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		textAlign: "start",
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 	chapterNow: { backgroundColor: color.hover, fontWeight: weight.semibold },

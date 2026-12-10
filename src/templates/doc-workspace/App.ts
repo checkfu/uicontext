@@ -8,7 +8,7 @@ import { Kbd } from "../../Kbd.ts"
 import { EmptyState } from "../../States.ts"
 import { SkeletonList } from "../../Skeleton.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, density, font, motion, space, weight } from "../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, weight, stroke } from "../../tokens.stylex.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { frame, AppFrame, FrameIcon, PageBar, type FrameLink, type FrameSection } from "../../AppFrame.ts"
 import { Button } from "../../Button.ts"
@@ -130,7 +130,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, textAlign: "start", textDecoration: "none", cursor: "pointer",
 		transform: { default: null, ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color, color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
 	},
 	current: { color: color.fg, backgroundColor: { default: color.selected, "@media (hover: hover) and (pointer: fine)": { default: color.selected, ":hover": color.selected } } },
 	label: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },

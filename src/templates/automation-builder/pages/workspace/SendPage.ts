@@ -210,7 +210,7 @@ const styles = stylex.create({
 	records: { fontFamily: family.mono, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, minHeight: "10rem", resize: "vertical" },
 	preview: { display: "grid", gap: space.xs, minWidth: 0 },
 	summary: { margin: 0, fontSize: font.sm, color: color.fg },
-	tableWrap: { overflowX: "auto", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+	tableWrap: { overflowX: "auto", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
 	table: { width: "100%", borderCollapse: "collapse", fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	th: { textAlign: "start", fontWeight: weight.medium, color: color.fg, paddingBlock: space.xs, paddingInline: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, whiteSpace: "nowrap" },
 	extra: { color: color.muted, fontWeight: weight.regular },

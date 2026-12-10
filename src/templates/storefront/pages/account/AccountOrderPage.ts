@@ -44,7 +44,7 @@ const styles = stylex.create({
 	head: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md },
 	title: { margin: 0, fontSize: font.xl, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.02em", display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap" },
 	meta: { margin: 0, color: color.muted, fontSize: font.sm },
-	back: { color: color.muted, fontSize: font.sm, textDecoration: "none", borderRadius: corner.tag, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+	back: { color: color.muted, fontSize: font.sm, textDecoration: "none", borderRadius: corner.tag, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
 	grid: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1.2fr) minmax(0, 1fr)", "@container (max-width: 760px)": "minmax(0, 1fr)" }, gap: space.xxl, alignItems: "start" },
 	card: { display: "grid", gap: space.lg, padding: space.xl, borderRadius: `calc(${corner.card} + 4px)`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, minInlineSize: 0 },
 	cardTitle: { margin: 0, fontSize: font.base, fontFamily: typography.cardTitleFamily, fontWeight: typography.cardTitleWeight, letterSpacing: typography.cardTitleTracking },

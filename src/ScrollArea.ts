@@ -4,7 +4,7 @@ import { ScrollArea as KitScrollArea } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, motion } from "./tokens.stylex.ts"
+import { color, corner, motion, stroke } from "./tokens.stylex.ts"
 
 // ScrollArea: a box that scrolls with a thin scrollbar that matches the theme, for a sidebar, a
 // long menu, a chat's members, a wide table. The scrollbar shows while you scroll or hover and
@@ -23,7 +23,7 @@ const styles = stylex.create({
 		maxBlockSize: "inherit",
 		overscrollBehavior: "contain",
 		borderRadius: "inherit",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 		"::-webkit-scrollbar": { display: "none" },
 	},

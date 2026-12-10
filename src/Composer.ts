@@ -289,7 +289,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		cursor: "pointer",
-		outline: { default: "none", ":focus-within": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-within": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 		// a finger gets 44px around the small round button
 		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
@@ -361,7 +361,7 @@ const styles = stylex.create({
 	retry: {
 		flexShrink: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.accent, fontFamily: "inherit", fontSize: font.xs, fontWeight: weight.semibold,
 		cursor: "pointer", textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 1,
 	},
 	// a hairline along the card's foot fills as the file goes up
 	track: { position: "absolute", insetInline: space.sm, insetBlockEnd: 3, blockSize: 3, borderRadius: corner.pill, backgroundColor: color.hover, overflow: "hidden" },
@@ -386,7 +386,7 @@ const styles = stylex.create({
 		opacity: { default: 0, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, ":focus-visible": 1, "@media (hover: none)": 1 },
 		transitionProperty: "opacity",
 		transitionDuration: motion.fast,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 1,
 		// a 20px dot looks right on the card; a finger gets 40px around it
 		"::after": { content: '""', position: "absolute", inset: -10 },
@@ -441,7 +441,7 @@ const styles = stylex.create({
 		transitionProperty: "transform, background-color, color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	toolOn: { backgroundColor: color.selected, color: color.fg },
 	toolBold: { fontWeight: weight.bold },

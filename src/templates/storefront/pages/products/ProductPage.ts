@@ -111,7 +111,7 @@ const wide = "@container (min-width: 700px)"
 const styles = stylex.create({
 	page: { containerType: "inline-size", inlineSize: "100%", maxInlineSize: 1360, marginInline: "auto", boxSizing: "border-box", paddingInline: { default: space.lg, "@container (min-width: 600px)": 40 }, display: "grid", gap: 72 },
 	crumbs: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, paddingBlock: space.xl, fontSize: font.sm, color: color.muted, listStyle: "none", margin: 0, paddingInline: 0 },
-	crumbLink: { color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: "none", borderRadius: `calc(${corner.control} - 2px)`, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+	crumbLink: { color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: "none", borderRadius: `calc(${corner.control} - 2px)`, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
 	crumbCurrent: { color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxInlineSize: "40ch" },
 	top: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr)", [wide]: "minmax(0, 1.2fr) minmax(0, 1fr)" }, gap: { default: space.xxl, [wide]: 56 }, alignItems: "start" },
 	gallery: { display: { default: "none", [wide]: "grid" }, gridTemplateColumns: "72px minmax(0, 1fr)", gap: space.lg, alignItems: "start", position: "sticky", insetBlockStart: 84 },
@@ -119,13 +119,13 @@ const styles = stylex.create({
 	thumb: {
 		display: "block", aspectRatio: "4 / 5", padding: 0, borderWidth: 0, borderRadius: `calc(${corner.card} - 4px)`, overflow: "hidden", cursor: "pointer", backgroundColor: color.raised,
 		opacity: { default: 0.7, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": 1 } }, transitionProperty: "opacity, box-shadow", transitionDuration: motion.fast,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2,
 	},
 	thumbOn: { opacity: 1, boxShadow: `0 0 0 2px ${color.fg}` },
 	main: {
 		position: "relative", display: "block", inlineSize: "100%", aspectRatio: "4 / 5", padding: 0, borderWidth: 0, borderRadius: `calc(${corner.card} + 4px)`, overflow: "hidden",
 		backgroundColor: color.raised, cursor: "zoom-in",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2,
 	},
 	zoom: {
 		position: "absolute", inset: 0, transformOrigin: `${zoomVars.x} ${zoomVars.y}`,
@@ -142,7 +142,7 @@ const styles = stylex.create({
 	info: { display: "grid", gap: space.xl, alignContent: "start", minInlineSize: 0 },
 	head: { display: "grid", gap: space.md },
 	title: { margin: 0, fontSize: { default: 26, [wide]: 32 }, lineHeight: 1.15, letterSpacing: "-0.025em", fontWeight: `calc(${weight.semibold} + 50)`, overflowWrap: "anywhere", textWrap: "balance" },
-	ratingLink: { color: "inherit", textDecoration: "none", justifySelf: "start", borderRadius: `calc(${corner.control} - 2px)`, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+	ratingLink: { color: "inherit", textDecoration: "none", justifySelf: "start", borderRadius: `calc(${corner.control} - 2px)`, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
 	price: { fontSize: font.xl },
 	saving: { color: color.danger, fontSize: font.sm, fontWeight: weight.medium },
 	description: { margin: 0, color: color.muted, lineHeight: 1.6, maxInlineSize: "60ch" },
@@ -160,7 +160,7 @@ const styles = stylex.create({
 	disclosure: { borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
 	summary: {
 		display: "flex", justifyContent: "space-between", alignItems: "center", minBlockSize: 48, cursor: "pointer", fontWeight: weight.medium, listStyle: "none",
-		"::-webkit-details-marker": { display: "none" }, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+		"::-webkit-details-marker": { display: "none" }, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
 	},
 	detailList: { margin: 0, paddingInlineStart: space.xl, paddingBlockEnd: space.lg, color: color.muted, display: "grid", gap: space.xs, lineHeight: 1.5 },
 	detailText: { margin: 0, paddingBlockEnd: space.lg, color: color.muted, lineHeight: 1.6 },

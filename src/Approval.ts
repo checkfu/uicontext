@@ -69,7 +69,7 @@ const styles = stylex.create({
 		// clip, not hidden: `hidden` makes the card a scroll container, whose automatic minimum height
 		// is 0, so a grid or flex parent that runs out of room squeezes it to its borders
 		overflow: "clip",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 	pending: { borderColor: color.lineStrong, boxShadow: elevation.raised },

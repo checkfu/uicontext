@@ -58,7 +58,7 @@ const styles = stylex.create({
 		display: "flex", alignItems: "center", gap: space.sm, inlineSize: "100%", minBlockSize: { default: `calc(${density.row} - 4px)`, [coarse]: 44 },
 		paddingInline: space.md, borderWidth: 0, margin: 0, cursor: "pointer", fontFamily: "inherit", fontSize: font.sm, color: color.fg, textAlign: "start",
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
 		transitionProperty: "background-color", transitionDuration: motion.fast,
 	},
 	title: { fontWeight: weight.semibold },
@@ -79,7 +79,7 @@ const styles = stylex.create({
 	rowButton: {
 		inlineSize: "100%", borderWidth: 0, margin: 0, cursor: "pointer", fontFamily: "inherit", color: color.fg, textAlign: "start",
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
 	},
 	rowOn: { backgroundColor: { default: color.selected, [fine]: { default: color.selected, ":hover": color.selected } } },
 	kind: {

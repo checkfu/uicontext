@@ -5,7 +5,7 @@ import { formatNumber } from "./domain/Format.ts"
 import { type Style, sx } from "./Sx.ts"
 import { barShares, sharePercent } from "./charts/Data.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, motion, space, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, weight, stroke } from "./tokens.stylex.ts"
 import { localeOf } from "./Locale.ts"
 
 // BarList: ranked rows, each with a bar behind it as long as its share of the largest: top pages,
@@ -39,7 +39,7 @@ const styles = stylex.create({
 	},
 	link: {
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
@@ -76,7 +76,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		textAlign: "start",
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,

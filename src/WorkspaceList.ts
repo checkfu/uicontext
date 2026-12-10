@@ -6,7 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Kbd } from "./Kbd.ts"
 import { type Style, sx } from "./Sx.ts"
 import { workspaceRow } from "./workspaceList.stylex.ts"
-import { color, corner, density, font, motion, space, weight, family } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, weight, family, stroke } from "./tokens.stylex.ts"
 import { DiffStat, diffStatText } from "./DiffStat.ts"
 import { Spinner } from "./ToolCallGroup.ts"
 import { Spoken } from "./Spoken.ts"
@@ -171,7 +171,7 @@ const styles = stylex.create({
 		fontWeight: weight.semibold,
 		textAlign: "start",
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 	groupName: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
@@ -193,7 +193,7 @@ const styles = stylex.create({
 		color: color.muted,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		textDecoration: "none",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 		WebkitTapHighlightColor: "transparent",
 	},
@@ -243,7 +243,7 @@ const styles = stylex.create({
 		pointerEvents: { default: "none", [stylex.when.ancestor(":hover", workspaceRow)]: { default: null, "@media (hover: hover) and (pointer: fine)": "auto" }, [stylex.when.ancestor(":has(:focus-visible)", workspaceRow)]: "auto" },
 		transitionProperty: "opacity",
 		transitionDuration: motion.fast,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	newRow: {
 		display: "flex",
@@ -260,7 +260,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		textAlign: "start",
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "transform, background-color, color",

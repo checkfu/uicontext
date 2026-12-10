@@ -133,7 +133,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		transitionProperty: "background-color, color",
 		transitionDuration: motion.fast,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 	chevron: {
@@ -180,7 +180,7 @@ const styles = stylex.create({
 		color: color.fg,
 		textDecoration: "none",
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":focus-visible": color.hover },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 	panelIcon: {
@@ -229,7 +229,7 @@ const styles = stylex.create({
 		fontWeight: weight.medium,
 		textDecoration: "none",
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": { default: color.hover, ":active": color.selected } }, ":active": color.selected, ":is([aria-current=page])": color.selected },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 	sheetIcon: { display: "inline-flex", color: color.muted },

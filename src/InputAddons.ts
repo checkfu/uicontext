@@ -129,7 +129,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,
 		transform: { default: null, ":active:not(:disabled)": `scale(${motion.press})` },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		"::after": { content: touchArea.content, position: "absolute", inset: touchArea.reach },
 	},
 	buttonIconOnly: { paddingInline: 0 },

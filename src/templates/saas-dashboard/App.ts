@@ -17,7 +17,7 @@ import { Menu } from "../../Menu.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { touchArea } from "../../touch.stylex.ts"
-import { color, corner, density, font, motion, space, weight } from "../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, weight, stroke } from "../../tokens.stylex.ts"
 import { clock, sampleClock, sampleNow, since } from "../shared/clock.ts"
 import { frame, AppFrame } from "../../AppFrame.ts"
 import { followLinks, inMemory } from "../shared/links.ts"
@@ -154,7 +154,7 @@ const styles = stylex.create({
 	row: { display: "flex", alignItems: "center", gap: space.md, width: "100%", minWidth: 0, minHeight: `calc(${density.row} + 8px)`, paddingInline: space.md, paddingBlock: space.xs,
 		borderWidth: 0, borderRadius: corner.control, backgroundColor: { default: "transparent", [hover]: { default: "transparent", ":hover": color.hover } },
 		color: color.fg, fontFamily: "inherit", textAlign: "start", cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
 		transform: { default: "none", ":active": `scale(calc((1 + ${motion.press}) / 2))` },
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut },
 	rowCurrent: { backgroundColor: { default: color.selected, [hover]: { default: color.selected, ":hover": color.selected } } },
@@ -162,7 +162,7 @@ const styles = stylex.create({
 	rowName: { fontSize: font.sm, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	rowMeta: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	risk: { flexShrink: 0, width: 8, height: 8, borderRadius: corner.pill, backgroundColor: color.danger },
-	account: { display: "grid", placeItems: "center", borderRadius: corner.pill, textDecoration: "none", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
+	account: { display: "grid", placeItems: "center", borderRadius: corner.pill, textDecoration: "none", outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2,
 		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform", transitionDuration: motion.fast,
 		// a finger gets 44px around the avatar
 		position: { default: null, "@media (pointer: coarse)": "relative" },

@@ -59,7 +59,7 @@ const styles = stylex.create({
 	collections: { display: "grid", gridTemplateColumns: { default: "repeat(4, minmax(0, 1fr))", [narrow]: "repeat(2, minmax(0, 1fr))" }, gap: { default: space.xl, [narrow]: space.md } },
 	collection: {
 		position: "relative", display: "grid", gap: space.md, color: color.fg, textDecoration: "none", borderRadius: corner.card,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 4,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 4,
 	},
 	collectionArt: { aspectRatio: "1 / 1", overflow: "hidden", borderRadius: corner.card, backgroundColor: color.raised },
 	collectionArtInner: {

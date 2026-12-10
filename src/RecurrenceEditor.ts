@@ -342,7 +342,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		fontWeight: weight.medium,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "background-color, color, border-color, transform",
@@ -362,7 +362,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 	},
 	add: {
@@ -378,7 +378,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: font.sm,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	radio: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, minBlockSize: { default: density.control, "@media (pointer: coarse)": 44 }, fontSize: font.sm, color: color.fg },
 	radioLabel: {

@@ -39,7 +39,7 @@ const styles = stylex.create({
 	target: {
 		cursor: "pointer",
 		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "background-color, transform, border-color",

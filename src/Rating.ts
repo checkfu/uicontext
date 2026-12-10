@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
-import { color, corner, font, motion, space, weight } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, weight, stroke } from "./tokens.stylex.ts"
 import { localeOf } from "./Locale.ts"
 
 // Rating: stars to give a score, and stars that show one. A review form, a support chat's "How did
@@ -53,7 +53,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,
 		transform: { default: null, ":is(:active > *)": `scale(${motion.press})` },
-		outline: { default: "none", ":is(:has(:focus-visible) > *)": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":is(:has(:focus-visible) > *)": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 	words: { fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums", minInlineSize: "6ch" },

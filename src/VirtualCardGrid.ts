@@ -32,7 +32,7 @@ const styles = stylex.create({
 		borderColor: color.line,
 		borderRadius: corner.card,
 		backgroundColor: color.panel,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 	height: (height: string) => ({ blockSize: height }),

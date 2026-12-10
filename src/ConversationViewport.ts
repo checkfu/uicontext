@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { Button } from "./Button.ts"
 import { sx, varName } from "./Sx.ts"
-import { color, corner, elevation, font, motion, space, density, weight } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, density, weight, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { conversationViewportLabels } from "./locale/en/conversationViewport.ts"
@@ -38,7 +38,7 @@ const styles = stylex.create({
 		overflowAnchor: "none",
 		scrollBehavior: "auto",
 		paddingInlineEnd: space.xxs,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 	limit: (height: number) => ({ maxHeight: `${height}px` }),
@@ -84,7 +84,7 @@ const styles = stylex.create({
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "transform",
 		transitionDuration: motion.fast,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 		animationName: { default: stylex.keyframes({ from: { opacity: 0, transform: `translateY(calc(-1 * ${motion.shift})) scale(${motion.pop})` } }), "@media (prefers-reduced-motion: reduce)": stylex.keyframes({ from: { opacity: 0 } }) },
 		animationDuration: motion.base,

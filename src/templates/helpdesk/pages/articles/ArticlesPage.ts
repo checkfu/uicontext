@@ -54,7 +54,7 @@ const styles = stylex.create({
 		minHeight: `calc(${density.row} + 8px)`, paddingInline: space.md, borderRadius: corner.control, textDecoration: "none", color: color.fg,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
 	},
 	name: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: weight.medium, fontSize: font.sm },
 	untitled: { color: color.muted, fontStyle: "italic" },

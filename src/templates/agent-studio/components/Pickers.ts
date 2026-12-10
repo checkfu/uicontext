@@ -27,7 +27,7 @@ const styles = stylex.create({
 		textOverflow: "ellipsis",
 		fieldSizing: "content",
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		transitionProperty: "background-color, color",
 		transitionDuration: motion.fast,
 	},
@@ -46,7 +46,7 @@ const styles = stylex.create({
 		fontSize: font.xs,
 		fontWeight: weight.semibold,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	modeOn: { backgroundColor: color.panel, color: color.fg, boxShadow: `0 0 0 ${stroke.hairline} ${color.line}` },
 })

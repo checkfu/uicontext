@@ -249,7 +249,7 @@ const styles = stylex.create({
 		textDecoration: "none",
 		cursor: { default: "pointer", ":disabled": "default" },
 		backgroundColor: { default: "transparent", ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 1,
 	},
 	navToday: { borderColor: color.line, color: color.fg, paddingInline: space.md },
@@ -275,7 +275,7 @@ const styles = stylex.create({
 		color: "inherit",
 		cursor: "pointer",
 		fontSize: font.base,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	table: {
 		// on a touch screen the month runs to the edges, so seven days fit a finger each on a phone
@@ -312,7 +312,7 @@ const styles = stylex.create({
 	// the day a dragged chip is over
 	dayOver: {
 		backgroundColor: { default: null, ":is([data-drag-over])": color.hover },
-		boxShadow: { default: null, ":is([data-drag-over])": `inset 0 0 0 2px ${color.focusRing}` },
+		boxShadow: { default: null, ":is([data-drag-over])": `inset 0 0 0 ${stroke.focus} ${color.focusRing}` },
 	},
 	// the day's number, or a button with it that adds a record on that day
 	dayHead: {
@@ -332,7 +332,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		textAlign: "start",
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	dayHeadStatic: { cursor: "default", backgroundColor: "transparent" },
 	plus: {
@@ -398,7 +398,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		backgroundColor: { default: color.raised, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } },
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	chipPending: { opacity: 0.6 },
 	// a finger resting on a chip picks it up rather than opening the link's preview
@@ -421,7 +421,7 @@ const styles = stylex.create({
 		fontWeight: weight.medium,
 		textAlign: "start",
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 })
 

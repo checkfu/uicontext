@@ -67,7 +67,7 @@ const styles = stylex.create({
 	cardTitle: {
 		display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, marginInlineEnd: "auto", color: color.fg, textDecoration: "none",
 		fontFamily: typography.cardTitleFamily, fontWeight: typography.cardTitleWeight, letterSpacing: typography.cardTitleTracking, fontSize: font.sm,
-		borderRadius: `calc(${corner.control} - 2px)`, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		borderRadius: `calc(${corner.control} - 2px)`, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	cardName: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	update: { margin: 0, fontSize: font.sm, lineHeight: 1.55, color: color.fg, overflowWrap: "anywhere", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" },

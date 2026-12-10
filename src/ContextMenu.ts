@@ -6,7 +6,7 @@ import type { ContextMenuState } from "./Menu.core.ts"
 import { eventOf, itemsOf, type MenuEntry, type MenuEvents, menuPopupStyle, menuRows } from "./Menu.ts"
 import { motionStyles } from "./Motion.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color } from "./tokens.stylex.ts"
+import { color, stroke } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
 
 // ContextMenu: the menu a right click opens over rows, files, cards and canvas objects, at the
@@ -32,7 +32,7 @@ export { contextMenuClosed, ContextMenuState } from "./Menu.core.ts"
 const styles = stylex.create({
 	// the area itself: a right click shouldn't select its text first on macOS, and the long press
 	// that opens the menu on a phone shouldn't open the browser's callout
-	area: { WebkitTouchCallout: "none", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2 },
+	area: { WebkitTouchCallout: "none", outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2 },
 	contents: { display: "contents" },
 	// the row the menu belongs to stays marked while it's open
 	open: { backgroundColor: color.hover },

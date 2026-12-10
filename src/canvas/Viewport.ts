@@ -7,7 +7,7 @@ import * as Agent from "../agent/Agent.ts"
 import { Menu } from "../Menu.ts"
 import { isTypingTarget } from "../PageKeys.ts"
 import { sx, visuallyHidden } from "../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, weight, family } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, weight, family, stroke } from "../tokens.stylex.ts"
 import { touchArea } from "../touch.stylex.ts"
 import { boxToScreen, type Camera, gridSpacing, toScreen, toWorld, visibleBounds, zoomLabel } from "./Camera.ts"
 import { canvasColor } from "./canvas.stylex.ts"
@@ -447,7 +447,7 @@ const styles = stylex.create({
 		WebkitUserSelect: "none",
 		overscrollBehavior: "none",
 		// a ring inside the edge when the keyboard brings focus here; none for a click
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 		fontFamily: family.sans,
 		color: color.fg,
@@ -582,7 +582,7 @@ const styles = stylex.create({
 		fontSize: font.xs,
 		fontWeight: weight.medium,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		scale: { default: 1, ":active": 0.96 },
 		transitionProperty: "scale",
 		transitionDuration: motion.fast,
@@ -623,7 +623,7 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.ease,
 		scale: { default: 1, ":active": 0.94 },
 		transformOrigin: "0 100%",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 		"::before": { content: "''", position: "absolute", inset: `min(-6px, ${touchArea.reach})` },
 	},
@@ -688,7 +688,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontSize: font.base,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		transitionProperty: "scale",
 		transitionDuration: motion.fast,
 		scale: { default: 1, ":active": 0.94 },

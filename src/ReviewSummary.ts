@@ -61,7 +61,7 @@ const styles = stylex.create({
 		textAlign: "start",
 		whiteSpace: "nowrap",
 		cursor: { default: "pointer", ":disabled": "default" },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		transitionProperty: "background-color, transform",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,

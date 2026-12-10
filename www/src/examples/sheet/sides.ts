@@ -6,7 +6,7 @@ import { Badge } from "../../../../src/Badge.ts"
 import { buttonStyle } from "../../../../src/Button.ts"
 import { Sheet } from "../../../../src/Sheet.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	row: { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: space.md },
@@ -24,7 +24,7 @@ const styles = stylex.create({
 		textDecoration: "none",
 		fontSize: font.base,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 })
 

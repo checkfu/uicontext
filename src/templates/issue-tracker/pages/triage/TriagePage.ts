@@ -93,7 +93,7 @@ const styles = stylex.create({
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, cursor: "pointer",
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":active": color.hover },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
 	},
 	rowOn: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	rowActions: { display: { default: "flex", [wide]: "none" }, flexWrap: "wrap", gap: space.sm, gridColumnStart: "1", gridColumnEnd: "-1", paddingTop: space.sm },

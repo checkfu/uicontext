@@ -164,7 +164,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color, color, box-shadow",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 	tabIcon: { display: "inline-flex" },

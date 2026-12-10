@@ -134,7 +134,7 @@ const styles = stylex.create({
 			":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover },
 			":is([aria-selected=true])": color.selected,
 		},
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 	itemOff: { color: color.faint, cursor: "not-allowed" },

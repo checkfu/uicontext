@@ -6,7 +6,7 @@ import { direction, inlineKey, mirrorInRtl } from "./Direction.ts"
 import { GlyphView } from "./Glyph.ts"
 import { pressRow, type TreeNode, TreeViewEvents, TreeViewProps, treeKey, visibleRows } from "./TreeView.core.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { treeViewLabels } from "./locale/en/treeView.ts"
@@ -54,7 +54,7 @@ const styles = stylex.create({
 			":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover },
 			":is([aria-selected=true])": color.selected,
 		},
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 	disabled: { color: color.faint, cursor: "not-allowed" },

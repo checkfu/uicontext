@@ -82,7 +82,7 @@ const styles = stylex.create({
 	icon: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 16 },
 	text: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0 },
 	name: { fontSize: font.sm, fontWeight: weight.medium, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	nameLink: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
+	nameLink: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
 	required: { marginInlineStart: space.sm, color: color.faint, fontSize: font.xs, fontWeight: weight.regular },
 	description: { fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },
 	descriptionFailed: { color: color.danger },

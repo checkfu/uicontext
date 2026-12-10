@@ -109,7 +109,7 @@ const styles = stylex.create({
 	side: { display: { default: "none", [wide]: "grid" }, gap: space.xl, padding: space.xl, borderRadius: `calc(${corner.card} + 4px)`, backgroundColor: color.panel, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, position: "sticky", insetBlockStart: 84 },
 	fold: { display: { default: "block", [wide]: "none" }, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	foldSummary: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: space.md, minBlockSize: 52, paddingInline: space.lg, cursor: "pointer", listStyle: "none", fontWeight: weight.medium,
-		"::-webkit-details-marker": { display: "none" }, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: corner.card },
+		"::-webkit-details-marker": { display: "none" }, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, borderRadius: corner.card },
 	foldTotal: { fontVariantNumeric: "tabular-nums", fontWeight: weight.semibold },
 	foldBody: { display: "grid", gap: space.lg, paddingInline: space.lg, paddingBlockEnd: space.lg },
 	sideTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },

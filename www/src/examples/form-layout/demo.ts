@@ -8,7 +8,7 @@ import { ErrorSummary, FieldGrid, FormBody, FormSection, LeaveDialog, LeaveGuard
 import { ShowText } from "../../../../src/ShowText.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { Switch } from "../../../../src/Switch.ts"
-import { color, corner, density, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, density, font, space, stroke } from "../../../../src/tokens.stylex.ts"
 
 // A workspace's settings page: sections with their heading beside the fields on a wide screen and
 // above them on a phone, two fields to a row where they fit, and a bar that rises once something
@@ -131,7 +131,7 @@ const styles = stylex.create({
 		textDecorationLine: "none",
 		whiteSpace: "nowrap",
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	current: { color: color.fg, fontWeight: 500, backgroundColor: color.selected },
 	main: { display: "grid", gap: space.xxl, padding: { default: space.xl, "@container (min-width: 760px)": space.xxl }, minInlineSize: 0 },

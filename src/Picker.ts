@@ -59,7 +59,7 @@ const styles = stylex.create({
 		textAlign: "start",
 		cursor: "default",
 		// no fade: the highlight keeps up with the arrow keys
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	compact: { height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control }, width: "auto", minWidth: { default: null, "@media (pointer: coarse)": density.control }, paddingInline: space.sm },
 	label: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },

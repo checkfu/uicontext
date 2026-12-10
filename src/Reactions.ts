@@ -54,7 +54,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 1,
 	},
 	mine: {
@@ -77,7 +77,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	grid: { display: "grid", gridTemplateColumns: { default: "repeat(6, 36px)", "@media (pointer: coarse)": "repeat(6, 44px)" }, gap: 2, padding: space.xs },
 	choice: {
@@ -100,7 +100,7 @@ const styles = stylex.create({
 			":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "scale(1.12)" },
 			":active": `scale(${motion.press})`,
 		},
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	chosen: { backgroundColor: color.selected },
 	popover: { minWidth: 0, padding: space.xs },

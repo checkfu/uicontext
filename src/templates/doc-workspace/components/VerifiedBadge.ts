@@ -79,7 +79,7 @@ const styles = stylex.create({
 		display: "inline-flex", alignItems: "center", gap: space.sm, minHeight: { default: 28, "@media (pointer: coarse)": density.control }, paddingInline: space.md,
 		borderWidth: 0, borderRadius: corner.pill, fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, cursor: "pointer",
 		transform: { default: null, ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2,
 	},
 	verified: { color: color.info, backgroundColor: tint.infoSoft },
 	warn: { color: color.warning, backgroundColor: tint.warningSoft },

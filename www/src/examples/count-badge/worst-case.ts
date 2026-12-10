@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type CountBadgeOptions, CountBadge } from "../../../../src/CountBadge.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, density, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, density, font, space, stroke } from "../../../../src/tokens.stylex.ts"
 import { germanLabel, longTitle } from "../_shared/worst-data.ts"
 
 // a narrow sidebar: counts of 1, 99, 100 and 10,000, a raised limit, a zero kept on purpose, a
@@ -20,7 +20,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontSize: font.sm,
 		textDecoration: "none",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	name: { flexGrow: 1, minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 })

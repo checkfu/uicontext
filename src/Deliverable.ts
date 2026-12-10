@@ -412,7 +412,7 @@ const viewer = stylex.create({
 		padding: 0, borderWidth: 0, borderRadius: corner.control,
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		color: { default: color.muted, [fine]: { default: color.muted, ":hover": color.fg } },
-		cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		cursor: "pointer", outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		transitionProperty: "background-color, color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		":disabled": { opacity: 0.4, cursor: "default" },
@@ -421,7 +421,7 @@ const viewer = stylex.create({
 	zoom: {
 		height: `calc(${density.control} - 2px)`, paddingInline: space.sm, borderWidth: 0, borderRadius: corner.control, backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		color: color.muted, fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, fontVariantNumeric: "tabular-nums", cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	hideNarrow: { display: { default: "grid", "@container (max-width: 520px)": "none" } },
 	hideNarrowSelect: { display: { default: "block", "@container (max-width: 520px)": "none" } },
@@ -432,7 +432,7 @@ const viewer = stylex.create({
 	thumb: {
 		position: "relative", display: "flex", alignItems: "flex-start", gap: space.sm, width: "100%", padding: 0, borderWidth: 0, backgroundColor: "transparent",
 		color: color.faint, fontFamily: "inherit", fontSize: font.xs, fontVariantNumeric: "tabular-nums", textAlign: "start", cursor: "pointer",
-		borderRadius: corner.tag, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 3,
+		borderRadius: corner.tag, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 3,
 	},
 	thumbNumber: { width: "2.5ch", flexShrink: 0, paddingTop: 2, textAlign: "end" },
 	thumbPage: {
@@ -446,7 +446,7 @@ const viewer = stylex.create({
 		fontSize: 10, fontWeight: weight.semibold, lineHeight: "16px" },
 	stage: {
 		containerType: "size", position: "relative", display: "flex", flexGrow: 1, minWidth: 0, minHeight: 0, overflow: "auto", overscrollBehavior: "contain",
-		backgroundColor: color.raised, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+		backgroundColor: color.raised, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
 	},
 	// `margin: auto` centres the page while it fits and lets it scroll from its edge once it doesn't
 	page: { flexShrink: 0, margin: "auto", padding: space.xxl },
@@ -459,7 +459,7 @@ const viewer = stylex.create({
 		display: "inline-flex", alignItems: "center", flexShrink: 0, height: { default: `calc(${density.control} - 4px)`, [coarse]: density.control }, paddingInline: space.md, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } }, color: color.muted,
 		fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, cursor: "pointer", whiteSpace: "nowrap",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	tabOn: { backgroundColor: { default: color.panel, [fine]: { default: color.panel, ":hover": color.panel } }, color: color.fg, boxShadow: `0 0 0 ${stroke.hairline} ${color.line}` },
 	empty: { margin: "auto", color: color.muted, fontSize: font.sm },

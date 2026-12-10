@@ -6,7 +6,7 @@ import { SidebarButton } from "../../../../AppShell.ts"
 import { PersonaAvatar } from "../../../../Persona.ts"
 import { buttonStyle } from "../../../../Button.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, density, font, motion, space, weight, typography } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, weight, typography, stroke } from "../../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
 import { type Bot, nextRunOf, type Report, type Routine, timeZone } from "../../domain/Bot.ts"
 import { botHref, newHref, reportHref, routineHref } from "../../routes.ts"
@@ -39,7 +39,7 @@ const styles = stylex.create({
 	row: {
 		display: "flex", alignItems: "center", gap: space.lg, minWidth: 0, padding: space.md, borderRadius: `calc(${corner.control} + 4px)`, color: color.fg, textDecoration: "none",
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 	},

@@ -106,7 +106,7 @@ const styles = stylex.create({
 	attachmentItem: { display: "flex", minInlineSize: 0, maxInlineSize: "100%" },
 	attachmentLink: {
 		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	attachmentKind: { flexShrink: 0, color: color.muted, fontWeight: weight.semibold, letterSpacing: "0.02em" },
 	attachmentName: { minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: weight.medium },
@@ -228,7 +228,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color, color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	// an icon button: the label stays the button's text (its accessible name), drawn at size zero
 	iconTool: {
@@ -369,7 +369,7 @@ const styles = stylex.create({
 		overflow: "hidden",
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		backgroundColor: color.raised,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 	image: { display: "block", width: "100%", height: "100%", objectFit: "cover" },
@@ -409,7 +409,7 @@ const styles = stylex.create({
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "background-color, border-color, transform",
 		transitionDuration: motion.fast,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	reasonOn: { borderColor: color.fg, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	feedbackField: {

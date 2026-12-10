@@ -32,7 +32,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: family.mono,
 		fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	label: { margin: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
 	hint: { margin: 0, fontSize: font.xs, color: color.muted },

@@ -110,7 +110,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color, transform",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	disabled: { opacity: 0.5, cursor: "not-allowed" },
 	// the name keeps its width; a crowded toolbar wraps instead, and only a name wider than the row ends in an ellipsis

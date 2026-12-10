@@ -106,7 +106,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	actions: { display: "flex", flexWrap: "wrap", gap: space.xs },
 	create: { justifySelf: "start", gap: space.xs },

@@ -9,7 +9,7 @@ import { Avatar } from "../../Glyph.ts"
 import { SettingsBody, SettingsSaveBar, type SettingsSaveState, SettingsSection, sectionLevel } from "../../Settings.ts"
 import { sx, visuallyHidden } from "../../Sx.ts"
 import { TimeZonePicker } from "../../TimeZonePicker.ts"
-import { color, corner, font, space, weight } from "../../tokens.stylex.ts"
+import { color, corner, font, space, weight, stroke } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { emailProblem, errorOf, isPending, outcomeOf, requiredProblem } from "./form.ts"
 import { PathIcon, plusIcon } from "./Icons.ts"
@@ -111,7 +111,7 @@ const styles = stylex.create({
 	// the file input sits under its label, which is styled as a button
 	fileInput: { opacity: 0 },
 	fileLabel: { position: "relative" },
-	fileFocus: { outline: { default: "none", ":has(:focus-visible)": `2px solid ${color.focusRing}` }, outlineOffset: 2 },
+	fileFocus: { outline: { default: "none", ":has(:focus-visible)": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2 },
 	error: { margin: 0, fontSize: font.sm, color: color.danger },
 	fields: { display: "grid", gap: space.xl, paddingBlock: space.xl },
 	pair: { display: "grid", gap: space.xl, alignItems: "start", gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 600px)": "repeat(2, minmax(0, 1fr))" } },

@@ -32,7 +32,7 @@ const styles = stylex.create({
 	info: { display: "grid", gap: 2, minInlineSize: 0 },
 	title: {
 		color: color.fg, textDecoration: "none", fontWeight: weight.medium, fontSize: font.base, lineHeight: 1.35, overflowWrap: "anywhere",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: corner.tag,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, borderRadius: corner.tag,
 	},
 	variant: { color: color.muted, fontSize: font.sm },
 	total: { fontVariantNumeric: "tabular-nums", fontWeight: weight.medium, whiteSpace: "nowrap" },
@@ -43,7 +43,7 @@ const styles = stylex.create({
 		borderWidth: 0, backgroundColor: "transparent", padding: 0, minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control }, paddingInline: space.xs,
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer",
 		textDecorationLine: "underline", textUnderlineOffset: 3, textDecorationColor: color.lineStrong,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)`,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)`,
 		transitionProperty: "color", transitionDuration: motion.fast,
 	},
 	warn: { gridColumn: "2", margin: 0, color: color.warning, fontSize: font.sm },

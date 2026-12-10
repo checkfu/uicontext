@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { middleTruncate } from "../../../../src/domain/Format.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { Tip, TipGroup } from "../../../../src/Tip.ts"
-import { color, corner, density, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, density, font, space, stroke } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	list: {
@@ -31,7 +31,7 @@ const styles = stylex.create({
 		textDecoration: "none",
 		whiteSpace: "nowrap",
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 })
 

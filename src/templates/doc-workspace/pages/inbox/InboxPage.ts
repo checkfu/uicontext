@@ -9,7 +9,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, density, font, motion, space, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, weight, stroke } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { pathOf } from "../../domain/Brain.ts"
@@ -39,7 +39,7 @@ const styles = stylex.create({
 		minHeight: { default: `calc(${density.row} + 16px)`, "@media (pointer: coarse)": 60 }, paddingBlock: space.md, paddingInline: space.md, borderRadius: corner.control, color: color.fg, textDecoration: "none",
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
 	},
 	icon: { fontSize: font.lg, textAlign: "center" },
 	title: { minWidth: 0, fontSize: font.base, fontWeight: weight.regular, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },

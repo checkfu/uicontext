@@ -4,7 +4,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Option, Queue, Schema, Stream } from "effect"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, motion } from "./tokens.stylex.ts"
+import { color, corner, motion, stroke } from "./tokens.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { resizableLabels } from "./locale/en/resizable.ts"
@@ -335,7 +335,7 @@ const styles = stylex.create({
 			zIndex: 2,
 		},
 	},
-	focusRing: { boxShadow: { default: "none", ":focus-visible": `0 0 0 2px ${color.focusRing}` } },
+	focusRing: { boxShadow: { default: "none", ":focus-visible": `0 0 0 ${stroke.focus} ${color.focusRing}` } },
 })
 
 const size = stylex.create({ basis: (percent: string) => ({ flexBasis: percent }) })

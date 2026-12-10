@@ -43,7 +43,7 @@ const styles = stylex.create({
 	sort: { inlineSize: "auto", blockSize: 32, minBlockSize: 32, paddingBlock: 0, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
 	nameButton: {
 		display: "grid", textAlign: "start", minInlineSize: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: "inherit", cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)`,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)`,
 		"::after": { content: '""', position: "absolute", inset: 0 },
 	},
 	name: { fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxInlineSize: "26ch" },

@@ -54,7 +54,7 @@ const styles = stylex.create({
 		textAlign: "start",
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
 		borderRadius: `calc(${corner.control} - 2px)`,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 	title: { flexGrow: 1, minInlineSize: 0, overflowWrap: "anywhere" },

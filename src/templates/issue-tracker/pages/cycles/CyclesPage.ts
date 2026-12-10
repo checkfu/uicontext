@@ -40,7 +40,7 @@ const styles = stylex.create({
 	head: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, rowGap: space.sm },
 	name: {
 		display: "inline-flex", alignItems: "center", gap: space.sm, color: color.fg, fontSize: font.base, fontWeight: weight.semibold, textDecoration: "none", borderRadius: corner.tag,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		textDecorationLine: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textUnderlineOffset: 3,
 		transitionProperty: "color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 	},

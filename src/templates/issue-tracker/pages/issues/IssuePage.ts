@@ -219,14 +219,14 @@ const styles = stylex.create({
 	subKey: { flexShrink: 0, color: color.faint, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	subTitle: {
 		flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: color.fg, fontSize: font.sm, textDecoration: "none",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: corner.tag,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, borderRadius: corner.tag,
 	},
 	subAvatar: { flexShrink: 0 },
 	glyph: { display: "inline-flex", flexShrink: 0 },
 	addSub: {
 		boxSizing: "border-box", width: "100%", minHeight: `calc(${density.control} + 4px)`, paddingInline: space.sm, borderWidth: 0, backgroundColor: "transparent",
 		color: color.fg, fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)`,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)`,
 		"::placeholder": { color: color.faint },
 	},
 	subError: { margin: 0, color: color.danger, fontSize: font.xs },

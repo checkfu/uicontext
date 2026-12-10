@@ -100,7 +100,7 @@ const styles = stylex.create({
 		boxShadow: elevation.modal,
 		fontSize: font.base,
 		pointerEvents: "auto",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 		// the drawer curve in, a quicker way out; while a finger drags it, it follows with no lag, and
 		// with reduced motion it doesn't travel: it fades in place with the backdrop

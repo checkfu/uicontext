@@ -16,7 +16,7 @@ import { Slider } from "../../../src/Slider.ts"
 import { sx } from "../../../src/Sx.ts"
 import { scheme } from "../../../src/themes.stylex.ts"
 import { tint } from "../../../src/tints.stylex.ts"
-import { color, corner, density, font, motion, space, family } from "../../../src/tokens.stylex.ts"
+import { color, corner, density, font, motion, space, family, stroke } from "../../../src/tokens.stylex.ts"
 import { CodeBlock } from "../CodeBlock.ts"
 import { Icon } from "../icons.ts"
 import { formatRatio, level, normalizeHex } from "./color.ts"
@@ -388,7 +388,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color, border-color, transform",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 	presetOn: { borderColor: color.fg, boxShadow: `inset 0 0 0 1px ${color.fg}` },
@@ -412,7 +412,7 @@ const styles = stylex.create({
 		transform: { default: null, ":active": `scale(${motion.press})` },
 		transitionProperty: "transform, box-shadow",
 		transitionDuration: motion.fast,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 	grayOn: { boxShadow: `0 0 0 2px ${color.panel}, 0 0 0 3.5px ${color.fg}` },
@@ -438,7 +438,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		transitionProperty: "background-color, border-color",
 		transitionDuration: motion.fast,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 1,
 	},
 	swatchButtonOpen: { borderColor: color.focusRing },
@@ -464,7 +464,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		flexShrink: 0,
 		minHeight: { default: 0, "@media (pointer: coarse)": density.control },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	modesTable: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto", alignItems: "center", columnGap: space.sm, rowGap: space.xs, fontSize: font.sm },
 	modeHead: { fontSize: font.xs, color: color.muted, textAlign: "center", width: 56 },
@@ -478,7 +478,7 @@ const styles = stylex.create({
 		borderColor: color.line,
 		borderRadius: corner.tag,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 1,
 		transform: { default: null, ":active": `scale(${motion.press})` },
 		transitionProperty: "transform",
@@ -496,7 +496,7 @@ const styles = stylex.create({
 	checkText: { display: "grid", minWidth: 0, fontSize: font.sm, color: color.fg },
 	checkMeta: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	fix: { gridColumnStart: "2", gridColumnEnd: "-1", justifySelf: "start" },
-	summary: { margin: 0, display: "flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.fg, borderRadius: corner.tag, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 4 },
+	summary: { margin: 0, display: "flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.fg, borderRadius: corner.tag, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 4 },
 	notice: {
 		gridColumnStart: "1",
 		gridColumnEnd: "-1",

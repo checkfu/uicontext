@@ -47,7 +47,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		fontWeight: weight.medium,
 		cursor: { default: "pointer", ":is([aria-disabled=true])": "progress" },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 		transform: { default: "none", ":active:not([aria-disabled=true])": `scale(${motion.press})` },
 		transitionProperty: "background-color, transform",

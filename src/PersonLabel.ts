@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Avatar, avatarLabel, type AvatarPresence } from "./Avatar.ts"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { color, corner, font, space, weight } from "./tokens.stylex.ts"
+import { color, corner, font, space, weight, stroke } from "./tokens.stylex.ts"
 
 // PersonLabel: who someone is in one row: their avatar, their name and a quieter line under it
 // ("Head of Product", "ada@northwind.com", "Replied 2h ago"). Both lines cut off with an ellipsis
@@ -32,7 +32,7 @@ const styles = stylex.create({
 		// a finger gets 44px around the row
 		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		borderRadius: corner.tag,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 	text: { display: "grid", minInlineSize: 0 },

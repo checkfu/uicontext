@@ -254,7 +254,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: font.xs,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	input: {
 		boxSizing: "border-box",
@@ -370,7 +370,7 @@ const styles = stylex.create({
 		textAlign: "start",
 		cursor: "pointer",
 		// no fade: the highlight keeps up with the arrow keys
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 })
 

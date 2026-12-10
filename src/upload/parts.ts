@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import type { UploadRefusal, UploadWords } from "../domain/Upload.ts"
 import { KindTile } from "../FileList.ts"
 import { type Style, sx } from "../Sx.ts"
-import { color, corner, font, motion, space, density } from "../tokens.stylex.ts"
+import { color, corner, font, motion, space, density, stroke } from "../tokens.stylex.ts"
 import { ShowThumbnail } from "./Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { countLabel, labels, localeSource } from "../Locale.ts"
@@ -70,7 +70,7 @@ const styles = stylex.create({
 		textDecoration: "underline",
 		textUnderlineOffset: 2,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		borderRadius: `calc(${corner.control} - 2px)`,
 	},
 	dismiss: {
@@ -86,7 +86,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 })
 

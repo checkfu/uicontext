@@ -31,7 +31,7 @@ const styles = stylex.create({
 		position: "relative", display: "flex", flexDirection: "column", gap: space.md, height: "100%", boxSizing: "border-box", padding: space.xl, borderRadius: `calc(${corner.card} + 4px)`,
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, color: color.fg, textDecoration: "none",
 		boxShadow: { default: "none", [fine]: { default: "none", ":hover": elevation.raised } },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2,
 		transitionProperty: "box-shadow, transform", transitionDuration: motion.base, transitionTimingFunction: motion.easeOut,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 	},

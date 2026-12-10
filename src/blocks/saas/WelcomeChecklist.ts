@@ -137,7 +137,7 @@ const styles = stylex.create({
 		transitionDuration: motion.base,
 		transitionTimingFunction: motion.easeOut,
 		transform: { default: null, ":active": `scale(${motion.press})` },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 		// a finger gets a bigger target than the drawn circle
 		position: "relative",
@@ -158,7 +158,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		borderRadius: corner.tag,
 		minHeight: { default: null, "@media (pointer: coarse)": 32 },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 4,
 	},
 	stepTitle: { fontSize: font.base, fontWeight: weight.medium, overflowWrap: "anywhere" },
@@ -182,7 +182,7 @@ const styles = stylex.create({
 		textDecoration: "none",
 		transitionProperty: "background-color, border-color",
 		transitionDuration: motion.fast,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 	helpIcon: {

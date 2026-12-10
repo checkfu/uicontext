@@ -20,7 +20,7 @@ const styles = stylex.create({
 	tabs: { display: "flex", gap: space.xs, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, overflowX: "auto", scrollbarWidth: "none" },
 	tab: {
 		position: "relative", display: "inline-flex", alignItems: "center", blockSize: `calc(${density.control} + 12px)`, paddingInline: space.md, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: "none",
-		fontSize: font.sm, fontWeight: weight.medium, whiteSpace: "nowrap", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2, borderRadius: `calc(${corner.control} - 2px)`,
+		fontSize: font.sm, fontWeight: weight.medium, whiteSpace: "nowrap", outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2, borderRadius: `calc(${corner.control} - 2px)`,
 		transitionProperty: "color", transitionDuration: motion.fast,
 	},
 	tabOn: { color: color.fg, boxShadow: `inset 0 -2px 0 ${color.fg}` },

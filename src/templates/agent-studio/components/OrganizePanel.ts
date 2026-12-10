@@ -64,7 +64,7 @@ const styles = stylex.create({
 	field: {
 		flexGrow: 1, minWidth: 0, minBlockSize: density.control, paddingInline: space.md, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.controlLine,
 		borderRadius: corner.control, backgroundColor: color.panel, color: color.fg, fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	hint: { margin: 0, fontSize: font.sm, color: color.muted },
 	error: { margin: 0, fontSize: font.sm, color: color.danger },

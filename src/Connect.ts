@@ -196,7 +196,7 @@ const styles = stylex.create({
 		height: 14,
 		margin: 0,
 		accentColor: color.accent,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 	optionNote: { color: color.faint, fontSize: font.sm },

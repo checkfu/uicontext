@@ -51,7 +51,7 @@ const styles = stylex.create({
 	chipText: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0, paddingInlineStart: space.xxs },
 	remove: { display: "grid", placeItems: "center", flexShrink: 0, width: 20, height: 20, padding: 0, borderWidth: 0, borderRadius: corner.pill,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.muted, cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
 	input: { flexGrow: 1, flexBasis: "8rem", minWidth: "6rem", height: `calc(${density.control} - 4px)`, padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg,
 		fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, outline: "none" },
 	list: { position: "absolute", insetInlineStart: 0, top: "100%", zIndex: 5, display: "grid", width: "min(100%, 22rem)", maxHeight: "16rem", overflowY: "auto",

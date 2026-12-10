@@ -9,7 +9,7 @@ import { ActorKind, Member } from "./domain/Actor.ts"
 import { field } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { formatCount } from "./domain/Format.ts"
-import { color, corner, font, space, density, weight } from "./tokens.stylex.ts"
+import { color, corner, font, space, density, weight, stroke } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { sessionLabels } from "./locale/en/session.ts"
 
@@ -465,7 +465,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: font.sm,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	or: { display: "flex", alignItems: "center", gap: space.md, fontSize: font.sm, color: color.faint, "::before": { content: '""', flexGrow: 1, height: 1, backgroundColor: color.line }, "::after": { content: '""', flexGrow: 1, height: 1, backgroundColor: color.line } },
 	alt: { display: "flex", flexDirection: "column", gap: space.sm },
@@ -482,7 +482,7 @@ const styles = stylex.create({
 		textUnderlineOffset: 2,
 		cursor: "pointer",
 		minHeight: { default: null, "@media (pointer: coarse)": density.control },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 })
 

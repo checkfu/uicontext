@@ -8,7 +8,7 @@ import { PermissionRequest } from "../../../PermissionSheet.ts"
 import { RunSummary } from "../../../RunSummary.ts"
 import { Thinking } from "../../../Stream.ts"
 import { sx, liveRegion } from "../../../Sx.ts"
-import { color, corner, font, motion, space, family } from "../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, family, stroke } from "../../../tokens.stylex.ts"
 import { timeZone } from "../../shared/clock.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { type App, agentName, type Entry, type Task, type TaskDetail } from "../domain/Work.ts"
@@ -34,7 +34,7 @@ const styles = stylex.create({
 		display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: 32, paddingInline: space.sm, marginInline: `calc(-1 * ${space.sm})`, borderRadius: corner.control,
 		color: color.muted, fontSize: font.sm, textDecoration: "none",
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 	},
 	eventIcon: { display: "grid", flexShrink: 0, color: color.faint },

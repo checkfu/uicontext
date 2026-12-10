@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
-import { color, corner, font, motion, space, weight } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, weight, stroke } from "./tokens.stylex.ts"
 import { type Persona, PersonaAvatar, type PersonaState } from "./Persona.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { agentListLabels } from "./locale/en/agentList.ts"
@@ -42,7 +42,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 		transform: { default: "none", ":active": `scale(calc((1 + ${motion.press}) / 2))` },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 		cursor: "pointer",
 		width: "100%",
@@ -81,7 +81,7 @@ const styles = stylex.create({
 	pin: {
 		position: "relative", display: "flex", flexDirection: "column", alignItems: "center", gap: space.sm, scrollSnapAlign: "start",
 		minWidth: 0, paddingBlock: space.md, paddingInline: space.xs, borderRadius: corner.card, color: color.muted, textDecoration: "none",
-		fontSize: font.xs, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+		fontSize: font.xs, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
 		transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 	},

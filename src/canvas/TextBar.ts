@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "../Sx.ts"
-import { color, corner, elevation, font, motion, space, weight } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, weight, stroke } from "../tokens.stylex.ts"
 import { labels } from "../locale/labels.ts"
 import { viewportLabels } from "../locale/en/viewport.ts"
 import type { Shape } from "./Scene.ts"
@@ -43,7 +43,7 @@ const styles = stylex.create({
 		color: "inherit",
 		fontSize: font.sm,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 		scale: { default: 1, ":active": 0.94 },
 		transitionProperty: "scale",

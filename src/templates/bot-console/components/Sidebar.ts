@@ -30,7 +30,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		fontSize: font.sm, fontWeight: weight.medium, textDecoration: "none",
 		transitionProperty: "background-color, color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 	},
 	current: { color: color.fg, backgroundColor: { default: color.selected, [fine]: { default: color.selected, ":hover": color.selected } } },
@@ -46,7 +46,7 @@ const styles = stylex.create({
 	groups: { display: "flex", flexDirection: "column", gap: 1, margin: 0, padding: 0, listStyle: "none" },
 	group: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, paddingBlock: space.sm, paddingInline: space.md, borderRadius: `calc(${corner.card} - 4px)`, color: color.fg, textDecoration: "none",
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2 },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2 },
 	faces: { display: "flex", flexShrink: 0, width: 40 },
 	face: { marginInlineStart: -10, ":first-child": { marginInlineStart: 0 } },
 	groupText: { display: "flex", flexDirection: "column", minWidth: 0, flexGrow: 1 },
@@ -54,7 +54,7 @@ const styles = stylex.create({
 	groupPreview: { color: color.muted, fontSize: font.xs, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	dot: { flexShrink: 0, width: 8, height: 8, borderRadius: corner.pill, backgroundColor: color.info },
 	plus: { display: "grid", placeItems: "center", width: { default: 24, [coarse]: 36 }, height: { default: 24, [coarse]: 36 }, borderRadius: corner.tag, color: color.muted, textDecoration: "none",
-		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } }, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } }, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
 	foot: { display: "flex", flexDirection: "column", gap: 1, paddingInline: space.md, paddingTop: space.sm, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 })
 

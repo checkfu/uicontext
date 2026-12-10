@@ -167,7 +167,7 @@ const styles = stylex.create({
 		fontSize: font.xs,
 		fontWeight: weight.semibold,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 	arrow: { color: color.muted, inlineSize: 10 },

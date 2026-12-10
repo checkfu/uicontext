@@ -47,7 +47,7 @@ const styles = stylex.create({
 	name: { display: "grid", gap: space.xxs, minWidth: 0 },
 	link: {
 		color: color.fg, fontWeight: weight.medium, fontSize: font.sm, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-		outline: "none", "::after": { content: '""', position: "absolute", inset: 0 }, ":focus-visible::after": { outline: `2px solid ${color.focusRing}`, outlineOffset: -2, borderRadius: corner.control },
+		outline: "none", "::after": { content: '""', position: "absolute", inset: 0 }, ":focus-visible::after": { outline: `${stroke.focus} solid ${color.focusRing}`, outlineOffset: -2, borderRadius: corner.control },
 	},
 	meta: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	cell: { fontSize: font.sm, color: color.muted, whiteSpace: "nowrap", display: { default: "block", [narrow]: "none" } },

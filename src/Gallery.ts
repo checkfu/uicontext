@@ -152,7 +152,7 @@ const styles = stylex.create({
 		backgroundColor: stylex.firstThatWorks(galleryVars.cardBackground, color.overlay),
 		color: color.fg,
 		boxShadow: { default: elevation.card, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": elevation.raised } },
-		outline: { default: "none", ":has(:focus-visible)": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":has(:focus-visible)": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 		transitionProperty: "box-shadow, border-color, transform",
 		transitionDuration: motion.fast,
@@ -219,7 +219,7 @@ const styles = stylex.create({
 		textOverflow: "ellipsis",
 		whiteSpace: "nowrap",
 		textUnderlineOffset: 2,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	create: {
 		display: "flex",
@@ -239,7 +239,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		fontWeight: weight.medium,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	plus: { fontSize: font.lg, lineHeight: 1 },
 })

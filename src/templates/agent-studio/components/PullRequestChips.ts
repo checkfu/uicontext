@@ -28,7 +28,7 @@ const styles = stylex.create({
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: { default: color.line, ":hover": { default: color.line, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 		backgroundColor: color.panel, color: color.fg, fontSize: font.sm, textDecoration: "none", overflowWrap: "anywhere",
 		transitionProperty: "border-color", transitionDuration: motion.fast,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	state: { fontWeight: weight.semibold },
 	open: { color: color.success },

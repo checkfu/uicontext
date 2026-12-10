@@ -42,7 +42,7 @@ const styles = stylex.create({
 	brand: {
 		display: "inline-flex", alignItems: "center", gap: space.md, color: color.fg, textDecoration: "none", fontWeight: `calc(${weight.semibold} + 50)`, fontSize: font.lg, letterSpacing: "-0.02em",
 		whiteSpace: "nowrap", minBlockSize: 40, paddingInline: space.xs, borderRadius: corner.control, flexShrink: 0,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	brandName: { display: { default: "inline", [tiny]: "none" } },
 	mark: { inlineSize: 26, blockSize: 26, flexShrink: 0 },
@@ -52,7 +52,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		textDecoration: "none", fontSize: font.sm, fontWeight: weight.medium,
 		transitionProperty: "color, background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
 	},
 	navCurrent: { color: color.fg },
 	sale: { color: { default: color.danger, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.danger } } },
@@ -71,7 +71,7 @@ const styles = stylex.create({
 		borderWidth: 0, borderRadius: corner.control, padding: 0, color: color.fg, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, cursor: "pointer", textDecoration: "none",
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		transform: { default: null, ":active": `scale(${motion.press})` },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
 	},
 	menuButton: { display: { default: "none", [narrow]: "grid" } },
 	badge: {
@@ -92,7 +92,7 @@ const styles = stylex.create({
 	footText: { margin: 0, lineHeight: 1.55 },
 	footList: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: space.sm },
 	footLink: { color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: "none", display: "inline-flex", minBlockSize: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 36 }, alignItems: "center",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
 	menu: { display: "grid", gap: space.xl },
 	menuSearch: { position: "relative", display: "flex", alignItems: "center" },
 	menuSearchInput: { inlineSize: "100%" },
@@ -100,7 +100,7 @@ const styles = stylex.create({
 	menuLink: {
 		display: "flex", alignItems: "center", justifyContent: "space-between", minBlockSize: 48, paddingInline: space.xs, color: color.fg, textDecoration: "none",
 		fontSize: font.lg, fontWeight: weight.medium, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
 	},
 	menuQuiet: { fontSize: font.base, color: color.muted },
 })

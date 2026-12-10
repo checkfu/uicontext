@@ -315,7 +315,7 @@ const styles = stylex.create({
 		paddingInline: { default: space.xl, [narrow]: space.md },
 	},
 	trail: { display: "flex", alignItems: "center", gap: space.sm, flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.base, fontWeight: weight.medium },
-	crumb: { flexShrink: 1, minWidth: 0, maxWidth: "40%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: "none", borderRadius: corner.tag, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+	crumb: { flexShrink: 1, minWidth: 0, maxWidth: "40%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: "none", borderRadius: corner.tag, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
 	crumbSep: { flexShrink: 0, color: color.faint },
 	title: { flexShrink: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	column: { boxSizing: "border-box", width: "100%", maxWidth: "46rem", marginInline: "auto", paddingInline: { default: space.xl, [narrow]: space.md } },
@@ -403,7 +403,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 })
 

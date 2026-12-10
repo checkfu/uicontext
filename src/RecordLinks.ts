@@ -20,7 +20,7 @@ import {
 	titleOf,
 } from "./RecordLinks.core.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, weight, stroke } from "./tokens.stylex.ts"
 
 const { t } = labels(recordLinksLabels)
 
@@ -51,7 +51,7 @@ const styles = stylex.create({
 		// a finger's tap reaches the row's height and past it, the line of text alone is too short
 		"--tap": { default: "100%", "@media (pointer: coarse)": "44px" },
 		"::before": { content: '""', position: "absolute", insetInline: 0, top: "50%", height: "var(--tap)", translate: "0 -50%" },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2, borderRadius: `calc(${corner.tag} - 2px)`,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2, borderRadius: `calc(${corner.tag} - 2px)`,
 	},
 	title: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: weight.medium, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
 	site: { flexShrink: 0, color: color.faint, fontSize: font.xs },

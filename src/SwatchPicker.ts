@@ -54,7 +54,7 @@ const styles = stylex.create({
 	focus: {
 		outline: {
 			default: "none",
-			":has(input:focus-visible)": `2px solid ${color.focusRing}`,
+			":has(input:focus-visible)": `${stroke.focus} solid ${color.focusRing}`,
 		},
 		outlineOffset: 5,
 	},

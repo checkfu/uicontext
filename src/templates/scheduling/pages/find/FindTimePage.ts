@@ -90,7 +90,7 @@ const styles = stylex.create({
 	day: {
 		display: "grid", justifyItems: "center", gap: 2, minInlineSize: 72, paddingBlock: space.sm, paddingInline: space.md, borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "solid",
 		borderColor: color.line, backgroundColor: color.panel, color: color.fg, fontFamily: "inherit", cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	dayOn: { borderColor: color.fg, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.fg}` },
 	dayName: { fontSize: font.xs, color: color.muted },

@@ -235,7 +235,7 @@ const styles = stylex.create({
 		color: color.accent,
 		fontSize: font.sm,
 		textUnderlineOffset: 2,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 })
 
@@ -505,7 +505,7 @@ const previewStyles = stylex.create({
 	frame: {
 		position: "relative", display: "block", width: "100%", aspectRatio: "16 / 10", padding: 0, overflow: "hidden",
 		borderWidth: 0, borderRadius: corner.card, backgroundColor: color.raised, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
-		cursor: "zoom-in", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
+		cursor: "zoom-in", outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2,
 		transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		transform: { default: "none", ":active": `scale(calc((1 + ${motion.press}) / 2))` },
 	},

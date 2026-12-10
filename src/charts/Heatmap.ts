@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx } from "../Sx.ts"
-import { color, corner, font, space } from "../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
 import { chart } from "./chart.stylex.ts"
 import { ChartDay, ChartFormat, ChartStatus } from "./Data.ts"
 import { formatTime, formatValue } from "./Format.ts"
@@ -123,7 +123,7 @@ const gridOf = (props: HeatmapProps, width: number): Grid => {
 
 const styles = stylex.create({
 	scroller: { minWidth: 0, inlineSize: "100%" },
-	grid: { position: "relative", inlineSize: "fit-content", maxInlineSize: "100%", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 4, borderRadius: `calc(${corner.tag} - 2px)`, touchAction: "manipulation" },
+	grid: { position: "relative", inlineSize: "fit-content", maxInlineSize: "100%", outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 4, borderRadius: `calc(${corner.tag} - 2px)`, touchAction: "manipulation" },
 	svg: { display: "block", overflow: "visible" },
 	cell: { shapeRendering: "geometricPrecision", cursor: "default" },
 	l0: { fill: chart.q0 },

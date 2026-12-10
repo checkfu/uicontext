@@ -31,13 +31,13 @@ const styles = stylex.create({
 		cursor: { default: "pointer", ":disabled": "not-allowed" }, fontFamily: "inherit", fontSize: font.lg,
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		transform: { default: null, ":active:not(:disabled)": `scale(${motion.press})` },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
 	},
 	count: {
 		inlineSize: "2.75rem", blockSize: "100%", padding: 0, borderWidth: 0, textAlign: "center", backgroundColor: "transparent", color: color.fg,
 		fontFamily: "inherit", fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" }, fontVariantNumeric: "tabular-nums", MozAppearance: "textfield",
 		"::-webkit-inner-spin-button": { appearance: "none", margin: 0 }, "::-webkit-outer-spin-button": { appearance: "none", margin: 0 },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
 	},
 })
 

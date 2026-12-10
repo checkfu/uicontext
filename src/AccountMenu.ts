@@ -85,7 +85,7 @@ const styles = stylex.create({
 		letterSpacing: "-0.01em",
 		textAlign: "start",
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 	triggerOpen: { backgroundColor: color.hover },

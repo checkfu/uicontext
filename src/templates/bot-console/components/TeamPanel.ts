@@ -33,7 +33,7 @@ const styles = stylex.create({
 	waiting: {
 		display: "flex", flexDirection: "column", gap: space.xxs, padding: space.md, borderRadius: corner.card, textDecoration: "none", color: color.fg,
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.raised,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	waitingTitle: { fontWeight: weight.semibold, fontSize: font.sm },
 	waitingText: { color: color.muted, fontSize: font.sm },
