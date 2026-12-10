@@ -40,7 +40,8 @@ it("loads the next page once, however often it's pressed", async () => {
 	// a synchronous click, so it lands inside the 700ms the page takes
 	button.click()
 	await until(() => m.root.querySelectorAll("li").length === 16, "one page arrives")
-	await new Promise((r) => setTimeout(r, 900))
+	// once the button is ready again, the second click has had its chance to fetch
+	await until(() => button.getAttribute("aria-disabled") !== "true", "the button is ready again")
 	expect(m.root.querySelectorAll("li")).toHaveLength(16)
 	expect(m.root.textContent).toContain("Showing 16 of 23 orders")
 })

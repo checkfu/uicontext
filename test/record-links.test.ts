@@ -2,7 +2,7 @@ import { Story } from "effect/ui/testing"
 import { describe, expect, it } from "vitest"
 import { RecordLinksMessage, shownLinks } from "../src/RecordLinks.core.ts"
 import { normalizeUrl, RecordLinks, RecordLinksEvents, type RecordLinksProps, siteOf, titleOf } from "../src/RecordLinks.ts"
-import { renderHtml } from "./kitHarness.ts"
+import { ssr } from "./kit-harness.ts"
 
 // Links on a record: what counts as an address, what a link is called, and each request's life.
 
@@ -56,7 +56,7 @@ describe("RecordLinks", () => {
 	})
 
 	it("renders each link opening in a new tab, with its site and a named Remove", async () => {
-		const html = await renderHtml(RecordLinks, props)
+		const html = await ssr(RecordLinks, props)
 		expect(html).toContain('href="https://code.example/acme/checkout/pull/311"')
 		expect(html).toContain('target="_blank"')
 		expect(html).toContain("code.example")

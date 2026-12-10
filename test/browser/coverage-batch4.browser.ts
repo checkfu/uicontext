@@ -36,8 +36,7 @@ it("puts a row back with Escape", async () => {
 	await userEvent.keyboard(" ")
 	await userEvent.keyboard("{ArrowUp}")
 	await userEvent.keyboard("{Escape}")
-	await new Promise((r) => setTimeout(r, 100))
-	expect(rows(m.root)[3]).toBe("Audit log export")
+	await until(() => rows(m.root)[3] === "Audit log export", "Escape puts it back")
 })
 
 it("renames with Enter, and Escape puts the old name back", async () => {

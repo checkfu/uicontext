@@ -57,7 +57,8 @@ it("double-click moves one, and an item that can't move stays", async () => {
 	await until(() => text().includes("Columns: Order · Date · Total · Status"), "Status joins the end")
 	// the pointer won't act on an aria-disabled item, so send the event itself
 	option("Order").dispatchEvent(new MouseEvent("dblclick", { bubbles: true }))
-	await new Promise((resolve) => setTimeout(resolve, 50))
-	expect(text()).toContain("Columns: Order · Date · Total · Status")
+	// Status goes back after that double-click is handled, so Order still leading shows it stayed
+	await userEvent.dblClick(option("Status"))
+	await until(() => text().includes("Columns: Order · Date · Total") && !text().includes("Total · Status"), "Status goes back, and Order stays")
 	expect(option("Order").getAttribute("aria-disabled")).toBe("true")
 })

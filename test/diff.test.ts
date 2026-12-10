@@ -22,7 +22,7 @@ import {
 	InlineDiff,
 	visibleRows,
 } from "../src/Diff.ts"
-import { agentPage, renderHtml, run, serverHtml } from "./kitHarness.ts"
+import { agentPage, run, serverHtml, ssr } from "./kit-harness.ts"
 
 const before = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"].join("\n")
 const after = ["a", "B", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n"].join("\n")
@@ -82,12 +82,12 @@ describe("K-DIFF's algorithm", () => {
 
 describe("K-DIFF", () => {
 	it("server-renders removed text as <del> and added text as <ins>, with numbers for code", async () => {
-		const html = await renderHtml(Diff, { id: "d", before: "let a = 1", after: "let a = 2", title: "main.ts" })
+		const html = await ssr(Diff, { id: "d", before: "let a = 1", after: "let a = 2", title: "main.ts" })
 		expect(html).toContain("<del")
 		expect(html).toContain("<ins")
 		expect(html).toContain('aria-label="main.ts"')
 		expect(html).toContain('aria-label="1 added"')
-		const same = await renderHtml(Diff, { id: "d", before: "x", after: "x" })
+		const same = await ssr(Diff, { id: "d", before: "x", after: "x" })
 		expect(same).toContain("No changes.")
 		const inline = await serverHtml((h) => InlineDiff(h, { before: "a calm page", after: "a quiet page" }))
 		expect(inline).toMatch(/<del[^>]*>calm<\/del><ins[^>]*>quiet<\/ins>/u)
@@ -191,10 +191,10 @@ describe("K-DIFF at scale", () => {
 
 	it("draws 500 lines, then more on request, and waits to diff a very large file", async () => {
 		const after = long(1200, (i) => `row ${i}`)
-		const html = await renderHtml(Diff, { id: "big", before: "", after })
+		const html = await ssr(Diff, { id: "big", before: "", after })
 		expect(html).toContain("700 more lines in this change")
 		expect(html).toContain("Show 500 more")
-		const waiting = await renderHtml(Diff, { id: "huge", before: long(3000, (i) => `a${i}`), after: long(3000, (i) => `b${i}`) })
+		const waiting = await ssr(Diff, { id: "huge", before: long(3000, (i) => `a${i}`), after: long(3000, (i) => `b${i}`) })
 		expect(waiting).toContain("Load the diff")
 		expect(waiting).not.toContain("<del")
 		await Effect.runPromise(
@@ -236,7 +236,7 @@ describe("K-DIFF line comments", () => {
 	const props = { id: "c", before, after, context: 2, can: ["comment" as const], comments: [{ id: "t1", side: "after" as const, line: 2, count: 3 }] }
 
 	it("shows a marker with its count, and asks to comment on a line", async () => {
-		const html = await renderHtml(Diff, props)
+		const html = await ssr(Diff, props)
 		expect(html).toContain('aria-label="3 comments on line 2"')
 		expect(html).toContain('aria-label="Comment on line 2"')
 		expect(html).toContain('aria-label="Comment on line 2 of the old version"')
@@ -272,8 +272,8 @@ describe("K-DIFF code", () => {
 	const code = { id: "f", title: "src/a.ts", path: "src/a.ts", before: "const a = 1\n// note\n", after: "const a = 2\n// note\nexport const b = \"x\"\n", language: "ts" }
 
 	it("colors the code on both sides, changed words included", async () => {
-		const plain = await renderHtml(Diff, { ...code, language: undefined } as never)
-		const html = await renderHtml(Diff, code)
+		const plain = await ssr(Diff, { ...code, language: undefined } as never)
+		const html = await ssr(Diff, code)
 		// "const" and "export" are keywords, the comment and the string get their own color
 		expect(html.match(/<span class="[^"]+">const<\/span>/gu)?.length ?? 0).toBeGreaterThanOrEqual(3)
 		expect(html).toMatch(/<span class="[^"]+">\/\/ note<\/span>/u)
@@ -284,12 +284,12 @@ describe("K-DIFF code", () => {
 	})
 
 	it("copies the path, and opens the file where the change starts", async () => {
-		const html = await renderHtml(Diff, { ...code, can: ["open", "copy"] })
+		const html = await ssr(Diff, { ...code, can: ["open", "copy"] })
 		expect(html).toContain('aria-label="Copy the path of src/a.ts"')
 		expect(html).toContain('aria-label="Open src/a.ts at line 1"')
-		expect(await renderHtml(Diff, code)).not.toContain("Copy the path")
+		expect(await ssr(Diff, code)).not.toContain("Copy the path")
 		// download saves the after text under the file's own name
-		const saving = await renderHtml(Diff, { ...code, can: ["download"] })
+		const saving = await ssr(Diff, { ...code, can: ["download"] })
 		expect(saving).toContain('aria-label="Download src/a.ts as it reads now"')
 		expect(saving).toContain('download="a.ts"')
 		expect(saving).toContain(`href="data:text/plain;charset=utf-8,${encodeURIComponent(code.after)}"`)
@@ -326,7 +326,7 @@ describe("ChangedFiles", () => {
 			{ path: "src/a.ts", before: "a", after: "b", comments: [{ id: "x", side: "after" as const, line: 1, count: 2 }] },
 			{ path: "src/b.ts", before: "", after: "new", status: "added" as const },
 		]
-		const html = await renderHtml(ChangedFiles, { id: "pr", files })
+		const html = await ssr(ChangedFiles, { id: "pr", files })
 		expect(html).toContain("2 files")
 		expect(html).toContain('aria-label="2 open comments"')
 		expect(html).toContain('aria-pressed="true"')
@@ -349,11 +349,11 @@ describe("ChangedFiles", () => {
 			{ path: "src/b.ts", before: "", after: "new", viewed: "changed" as const },
 			{ path: "src/c.ts", before: "c", after: "d" },
 		]
-		const html = await renderHtml(ChangedFiles, { id: "pr", files, can: ["view"] })
+		const html = await ssr(ChangedFiles, { id: "pr", files, can: ["view"] })
 		expect(html).toContain("1 of 3 viewed")
 		expect(html).toContain('aria-label="Viewed, src/a.ts"')
 		expect(html).toContain("Changed since you viewed it")
-		expect(await renderHtml(ChangedFiles, { id: "pr", files })).not.toContain("Viewed")
+		expect(await ssr(ChangedFiles, { id: "pr", files })).not.toContain("Viewed")
 		await Effect.runPromise(
 			Effect.scoped(
 				Effect.gen(function* () {
@@ -373,7 +373,7 @@ describe("ChangedFiles", () => {
 			before: Array.from({ length: 60 }, (_, l) => `const a${l} = ${l}`).join("\n"),
 			after: Array.from({ length: 60 }, (_, l) => `const a${l} = ${l % 2 === 0 ? l + 1 : l}`).join("\n"),
 		}))
-		const html = await renderHtml(ChangedFiles, { id: "pr", files })
+		const html = await ssr(ChangedFiles, { id: "pr", files })
 		expect(html).toContain('aria-setsize="300"')
 		expect(html).toContain('aria-label="src/file0.ts"')
 		expect(html).not.toContain('aria-label="src/file299.ts"')

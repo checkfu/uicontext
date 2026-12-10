@@ -6,7 +6,7 @@ import { userEvent } from "vitest/browser"
 import { Outcome } from "../../src/domain/Outcome.ts"
 import { Item, type Property, Value } from "../../src/Property.ts"
 import { DataGrid } from "../../src/DataGrid.ts"
-import { find, mount, until } from "./harness.ts"
+import { find, mount, until, frames } from "./harness.ts"
 
 // A pretend app that accepts every edit, so edits, pastes, fills and undo show in the cells. The
 // textarea beside the grid is where a test puts text on the real clipboard: select it, copy.
@@ -180,7 +180,7 @@ describe("Data Grid editing in the browser", () => {
 		const root = await start(560)
 		const viewport = root.querySelector<HTMLElement>('table[role="grid"]')!.parentElement!
 		viewport.scrollBy({ left: 150, behavior: "instant" })
-		await new Promise((resolve) => setTimeout(resolve, 300))
+		await frames()
 		for (const row of [1, 2, 3]) {
 			const title = root.querySelector<HTMLElement>(`tbody tr:nth-child(${row}) [role="rowheader"]`)!
 			const box = title.getBoundingClientRect()

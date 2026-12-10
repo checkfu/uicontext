@@ -84,7 +84,7 @@ let dispose = async () => {}
 afterEach(async () => {
 	await dispose()
 	// a stream outlives its last tile for a moment, in case the tile is only moving
-	await new Promise((resolve) => setTimeout(resolve, 600))
+	await until(() => streams.every((s) => s.getTracks().every((t) => t.readyState === "ended")), "every stream stops")
 	vi.restoreAllMocks()
 })
 
@@ -123,7 +123,10 @@ it("turns sharing off when the reader stops it from the browser's bar, and says 
 	await press(root, "Share your screen")
 	await until(() => streams.length === 1, "the screen is shared")
 	await find(root, 'li[aria-label="Ada Lovelace’s screen"] video')
-	streams[0]!.getVideoTracks()[0]!.dispatchEvent(new Event("ended"))
+	// as the browser does when its bar stops a share: the track ends, then says so
+	const shared = streams[0]!.getVideoTracks()[0]!
+	shared.stop()
+	shared.dispatchEvent(new Event("ended"))
 	await until(() => root.querySelector('[data-stopped="1"]') !== null, "sharing stops")
 	expect(root.querySelector('button[aria-label="Share your screen"]')).not.toBeNull()
 	expect(root.querySelector('[role="alert"]')).toBeNull()

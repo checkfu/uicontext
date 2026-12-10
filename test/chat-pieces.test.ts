@@ -7,7 +7,7 @@ import { fileKind, ProjectKnowledge, ProjectKnowledgeEvents } from "../src/chat/
 import { ArtifactPanel, ArtifactPanelEvents, ArtifactPanelMessage, type ArtifactPanelProps, artifactFilename, codeRuns, downloadHref, previewOf } from "../src/Artifact.ts"
 import { ConversationView, ConversationViewEvents, ConversationViewMessage, type ConversationViewProps } from "../src/Conversation.ts"
 import { callLabel, callSummary, type ToolCall, ToolCalls } from "../src/ToolCall.ts"
-import { renderHtml } from "./kitHarness.ts"
+import { ssr } from "./kit-harness.ts"
 
 // The pieces an AI chat is built from: tool-call rows, the artifact panel, sources and artifacts in a
 // reply, the composer's effort, and a project's knowledge.
@@ -36,9 +36,9 @@ describe("K-TOOL-CALL", () => {
 	})
 
 	it("folds finished calls under one line that counts each source once, and shows live ones as rows", async () => {
-		const done = await renderHtml(ToolCallsHost, { running: false })
+		const done = await ssr(ToolCallsHost, { running: false })
 		expect(done).toMatch(/2 tool calls<!--[^>]*--> · 3 sources|2 tool calls · 3 sources/u)
-		const live = await renderHtml(ToolCallsHost, { running: true })
+		const live = await ssr(ToolCallsHost, { running: true })
 		expect(live).not.toContain("2 tool calls")
 		expect(live).toContain("Reading 3 pages")
 	})
@@ -69,7 +69,7 @@ describe("K-ARTIFACT panel", () => {
 		}))))
 
 	it("previews a page in a sandbox that can't reach the app, and downloads it as a file", async () => {
-		const html = await renderHtml(ArtifactPanel, panel)
+		const html = await ssr(ArtifactPanel, panel)
 		expect(html).toMatch(/<iframe[^>]*sandbox="allow-scripts"/u)
 		expect(html).not.toContain("allow-same-origin")
 		expect(html).toContain('download="landing-page.html"')
@@ -112,7 +112,7 @@ describe("K-CONVERSATION sources and artifacts", () => {
 		}))))
 
 	it("turns markers into source chips, leaves unknown ones as text, and has no name line in a chat layout", async () => {
-		const html = await renderHtml(ConversationView, reply)
+		const html = await ssr(ConversationView, reply)
 		expect(html).toContain('aria-label="Source 1: Source 1 (site1.example)"')
 		expect(html).toContain("[9]")
 		expect(html).toContain("3 sources")

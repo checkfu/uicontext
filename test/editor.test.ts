@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest"
 import { Block, type Block as BlockT, fromMarkdown, revision } from "../src/Blocks.ts"
 import { agentRange, applyBlockType, Editor, EditorEvents, EditorMessage, type EditorProps, linkPages, menuItems, SeedBlockIds } from "../src/Editor.ts"
 import { BlocksView } from "../src/EditorBlocks.ts"
-import { agentPage, renderHtml, run, serverHtml } from "./kitHarness.ts"
+import { agentPage, run, serverHtml, ssr } from "./kit-harness.ts"
 
 const ids = () => {
 	let n = 0
@@ -31,7 +31,7 @@ const story = <A>(p: EditorProps, f: (s: Story.Steps<typeof Editor>) => A) =>
 
 describe("K-EDITOR", () => {
 	it("server-renders the blocks as plain elements, with the live editor waiting", async () => {
-		const html = await renderHtml(Editor, {
+		const html = await ssr(Editor, {
 			...props,
 			blocks: [...doc, { id: "x", type: "paragraph", content: [{ text: "<script>alert(1)</script>", href: "javascript:alert(1)" }] }],
 		})
@@ -43,7 +43,7 @@ describe("K-EDITOR", () => {
 		// content is text, never markup, and an unsafe link is no link
 		expect(html).toContain("&lt;script&gt;")
 		expect(html).not.toContain("javascript:")
-		const readOnly = await renderHtml(Editor, { ...props, readOnly: true })
+		const readOnly = await ssr(Editor, { ...props, readOnly: true })
 		expect(readOnly).not.toContain('contenteditable="true"')
 		expect(readOnly).toContain("Ship it")
 	})

@@ -4,7 +4,7 @@ import { Story, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { Inbox, InboxEvents, InboxItem, InboxMessage, type InboxProps } from "../src/Inbox.ts"
-import { agentPage, renderHtml, run } from "./kitHarness.ts"
+import { agentPage, run, ssr } from "./kit-harness.ts"
 
 // K-INBOX as the list of what waits on the person across sessions: a row's answers (Allow, Deny)
 // are buttons on the row while it's open, and an agent's answer names the row.
@@ -42,14 +42,14 @@ const props: InboxProps = { label: "Needs you", items, now: "2026-11-29T12:00:00
 
 describe("K-INBOX answers", () => {
 	it("shows an open row's answers as buttons in a named group, and none on a closed row", async () => {
-		const html = await renderHtml(Inbox, props)
+		const html = await ssr(Inbox, props)
 		expect(html).toContain('aria-label="Answer: Deploy the fix"')
 		expect(html).toMatch(/<button type="button"[^>]*>Deny<\/button>/u)
 		expect(html).not.toContain('aria-label="Answer: Email finance"')
 	})
 
 	it("leaves out read and done where the app has none: no buttons, keys or Mark all read", async () => {
-		const html = await renderHtml(Inbox, { ...props, tools: { read: false, done: false } })
+		const html = await ssr(Inbox, { ...props, tools: { read: false, done: false } })
 		expect(html).not.toContain("Done (e)")
 		expect(html).not.toContain("Mark read (u)")
 		expect(html).not.toContain("Mark all read")

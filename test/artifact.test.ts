@@ -14,7 +14,7 @@ import {
 	ArtifactViewerMessage,
 	type ArtifactViewerProps,
 } from "../src/Artifact.ts"
-import { agentPage, renderHtml, run } from "./kitHarness.ts"
+import { agentPage, run, ssr } from "./kit-harness.ts"
 
 const card: ArtifactCardProps = {
 	id: "f1",
@@ -62,23 +62,23 @@ describe("K-ARTIFACT", () => {
 		))
 
 	it("server-renders a link title when it has a URL, and each status", async () => {
-		const linked = await renderHtml(ArtifactCard, { ...card, href: "/files/f1", origin: { label: "From: Board prep", href: "/tasks/9" } })
+		const linked = await ssr(ArtifactCard, { ...card, href: "/files/f1", origin: { label: "From: Board prep", href: "/tasks/9" } })
 		expect(linked).toMatch(/<a href="\/files\/f1"[^>]*>Q3 board deck<\/a>/u)
 		expect(linked).toContain('aria-label="Actions for Q3 board deck"')
 		expect(linked).toContain("From: Board prep")
-		const unsafe = await renderHtml(ArtifactCard, { ...card, href: "javascript:alert(1)" })
+		const unsafe = await ssr(ArtifactCard, { ...card, href: "javascript:alert(1)" })
 		expect(unsafe).not.toContain("javascript:")
-		const blocked = await renderHtml(ArtifactCard, { ...card, status: "blocked", layout: "tile", preview: { src: "/x.png", alt: "x" } })
+		const blocked = await ssr(ArtifactCard, { ...card, status: "blocked", layout: "tile", preview: { src: "/x.png", alt: "x" } })
 		expect(blocked).toContain("Blocked by content rules")
 		expect(blocked).not.toContain("/x.png")
-		const generating = await renderHtml(ArtifactCard, { ...card, status: "generating", progress: 0.4 })
+		const generating = await ssr(ArtifactCard, { ...card, status: "generating", progress: 0.4 })
 		expect(generating).toContain("<progress")
-		const deleted = await renderHtml(ArtifactCard, { ...card, status: "deleted" })
+		const deleted = await ssr(ArtifactCard, { ...card, status: "deleted" })
 		expect(deleted).not.toContain("Actions for")
 	})
 
 	it("shows the viewer's content, versions, a notice with choices, and pending edits", async () => {
-		const html = await renderHtml(ArtifactViewer, {
+		const html = await ssr(ArtifactViewer, {
 			...viewer,
 			notice: { tone: "warning", text: "Updated while you were editing.", actions: [{ id: "reload", label: "Reload" }] },
 			pendingEdits: 2,
@@ -87,10 +87,10 @@ describe("K-ARTIFACT", () => {
 		expect(html).toContain('aria-label="Version"')
 		expect(html).toContain("Updated while you were editing.")
 		expect(html).toContain("2 unsaved edits")
-		const frame = await renderHtml(ArtifactViewer, { ...viewer, content: { _tag: "Frame", src: "https://pages.example.com/p/1", title: "Report" } })
+		const frame = await ssr(ArtifactViewer, { ...viewer, content: { _tag: "Frame", src: "https://pages.example.com/p/1", title: "Report" } })
 		expect(frame).toContain('sandbox="allow-scripts allow-popups allow-forms"')
 		expect(frame).not.toContain("allow-same-origin")
-		const gone = await renderHtml(ArtifactViewer, { ...viewer, status: "unavailable" })
+		const gone = await ssr(ArtifactViewer, { ...viewer, status: "unavailable" })
 		expect(gone).toContain("isn't available")
 		expect(gone).not.toContain("Revenue")
 	})

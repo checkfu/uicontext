@@ -274,7 +274,8 @@ describe("the gutter's handles", () => {
 		await until(menuOpen, "the block menu opens")
 		const popup = () => document.querySelector<HTMLElement>("[data-block-handle] [data-menu-popup], [data-block-handle] [role='menu']")!
 		await until(() => popup() !== null && popup().getBoundingClientRect().width > 0, "the menu shows")
-		await new Promise((r) => setTimeout(r, 250))
+		// measured where it rests, after its entrance
+		await until(() => popup().getAnimations({ subtree: true }).every((a) => a.playState !== "running"), "the menu settles")
 		const menu = popup().getBoundingClientRect()
 		const handle = document.querySelector("[data-block-handle] button")!.getBoundingClientRect()
 		const line = mounted.root.querySelector(`[data-block="h"]`)!.getBoundingClientRect()

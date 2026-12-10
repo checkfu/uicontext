@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest"
 import { Calendar, CalendarEvents, CalendarMessage, type CalendarProps, monthOf, shiftMonth, weeksOf } from "../src/Calendar.ts"
 import { Gallery, GalleryEvents, GalleryMessage, type GalleryProps } from "../src/Gallery.ts"
 import type { Item, Property } from "../src/Property.ts"
-import { agentPage, renderHtml, run, serverHtml } from "./kitHarness.ts"
+import { agentPage, run, serverHtml, ssr } from "./kit-harness.ts"
 
 // K-GALLERY and K-CALENDAR: records as cards, and records on a month of days.
 
@@ -35,7 +35,7 @@ const calendar: CalendarProps = {
 
 describe("K-GALLERY", () => {
 	it("renders independently focusable record actions and URL fields", async () => {
-		const html = await renderHtml(Gallery, {
+		const html = await ssr(Gallery, {
 			...gallery,
 			records: items.map((item) => ({ ...item, values: { ...item.values, web: "https://example.test" } })),
 			fields: [{ key: "web", label: "Website", kind: "url" }],
@@ -46,7 +46,7 @@ describe("K-GALLERY", () => {
 	})
 
 	it("renders a list of cards: links where records have one, a cover, and the first fields", async () => {
-		const html = await renderHtml(Gallery, gallery)
+		const html = await ssr(Gallery, gallery)
 		expect(html).toMatch(/<ul [^>]*aria-label="Projects"/u)
 		expect(html).toMatch(/<a href="\/r\/r1"/u)
 		expect(html).toMatch(/<img [^>]*src="\/a.png"/u)
@@ -87,16 +87,16 @@ describe("K-CALENDAR reads its date field from the view", () => {
 	]
 
 	it("places records on view.start, and on the first date field without one", async () => {
-		const byStart = await renderHtml(Calendar, { ...calendar, records: both, fields: two, view: { start: "start" } })
+		const byStart = await ssr(Calendar, { ...calendar, records: both, fields: two, view: { start: "start" } })
 		expect(byStart).toMatch(/datetime="2026-12-02".*Kickoff/su)
 		expect(byStart).toContain('aria-label="Tasks by Start"')
-		const byDue = await renderHtml(Calendar, { ...calendar, records: both, fields: two })
+		const byDue = await ssr(Calendar, { ...calendar, records: both, fields: two })
 		expect(byDue).toContain('aria-label="Tasks by Due"')
 		expect(byDue).toMatch(/datetime="2026-12-20".*Kickoff/su)
 	})
 
 	it("leaves out what the view's filter does", async () => {
-		const html = await renderHtml(Calendar, {
+		const html = await ssr(Calendar, {
 			...calendar,
 			records: both,
 			fields: two,
@@ -122,7 +122,7 @@ describe("K-CALENDAR", () => {
 	})
 
 	it("renders a native table with weekday headers, today marked, and records on their days", async () => {
-		const html = await renderHtml(Calendar, calendar)
+		const html = await ssr(Calendar, calendar)
 		expect(html).toContain("December 2026")
 		expect(html).toMatch(/<table [^>]*aria-labelledby=/u)
 		expect(html).toMatch(/<th scope="col" abbr="Sunday"[^>]*>Sun<\/th>/u)
@@ -137,7 +137,7 @@ describe("K-CALENDAR", () => {
 	})
 
 	it("leads a timed record's chip with its time, and shows a toned choice as its dot", async () => {
-		const html = await renderHtml(Calendar, {
+		const html = await ssr(Calendar, {
 			...calendar,
 			records: [{ id: "a1", title: "Lena Hoffmann", values: { due: "2026-12-08T09:30", who: "anna" } }],
 			fields: [
@@ -152,7 +152,7 @@ describe("K-CALENDAR", () => {
 
 	it("never reads the clock while rendering: today comes from props, or after hydration", async () => {
 		const { today: _today, ...withoutToday } = calendar
-		const html = await renderHtml(Calendar, withoutToday)
+		const html = await ssr(Calendar, withoutToday)
 		expect(html).toContain("December 2026")
 		expect(html).not.toContain("aria-current")
 		await Effect.runPromise(
@@ -167,7 +167,7 @@ describe("K-CALENDAR", () => {
 	})
 
 	it("says when there's no date field to place records on", async () => {
-		const html = await renderHtml(Calendar, { ...calendar, fields: properties.filter((p) => p.kind !== "date") })
+		const html = await ssr(Calendar, { ...calendar, fields: properties.filter((p) => p.kind !== "date") })
 		expect(html).toContain("No date field")
 	})
 

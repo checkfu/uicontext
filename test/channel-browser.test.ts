@@ -2,7 +2,7 @@ import { Story } from "effect/ui/testing"
 import { describe, expect, it } from "vitest"
 import { ChannelBrowserMessage, shownChannels } from "../src/ChannelBrowser.core.ts"
 import { ChannelBrowser, ChannelBrowserEvents, type ChannelBrowserProps } from "../src/ChannelBrowser.ts"
-import { renderHtml } from "./kitHarness.ts"
+import { ssr } from "./kit-harness.ts"
 
 // Finding a channel and joining it: search, filter, sort, and each join or leave's life.
 
@@ -37,8 +37,8 @@ describe("ChannelBrowser", () => {
 		expect(shownChannels(withArchived, s.current.model).map((c) => c.id)).toEqual(["offsite"])
 		s.send(ChannelBrowserMessage.ClickedLeave({ channel: "offsite" }))
 		expect(s.current.emitted).toEqual([])
-		expect(await renderHtml(ChannelBrowser, withArchived)).toContain(">Archived<")
-		expect(await renderHtml(ChannelBrowser, props)).not.toContain(">Archived<")
+		expect(await ssr(ChannelBrowser, withArchived)).toContain(">Archived<")
+		expect(await ssr(ChannelBrowser, props)).not.toContain(">Archived<")
 	})
 
 	it("joins at once, shows it, and puts it back when refused", () => {
@@ -66,7 +66,7 @@ describe("ChannelBrowser", () => {
 	})
 
 	it("renders named Join and Leave, and no Leave where the reader stays", async () => {
-		const html = await renderHtml(ChannelBrowser, props)
+		const html = await ssr(ChannelBrowser, props)
 		expect(html).toContain('aria-label="Join #data-science"')
 		expect(html).toContain('aria-label="Leave #design-crit"')
 		expect(html).not.toContain('aria-label="Leave #general"')

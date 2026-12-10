@@ -6,7 +6,7 @@ import { commands, userEvent } from "vitest/browser"
 import { Block, plainText } from "../../src/Blocks.ts"
 import { Editor } from "../../src/Editor.ts"
 import { BlocksView } from "../../src/EditorBlocks.ts"
-import { caretAtEnd, find, mount, until } from "./harness.ts"
+import { caretAtEnd, find, mount, until, frames } from "./harness.ts"
 
 // Columns in a real browser: a run of blocks with a column sits side by side, in the editor and
 // read-only; Enter stays in its column, a drag moves a block into another column, and the `/` menu
@@ -111,7 +111,7 @@ describe("columns", () => {
 		// Backspace at the start of the right column doesn't pull it into the left one
 		caretAtEnd(mounted.root.querySelector(`#live [data-block="r1"] [data-text]`)!)
 		await userEvent.keyboard("{Home}{Backspace}")
-		await new Promise((r) => setTimeout(r, 100))
+		await frames()
 		expect(held()).toBe("Above | Left one@0 | Left two@0 | Right one@1 | Right two@1 | Below")
 
 		// drag "Left two" by its handle into the right column, above "Right one"
@@ -271,7 +271,6 @@ describe("columns", () => {
 		await find(second.root, `#live [data-block="z"]`)
 		await commands.pointTo(`#live [data-block="z"] [data-text]`, 3)
 		await commands.pointTo("[data-block-handle] button", 1)
-		await new Promise((r) => setTimeout(r, 300))
-		expect(document.querySelector("[id$='-gutter']")!.hasAttribute("data-visible")).toBe(true)
+		await until(() => document.querySelector("[id$='-gutter']")?.hasAttribute("data-visible") === true, "the new page's gutter shows")
 	})
 })

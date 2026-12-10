@@ -7,7 +7,7 @@ import { pluginMenuEntries } from "../src/PluginMenu.ts"
 import { formatWorked, RunSummary } from "../src/RunSummary.ts"
 import { nextRun, ScheduleForm, ScheduleFormEvents, ScheduleFormMessage, scheduleSentence } from "../src/ScheduledTasks.ts"
 import { WorkRail } from "../src/WorkRail.ts"
-import { serverHtml } from "./kitHarness.ts"
+import { serverHtml } from "./kit-harness.ts"
 
 // The Work kit: the deliverable viewer pages and asks, schedules read as sentences and find their
 // next run, a run folds into "Worked for", the + menu lists connectors and commands, and the rail

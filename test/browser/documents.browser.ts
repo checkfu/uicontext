@@ -98,10 +98,10 @@ describe("block handles from the keyboard", () => {
 		await userEvent.keyboard("{Escape}")
 		await until(() => editor.querySelectorAll("[data-selected]").length === 0, "nothing is chosen")
 		await userEvent.keyboard("z")
-		await new Promise((resolve) => setTimeout(resolve, 100))
-		expect(held()).toBe("paragraph:One | paragraph:Two | paragraph:Three")
 		await userEvent.keyboard("{Shift>}{ArrowUp}{/Shift}")
 		await until(() => editor.querySelector('[data-block="three"]')?.hasAttribute("data-selected") === true, "the arrows choose it again")
+		// handled after the "z", which wrote nothing
+		expect(held()).toBe("paragraph:One | paragraph:Two | paragraph:Three")
 		await userEvent.keyboard("{Escape}{Escape}{Enter}!")
 		await until(() => held() === "paragraph:One | paragraph:Two | paragraph:Three!", "Enter writes at its end")
 		// Mod+A, with no text to take first, takes every block

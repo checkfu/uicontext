@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { CitedProse } from "../src/Cite.ts"
 import { Prose } from "../src/Prose.ts"
-import { serverHtml } from "./kitHarness.ts"
+import { serverHtml } from "./kit-harness.ts"
 
 // Prose takes extra Markdown views merged over its own, so views built on it keep its styles.
 
