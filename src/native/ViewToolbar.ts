@@ -23,13 +23,16 @@ import {
 	operatorLabel,
 	operatorsFor,
 	operatorsOf,
+	showsEmptyGroups,
 	sortable,
 	TITLE_FIELD,
 	toolbarUnsaved,
 	toolbarView,
 	ViewToolbarEvents,
 	ViewToolbarProps,
+	withDisplay,
 } from "../ViewToolbar.core.ts"
+import { CompletedWindow, completedWindows } from "../domain/Completion.ts"
 import { arrangeChoices, choiceCondition, choiceCounts, countWith, datePresets, findChoices, pickedOf, presetOf, typedDate, withoutCondition } from "../FilterValues.core.ts"
 import { localToday } from "../Calendar.core.ts"
 import { Button } from "./Button.ts"
@@ -43,6 +46,15 @@ import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 export { ViewToolbarEvents, ViewToolbarProps } from "../ViewToolbar.core.ts"
+
+/** The Display sheet's names for which finished records show. */
+const finishedLabel = {
+	all: "filter.finishedAll",
+	day: "filter.finishedDay",
+	week: "filter.finishedWeek",
+	month: "filter.finishedMonth",
+	none: "filter.finishedNone",
+} as const satisfies Record<CompletedWindow, string>
 
 const { t } = labels(filterLabels)
 
@@ -75,6 +87,10 @@ const ViewToolbarMessage = UiSchema.TaggedEnum({
 	PickedLayout: { layout: ViewLayout },
 	PickedGroup: { key: Schema.NullOr(Schema.String) },
 	PickedSubItems: { key: Schema.NullOr(Schema.String) },
+	/** which finished records show */
+	PickedFinished: { window: CompletedWindow },
+	ToggledLatestFinishedFirst: { on: Schema.Boolean },
+	ToggledEmptyGroups: { on: Schema.Boolean },
 	PickedSort: { key: Schema.NullOr(Schema.String) },
 	PickedDirection: { direction: Schema.Literals(["asc", "desc"]) },
 	ToggledField: { key: Schema.String, shown: Schema.Boolean },
@@ -312,6 +328,9 @@ export const ViewToolbar = Native.component({
 				return text === "" ? $.model : closed().emit(ViewToolbarEvents.RequestedView({ view: { ...view, filter: { ...view.filter, conditions: [...conditions, { key: TITLE_FIELD.key, op: "contains", value: text }] } } }))
 			},
 			ToggledEmptyChoices: ({ shown }) => $.evolve({ unfolded: shown }),
+			PickedFinished: ({ window }) => change(withDisplay(view, { completed: window })),
+			ToggledLatestFinishedFirst: ({ on }) => change(withDisplay(view, { completedByRecency: on })),
+			ToggledEmptyGroups: ({ on }) => change(withDisplay(view, { emptyGroups: on })),
 		})
 	},
 	view: (h, model) => {
@@ -432,6 +451,22 @@ export const ViewToolbar = Native.component({
 						onChange: (value) => ViewToolbarMessage.PickedDirection({ direction: value === "desc" ? "desc" : "asc" }),
 					}),
 			),
+			props.completion !== undefined &&
+				h.view.style(s.section).prop("role", "radiogroup").prop("accessibilityLabel", t(h, "filter.finished")).children(
+					h.text.style(s.heading).prop("role", "heading").children(t(h, "filter.finished")),
+					completedWindows.map((w) => option(`finished-${w}`, t(h, finishedLabel[w]), (view.completed ?? "all") === w, ViewToolbarMessage.PickedFinished({ window: w }))),
+					Switch(h, { key: "latest-first", label: t(h, "filter.latestFinishedFirst"), checked: view.completedByRecency === true, onToggle: (on) => ViewToolbarMessage.ToggledLatestFinishedFirst({ on }) }),
+				),
+			(view.layout === "list" || view.layout === "board") &&
+				view.groupBy !== null &&
+				h.view.style(s.section).children(
+					Switch(h, {
+						key: "empty-groups",
+						label: t(h, view.layout === "board" ? "filter.emptyColumns" : "filter.emptyGroups"),
+						checked: showsEmptyGroups(view),
+						onToggle: (on) => ViewToolbarMessage.ToggledEmptyGroups({ on }),
+					}),
+				),
 			(props.fields.length > 0 || editFields) &&
 				h.view.style(s.section).children(
 					h.text.style(s.heading).prop("role", "heading").children(t(h, "filter.fields")),

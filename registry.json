@@ -20100,6 +20100,11 @@
           "target": "~/src/ui/uicontext/components/collection.stylex.ts"
         },
         {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
@@ -20108,6 +20113,11 @@
           "path": "src/domain/AiFill.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
+        },
+        {
+          "path": "src/domain/Completion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Completion.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -20343,6 +20353,11 @@
           "target": "~/src/ui/uicontext/components/board.stylex.ts"
         },
         {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
@@ -20351,6 +20366,11 @@
           "path": "src/domain/AiFill.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
+        },
+        {
+          "path": "src/domain/Completion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Completion.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -22845,7 +22865,8 @@
         "checkfu/uicontext/menu",
         "checkfu/uicontext/popover",
         "checkfu/uicontext/rating",
-        "checkfu/uicontext/segmented-control"
+        "checkfu/uicontext/segmented-control",
+        "checkfu/uicontext/switch"
       ],
       "files": [
         {
@@ -22922,6 +22943,11 @@
           "path": "src/domain/AiFill.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
+        },
+        {
+          "path": "src/domain/Completion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Completion.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -45734,6 +45760,11 @@
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
         },
         {
+          "path": "src/domain/Completion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Completion.ts"
+        },
+        {
           "path": "src/domain/Computer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Computer.ts"
@@ -49019,6 +49050,11 @@
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
+        },
+        {
+          "path": "src/domain/Completion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Completion.ts"
         },
         {
           "path": "src/domain/Computer.ts",
@@ -53439,9 +53475,19 @@
           "target": "~/src/ui/uicontext/components/RecordMenu.core.ts"
         },
         {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
           "path": "src/domain/AiFill.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
+        },
+        {
+          "path": "src/domain/Completion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Completion.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -53532,6 +53578,11 @@
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
         },
         {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
@@ -53540,6 +53591,11 @@
           "path": "src/domain/AiFill.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
+        },
+        {
+          "path": "src/domain/Completion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Completion.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -76121,9 +76177,19 @@
           "target": "~/src/ui/uicontext/components/RecordMenu.core.ts"
         },
         {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
           "path": "src/domain/AiFill.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
+        },
+        {
+          "path": "src/domain/Completion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Completion.ts"
         },
         {
           "path": "src/domain/Glyph.ts",
@@ -76214,6 +76280,11 @@
           "target": "~/src/ui/uicontext/components/RecordMenu.core.ts"
         },
         {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
@@ -76222,6 +76293,11 @@
           "path": "src/domain/AiFill.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
+        },
+        {
+          "path": "src/domain/Completion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Completion.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -77820,9 +77896,19 @@
           "target": "~/src/ui/uicontext/components/ViewToolbar.core.ts"
         },
         {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
           "path": "src/domain/AiFill.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
+        },
+        {
+          "path": "src/domain/Completion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Completion.ts"
         },
         {
           "path": "src/domain/Glyph.ts",
@@ -77906,6 +77992,11 @@
           "path": "src/domain/AiFill.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
+        },
+        {
+          "path": "src/domain/Completion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Completion.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -96430,6 +96521,11 @@
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
         },
         {
+          "path": "src/domain/Completion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Completion.ts"
+        },
+        {
           "path": "src/domain/Cycle.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Cycle.ts"
@@ -98037,6 +98133,11 @@
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
+        },
+        {
+          "path": "src/domain/Completion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Completion.ts"
         },
         {
           "path": "src/domain/Csv.ts",
@@ -100814,6 +100915,11 @@
           "path": "src/domain/Citation.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
+          "path": "src/domain/Completion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Completion.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -105316,6 +105422,11 @@
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
+        },
+        {
+          "path": "src/domain/Completion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Completion.ts"
         },
         {
           "path": "src/domain/DateWords.ts",

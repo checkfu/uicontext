@@ -3,6 +3,7 @@ import { Schema } from "effect"
 import { formatNumber } from "./domain/Format.ts"
 import { Outcome } from "./domain/Outcome.ts"
 import { RecordMenu } from "./RecordMenu.core.ts"
+import { Completion, completedByRecency, withinCompleted } from "./domain/Completion.ts"
 import type { MenuEntry, MenuEvents } from "./Menu.core.ts"
 import { FieldShortcut, Item, NewChoice, Property, RecordViewEvents, type Value, type View, ViewInput, viewOf } from "./domain/Record.ts"
 import {
@@ -75,6 +76,10 @@ export const BoardProps = /* @__PURE__ */ Schema.Struct({
 	create: Schema.optional(Schema.String),
 	/** what the cards are, for counts: { one: "issue", other: "issues" }; cards by default */
 	noun: Schema.optional(Schema.Struct({ one: Schema.String, other: Schema.String })),
+	/** what makes a record finished, so the view's `completed` window and `completedByRecency` apply */
+	completion: Schema.optional(Completion),
+	/** today in the reader's time zone, an ISO day, for the finished window; the device's by default */
+	today: Schema.optional(Schema.String),
 	/**
 	 * the "+" opens a title field at the top of the column instead: Enter asks for a record with that
 	 * title (`RequestedCreate` with `group` and `title`) and leaves the field open for the next one
@@ -202,6 +207,11 @@ export const layoutOf = (model: BoardState, props: BoardProps): BoardLayout => {
 		groupBy,
 		props.hiddenColumns,
 		props.showEmptyGroup,
+		props.completion,
+		props.today,
+		view.completed,
+		view.completedByRecency,
+		view.emptyGroups,
 		live,
 		model.placed,
 		props.locale,
@@ -210,7 +220,9 @@ export const layoutOf = (model: BoardState, props: BoardProps): BoardLayout => {
 	if (cached !== undefined && cached.key === cacheKey && cached.fields === props.fields && cached.outcomes === props.outcomes) {
 		return cached.layout
 	}
-	const records = filterItems(props.records, view.filter, props.fields)
+	// finished records outside the view's window leave before the filter, so they never count as hidden by it
+	const windowed = withinCompleted(props.records, view, props.completion, props.today)
+	const records = filterItems(windowed, view.filter, props.fields)
 	// a card asked to move sits in its new column until the app answers
 	const shown =
 		live.length === 0
@@ -224,7 +236,7 @@ export const layoutOf = (model: BoardState, props: BoardProps): BoardLayout => {
 					)
 					return Object.keys(changed).length === 0 ? item : { ...item, values: { ...item.values, ...changed } }
 				})
-	const sorted = sortItems(shown, props.fields, view.sort, props.locale)
+	const sorted = completedByRecency(sortItems(shown, props.fields, view.sort, props.locale), view, props.completion)
 	const groups =
 		property === undefined
 			? []
@@ -234,15 +246,15 @@ export const layoutOf = (model: BoardState, props: BoardProps): BoardLayout => {
 						(g.value !== "" || (props.showEmptyGroup ?? property.empty !== undefined) || g.items.length > 0),
 				)
 	// while the filter hides records, each column says how many it has in all
-	const hidden = isEmptyFilter(view.filter) ? 0 : props.records.length - records.length
+	const hidden = isEmptyFilter(view.filter) ? 0 : windowed.length - records.length
 	const totals = new Map<string, number>()
 	if (hidden > 0 && property !== undefined) {
-		for (const item of props.records) {
+		for (const item of windowed) {
 			const value = groupValue(item.values[property.key])
 			totals.set(value, (totals.get(value) ?? 0) + 1)
 		}
 	}
-	const columns = groups.map((group) => {
+	const everyColumn = groups.map((group) => {
 		let items = [...group.items]
 		for (const { item, before } of model.placed) {
 			const from = items.findIndex((i) => i.id === item)
@@ -254,6 +266,8 @@ export const layoutOf = (model: BoardState, props: BoardProps): BoardLayout => {
 		const total = totals.get(group.value)
 		return total === undefined || total <= items.length ? { group, items } : { group, items, total }
 	})
+	// a view that hides empty columns keeps the ones with cards
+	const columns = view.emptyGroups === false ? everyColumn.filter((column) => column.items.length > 0) : everyColumn
 	const at = new Map<string, readonly [number, number]>()
 	columns.forEach((c, ci) => c.items.forEach((item, ri) => at.set(item.id, [ci, ri])))
 	const layout = {

@@ -766,6 +766,22 @@ describe("native lists and records", () => {
 			}),
 		))
 
+	it("ViewToolbar: Display picks which finished records show, the latest first, and empty groups", () =>
+		run(
+			Effect.gen(function* () {
+				const view = { layout: "list" as const, groupBy: "status" }
+				const play = yield* Play.make(ViewToolbar, { label: "Issues", fields, view, completion: { key: "status", values: ["done"], at: "due" } })
+				yield* play.fire(role("button", { name: "Display" }), "press", press)
+				yield* play.fire(role("radio", { name: "Past week" }).pipe(Locator.inside(role("radiogroup", { name: "Finished" }))), "press", press)
+				yield* play.fire(role("switch", { name: "Latest finished first" }), "change", { checked: true })
+				yield* play.fire(role("switch", { name: "Show empty groups" }), "change", { checked: true })
+				const [window, latest, empty] = play.root.emitted
+				expect(window?._tag === "RequestedView" && window.view.completed).toBe("week")
+				expect(latest?._tag === "RequestedView" && latest.view.completedByRecency).toBe(true)
+				expect(empty?._tag === "RequestedView" && empty.view.emptyGroups).toBe(true)
+			}),
+		))
+
 	it("ViewToolbar: a value list counts each choice, keeps the picked ones first, and folds the empty ones", () =>
 		run(
 			Effect.gen(function* () {

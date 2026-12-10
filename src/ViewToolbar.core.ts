@@ -2,6 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { Outcome } from "./domain/Outcome.ts"
 import { Can } from "./domain/Permission.ts"
+import { type CompletedWindow, Completion } from "./domain/Completion.ts"
 import { type Condition, type Filter, type FilterOperator, Item, Property, type PropertyKind, SavedView, sameView, type Value, View, ViewInput, ViewLayout, viewOf } from "./domain/Record.ts"
 import { formatDate, formatNumber, optionOf, takesValue, valueKind } from "./domain/RecordQuery.ts"
 
@@ -213,6 +214,11 @@ export const ViewToolbarProps = /* @__PURE__ */ Schema.Struct({
 	items: Schema.optional(Schema.Array(Item)),
 	/** today in the reader's time zone, an ISO day, for a date field's quick picks; the device's by default */
 	today: Schema.optional(Schema.String),
+	/**
+	 * what makes a record finished: Display then offers which finished records show (all, the past
+	 * day, week or month, none) and whether the latest finished come first
+	 */
+	completion: Schema.optional(Completion),
 	/** the locale numbers and dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
 	/**
@@ -268,6 +274,29 @@ export const toolbarView = (props: ViewToolbarProps): View =>
 export const toolbarUnsaved = (props: ViewToolbarProps): boolean => {
 	const active = activeViewOf(props)
 	return active !== undefined && !sameView(active.view, toolbarView(props))
+}
+
+/** Whether a layout shows its empty groups unless the view says: a board does, a list doesn't. */
+export const emptyGroupsByDefault = (layout: ViewLayout) => layout === "board"
+
+/** Whether the view shows its groups with no records. */
+export const showsEmptyGroups = (view: View) => view.emptyGroups ?? emptyGroupsByDefault(view.layout)
+
+/** The view with its display choices for finished records and empty groups; a choice equal to the default leaves no key. */
+export const withDisplay = (
+	view: View,
+	change: { readonly completed?: CompletedWindow; readonly completedByRecency?: boolean; readonly emptyGroups?: boolean },
+): View => {
+	const { completed, completedByRecency, emptyGroups, ...rest } = view
+	const window = change.completed ?? completed
+	const recency = change.completedByRecency ?? completedByRecency
+	const empty = change.emptyGroups ?? emptyGroups
+	return {
+		...rest,
+		...(window === undefined || window === "all" ? {} : { completed: window }),
+		...(recency === true ? { completedByRecency: true } : {}),
+		...(empty === undefined || empty === emptyGroupsByDefault(view.layout) ? {} : { emptyGroups: empty }),
+	}
 }
 
 /** "Pipeline copy", then "Pipeline copy 2", so a duplicate never takes a name in use. */
