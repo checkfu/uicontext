@@ -39,6 +39,8 @@ const OnAndroid = Native.component({ name: "OnAndroid", props: Schema.Struct({})
 
 const layers = Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"))
 const phone = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | Layer.Success<typeof layers>>) => effect.pipe(Effect.scoped, Effect.provide(layers), Effect.runPromise)
+const androidLayers = Layer.mergeAll(TestHost.layer(), TestDevice.layer("android"))
+const androidPhone = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | Layer.Success<typeof androidLayers>>) => effect.pipe(Effect.scoped, Effect.provide(androidLayers), Effect.runPromise)
 
 const everything = Locator.make("all", (root) => Locator.elements(root))
 
@@ -143,5 +145,5 @@ describe("a canvas's toolbar on native", () => {
 			expect(edges()).toEqual({ start: EDGE_FADE, end: EDGE_FADE })
 			yield* at(0)
 			expect(edges()).toEqual({ start: 0, end: EDGE_FADE })
-		}).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(TestHost.layer(), TestDevice.layer("android"))), Effect.runPromise))
+		}).pipe(androidPhone))
 })

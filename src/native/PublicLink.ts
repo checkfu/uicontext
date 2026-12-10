@@ -44,7 +44,8 @@ export const PublicLink = Native.component(PublicLinkLogic).make({
 						: (props.via ?? null) !== null ? t(h, "publicLink.via", { name: props.via ?? "" }) : t(h, "publicLink.private")),
 				),
 			),
-			props.url !== null && h.text.style(s.url).prop("selectable", true).prop("numberOfLines", 2).prop("accessibilityLabel", `${t(h, "publicLink.link")}: ${props.url}`).children(props.url),
+			// the whole link, wrapping: Android draws no ellipsis on selectable text, so a line cap cut it off
+			props.url !== null && h.text.style(s.url).prop("selectable", true).prop("testID", `link-${props.id}`).prop("accessibilityLabel", `${t(h, "publicLink.link")}: ${props.url}`).children(props.url),
 			on && props.indexing !== undefined && Switch(h, {
 				checked: props.indexing, label: t(h, "publicLink.indexing"), testID: `public-link-indexing-${props.id}`,
 				disabled: !props.can.includes("share") || !changeable(props), onToggle: (indexing) => PublicLinkMessage.ToggledIndexing({ indexing }),
