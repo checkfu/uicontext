@@ -171,7 +171,7 @@ describe("theme editor: design languages", () => {
 		expect(tokens.elevation.menu.light).toMatch(/^0 0 0 2px rgb\(\d+ \d+ \d+ \/ 1\), 4px 4px 0 2px/u)
 		expect(tokens.typography.pageTitle.family).toBe("serif")
 		expect(tokens.typography.body.family).toBe("sans")
-		expect(tokens.stroke).toEqual({ hairline: "2px", control: "2px", focus: "2px" })
+		expect(tokens.stroke).toEqual({ hairline: "2px", control: "2px", focus: "2px", focusGap: "2px" })
 		// a new accent replaces the language's own
 		expect(deriveTokens({ ...midnight, accent: "#0f766e", overrides: midnight.overrides.filter((o) => o.token !== "accent") }).color.accent.light).toBe("#0f766e")
 	})

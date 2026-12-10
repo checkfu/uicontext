@@ -277,6 +277,7 @@ export interface ThemeValues {
 	readonly elevation: { readonly control: ColorPair; readonly card: ColorPair; readonly raised: ColorPair; readonly menu: ColorPair; readonly modal: ColorPair; readonly blur: string; readonly opacity: string }
 	readonly density: { readonly [K in ${Object.keys(roles.density).map(lit).join(" | ")}]: string }
 	readonly icon: { readonly [K in ${Object.keys(roles.icon).map(lit).join(" | ")}]: string }
+	readonly state: { readonly [K in ${Object.keys(roles.state).map(lit).join(" | ")}]: string }
 	readonly motion: { readonly [K in ${Object.keys(roles.motion).map(lit).join(" | ")}]: string }
 }
 
@@ -431,6 +432,8 @@ const token = (group: string, key: string, value: string) => {
 			return { $type: "fontFamily", $value: familyValue(value) }
 		case "weight":
 			return { $type: "fontWeight", $value: Number(value) }
+		case "state":
+			return { $type: "number", $value: Number(value) }
 		case "motion": {
 			if (key === "press" || key === "pop") return { $type: "number", $value: Number(value) }
 			if (key === "shift") return { $type: "dimension", $value: dimensionValue(value) }
@@ -591,6 +594,7 @@ const nativeLanguage = (name: (typeof themeNames)[number] | "default") => {
 		},
 		density: Object.fromEntries(Object.entries(values.density).map(([k, v]) => [k, touch(k, v)])),
 		icon: numbers(values.icon),
+		state: Object.fromEntries(Object.entries(values.state).map(([k, v]) => [k, Number(v)])),
 		motion: motionOf(values.motion),
 	}
 }
@@ -648,6 +652,7 @@ export interface NativeLanguage {
 	readonly elevation: Of<${Object.keys(roles.elevation).filter((k) => k !== "blur" && k !== "opacity").map(lit).join(" | ")}, readonly [Shadow, Shadow]> & { readonly opacity: number }
 	readonly density: Of<${Object.keys(roles.density).map(lit).join(" | ")}, number>
 	readonly icon: Of<${Object.keys(roles.icon).map(lit).join(" | ")}, number>
+	readonly state: Of<${Object.keys(roles.state).map(lit).join(" | ")}, number>
 	readonly motion: Of<${Object.keys(roles.motion).filter((k) => !k.startsWith("ease") && !k.startsWith("spring")).map(lit).join(" | ")}, number> & Of<${Object.keys(roles.motion).filter((k) => k.startsWith("ease")).map(lit).join(" | ")}, readonly [number, number, number, number]> & Of<${Object.keys(roles.motion).filter((k) => k.startsWith("spring")).map(lit).join(" | ")}, Spring>
 }
 

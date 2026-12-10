@@ -574,8 +574,13 @@ const styles = stylex.create({
 		cursor: "default",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 1,
-		transitionProperty: "border-color, opacity, box-shadow, background-color",
-		transitionDuration: motion.fast,
+		// hover colors arrive at once and linger as they leave, like every highlight; a drag's fade and
+		// lift keep their own pace
+		transitionProperty: "border-color, background-color, opacity, box-shadow",
+		transitionDuration: {
+			default: `${motion.hover}, ${motion.hover}, ${motion.fast}, ${motion.fast}`,
+			":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `0s, 0s, ${motion.fast}, ${motion.fast}` },
+		},
 		transitionTimingFunction: motion.ease,
 	},
 	cardCompact: { gap: space.sm, padding: space.md },

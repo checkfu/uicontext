@@ -181,6 +181,7 @@ export const cssVariables = (values: ThemeValues, selector = ":root"): string =>
 	group("elevation", values.elevation, true)
 	group("density", values.density)
 	group("icon", values.icon)
+	group("state", values.state)
 	group("motion", values.motion)
 	const scheme = values.scheme === "system" ? "light dark" : values.scheme
 	// a finger needs a bigger target than a mouse
@@ -209,6 +210,7 @@ export const tokensJson = (values: ThemeValues): string =>
 			elevation: values.elevation,
 			density: values.density,
 			icon: values.icon,
+			state: values.state,
 			motion: values.motion,
 		},
 		null,
