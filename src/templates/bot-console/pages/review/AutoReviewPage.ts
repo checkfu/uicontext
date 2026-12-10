@@ -10,7 +10,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { SettingList } from "../../../../SettingList.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { ChangeAutoReview, ReviewChange, WatchAutoReview } from "../../queries/AutoReview.ts"
 import { ALWAYS_ASKS, effectWords, MAX_RULE_LENGTH, type ReviewRule, RuleBook, RuleEffect, ruleOwner, reviewSwitches } from "../../review.ts"
 import { BotsLive } from "../../services/Bots.ts"
@@ -23,9 +23,9 @@ const phone = "@container review (max-width: 639px)"
 
 const styles = stylex.create({
 	root: { containerName: "review", containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, height: "100%", backgroundColor: color.panel },
-	head: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minHeight: 56, paddingInline: { default: space.xxl, [phone]: space.sm },
+	head: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minHeight: density.header, paddingInline: { default: space.xxl, [phone]: space.sm },
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	title: { margin: 0, flexGrow: 1, fontSize: font.base, fontWeight: weight.semibold },
+	title: { margin: 0, flexGrow: 1, fontSize: font.sm, fontWeight: weight.medium },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	body: { display: "flex", flexDirection: "column", gap: space.xl, width: "100%", maxWidth: 720, marginInline: "auto", boxSizing: "border-box", padding: { default: space.xxl, [phone]: space.lg } },
 	lead: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.55 },
