@@ -70,6 +70,8 @@ describe("issue tracker: ask", () => {
 			const ask = yield* Ask
 			const issues = yield* Issues
 			const target = (yield* issues.list).find((i) => i.values["assignee"] !== "kwame")!
+			const asks = Effect.map((yield* Credits).credits, ({ uses }) => uses.filter((u) => u.feature === "ask").length)
+			const asksBefore = yield* asks
 			const chat = yield* asked({ chat: null, question: "Who's working on it?", scope: { kind: "issue", ref: target.id }, files: [] })
 			// a follow-up in the chat can't widen it
 			yield* asked({ chat, question: `Assign ${target.id} to me`, scope: { kind: "workspace", ref: "" }, files: [{ id: "f1", name: "shot.png", type: "image/png" }] })
@@ -90,7 +92,7 @@ describe("issue tracker: ask", () => {
 			expect(messages.find((m) => m.id === `${turn.id}:q`)?.attachments?.map((a) => a.name)).toEqual(["shot.png"])
 			expect(messages.find((m) => m.id === turn.id)?.body).toMatch(/\*\*Confirmed\.\*\* Done: assign 1 issue to /u)
 			// each question draws on credits
-			expect((yield* (yield* Credits).credits).uses.filter((u) => u.feature === "ask")).toHaveLength(2)
+			expect((yield* asks) - asksBefore).toBe(2)
 		})))
 
 	it("declines without a change, rates an answer, and deletes a chat", () =>
