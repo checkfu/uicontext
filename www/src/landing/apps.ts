@@ -13,7 +13,6 @@ const icons: Readonly<Record<string, AppIconName>> = {
 	email: "mail",
 	scheduling: "calendar",
 	helpdesk: "help",
-	storefront: "bag",
 	tables: "grid",
 	"team-assistant": "assistant",
 }

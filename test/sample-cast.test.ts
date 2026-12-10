@@ -12,7 +12,6 @@ import { me as issues } from "../src/templates/issue-tracker/domain/Issue.ts"
 import { me as dashboard } from "../src/templates/saas-dashboard/domain/Dashboard.ts"
 import { me as schedulingId } from "../src/templates/scheduling/domain/Scheduling.ts"
 import { people as schedulingPeople } from "../src/templates/scheduling/services/seed.ts"
-import { shopper } from "../src/templates/storefront/services/seed.ts"
 import { crmMe as tables } from "../src/templates/tables/domain/Base.ts"
 import { me as teamAssistant } from "../src/templates/team-assistant/domain/Team.ts"
 import { me as teamChat } from "../src/templates/team-chat/services/seed.ts"
@@ -27,7 +26,7 @@ describe("sample cast", () => {
 		const scheduling = schedulingPeople.find((p) => p.id === schedulingId)!
 		const users = {
 			agentStudio, aiChat, analytics, automation, bots, design, docs, email, helpdesk, issues, dashboard, scheduling,
-			storefront: shopper, tables, teamAssistant, teamChat, whiteboard, work,
+			tables, teamAssistant, teamChat, whiteboard, work,
 		}
 		const names = Object.values(users).map((u) => u.name)
 		expect(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([])
