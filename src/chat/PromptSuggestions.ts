@@ -17,7 +17,7 @@ const { t } = labels(promptSuggestionsLabels)
 // under the composer: up to eight, each one a thing the app does well, so the first press shows it.
 //
 //   PromptSuggestions(h, { suggestions, onSelect: (s) => Msg.PickedSuggestion({ prompt: promptOf(s) }) })
-//   PromptSuggestions(h, { suggestions, look: "chips", onSelect: ... })
+//   PromptSuggestions(h, { suggestions, variant: "chips", onSelect: ... })
 
 // each mark on a 16-pixel grid with a 1.5 stroke
 const marks: ReadonlyMap<string, string> = new Map([
@@ -121,10 +121,12 @@ export const PromptSuggestions = <M>(
 		/** the list's accessible name: "Suggestions" by default */
 		readonly label?: string
 		/** cards with a title and detail, or one-line chips; cards by default */
+		readonly variant?: "cards" | "chips"
+		/** @deprecated Use `variant`. */
 		readonly look?: "cards" | "chips"
 	},
 ) =>
-	options.look === "chips"
+	(options.variant ?? options.look) === "chips"
 		? h.ul.attrs({ "aria-label": options.label ?? t(h, "promptSuggestions.suggestions"), ...sx(styles.chips) }).children(
 			...options.suggestions.map((suggestion, index) => {
 				const mark = suggestion.icon === undefined ? undefined : marks.get(suggestion.icon)

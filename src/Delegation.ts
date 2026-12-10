@@ -124,7 +124,7 @@ export const Delegation = /* @__PURE__ */ Html.component(DelegationLogic).make({
 				.attrs({ role: "status", ...sx(styles.status, live && styles.live) })
 				.children(live && session?.now !== undefined && session.stopping !== true && session.stale !== true ? session.now : t(h, statusKey(session))),
 			session !== null && session.plan.length > 0 &&
-				Checklist(h, { items: session.plan, label: t(h, "delegation.plan", { name: agent.name }), look: "plan" }),
+				Checklist(h, { items: session.plan, label: t(h, "delegation.plan", { name: agent.name }), variant: "plan" }),
 			steps.length > 0 &&
 				AgentPlan(h, {
 					key: `delegation:${id}`,

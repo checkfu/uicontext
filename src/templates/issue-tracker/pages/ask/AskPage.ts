@@ -70,7 +70,7 @@ const AskPageNoDeps = Html.component(AskLogic).make({
 					h.h2.attrs(sx(styles.helloTitle)).children(scope.kind === "workspace" ? "Ask about the workspace" : `Ask about this ${scope.kind}`),
 					h.p.attrs(sx(styles.helloHint)).children("Answers come from what's here, with the issues they lean on cited. A change waits for your Confirm."),
 					PromptSuggestions(h, {
-						look: "chips",
+						variant: "chips",
 						suggestions: starters(scope.kind).map((s, i) => ({ id: `starter-${i}`, title: s })),
 						onSelect: (s) => AskMessage.Sent({ text: s.title, request: s.id }),
 					}),

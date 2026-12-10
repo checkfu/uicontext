@@ -22,7 +22,7 @@ export const LivePlan = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.column)).children(
 		h.p.attrs(sx(styles.text)).children("I'll check the invoice, then what Alder says they sent, then whether the money ever arrived."),
 		h.div.attrs(sx(styles.card)).children(Checklist(h, {
-			look: "plan",
+			variant: "plan",
 			items: [
 				{ id: "open", label: "Open invoice 4410", status: "done" },
 				{ id: "read", label: "Read what Alder sent", status: "done" },
