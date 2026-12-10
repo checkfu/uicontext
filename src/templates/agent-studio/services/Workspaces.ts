@@ -8,14 +8,14 @@ import { type BackgroundTask, endTasks } from "../../../domain/BackgroundTask.ts
 import { arrange, type Arrangement, type ArrangementChange, emptyArrangement } from "../../../domain/Arrangement.ts"
 import { read, roundTrip, sampleFixture, sampleHuge, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {
-	AI_REVIEWER, type Attachment, type HostRepo, type Budget, changedFiles, CHOSEN_STATUSES, type Chat, chatsOf, EDITED_MARK, chatRunning, harnesses, lockOf, planWaiting, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type PullRequest, type PullRequestLink, pullRequestUrl, type Relay, type Repo, running, sampleBudget, type Turn, type Workspace, type WorkspaceFile,
+	AI_REVIEWER, type Attachment, type HostRepo, type Budget, changedFiles, CHOSEN_STATUSES, type Chat, chatsOf, EDITED_MARK, chatRunning, harnesses, lockOf, planWaiting, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type PullRequest, type PullRequestLink, pullRequestUrl, ISSUES_APP, NO_TRACKER, type TrackerIssue, type Relay, type Repo, running, sampleBudget, type Turn, type Workspace, type WorkspaceFile,
 	withLock, WorkspaceNotFound, WorkspaceRefused,
 	settingAsked,
 	type TurnSetting,
 } from "../domain/Workspace.ts"
 import type { ChangePolicy } from "../../../domain/ChangePolicy.ts"
 import { runScript } from "./runs.ts"
-import { aiReviewOf, answerFor, sampleRoutines, squashMessageFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, pullRequestBody, replyTo, hostRepos as sampleHostRepos, repos as sampleRepos, sampleArrangement, sampleSettings, segmentedText, servedPreview, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, textOf, titleFor, treeOf } from "./seed.ts"
+import { aiReviewOf, answerFor, sampleIssues, sampleRoutines, squashMessageFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, pullRequestBody, replyTo, hostRepos as sampleHostRepos, repos as sampleRepos, sampleArrangement, sampleSettings, segmentedText, servedPreview, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, textOf, titleFor, treeOf } from "./seed.ts"
 import { worstRepos, worstRoutines, worstWorkspaces } from "./worst.ts"
 import { hugeWorkspaces, streamHuge } from "./huge.ts"
 import { sampleClock } from "../../shared/clock.ts"
@@ -190,6 +190,12 @@ export interface WorkspacesShape {
 	/** where a person connects a repository; with none connected, the studio links here */
 	readonly connectHref?: string | undefined
 	/** searches a repository's branches as the person types in New workspace; without it the branch is a plain select */
+	/** the connected issue tracker's open issues; null while it isn't connected */
+	readonly listIssues?: () => Effect.Effect<ReadonlyArray<TrackerIssue> | null, Unreachable>
+	/** link the pull request to an issue, or (null) unlink it */
+	readonly linkIssue?: (input: { readonly id: string; readonly key: string | null }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
+	/** write an issue from the pull request in the tracker, and link it */
+	readonly writeIssue?: (id: string) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	readonly searchBranches?: (input: { readonly repo: string; readonly query: string }) => Effect.Effect<BranchSearch, Unreachable>
 	/** the slash commands a repository's composer offers: its saved prompts and the runner's own */
 	readonly commands?: (repo: string) => Effect.Effect<ReadonlyArray<SlashCommand>, Unreachable>
@@ -792,6 +798,9 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		// the pull request a workspace opens is a draft when New workspace asked for one
 		const drafts = new Set<string>()
 		const settingsRef = yield* SubscriptionRef.make<StudioSettings>(sampleSettings(repos))
+		// the connected issue tracker's open issues; writing one adds to them
+		let trackerIssues: ReadonlyArray<TrackerIssue> = sampleIssues
+		const tracking = (st: StudioSettings) => st.connections.some((c) => c.id === ISSUES_APP && c.status === "connected")
 		const arrangementRef = yield* SubscriptionRef.make<Arrangement>(fixture === "sample" ? sampleArrangement : emptyArrangement)
 		const routinesRef = yield* SubscriptionRef.make<ReadonlyArray<Routine>>(fixture === "sample" ? sampleRoutines(repos) : fixture === "worst" ? worstRoutines() : [])
 		const routineOf = (id: string) => Effect.flatMap(SubscriptionRef.get(routinesRef), (all) => {
@@ -1273,6 +1282,26 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				yield* idle(w)
 				yield* beginFix(id)
 				return yield* find(id)
+			})),
+			listIssues: () => read(Effect.map(SubscriptionRef.get(settingsRef), (st) => (tracking(st) ? trackerIssues : null))),
+			linkIssue: ({ id, key }) => roundTrip(Effect.gen(function* () {
+				const w = yield* find(id)
+				yield* guard(w)
+				if (w.pullRequest === null) return yield* refuse("Open a pull request first.")
+				if (!tracking(yield* SubscriptionRef.get(settingsRef))) return yield* refuse(NO_TRACKER)
+				const issue = key === null ? null : trackerIssues.find((i) => i.key === key)
+				if (issue === undefined) return yield* refuse("That issue is gone.")
+				return yield* change(id, (x) => x.pullRequest === null ? x : { ...x, pullRequest: { ...x.pullRequest, issue } })
+			})),
+			writeIssue: (id) => roundTrip(Effect.gen(function* () {
+				const w = yield* find(id)
+				yield* guard(w)
+				if (w.pullRequest === null) return yield* refuse("Open a pull request first.")
+				if (!tracking(yield* SubscriptionRef.get(settingsRef))) return yield* refuse(NO_TRACKER)
+				// the tracker numbers it next; it says what the pull request changes
+				const issue: TrackerIssue = { key: `FW-${440 + trackerIssues.length}`, title: w.pullRequest.title, state: "open" }
+				trackerIssues = [...trackerIssues, issue]
+				return yield* change(id, (x) => x.pullRequest === null ? x : { ...x, pullRequest: { ...x.pullRequest, issue } })
 			})),
 			setAutoFix: ({ id, on }) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)

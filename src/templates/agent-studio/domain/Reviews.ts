@@ -33,13 +33,15 @@ export const queueItemsOf = (workspaces: ReadonlyArray<Workspace>, you: string):
 		}]
 	})
 
-/** A workspace's pull request as the kit's Pull Request Overview reads it. */
-export const overviewOf = (w: Workspace, pr: PullRequest, you: string): PullRequestOverviewData => {
+/** A workspace's pull request as the kit's Pull Request Overview reads it; `issues`: the issue tracker is connected. */
+export const overviewOf = (w: Workspace, pr: PullRequest, you: string, issues: boolean): PullRequestOverviewData => {
 	const size = diffSize(w)
 	return {
 		title: pr.title, number: pr.number, repository: w.repo, author: ownerOf(w, you), head: w.branch, base: w.base, state: pr.state,
 		additions: size.additions, deletions: size.deletions,
 		reviewers: pr.reviewers ?? [], checks: pr.checks,
+		// with no issue tracker connected there's no bar
+		...(issues ? { issue: pr.issue ?? null } : {}),
 		sync: w.conflicts.length > 0 ? { state: "conflicts", files: w.conflicts.length } : w.behind > 0 ? { state: "behind", commits: w.behind } : { state: "clean" },
 	}
 }

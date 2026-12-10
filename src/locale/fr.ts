@@ -2403,6 +2403,8 @@ export const fr: Translation = {
 	"pullRequestOverview.noIssue": "Aucun ticket lié",
 	"pullRequestOverview.issue": "Ferme",
 	"pullRequestOverview.linkIssue": "Lier un ticket",
+	"pullRequestOverview.findIssue": "Chercher un ticket…",
+	"pullRequestOverview.noIssues": "Aucun ticket ne correspond",
 	"pullRequestOverview.writeIssue": "En rédiger un",
 	"pullRequestOverview.unlinkIssue": "Délier {key}",
 	"pullRequestOverview.issueDone": "Terminé",

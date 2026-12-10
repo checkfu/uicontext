@@ -73,3 +73,7 @@ export const REVIEWER_TONES = { requested: "neutral", approved: "success", chang
 
 /** The tone the pull request's state reads in. */
 export const STATE_TONES = { draft: "neutral", open: "success", merged: "accent", closed: "danger" } as const
+
+/** The issues offered to link, as a menu lists them: key, then title. */
+export const issueEntries = (issues: ReadonlyArray<LinkedIssue>) =>
+	issues.map((issue) => ({ _tag: "Item" as const, value: issue.key, label: `${issue.key} ${issue.title}` }))

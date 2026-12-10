@@ -56,4 +56,16 @@ describe("reviews on native", () => {
 			yield* play.fire(role("button", { name: "Commits 1" }), "press", press)
 			yield* play.expect(Locator.text("The files are at turn 1.")).toExist()
 		})))
+
+	it("links an issue from the connected tracker to a pull request, then unlinks it", () =>
+		run(Effect.gen(function* () {
+			yield* (yield* Router.Router).navigate("/w/invoices-paging?pane=checks")
+			const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+			yield* play.expect(Locator.text("No linked issue")).toExist()
+			yield* play.fire(role("button", { name: "Link issue" }), "press", press)
+			yield* play.fire(Locator.text("FW-436 Invoices table is slow past a few hundred rows"), "press", press)
+			yield* play.expect(Locator.text("FW-436")).toExist()
+			yield* play.fire(Locator.testId("unlink-issue"), "press", press)
+			yield* play.expect(Locator.text("No linked issue")).toExist()
+		})))
 })
