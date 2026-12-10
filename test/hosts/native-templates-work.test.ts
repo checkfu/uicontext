@@ -746,8 +746,11 @@ describe("issue tracker on native", () => {
 				yield* play.fire(role("button", { name: "Priority" }).pipe(Locator.inside(Locator.testId("issue-bulk-bar"))), "press", press)
 				yield* play.fire(role("radio", { name: "Urgent" }), "press", press)
 				yield* play.expect(role("radio", { name: "Urgent" })).toBeAbsent()
+				// Done ends picking from the app's bar, not the picked issues' toolbar
+				yield* play.expect(role("button", { name: "Done" }).pipe(Locator.inside(Locator.testId("issue-bulk-bar")))).toBeAbsent()
 				yield* play.fire(role("button", { name: "Done" }), "press", press)
 				yield* play.expect(Locator.testId("issue-bulk-bar")).toBeAbsent()
+				yield* play.expect(role("button", { name: "Done" })).toBeAbsent()
 				// a press opens an issue again, and both took the priority
 				yield* play.fire(Locator.testId(`issue-row-${firstIssue.id}`), "press", press)
 				yield* play.expect(role("button", { name: "Priority: Urgent" })).toExist()
