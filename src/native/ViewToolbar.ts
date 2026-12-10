@@ -116,7 +116,7 @@ const RevealView = Command.make("ViewToolbar.revealView", { args: { x: Schema.Nu
 const styles = themed((t) => ({
 	root: { gap: t.space.xs, paddingVertical: t.space.sm, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	row: { flexGrow: 0 },
-	rowContent: { flexDirection: "row", alignItems: "center", gap: t.space.xs, paddingHorizontal: t.space.lg },
+	rowContent: { flexDirection: "row", alignItems: "center", gap: t.space.xs, paddingHorizontal: t.space.xl },
 	count: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"], paddingStart: t.space.sm },
 	section: { gap: t.space.xs, paddingBottom: t.space.md },
 	heading: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.muted, paddingTop: t.space.sm },

@@ -492,6 +492,14 @@ describe("native lists and records", () => {
 	]
 	const listProps = { label: "Issues", records: issues, fields, view: { groupBy: "status" }, actions: [{ id: "archive", label: "Archive" }], create: "New issue" }
 
+	it("RecordList: its rows start at the screen's gutter, in line with a large title", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(RecordList, listProps)
+				expect(styleOf(play.root.get(Locator.testId("record-i1"))).paddingHorizontal).toBe(light.space.xl)
+			}),
+		))
+
 	it("RecordList: groups rows by the view; a tap opens, a long press starts selecting, and the bar acts on the selection", () =>
 		run(
 			Effect.gen(function* () {
