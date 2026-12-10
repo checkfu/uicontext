@@ -1,10 +1,12 @@
 import * as stylex from "@stylexjs/stylex"
+import { color } from "../tokens.stylex.ts"
 
-// Chart colors. Eight categorical slots in a fixed order: each pair of neighbours stays apart for
-// the common color-vision deficiencies, in light and in dark, against the panel surface. Dark is its
-// own set of steps, not an inversion. A series keeps its slot when others are hidden, so its color
-// follows it. Light slots 2–5 sit under 3:1 on white, which is why every chart has a table view and
-// a legend: color never carries identity alone.
+// Chart colors. Eight categorical slots in a fixed order. The first follows the theme's accent, so a
+// chart wears the brand; the blue it replaced is fifth. Neighbours stay apart for the common
+// color-vision deficiencies, in light and in dark. Dark is its own set of steps, not an inversion. A
+// series keeps its slot when others are hidden, so its color follows it. Some light slots sit under
+// 3:1 on white, which is why every chart has a table view and a legend: color never carries identity
+// alone.
 //
 // Theme a brand by replacing the slots with `stylex.createTheme(chart, { … })`, and check the new
 // order for color-vision separation before shipping it.
@@ -15,11 +17,12 @@ import * as stylex from "@stylexjs/stylex"
  * @styling
  */
 export const chart = stylex.defineVars({
-	s1: "light-dark(#257de0, #338ced)",
+	/** the theme's accent */
+	s1: color.accent,
 	s2: "light-dark(#f47230, #e76624)",
 	s3: "light-dark(#00b894, #00a888)",
 	s4: "light-dark(#f2a600, #d28e05)",
-	s5: "light-dark(#ee7fac, #e24d8b)",
+	s5: "light-dark(#257de0, #338ced)",
 	s6: "light-dark(#008a17, #0aac23)",
 	s7: "light-dark(#6a4ce2, #9887ef)",
 	s8: "light-dark(#ec4647, #eb6263)",
@@ -42,4 +45,4 @@ export const chart = stylex.defineVars({
  * The color of the series being drawn. Each slot theme sets it for the marks inside.
  * @styling
  */
-export const series = stylex.defineVars({ color: "light-dark(#257de0, #338ced)" })
+export const series = stylex.defineVars({ color: color.accent })

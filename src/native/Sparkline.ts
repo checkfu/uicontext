@@ -47,7 +47,7 @@ export const Sparkline = <M>(h: Native.H<M>, options: SparklineOptions) => {
 	const root = h.view.style({ width, height, flexShrink: 0 }).prop("accessible", true).prop("role", "img").prop("testID", options.testID)
 	const shape = sparkShape(options.values, width - inset * 2, height - inset * 2, options.area === true)
 	if (shape === undefined) return root.prop("accessibilityLabel", t(h, "sparkline.labelNoData", { label: options.label }))
-	const color = seriesColor(options.color, 0, theme.scheme)
+	const color = seriesColor(options.color, 0, theme.scheme, theme.color.accent)
 	const f = (v: number) => formatValue(v, options.format, locale)
 	const text = `${options.label}: from ${f(shape.first)} to ${f(shape.lastValue)}, low ${f(shape.lo)}, high ${f(shape.hi)}.`
 	const at = ([x, y]: readonly [number, number]) => [x + inset, y + inset] as const

@@ -147,7 +147,7 @@ export const Chart = <M>(h: Native.H<M>, options: ChartOptions<M>) => {
 	const reading = at < 0 ? undefined : readingAt(props, layout, at)
 	const grid = pick(chartPalette.grid, theme)
 	const axis = pick(chartPalette.axis, theme)
-	const colorOf = (series: ChartSeries, index: number) => seriesColor(series.color, index, theme.scheme)
+	const colorOf = (series: ChartSeries, index: number) => seriesColor(series.color, index, theme.scheme, theme.color.accent)
 
 	// gridlines, the zero line, then each series' marks, and a rule at the x being read
 	const shapes = [
@@ -239,7 +239,7 @@ export const Chart = <M>(h: Native.H<M>, options: ChartOptions<M>) => {
 			h.view.style(s.readingRows).children(
 				...reading.rows.map((row) =>
 					h.view.key(row.id).style(s.readingRow).children(
-						h.view.style(swatchStyle(theme, seriesColor(row.color, row.index, theme.scheme), row.shape)),
+						h.view.style(swatchStyle(theme, seriesColor(row.color, row.index, theme.scheme, theme.color.accent), row.shape)),
 						h.text.style(s.readingValue).children(row.value),
 						reading.rows.length > 1 ? h.text.style(s.readingLabel).children(row.label) : null,
 					)),

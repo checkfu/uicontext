@@ -6,15 +6,16 @@ import { round } from "./Scale.ts"
 
 /**
  * The series colors as plain values, light and dark: the eight slots in their fixed order, the quiet
- * series, the grid and the axis. The browser's `chart` vars hold the same values.
+ * series, the grid and the axis. The browser's `chart` vars hold the same values; the first slot is
+ * the default accent, which a theme's own accent replaces (`seriesColor`'s `accent`).
  */
 export const chartPalette = {
 	slots: [
-		["#257de0", "#338ced"],
+		["#7a2248", "#dd90ae"],
 		["#f47230", "#e76624"],
 		["#00b894", "#00a888"],
 		["#f2a600", "#d28e05"],
-		["#ee7fac", "#e24d8b"],
+		["#257de0", "#338ced"],
 		["#008a17", "#0aac23"],
 		["#6a4ce2", "#9887ef"],
 		["#ec4647", "#eb6263"],
@@ -24,9 +25,12 @@ export const chartPalette = {
 	axis: ["#c9c9cf", "#45454d"],
 } as const
 
-/** A series' color in a scheme: its chosen slot, else its place in the list. */
-export const seriesColor = (chosen: ChartColor | undefined, index: number, scheme: "light" | "dark"): string => {
-	const pair = chosen === "quiet" ? chartPalette.quiet : (chartPalette.slots[((chosen ?? index + 1) - 1) % chartPalette.slots.length] ?? chartPalette.slots[0])
+/** A series' color in a scheme: its chosen slot, else its place in the list. The first slot is `accent` when given: the theme's. */
+export const seriesColor = (chosen: ChartColor | undefined, index: number, scheme: "light" | "dark", accent?: string): string => {
+	if (chosen === "quiet") return chartPalette.quiet[scheme === "dark" ? 1 : 0]
+	const slot = ((chosen ?? index + 1) - 1) % chartPalette.slots.length
+	if (slot === 0 && accent !== undefined) return accent
+	const pair = chartPalette.slots[slot] ?? chartPalette.slots[0]
 	return pair[scheme === "dark" ? 1 : 0]
 }
 
