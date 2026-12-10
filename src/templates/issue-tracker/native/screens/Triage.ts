@@ -21,7 +21,10 @@ import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
-import { DecideSuggestion, TriageIssue } from "../../writes.ts"
+import { DecideSuggestion, EditIssue, TriageIssue } from "../../writes.ts"
+import { TriageActions } from "../../../../native/TriageActions.ts"
+import { TriagePanel } from "../../../../TriageActions.core.ts"
+import { isSnoozed, minuteOf, snoozedUntil, triagePresets } from "../../components/triage.ts"
 import { ListSuggestions } from "../../queries/ListSuggestions.ts"
 import { TriageSuggestions } from "../suggestions.ts"
 
@@ -38,12 +41,19 @@ const TriageModel = Schema.Struct({
 	merge: Schema.NullOr(Schema.Struct({ id: Schema.String, query: Schema.String })),
 	/** why a suggestion's answer was refused, by suggestion */
 	notices: Schema.Record(Schema.String, Schema.String),
+	/** the triage sheet that's open, and on which issue */
+	panel: Schema.NullOr(Schema.Struct({ id: Schema.String, panel: TriagePanel })),
+	showSnoozed: Schema.Boolean,
 })
 
 const TriageMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 	PressedIssue: { id: Schema.String },
-	Decided: { id: Schema.String, decision: TriageDecision },
+	Decided: { id: Schema.String, decision: TriageDecision, note: Schema.optional(Schema.String) },
+	RequestedPanel: { id: Schema.String, panel: Schema.NullOr(TriagePanel) },
+	RequestedSnooze: { id: Schema.String, until: Schema.NullOr(Schema.String) },
+	SucceededSnooze: { id: Schema.String, until: Schema.NullOr(Schema.String) },
+	PressedSnoozed: {},
 	PressedDuplicate: { id: Schema.String },
 	TypedMerge: { query: Schema.String },
 	ClosedMerge: {},
@@ -58,7 +68,8 @@ const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	list: { flex: 1 },
 	content: { paddingBottom: t.space.xxl },
-	count: { ...t.type.meta, color: t.color.muted, paddingHorizontal: t.space.xl, paddingTop: t.space.lg, paddingBottom: t.space.sm },
+	countRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: t.space.xl, paddingTop: t.space.lg, paddingBottom: t.space.sm },
+	count: { ...t.type.meta, color: t.color.muted },
 	card: { gap: t.space.sm, padding: t.space.xl, backgroundColor: t.color.panel },
 	head: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
 	pressed: { opacity: 0.7 },
@@ -71,9 +82,9 @@ const styles = themed((t) => ({
 } as const))
 
 /** The queue: issues waiting in triage that weren't just decided, newest first. */
-const queueOf = (issues: ReadonlyArray<Item>, handled: ReadonlyArray<string>, states: ReadonlyArray<WorkflowState>) =>
+const queueOf = (issues: ReadonlyArray<Item>, handled: ReadonlyArray<string>, states: ReadonlyArray<WorkflowState>, now: string, showSnoozed: boolean) =>
 	issues
-		.filter((i) => inTriage(states, i) && !handled.includes(i.id))
+		.filter((i) => inTriage(states, i) && !handled.includes(i.id) && (showSnoozed || !isSnoozed(i, now)))
 		.sort((a, b) => String(b.values["created"] ?? "").localeCompare(String(a.values["created"] ?? "")))
 
 /** The issues an incoming one can duplicate, best match first: its own team's first. */
@@ -97,19 +108,26 @@ const said = (id: string, decision: TriageDecision) =>
 
 export const TriageScreen = Native.component({
 	name: "TrackerTriage",
-	props: Schema.Struct({ page: Schema.optional(PageProp) }),
+	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
 	model: TriageModel,
 	message: TriageMessage,
 	reads: { theme: themeSource },
 	queries: { issues: { query: ListIssues, args: () => ({}) }, suggestions: { query: ListSuggestions, args: () => ({}) }, workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
-	init: () => ({ handled: [], merge: null, notices: {} }),
+	init: () => ({ handled: [], merge: null, notices: {}, panel: null, showSnoozed: false }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadIssues.make()),
 		PressedIssue: ($, { id }) => $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id } })).pipe(Command.asNoop)),
-		Decided: ($, { id, decision }) =>
-			$.evolve({ handled: (h) => [...h, id], merge: null }).run(
-				TriageIssue.make({ id, decision }).pipe(Command.match({
+		RequestedPanel: ($, { id, panel }) => $.evolve({ panel: panel === null ? null : { id, panel } }),
+		RequestedSnooze: ($, { id, until }) => $.evolve({ panel: null }).run(EditIssue.make({ id, key: "snoozedUntil", value: until }).pipe(Command.match({
+			onSuccess: () => TriageMessage.SucceededSnooze({ id, until }),
+			onFailure: (e) => TriageMessage.Failed({ id, reason: e._tag === "IssueRefused" ? e.reason : `${id} is gone.` }),
+		}))),
+		SucceededSnooze: ($, { id, until }) => $.send(ToastProvider, showToast({ id: `snoozed:${id}`, title: until === null ? `${id} is back in triage` : `Snoozed ${id}` })),
+		PressedSnoozed: ($) => $.evolve({ showSnoozed: (on) => !on }),
+		Decided: ($, { id, decision, note }) =>
+			$.evolve({ handled: (h) => [...h, id], merge: null, panel: null }).run(
+				TriageIssue.make({ id, decision, ...(note === undefined ? {} : { note }) }).pipe(Command.match({
 					onSuccess: () => TriageMessage.Succeeded({ text: said(id, decision) }),
 					onFailure: (e) => TriageMessage.Failed({ id, reason: e._tag === "IssueRefused" ? e.reason : `${id} is gone.` }),
 				})),
@@ -143,8 +161,11 @@ export const TriageScreen = Native.component({
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const { states } = workspace
-		const queue = queueOf(issues, model.handled, states)
-		if (queue.length === 0) return h.view.style(s.screen).children(LargeTitle(h, page), EmptyState(h, { title: "Triage is clear", hint: "New issues from outside the team land here." }))
+		const { now } = h.props
+		const queue = queueOf(issues, model.handled, states, now, model.showSnoozed)
+		const snoozed = issues.filter((i) => inTriage(states, i) && isSnoozed(i, now)).length
+		const presets = triagePresets(workspace, now)
+		if (queue.length === 0) return h.view.style(s.screen).children(LargeTitle(h, page), EmptyState(h, { title: "Triage is clear", hint: "New issues from outside the team land here.", art: "tray", ...(snoozed > 0 ? { actions: Button(h, { label: `Show snoozed (${snoozed})`, size: "sm", emphasis: "outline", onPress: TriageMessage.PressedSnoozed(), testID: "triage-snoozed" }) } : {}) }))
 
 		const card = (issue: Item, last: boolean) => {
 			const team = teamIn(workspace, String(issue.values["team"] ?? ""))
@@ -167,11 +188,21 @@ export const TriageScreen = Native.component({
 					notices: model.notices,
 					onDecide: (id, accept, value) => TriageMessage.DecidedSuggestion({ id, accept, value }),
 				}),
-				h.view.style(s.actions).children(
-					Button(h, { label: "Accept", size: "sm", tone: "primary", onPress: TriageMessage.Decided({ id: issue.id, decision: { _tag: "Accept" } }), testID: `triage-accept-${issue.id}` }),
-					Button(h, { label: "Duplicate", size: "sm", emphasis: "outline", onPress: TriageMessage.PressedDuplicate({ id: issue.id }) }),
-					Button(h, { label: "Decline", size: "sm", emphasis: "ghost", tone: "danger", onPress: TriageMessage.Decided({ id: issue.id, decision: { _tag: "Decline" } }) }),
-				),
+				h.view.style(s.actions).prop("testID", `triage-actions-${issue.id}`).children(TriageActions(h, {
+					key: `triage:${issue.id}`,
+					props: {
+						subject: `${issue.id} ${issue.title}`, now: minuteOf(now), snoozedUntil: snoozedUntil(issue), presets,
+						open: model.panel?.id === issue.id ? model.panel.panel : null,
+					},
+					onEmit: {
+						RequestedPanel: ({ panel }) => TriageMessage.RequestedPanel({ id: issue.id, panel }),
+						Accepted: ({ note }) => TriageMessage.Decided({ id: issue.id, decision: { _tag: "Accept" }, note }),
+						Declined: ({ note }) => TriageMessage.Decided({ id: issue.id, decision: { _tag: "Decline" }, note }),
+						RequestedDuplicate: () => TriageMessage.PressedDuplicate({ id: issue.id }),
+						Snoozed: ({ until }) => TriageMessage.RequestedSnooze({ id: issue.id, until }),
+						Unsnoozed: () => TriageMessage.RequestedSnooze({ id: issue.id, until: null }),
+					},
+				})),
 				!last && RowSeparator(h),
 			)
 		}
@@ -180,7 +211,10 @@ export const TriageScreen = Native.component({
 		return h.view.style(s.screen).children(
 			h.scroll.style(s.list).contentContainerStyle(s.content).pipe(pageScroll(h, page)).children(
 				LargeTitle(h, page),
-				h.text.style(s.count).prop("role", "status").children(queue.length === 1 ? "1 issue to triage" : `${queue.length} issues to triage`),
+				h.view.style(s.countRow).children(
+					h.text.style(s.count).prop("role", "status").children(queue.length === 1 ? "1 issue to triage" : `${queue.length} issues to triage`),
+					(snoozed > 0 || model.showSnoozed) && Button(h, { label: model.showSnoozed ? "Hide snoozed" : `Show snoozed (${snoozed})`, size: "sm", emphasis: "ghost", onPress: TriageMessage.PressedSnoozed(), testID: "triage-snoozed" }),
+				),
 				...queue.map((issue, i) => card(issue, i === queue.length - 1)),
 			),
 			model.merge !== null && merging !== undefined && h.view.children(Sheet(h, {

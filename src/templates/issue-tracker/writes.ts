@@ -75,13 +75,18 @@ export class DiscardIssueDrafts extends Command.Service<DiscardIssueDrafts>()("i
 
 /** Accepts or declines an issue waiting in triage. */
 export class TriageIssue extends Command.Service<TriageIssue>()("issue-tracker/TriageIssue", {
-	args: { id: Schema.String, decision: TriageDecision },
+	/** `note`: a comment that goes with the decision, posted after it */
+	args: { id: Schema.String, decision: TriageDecision, note: Schema.optional(Schema.String) },
 	success: Item,
 	error: Schema.Union([IssueRefused, IssueNotFound]),
 	mode: "queue",
 	invalidates: () => [IssuesTag],
 }) {
-	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id, decision }) => issues.triage(id, decision)))
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id, decision, note }) => Effect.gen(function* () {
+		const issue = yield* issues.triage(id, decision)
+		if (note !== undefined && note.trim() !== "") yield* issues.comment({ issue: id, thread: null, body: note.trim() })
+		return issue
+	})))
 }
 
 /** Posts, edits, deletes and reacts to a comment on an issue: the issue's comments, on either host. */
