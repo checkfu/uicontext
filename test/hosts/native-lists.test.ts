@@ -248,7 +248,7 @@ describe("native lists and records", () => {
 					label: "Notifications",
 					items: [{ id: "chat", label: "Team chat", opens: true, summary: "#eng-alerts", status: "attention" as const }],
 				})
-				yield* play.expect(Locator.testId("setting-slack-attention")).toExist()
+				yield* play.expect(Locator.testId("setting-chat-attention")).toExist()
 				yield* play.fire(role("button", { name: "Team chat: #eng-alerts" }), "press", press)
 				expect(play.root.emitted).toEqual([SettingListEvents.RequestedOpen({ id: "chat" })])
 			}),
