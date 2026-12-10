@@ -79,6 +79,9 @@ const MANY_FILES = 20
 const PhonePane = Schema.Literals(["chat", "changes", "checks", "terminal"])
 type PhonePane = typeof PhonePane.Type
 
+/** A turn's last answer, for Quote. */
+const answerOf = (turn: Turn) => turn.items.findLast((item) => item._tag === "Text")
+
 const WorkspaceScreenMessage = UiSchema.TaggedEnum({
 	PickedPane: { pane: PhonePane },
 	PickedRunTab: { tab: Schema.Number },
@@ -90,6 +93,7 @@ const WorkspaceScreenMessage = UiSchema.TaggedEnum({
 	ToggledShare: {},
 	/** a pick from the chat menu: a chat's id, "new" or "rename" */
 	PickedChat: { chat: Schema.String },
+	PressedBranch: { turn: Schema.String },
 	OpenedChat: { chat: Schema.String },
 	/** the open chat's name while the person edits it; null puts it away */
 	EditedChatName: { title: Schema.NullOr(Schema.String) },
@@ -291,6 +295,12 @@ export const WorkspaceScreen = Native.component({
 			}
 			return $.evolve({ chat, chatName: null, behind: false, find: null })
 		},
+		// a new chat that starts with this one's turns up to `turn`
+		PressedBranch: ($, { turn }) => $.model.busy === "OpenChat" ? $.model
+			: $.evolve({ busy: "OpenChat" }).run(OpenPhoneChat.make({ id: $.props.id, from: { chat: $.model.chat ?? MAIN_CHAT, turn } }).pipe(Command.match({
+				onSuccess: (opened) => WorkspaceScreenMessage.OpenedChat({ chat: opened }),
+				onFailure: (e) => WorkspaceScreenMessage.Failed({ reason: e._tag === "WorkspaceRefused" ? e.reason : "This workspace no longer exists." }),
+			}))),
 		OpenedChat: ($, { chat }) => $.evolve({ busy: null, chat, chatName: null, behind: false }),
 		EditedChatName: ($, { title }) => $.evolve({ chatName: title }),
 		OpenedFind: ($) => $.evolve({ find: $.model.find ?? { query: "", index: 0, token: 0 } }),
@@ -504,6 +514,8 @@ export const WorkspaceScreen = Native.component({
 				model: modelName(turn.model),
 				...(turn.tokens > 0 ? { tokens: turn.tokens, cost: turn.cost } : {}),
 				...(can?.feedback === true ? { rating: turn.feedback, rated: (rating: "up" | "down" | "none") => act({ _tag: "Rate", turn: turn.id, rating }) } : {}),
+				...(answerOf(turn) === undefined || !mayChange || w.archived ? {} : { quoted: WorkspaceScreenMessage.PickedQuote({ part: `${turn.id}:${answerOf(turn)!.id}` }) }),
+				...(can?.chats === true && mayChange && !w.archived ? { branched: WorkspaceScreenMessage.PressedBranch({ turn: turn.id }) } : {}),
 			})])]),
 		]
 

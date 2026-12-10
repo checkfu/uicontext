@@ -9,7 +9,7 @@ import { color, font, space } from "../../../../src/tokens.stylex.ts"
 
 export const example = {
 	title: "While it works, then after",
-	description: "A running turn counts up. Stop it, or let it finish: the footer then says how long it took, when, the tokens and cost, and the files it changed. Press a file's chip, or give the turn a thumb.",
+	description: "A running turn counts up. Stop it, or let it finish: the footer then says how long it took, when, the tokens and cost, and the files it changed. Press a file's chip, quote the answer into a reply, branch a new chat from this turn, or give it a thumb.",
 }
 
 const files = [
@@ -19,7 +19,7 @@ const files = [
 	{ path: "src/styles/shapes.css", additions: 47, deletions: 4 },
 ]
 
-const Message = UiSchema.TaggedEnum({ Ticked: {}, ClickedStop: {}, ClickedRestart: {}, OpenedFile: { path: Schema.String }, Rated: { rating: Schema.Literals(["up", "down", "none"]) } })
+const Message = UiSchema.TaggedEnum({ Ticked: {}, ClickedStop: {}, ClickedRestart: {}, OpenedFile: { path: Schema.String }, Rated: { rating: Schema.Literals(["up", "down", "none"]) }, Quoted: {}, Branched: {} })
 
 const styles = stylex.create({
 	frame: { display: "grid", gap: space.md, inlineSize: "min(100%, 36rem)" },
@@ -44,6 +44,8 @@ export const TurnFooterDemo = Html.component({
 		ClickedRestart: ($) => $.evolve({ ms: 0, state: "running", said: "", rating: "none" }),
 		Rated: ($, { rating }) => $.evolve({ rating }),
 		OpenedFile: ($, { path }) => $.evolve({ said: `Opened ${path}.` }),
+		Quoted: ($) => $.evolve({ said: "Quoted in your reply." }),
+		Branched: ($) => $.evolve({ said: "Started a new chat from this turn." }),
 	},
 	view: (h, model) => h.div.attrs(sx(styles.frame)).children(
 		model.state === "done" && h.p.attrs(sx(styles.text)).children(answer),
@@ -61,6 +63,8 @@ export const TurnFooterDemo = Html.component({
 			openedFile: (path) => Message.OpenedFile({ path }),
 			...(model.rating === "none" ? {} : { rating: model.rating }),
 			rated: (rating) => Message.Rated({ rating }),
+			quoted: Message.Quoted(),
+			branched: Message.Branched(),
 		}),
 		h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.said) }).children(model.said !== "" ? model.said : null),
 		h.div.children(model.state === "running"

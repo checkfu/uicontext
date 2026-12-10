@@ -227,6 +227,18 @@ describe("agent studio template: workspace", () => {
 		await until(() => heading(root) === "Add a health check for the queue", "the new workspace opens")
 	})
 
+	it("quotes an answer into the next message, and branches a new chat from a turn", async () => {
+		const root = start(workspaceRoute("webhook-retries"))
+		await until(() => heading(root) === "Retry webhook deliveries", "the workspace loads")
+		const quote = await find<HTMLButtonElement>(root, 'button[aria-label="Quote in a reply"]')
+		quote.click()
+		await until(() => root.querySelector('ul[aria-label="Quoted in this message"]')?.textContent?.includes("retries up to") === true, "the first answer waits as a quote")
+		const branches = root.querySelectorAll('button[aria-label="Branch from here"]')
+		;(branches[branches.length - 1] as HTMLButtonElement).click()
+		await until(() => root.querySelector('[role="tab"][aria-selected="true"]')?.textContent === "Chat branch", "the branch opens as its own chat")
+		expect(text(root)).toContain("Opened #509")
+	})
+
 	it("opens a second chat in the workspace, talks to its agent, switches back, and closes it", async () => {
 		const root = start(workspaceRoute("webhook-retries"))
 		await until(() => heading(root) === "Retry webhook deliveries", "the workspace loads")

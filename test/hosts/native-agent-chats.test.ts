@@ -34,6 +34,17 @@ describe("a workspace's chats on native", () => {
 			yield* play.expect(role("button", { name: "Chat" })).toExist()
 		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
 
+	it("branches a new chat from a turn, and quotes an answer into the next message", () =>
+		Effect.gen(function* () {
+			yield* (yield* Router.Router).navigate("/w/invoices-paging")
+			const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+			const first = (name: string) => Locator.make(`the first ${name}`, (root) => role("button", { name }).all(root).slice(0, 1))
+			yield* play.fire(first("Quote in a reply"), "press", press)
+			yield* play.expect(Locator.make("a quote in the composer", (root) => Locator.elements(root).filter((n) => n.props?.["accessibilityLabel"] === "Remove quote 1"))).toExist()
+			yield* play.fire(first("Branch from here"), "press", press)
+			yield* play.expect(role("button", { name: "Chat branch" })).toExist()
+		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
+
 	it("finds words in the chat: counts them, goes to the newest and steps back", () =>
 		Effect.gen(function* () {
 			yield* (yield* Router.Router).navigate("/w/invoices-paging")

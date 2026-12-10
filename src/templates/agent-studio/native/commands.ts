@@ -96,14 +96,14 @@ const act = (ws: WorkspacesShape, id: string, action: Exclude<PhoneAction, { rea
 	}
 }
 
-/** Opens another chat in the workspace's worktree, answering with its id. */
+/** Opens another chat in the workspace's worktree, answering with its id; with `from`, it branches from that turn. */
 export class OpenPhoneChat extends Command.Service<OpenPhoneChat>()("agent-studio/native/OpenPhoneChat", {
-	args: { id: Schema.String },
+	args: { id: Schema.String, from: Schema.optional(Schema.Struct({ chat: Schema.String, turn: Schema.String })) },
 	success: Schema.String,
 	error: Schema.Union([WorkspaceRefused, WorkspaceNotFound]),
 }) {
-	static readonly layer = this.toLayer(Workspaces.useSync((ws) => ({ id }) =>
-		ws.openChat === undefined ? missing : Effect.flatMap(ws.openChat({ id }), (w) => {
+	static readonly layer = this.toLayer(Workspaces.useSync((ws) => ({ id, from }) =>
+		ws.openChat === undefined ? missing : Effect.flatMap(ws.openChat({ id, from }), (w) => {
 			const opened = w.chats?.at(-1)?.id
 			return opened === undefined ? missing : Effect.succeed(opened)
 		})))

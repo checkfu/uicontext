@@ -79,7 +79,8 @@ export const WorkspaceAction = Schema.Union([
 	Schema.TaggedStruct("Stop", {}),
 	Schema.TaggedStruct("StopChat", { chat: Schema.String }),
 	Schema.TaggedStruct("Unqueue", { text: Schema.String, chat: Schema.optional(Schema.String) }),
-	Schema.TaggedStruct("OpenChat", {}),
+	// with `from`, a branch: the new chat starts with that chat's turns up to `turn`
+	Schema.TaggedStruct("OpenChat", { from: Schema.optional(Schema.Struct({ chat: Schema.String, turn: Schema.String })) }),
 	Schema.TaggedStruct("CloseChat", { chat: Schema.String }),
 	Schema.TaggedStruct("EditPullRequest", { title: Schema.String, body: Schema.String }),
 	Schema.TaggedStruct("ChangeBase", { base: Schema.String }),
@@ -167,6 +168,7 @@ export const WorkspacePageMessage = UiSchema.TaggedEnum({
 	])) },
 	PickedChat: { chat: Schema.String },
 	ClickedNewChat: {},
+	ClickedBranch: { turn: Schema.String },
 	ClickedCloseChat: { chat: Schema.String },
 	ClickedRenameChat: { chat: Schema.String },
 	/** Mod+F, or Find in the menu: find words in the open chat */
@@ -255,7 +257,7 @@ export class ApplyWorkspaceAction extends Command.Service<ApplyWorkspaceAction>(
 				case "Stop": return ws.stop(id)
 				case "StopChat": return action.chat === MAIN_CHAT ? ws.stop(id) : ws.stopChat === undefined ? missing : ws.stopChat({ id, chat: action.chat })
 				case "Unqueue": return ws.unqueue === undefined ? missing : ws.unqueue({ id, chat: action.chat, text: action.text })
-				case "OpenChat": return ws.openChat === undefined ? missing : ws.openChat({ id })
+				case "OpenChat": return ws.openChat === undefined ? missing : ws.openChat({ id, from: action.from })
 				case "CloseChat": return ws.closeChat === undefined ? missing : ws.closeChat({ id, chat: action.chat })
 				case "EditPullRequest": return ws.editPullRequest === undefined ? missing : ws.editPullRequest({ id, title: action.title, body: action.body })
 				case "ChangeBase": return ws.changeBase === undefined ? missing : ws.changeBase({ id, base: action.base })
@@ -430,6 +432,8 @@ const WorkspaceAgent = Agent.contract({
 	actions: {
 		RequestedChat: { description: "Show one of the workspace's chats by id; \"main\" is the first" },
 		ClickedNewChat: { description: "Open another chat with its own agent in the same worktree" },
+		ClickedBranch: { description: "Open a new chat that starts with the shown chat's turns up to this turn id, to try another way from there" },
+		QuotedSelection: { description: "Quote markdown (an answer, or the selected words) in the next message" },
 		ClickedAiReview: { description: "Ask an AI to review the change; its comments land as drafts in Changes" },
 		RequestedPane: { description: "Show a pane beside the conversation: changes, checks, terminal, browser, files, history (checkpoints) or tasks (background commands and subagents)" },
 		SentComposer: { description: "Send the agent a message; it queues while the agent works" },
@@ -800,6 +804,8 @@ export const WorkspacePageNoDeps = Html.component({
 		},
 		ClickedNewChat: ($) => $.model.outcomes["OpenChat"]?._tag === "Pending" ? $.model
 			: $.evolve({ outcomes: (o) => ({ ...o, OpenChat: pending("OpenChat") }), error: null }).run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "OpenChat" } })),
+		ClickedBranch: ($, { turn }) => $.model.outcomes["OpenChat"]?._tag === "Pending" ? $.model
+			: $.evolve({ outcomes: (o) => ({ ...o, OpenChat: pending("OpenChat") }), error: null }).run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "OpenChat", from: { chat: $.model.chat, turn } } })),
 		ClickedCloseChat: ($, { chat }) => $.evolve({ outcomes: (o) => ({ ...o, [`close:${chat}`]: pending(`close:${chat}`) }), error: null })
 			.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "CloseChat", chat } })),
 		OpenedMention: ($, { path }) => $.evolve({ file: path, fileLine: null, paneHidden: false }).run(push(workspaceRoute($.props.id, "files"))),
@@ -1201,6 +1207,8 @@ export const WorkspacePageNoDeps = Html.component({
 					openedTask: (task) => WorkspacePageMessage.OpenedTask({ task }),
 					...(can.files || can.readFiles ? { mentionedFile: (path: string) => WorkspacePageMessage.OpenedMention({ path }) } : {}),
 					...(can.feedback ? { rated: (turn: string, rating: "up" | "down" | "none") => WorkspacePageMessage.ClickedAction({ action: { _tag: "Rate", turn, rating } }) } : {}),
+					...(mayChange && !w.archived ? { quoted: (markdown: string) => WorkspacePageMessage.QuotedSelection({ markdown }) } : {}),
+					...(can.chats && mayChange && !w.archived ? { branched: (turn: string) => WorkspacePageMessage.ClickedBranch({ turn }) } : {}),
 					from: shownTurn === -1 ? drawnFrom : Math.min(drawnFrom, shownTurn),
 				})) },
 			})),

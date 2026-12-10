@@ -3953,6 +3953,8 @@ export const de: Translation = {
 	"turnFooter.rateThisTurn": "Diesen Durchgang bewerten",
 	"turnFooter.goodTurn": "Guter Durchgang",
 	"turnFooter.badTurn": "Schlechter Durchgang",
+	"turnFooter.branch": "Von hier abzweigen",
+	"turnFooter.quote": "In einer Antwort zitieren",
 	"upload.aFileWeCanTake": "eine Datei, die wir annehmen können",
 	"upload.allUploaded": "{done} hochgeladen · {total}",
 	"upload.atMost": "höchstens {files}",

@@ -432,6 +432,19 @@ describe("agent studio: words and rows", () => {
 			expect(reasonOf(yield* Effect.flip(ws.send({ id: "webhook-retries", text: "hi", mode: "ask", model: "quill-4", effort: "low", chat: chat.id })))).toBe("That chat was closed.")
 		})))
 
+	it("branches a new chat from a finished turn, carrying the turns up to it", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const all = yield* Stream.runHead(ws.list).pipe(Effect.map((o) => (o._tag === "Some" ? o.value : [])))
+			const w = all.find((x) => x.id === "webhook-retries")!
+			const first = w.turns[0]!
+			const branched = yield* ws.openChat!({ id: "webhook-retries", from: { chat: MAIN_CHAT, turn: first.id } })
+			const chat = branched.chats!.at(-1)!
+			expect(chat.title).toBe("Chat branch")
+			expect(chat.turns.map((t) => t.id)).toEqual([first.id])
+			expect(reasonOf(yield* Effect.flip(ws.openChat!({ id: "webhook-retries", from: { chat: MAIN_CHAT, turn: "gone" } })))).toContain("nothing to branch from")
+		})))
+
 	it("stops one chat's agent and leaves the others working", () =>
 		run(Effect.gen(function* () {
 			const ws = yield* Workspaces
