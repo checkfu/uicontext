@@ -14,7 +14,7 @@ import { type Theme, themed, themeOf } from "./Theme.ts"
 //
 // A screen that heads itself, such as a document with its icon and title, draws no large title: its
 // page names where its own title has scrolled under the bar (`headedPage`), and the bar's title
-// fades in there, on a first screen or a pushed one.
+// fades in there, on a first screen or a pushed one, on Android too.
 
 /** A first screen's title, and the name its scroll goes by for the bar to follow. */
 export interface Page {
@@ -69,11 +69,17 @@ export const LargeTitle = <M>(h: Native.H<M>, page: Page | undefined) =>
 		? h.text.key("large-title").style({ ...styles(themeOf(h)).title, ...(page.ground === "grouped" ? styles(themeOf(h)).grouped : {}) }).prop("role", "heading").prop("numberOfLines", 1).prop("maxFontSizeMultiplier", TEXT_MAX).children(page.title)
 		: null
 
+/**
+ * Whether the bar follows the screen's scroll: on iOS for any page; on Android for a screen that
+ * heads itself (`past`), so its title isn't in the bar and on the page at once.
+ */
+export const barFollows = (h: object, page: Page | undefined): page is Page => page !== undefined && (themeOf(h).os === "ios" || page.past !== undefined)
+
 /** Names the screen's scroll for the bar to follow; leaves it alone without a page. */
 export const pageScroll =
 	(h: object, page: Page | undefined) =>
 	<B extends Native.ViewElement<any, any, any, "scroll", any>>(self: B): B =>
-		drawsLargeTitle(h, page) ? Animation.source(self.prop("scrollEventThrottle", 16) as B, page.scroll) : self
+		barFollows(h, page) ? Animation.source(self.prop("scrollEventThrottle", 16) as B, page.scroll) : self
 
 /**
  * The bar's title, and the line under the bar, as the large title scrolls under it: hidden at rest,

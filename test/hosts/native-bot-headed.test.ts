@@ -13,6 +13,9 @@ import { headedBar } from "./native.ts"
 const layers = Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"), RouterStack.layer({ routes: BotsRoute }), Layer.succeed(SampleLatency, 0))
 const run = (effect: Effect.Effect<void, unknown, Layer.Success<typeof layers> | import("effect").Scope.Scope>) =>
 	effect.pipe(Effect.scoped, Effect.provide(layers), (e) => e as Effect.Effect<void, unknown>, Effect.runPromise)
+const onAndroid = Layer.mergeAll(TestHost.layer(), TestDevice.layer("android"), RouterStack.layer({ routes: BotsRoute }), Layer.succeed(SampleLatency, 0))
+const runAndroid = (effect: Effect.Effect<void, unknown, Layer.Success<typeof onAndroid> | import("effect").Scope.Scope>) =>
+	effect.pipe(Effect.scoped, Effect.provide(onAndroid), (e) => e as Effect.Effect<void, unknown>, Effect.runPromise)
 
 describe("records that head themselves on native", () => {
 	it("names a routine in the bar once its own title scrolls under it", () =>
@@ -27,6 +30,15 @@ describe("records that head themselves on native", () => {
 
 	it("names a kept page in the bar once its own title scrolls under it", () =>
 		run(Effect.gen(function* () {
+			yield* (yield* Router.Router).navigate("/pages/support-week")
+			const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+			yield* play.expect(Locator.text("Support this week")).toExist()
+			expect(headedBar(play.root)?.title).toBe("Support this week")
+		})))
+
+	// Android's bar always showed the title, so the page read it twice: in the bar and as its heading
+	it("on Android too, names a kept page in the bar only once its own title scrolls under it", () =>
+		runAndroid(Effect.gen(function* () {
 			yield* (yield* Router.Router).navigate("/pages/support-week")
 			const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
 			yield* play.expect(Locator.text("Support this week")).toExist()

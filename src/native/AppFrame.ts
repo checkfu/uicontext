@@ -456,7 +456,12 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 			: !ios
 				? h.view.style({ ...s.bar, ...(views ? s.barOpen : {}), ...(onGround ? s.barGrouped : {}) }).children(
 						lead,
-						title !== undefined && h.text.style(s.title).prop("role", "heading").prop("numberOfLines", 1).children(title),
+						title !== undefined && (page?.past === undefined
+							? h.text.style(s.title).prop("role", "heading").prop("numberOfLines", 1).children(title)
+							// a screen that heads itself: its title shows in the bar once its own has scrolled under
+							: fadeInPast(h.view.key(`title:${page.scroll}`).style(s.inlineBox).prop("pointerEvents", "none").prop("importantForAccessibility", "no-hide-descendants").children(
+								h.text.style({ ...s.title, flex: undefined }).prop("numberOfLines", 1).prop("testID", "bar-title").children(title),
+							), page)),
 						actions !== undefined && h.view.style(s.actions).children(actions),
 					)
 				: h.view.children(
