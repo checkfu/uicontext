@@ -53,7 +53,7 @@ export interface NativeLanguage {
 	readonly elevation: Of<"control" | "card" | "raised" | "menu" | "modal", readonly [Shadow, Shadow]> & { readonly opacity: number }
 	readonly density: Of<"chip" | "control" | "field" | "menuRow" | "navRow" | "row" | "listRow" | "header" | "sidebar" | "peek" | "content" | "prose", number>
 	readonly icon: Of<"size" | "stroke", number>
-	readonly state: Of<"disabled", number>
+	readonly state: Of<"disabled" | "pressed" | "dragged", number>
 	readonly motion: Of<"fast" | "hover" | "base" | "slow" | "enter" | "exit" | "menu" | "modal" | "peek" | "toast" | "toastLife" | "drawer" | "move" | "spin" | "pulse" | "blink" | "sweep" | "press" | "pop" | "shift", number> & Of<"ease" | "easeOut" | "easeInOut" | "easeDrawer", readonly [number, number, number, number]> & Of<"spring" | "springSoft", Spring>
 }
 
@@ -192,7 +192,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			prose: 656,
 		},
 		icon: { size: 16, stroke: 1.5 },
-		state: { disabled: 0.5 },
+		state: { disabled: 0.5, pressed: 0.6, dragged: 0.4 },
 		motion: {
 			fast: 100,
 			hover: 150,
@@ -351,7 +351,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			prose: 680,
 		},
 		icon: { size: 16, stroke: 1.5 },
-		state: { disabled: 0.5 },
+		state: { disabled: 0.5, pressed: 0.6, dragged: 0.4 },
 		motion: {
 			fast: 100,
 			hover: 150,
@@ -510,7 +510,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			prose: 720,
 		},
 		icon: { size: 16, stroke: 1.5 },
-		state: { disabled: 0.5 },
+		state: { disabled: 0.5, pressed: 0.6, dragged: 0.4 },
 		motion: {
 			fast: 120,
 			hover: 150,
@@ -669,7 +669,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			prose: 680,
 		},
 		icon: { size: 16, stroke: 1.75 },
-		state: { disabled: 0.5 },
+		state: { disabled: 0.5, pressed: 0.6, dragged: 0.4 },
 		motion: {
 			fast: 120,
 			hover: 150,
@@ -828,7 +828,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			prose: 708,
 		},
 		icon: { size: 16, stroke: 1.5 },
-		state: { disabled: 0.5 },
+		state: { disabled: 0.5, pressed: 0.6, dragged: 0.4 },
 		motion: {
 			fast: 120,
 			hover: 150,
@@ -987,7 +987,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			prose: 680,
 		},
 		icon: { size: 16, stroke: 1.5 },
-		state: { disabled: 0.5 },
+		state: { disabled: 0.5, pressed: 0.6, dragged: 0.4 },
 		motion: {
 			fast: 150,
 			hover: 150,
@@ -1146,7 +1146,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			prose: 720,
 		},
 		icon: { size: 16, stroke: 1.5 },
-		state: { disabled: 0.5 },
+		state: { disabled: 0.5, pressed: 0.6, dragged: 0.4 },
 		motion: {
 			fast: 100,
 			hover: 150,
@@ -1305,7 +1305,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			prose: 750,
 		},
 		icon: { size: 16, stroke: 1.5 },
-		state: { disabled: 0.5 },
+		state: { disabled: 0.5, pressed: 0.6, dragged: 0.4 },
 		motion: {
 			fast: 80,
 			hover: 150,
@@ -1464,7 +1464,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			prose: 680,
 		},
 		icon: { size: 16, stroke: 2.5 },
-		state: { disabled: 0.5 },
+		state: { disabled: 0.5, pressed: 0.6, dragged: 0.4 },
 		motion: {
 			fast: 120,
 			hover: 150,
@@ -1623,7 +1623,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			prose: 700,
 		},
 		icon: { size: 18, stroke: 1.5 },
-		state: { disabled: 0.5 },
+		state: { disabled: 0.5, pressed: 0.6, dragged: 0.4 },
 		motion: {
 			fast: 140,
 			hover: 200,

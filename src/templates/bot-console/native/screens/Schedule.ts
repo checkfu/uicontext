@@ -39,7 +39,7 @@ const styles = themed((t) => ({
 	top: { flexDirection: "row", alignItems: "center", gap: t.space.md },
 	name: { ...t.type.body, fontSize: t.font.lg, fontWeight: t.weight.medium, color: t.color.fg },
 	open: { flex: 1, borderRadius: t.corner.control },
-	pressed: { opacity: 0.6 },
+	pressed: { opacity: t.state.pressed },
 	line: { ...t.type.body, color: t.color.muted },
 	foot: { flexDirection: "row", alignItems: "center", gap: t.space.md },
 	next: { ...t.type.meta, color: t.color.faint, flex: 1 },

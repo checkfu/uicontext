@@ -48,7 +48,7 @@ const styles = themed((t) => ({
 	head: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingStart: t.space.lg, paddingEnd: t.space.sm, paddingTop: t.space.md },
 	name: { flex: 1, minHeight: t.density.control, justifyContent: "center" },
 	nameText: { ...t.type.cardTitle, color: t.color.fg },
-	pressed: { opacity: 0.6 },
+	pressed: { opacity: t.state.pressed },
 	empty: { flex: 1, justifyContent: "center" },
 } as const))
 

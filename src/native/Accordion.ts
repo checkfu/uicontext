@@ -21,7 +21,7 @@ const styles = themed((t) => ({
 	item: { borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	last: { borderBottomWidth: 0 },
 	trigger: { flexDirection: "row", alignItems: "center", gap: t.space.lg, minHeight: t.density.listRow, paddingVertical: t.space.md },
-	pressed: { opacity: 0.6 },
+	pressed: { opacity: t.state.pressed },
 	disabled: { opacity: t.state.disabled },
 	title: { ...t.type.body, flex: 1, minWidth: 0, color: t.color.fg, fontWeight: t.weight.medium },
 	meta: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },

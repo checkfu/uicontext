@@ -112,7 +112,7 @@ const styles = themed((t) => ({
 	locked: { opacity: 0.6 },
 	pending: { opacity: 0.6 },
 	refused: { borderColor: t.color.danger },
-	pressed: { opacity: 0.8 },
+	pressed: { opacity: t.state.pressed },
 	today: { position: "absolute", top: 0, bottom: 0, width: 2, backgroundColor: t.color.danger },
 	milestone: { position: "absolute", top: 0, bottom: 0, width: 1, backgroundColor: t.color.lineStrong },
 	undated: { ...t.type.meta, color: t.color.muted },

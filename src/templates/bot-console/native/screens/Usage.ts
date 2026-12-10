@@ -63,7 +63,7 @@ const styles = themed((t) => ({
 	plainName: { ...t.type.control, color: t.color.fg },
 	plainValue: { ...t.type.control, fontWeight: t.weight.regular, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	budgetAction: { ...t.type.meta, color: t.color.accent, alignSelf: "flex-end" },
-	pressed: { opacity: 0.6 },
+	pressed: { opacity: t.state.pressed },
 } as const))
 
 export const UsageScreen = Native.component({

@@ -207,7 +207,7 @@ const styles = themed((t) => ({
 	cardCompact: { padding: t.space.md, gap: t.space.xs },
 	cardPressed: { backgroundColor: t.color.hover },
 	cardLifted: { ...t.shadow.raised, opacity: 0.96 },
-	cardHeld: { opacity: 0.35 },
+	cardHeld: { opacity: t.state.dragged },
 	carried: { position: "absolute", zIndex: 10 },
 	cardPending: { opacity: 0.7 },
 	cardRefused: { borderColor: t.color.danger },

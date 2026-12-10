@@ -120,6 +120,7 @@ const styles = stylex.create({
 	axis: { color: color.faint, fontSize: font.xs, fontWeight: weight.medium },
 	paints: { display: "grid", gap: space.xs },
 	paint: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) 72px auto auto", alignItems: "center", gap: space.xs },
+	// a hidden paint stays in the list, dimmed, so it can be shown again
 	paintHidden: { opacity: 0.5 },
 	chipButton: {
 		display: "flex",

@@ -170,6 +170,8 @@ export const midnightElevation = stylex.createTheme(elevation, {
 })
 export const midnightState = stylex.createTheme(state, {
 	disabled: "0.5",
+	pressed: "0.6",
+	dragged: "0.4",
 })
 export const midnightDensity = stylex.createTheme(density, {
 	chip: "26px",
@@ -400,6 +402,8 @@ export const inkElevation = stylex.createTheme(elevation, {
 })
 export const inkState = stylex.createTheme(state, {
 	disabled: "0.5",
+	pressed: "0.6",
+	dragged: "0.4",
 })
 export const inkDensity = stylex.createTheme(density, {
 	chip: "28px",
@@ -643,6 +647,8 @@ export const slateElevation = stylex.createTheme(elevation, {
 })
 export const slateState = stylex.createTheme(state, {
 	disabled: "0.5",
+	pressed: "0.6",
+	dragged: "0.4",
 })
 export const slateDensity = stylex.createTheme(density, {
 	chip: "32px",
@@ -899,6 +905,8 @@ export const paperElevation = stylex.createTheme(elevation, {
 })
 export const paperState = stylex.createTheme(state, {
 	disabled: "0.5",
+	pressed: "0.6",
+	dragged: "0.4",
 })
 export const paperDensity = stylex.createTheme(density, {
 	chip: "24px",
@@ -1142,6 +1150,8 @@ export const parchmentElevation = stylex.createTheme(elevation, {
 })
 export const parchmentState = stylex.createTheme(state, {
 	disabled: "0.5",
+	pressed: "0.6",
+	dragged: "0.4",
 })
 export const parchmentDensity = stylex.createTheme(density, {
 	chip: "32px",
@@ -1372,6 +1382,8 @@ export const carbonElevation = stylex.createTheme(elevation, {
 })
 export const carbonState = stylex.createTheme(state, {
 	disabled: "0.5",
+	pressed: "0.6",
+	dragged: "0.4",
 })
 export const carbonDensity = stylex.createTheme(density, {
 	chip: "26px",
@@ -1615,6 +1627,8 @@ export const glassElevation = stylex.createTheme(elevation, {
 })
 export const glassState = stylex.createTheme(state, {
 	disabled: "0.5",
+	pressed: "0.6",
+	dragged: "0.4",
 })
 export const glassDensity = stylex.createTheme(density, {
 	chip: "28px",
@@ -1858,6 +1872,8 @@ export const sunburstElevation = stylex.createTheme(elevation, {
 })
 export const sunburstState = stylex.createTheme(state, {
 	disabled: "0.5",
+	pressed: "0.6",
+	dragged: "0.4",
 })
 export const sunburstDensity = stylex.createTheme(density, {
 	chip: "32px",
@@ -2124,6 +2140,8 @@ export const roomyElevation = stylex.createTheme(elevation, {
 })
 export const roomyState = stylex.createTheme(state, {
 	disabled: "0.5",
+	pressed: "0.6",
+	dragged: "0.4",
 })
 export const roomyDensity = stylex.createTheme(density, {
 	chip: "30px",

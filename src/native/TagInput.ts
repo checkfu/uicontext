@@ -48,7 +48,7 @@ const styles = themed((t) => ({
 	chipText: { ...t.type.control, color: t.color.fg, flexShrink: 1, paddingVertical: t.space.xs },
 	chipAlone: { paddingEnd: t.space.md },
 	remove: { width: t.density.chip + t.space.md, height: t.density.chip + t.space.md, alignItems: "center", justifyContent: "center" },
-	pressed: { opacity: 0.6 },
+	pressed: { opacity: t.state.pressed },
 	input: { ...t.type.body, fontSize: t.font.lg, lineHeight: undefined, color: t.color.fg, flexGrow: 1, minWidth: 96, minHeight: t.density.control - t.space.md, paddingHorizontal: t.space.xs },
 	list: { borderWidth: t.stroke.hairline, borderColor: t.color.line, borderRadius: t.corner.control, backgroundColor: t.color.overlay, overflow: "hidden" },
 	item: { minHeight: t.density.row, justifyContent: "center", paddingHorizontal: t.space.lg, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },

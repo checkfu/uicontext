@@ -198,6 +198,7 @@ export const frameStyles = stylex.create({
 	axis: { stroke: chart.axis, strokeWidth: 1, shapeRendering: "crispEdges" },
 	tick: { fill: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums", fontFamily: family.sans },
 	tickStrong: { fill: color.fg },
+	// the cursor line sits behind the marks it crosses
 	cursor: { stroke: color.muted, strokeWidth: 1, opacity: 0.5, shapeRendering: "crispEdges", pointerEvents: "none" },
 	band: { fill: color.hover, pointerEvents: "none" },
 	line: { fill: "none", stroke: series.color, strokeWidth: 2, strokeLinejoin: "round", strokeLinecap: "round" },

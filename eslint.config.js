@@ -85,6 +85,12 @@ const DISABLED = [
 	"Property[key.name=/[Dd]isabled/] > ObjectExpression > Property[key.name='opacity'] > Literal[raw=/^0?\\.\\d+$/]",
 ].map((selector) => ({ selector, message: "Fade a disabled control to state.disabled (t.state.disabled on Native)." }))
 
+// The place an item leaves while it's dragged fades to state.dragged (t.state.dragged on Native).
+const DRAGGED = {
+	selector: "Property[key.name=/[Dd]rag|[Mm]oving/] > ObjectExpression > Property[key.name='opacity'] > Literal",
+	message: "Fade the place a dragged item leaves to state.dragged (t.state.dragged on Native).",
+}
+
 // A loop runs at one of the theme's loop speeds (motion.spin, pulse, blink, sweep), or a multiple of one.
 const LOOP_SPEED = {
 	selector: "ObjectExpression:has(> Property[key.name='animationIterationCount'] > Literal[value='infinite']) > Property[key.name='animationDuration'] Literal[value=/^\\d*\\.?\\d+m?s$/]",
@@ -113,6 +119,12 @@ const NATIVE_TRACKING = {
 const NATIVE_LEADING = {
 	selector: "Property[key.name='lineHeight'] > Literal[raw=/^(\\d*\\.)?\\d+$/]:not([raw='0'])",
 	message: "Set lineHeight with lineOf(t, role, size) (solid, title, label, body, prose), so the theme sets it.",
+}
+
+// A pressed icon, link or text button dims to the theme's state.pressed on a phone.
+const NATIVE_PRESSED = {
+	selector: ":matches(Property[key.name=/[Pp]ress|[Hh]eld/] > ObjectExpression, CallExpression[callee.name='pressFeedback'] > ObjectExpression) > Property[key.name='opacity'] > Literal",
+	message: "Dim a pressed element with t.state.pressed, so the theme sets it.",
 }
 
 // Text hidden for screen readers comes from one style, visuallyHidden in src/Sx.ts.
@@ -867,7 +879,7 @@ export default [
 	},
 	{
 		files: ["src/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL, FOCUS_WIDTH, FOCUS_GAP, FOCUS_HALO, ...DISABLED, LOOP_SPEED, LEADING, TRACKING] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL, FOCUS_WIDTH, FOCUS_GAP, FOCUS_HALO, ...DISABLED, DRAGGED, LOOP_SPEED, LEADING, TRACKING] },
 	},
 	{
 		// the site and its examples set type from the same roles
@@ -876,7 +888,7 @@ export default [
 	},
 	{
 		files: ["src/templates/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL, FOCUS_WIDTH, FOCUS_GAP, FOCUS_HALO, ...DISABLED, LOOP_SPEED, LEADING, TRACKING] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL, FOCUS_WIDTH, FOCUS_GAP, FOCUS_HALO, ...DISABLED, DRAGGED, LOOP_SPEED, LEADING, TRACKING] },
 	},
 	{
 		files: ["src/**/*.ts"],
@@ -945,13 +957,13 @@ export default [
 		files: ["src/native/**/*.ts", "src/templates/*/native/**/*.ts"],
 		// the generated tokens write the type roles' line heights
 		ignores: ["src/native/tokens.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES, NATIVE_WEIGHT, INLINE_STATE, NATIVE_TRACKING, NATIVE_LEADING] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES, NATIVE_WEIGHT, INLINE_STATE, NATIVE_TRACKING, NATIVE_LEADING, NATIVE_PRESSED, DRAGGED] },
 	},
 	// the kit's own pieces hold for one time
 	{
 		files: ["src/native/**/*.ts"],
 		ignores: ["src/native/tokens.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES, NATIVE_WEIGHT, INLINE_STATE, HOLD, ...DISABLED, NATIVE_TRACKING, NATIVE_LEADING] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES, NATIVE_WEIGHT, INLINE_STATE, HOLD, ...DISABLED, NATIVE_TRACKING, NATIVE_LEADING, NATIVE_PRESSED, DRAGGED] },
 	},
 	{
 		files: ["src/**/*.ts"],

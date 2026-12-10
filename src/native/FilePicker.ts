@@ -61,7 +61,7 @@ const styles = themed((t) => ({
 	size: { ...t.type.meta, color: t.color.muted },
 	remove: { width: t.density.control, height: t.density.control, alignItems: "center", justifyContent: "center" },
 	pressed: { backgroundColor: t.color.hover },
-	pressedMark: { opacity: 0.7 },
+	pressedMark: { opacity: t.state.pressed },
 } as const))
 
 /** A button that opens the picker; `Picked` hands over what the person chose. */

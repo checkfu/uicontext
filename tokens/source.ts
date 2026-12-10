@@ -314,8 +314,8 @@ export const roles = {
 	 * compact lists) and a record list's row; then the header row, the sidebar, the peek card, and the
 	 * content and reading widths. On a coarse pointer control, field, menuRow, navRow and row grow to 44px.
 	 */
-	/** how a state looks beyond color: a disabled control's opacity */
-	state: { disabled: "0.5" },
+	/** how a state looks beyond color: a disabled control's opacity, a pressed one's on a phone, and the place an item leaves while it's dragged */
+	state: { disabled: "0.5", pressed: "0.6", dragged: "0.4" },
 	density: {
 		chip: "24px",
 		control: "28px",

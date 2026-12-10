@@ -496,7 +496,7 @@ const styles = stylex.create({
 	column: { display: "flex", flexDirection: "column", alignItems: "center", minWidth: { default: "max-content", [stacked]: 0 } },
 	list: { display: "flex", flexDirection: "column", alignItems: "center", alignSelf: { default: "auto", [stacked]: "stretch" }, margin: 0, padding: 0, listStyle: "none" },
 	item: { display: "flex", flexDirection: "column", alignItems: "center", alignSelf: { default: "auto", [stacked]: "stretch" } },
-	moving: { opacity: 0.55 },
+	moving: { opacity: state.dragged },
 	// where a dragged step would land
 	dropBefore: { boxShadow: `0 -3px 0 ${color.accent}` },
 	dropAfter: { boxShadow: `0 3px 0 ${color.accent}` },

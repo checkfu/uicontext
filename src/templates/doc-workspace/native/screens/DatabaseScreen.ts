@@ -99,6 +99,7 @@ const CSV = [".csv", ".tsv", ".txt", "text/csv", "text/comma-separated-values", 
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
+	pressed: { opacity: t.state.pressed },
 	measure: { flex: 1, minHeight: 0, width: "100%", maxWidth: t.density.prose * 1.5, alignSelf: "center" },
 	head: { gap: t.space.xs, paddingHorizontal: t.space.xl, paddingTop: t.space.md },
 	place: { ...t.type.body, color: t.color.accent },
@@ -421,13 +422,13 @@ export const DatabaseScreen = Native.component({
 						h.view.style(s.head).children(
 							// the bar names it; a linked view says where its records live
 							collection.source !== undefined && h.text.style(s.linked).children(`↗ Linked to ${collection.source.title}`),
-							page !== null && Pressable(h, { onPress: DatabaseMessage.PressedPage({ page: page.id }), props: { ...pressFeedback({ opacity: 0.6 }) } })
+							page !== null && Pressable(h, { onPress: DatabaseMessage.PressedPage({ page: page.id }), props: { ...pressFeedback(s.pressed) } })
 								.style({ alignSelf: "flex-start" })
 								.prop("role", "link")
 								.prop("accessibilityLabel", `Open ${page.title || "Untitled"}`)
 								.children(h.text.style(s.place).prop("numberOfLines", 1).children(`In ${page.icon === undefined ? "" : `${page.icon} `}${page.title || "Untitled"}`)),
 							// what fills itself in: each automation in plain words, to turn on or off, and a new one
-							Pressable(h, { onPress: automations.length === 0 ? DatabaseMessage.PressedNewAutomation() : DatabaseMessage.PressedAutomations(), props: { ...pressFeedback({ opacity: 0.6 }) } })
+							Pressable(h, { onPress: automations.length === 0 ? DatabaseMessage.PressedNewAutomation() : DatabaseMessage.PressedAutomations(), props: { ...pressFeedback(s.pressed) } })
 								.style({ alignSelf: "flex-start" })
 								.prop("role", "button")
 								.prop("accessibilityState", automations.length === 0 ? undefined : a11yState({ expanded: model.automating }))
@@ -439,7 +440,7 @@ export const DatabaseScreen = Native.component({
 								h.view.style({ alignSelf: "flex-start" }).children(Button(h, { label: "New automation", size: "sm", emphasis: "ghost", icon: Icon(h, "plus", 14), onPress: DatabaseMessage.PressedNewAutomation(), testID: "automation-new" })),
 							),
 							// what the AI writes in each row: kept fresh as rows change, or run by hand
-							Pressable(h, { onPress: ai.length === 0 ? DatabaseMessage.PressedNewAi() : DatabaseMessage.PressedAi(), props: { ...pressFeedback({ opacity: 0.6 }) } })
+							Pressable(h, { onPress: ai.length === 0 ? DatabaseMessage.PressedNewAi() : DatabaseMessage.PressedAi(), props: { ...pressFeedback(s.pressed) } })
 								.style({ alignSelf: "flex-start" })
 								.prop("role", "button")
 								.prop("accessibilityState", ai.length === 0 ? undefined : a11yState({ expanded: model.aiOpen }))

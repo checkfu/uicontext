@@ -240,7 +240,7 @@ const styles = themed((t) => ({
 	agentNote: { ...t.type.meta, color: t.color.muted },
 	importTitle: { ...t.type.meta, color: t.color.fg, fontWeight: t.weight.semibold },
 	agentSummary: { flex: 1, minWidth: 0, minHeight: t.density.listRow, justifyContent: "center", borderRadius: t.corner.control },
-	pressedSummary: { opacity: 0.6 },
+	pressedSummary: { opacity: t.state.pressed },
 	ask: { gap: t.space.md, paddingBottom: t.space.lg },
 	plan: { gap: t.space.xs, padding: t.space.md, borderRadius: t.corner.control, backgroundColor: t.color.raised },
 	planRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm },

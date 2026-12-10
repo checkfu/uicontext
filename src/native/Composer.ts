@@ -164,7 +164,7 @@ const styles = themed((t) => ({
 	// a round mark on the picture's corner, inside a full touch target
 	photoRemove: { position: "absolute", top: 0, end: 0, width: t.density.control, height: t.density.control, alignItems: "flex-end", padding: t.space.xs },
 	mark: { width: 22, height: 22, borderRadius: t.corner.pill, alignItems: "center", justifyContent: "center", backgroundColor: t.color.mediaScrim },
-	markPressed: { opacity: 0.7 },
+	markPressed: { opacity: t.state.pressed },
 	photoRetry: { position: "absolute", top: 18, start: 14 },
 	file: { flexDirection: "row", alignItems: "center", gap: t.space.sm, padding: t.space.xs, flexBasis: "100%", borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised },
 	fileFailed: { borderColor: t.color.danger },

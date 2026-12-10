@@ -50,7 +50,7 @@ const styles = themed((t) => ({
 	legend: { ...t.type.control, color: t.color.fg, marginBottom: t.space.xs },
 	legendRow: { width: "100%", marginBottom: 0 },
 	option: { flexDirection: "row", alignItems: "center", gap: t.space.lg, minHeight: t.density.control, paddingVertical: t.space.xs },
-	pressed: { opacity: 0.7 },
+	pressed: { opacity: t.state.pressed },
 	disabled: { opacity: t.state.disabled },
 	mark: {
 		width: MARK,

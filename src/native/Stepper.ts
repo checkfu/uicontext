@@ -48,7 +48,7 @@ const styles = themed((t) => ({
 	error: { borderColor: t.color.danger, backgroundColor: t.color.danger },
 	number: { ...t.type.meta, fontWeight: t.weight.semibold, fontVariant: ["tabular-nums"], color: t.color.muted },
 	numberCurrent: { color: t.color.fg },
-	pressed: { opacity: 0.7 },
+	pressed: { opacity: t.state.pressed },
 	caption: { gap: t.space.xxs, marginTop: t.space.md },
 	captionStep: { ...t.type.meta, color: t.color.muted },
 	item: { flexDirection: "row", gap: t.space.md },

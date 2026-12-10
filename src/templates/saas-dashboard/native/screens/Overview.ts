@@ -75,7 +75,7 @@ const styles = themed((t) => ({
 	failed: { gap: t.space.sm, padding: t.space.lg, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.danger, backgroundColor: t.color.panel },
 	hint: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted },
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.sm },
-	rowPressed: { opacity: 0.6 },
+	rowPressed: { opacity: t.state.pressed },
 	rowName: { ...t.type.body, flex: 1, color: t.color.fg },
 	rowValue: { ...t.type.body, color: t.color.muted, fontVariant: ["tabular-nums"] },
 } as const))

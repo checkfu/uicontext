@@ -106,7 +106,7 @@ const styles = themed((t) => ({
 	itemMeta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.sm },
 	owner: { ...t.type.meta, color: t.color.muted },
 	overdue: { ...t.type.meta, color: t.color.danger },
-	pressed: { opacity: 0.6 },
+	pressed: { opacity: t.state.pressed },
 	empty: { ...t.type.meta, color: t.color.faint, paddingVertical: t.space.xs },
 	add: { flexDirection: "row", alignItems: "flex-end", gap: t.space.sm },
 	addField: { flex: 1 },

@@ -11,7 +11,7 @@ import { slot } from "./Slot.ts"
 import { sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { Typeahead, typeTo } from "./Typeahead.core.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { currencyOf, labels, localeOf, localeSource } from "./Locale.ts"
 import { treeTableLabels } from "./locale/en/treeTable.ts"
 
@@ -363,7 +363,7 @@ const styles = stylex.create({
 		"::after": { content: '""', position: "absolute", inset: `min(-6px, ${touchArea.reach})` },
 	},
 	boxOn: { borderColor: color.accent, backgroundColor: color.accent },
-	boxOff: { opacity: 0.5, cursor: "not-allowed" },
+	boxOff: { opacity: state.disabled, cursor: "not-allowed" },
 	mark: { inlineSize: 12, blockSize: 12, overflow: "visible" },
 	markStroke: { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" },
 	// a folded column keeps its place at no width, hidden from sight and from screen readers; a

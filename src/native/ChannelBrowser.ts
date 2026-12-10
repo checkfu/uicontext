@@ -21,7 +21,7 @@ const styles = themed((t) => ({
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingVertical: t.space.sm, borderBottomWidth: 1, borderColor: t.color.line },
 	pending: { opacity: 0.6 },
 	pressable: { flex: 1, minWidth: 0, gap: t.space.xxs },
-	pressed: { opacity: 0.6 },
+	pressed: { opacity: t.state.pressed },
 	nameRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm, minWidth: 0 },
 	hash: { ...t.type.body, color: t.color.muted, width: 14, textAlign: "center" },
 	name: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.semibold, flexShrink: 1 },

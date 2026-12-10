@@ -7,7 +7,7 @@ import { Can } from "./domain/Permission.ts"
 import { formatTime, relativeTime } from "./domain/Time.ts"
 import { buttonStyle } from "./Button.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, font, space, stroke, density, tracking, weight } from "./tokens.stylex.ts"
+import { color, corner, font, space, stroke, density, tracking, weight, state } from "./tokens.stylex.ts"
 import { AiMark, Attribution, AttributionData } from "./Attribution.ts"
 import { Citation, CitedProse, CiteList } from "./Cite.ts"
 import { Stream } from "./Stream.ts"
@@ -224,7 +224,7 @@ const styles = stylex.create({
 	footer: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md },
 	// a finger needs 40px
 	touch: { minHeight: { default: null, "@media (pointer: coarse)": density.control } },
-	inert: { opacity: 0.5, cursor: "default" },
+	inert: { opacity: state.disabled, cursor: "default" },
 })
 
 const Again = /* @__PURE__ */ Html.ref("Summary.again", "button")

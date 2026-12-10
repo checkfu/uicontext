@@ -63,7 +63,7 @@ const styles = themed((t) => ({
 		paddingStart: t.space.xs,
 		borderRadius: t.corner.control,
 	},
-	backPressed: { opacity: 0.6 },
+	backPressed: { opacity: t.state.pressed },
 	backLabel: { ...t.type.control, fontSize: t.font.base, color: t.color.accent, flexShrink: 1 },
 } as const))
 

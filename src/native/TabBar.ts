@@ -66,7 +66,7 @@ const styles = themed((t) => ({
 		paddingTop: t.space.sm,
 		paddingBottom: t.space.xs,
 	},
-	pressed: { opacity: 0.6 },
+	pressed: { opacity: t.state.pressed },
 	label: { fontSize: t.font.xs, fontWeight: t.weight.medium, color: t.color.muted },
 	labelCurrent: { color: t.color.accent },
 	// Android's navigation bar: no rule above, the surface a step off the page, 80 tall

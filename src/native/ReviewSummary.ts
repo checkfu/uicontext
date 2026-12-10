@@ -30,7 +30,7 @@ const styles = themed((t) => ({
 	bars: { gap: 0 },
 	bar: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control, paddingHorizontal: t.space.xs, borderRadius: t.corner.tag, borderCurve: "continuous" },
 	barOn: { backgroundColor: t.color.selected },
-	pressed: { opacity: 0.6 },
+	pressed: { opacity: t.state.pressed },
 	barLabel: { ...t.type.meta, color: t.color.muted, minWidth: 52, fontVariant: ["tabular-nums"] },
 	barLabelOn: { color: t.color.fg, fontWeight: t.weight.semibold },
 	track: { flex: 1, height: 8, borderRadius: t.corner.pill, backgroundColor: t.color.selected, overflow: "hidden" },

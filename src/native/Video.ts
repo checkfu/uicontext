@@ -82,7 +82,7 @@ const poster = /* @__PURE__ */ Native.defineView(() => new Native.Element<any, n
 const styles = themed((t) => ({
 	frame: { width: "100%", height: "100%", overflow: "hidden", alignItems: "center", justifyContent: "center", gap: t.space.sm, backgroundColor: t.color.mediaStage },
 	fill: { position: "absolute", top: 0, start: 0, end: 0, bottom: 0 },
-	pressed: { opacity: 0.85 },
+	pressed: { opacity: t.state.pressed },
 	play: { width: 44, height: 44, borderRadius: t.corner.pill, alignItems: "center", justifyContent: "center", backgroundColor: t.color.mediaScrim },
 	dim: { opacity: 0.4 },
 	failed: { ...t.type.meta, color: t.color.onMedia, fontWeight: t.weight.semibold, paddingHorizontal: t.space.md, textAlign: "center" },

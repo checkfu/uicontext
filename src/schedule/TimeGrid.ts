@@ -11,7 +11,7 @@ import { direction, inlineKey } from "../Direction.ts"
 import { Spoken } from "../Spoken.ts"
 import { sx, visuallyHidden } from "../Sx.ts"
 import { tint } from "../tints.stylex.ts"
-import { choice, color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight } from "../tokens.stylex.ts"
+import { choice, color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight, state } from "../tokens.stylex.ts"
 import { HoursRange } from "./Availability.ts"
 import { daysOf, periodDays, periodTitle, TimeGridView } from "./Period.ts"
 import { durationMinutes, eventAnchor, type EventColor, millis, Occurrence } from "./Events.ts"
@@ -735,7 +735,7 @@ const styles = stylex.create({
 	eventCutBottom: { borderEndStartRadius: 0, borderEndEndRadius: 0 },
 	eventMovable: { cursor: { default: "pointer", ":is([data-tg-dragging] *)": "grabbing" } },
 	eventSelected: { boxShadow: `0 0 0 ${stroke.hairline} ${color.panel}, 0 0 0 3px ${color.focusRing}`, zIndex: 2 },
-	eventDragging: { opacity: 0.35 },
+	eventDragging: { opacity: state.dragged },
 	eventPending: { opacity: 0.75 },
 	eventPast: { color: color.muted },
 	eventFree: { backgroundImage: `repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, ${color.panel} 55%, transparent) 5px 10px)` },

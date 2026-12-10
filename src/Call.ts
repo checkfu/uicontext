@@ -350,6 +350,7 @@ const styles = stylex.create({
 	stageLeave: { marginInlineStart: 0 },
 	icon: { display: "block" },
 	// someone asked in who hasn't picked up: faded, breathing
+	// the pulse's low point; it breathes up to full
 	ringing: { display: "grid", opacity: 0.5, animationName: { default: pulse, "@media (prefers-reduced-motion: reduce)": "none" }, animationDuration: motion.pulse, animationIterationCount: "infinite", animationTimingFunction: motion.ease },
 	chat: { position: "relative" },
 	chatCount: {

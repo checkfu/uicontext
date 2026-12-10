@@ -79,7 +79,7 @@ const styles = themed((t) => ({
 	off: { backgroundColor: mix(t.color.danger, t.color.panel, 0.14) },
 	on: { backgroundColor: t.color.fg },
 	leave: { marginStart: "auto", width: 56, backgroundColor: t.color.danger },
-	pressed: { opacity: 0.6 },
+	pressed: { opacity: t.state.pressed },
 	count: { position: "absolute", top: -2, end: -2, minWidth: 16, height: 16, paddingHorizontal: t.space.xs, borderRadius: t.corner.pill, backgroundColor: t.color.fg, alignItems: "center", justifyContent: "center" },
 	countText: { fontSize: t.font.xxs, fontWeight: t.weight.semibold, color: t.color.panel, fontVariant: ["tabular-nums"] },
 	stageArea: { flex: 1, backgroundColor: t.color.app },

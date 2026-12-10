@@ -36,7 +36,7 @@ const styles = themed((t) => ({
 	failed: { color: t.color.danger },
 	retry: { minHeight: 28, justifyContent: "center", paddingHorizontal: t.space.xs },
 	retryText: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.fg },
-	pressed: { opacity: 0.6 },
+	pressed: { opacity: t.state.pressed },
 	faces: { flexDirection: "row" },
 	face: { marginStart: -t.space.xs, borderRadius: t.corner.pill, borderWidth: 2, borderColor: t.color.panel },
 	firstFace: { marginStart: 0 },

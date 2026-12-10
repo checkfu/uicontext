@@ -120,7 +120,7 @@ const styles = themed((t) => ({
 	who: { color: t.color.fg, fontWeight: t.weight.medium },
 	pull: { gap: t.space.xs, paddingVertical: t.space.sm, alignItems: "flex-start" },
 	pullTitle: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.medium },
-	pressed: { opacity: 0.6 },
+	pressed: { opacity: t.state.pressed },
 	summary: { gap: t.space.sm, padding: t.space.md, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, alignItems: "flex-start" },
 	error: { ...t.type.meta, color: t.color.danger },
 } as const))

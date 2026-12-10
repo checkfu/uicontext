@@ -10,7 +10,7 @@ import { acceptAttribute, checkFiles, describeAccept, UploadAccept, UploadRefusa
 import { Avatar } from "../Glyph.ts"
 import { spinning } from "../Loop.ts"
 import { sx, liveRegion } from "../Sx.ts"
-import { color, corner, font, leading, motion, space, stroke, tracking, weight } from "../tokens.stylex.ts"
+import { color, corner, font, leading, motion, space, stroke, tracking, weight, state } from "../tokens.stylex.ts"
 import { CropArea } from "./crop.ts"
 import { uploadWords } from "./parts.ts"
 import { cropImage, ImageCrop } from "./ImageCrop.ts"
@@ -143,7 +143,7 @@ const styles = stylex.create({
 	square: { borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line },
 	over: { outlineColor: color.fg },
 	photo: { width: "100%", height: "100%", objectFit: "cover", display: "block" },
-	faded: { opacity: 0.5 },
+	faded: { opacity: state.disabled },
 	spinner: {
 		position: "absolute",
 		inset: 0,

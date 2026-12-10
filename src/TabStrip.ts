@@ -7,7 +7,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Menu } from "./Menu.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
-import { color, corner, density, font, icon, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, icon, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { tabStripLabels } from "./locale/en/tabStrip.ts"
@@ -236,7 +236,7 @@ const styles = stylex.create({
 		backgroundColor: { default: color.selected, [hover]: { default: color.selected, ":hover": color.selected } },
 		color: color.fg,
 	},
-	itemDragged: { opacity: 0.55 },
+	itemDragged: { opacity: state.dragged },
 	// where a dragged tab would land
 	dropBefore: { boxShadow: `inset ${stroke.focus} 0 0 ${color.accent}` },
 	dropAfter: { boxShadow: `inset calc(-1 * ${stroke.focus}) 0 0 ${color.accent}` },
