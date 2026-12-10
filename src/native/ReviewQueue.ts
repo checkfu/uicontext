@@ -128,7 +128,7 @@ export const ReviewQueue = <M>(h: Native.H<M>, o: ReviewQueueOptions<M>) => {
 				)
 				return h.view.key(group.stage).children(
 					o.onFold === undefined
-						? header.prop("role", "header")
+						? header.prop("role", "heading")
 						: Pressable(h, { onPress: o.onFold(group.stage) })
 							.prop("role", "button")
 							.prop("accessibilityState", a11yState({ expanded: open }))

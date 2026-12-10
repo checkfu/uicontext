@@ -18,7 +18,8 @@ describe("a workspace's chats on native", () => {
 		Effect.gen(function* () {
 			yield* (yield* Router.Router).navigate("/w/invoices-paging")
 			const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
-			yield* play.fire(role("button", { name: "Chat" }), "press", press)
+			// the pane row has a Chat too, once Pages makes it a row of tabs: the chats menu draws first
+			yield* play.fire(Locator.make("the chats menu", (root) => role("button", { name: "Chat" }).all(root).slice(0, 1)), "press", press)
 			yield* play.fire(role("menuitem", { name: /^New chat/u }), "press", press)
 			yield* play.expect(role("button", { name: "Chat 2" })).toExist()
 			yield* play.fire(role("button", { name: "Chat 2" }), "press", press)
