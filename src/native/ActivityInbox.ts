@@ -27,7 +27,8 @@ const { t } = labels(activityInboxLabels)
 
 const styles = themed((t) => ({
 	root: { flex: 1, minHeight: 0 },
-	bar: { flexDirection: "row", alignItems: "flex-start", gap: t.space.sm, paddingVertical: t.space.md, paddingHorizontal: t.space.lg, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	// the bar, the items and the empty line start at the screen's gutter, in line with the large title
+	bar: { flexDirection: "row", alignItems: "flex-start", gap: t.space.sm, paddingVertical: t.space.md, paddingHorizontal: t.space.xl, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	// the chips wrap rather than scroll, so none is cut at the edge
 	filters: { flex: 1, minWidth: 0, flexDirection: "row", flexWrap: "wrap", gap: t.space.xs },
 	filter: {
@@ -51,7 +52,7 @@ const styles = themed((t) => ({
 	markAll: { flexShrink: 0 },
 	list: { flex: 1 },
 	open: { flex: 1, flexDirection: "row", alignItems: "flex-start", gap: t.space.md, minWidth: 0 },
-	item: { flexDirection: "row", alignItems: "flex-start", gap: t.space.md, paddingVertical: t.space.md, paddingHorizontal: t.space.lg, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	item: { flexDirection: "row", alignItems: "flex-start", gap: t.space.md, paddingVertical: t.space.md, paddingHorizontal: t.space.xl, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	unread: { backgroundColor: alpha(t.color.info, 0.05) },
 	pressed: { backgroundColor: t.color.hover },
 	face: { width: 36, height: 36 },
@@ -76,7 +77,7 @@ const styles = themed((t) => ({
 	side: { alignItems: "flex-end", gap: t.space.xs },
 	time: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
 	dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: t.color.info },
-	empty: { ...t.type.body, color: t.color.muted, textAlign: "center", paddingVertical: t.space.xxl, paddingHorizontal: t.space.lg },
+	empty: { ...t.type.body, color: t.color.muted, textAlign: "center", paddingVertical: t.space.xxl, paddingHorizontal: t.space.xl },
 } as const))
 
 const kindGlyph: Record<ActivityKind, string> = { mention: "@", thread: "💬", reaction: "", app: "⚙️" }
@@ -121,7 +122,7 @@ export const ActivityInbox = Native.component(ActivityInboxLogic).make({
 						// the face and its mark repeat who and what the row says
 						h.view.style(s.face).prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true).children(
 							GlyphView(h, { _tag: "Person", id: item.actor.id, name: item.actor.name, agent: item.actor.kind !== "person" }, 36),
-							h.view.style(s.kindMark).children(h.text.style(s.kindText).children(item.kind === "reaction" ? ((item.emoji ?? "").split(" ")[0] ?? "") : kindGlyph[item.kind])),
+							h.view.style(s.kindMark).children(h.text.style(s.kindText).prop("allowFontScaling", false).children(item.kind === "reaction" ? ((item.emoji ?? "").split(" ")[0] ?? "") : kindGlyph[item.kind])),
 						),
 						h.view.style(s.text).children(
 							h.text.style({ ...s.what, ...(item.unread ? s.whatUnread : {}) }).children(what),
