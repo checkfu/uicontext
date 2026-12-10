@@ -94,7 +94,7 @@ export const InlineCreate = /* @__PURE__ */ Html.component(InlineCreateLogic).ma
 				.on("input", ({ value }) => InlineCreateMessage.ChangedTitle({ title: value }))
 				.on("keydown", keys(true), { preventDefault: true }),
 			props.describe === true && h.textarea
-				.attrs({ rows: 1, "aria-label": t(h, "inlineCreate.description"), placeholder: t(h, "inlineCreate.addDescription"), ...sx(styles.description) })
+				.attrs({ rows: "1", "aria-label": t(h, "inlineCreate.description"), placeholder: t(h, "inlineCreate.addDescription"), ...sx(styles.description) })
 				.value(model.description)
 				.on("input", ({ value }) => InlineCreateMessage.ChangedDescription({ description: value }))
 				.on("keydown", keys(false), { preventDefault: true }),
