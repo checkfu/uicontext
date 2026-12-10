@@ -94,6 +94,7 @@ export const IssueViews = Html.component({
 		const shared = {
 			RequestedEdit: (edit: { request: string; item: string; key: string; value: Value }) => Message.RequestedEditIssue(edit),
 			RequestedNewChoice: () => undefined,
+			RequestedColumnVisibility: () => undefined,
 			RequestedView: ({ view }: { view: View }) => Message.RequestedIssueView({ view }),
 			RequestedOpen: () => undefined,
 			RequestedAction: () => undefined,

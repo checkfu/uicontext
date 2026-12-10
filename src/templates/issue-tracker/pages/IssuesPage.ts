@@ -378,6 +378,7 @@ export const IssuesPageNoDeps = Html.component({
 			RequestedEdit: (e: Edit) => IssuesPageMessage.RequestedEdit(e),
 			// a picker's search adds no new options here
 			RequestedNewChoice: () => undefined,
+			RequestedColumnVisibility: () => undefined,
 			RequestedOpen: ({ item }: { readonly item: string }) => IssuesPageMessage.RequestedOpen({ item }),
 			RequestedCreate: ({ group, values }: { readonly group?: string | undefined; readonly values?: Readonly<Record<string, Value>> | undefined }) =>
 				IssuesPageMessage.RequestedCreate({ ...(group === undefined ? {} : { group }), ...(values === undefined ? {} : { values }) }),
