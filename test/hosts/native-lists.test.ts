@@ -95,6 +95,15 @@ const draws = {
 				],
 			}),
 		}),
+	choices: (h: Native.H<Message>) =>
+		GroupedSection(h, {
+			key: "priority",
+			icons: true,
+			rows: [
+				GroupedRow(h, { key: "urgent", label: "Urgent", lead: h.view.prop("testID", "dot"), checked: true, onPress: Message.Saved() }),
+				GroupedRow(h, { key: "low", label: "Low", checked: false, onPress: Message.Discarded() }),
+			],
+		}),
 	dirty: (h: Native.H<Message>) => SettingsSaveBar(h, { state: "dirty", changes: 3, onSave: Message.Saved(), onDiscard: Message.Discarded() }),
 	failed: (h: Native.H<Message>) => SettingsSaveBar(h, { state: "failed", error: "The name is taken.", onSave: Message.Saved(), onDiscard: Message.Discarded() }),
 	clean: (h: Native.H<Message>) => SettingsSaveBar(h, { state: "clean", onSave: Message.Saved(), onDiscard: Message.Discarded() }),
@@ -167,6 +176,17 @@ describe("native lists and records", () => {
 		s.expect(role("img", { name: "Ada Lovelace, away" })).toBeAbsent()
 		const rule = Locator.make("hairline", (root) => Locator.elements(root).filter((n) => n.props?.importantForAccessibility === "no-hide-descendants" && styleOf(n).height === light.stroke.hairline))
 		expect(styleOf(s.get(rule)).marginStart).toBe(light.space.xl + avatarBox("md") + light.space.lg)
+	})
+
+	it("GroupedRow: a choice is a radio, checked when picked, its glyph where an icon would sit", () => {
+		const s = start("choices")
+		expect(styleOf(s.get(role("radio", { name: "Urgent" }))).accessibilityState).toMatchObject({ checked: true })
+		expect(styleOf(s.get(role("radio", { name: "Low" }))).accessibilityState).toMatchObject({ checked: false })
+		s.fire(role("radio", { name: "Low" }), "press", press)
+		expect(heard(s)).toBe("discarded")
+		s.expect(Locator.testId("dot")).toExist()
+		const rule = Locator.make("hairline", (root) => Locator.elements(root).filter((n) => n.props?.importantForAccessibility === "no-hide-descendants" && styleOf(n).height === light.stroke.hairline))
+		expect(styleOf(s.get(rule)).marginStart).toBe(light.space.xl + 28 + light.space.lg)
 	})
 
 	it("SettingsSaveBar: says how many changed and offers Discard and Save; a refusal is an alert; clean shows nothing", () => {

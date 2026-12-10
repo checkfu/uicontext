@@ -1,5 +1,6 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
+import { a11yState } from "./AccessibilityState.ts"
 import { Avatar, avatarBox, avatarLabel, type AvatarOptions } from "./Avatar.ts"
 import { Icon, type IconName } from "./Icon.ts"
 import { drawsLargeTitle, LargeTitle, type Page, pageScroll } from "./LargeTitle.ts"
@@ -9,6 +10,7 @@ import { themed, themeOf, pressFeedback } from "./Theme.ts"
 // groups on a gray ground, a hairline between them from where their text starts, each group under a
 // short heading and over a note. A row names a setting and its value, opens a screen (a chevron at
 // its end), or acts (in the accent or the danger color). A row of people leads with their avatars.
+// A row that is one of a set of choices carries a check when it's the one picked.
 //
 //   GroupedList(h, { page, label: "You", children: [
 //     GroupedSection(h, { title: "Account", rows: [
@@ -20,6 +22,9 @@ import { themed, themeOf, pressFeedback } from "./Theme.ts"
 //
 //   GroupedSection(h, { title: "Members", avatars: true, rows: people.map((p) =>
 //     GroupedRow(h, { key: p.id, label: p.name, detail: p.title, avatar: { id: p.id, name: p.name, presence: p.presence } })) })
+//
+//   GroupedSection(h, { icons: true, rows: priorities.map((p) =>
+//     GroupedRow(h, { key: p.value, label: p.label, lead: GlyphView(h, p.glyph), checked: p.value === picked, onPress: Msg.Picked({ value: p.value }) })) })
 
 const styles = themed((t) => ({
 	list: { flex: 1, backgroundColor: t.color.grouped },
@@ -35,6 +40,8 @@ const styles = themed((t) => ({
 	rule: { height: t.stroke.hairline, backgroundColor: t.color.separator },
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.lg, minHeight: t.density.row, paddingHorizontal: t.space.xl, paddingVertical: t.space.md },
 	pressed: { backgroundColor: t.color.hover },
+	// a glyph or a dot, centered where an icon's tile would be
+	lead: { width: 28, alignItems: "center", justifyContent: "center" },
 	icon: { width: 28, height: 28, borderRadius: t.corner.control - 1, borderCurve: "continuous", alignItems: "center", justifyContent: "center", backgroundColor: t.color.hover },
 	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	label: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
@@ -116,12 +123,17 @@ export interface GroupedRowOptions<M, R = never> {
 	readonly icon?: IconName | undefined
 	/** a person or an agent before the label, in place of an icon; the label names them, so the avatar is silent */
 	readonly avatar?: Omit<AvatarOptions, "size" | "decorative" | "key"> | undefined
+	/** a glyph or a dot before the label, where an icon would sit (the section's `icons` lines up past it) */
+	readonly lead?: Native.NoTextInput<M, R> | undefined
+	/** one of a set of choices: a check at its end when it's the one picked */
+	readonly checked?: boolean | undefined
 	/** a control at the end in place of the value: a switch, a button */
 	readonly end?: Native.NoTextInput<M, R>
 	/** what a press sends; a row that opens a screen shows a chevron */
 	readonly onPress?: M | undefined
-	/** `link` opens a screen (with a chevron); `button` acts. `link` by default for a pressable row */
-	readonly role?: "link" | "button" | undefined
+	/** `link` opens a screen (with a chevron); `button` acts; `radio` or `checkbox` picks. `link` by
+	 *  default for a pressable row, `radio` for one that's `checked` or not */
+	readonly role?: "link" | "button" | "radio" | "checkbox" | undefined
 	/** the label's color, for a row that acts: `danger` for Sign out or Delete */
 	readonly tone?: "accent" | "danger" | undefined
 	/** what a screen reader hears; the label, detail and value by default */
@@ -136,18 +148,21 @@ export interface GroupedRowOptions<M, R = never> {
 export const GroupedRow = <M, R = never>(h: Native.H<M>, options: GroupedRowOptions<M, R>) => {
 	const t = themeOf(h)
 	const s = styles(t)
-	const role = options.onPress === undefined ? undefined : (options.role ?? "link")
+	const role = options.onPress === undefined ? undefined : (options.role ?? (options.checked === undefined ? "link" : "radio"))
 	const tone = options.tone === "danger" ? s.danger : options.tone === "accent" ? s.accent : {}
 	const children = [
 		options.avatar !== undefined
 			? Avatar(h, { ...options.avatar, size: "md", decorative: true })
-			: options.icon !== undefined && h.view.style(s.icon).children(Icon(h, options.icon, { size: 16, color: t.color.fg })),
+			: options.icon !== undefined
+			? h.view.style(s.icon).children(Icon(h, options.icon, { size: 16, color: t.color.fg }))
+			: options.lead !== undefined && h.view.style(s.lead).prop("importantForAccessibility", "no-hide-descendants").children(options.lead),
 		h.view.style(s.text).children(
 			h.text.style({ ...s.label, ...tone }).prop("numberOfLines", 2).children(options.label),
 			options.detail !== undefined && h.text.style(s.detail).children(options.detail),
 		),
 		options.value !== undefined && h.text.style(s.value).prop("numberOfLines", 1).children(options.value),
 		options.end,
+		options.checked === true && Icon(h, "check", { size: 18, color: t.color.accent }),
 		role === "link" && Icon(h, "forward", { size: 14, color: t.color.faint }),
 	]
 	// a person's row says whether they're here, as their avatar would: "Ada Lovelace, away"
@@ -159,6 +174,7 @@ export const GroupedRow = <M, R = never>(h: Native.H<M>, options: GroupedRowOpti
 				.style(s.row)
 				.prop("role", role)
 				.prop("accessibilityLabel", label)
+				.prop("accessibilityState", options.checked === undefined ? undefined : a11yState({ checked: options.checked }))
 				.children(...children)
 	const named = row.prop("testID", options.testID)
 	return options.key === undefined ? named : named.key(options.key)
