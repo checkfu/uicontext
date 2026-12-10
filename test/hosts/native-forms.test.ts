@@ -17,6 +17,7 @@ import type { OneTimeCodeOptions as WebOneTimeCodeOptions } from "../../src/OneT
 import { RadioGroup, type RadioGroupOptions } from "../../src/native/RadioGroup.ts"
 import { SegmentedControl, type SegmentedControlOptions } from "../../src/native/SegmentedControl.ts"
 import { DatePicker } from "../../src/native/DatePicker.ts"
+import { DatePeriod } from "../../src/dates/Periods.ts"
 import { DateRangePicker } from "../../src/native/DateRangePicker.ts"
 import { Slider, type SliderOptions } from "../../src/native/Slider.ts"
 import { TimePicker } from "../../src/native/TimePicker.ts"
@@ -568,6 +569,31 @@ const When = Native.component({
 		),
 })
 
+const TargetMessage = UiSchema.TaggedEnum({ Picked: { value: Schema.NullOr(Schema.String), period: Schema.optional(DatePeriod) } })
+
+const Target = Native.component({
+	name: "Target",
+	model: Schema.Struct({ target: Schema.NullOr(Schema.String), period: DatePeriod }),
+	message: TargetMessage,
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({ target: "2027-03-31", period: "quarter" as const }),
+	update: { Picked: ($, { value, period }) => $.evolve({ target: () => value, period: () => period ?? "day" }) },
+	view: (h, model) =>
+		DatePicker(h, {
+			props: {
+				label: "Target date",
+				value: model.target,
+				period: model.period,
+				periods: ["day", "month", "quarter", "half", "year"],
+				presets: [{ label: "End of this week", words: "end of week" }],
+				today: "2026-12-07",
+				locale: "en-US",
+			},
+			onEmit: { RequestedChange: ({ value, period }) => TargetMessage.Picked({ value, ...(period === undefined ? {} : { period }) }) },
+		}),
+})
+
 describe("native date and time pickers", () => {
 	it("DatePicker: the sheet's month picks a day, steps months, takes words, and holds the rules", () =>
 		run(
@@ -596,6 +622,30 @@ describe("native date and time pickers", () => {
 				expect(play.root.model()?.due).toBe("2026-12-15")
 				yield* play.fire(role("button", { name: "Clear due date" }), "press", tap)
 				expect(play.root.model()?.due).toBeNull()
+			}),
+		))
+
+	it("DatePicker: with periods, the sheet picks a quarter, takes \"May 2027\", and has quick picks", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Target, {})
+				yield* play.fire(role("button", { name: "Target date, Q1 2027" }), "press", tap)
+				yield* play.expect(Locator.text("2027–2029")).toExist()
+				yield* play.fire(role("button", { name: "Q3 2028" }), "press", tap)
+				expect(play.root.model()).toEqual({ target: "2028-09-30", period: "quarter" })
+				yield* play.fire(role("button", { name: "Target date, Q3 2028" }), "press", tap)
+				yield* play.fire(role("tab", { name: "Half-year" }), "press", tap)
+				yield* play.fire(role("button", { name: "H1 2029" }), "press", tap)
+				expect(play.root.model()).toEqual({ target: "2029-06-30", period: "half" })
+				yield* play.fire(role("button", { name: "Target date, H1 2029" }), "press", tap)
+				const words = Locator.make("words", (root) => Locator.elements(root).filter((n) => n.props?.accessibilityLabel === "Type a date"))
+				yield* play.fire(words, "input", { value: "May 2027" })
+				yield* play.expect(Locator.text("May 2027")).toExist()
+				yield* play.fire(words, "submit", { value: "May 2027" })
+				expect(play.root.model()).toEqual({ target: "2027-05-31", period: "month" })
+				yield* play.fire(role("button", { name: "Target date, May 2027" }), "press", tap)
+				yield* play.fire(role("button", { name: "End of this week" }), "press", tap)
+				expect(play.root.model()).toEqual({ target: "2026-12-12", period: "day" })
 			}),
 		))
 

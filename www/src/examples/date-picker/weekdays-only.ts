@@ -47,5 +47,5 @@ export const DeliveryDate = Html.component({
 export const example = {
 	title: "Weekends off",
 	description: "Weekends and holidays are struck through and can't be picked; typing one says why. The UK week starts on Monday.",
-	order: 2,
+	order: 3,
 }

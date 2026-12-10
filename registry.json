@@ -13520,6 +13520,7 @@
         "effect@4.2.1"
       ],
       "registryDependencies": [
+        "checkfu/uicontext/button",
         "checkfu/uicontext/date-field"
       ],
       "files": [
@@ -13582,6 +13583,11 @@
           "path": "src/dates/DateMath.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/dates/Periods.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/Periods.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -46458,6 +46464,11 @@
           "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
         },
         {
+          "path": "src/dates/Periods.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/Periods.ts"
+        },
+        {
           "path": "src/dates/SegmentField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/dates/SegmentField.ts"
@@ -70929,6 +70940,11 @@
           "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
         },
         {
+          "path": "src/dates/Periods.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/Periods.ts"
+        },
+        {
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
@@ -71216,6 +71232,11 @@
           "path": "src/dates/DateMath.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/dates/Periods.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/Periods.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -73347,6 +73368,11 @@
           "path": "src/dates/DateMath.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/dates/Periods.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/Periods.ts"
         }
       ]
     },
@@ -73375,6 +73401,11 @@
           "path": "src/dates/DateMath.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/dates/Periods.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/Periods.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -90332,6 +90363,11 @@
           "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
         },
         {
+          "path": "src/dates/Periods.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/Periods.ts"
+        },
+        {
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
@@ -92244,6 +92280,11 @@
           "path": "src/dates/DateMath.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/dates/Periods.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/Periods.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -95033,6 +95074,11 @@
           "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
         },
         {
+          "path": "src/dates/Periods.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/Periods.ts"
+        },
+        {
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
@@ -96927,6 +96973,11 @@
           "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
         },
         {
+          "path": "src/dates/Periods.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/Periods.ts"
+        },
+        {
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
@@ -98654,6 +98705,11 @@
           "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
         },
         {
+          "path": "src/dates/Periods.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/Periods.ts"
+        },
+        {
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
@@ -99383,6 +99439,11 @@
           "path": "src/dates/DateMath.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/dates/Periods.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/Periods.ts"
         },
         {
           "path": "src/direction/key.ts",
