@@ -75,6 +75,8 @@ export interface Theme {
 	readonly shadow: Of<Exclude<keyof NativeLanguage["elevation"], "opacity">, ShadowStyle>
 	readonly density: NativeLanguage["density"]
 	readonly icon: NativeLanguage["icon"]
+	/** how a state looks beyond color: `disabled` is a disabled control's opacity */
+	readonly state: NativeLanguage["state"]
 	readonly motion: NativeLanguage["motion"]
 }
 
@@ -150,6 +152,7 @@ const resolve = (value: ThemeValue): Theme => {
 		shadow: Object.fromEntries(Object.entries(lifts).map(([k, pair]) => [k, shadowOf(pair[dark ? 1 : 0])])) as Theme["shadow"],
 		density: l.density,
 		icon: l.icon,
+		state: l.state,
 		motion: value.reduceMotion ? { ...l.motion, ...reducedMotion } : l.motion,
 	}
 }

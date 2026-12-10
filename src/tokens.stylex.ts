@@ -154,6 +154,7 @@ export const stroke = stylex.defineVars({
 	hairline: "1px",
 	control: "1px",
 	focus: "2px",
+	focusGap: "2px",
 })
 
 export const corner = stylex.defineVars({
@@ -173,6 +174,10 @@ export const elevation = stylex.defineVars({
 	modal: "0 0 0 1px light-dark(rgb(24 24 27 / 0.06), rgb(255 255 255 / 0.08)), 0 1px 1px light-dark(rgb(24 24 27 / 0.04), rgb(0 0 0 / 0.125)), 0 3px 12px light-dark(rgb(24 24 27 / 0.06), rgb(0 0 0 / 0.125)), 0 4px 40px light-dark(rgb(24 24 27 / 0.1), rgb(0 0 0 / 0.1))",
 	blur: "0px",
 	opacity: "1",
+})
+
+export const state = stylex.defineVars({
+	disabled: "0.5",
 })
 
 export const density = stylex.defineVars({
@@ -214,6 +219,10 @@ export const motion = stylex.defineVars({
 	easeDrawer: "cubic-bezier(0.32, 0.72, 0, 1)",
 	spring: "linear(0, 0.047, 0.16, 0.305, 0.459, 0.604, 0.731, 0.835, 0.916, 0.975, 1.015, 1.039, 1.051, 1.054, 1.051, 1.045, 1.037, 1.029, 1.021, 1.014, 1.009, 1.004, 1.001, 0.999, 0.998, 0.997, 0.997, 0.997, 0.998, 0.998, 0.998, 0.999, 1)",
 	springSoft: "linear(0, 0.035, 0.117, 0.22, 0.327, 0.431, 0.525, 0.608, 0.68, 0.74, 0.791, 0.832, 0.866, 0.894, 0.916, 0.934, 0.948, 0.959, 0.968, 0.975, 0.981, 0.985, 0.988, 0.991, 0.993, 0.995, 0.996, 0.997, 0.998, 0.998, 0.999, 0.999, 1)",
+	spin: "800ms",
+	pulse: "1600ms",
+	blink: "1000ms",
+	sweep: "1600ms",
 	press: { default: "0.97", "@media (prefers-reduced-motion: reduce)": "1" },
 	pop: { default: "0.96", "@media (prefers-reduced-motion: reduce)": "1" },
 	shift: { default: "4px", "@media (prefers-reduced-motion: reduce)": "0px" },
@@ -225,6 +234,7 @@ export const motion = stylex.defineVars({
 export const font = stylex.defineVars({
 	sans: family.sans,
 	mono: family.mono,
+	xxs: "10px",
 	xs: "11px",
 	meta: "12px",
 	sm: "13px",

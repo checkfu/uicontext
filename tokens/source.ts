@@ -131,6 +131,8 @@ export const semantic = {
 	},
 	// the type scale; the stacks are the family group's (font.sans and font.mono read them)
 	font: {
+		/** key boxes, counters and initials in tight spots */
+		xxs: "10px",
 		/** keys, tight counts */
 		xs: "11px",
 		/** meta: ids, dates, counts, chips, section labels */
@@ -253,8 +255,11 @@ export const roles = {
 	} satisfies Typography as Typography,
 	/** regular is a step past 400: small UI text on a variable sans reads firmer */
 	weight: { regular: "450", medium: "500", semibold: "600", bold: "700" },
-	/** `focus` is the focus ring's width */
-	stroke: { hairline: "1px", control: "1px", focus: "2px" },
+	/**
+	 * `focus` is the focus ring's width; `focusGap` how far it sits outside a control (a row or a cell
+	 * draws it inside, at minus the gap)
+	 */
+	stroke: { hairline: "1px", control: "1px", focus: "2px", focusGap: "2px" },
 	corner: { tag: "6px", control: "8px", card: "12px", popover: "12px", modal: "12px", pill: "9999px" },
 	/** five levels of lift, each with the ring or border that goes with it; `blur` and `opacity` make a material */
 	elevation: {
@@ -284,6 +289,8 @@ export const roles = {
 	 * compact lists) and a record list's row; then the header row, the sidebar, and the content and
 	 * reading widths. On a coarse pointer control, field, menuRow, navRow and row grow to 44px.
 	 */
+	/** how a state looks beyond color: a disabled control's opacity */
+	state: { disabled: "0.5" },
 	density: {
 		chip: "24px",
 		control: "28px",
@@ -345,6 +352,11 @@ export const roles = {
 		 */
 		spring: "spring(700 36)",
 		springSoft: "spring(1300 72)",
+		/** loops: one turn of a spinner, a live dot's pulse, a caret's blink, a light band crossing text */
+		spin: "800ms",
+		pulse: "1600ms",
+		blink: "1000ms",
+		sweep: "1600ms",
 		/** the scale of a pressed button */
 		press: "0.97",
 		/** the scale a menu, popover or dialog grows from */
@@ -496,7 +508,7 @@ export const themes = {
 			code: typeRole("mono", 12, 450, 18),
 		},
 		weight: { regular: "450", medium: "510", semibold: "590", bold: "680" },
-		stroke: { hairline: "0.5px", control: "1px", focus: "2px" },
+		stroke: { hairline: "0.5px", control: "1px", focus: "2px", focusGap: "2px" },
 		corner: corner(4, 6, 8, 10, 12),
 		elevation: {
 			control: pair("0 1px 2px rgb(17 18 24 / 0.06)", "0 1px 2px rgb(0 0 0 / 0.4)"),
@@ -546,7 +558,7 @@ export const themes = {
 			figure: typeRole("sans", 32, 600, 40, -1.2),
 			code: typeRole("mono", 13, 400, 20),
 		},
-		stroke: { hairline: "1px", control: "1px", focus: "2px" },
+		stroke: { hairline: "1px", control: "1px", focus: "2px", focusGap: "2px" },
 		corner: corner(4, 6, 8, 12, 12),
 		elevation: {
 			control: pair("0 0 0 0 rgb(0 0 0 / 0)", "0 0 0 0 rgb(0 0 0 / 0)"),
@@ -596,7 +608,7 @@ export const themes = {
 			figure: typeRole("sans", 36, 600, 44, -1),
 			code: typeRole("mono", 13, 400, 20),
 		},
-		stroke: { hairline: "1px", control: "1px", focus: "2px" },
+		stroke: { hairline: "1px", control: "1px", focus: "2px", focusGap: "2px" },
 		corner: corner(4, 6, 10, 10, 12),
 		elevation: {
 			control: pair("0 1px 1px rgb(0 0 0 / 0.06)", "0 1px 1px rgb(0 0 0 / 0.4)"),
@@ -647,7 +659,7 @@ export const themes = {
 			figure: typeRole("sans", 28, 600, 34, -0.4),
 			code: typeRole("mono", 13, 400, 20),
 		},
-		stroke: { hairline: "1px", control: "1px", focus: "2px" },
+		stroke: { hairline: "1px", control: "1px", focus: "2px", focusGap: "2px" },
 		corner: corner(4, 6, 8, 10, 12),
 		elevation: {
 			control: pair("0 1px 2px rgb(84 72 49 / 0.06)", "0 1px 2px rgb(0 0 0 / 0.4)"),
@@ -706,7 +718,7 @@ export const themes = {
 			figure: typeRole("serif", 32, 500, 40, -0.4),
 			code: typeRole("mono", 13, 400, 20),
 		},
-		stroke: { hairline: "1px", control: "1px", focus: "2px" },
+		stroke: { hairline: "1px", control: "1px", focus: "2px", focusGap: "2px" },
 		corner: corner(8, 10, 16, 18, 24),
 		elevation: {
 			control: pair("0 1px 2px rgb(92 72 44 / 0.06)", "0 1px 2px rgb(0 0 0 / 0.4)"),
@@ -756,7 +768,7 @@ export const themes = {
 			figure: typeRole("mono", 26, 500, 32, -0.4),
 			code: typeRole("mono", 13, 400, 20),
 		},
-		stroke: { hairline: "1px", control: "1px", focus: "2px" },
+		stroke: { hairline: "1px", control: "1px", focus: "2px", focusGap: "2px" },
 		corner: corner(4, 6, 8, 8, 10),
 		elevation: {
 			control: pair("0 0 0 0 rgb(0 0 0 / 0)", "0 0 0 0 rgb(0 0 0 / 0)"),
@@ -814,7 +826,7 @@ export const themes = {
 			figure: typeRole("sans", 26, 600, 32, -0.4),
 			code: typeRole("mono", 12, 400, 18),
 		},
-		stroke: { hairline: "1px", control: "1px", focus: "2px" },
+		stroke: { hairline: "1px", control: "1px", focus: "2px", focusGap: "2px" },
 		corner: corner(4, 8, 10, 12, 16),
 		elevation: {
 			control: pair("0 1px 2px rgb(20 20 30 / 0.06)", "0 1px 2px rgb(0 0 0 / 0.4)"),
@@ -878,7 +890,7 @@ export const themes = {
 			figure: typeRole("sans", 32, 700, 38, -0.8),
 			code: typeRole("mono", 13, 400, 20),
 		},
-		stroke: { hairline: "2px", control: "2px", focus: "2px" },
+		stroke: { hairline: "2px", control: "2px", focus: "2px", focusGap: "2px" },
 		corner: corner(4, 8, 10, 12, 12),
 		// hard ink offsets; in the dark, cream strokes and a yellow offset
 		elevation: {
@@ -918,7 +930,7 @@ export const themes = {
 			accentInk: pair("#ffffff", "#2a0b18"),
 			focus: pair("#7a2248", "#dd90ae"),
 		}),
-		font: { xs: "12px", meta: "13px", sm: "14px", base: "15px", prose: "16px", lg: "17px", xl: "21px", xxl: "26px" },
+		font: { xxs: "11px", xs: "12px", meta: "13px", sm: "14px", base: "15px", prose: "16px", lg: "17px", xl: "21px", xxl: "26px" },
 		typography: {
 			display: typeRole("sans", 34, 680, 42, -0.8),
 			pageTitle: typeRole("sans", 26, 600, 34, -0.5),
@@ -931,7 +943,7 @@ export const themes = {
 			code: typeRole("mono", 13, 450, 20),
 		},
 		weight: { regular: "450", medium: "500", semibold: "600", bold: "680" },
-		stroke: { hairline: "1px", control: "1px", focus: "2px" },
+		stroke: { hairline: "1px", control: "1px", focus: "2px", focusGap: "2px" },
 		corner: corner(8, 12, 18, 16, 20),
 		elevation: {
 			control: pair("0 1px 3px rgb(26 24 29 / 0.06)", "0 1px 3px rgb(0 0 0 / 0.4)"),

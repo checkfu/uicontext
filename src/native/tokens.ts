@@ -40,16 +40,17 @@ export interface NativeLanguage {
 	readonly priority: Of<"urgent" | "high" | "medium" | "low" | "none", Pair>
 	readonly choice: Of<"gray" | "red" | "orange" | "yellow" | "green" | "blue" | "indigo" | "purple", Pair>
 	readonly signal: Of<"accent" | "onAccent" | "success" | "warning" | "danger" | "info", Pair>
-	readonly font: Of<"xs" | "meta" | "sm" | "base" | "prose" | "lg" | "xl" | "xxl", number>
+	readonly font: Of<"xxs" | "xs" | "meta" | "sm" | "base" | "prose" | "lg" | "xl" | "xxl", number>
 	readonly space: Of<"px" | "xxs" | "xs" | "sm" | "md" | "lg" | "xl" | "xxl", number>
 	readonly typography: Of<TypeRoleName, TypeRole>
 	readonly weight: Of<"regular" | "medium" | "semibold" | "bold", TypeRole["weight"]>
-	readonly stroke: Of<"hairline" | "control" | "focus", number>
+	readonly stroke: Of<"hairline" | "control" | "focus" | "focusGap", number>
 	readonly corner: Of<"tag" | "control" | "card" | "popover" | "modal" | "pill", number>
 	readonly elevation: Of<"control" | "card" | "raised" | "menu" | "modal", readonly [Shadow, Shadow]> & { readonly opacity: number }
 	readonly density: Of<"chip" | "control" | "field" | "menuRow" | "navRow" | "row" | "listRow" | "header" | "sidebar" | "content" | "prose", number>
 	readonly icon: Of<"size" | "stroke", number>
-	readonly motion: Of<"fast" | "hover" | "base" | "slow" | "enter" | "exit" | "menu" | "modal" | "peek" | "toast" | "toastLife" | "drawer" | "move" | "press" | "pop" | "shift", number> & Of<"ease" | "easeOut" | "easeInOut" | "easeDrawer", readonly [number, number, number, number]> & Of<"spring" | "springSoft", Spring>
+	readonly state: Of<"disabled", number>
+	readonly motion: Of<"fast" | "hover" | "base" | "slow" | "enter" | "exit" | "menu" | "modal" | "peek" | "toast" | "toastLife" | "drawer" | "move" | "spin" | "pulse" | "blink" | "sweep" | "press" | "pop" | "shift", number> & Of<"ease" | "easeOut" | "easeInOut" | "easeDrawer", readonly [number, number, number, number]> & Of<"spring" | "springSoft", Spring>
 }
 
 /** What reduced motion keeps: fades keep their timing; travel and growth drop out. */
@@ -125,7 +126,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			danger: ["#a32824", "#fa9696"],
 			info: ["#1c4acd", "#7eb6fb"],
 		},
-		font: { xs: 11, meta: 12, sm: 13, base: 14, prose: 15, lg: 16, xl: 20, xxl: 24 },
+		font: { xxs: 10, xs: 11, meta: 12, sm: 13, base: 14, prose: 15, lg: 16, xl: 20, xxl: 24 },
 		space: { px: 1, xxs: 2, xs: 4, sm: 6, md: 8, lg: 12, xl: 16, xxl: 24 },
 		typography: {
 			display: { family: "sans", size: 32, weight: "700", lineHeight: 38, tracking: -0.8 },
@@ -139,7 +140,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			code: { family: "mono", size: 12, weight: "500", lineHeight: 18, tracking: 0 },
 		},
 		weight: { regular: "500", medium: "500", semibold: "600", bold: "700" },
-		stroke: { hairline: 1, control: 1, focus: 2 },
+		stroke: { hairline: 1, control: 1, focus: 2, focusGap: 2 },
 		corner: { tag: 6, control: 8, card: 12, popover: 12, modal: 12, pill: 9999 },
 		elevation: {
 			control: [
@@ -178,6 +179,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			prose: 656,
 		},
 		icon: { size: 16, stroke: 1.5 },
+		state: { disabled: 0.5 },
 		motion: {
 			fast: 100,
 			hover: 150,
@@ -198,6 +200,10 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			easeDrawer: [0.32, 0.72, 0, 1],
 			spring: { stiffness: 700, damping: 36, mass: 1 },
 			springSoft: { stiffness: 1300, damping: 72, mass: 1 },
+			spin: 800,
+			pulse: 1600,
+			blink: 1000,
+			sweep: 1600,
 			press: 0.97,
 			pop: 0.96,
 			shift: 4,
@@ -270,7 +276,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			danger: ["#a32824", "#fa9696"],
 			info: ["#1c4acd", "#7eb6fb"],
 		},
-		font: { xs: 11, meta: 12, sm: 12, base: 13, prose: 15, lg: 15, xl: 18, xxl: 24 },
+		font: { xxs: 10, xs: 11, meta: 12, sm: 12, base: 13, prose: 15, lg: 15, xl: 18, xxl: 24 },
 		space: { px: 1, xxs: 2, xs: 4, sm: 6, md: 8, lg: 12, xl: 16, xxl: 24 },
 		typography: {
 			display: { family: "sans", size: 32, weight: "700", lineHeight: 38, tracking: -1.1 },
@@ -284,7 +290,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			code: { family: "mono", size: 12, weight: "500", lineHeight: 18, tracking: 0 },
 		},
 		weight: { regular: "500", medium: "500", semibold: "600", bold: "700" },
-		stroke: { hairline: 0.5, control: 1, focus: 2 },
+		stroke: { hairline: 0.5, control: 1, focus: 2, focusGap: 2 },
 		corner: { tag: 4, control: 6, card: 8, popover: 10, modal: 12, pill: 9999 },
 		elevation: {
 			control: [
@@ -323,6 +329,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			prose: 680,
 		},
 		icon: { size: 16, stroke: 1.5 },
+		state: { disabled: 0.5 },
 		motion: {
 			fast: 100,
 			hover: 150,
@@ -343,6 +350,10 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			easeDrawer: [0.32, 0.72, 0, 1],
 			spring: { stiffness: 700, damping: 36, mass: 1 },
 			springSoft: { stiffness: 1300, damping: 72, mass: 1 },
+			spin: 800,
+			pulse: 1600,
+			blink: 1000,
+			sweep: 1600,
 			press: 0.97,
 			pop: 0.96,
 			shift: 4,
@@ -415,7 +426,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			danger: ["#a32824", "#fa9696"],
 			info: ["#1c4acd", "#7eb6fb"],
 		},
-		font: { xs: 11, meta: 12, sm: 13, base: 14, prose: 15, lg: 16, xl: 20, xxl: 24 },
+		font: { xxs: 10, xs: 11, meta: 12, sm: 13, base: 14, prose: 15, lg: 16, xl: 20, xxl: 24 },
 		space: { px: 1, xxs: 2, xs: 4, sm: 6, md: 8, lg: 12, xl: 16, xxl: 24 },
 		typography: {
 			display: { family: "sans", size: 40, weight: "600", lineHeight: 48, tracking: -2 },
@@ -429,7 +440,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			code: { family: "mono", size: 13, weight: "400", lineHeight: 20, tracking: 0 },
 		},
 		weight: { regular: "500", medium: "500", semibold: "600", bold: "700" },
-		stroke: { hairline: 1, control: 1, focus: 2 },
+		stroke: { hairline: 1, control: 1, focus: 2, focusGap: 2 },
 		corner: { tag: 4, control: 6, card: 8, popover: 12, modal: 12, pill: 9999 },
 		elevation: {
 			control: [
@@ -468,6 +479,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			prose: 720,
 		},
 		icon: { size: 16, stroke: 1.5 },
+		state: { disabled: 0.5 },
 		motion: {
 			fast: 120,
 			hover: 150,
@@ -488,6 +500,10 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			easeDrawer: [0.32, 0.72, 0, 1],
 			spring: { stiffness: 700, damping: 36, mass: 1 },
 			springSoft: { stiffness: 1300, damping: 72, mass: 1 },
+			spin: 800,
+			pulse: 1600,
+			blink: 1000,
+			sweep: 1600,
 			press: 0.97,
 			pop: 0.96,
 			shift: 4,
@@ -560,7 +576,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			danger: ["#a32824", "#fa9696"],
 			info: ["#1c4acd", "#7eb6fb"],
 		},
-		font: { xs: 11, meta: 12, sm: 13, base: 14, prose: 15, lg: 16, xl: 20, xxl: 24 },
+		font: { xxs: 10, xs: 11, meta: 12, sm: 13, base: 14, prose: 15, lg: 16, xl: 20, xxl: 24 },
 		space: { px: 1, xxs: 2, xs: 4, sm: 6, md: 8, lg: 12, xl: 16, xxl: 24 },
 		typography: {
 			display: { family: "sans", size: 34, weight: "600", lineHeight: 40, tracking: -0.9 },
@@ -574,7 +590,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			code: { family: "mono", size: 13, weight: "400", lineHeight: 20, tracking: 0 },
 		},
 		weight: { regular: "500", medium: "500", semibold: "600", bold: "700" },
-		stroke: { hairline: 1, control: 1, focus: 2 },
+		stroke: { hairline: 1, control: 1, focus: 2, focusGap: 2 },
 		corner: { tag: 4, control: 6, card: 10, popover: 10, modal: 12, pill: 9999 },
 		elevation: {
 			control: [
@@ -613,6 +629,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			prose: 680,
 		},
 		icon: { size: 16, stroke: 1.75 },
+		state: { disabled: 0.5 },
 		motion: {
 			fast: 120,
 			hover: 150,
@@ -633,6 +650,10 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			easeDrawer: [0.32, 0.72, 0, 1],
 			spring: { stiffness: 700, damping: 36, mass: 1 },
 			springSoft: { stiffness: 1300, damping: 72, mass: 1 },
+			spin: 800,
+			pulse: 1600,
+			blink: 1000,
+			sweep: 1600,
 			press: 0.97,
 			pop: 0.96,
 			shift: 4,
@@ -705,7 +726,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			danger: ["#a32824", "#fa9696"],
 			info: ["#1c4acd", "#7eb6fb"],
 		},
-		font: { xs: 11, meta: 12, sm: 12, base: 15, prose: 15, lg: 17, xl: 22, xxl: 32 },
+		font: { xxs: 10, xs: 11, meta: 12, sm: 12, base: 15, prose: 15, lg: 17, xl: 22, xxl: 32 },
 		space: { px: 1, xxs: 2, xs: 4, sm: 6, md: 8, lg: 12, xl: 16, xxl: 24 },
 		typography: {
 			display: { family: "sans", size: 40, weight: "700", lineHeight: 48, tracking: -0.8 },
@@ -719,7 +740,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			code: { family: "mono", size: 13, weight: "400", lineHeight: 20, tracking: 0 },
 		},
 		weight: { regular: "500", medium: "500", semibold: "600", bold: "700" },
-		stroke: { hairline: 1, control: 1, focus: 2 },
+		stroke: { hairline: 1, control: 1, focus: 2, focusGap: 2 },
 		corner: { tag: 4, control: 6, card: 8, popover: 10, modal: 12, pill: 9999 },
 		elevation: {
 			control: [
@@ -758,6 +779,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			prose: 708,
 		},
 		icon: { size: 16, stroke: 1.5 },
+		state: { disabled: 0.5 },
 		motion: {
 			fast: 120,
 			hover: 150,
@@ -778,6 +800,10 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			easeDrawer: [0.32, 0.72, 0, 1],
 			spring: { stiffness: 700, damping: 36, mass: 1 },
 			springSoft: { stiffness: 1300, damping: 72, mass: 1 },
+			spin: 800,
+			pulse: 1600,
+			blink: 1000,
+			sweep: 1600,
 			press: 0.97,
 			pop: 0.96,
 			shift: 4,
@@ -850,7 +876,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			danger: ["#a32824", "#fa9696"],
 			info: ["#1c4acd", "#7eb6fb"],
 		},
-		font: { xs: 11, meta: 12, sm: 13, base: 15, prose: 15, lg: 17, xl: 22, xxl: 30 },
+		font: { xxs: 10, xs: 11, meta: 12, sm: 13, base: 15, prose: 15, lg: 17, xl: 22, xxl: 30 },
 		space: { px: 1, xxs: 2, xs: 4, sm: 6, md: 8, lg: 12, xl: 16, xxl: 24 },
 		typography: {
 			display: { family: "serif", size: 40, weight: "500", lineHeight: 48, tracking: -0.6 },
@@ -864,7 +890,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			code: { family: "mono", size: 13, weight: "400", lineHeight: 20, tracking: 0 },
 		},
 		weight: { regular: "500", medium: "500", semibold: "600", bold: "700" },
-		stroke: { hairline: 1, control: 1, focus: 2 },
+		stroke: { hairline: 1, control: 1, focus: 2, focusGap: 2 },
 		corner: { tag: 8, control: 10, card: 16, popover: 18, modal: 24, pill: 9999 },
 		elevation: {
 			control: [
@@ -903,6 +929,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			prose: 680,
 		},
 		icon: { size: 16, stroke: 1.5 },
+		state: { disabled: 0.5 },
 		motion: {
 			fast: 150,
 			hover: 150,
@@ -923,6 +950,10 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			easeDrawer: [0.32, 0.72, 0, 1],
 			spring: { stiffness: 700, damping: 36, mass: 1 },
 			springSoft: { stiffness: 1300, damping: 72, mass: 1 },
+			spin: 800,
+			pulse: 1600,
+			blink: 1000,
+			sweep: 1600,
 			press: 0.97,
 			pop: 0.96,
 			shift: 4,
@@ -995,7 +1026,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			danger: ["#a32824", "#fa9696"],
 			info: ["#1c4acd", "#7eb6fb"],
 		},
-		font: { xs: 11, meta: 12, sm: 13, base: 14, prose: 15, lg: 16, xl: 20, xxl: 24 },
+		font: { xxs: 10, xs: 11, meta: 12, sm: 13, base: 14, prose: 15, lg: 16, xl: 20, xxl: 24 },
 		space: { px: 1, xxs: 2, xs: 4, sm: 6, md: 8, lg: 12, xl: 16, xxl: 24 },
 		typography: {
 			display: { family: "sans", size: 32, weight: "500", lineHeight: 38, tracking: -0.6 },
@@ -1009,7 +1040,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			code: { family: "mono", size: 13, weight: "400", lineHeight: 20, tracking: 0 },
 		},
 		weight: { regular: "500", medium: "500", semibold: "600", bold: "700" },
-		stroke: { hairline: 1, control: 1, focus: 2 },
+		stroke: { hairline: 1, control: 1, focus: 2, focusGap: 2 },
 		corner: { tag: 4, control: 6, card: 8, popover: 8, modal: 10, pill: 9999 },
 		elevation: {
 			control: [
@@ -1048,6 +1079,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			prose: 720,
 		},
 		icon: { size: 16, stroke: 1.5 },
+		state: { disabled: 0.5 },
 		motion: {
 			fast: 100,
 			hover: 150,
@@ -1068,6 +1100,10 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			easeDrawer: [0.32, 0.72, 0, 1],
 			spring: { stiffness: 700, damping: 36, mass: 1 },
 			springSoft: { stiffness: 1300, damping: 72, mass: 1 },
+			spin: 800,
+			pulse: 1600,
+			blink: 1000,
+			sweep: 1600,
 			press: 0.97,
 			pop: 0.96,
 			shift: 4,
@@ -1140,7 +1176,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			danger: ["#a32824", "#fa9696"],
 			info: ["#1c4acd", "#7eb6fb"],
 		},
-		font: { xs: 11, meta: 12, sm: 13, base: 14, prose: 15, lg: 16, xl: 20, xxl: 24 },
+		font: { xxs: 10, xs: 11, meta: 12, sm: 13, base: 14, prose: 15, lg: 16, xl: 20, xxl: 24 },
 		space: { px: 1, xxs: 2, xs: 4, sm: 6, md: 8, lg: 12, xl: 16, xxl: 24 },
 		typography: {
 			display: { family: "sans", size: 30, weight: "600", lineHeight: 36, tracking: -0.6 },
@@ -1154,7 +1190,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			code: { family: "mono", size: 12, weight: "400", lineHeight: 18, tracking: 0 },
 		},
 		weight: { regular: "500", medium: "500", semibold: "600", bold: "700" },
-		stroke: { hairline: 1, control: 1, focus: 2 },
+		stroke: { hairline: 1, control: 1, focus: 2, focusGap: 2 },
 		corner: { tag: 4, control: 8, card: 10, popover: 12, modal: 16, pill: 9999 },
 		elevation: {
 			control: [
@@ -1193,6 +1229,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			prose: 750,
 		},
 		icon: { size: 16, stroke: 1.5 },
+		state: { disabled: 0.5 },
 		motion: {
 			fast: 80,
 			hover: 150,
@@ -1213,6 +1250,10 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			easeDrawer: [0.32, 0.72, 0, 1],
 			spring: { stiffness: 700, damping: 36, mass: 1 },
 			springSoft: { stiffness: 1300, damping: 72, mass: 1 },
+			spin: 800,
+			pulse: 1600,
+			blink: 1000,
+			sweep: 1600,
 			press: 0.97,
 			pop: 0.96,
 			shift: 4,
@@ -1285,7 +1326,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			danger: ["#ff7eb6", "#ff7eb6"],
 			info: ["#62dbe8", "#62dbe8"],
 		},
-		font: { xs: 11, meta: 12, sm: 13, base: 14, prose: 15, lg: 16, xl: 20, xxl: 24 },
+		font: { xxs: 10, xs: 11, meta: 12, sm: 13, base: 14, prose: 15, lg: 16, xl: 20, xxl: 24 },
 		space: { px: 1, xxs: 2, xs: 4, sm: 6, md: 8, lg: 12, xl: 16, xxl: 24 },
 		typography: {
 			display: { family: "sans", size: 40, weight: "700", lineHeight: 44, tracking: -1.2 },
@@ -1299,7 +1340,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			code: { family: "mono", size: 13, weight: "400", lineHeight: 20, tracking: 0 },
 		},
 		weight: { regular: "500", medium: "500", semibold: "600", bold: "700" },
-		stroke: { hairline: 2, control: 2, focus: 2 },
+		stroke: { hairline: 2, control: 2, focus: 2, focusGap: 2 },
 		corner: { tag: 4, control: 8, card: 10, popover: 12, modal: 12, pill: 9999 },
 		elevation: {
 			control: [
@@ -1338,6 +1379,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			prose: 680,
 		},
 		icon: { size: 16, stroke: 2.5 },
+		state: { disabled: 0.5 },
 		motion: {
 			fast: 120,
 			hover: 150,
@@ -1358,6 +1400,10 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			easeDrawer: [0.32, 0.72, 0, 1],
 			spring: { stiffness: 700, damping: 36, mass: 1 },
 			springSoft: { stiffness: 1300, damping: 72, mass: 1 },
+			spin: 800,
+			pulse: 1600,
+			blink: 1000,
+			sweep: 1600,
 			press: 0.97,
 			pop: 0.96,
 			shift: 4,
@@ -1430,7 +1476,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			danger: ["#a32824", "#fa9696"],
 			info: ["#1c4acd", "#7eb6fb"],
 		},
-		font: { xs: 12, meta: 13, sm: 14, base: 15, prose: 16, lg: 17, xl: 21, xxl: 26 },
+		font: { xxs: 11, xs: 12, meta: 13, sm: 14, base: 15, prose: 16, lg: 17, xl: 21, xxl: 26 },
 		space: { px: 1, xxs: 3, xs: 5, sm: 8, md: 10, lg: 15, xl: 20, xxl: 30 },
 		typography: {
 			display: { family: "sans", size: 34, weight: "700", lineHeight: 42, tracking: -0.8 },
@@ -1444,7 +1490,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			code: { family: "mono", size: 13, weight: "500", lineHeight: 20, tracking: 0 },
 		},
 		weight: { regular: "500", medium: "500", semibold: "600", bold: "700" },
-		stroke: { hairline: 1, control: 1, focus: 2 },
+		stroke: { hairline: 1, control: 1, focus: 2, focusGap: 2 },
 		corner: { tag: 8, control: 12, card: 18, popover: 16, modal: 20, pill: 9999 },
 		elevation: {
 			control: [
@@ -1483,6 +1529,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			prose: 700,
 		},
 		icon: { size: 18, stroke: 1.5 },
+		state: { disabled: 0.5 },
 		motion: {
 			fast: 140,
 			hover: 200,
@@ -1503,6 +1550,10 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			easeDrawer: [0.32, 0.72, 0, 1],
 			spring: { stiffness: 420, damping: 34, mass: 1 },
 			springSoft: { stiffness: 800, damping: 56, mass: 1 },
+			spin: 800,
+			pulse: 1600,
+			blink: 1000,
+			sweep: 1600,
 			press: 0.97,
 			pop: 0.96,
 			shift: 4,

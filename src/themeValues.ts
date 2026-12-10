@@ -33,13 +33,14 @@ export interface ThemeValues {
 	readonly family: { readonly [K in "sans" | "mono" | "serif"]: string }
 	readonly typography: { readonly [K in TypeRoleName]: TypeRoleValue }
 	readonly weight: { readonly [K in "regular" | "medium" | "semibold" | "bold"]: string }
-	readonly stroke: { readonly [K in "hairline" | "control" | "focus"]: string }
+	readonly stroke: { readonly [K in "hairline" | "control" | "focus" | "focusGap"]: string }
 	readonly corner: { readonly [K in "tag" | "control" | "card" | "popover" | "modal" | "pill"]: string }
 	/** card, menu and modal as `x y blur [spread] rgb(r g b / a)` layers; blur and opacity make a material */
 	readonly elevation: { readonly control: ColorPair; readonly card: ColorPair; readonly raised: ColorPair; readonly menu: ColorPair; readonly modal: ColorPair; readonly blur: string; readonly opacity: string }
 	readonly density: { readonly [K in "chip" | "control" | "field" | "menuRow" | "navRow" | "row" | "listRow" | "header" | "sidebar" | "content" | "prose"]: string }
 	readonly icon: { readonly [K in "size" | "stroke"]: string }
-	readonly motion: { readonly [K in "fast" | "hover" | "base" | "slow" | "enter" | "exit" | "menu" | "modal" | "peek" | "toast" | "toastLife" | "drawer" | "move" | "ease" | "easeOut" | "easeInOut" | "easeDrawer" | "spring" | "springSoft" | "press" | "pop" | "shift"]: string }
+	readonly state: { readonly [K in "disabled"]: string }
+	readonly motion: { readonly [K in "fast" | "hover" | "base" | "slow" | "enter" | "exit" | "menu" | "modal" | "peek" | "toast" | "toastLife" | "drawer" | "move" | "ease" | "easeOut" | "easeInOut" | "easeDrawer" | "spring" | "springSoft" | "spin" | "pulse" | "blink" | "sweep" | "press" | "pop" | "shift"]: string }
 }
 
 export type ThemeName = "midnight" | "ink" | "slate" | "paper" | "parchment" | "carbon" | "glass" | "sunburst" | "roomy"
@@ -108,7 +109,7 @@ export const defaultTheme: ThemeValues = {
 		code: { family: "mono", size: "12px", weight: "450", lineHeight: "18px", tracking: "0px" },
 	},
 	weight: { regular: "450", medium: "500", semibold: "600", bold: "700" },
-	stroke: { hairline: "1px", control: "1px", focus: "2px" },
+	stroke: { hairline: "1px", control: "1px", focus: "2px", focusGap: "2px" },
 	corner: { tag: "6px", control: "8px", card: "12px", popover: "12px", modal: "12px", pill: "9999px" },
 	elevation: {
 		control: { light: "0 1px 2px rgb(24 24 27 / 0.05)", dark: "0 1px 2px rgb(0 0 0 / 0.5)" },
@@ -128,6 +129,7 @@ export const defaultTheme: ThemeValues = {
 		blur: "0px",
 		opacity: "1",
 	},
+	state: { disabled: "0.5" },
 	density: {
 		chip: "24px",
 		control: "28px",
@@ -162,6 +164,10 @@ export const defaultTheme: ThemeValues = {
 		easeDrawer: "cubic-bezier(0.32, 0.72, 0, 1)",
 		spring: "spring(700 36)",
 		springSoft: "spring(1300 72)",
+		spin: "800ms",
+		pulse: "1600ms",
+		blink: "1000ms",
+		sweep: "1600ms",
 		press: "0.97",
 		pop: "0.96",
 		shift: "4px",
@@ -231,7 +237,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			code: { family: "mono", size: "12px", weight: "450", lineHeight: "18px", tracking: "0px" },
 		},
 		weight: { regular: "450", medium: "510", semibold: "590", bold: "680" },
-		stroke: { hairline: "0.5px", control: "1px", focus: "2px" },
+		stroke: { hairline: "0.5px", control: "1px", focus: "2px", focusGap: "2px" },
 		corner: { tag: "4px", control: "6px", card: "8px", popover: "10px", modal: "12px", pill: "9999px" },
 		elevation: {
 			control: { light: "0 1px 2px rgb(17 18 24 / 0.06)", dark: "0 1px 2px rgb(0 0 0 / 0.4)" },
@@ -254,6 +260,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			blur: "16px",
 			opacity: "0.86",
 		},
+		state: { disabled: "0.5" },
 		density: {
 			chip: "26px",
 			control: "30px",
@@ -288,6 +295,10 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			easeDrawer: "cubic-bezier(0.32, 0.72, 0, 1)",
 			spring: "spring(700 36)",
 			springSoft: "spring(1300 72)",
+			spin: "800ms",
+			pulse: "1600ms",
+			blink: "1000ms",
+			sweep: "1600ms",
 			press: "0.97",
 			pop: "0.96",
 			shift: "4px",
@@ -355,7 +366,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			code: { family: "mono", size: "13px", weight: "400", lineHeight: "20px", tracking: "0px" },
 		},
 		weight: { regular: "450", medium: "500", semibold: "600", bold: "700" },
-		stroke: { hairline: "1px", control: "1px", focus: "2px" },
+		stroke: { hairline: "1px", control: "1px", focus: "2px", focusGap: "2px" },
 		corner: { tag: "4px", control: "6px", card: "8px", popover: "12px", modal: "12px", pill: "9999px" },
 		elevation: {
 			control: { light: "0 0 0 0 rgb(0 0 0 / 0)", dark: "0 0 0 0 rgb(0 0 0 / 0)" },
@@ -375,6 +386,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			blur: "0px",
 			opacity: "1",
 		},
+		state: { disabled: "0.5" },
 		density: {
 			chip: "28px",
 			control: "32px",
@@ -409,6 +421,10 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			easeDrawer: "cubic-bezier(0.32, 0.72, 0, 1)",
 			spring: "spring(700 36)",
 			springSoft: "spring(1300 72)",
+			spin: "800ms",
+			pulse: "1600ms",
+			blink: "1000ms",
+			sweep: "1600ms",
 			press: "0.97",
 			pop: "0.96",
 			shift: "4px",
@@ -476,7 +492,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			code: { family: "mono", size: "13px", weight: "400", lineHeight: "20px", tracking: "0px" },
 		},
 		weight: { regular: "450", medium: "500", semibold: "600", bold: "700" },
-		stroke: { hairline: "1px", control: "1px", focus: "2px" },
+		stroke: { hairline: "1px", control: "1px", focus: "2px", focusGap: "2px" },
 		corner: { tag: "4px", control: "6px", card: "10px", popover: "10px", modal: "12px", pill: "9999px" },
 		elevation: {
 			control: { light: "0 1px 1px rgb(0 0 0 / 0.06)", dark: "0 1px 1px rgb(0 0 0 / 0.4)" },
@@ -499,6 +515,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			blur: "0px",
 			opacity: "1",
 		},
+		state: { disabled: "0.5" },
 		density: {
 			chip: "32px",
 			control: "36px",
@@ -533,6 +550,10 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			easeDrawer: "cubic-bezier(0.32, 0.72, 0, 1)",
 			spring: "spring(700 36)",
 			springSoft: "spring(1300 72)",
+			spin: "800ms",
+			pulse: "1600ms",
+			blink: "1000ms",
+			sweep: "1600ms",
 			press: "0.97",
 			pop: "0.96",
 			shift: "4px",
@@ -600,7 +621,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			code: { family: "mono", size: "13px", weight: "400", lineHeight: "20px", tracking: "0px" },
 		},
 		weight: { regular: "450", medium: "500", semibold: "600", bold: "700" },
-		stroke: { hairline: "1px", control: "1px", focus: "2px" },
+		stroke: { hairline: "1px", control: "1px", focus: "2px", focusGap: "2px" },
 		corner: { tag: "4px", control: "6px", card: "8px", popover: "10px", modal: "12px", pill: "9999px" },
 		elevation: {
 			control: { light: "0 1px 2px rgb(84 72 49 / 0.06)", dark: "0 1px 2px rgb(0 0 0 / 0.4)" },
@@ -623,6 +644,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			blur: "0px",
 			opacity: "1",
 		},
+		state: { disabled: "0.5" },
 		density: {
 			chip: "24px",
 			control: "28px",
@@ -657,6 +679,10 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			easeDrawer: "cubic-bezier(0.32, 0.72, 0, 1)",
 			spring: "spring(700 36)",
 			springSoft: "spring(1300 72)",
+			spin: "800ms",
+			pulse: "1600ms",
+			blink: "1000ms",
+			sweep: "1600ms",
 			press: "0.97",
 			pop: "0.96",
 			shift: "4px",
@@ -724,7 +750,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			code: { family: "mono", size: "13px", weight: "400", lineHeight: "20px", tracking: "0px" },
 		},
 		weight: { regular: "450", medium: "500", semibold: "600", bold: "700" },
-		stroke: { hairline: "1px", control: "1px", focus: "2px" },
+		stroke: { hairline: "1px", control: "1px", focus: "2px", focusGap: "2px" },
 		corner: { tag: "8px", control: "10px", card: "16px", popover: "18px", modal: "24px", pill: "9999px" },
 		elevation: {
 			control: { light: "0 1px 2px rgb(92 72 44 / 0.06)", dark: "0 1px 2px rgb(0 0 0 / 0.4)" },
@@ -747,6 +773,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			blur: "0px",
 			opacity: "1",
 		},
+		state: { disabled: "0.5" },
 		density: {
 			chip: "32px",
 			control: "36px",
@@ -781,6 +808,10 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			easeDrawer: "cubic-bezier(0.32, 0.72, 0, 1)",
 			spring: "spring(700 36)",
 			springSoft: "spring(1300 72)",
+			spin: "800ms",
+			pulse: "1600ms",
+			blink: "1000ms",
+			sweep: "1600ms",
 			press: "0.97",
 			pop: "0.96",
 			shift: "4px",
@@ -848,7 +879,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			code: { family: "mono", size: "13px", weight: "400", lineHeight: "20px", tracking: "0px" },
 		},
 		weight: { regular: "450", medium: "500", semibold: "600", bold: "700" },
-		stroke: { hairline: "1px", control: "1px", focus: "2px" },
+		stroke: { hairline: "1px", control: "1px", focus: "2px", focusGap: "2px" },
 		corner: { tag: "4px", control: "6px", card: "8px", popover: "8px", modal: "10px", pill: "9999px" },
 		elevation: {
 			control: { light: "0 0 0 0 rgb(0 0 0 / 0)", dark: "0 0 0 0 rgb(0 0 0 / 0)" },
@@ -868,6 +899,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			blur: "0px",
 			opacity: "1",
 		},
+		state: { disabled: "0.5" },
 		density: {
 			chip: "26px",
 			control: "30px",
@@ -902,6 +934,10 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			easeDrawer: "cubic-bezier(0.32, 0.72, 0, 1)",
 			spring: "spring(700 36)",
 			springSoft: "spring(1300 72)",
+			spin: "800ms",
+			pulse: "1600ms",
+			blink: "1000ms",
+			sweep: "1600ms",
 			press: "0.97",
 			pop: "0.96",
 			shift: "4px",
@@ -969,7 +1005,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			code: { family: "mono", size: "12px", weight: "400", lineHeight: "18px", tracking: "0px" },
 		},
 		weight: { regular: "450", medium: "500", semibold: "600", bold: "700" },
-		stroke: { hairline: "1px", control: "1px", focus: "2px" },
+		stroke: { hairline: "1px", control: "1px", focus: "2px", focusGap: "2px" },
 		corner: { tag: "4px", control: "8px", card: "10px", popover: "12px", modal: "16px", pill: "9999px" },
 		elevation: {
 			control: { light: "0 1px 2px rgb(20 20 30 / 0.06)", dark: "0 1px 2px rgb(0 0 0 / 0.4)" },
@@ -992,6 +1028,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			blur: "40px",
 			opacity: "0.74",
 		},
+		state: { disabled: "0.5" },
 		density: {
 			chip: "28px",
 			control: "32px",
@@ -1026,6 +1063,10 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			easeDrawer: "cubic-bezier(0.32, 0.72, 0, 1)",
 			spring: "spring(700 36)",
 			springSoft: "spring(1300 72)",
+			spin: "800ms",
+			pulse: "1600ms",
+			blink: "1000ms",
+			sweep: "1600ms",
 			press: "0.97",
 			pop: "0.96",
 			shift: "4px",
@@ -1093,7 +1134,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			code: { family: "mono", size: "13px", weight: "400", lineHeight: "20px", tracking: "0px" },
 		},
 		weight: { regular: "450", medium: "500", semibold: "600", bold: "700" },
-		stroke: { hairline: "2px", control: "2px", focus: "2px" },
+		stroke: { hairline: "2px", control: "2px", focus: "2px", focusGap: "2px" },
 		corner: { tag: "4px", control: "8px", card: "10px", popover: "12px", modal: "12px", pill: "9999px" },
 		elevation: {
 			control: { light: "2px 2px 0 0 rgb(20 20 20 / 1)", dark: "2px 2px 0 0 rgb(255 210 31 / 1)" },
@@ -1116,6 +1157,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			blur: "0px",
 			opacity: "1",
 		},
+		state: { disabled: "0.5" },
 		density: {
 			chip: "32px",
 			control: "36px",
@@ -1150,6 +1192,10 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			easeDrawer: "cubic-bezier(0.32, 0.72, 0, 1)",
 			spring: "spring(700 36)",
 			springSoft: "spring(1300 72)",
+			spin: "800ms",
+			pulse: "1600ms",
+			blink: "1000ms",
+			sweep: "1600ms",
 			press: "0.97",
 			pop: "0.96",
 			shift: "4px",
@@ -1217,7 +1263,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			code: { family: "mono", size: "13px", weight: "450", lineHeight: "20px", tracking: "0px" },
 		},
 		weight: { regular: "450", medium: "500", semibold: "600", bold: "680" },
-		stroke: { hairline: "1px", control: "1px", focus: "2px" },
+		stroke: { hairline: "1px", control: "1px", focus: "2px", focusGap: "2px" },
 		corner: { tag: "8px", control: "12px", card: "18px", popover: "16px", modal: "20px", pill: "9999px" },
 		elevation: {
 			control: { light: "0 1px 3px rgb(26 24 29 / 0.06)", dark: "0 1px 3px rgb(0 0 0 / 0.4)" },
@@ -1240,6 +1286,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			blur: "0px",
 			opacity: "1",
 		},
+		state: { disabled: "0.5" },
 		density: {
 			chip: "30px",
 			control: "34px",
@@ -1274,6 +1321,10 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			easeDrawer: "cubic-bezier(0.32, 0.72, 0, 1)",
 			spring: "spring(420 34)",
 			springSoft: "spring(800 56)",
+			spin: "800ms",
+			pulse: "1600ms",
+			blink: "1000ms",
+			sweep: "1600ms",
 			press: "0.97",
 			pop: "0.96",
 			shift: "4px",

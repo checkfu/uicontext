@@ -3,7 +3,7 @@ import type { ThemeValues } from "../../../src/themeValues.ts"
 import { tint as tintVars } from "../../../src/tints.stylex.ts"
 import { tintValues } from "../../../src/tokenValues.ts"
 import {
-	choice, color, corner, density, elevation, family, font, icon, motion, priority, signal, space, status, stroke, typography, weight,
+	choice, color, corner, density, elevation, family, font, icon, motion, priority, signal, space, state, status, stroke, typography, weight,
 } from "../../../src/tokens.stylex.ts"
 import { lift as defaultLift, type Pair, type RoleGroups, roles, roleValues, semantic, themes, type Typography, typeRoles } from "../../../tokens/source.ts"
 import { contrast, fromOklch, reachContrast, textOn, toOklch } from "./color.ts"
@@ -35,11 +35,12 @@ export interface Tokens {
 	readonly elevation: RoleGroups["elevation"]
 	readonly density: RoleGroups["density"]
 	readonly icon: RoleGroups["icon"]
+	readonly state: RoleGroups["state"]
 	readonly motion: RoleGroups["motion"]
 }
 
 /** The groups a design language adds, in the order the token file defines them. */
-export const roleGroupNames = ["signal", "family", "typography", "weight", "stroke", "corner", "elevation", "density", "icon", "motion"] as const
+export const roleGroupNames = ["signal", "family", "typography", "weight", "stroke", "corner", "elevation", "density", "icon", "state", "motion"] as const
 
 const p = (light: string, dark: string): Pair => ({ light, dark })
 
@@ -249,7 +250,7 @@ const deriveRoles = (spec: ThemeSpec, c: Colors<typeof semantic.color>, sans: st
 		family: { sans, mono, serif: base.family.serif },
 		typography: typographyOut,
 		weight: base.weight,
-		stroke: { hairline: `${spec.hairline / 10}px`, control: spec.hairline >= 15 ? "2px" : base.stroke.control === "2px" ? "1px" : base.stroke.control, focus: base.stroke.focus },
+		stroke: { hairline: `${spec.hairline / 10}px`, control: spec.hairline >= 15 ? "2px" : base.stroke.control === "2px" ? "1px" : base.stroke.control, focus: base.stroke.focus, focusGap: base.stroke.focusGap },
 		corner: { tag: round(base.corner.tag), control: round(base.corner.control), card: round(base.corner.card), popover: round(base.corner.popover), modal: round(base.corner.modal), pill: base.corner.pill },
 		elevation: {
 			control: mapPair(lifted.control, (v) => scaleShadow(v, shadowK)),
@@ -274,6 +275,7 @@ const deriveRoles = (spec: ThemeSpec, c: Colors<typeof semantic.color>, sans: st
 			content: `${spec.content}px`,
 		},
 		icon: { size: base.icon.size, stroke: `${spec.iconStroke / 100}px` },
+		state: base.state,
 		motion: {
 			...base.motion,
 			easeOut: spec.curve === "auto" ? base.motion.easeOut : curves[spec.curve].value,
@@ -393,6 +395,7 @@ export const cssValues = (tokens: Tokens): Readonly<Record<keyof Tokens, Readonl
 		elevation: plain(tokens.elevation),
 		density: tokens.density,
 		icon: tokens.icon,
+		state: tokens.state,
 		motion: tokens.motion,
 		color: colors(tokens.color),
 		status: colors(tokens.status),
@@ -406,7 +409,7 @@ export const cssValues = (tokens: Tokens): Readonly<Record<keyof Tokens, Readonl
 }
 
 const variables = {
-	color, status, priority, choice, font, space, chart, series, signal, family, typography, weight, stroke, corner, elevation, density, icon, motion,
+	color, status, priority, choice, font, space, chart, series, signal, family, typography, weight, stroke, corner, elevation, density, icon, state, motion,
 } as const
 
 /** The tokens as a sheet reads them: every role, with a name and a summary. */
@@ -428,6 +431,7 @@ export const themeValuesOf = (tokens: Tokens, spec: ThemeSpec, label = "Your the
 		elevation: tokens.elevation,
 		density: tokens.density,
 		icon: tokens.icon,
+		state: tokens.state,
 		motion: tokens.motion,
 	}
 }
