@@ -332,7 +332,7 @@ export const Timeline = Native.component({
 				if (span === null || props.linkable !== true || props.readOnly !== undefined || model.width === 0) return null
 				const left = Math.min(model.width - 12, x(span.end + 1) + 4)
 				return Pan(h, {
-					element: h.view.prop("hitSlop", 12),
+					element: h.view.prop("hitSlop", { top: 12, bottom: 12, left: 12, right: 12 }),
 					props: { threshold: 0, capture: true },
 					onStart: TimelineMessage.GrabbedLink({ item: item.id }),
 					onMove: (g: { readonly dy: number }) => TimelineMessage.DraggedLink({ dy: g.dy }),

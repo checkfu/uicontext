@@ -21,7 +21,7 @@ describe("API reference", () => {
 		expect(calendar?.events.find((row) => row.name === "RequestedOpen")?.type).toBe("{ item: string }")
 		const events = (slug: string, name: string) => api[slug]?.entries.find((entry) => entry.name === name)?.events.map((row) => row.name)
 		expect(events("gallery", "Gallery")).toEqual(["RequestedOpen", "RequestedCreate"])
-		expect(events("timeline", "Timeline")).toEqual(["RequestedEdit", "RequestedOpen", "RequestedRange", "RequestedScale"])
+		expect(events("timeline", "Timeline")).toEqual(["RequestedEdit", "RequestedOpen", "RequestedRange", "RequestedScale", "RequestedDependency"])
 	})
 
 	it("lists the fields of the data a prop takes, and a component finished from a core file", () => {
