@@ -35,7 +35,7 @@ export class Credits extends Context.Service<Credits, {
 				{ id: "use-4", feature: "writer", person: "kwame", amount: 0.04, at: at(-2 * 3_600_000) },
 				{ id: "use-3", feature: "delegation", person: "noor", amount: 0.6, at: at(-5 * 3_600_000) },
 				{ id: "use-2", feature: "triage", person: "elliot", amount: 0.02, at: at(-day) },
-				{ id: "use-1", feature: "loop", person: "priya", amount: 0.25, at: at(-2 * day) },
+				{ id: "use-1", feature: "ask", person: "priya", amount: 0.03, at: at(-2 * day) },
 			],
 			off: [],
 		})

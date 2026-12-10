@@ -369,6 +369,13 @@ export const issueShortcuts: ReadonlyArray<FieldShortcut & { readonly label: str
 /** The person using the app. With sign-in, this comes from the session. */
 export const me = { id: "kwame", name: "Kwame Asare", meta: "Web team" } as const
 
+/** A git branch for the issue: "kwame/web-12-export-invoices-as-csv". */
+export const branchName = (key: string, title: string, person: string) => {
+	const words = title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, "")
+	const cut = words.length <= 40 ? words : words.slice(0, 40).replace(/-[^-]*$/u, "")
+	return `${person.toLowerCase().split(" ")[0]}/${key.toLowerCase()}${cut === "" ? "" : `-${cut}`}`
+}
+
 /** Everyone who can be assigned or mentioned, as actors. */
 export const members: ReadonlyArray<Actor> = people.map((p) => ({ id: p.id, name: p.name, kind: "person" as const }))
 export const meActor: Actor = { id: me.id, name: me.name, kind: "person" }

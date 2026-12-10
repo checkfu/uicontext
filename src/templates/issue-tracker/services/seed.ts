@@ -635,7 +635,7 @@ export const seedAiLog = (issues: ReadonlyArray<Item>, time: SampleTime): AiLog 
 		],
 		changes,
 		held: stale.length === 0 ? [] : [{
-			id: "ai-h1", feature: "loop", asker: "Kwame Asare", client: "Stale issue sweep", summary: `Cancel ${stale.length} backlog issues nobody touched in 30 days`,
+			id: "ai-h1", feature: "agent", asker: "Kwame Asare", client: "Scout", summary: `Cancel ${stale.length} backlog issues nobody touched in 30 days`,
 			why: `Changes ${stale.length} issues at once`, issues: stale.map((i) => i.id), field: "status", value: "canceled", at: at("2026-11-30T13:20:00.000Z"), stage: "waiting",
 		}],
 	}

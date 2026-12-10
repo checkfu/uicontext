@@ -34,7 +34,7 @@ import { SaveOnLeave } from "../../../shared/leave.ts"
 import { commandId, commandOf, issueCommands, navigationCommands, relatedValue } from "../../commands.ts"
 import { changeToast, PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
-import { commentCount, editSaid, unrelatedValue, type IssueDetail, issueFieldsFor, type IssueNotFound, issuePanel, type IssueRefused, IssuesTag, issueShortcuts, me, meActor, members, slaOf, statusGlyph, TriageDecision, withSla } from "../../domain/Issue.ts"
+import { branchName, commentCount, editSaid, unrelatedValue, type IssueDetail, issueFieldsFor, type IssueNotFound, issuePanel, type IssueRefused, IssuesTag, issueShortcuts, me, meActor, members, slaOf, statusGlyph, TriageDecision, withSla } from "../../domain/Issue.ts"
 import { SlaBadge } from "../../../../SlaBadge.ts"
 import { canArchive, emptyWorkspace, inTriage, isArchived, isClosed, personName, teamIn } from "../../domain/Workspace.ts"
 import type { WorkflowState } from "../../../../domain/Workflow.ts"
@@ -63,7 +63,7 @@ import { Delegation, working } from "../../../../Delegation.ts"
 import { agent } from "../../domain/Agent.ts"
 import { GetAgentWork, RefreshAgentWork } from "../../queries/GetAgentWork.ts"
 import { HandoffPanel } from "../../components/HandoffPanel.ts"
-import { IssueAutomations } from "../../components/IssueAutomations.ts"
+import { CopyButton } from "../../../../CopyButton.ts"
 
 /** Who a comment can mention: everyone but the reader. One array, so the comments at rest aren't built again. */
 const mentionable = members.filter((m) => m.id !== meActor.id)
@@ -622,7 +622,7 @@ export const IssuePageNoDeps = Html.component({
 							}),
 						),
 						HandoffPanel(h, { key: `handoff:${issue.id}`, props: { issue: issue.id } }),
-						IssueAutomations(h, { key: `automations:${issue.id}`, props: { issue: issue.id, title: issue.title, now: h.props.now } }),
+						CopyButton(h, { key: `branch:${issue.id}`, props: { value: branchName(issue.id, issue.title, me.name), label: "Copy branch name", emphasis: "ghost" } }),
 						h.section.attrs({ "aria-labelledby": `issue-${issue.id}-activity`, ...sx(styles.section) }).children(
 							h.div.attrs(sx(styles.sectionHead)).children(
 								h.h2.attrs({ id: `issue-${issue.id}-activity`, ...sx(styles.heading) }).children("Activity"),

@@ -21,7 +21,7 @@ import { defaultStates as S, emptyWorkspace } from "../../src/templates/issue-tr
 import { changeTemplates, defaultTemplates, slaLabel, templatesFor } from "../../src/templates/issue-tracker/domain/Team.ts"
 import { applyTemplate } from "../../src/templates/issue-tracker/issueTemplates.ts"
 import { commandId, commandOf, issueCommands, navigationCommands, relatedValue } from "../../src/templates/issue-tracker/commands.ts"
-import { editSaid, unrelatedValue } from "../../src/templates/issue-tracker/domain/Issue.ts"
+import { branchName, editSaid, unrelatedValue } from "../../src/templates/issue-tracker/domain/Issue.ts"
 import { filterRuns, revertSaid } from "../../src/templates/issue-tracker/domain/AiActivity.ts"
 import { changeDrafts, draftHeading, draftPreview, isBlankDraft } from "../../src/domain/Drafts.ts"
 import { undoOf, undoToastId } from "../../src/templates/issue-tracker/native/screens/Issue.ts"
@@ -299,6 +299,15 @@ describe("issue tracker: SLA", () => {
 			expect((yield* Effect.flip(issues.changeSla("ops", "urgent", null))).reason).toBe("That team doesn’t exist.")
 			expect([slaLabel(undefined), slaLabel({ amount: 3, unit: "businessDays" }), slaLabel({ amount: 1, unit: "days" })]).toEqual(["No SLA", "3 business days", "1 day"])
 		})))
+})
+
+describe("issue tracker: branch name", () => {
+	it("names a git branch for an issue: first name, key, then the title's first words", () => {
+		expect(branchName("WEB-12", "Export invoices as CSV", "Kwame Asare")).toBe("kwame/web-12-export-invoices-as-csv")
+		expect(branchName("WEB-3", "Café: “fix” the menu!", "Noor")).toBe("noor/web-3-cafe-fix-the-menu")
+		expect(branchName("WEB-4", "!!!", "Noor")).toBe("noor/web-4")
+		expect(branchName("WEB-5", "Show a clear error when the card on file has expired during checkout", "Noor")).toBe("noor/web-5-show-a-clear-error-when-the-card-on")
+	})
 })
 
 describe("issue tracker: templates", () => {
@@ -926,11 +935,11 @@ describe("issue tracker: AI activity", () => {
 	it("filters runs by feature and by what can still be put back", () => {
 		const runs = [
 			{ id: "a", feature: "ask" as const, at: "2026-01-02", changes: [{ stage: "applied" as const }] },
-			{ id: "b", feature: "loop" as const, at: "2026-01-03", changes: [{ stage: "reverted" as const }] },
+			{ id: "b", feature: "triage" as const, at: "2026-01-03", changes: [{ stage: "reverted" as const }] },
 		]
 		expect(filterRuns(runs, "all", "all").map((r) => r.id)).toEqual(["b", "a"])
 		expect(filterRuns(runs, "all", "open").map((r) => r.id)).toEqual(["a"])
-		expect(filterRuns(runs, "loop", "reverted").map((r) => r.id)).toEqual(["b"])
+		expect(filterRuns(runs, "triage", "reverted").map((r) => r.id)).toEqual(["b"])
 		expect(revertSaid(0, 1)).toBe("Not put back: someone edited it since.")
 	})
 })
