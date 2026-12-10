@@ -190,6 +190,7 @@ export const density = stylex.defineVars({
 	listRow: "44px",
 	header: "44px",
 	sidebar: "244px",
+	peek: "416px",
 	content: "1080px",
 	prose: "656px",
 })

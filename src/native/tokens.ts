@@ -47,7 +47,7 @@ export interface NativeLanguage {
 	readonly stroke: Of<"hairline" | "control" | "focus" | "focusGap", number>
 	readonly corner: Of<"tag" | "control" | "card" | "popover" | "modal" | "pill", number>
 	readonly elevation: Of<"control" | "card" | "raised" | "menu" | "modal", readonly [Shadow, Shadow]> & { readonly opacity: number }
-	readonly density: Of<"chip" | "control" | "field" | "menuRow" | "navRow" | "row" | "listRow" | "header" | "sidebar" | "content" | "prose", number>
+	readonly density: Of<"chip" | "control" | "field" | "menuRow" | "navRow" | "row" | "listRow" | "header" | "sidebar" | "peek" | "content" | "prose", number>
 	readonly icon: Of<"size" | "stroke", number>
 	readonly state: Of<"disabled", number>
 	readonly motion: Of<"fast" | "hover" | "base" | "slow" | "enter" | "exit" | "menu" | "modal" | "peek" | "toast" | "toastLife" | "drawer" | "move" | "spin" | "pulse" | "blink" | "sweep" | "press" | "pop" | "shift", number> & Of<"ease" | "easeOut" | "easeInOut" | "easeDrawer", readonly [number, number, number, number]> & Of<"spring" | "springSoft", Spring>
@@ -175,6 +175,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			listRow: 44,
 			header: 44,
 			sidebar: 244,
+			peek: 416,
 			content: 1080,
 			prose: 656,
 		},
@@ -325,6 +326,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			listRow: 44,
 			header: 48,
 			sidebar: 244,
+			peek: 416,
 			content: 1080,
 			prose: 680,
 		},
@@ -475,6 +477,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			listRow: 48,
 			header: 64,
 			sidebar: 284,
+			peek: 416,
 			content: 1200,
 			prose: 720,
 		},
@@ -625,6 +628,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			listRow: 48,
 			header: 60,
 			sidebar: 232,
+			peek: 416,
 			content: 1200,
 			prose: 680,
 		},
@@ -775,6 +779,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			listRow: 38,
 			header: 44,
 			sidebar: 240,
+			peek: 416,
 			content: 900,
 			prose: 708,
 		},
@@ -925,6 +930,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			listRow: 44,
 			header: 52,
 			sidebar: 260,
+			peek: 416,
 			content: 768,
 			prose: 680,
 		},
@@ -1075,6 +1081,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			listRow: 42,
 			header: 48,
 			sidebar: 256,
+			peek: 416,
 			content: 1280,
 			prose: 720,
 		},
@@ -1225,6 +1232,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			listRow: 48,
 			header: 52,
 			sidebar: 220,
+			peek: 416,
 			content: 960,
 			prose: 750,
 		},
@@ -1375,6 +1383,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			listRow: 48,
 			header: 56,
 			sidebar: 240,
+			peek: 416,
 			content: 1120,
 			prose: 680,
 		},
@@ -1525,6 +1534,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			listRow: 52,
 			header: 56,
 			sidebar: 268,
+			peek: 416,
 			content: 1120,
 			prose: 700,
 		},

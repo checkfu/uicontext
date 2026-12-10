@@ -88,7 +88,7 @@ const styles = stylex.create({
 		insetInlineEnd: space.md,
 		zIndex: 5,
 		boxSizing: "border-box",
-		width: `min(416px, calc(100% - ${space.md} - ${space.md}))`,
+		width: `min(${density.peek}, calc(100% - ${space.md} - ${space.md}))`,
 		maxHeight: `calc(100% - ${space.md} - ${space.md})`,
 		display: "flex",
 		flexDirection: "column",
