@@ -400,6 +400,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "SettingListProps",
 		skips: { native: { agentId: "agents reach the browser's list; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship" } },
 	},
+	"weekly-hours": { title: "Weekly Hours", views: { native: ["src/native/WeeklyHours.ts"] } },
 	"swipe-list": { title: "Swipe List", core: "src/SwipeList.core.ts", views: { native: ["src/native/SwipeList.ts"] }, props: "SwipeListProps" },
 	"activity-inbox": {
 		title: "Activity Inbox",

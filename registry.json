@@ -1815,6 +1815,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/voiceInput.ts"
         },
         {
+          "path": "src/locale/en/weeklyHours.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/weeklyHours.ts"
+        },
+        {
           "path": "src/locale/en/wizard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/wizard.ts"
@@ -3288,6 +3293,11 @@
           "path": "src/locale/en/voiceInput.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/voiceInput.ts"
+        },
+        {
+          "path": "src/locale/en/weeklyHours.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/weeklyHours.ts"
         },
         {
           "path": "src/locale/en/wizard.ts",
@@ -4770,6 +4780,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/voiceInput.ts"
         },
         {
+          "path": "src/locale/en/weeklyHours.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/weeklyHours.ts"
+        },
+        {
           "path": "src/locale/en/wizard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/wizard.ts"
@@ -6248,6 +6263,11 @@
           "path": "src/locale/en/voiceInput.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/voiceInput.ts"
+        },
+        {
+          "path": "src/locale/en/weeklyHours.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/weeklyHours.ts"
         },
         {
           "path": "src/locale/en/wizard.ts",
@@ -7733,6 +7753,11 @@
           "path": "src/locale/en/voiceInput.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/voiceInput.ts"
+        },
+        {
+          "path": "src/locale/en/weeklyHours.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/weeklyHours.ts"
         },
         {
           "path": "src/locale/en/wizard.ts",
@@ -43045,6 +43070,102 @@
       ]
     },
     {
+      "name": "weekly-hours",
+      "type": "registry:item",
+      "title": "Weekly Hours",
+      "description": "The days of the week something runs and the hours between: when alerts are delivered, when a bot answers, quiet hours at night.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/inline-notice",
+        "checkfu/uicontext/time-picker"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/WeeklyHours.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/WeeklyHours.ts"
+        },
+        {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/WeeklyHours.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/WeeklyHours.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/weeklyHours.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/weeklyHours.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "notification-matrix",
       "type": "registry:item",
       "title": "Notification Matrix",
@@ -46175,6 +46296,11 @@
           "target": "~/src/ui/uicontext/components/domain/Viewers.ts"
         },
         {
+          "path": "src/domain/WeeklyHours.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/WeeklyHours.ts"
+        },
+        {
           "path": "src/domain/Workflow.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Workflow.ts"
@@ -46210,14 +46336,29 @@
           "target": "~/src/ui/uicontext/components/locale/en/audit.ts"
         },
         {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
           "path": "src/locale/en/upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
+          "path": "src/locale/en/weeklyHours.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/weeklyHours.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
         },
         {
           "path": "src/theme/custom.ts",
@@ -48357,6 +48498,11 @@
           "target": "~/src/ui/uicontext/components/VirtualCardGrid.ts"
         },
         {
+          "path": "src/WeeklyHours.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/WeeklyHours.ts"
+        },
+        {
           "path": "src/WorkRail.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/WorkRail.ts"
@@ -49465,6 +49611,11 @@
           "path": "src/domain/Viewers.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Viewers.ts"
+        },
+        {
+          "path": "src/domain/WeeklyHours.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/WeeklyHours.ts"
         },
         {
           "path": "src/domain/Workflow.ts",
@@ -50970,6 +51121,11 @@
           "path": "src/locale/en/voiceInput.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/voiceInput.ts"
+        },
+        {
+          "path": "src/locale/en/weeklyHours.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/weeklyHours.ts"
         },
         {
           "path": "src/locale/en/wizard.ts",
@@ -67679,6 +67835,159 @@
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/custom.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/custom.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "weekly-hours-native",
+      "type": "registry:item",
+      "title": "Weekly Hours for Effect UI Native",
+      "description": "The weekly hours for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/TimePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TimePicker.core.ts"
+        },
+        {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/WeeklyHours.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/WeeklyHours.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/layout/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/segmentField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/segmentField.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/timePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/timePicker.ts"
+        },
+        {
+          "path": "src/locale/en/weeklyHours.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/weeklyHours.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/BarActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/BarActions.ts"
+        },
+        {
+          "path": "src/native/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/TimePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TimePicker.ts"
+        },
+        {
+          "path": "src/native/WeeklyHours.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/WeeklyHours.ts"
         },
         {
           "path": "src/native/tokens.ts",
