@@ -11,6 +11,8 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { StatusBadge } from "../../../../native/StatusBadge.ts"
 import { RowSeparator } from "../../../../native/Separator.ts"
 import { pressFeedback, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { BarButtons } from "../../../../native/BarActions.ts"
+import { PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { GetRun } from "../../queries/GetRun.ts"
@@ -62,7 +64,7 @@ const styles = themed((t) => ({
 
 export const RunScreen = Native.component({
 	name: "RunScreen",
-	props: Schema.Struct({ id: Schema.String, run: Schema.String, now: Schema.String }),
+	props: Schema.Struct({ id: Schema.String, run: Schema.String, now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ busy: Schema.Boolean }),
 	message: RunMessage,
 	reads: { theme: themeSource },
@@ -155,23 +157,28 @@ export const RunScreen = Native.component({
 				block("Returned", st.output),
 				!last && RowSeparator(h),
 			)
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
-			h.view.style(s.head).children(
-				h.text.style(s.heading).prop("role", "heading").children(workflow),
-				h.view.style(s.actions).children(RunBadge(h, run), run.version === undefined ? null : h.text.style(s.meta).children(run.version)),
-				h.text.style(s.meta).children(runMeta(run, h.props.now)),
-				run.startedBy === undefined ? null : runLink("Started by", run.startedBy, "run-started-by"),
-				run.reason === undefined ? null : h.text.style(s.reason).prop("accessibilityLiveRegion", "polite").children(run.reason),
-				replayable ? h.view.style(s.actions).children(Button(h, { label: "Replay", tone: "accent", busy: model.busy, busyLabel: "Replaying…", onPress: RunMessage.PressedReplay(), testID: "replay" })) : null,
+		// Replay in the bar, for a run that failed or was refused
+		return BarButtons(h, {
+			key: "bar",
+			props: { actions: replayable ? [{ id: "replay", label: model.busy ? "Replaying…" : "Replay", tone: "primary", disabled: model.busy }] : [] },
+			onEmit: { Pressed: () => RunMessage.PressedReplay() },
+			view: () => h.scroll.style(s.screen).contentContainerStyle(s.content).pipe(pageScroll(h, h.props.page)).children(
+				h.view.style(s.head).children(
+					h.text.style(s.heading).prop("role", "heading").children(workflow),
+					h.view.style(s.actions).children(RunBadge(h, run), run.version === undefined ? null : h.text.style(s.meta).children(run.version)),
+					h.text.style(s.meta).children(runMeta(run, h.props.now)),
+					run.startedBy === undefined ? null : runLink("Started by", run.startedBy, "run-started-by"),
+					run.reason === undefined ? null : h.text.style(s.reason).prop("accessibilityLiveRegion", "polite").children(run.reason),
+				),
+				fixView,
+				input.length > 0 && h.view.style(s.head).children(ReplayInput(h, {
+					key: `replay-${run.id}`,
+					props: { label: `Replay ${run.title} with changes`, fields: input, busy: model.busy },
+					onEmit: { RequestedReplay: ({ values }) => RunMessage.ReplayedWith({ values }) },
+				})),
+				h.text.style(s.section).prop("role", "heading").children("Steps"),
+				steps.length === 0 ? h.text.style({ ...s.note, paddingHorizontal: 20 }).children("No steps ran.") : h.view.children(...steps.map((st, i) => step(st, i === steps.length - 1))),
 			),
-			fixView,
-			input.length > 0 && h.view.style(s.head).children(ReplayInput(h, {
-				key: `replay-${run.id}`,
-				props: { label: `Replay ${run.title} with changes`, fields: input, busy: model.busy },
-				onEmit: { RequestedReplay: ({ values }) => RunMessage.ReplayedWith({ values }) },
-			})),
-			h.text.style(s.section).prop("role", "heading").children("Steps"),
-			steps.length === 0 ? h.text.style({ ...s.note, paddingHorizontal: 20 }).children("No steps ran.") : h.view.children(...steps.map((st, i) => step(st, i === steps.length - 1))),
-		)
+		})
 	},
 })
