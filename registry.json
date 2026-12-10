@@ -15294,6 +15294,16 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
@@ -15409,6 +15419,16 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -16398,6 +16418,16 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -35297,7 +35327,7 @@
       "name": "workspace-list",
       "type": "registry:item",
       "title": "Workspace List",
-      "description": "Parallel agents' workspaces grouped by repository, each with its status and branch.",
+      "description": "Parallel agents’ workspaces grouped by repository or status, each with its status and branch; mark one done, fold working agents, archive finished ones.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.1"
@@ -35305,6 +35335,7 @@
       "registryDependencies": [
         "checkfu/uicontext/diff-stat",
         "checkfu/uicontext/kbd",
+        "checkfu/uicontext/menu",
         "checkfu/uicontext/tool-call-group"
       ],
       "files": [
@@ -35334,6 +35365,11 @@
           "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
           "path": "src/Spoken.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Spoken.ts"
@@ -35342,6 +35378,11 @@
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/WorkspaceList.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/WorkspaceList.core.ts"
         },
         {
           "path": "src/WorkspaceList.ts",
@@ -35362,6 +35403,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Workspace.ts",
@@ -35392,6 +35438,11 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -46223,6 +46274,11 @@
           "path": "src/WorkflowForm.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/WorkflowForm.ts"
+        },
+        {
+          "path": "src/WorkspaceList.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/WorkspaceList.core.ts"
         },
         {
           "path": "src/WorkspaceList.ts",
@@ -57942,6 +57998,245 @@
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "workspace-list-core",
+      "type": "registry:item",
+      "title": "Workspace List core",
+      "description": "The workspace list's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
+          "path": "src/WorkspaceList.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/WorkspaceList.core.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Workspace.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Workspace.ts"
+        },
+        {
+          "path": "src/locale/en/workspaceList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/workspaceList.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "workspace-list-native",
+      "type": "registry:item",
+      "title": "Workspace List for Effect UI Native",
+      "description": "The workspace list for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
+          "path": "src/WorkspaceList.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/WorkspaceList.core.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Workspace.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Workspace.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/layout/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/commandMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/commandMenu.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/workspaceList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/workspaceList.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Badge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Badge.ts"
+        },
+        {
+          "path": "src/native/BarActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/BarActions.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/ContextMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ContextMenu.ts"
+        },
+        {
+          "path": "src/native/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Menu.ts"
+        },
+        {
+          "path": "src/native/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Separator.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/StatusBadge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/StatusBadge.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/WorkspaceList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/WorkspaceList.ts"
         },
         {
           "path": "src/native/tokens.ts",

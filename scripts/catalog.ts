@@ -392,7 +392,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"ai-summary": ["AI Summary", "A short summary of a long thread or record, with its sources.", "src/Summary.ts"],
 		inbox: ["Inbox", "Everything waiting on you: approvals, questions and reviews.", "src/Inbox.ts"],
 		"agent-permissions": ["Agent Permissions", "Rules for what an agent may do alone and what needs approval.", "src/Rules.ts"],
-		"workspace-list": ["Workspace List", "Parallel agents' workspaces grouped by repository, each with its status and branch.", "src/WorkspaceList.ts"],
+		"workspace-list": ["Workspace List", "Parallel agents’ workspaces grouped by repository or status, each with its status and branch; mark one done, fold working agents, archive finished ones.", "src/WorkspaceList.ts"],
 		"tool-call-group": ["Tool Call Group", "An agent's tool calls folded into one line, such as \"Read 4 files, ran 2 commands\".", "src/ToolCallGroup.ts"],
 		"changed-files": ["Changed Files", "The files an agent's turn changed, as a card with each file's stat and Review.", "src/ChangeSummary.ts"],
 		"plan-review": ["Plan Review", "An agent's plan before it acts: approve it, or ask for changes in a note.", "src/PlanReview.ts"],

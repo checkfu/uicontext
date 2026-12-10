@@ -6,6 +6,7 @@ import { mirrorInRtl } from "./Direction.ts"
 import { formatKeys } from "./Kbd.ts"
 import { type Glyph, GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
+import { slidersMark } from "./icons/paths.ts"
 import { motionStyles } from "./Motion.ts"
 import { color, corner, density, elevation, font, icon, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { type FlatEntry, type MenuEntry, MenuLogic, MenuMessage, type MenuSubmenu, radioValue, searchEntries, searchFound } from "./Menu.core.ts"
@@ -64,6 +65,7 @@ const styles = stylex.create({
 	chevron: { width: 12, height: 12, flexShrink: 0, marginInlineEnd: `calc(-1 * ${space.xxs})`, color: color.faint },
 	// an icon-only trigger that opens more of what the button beside it does: Send ▾
 	chevronIcon: { width: 14, height: 14, flexShrink: 0 },
+	markIcon: { width: icon.size, height: icon.size, flexShrink: 0, fill: "none", stroke: "currentColor", strokeWidth: `calc(${icon.stroke} * 1.5)`, strokeLinecap: "round", strokeLinejoin: "round" },
 	triggerOpen: { backgroundColor: color.hover },
 	iconRoot: { display: "flex" },
 	// a menu button with words is a full touch target on a phone
@@ -434,7 +436,9 @@ export const Menu = /* @__PURE__ */ Html.component(MenuLogic).make({
 												// two columns of three dots, as tall and as dark as a 14px plus beside it
 												...[3.3, 7, 10.7].flatMap((y) => [5, 9].map((x) => h.circle.attrs({ cx: String(x), cy: String(y), r: "1.3" }))),
 											)
-										: h.span.attrs({ "aria-hidden": "true" }).children(props.icon ?? "⋯")]
+										: props.icon === "sliders"
+											? h.svg.attrs({ viewBox: "0 0 24 24", "aria-hidden": "true", ...sx(styles.markIcon) }).children(h.path.attrs({ d: slidersMark }))
+											: h.span.attrs({ "aria-hidden": "true" }).children(props.icon ?? "⋯")]
 								: [props.label, h.svg.attrs({ viewBox: "0 0 12 12", "aria-hidden": "true", ...sx(styles.chevron) }).children(h.path.attrs({ d: "M3 4.75l3 3 3-3", ...sx(styles.stroke) }))]),
 						),
 					menu

@@ -10,7 +10,7 @@ import { QueryView } from "../../QueryView.ts"
 import { EmptyState } from "../../States.ts"
 import { SkeletonList } from "../../Skeleton.ts"
 import { formatCost } from "../../TurnFooter.ts"
-import { type WorkspaceGroup, WorkspaceList, type WorkspaceRow } from "../../WorkspaceList.ts"
+import { arrangeWorkspaces, defaultWorkspaceDisplay, dueToArchive, statusGroupName, WorkspaceDisplay, WorkspaceDisplayMenu, type WorkspaceGroup, WorkspaceList, type WorkspaceRow } from "../../WorkspaceList.ts"
 import { arranged, emptyArrangement } from "../../domain/Arrangement.ts"
 import { Arrange, GetArrangement, Organize } from "./queries/GetArrangement.ts"
 import { OrganizePanel } from "./components/OrganizePanel.ts"
@@ -66,6 +66,9 @@ export const AgentStudioMessage = UiSchema.TaggedEnum({
 	RequestedNewList: { group: Schema.String },
 	RequestedOpenList: { workspace: Schema.String, href: Schema.String },
 	RequestedArchiveList: { workspace: Schema.String },
+	RequestedDoneList: { workspace: Schema.String },
+	SettledDone: { done: Schema.Array(Schema.String), refused: Schema.Array(Schema.Struct({ id: Schema.String, reason: Schema.String })) },
+	ChangedDisplay: { display: WorkspaceDisplay },
 	RequestedToggleGroupList: { group: Schema.String, collapsed: Schema.Boolean },
 	CreatedNewWorkspace: { id: Schema.String },
 	RequestedCancelNewWorkspace: {},
@@ -161,6 +164,8 @@ const AgentStudioModel = Schema.Struct({
 	/** how many times the dialog opened: a fresh form each time */
 	newCount: Schema.Number,
 	collapsed: Schema.Record(Schema.String, Schema.Boolean),
+	/** how the sidebar shows the workspaces: grouping, order, folded working agents, facts, archiving finished ones */
+	display: WorkspaceDisplay,
 	/** the workspace just archived, for Undo */
 	archived: Schema.NullOr(Schema.String),
 	notice: Schema.NullOr(Schema.String),
@@ -341,7 +346,7 @@ export const AgentStudioNoDeps = Html.component({
 	queries: { workspaces: { query: ListWorkspaces, args: () => ({}) }, repos: { query: ListRepos, args: () => ({}) }, capabilities: { query: GetCapabilities, args: () => ({}) }, arrangement: { query: GetArrangement, args: () => ({}) } },
 	restore: (model) => ({ ...model, newOpen: false, organizing: false, notice: null, archived: null, query: "", notifications: notificationPermission() }),
 }).make({
-	init: ($) => ({ route: $.props.route ?? StudioRoute.Home(), now: sampleNow, newOpen: false, newRepo: null, newCount: 0, collapsed: {}, archived: null, notice: null, query: "", notifications: notificationPermission() }),
+	init: ($) => ({ route: $.props.route ?? StudioRoute.Home(), now: sampleNow, newOpen: false, newRepo: null, newCount: 0, collapsed: {}, display: defaultWorkspaceDisplay, archived: null, notice: null, query: "", notifications: notificationPermission() }),
 	// the tab says how many agents want the person: "(2) Fix the invoices table"
 	head: ($) => {
 		const workspaces = AsyncResult.getOrElse($.queries.workspaces, () => [])
@@ -384,6 +389,16 @@ export const AgentStudioNoDeps = Html.component({
 			const leaving = currentOf($.model.route) === workspace
 			const step = $.evolve({ archived: workspace, notice: null }).run(ArchiveWorkspace.make({ id: workspace, archived: true }))
 			return leaving ? step.run(push(StudioRoute.Home())) : step
+		},
+		// done is a status the person chooses, so the row stays until it's archived, by hand or after a while
+		RequestedDoneList: ($, { workspace }) => $.run(Organize.make({ ids: [workspace], action: { _tag: "Choose", status: "done" } }).pipe(Command.map((result) => AgentStudioMessage.SettledDone(result)))),
+		SettledDone: ($, { refused }) => (refused.length === 0 ? $.model : $.evolve({ notice: refused[0]!.reason })),
+		ChangedDisplay: ($, { display }) => {
+			const workspaces = AsyncResult.getOrElse($.queries.workspaces, () => [])
+			const chosen = AsyncResult.getOrElse($.queries.arrangement, () => emptyArrangement).chosen
+			const due = dueToArchive(workspaces.filter((w) => !w.archived).map((w) => ({ id: w.id, status: statusOf(w), done: chosen[w.id] === "done", activeAt: w.updatedAt })), display.archiveAfter, $.model.now)
+			const step = $.evolve({ display })
+			return due.length === 0 ? step : step.run(Organize.make({ ids: due, action: { _tag: "Archive" } }).pipe(Command.map(() => AgentStudioMessage.SettledDone({ done: [], refused: [] }))))
 		},
 		ClickedUndoArchive: ($, { id }) => $.evolve({ archived: null }).run(ArchiveWorkspace.make({ id, archived: false })),
 		SucceededArchiveWorkspace: ($) => $.model,
@@ -436,15 +451,22 @@ export const AgentStudioNoDeps = Html.component({
 		const arrangement = AsyncResult.getOrElse(h.queries.arrangement, () => emptyArrangement)
 		const layout = arranged(active, arrangement)
 		const row = (w: Workspace) => rowOf(w, model.now, arrangement.chosen[w.id])
-		const groups: ReadonlyArray<WorkspaceGroup> = [
-			...(layout.pinned.length > 0 ? [{ id: "pinned", name: "Pinned", readOnly: true, collapsed: model.collapsed.pinned === true, workspaces: layout.pinned.map(row) }] : []),
-			...layout.sections.map(({ section, items }) => ({ id: `section:${section.id}`, name: section.name, readOnly: true, collapsed: model.collapsed[`section:${section.id}`] === true, workspaces: items.map(row) })),
-			...repos.map((repo) => ({
-				id: repo.id, name: repo.name, collapsed: model.collapsed[repo.id] === true,
-				workspaces: layout.rest.filter((w) => w.repo === repo.id).map(row),
-			})),
-			...(archived.length > 0 ? [{ id: "archived", name: "Archived", readOnly: true, collapsed: model.collapsed.archived ?? true, workspaces: archived.map(row) }] : []),
-		]
+		const repoName = (id: string) => repos.find((r) => r.id === id)?.name ?? id
+		const arrangeable = (w: Workspace) => ({ ...row(w), repo: w.repo, repoName: repoName(w.repo), activeAt: w.updatedAt, createdAt: w.createdAt })
+		const folded = new Set(Object.entries(model.collapsed).flatMap(([id, c]) => (c ? [id] : [])))
+		const ordered = (list: ReadonlyArray<Workspace>) => arrangeWorkspaces(list.map(arrangeable), { grouping: "none", ordering: model.display.ordering }, { statusName: statusGroupName, allName: "" })[0]?.workspaces ?? []
+		const archivedGroup = archived.length > 0 ? [{ id: "archived", name: "Archived", readOnly: true, collapsed: model.collapsed.archived ?? true, workspaces: archived.map(row) }] : []
+		const groups: ReadonlyArray<WorkspaceGroup> = model.display.grouping !== "repository"
+			? [...arrangeWorkspaces(active.map(arrangeable), model.display, { statusName: statusGroupName, allName: "All workspaces", collapsed: folded }), ...archivedGroup]
+			: [
+				...(layout.pinned.length > 0 ? [{ id: "pinned", name: "Pinned", readOnly: true, collapsed: model.collapsed.pinned === true, workspaces: layout.pinned.map(row) }] : []),
+				...layout.sections.map(({ section, items }) => ({ id: `section:${section.id}`, name: section.name, readOnly: true, collapsed: model.collapsed[`section:${section.id}`] === true, workspaces: ordered(items) })),
+				...repos.map((repo) => ({
+					id: repo.id, name: repo.name, collapsed: model.collapsed[repo.id] === true,
+					workspaces: ordered(layout.rest.filter((w) => w.repo === repo.id)),
+				})),
+				...archivedGroup,
+			]
 		const spend = workspaces.reduce((sum, w) => sum + usageOf(w).cost, 0)
 		const pages = workspaces.reduce((sum, w) => sum + (w.artifacts?.length ?? 0), 0)
 		const account = h.props.account ?? { name: me.name, meta: me.meta }
@@ -473,6 +495,7 @@ export const AgentStudioNoDeps = Html.component({
 					h.a.attrs({ href: homeHref(), ...sx(styles.brandLink) }).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children(FrameIcon(h, "terminal", 14)), h.props.brand ?? "Agent studio"),
 					AsyncResult.isSuccess(h.queries.capabilities) && h.queries.capabilities.value.arrange && h.button.attrs({ type: "button", "aria-label": "Organize", title: "Organize your workspaces", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
 						.on("click", AgentStudioMessage.ClickedOrganize()).children(FrameIcon(h, "filter", 16)),
+					WorkspaceDisplayMenu(h, { key: "display", display: model.display, onChange: (display) => AgentStudioMessage.ChangedDisplay({ display }) }),
 					h.button.attrs({ type: "button", "aria-label": "New workspace", title: "New workspace (N)", "aria-keyshortcuts": "N", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
 						.on("click", AgentStudioMessage.ClickedNew()).children(FrameIcon(h, "plus", 16)),
 				),
@@ -483,10 +506,11 @@ export const AgentStudioNoDeps = Html.component({
 						copy: { Unreachable: "Couldn’t load your workspaces." },
 						retry,
 						ready: () => WorkspaceList(h, {
-							props: { label: "Workspaces", groups, archivable: true, newShortcut: "n", agentId: "agent-studio-workspaces", ...(current === undefined ? {} : { current }) },
+							props: { label: "Workspaces", groups, can: ["done", "archive"], display: model.display, newShortcut: "n", agentId: "agent-studio-workspaces", ...(current === undefined ? {} : { current }) },
 							onEmit: {
 								RequestedOpen: ({ workspace, href }) => AgentStudioMessage.RequestedOpenList({ workspace, href }),
 								RequestedArchive: ({ workspace }) => AgentStudioMessage.RequestedArchiveList({ workspace }),
+								RequestedDone: ({ workspace }) => AgentStudioMessage.RequestedDoneList({ workspace }),
 								RequestedNew: ({ group }) => AgentStudioMessage.RequestedNewList({ group }),
 								RequestedToggleGroup: ({ group, collapsed }) => AgentStudioMessage.RequestedToggleGroupList({ group, collapsed }),
 							},

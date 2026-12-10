@@ -4,6 +4,8 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Kbd } from "./Kbd.ts"
+import { Menu } from "./Menu.ts"
+import { only } from "./Emit.ts"
 import { type Style, sx } from "./Sx.ts"
 import { workspaceRow } from "./workspaceList.stylex.ts"
 import { color, corner, density, font, motion, space, weight, family, stroke } from "./tokens.stylex.ts"
@@ -13,7 +15,8 @@ import { Spoken } from "./Spoken.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { workspaceListLabels } from "./locale/en/workspaceList.ts"
-import { WorkspaceStatus } from "./domain/Workspace.ts"
+import { actionsOf, displayEntries as entriesOf, displayPicked as pickedOf, foldWorking, statusWords, type WorkspaceDisplay, WorkspaceGroup, WorkspaceListEvents, WorkspaceListProps, WorkspaceRow, WorkspaceStatus, type WorkspaceFact } from "./WorkspaceList.core.ts"
+import { countLabel } from "./locale/labels.ts"
 
 const { t } = labels(workspaceListLabels)
 
@@ -28,86 +31,29 @@ const { t } = labels(workspaceListLabels)
 //   WorkspaceList(h, { props: { label: "Workspaces", groups, current: "ws-4" },
 //     onEmit: { RequestedOpen: ..., RequestedArchive: ..., RequestedNew: ..., RequestedToggleGroup: ... } })
 
-export { WorkspaceStatus }
-
-export const WorkspaceRow = /* @__PURE__ */ Schema.Struct({
-	id: Schema.String,
-	/** what the agent is working on: "Dark mode for settings" */
-	title: Schema.String,
-	branch: Schema.String,
-	/** a printed route */
-	href: Schema.String,
-	status: WorkspaceStatus,
-	/** the sub-line's words, in place of the status's own: "Editing client.ts", "Run the migration?" */
-	activity: Schema.optional(Schema.String),
-	/** the agent did something the person hasn't read yet */
-	unread: Schema.optional(Schema.Boolean),
-	/** whose workspace it is, when it isn't yours: "Mei Tan" */
-	owner: Schema.optional(Schema.String),
-	additions: Schema.optional(Schema.Number),
-	deletions: Schema.optional(Schema.Number),
-	/** how long ago it last changed, already formatted: "13m" */
-	age: Schema.optional(Schema.String),
-})
-export type WorkspaceRow = typeof WorkspaceRow.Type
-
-export const WorkspaceGroup = /* @__PURE__ */ Schema.Struct({
-	id: Schema.String,
-	/** "fieldwork/web" */
-	name: Schema.String,
-	workspaces: Schema.Array(WorkspaceRow),
-	collapsed: Schema.optional(Schema.Boolean),
-	/** the group can't start a workspace (an archive): no New row */
-	readOnly: Schema.optional(Schema.Boolean),
-})
-export type WorkspaceGroup = typeof WorkspaceGroup.Type
-
-export const WorkspaceListProps = /* @__PURE__ */ Schema.Struct({
-	label: Schema.String,
-	groups: Schema.Array(WorkspaceGroup),
-	/** the open workspace's id */
-	current: Schema.optional(Schema.String),
-	/** the keys the app listens for to start a workspace, shown on the first New row: "N" */
-	newShortcut: Schema.optional(Schema.String),
-	/** rows can be archived */
-	archivable: Schema.optional(Schema.Boolean),
-	agentId: Schema.optional(Schema.String),
-})
-export type WorkspaceListProps = typeof WorkspaceListProps.Type
+export { statusWords, WorkspaceGroup, WorkspaceListEvents, WorkspaceListProps, WorkspaceRow, WorkspaceStatus }
+export { arrangeWorkspaces, defaultWorkspaceDisplay, displayEntries, displayPicked, dueToArchive, foldWorking, isWorking, statusGroupName, WorkspaceAction, WorkspaceDisplay } from "./WorkspaceList.core.ts"
 
 const WorkspaceListMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedGroup: { group: Schema.String },
 	ClickedNew: { group: Schema.String },
 	ClickedArchive: { workspace: Schema.String },
+	ClickedDone: { workspace: Schema.String },
+	ClickedWorking: { group: Schema.String },
 	PressedJumpKey: { key: Schema.String },
 })
 
-export const WorkspaceListEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
-	/** open a workspace: Alt+Up or Alt+Down asked for the one before or after */
-	RequestedOpen: { workspace: Schema.String, href: Schema.String },
-	RequestedArchive: { workspace: Schema.String },
-	/** start a workspace in a repository */
-	RequestedNew: { group: Schema.String },
-	RequestedToggleGroup: { group: Schema.String, collapsed: Schema.Boolean },
-})
 
-/** What a status says, and whether it asks for the person. */
-export const statusWords: Record<WorkspaceStatus, string> = {
-	setup: "Setting up",
-	running: "Working",
-	waiting: "Needs you",
-	checks: "Checks running",
-	failed: "Checks failed",
-	conflicts: "Conflicts",
-	ready: "Ready to merge",
-	merged: "Merged",
-	idle: "",
-	stopped: "Stopped",
-}
 
 /** The rows a group shows: all, or folded, only the open one and those that need the person. */
 const shownRows = (group: WorkspaceGroup, current: string | undefined) =>
 	group.collapsed === true ? group.workspaces.filter((w) => w.id === current || w.status === "waiting" || w.unread === true) : group.workspaces
+
+/** A group's rows as drawn: folded or not, and its working agents folded unless the person opened them. */
+const visibleRows = (group: WorkspaceGroup, props: WorkspaceListProps, unfolded: ReadonlyArray<string>) => {
+	const rows = shownRows(group, props.current)
+	return props.display?.foldWorking === true && !unfolded.includes(group.id) ? foldWorking(rows, props.current) : { rows, folded: 0 }
+}
 
 const findRow = (props: WorkspaceListProps, id: string) => props.groups.flatMap((g) => g.workspaces).find((w) => w.id === id)
 
@@ -115,7 +61,7 @@ const WorkspaceListAgent = Agent.contract({
 	component: "WorkspaceList",
 	message: WorkspaceListMessage,
 	id: (props: WorkspaceListProps) => props.agentId ?? `workspaces:${props.label}`,
-	label: (_model: Record<string, never>, props) => props.label,
+	label: (_model: { readonly unfolded: ReadonlyArray<string> }, props) => props.label,
 	snapshot: {
 		schema: Schema.Struct({
 			current: Schema.NullOr(Schema.String),
@@ -137,10 +83,19 @@ const WorkspaceListAgent = Agent.contract({
 	actions: {
 		ClickedGroup: { description: "Fold or unfold a repository's workspaces, by the group id", consequential: false },
 		ClickedNew: { description: "Start a workspace in a repository, by the group id", consequential: false },
+		ClickedDone: {
+			description: "Mark a workspace done, by its id",
+			consequential: false,
+			enabled: (_m, props) => actionsOf(props).includes("done"),
+			targetOf: (_m, props, m: { readonly workspace: string }) => {
+				const row = findRow(props, m.workspace)
+				return row === undefined ? null : { workspace: row.id, title: row.title }
+			},
+		},
 		ClickedArchive: {
 			description: "Archive a workspace, by its id",
 			consequential: true,
-			enabled: (_m, props) => props.archivable === true,
+			enabled: (_m, props) => actionsOf(props).includes("archive"),
 			targetOf: (_m, props, m: { readonly workspace: string }) => {
 				const row = findRow(props, m.workspace)
 				return row === undefined ? null : { workspace: row.id, title: row.title }
@@ -218,33 +173,41 @@ const styles = stylex.create({
 	good: { color: color.success, fontWeight: weight.medium },
 	done: { color: color.done },
 	unread: { flexShrink: 0, inlineSize: 7, blockSize: 7, borderRadius: corner.pill, backgroundColor: color.info },
-	archive: {
+	// done and archive take the age's place on hover or keyboard focus
+	actions: {
 		position: "absolute",
 		insetInlineEnd: space.xs,
 		insetBlockEnd: space.xs,
+		display: "flex",
+		gap: space.xxs,
+		opacity: {
+			default: 0,
+			[stylex.when.ancestor(":hover", workspaceRow)]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 },
+			// a keyboard's focus shows them; a click that leaves the row focused doesn't keep them up
+			[stylex.when.ancestor(":has(:focus-visible)", workspaceRow)]: 1,
+			"@media (hover: none)": 0,
+		},
+		pointerEvents: { default: "none", [stylex.when.ancestor(":hover", workspaceRow)]: { default: null, "@media (hover: hover) and (pointer: fine)": "auto" }, [stylex.when.ancestor(":has(:focus-visible)", workspaceRow)]: "auto" },
+		transitionProperty: "opacity",
+		transitionDuration: motion.fast,
+	},
+	action: {
 		display: "grid",
 		placeItems: "center",
-		inlineSize: { default: 24, "@media (pointer: coarse)": 36 },
-		blockSize: { default: 24, "@media (pointer: coarse)": 36 },
+		inlineSize: { default: density.chip, "@media (pointer: coarse)": density.row },
+		blockSize: { default: density.chip, "@media (pointer: coarse)": density.row },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: corner.tag,
 		backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		cursor: "pointer",
-		opacity: {
-			default: 0,
-			[stylex.when.ancestor(":hover", workspaceRow)]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 },
-			// a keyboard's focus shows it; a click that leaves the row focused doesn't keep it up
-			[stylex.when.ancestor(":has(:focus-visible)", workspaceRow)]: 1,
-			":focus-visible": 1,
-			"@media (hover: none)": 0,
-		},
-		pointerEvents: { default: "none", [stylex.when.ancestor(":hover", workspaceRow)]: { default: null, "@media (hover: hover) and (pointer: fine)": "auto" }, [stylex.when.ancestor(":has(:focus-visible)", workspaceRow)]: "auto" },
-		transitionProperty: "opacity",
+		transform: { default: "none", ":active": `scale(${motion.press})` },
+		transitionProperty: "transform, background-color, color",
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
+	working: { color: color.faint },
 	newRow: {
 		display: "flex",
 		alignItems: "center",
@@ -322,12 +285,13 @@ const spoken = (row: WorkspaceRow) => [
 export const WorkspaceList = /* @__PURE__ */ Html.component({
 	name: "WorkspaceList",
 	props: WorkspaceListProps,
-	model: Schema.Struct({}),
+	/** the groups whose folded working agents the person opened */
+	model: Schema.Struct({ unfolded: Schema.Array(Schema.String) }),
 	message: WorkspaceListMessage,
 	events: WorkspaceListEvents,
 	reads: { locale: localeSource },
 }).make({
-	init: () => ({}),
+	init: () => ({ unfolded: [] }),
 	subscriptions: ($) => [
 		WorkspaceListAgent($),
 		HtmlSubscription.onDocument("keydown", ({ key, alt, ctrl, meta, shift, defaultPrevented, composing }) =>
@@ -341,21 +305,26 @@ export const WorkspaceList = /* @__PURE__ */ Html.component({
 			return found === undefined ? $.model : $.emit(WorkspaceListEvents.RequestedToggleGroup({ group, collapsed: found.collapsed !== true }))
 		},
 		ClickedNew: ($, { group }) => ($.props.groups.some((g) => g.id === group && g.readOnly !== true) ? $.emit(WorkspaceListEvents.RequestedNew({ group })) : $.model),
-		ClickedArchive: ($, { workspace }) => ($.props.archivable === true && findRow($.props, workspace) !== undefined ? $.emit(WorkspaceListEvents.RequestedArchive({ workspace })) : $.model),
+		ClickedArchive: ($, { workspace }) => (actionsOf($.props).includes("archive") && findRow($.props, workspace) !== undefined ? $.emit(WorkspaceListEvents.RequestedArchive({ workspace })) : $.model),
+		ClickedDone: ($, { workspace }) => (actionsOf($.props).includes("done") && findRow($.props, workspace) !== undefined ? $.emit(WorkspaceListEvents.RequestedDone({ workspace })) : $.model),
+		ClickedWorking: ($, { group }) => $.evolve({ unfolded: (u) => (u.includes(group) ? u : [...u, group]) }),
 		PressedJumpKey: ($, { key }) => {
-			const rows = $.props.groups.flatMap((g) => shownRows(g, $.props.current))
+			const rows = $.props.groups.flatMap((g) => visibleRows(g, $.props, $.model.unfolded).rows)
 			if (rows.length === 0) return $.model
 			const at = rows.findIndex((r) => r.id === $.props.current)
 			const next = at < 0 ? rows[key === "ArrowUp" ? rows.length - 1 : 0]! : rows[(at + (key === "ArrowUp" ? -1 : 1) + rows.length) % rows.length]!
 			return next.id === $.props.current ? $.model : $.emit(WorkspaceListEvents.RequestedOpen({ workspace: next.id, href: next.href }))
 		},
 	},
-	view: (h) => {
+	view: (h, model) => {
 		const props = h.props
 		const firstOpen = props.groups.findIndex((g) => g.readOnly !== true)
+		const actions = actionsOf(props)
+		const facts: ReadonlyArray<WorkspaceFact> = props.display?.facts ?? ["activity", "branch", "change", "age", "owner"]
+		const shows = (fact: WorkspaceFact) => facts.includes(fact)
 		return h.nav.attrs({ "aria-label": props.label, ...sx(styles.root) }).children(
 			props.groups.map((group, index) => {
-				const rows = shownRows(group, props.current)
+				const { rows, folded } = visibleRows(group, props, model.unfolded)
 				const collapsed = group.collapsed === true
 				const listId = h.id(`group-${group.id}`)
 				return h.section.key(group.id).attrs(sx(styles.group)).children(
@@ -373,8 +342,9 @@ export const WorkspaceList = /* @__PURE__ */ Html.component({
 					h.ul.attrs({ id: listId, "aria-label": group.name, ...sx(styles.list) }).children(
 						rows.map((row) => {
 							const current = row.id === props.current
-							const words = row.activity ?? statusWords[row.status]
-							const hasStat = row.additions !== undefined || row.deletions !== undefined
+							const words = shows("activity") ? row.activity ?? statusWords[row.status] : ""
+							const hasStat = shows("change") && (row.additions !== undefined || row.deletions !== undefined)
+							const owner = shows("owner") ? row.owner : undefined
 							return h.li.key(row.id).attrs(sx(styles.item, workspaceRow)).children(
 								h.a.attrs({ href: row.href, "aria-current": current ? "page" : undefined, ...sx(styles.row, current && styles.rowCurrent) }).children(...Spoken(h, spoken(row),
 									h.span.attrs(sx(styles.glyph)).children(WorkspaceGlyph(h, row.status)),
@@ -383,19 +353,29 @@ export const WorkspaceList = /* @__PURE__ */ Html.component({
 										row.unread === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.unread) }),
 										hasStat && DiffStat(h, { additions: row.additions ?? 0, deletions: row.deletions ?? 0, boxed: true }),
 									),
-									h.span.attrs(sx(styles.sub)).children(
-										row.owner !== undefined && [h.span.attrs({ title: row.owner, ...sx(styles.owner) }).children(row.owner), h.span.attrs({ "aria-hidden": "true" }).children("·")],
+									(owner !== undefined || words !== "" || shows("branch")) && h.span.attrs(sx(styles.sub)).children(
+										owner !== undefined && [h.span.attrs({ title: owner, ...sx(styles.owner) }).children(owner), (words !== "" || shows("branch")) && h.span.attrs({ "aria-hidden": "true" }).children("·")],
 										words !== ""
 											? h.span.attrs(sx(styles.subText, toneOf(row.status))).children(words)
-											: h.span.attrs(sx(styles.branch)).children(row.branch),
+											: shows("branch") && h.span.attrs(sx(styles.branch)).children(row.branch),
 									),
-									row.age !== undefined && h.span.attrs(sx(styles.age, props.archivable === true && styles.ageGives)).children(row.age),
+									shows("age") && row.age !== undefined && h.span.attrs(sx(styles.age, actions.length > 0 && styles.ageGives)).children(row.age),
 								)),
-								props.archivable === true && h.button.attrs({ type: "button", "aria-label": t(h, "workspaceList.archiveTitle", { title: row.title }), title: t(h, "workspaceList.archive"), ...sx(styles.archive) })
-									.on("click", WorkspaceListMessage.ClickedArchive({ workspace: row.id }))
-									.children(Glyph(h, paths.archive)),
+								actions.length > 0 && h.span.attrs(sx(styles.actions)).children(
+									actions.includes("done") && h.button.attrs({ type: "button", "aria-label": t(h, "workspaceList.doneTitle", { title: row.title }), title: t(h, "workspaceList.done"), ...sx(styles.action) })
+										.on("click", WorkspaceListMessage.ClickedDone({ workspace: row.id }))
+										.children(Glyph(h, paths.ready)),
+									actions.includes("archive") && h.button.attrs({ type: "button", "aria-label": t(h, "workspaceList.archiveTitle", { title: row.title }), title: t(h, "workspaceList.archive"), ...sx(styles.action) })
+										.on("click", WorkspaceListMessage.ClickedArchive({ workspace: row.id }))
+										.children(Glyph(h, paths.archive)),
+								),
 							)
 						}),
+						folded > 0 && h.li.key("working").attrs(sx(styles.item)).children(
+							h.button.attrs({ type: "button", "aria-label": t(h, "workspaceList.showWorking", { agents: countLabel(h, folded, "agent") }), ...sx(styles.newRow, styles.working) })
+								.on("click", WorkspaceListMessage.ClickedWorking({ group: group.id }))
+								.children(Spinner(h, ""), h.span.attrs(sx(styles.newLabel)).children(t(h, "workspaceList.working", { agents: countLabel(h, folded, "agent") }))),
+						),
 					),
 					!collapsed && group.workspaces.length === 0 && h.p.attrs(sx(styles.empty)).children(t(h, "workspaceList.noWorkspacesYet")),
 					!collapsed && group.readOnly !== true && h.button.attrs({ type: "button", ...sx(styles.newRow) })
@@ -410,3 +390,25 @@ export const WorkspaceList = /* @__PURE__ */ Html.component({
 		)
 	},
 })
+
+export interface WorkspaceDisplayMenuOptions<M> {
+	readonly key?: string
+	readonly display: WorkspaceDisplay
+	readonly onChange: (display: WorkspaceDisplay) => M
+}
+
+/** The Display menu for a Workspace List: grouping, order, folding working agents, archiving finished ones, the facts rows show. */
+export const WorkspaceDisplayMenu = <M>(h: Html.H<M>, o: WorkspaceDisplayMenuOptions<M>) => {
+	const changed = (next: WorkspaceDisplay | undefined) => (next === undefined ? undefined : o.onChange(next))
+	return Menu(h, {
+		...(o.key === undefined ? {} : { key: o.key }),
+		props: {
+			label: t(h, "workspaceList.display"), iconOnly: true, icon: "sliders", emphasis: "ghost", size: "sm", align: "end",
+			entries: entriesOf(o.display, (key, vars) => t(h, key, vars)),
+		},
+		onEmit: only({
+			RequestedPickRadio: ({ group, value }) => changed(pickedOf(o.display, { _tag: "RequestedPickRadio", group, value })),
+			RequestedToggle: ({ value, checked }) => changed(pickedOf(o.display, { _tag: "RequestedToggle", value, checked })),
+		}),
+	})
+}

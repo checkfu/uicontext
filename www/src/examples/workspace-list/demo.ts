@@ -2,37 +2,21 @@ import { Subscription, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
-import { WorkspaceGroup, WorkspaceList } from "../../../../src/WorkspaceList.ts"
+import { arrangeWorkspaces, defaultWorkspaceDisplay, dueToArchive, statusGroupName, WorkspaceDisplay, WorkspaceDisplayMenu, WorkspaceList } from "../../../../src/WorkspaceList.ts"
+import { sampleNow, sampleWorkspaces } from "../_shared/workspaces.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space, weight } from "../../../../src/tokens.stylex.ts"
 
 export const example = {
 	title: "Parallel agents",
-	description: "Two repositories, one workspace in each state. Pick one, or press Alt+Down and Alt+Up from anywhere; hover a row to archive it, and Undo brings it back.",
+	description: "Two repositories, one workspace in each state. Pick one, or press Alt+Down and Alt+Up from anywhere. Hover a row to mark it done or archive it; Undo brings it back. Display groups them by repository or status, folds the working agents, and archives finished ones after a while.",
 }
-
-const initial: ReadonlyArray<WorkspaceGroup> = [
-	{
-		id: "web", name: "fieldwork/web", workspaces: [
-			{ id: "dark-mode", title: "Dark mode for settings", branch: "maya/settings-dark-mode", href: "#workspace-dark-mode", status: "running", activity: "Editing SettingsPage.tsx", additions: 36, deletions: 6, age: "now" },
-			{ id: "invoices", title: "Paginate the invoices table", branch: "maya/invoices-paging", href: "#workspace-invoices", status: "failed", activity: "Unit tests failed", additions: 28, deletions: 1, age: "51m" },
-			{ id: "onboarding", title: "Shorter onboarding copy", branch: "maya/onboarding-copy", href: "#workspace-onboarding", status: "setup", age: "now" },
-			{ id: "date-picker", title: "Fix the date picker’s time zone", branch: "maya/date-picker-zone", href: "#workspace-date-picker", status: "merged", activity: "Merged #505", additions: 3, deletions: 1, age: "21h" },
-		],
-	},
-	{
-		id: "api", name: "fieldwork/api", workspaces: [
-			{ id: "audit", title: "Export the audit log as CSV", branch: "maya/audit-export", href: "#workspace-audit", status: "waiting", activity: "Needs you · Run a database migration", unread: true, additions: 17, deletions: 0, age: "14m" },
-			{ id: "webhooks", title: "Retry webhook deliveries", branch: "maya/webhook-retries", href: "#workspace-webhooks", status: "ready", activity: "Ready to merge #509", additions: 26, deletions: 2, age: "1h" },
-			{ id: "config", title: "Move settings into config", branch: "maya/config", href: "#workspace-config", status: "conflicts", activity: "Conflicts with main", additions: 41, deletions: 19, age: "3h" },
-			{ id: "reminders", title: "Why do reminders send twice?", branch: "maya/reminders-question", href: "#workspace-reminders", status: "idle", unread: true, owner: "Sam Ortiz", age: "38m" },
-		],
-	},
-]
 
 const Message = UiSchema.TaggedEnum({
 	RequestedOpenList: { workspace: Schema.String },
 	RequestedArchiveList: { workspace: Schema.String },
+	RequestedDoneList: { workspace: Schema.String },
+	ChangedDisplay: { display: WorkspaceDisplay },
 	RequestedNewList: { group: Schema.String },
 	RequestedToggleGroupList: { group: Schema.String, collapsed: Schema.Boolean },
 	ClickedUndo: {},
@@ -56,6 +40,7 @@ const FollowRowLinks = Subscription.make("example-workspace-links", null, () =>
 
 const styles = stylex.create({
 	frame: { display: "grid", gap: space.md, inlineSize: "min(100%, 18rem)" },
+	bar: { display: "flex", alignItems: "center", justifyContent: "space-between", paddingInlineStart: space.md, fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
 	side: { padding: space.sm, borderRadius: corner.card, backgroundColor: color.raised, borderWidth: 1, borderStyle: "solid", borderColor: color.line },
 	status: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm, margin: 0, minBlockSize: 28, fontSize: font.sm, color: color.muted },
 	undo: { borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: 600, cursor: "pointer", textDecoration: "underline" },
@@ -64,55 +49,57 @@ const styles = stylex.create({
 export const ParallelAgents = Html.component({
 	name: "ParallelAgents",
 	model: Schema.Struct({
-		groups: Schema.Array(WorkspaceGroup),
 		current: Schema.String,
-		archived: Schema.NullOr(Schema.Struct({ group: Schema.String, index: Schema.Number, workspace: Schema.String })),
+		display: WorkspaceDisplay,
+		collapsed: Schema.Array(Schema.String),
+		/** put away by hand (done or archived): the last one can come back */
+		away: Schema.Array(Schema.String),
+		last: Schema.NullOr(Schema.String),
+		read: Schema.Array(Schema.String),
 		said: Schema.String,
 	}),
 	message: Message,
 }).make({
-	init: () => ({ groups: initial, current: "dark-mode", archived: null, said: "" }),
+	init: () => ({ current: "dark-mode", display: defaultWorkspaceDisplay, collapsed: [], away: [], last: null, read: [], said: "" }),
 	subscriptions: () => [FollowRowLinks],
 	update: {
 		// opening a workspace reads it
-		RequestedOpenList: ($, { workspace }) => $.evolve({
-			current: workspace, said: "",
-			groups: (gs) => gs.map((g) => ({ ...g, workspaces: g.workspaces.map((w) => (w.id === workspace ? { ...w, unread: false } : w)) })),
-		}),
-		RequestedArchiveList: ($, { workspace }) => {
-			const group = $.model.groups.find((g) => g.workspaces.some((w) => w.id === workspace))
-			if (group === undefined) return $.model
-			return $.evolve({
-				archived: { group: group.id, index: group.workspaces.findIndex((w) => w.id === workspace), workspace },
-				said: `Archived “${group.workspaces.find((w) => w.id === workspace)?.title ?? ""}”.`,
-				groups: (gs) => gs.map((g) => ({ ...g, workspaces: g.workspaces.filter((w) => w.id !== workspace) })),
-			})
-		},
+		RequestedOpenList: ($, { workspace }) => $.evolve({ current: workspace, said: "", read: (r) => [...r, workspace] }),
+		RequestedArchiveList: ($, { workspace }) => $.evolve({ away: (a) => [...a, workspace], last: workspace, said: `Archived “${sampleWorkspaces.find((w) => w.id === workspace)?.title ?? ""}”.` }),
+		RequestedDoneList: ($, { workspace }) => $.evolve({ away: (a) => [...a, workspace], last: workspace, said: `Marked “${sampleWorkspaces.find((w) => w.id === workspace)?.title ?? ""}” done.` }),
 		ClickedUndo: ($) => {
-			const archived = $.model.archived
-			const row = archived === null ? undefined : initial.flatMap((g) => g.workspaces).find((w) => w.id === archived.workspace)
-			if (archived === null || row === undefined) return $.model
-			return $.evolve({
-				archived: null, said: "",
-				groups: (gs) => gs.map((g) => (g.id === archived.group ? { ...g, workspaces: [...g.workspaces.slice(0, archived.index), row, ...g.workspaces.slice(archived.index)] } : g)),
-			})
+			const last = $.model.last
+			return last === null ? $.model : $.evolve({ away: (a) => a.filter((id) => id !== last), last: null, said: "" })
 		},
-		RequestedNewList: ($, { group }) => $.evolve({ said: `New workspace in ${$.model.groups.find((g) => g.id === group)?.name ?? group}.` }),
-		RequestedToggleGroupList: ($, { group, collapsed }) => $.evolve({ groups: (gs) => gs.map((g) => (g.id === group ? { ...g, collapsed } : g)) }),
+		ChangedDisplay: ($, { display }) => {
+			const archived = dueToArchive(sampleWorkspaces, display.archiveAfter, sampleNow).filter((id) => !$.model.away.includes(id))
+			return $.evolve({ display, said: archived.length === 0 ? "" : `Archived ${archived.length} finished.`, last: null })
+		},
+		RequestedNewList: ($, { group }) => $.evolve({ said: `New workspace in ${sampleWorkspaces.find((w) => w.repo === group)?.repoName ?? group}.` }),
+		RequestedToggleGroupList: ($, { group, collapsed }) => $.evolve({ collapsed: (c) => (collapsed ? [...c, group] : c.filter((g) => g !== group)) }),
 	},
-	view: (h, model) => h.div.attrs(sx(styles.frame)).children(
-		h.div.attrs(sx(styles.side)).children(WorkspaceList(h, {
-			props: { label: "Workspaces", groups: model.groups, current: model.current, archivable: true, newShortcut: "n", agentId: "example-workspace-list" },
-			onEmit: {
-				RequestedOpen: ({ workspace }) => Message.RequestedOpenList({ workspace }),
-				RequestedArchive: ({ workspace }) => Message.RequestedArchiveList({ workspace }),
-				RequestedNew: ({ group }) => Message.RequestedNewList({ group }),
-				RequestedToggleGroup: ({ group, collapsed }) => Message.RequestedToggleGroupList({ group, collapsed }),
-			},
-		})),
-		h.p.attrs({ role: "status", ...sx(styles.status) }).children(
-			model.said,
-			model.archived !== null && h.button.attrs({ type: "button", ...sx(styles.undo) }).on("click", Message.ClickedUndo()).children("Undo"),
-		),
-	),
+	view: (h, model) => {
+		const gone = new Set([...model.away, ...dueToArchive(sampleWorkspaces, model.display.archiveAfter, sampleNow)])
+		const rows = sampleWorkspaces.filter((w) => !gone.has(w.id)).map((w) => (model.read.includes(w.id) ? { ...w, unread: false } : w))
+		const groups = arrangeWorkspaces(rows, model.display, { statusName: statusGroupName, allName: "Workspaces", collapsed: new Set(model.collapsed) })
+		return h.div.attrs(sx(styles.frame)).children(
+			h.div.attrs(sx(styles.side)).children(
+				h.div.attrs(sx(styles.bar)).children("Workspaces", WorkspaceDisplayMenu(h, { key: "display", display: model.display, onChange: (display) => Message.ChangedDisplay({ display }) })),
+				WorkspaceList(h, {
+					props: { label: "Workspaces", groups, current: model.current, can: ["done", "archive"], display: model.display, newShortcut: "n", agentId: "example-workspace-list" },
+					onEmit: {
+						RequestedOpen: ({ workspace }) => Message.RequestedOpenList({ workspace }),
+						RequestedArchive: ({ workspace }) => Message.RequestedArchiveList({ workspace }),
+						RequestedDone: ({ workspace }) => Message.RequestedDoneList({ workspace }),
+						RequestedNew: ({ group }) => Message.RequestedNewList({ group }),
+						RequestedToggleGroup: ({ group, collapsed }) => Message.RequestedToggleGroupList({ group, collapsed }),
+					},
+				}),
+			),
+			h.p.attrs({ role: "status", ...sx(styles.status) }).children(
+				model.said,
+				model.last !== null && h.button.attrs({ type: "button", ...sx(styles.undo) }).on("click", Message.ClickedUndo()).children("Undo"),
+			),
+		)
+	},
 })
