@@ -3,53 +3,10 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { fieldProblems, fromJsonSchema, SchemaEditor, type SchemaField, toJsonSchema } from "../src/SchemaEditor.ts"
 import { coveringSelection, pathTo, TreeSelect } from "../src/TreeSelect.ts"
-import { combinations, rebuildVariants, VariantEditor } from "../src/VariantEditor.ts"
 import { ssr, textOf } from "./kit-harness.ts"
 
 const page = (view: (h: Html.H<never>) => unknown) =>
 	Html.component({ name: "Page", model: Schema.Struct({}), message: Schema.Never }).make({ init: () => ({}), update: ($) => $.model, view: (h) => view(h as never) as never })
-
-describe("variant editor", () => {
-	const options = [{ name: "Size", values: ["S", "M"] }, { name: "Color", values: ["Black", "Sand"] }]
-
-	it("makes every combination, first option slowest", () => {
-		expect(combinations(options)).toEqual([["S", "Black"], ["S", "Sand"], ["M", "Black"], ["M", "Sand"]])
-		expect(combinations([])).toEqual([[]])
-		expect(combinations([{ name: "Size", values: [] }])).toEqual([[]])
-	})
-
-	it("keeps rows as options change, and new rows start at the price", () => {
-		const rows = rebuildVariants(options, [{ values: ["S", "Black"], price: 40, sku: "A", stock: 3, offered: true }], 48)
-		expect(rows.find((r) => r.values.join() === "S,Black")).toMatchObject({ price: 40, sku: "A", stock: 3 })
-		expect(rows.find((r) => r.values.join() === "M,Sand")).toMatchObject({ price: 48, sku: "", stock: 0 })
-		// adding an option carries a row over to its first value
-		const before = rebuildVariants([{ name: "Size", values: ["S"] }], [{ values: ["S"], price: 30, sku: "B", stock: 1, offered: true }], 48)
-		const after = rebuildVariants([{ name: "Size", values: ["S"] }, { name: "Color", values: ["Black", "Sand"] }], before, 48)
-		expect(after[0]).toMatchObject({ values: ["S", "Black"], price: 30, sku: "B" })
-		expect(after[1]).toMatchObject({ values: ["S", "Sand"], price: 48 })
-	})
-
-	it("draws a row per variant, grouped by the first option, with a summary", async () => {
-		const html = await ssr(page((h) => VariantEditor(h, {
-			props: { label: "Variants", value: { options, variants: rebuildVariants(options, [], 48) }, price: 48, locale: "en-US" },
-		})), {})
-		expect(html).toContain("aria-label=\"Price, M / Sand\"")
-		expect(textOf(html)).toContain("4 variants · 4 offered")
-		expect(textOf(html)).toContain("S · 2")
-	})
-
-	it("takes a compare-at price, marked when it isn't above the price, and keeps fixed options' names", async () => {
-		const value = { options, variants: rebuildVariants(options, [], 48).map((v, i) => ({ ...v, compareAt: i === 0 ? 40 : 60 })) }
-		const html = await ssr(page((h) => VariantEditor(h, {
-			props: { label: "Variants", value, price: 48, locale: "en-US", compareAt: true, fixedOptions: true, suggestions: { Size: ["S", "M", "L"] } },
-		})), {})
-		expect(html).toContain("aria-label=\"Compare at, S / Black\"")
-		expect(html.match(/aria-label="Compare at, [^"]+"[^>]*aria-invalid="true"|aria-invalid="true"[^>]*aria-label="Compare at, [^"]+"/g)?.length).toBe(1)
-		// no name fields or Remove buttons: the app owns the options
-		expect(textOf(html)).not.toContain("Remove")
-		expect(textOf(html)).not.toContain("Add another option")
-	})
-})
 
 describe("tree select", () => {
 	const nodes = [

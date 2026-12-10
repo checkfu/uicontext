@@ -2,10 +2,9 @@ import { afterEach, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { TicketTool } from "../../www/src/examples/schema-editor/demo.ts"
 import { MoveAndShare } from "../../www/src/examples/tree-select/demo.ts"
-import { Shirt } from "../../www/src/examples/variant-editor/demo.ts"
 import { find, mount, until } from "./harness.ts"
 
-// Variant editor, tree select and schema editor by real input, asserting what the page shows.
+// Tree select and schema editor by real input, asserting what the page shows.
 
 const mounted: Array<{ dispose: () => Promise<void> }> = []
 afterEach(async () => {
@@ -13,33 +12,6 @@ afterEach(async () => {
 })
 
 const button = (root: HTMLElement, text: string) => [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.trim() === text)!
-
-it("adds a value's rows, fills a column with Enter, sets prices in bulk and fills SKUs", async () => {
-	const m = mount(Shirt, {}, { width: 1100 })
-	mounted.push(m)
-	const cell = (label: string) => m.root.querySelector<HTMLInputElement>(`input[aria-label='${label}']`)!
-	await find(m.root, "input[aria-label='Price, S / Black']")
-	const sizes = m.root.querySelectorAll<HTMLInputElement>("input[role=combobox]")[0]!
-	await userEvent.click(sizes)
-	await userEvent.keyboard("XXL{Enter}")
-	await until(() => cell("Price, XXL / Sand") !== null && cell("Price, XXL / Sand").value === "48", "a new size adds a row per color, at the price")
-	expect(cell("Stock, M / Black").value).toBe("30")
-	await userEvent.clear(cell("Stock, S / Black"))
-	await userEvent.type(cell("Stock, S / Black"), "5{Enter}")
-	await until(() => document.activeElement === cell("Stock, S / Sand") && cell("Stock, S / Black").value === "5", "Enter keeps the number and moves down the column")
-	await userEvent.click(m.root.querySelector<HTMLElement>("[aria-label='Select XXL / Black']")!)
-	await userEvent.click(m.root.querySelector<HTMLElement>("[aria-label='Select XXL / Sand']")!)
-	await until(() => m.root.textContent?.includes("2 selected") === true, "ticked rows show the bulk bar")
-	await userEvent.type(m.root.querySelector<HTMLInputElement>("input[aria-label^='Price for the selected']")!, "56")
-	await userEvent.click(button(m.root, "Set price"))
-	await until(() => cell("Price, XXL / Black").value === "56" && cell("Price, XXL / Sand").value === "56", "Set price sets every ticked row")
-	await userEvent.click(button(m.root, "Clear"))
-	await userEvent.click(button(m.root, "Fill SKUs"))
-	await until(() => cell("SKU, S / Sand").value === "TEE-S-SAN" && cell("SKU, M / Black").value === "TEE-M-BLA", "Fill SKUs writes the empty ones and keeps the rest")
-	await userEvent.clear(cell("SKU, S / Sand"))
-	await userEvent.type(cell("SKU, S / Sand"), "TEE-M-BLA")
-	await until(() => cell("SKU, S / Sand").getAttribute("aria-invalid") === "true" && m.root.textContent?.includes("1 SKU used twice") === true, "a SKU used twice is marked")
-})
 
 it("picks a folder from the tree, and ticks a branch of teams", async () => {
 	const m = mount(MoveAndShare, {}, { width: 900 })

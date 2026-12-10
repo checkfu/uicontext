@@ -610,11 +610,6 @@
           "target": "~/src/ui/uicontext/components/locale/en/carousel.ts"
         },
         {
-          "path": "src/locale/en/cart.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/cart.ts"
-        },
-        {
           "path": "src/locale/en/changeSummary.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/changeSummary.ts"
@@ -1140,11 +1135,6 @@
           "target": "~/src/ui/uicontext/components/locale/en/numberScrubber.ts"
         },
         {
-          "path": "src/locale/en/orderSummary.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/orderSummary.ts"
-        },
-        {
           "path": "src/locale/en/orgChart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/orgChart.ts"
@@ -1223,11 +1213,6 @@
           "path": "src/locale/en/presence.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/presence.ts"
-        },
-        {
-          "path": "src/locale/en/productCard.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/productCard.ts"
         },
         {
           "path": "src/locale/en/projectKnowledge.ts",
@@ -1728,16 +1713,6 @@
           "path": "src/locale/en/usage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/usage.ts"
-        },
-        {
-          "path": "src/locale/en/variantEditor.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/variantEditor.ts"
-        },
-        {
-          "path": "src/locale/en/variantPicker.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/variantPicker.ts"
         },
         {
           "path": "src/locale/en/versionHistory.ts",
@@ -2055,11 +2030,6 @@
           "target": "~/src/ui/uicontext/components/locale/en/carousel.ts"
         },
         {
-          "path": "src/locale/en/cart.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/cart.ts"
-        },
-        {
           "path": "src/locale/en/changeSummary.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/changeSummary.ts"
@@ -2585,11 +2555,6 @@
           "target": "~/src/ui/uicontext/components/locale/en/numberScrubber.ts"
         },
         {
-          "path": "src/locale/en/orderSummary.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/orderSummary.ts"
-        },
-        {
           "path": "src/locale/en/orgChart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/orgChart.ts"
@@ -2668,11 +2633,6 @@
           "path": "src/locale/en/presence.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/presence.ts"
-        },
-        {
-          "path": "src/locale/en/productCard.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/productCard.ts"
         },
         {
           "path": "src/locale/en/projectKnowledge.ts",
@@ -3173,16 +3133,6 @@
           "path": "src/locale/en/usage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/usage.ts"
-        },
-        {
-          "path": "src/locale/en/variantEditor.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/variantEditor.ts"
-        },
-        {
-          "path": "src/locale/en/variantPicker.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/variantPicker.ts"
         },
         {
           "path": "src/locale/en/versionHistory.ts",
@@ -3505,11 +3455,6 @@
           "target": "~/src/ui/uicontext/components/locale/en/carousel.ts"
         },
         {
-          "path": "src/locale/en/cart.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/cart.ts"
-        },
-        {
           "path": "src/locale/en/changeSummary.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/changeSummary.ts"
@@ -4035,11 +3980,6 @@
           "target": "~/src/ui/uicontext/components/locale/en/numberScrubber.ts"
         },
         {
-          "path": "src/locale/en/orderSummary.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/orderSummary.ts"
-        },
-        {
           "path": "src/locale/en/orgChart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/orgChart.ts"
@@ -4118,11 +4058,6 @@
           "path": "src/locale/en/presence.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/presence.ts"
-        },
-        {
-          "path": "src/locale/en/productCard.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/productCard.ts"
         },
         {
           "path": "src/locale/en/projectKnowledge.ts",
@@ -4623,16 +4558,6 @@
           "path": "src/locale/en/usage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/usage.ts"
-        },
-        {
-          "path": "src/locale/en/variantEditor.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/variantEditor.ts"
-        },
-        {
-          "path": "src/locale/en/variantPicker.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/variantPicker.ts"
         },
         {
           "path": "src/locale/en/versionHistory.ts",
@@ -4955,11 +4880,6 @@
           "target": "~/src/ui/uicontext/components/locale/en/carousel.ts"
         },
         {
-          "path": "src/locale/en/cart.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/cart.ts"
-        },
-        {
           "path": "src/locale/en/changeSummary.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/changeSummary.ts"
@@ -5485,11 +5405,6 @@
           "target": "~/src/ui/uicontext/components/locale/en/numberScrubber.ts"
         },
         {
-          "path": "src/locale/en/orderSummary.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/orderSummary.ts"
-        },
-        {
           "path": "src/locale/en/orgChart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/orgChart.ts"
@@ -5568,11 +5483,6 @@
           "path": "src/locale/en/presence.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/presence.ts"
-        },
-        {
-          "path": "src/locale/en/productCard.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/productCard.ts"
         },
         {
           "path": "src/locale/en/projectKnowledge.ts",
@@ -6073,16 +5983,6 @@
           "path": "src/locale/en/usage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/usage.ts"
-        },
-        {
-          "path": "src/locale/en/variantEditor.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/variantEditor.ts"
-        },
-        {
-          "path": "src/locale/en/variantPicker.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/variantPicker.ts"
         },
         {
           "path": "src/locale/en/versionHistory.ts",
@@ -6410,11 +6310,6 @@
           "target": "~/src/ui/uicontext/components/locale/en/carousel.ts"
         },
         {
-          "path": "src/locale/en/cart.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/cart.ts"
-        },
-        {
           "path": "src/locale/en/changeSummary.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/changeSummary.ts"
@@ -6940,11 +6835,6 @@
           "target": "~/src/ui/uicontext/components/locale/en/numberScrubber.ts"
         },
         {
-          "path": "src/locale/en/orderSummary.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/orderSummary.ts"
-        },
-        {
           "path": "src/locale/en/orgChart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/orgChart.ts"
@@ -7023,11 +6913,6 @@
           "path": "src/locale/en/presence.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/presence.ts"
-        },
-        {
-          "path": "src/locale/en/productCard.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/productCard.ts"
         },
         {
           "path": "src/locale/en/projectKnowledge.ts",
@@ -7528,16 +7413,6 @@
           "path": "src/locale/en/usage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/usage.ts"
-        },
-        {
-          "path": "src/locale/en/variantEditor.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/variantEditor.ts"
-        },
-        {
-          "path": "src/locale/en/variantPicker.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/variantPicker.ts"
         },
         {
           "path": "src/locale/en/versionHistory.ts",
@@ -19223,274 +19098,6 @@
       ]
     },
     {
-      "name": "order-summary",
-      "type": "registry:item",
-      "title": "Order Summary",
-      "description": "What an order comes to: its lines, then subtotal, discount, shipping, tax and the total.",
-      "dependencies": [
-        "@stylexjs/stylex@0.19.2",
-        "effect@4.2.1"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/Direction.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Direction.ts"
-        },
-        {
-          "path": "src/Emit.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Emit.ts"
-        },
-        {
-          "path": "src/Locale.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Locale.ts"
-        },
-        {
-          "path": "src/OrderSummary.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/OrderSummary.ts"
-        },
-        {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
-          "path": "src/direction/key.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/direction/key.ts"
-        },
-        {
-          "path": "src/domain/Format.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Format.ts"
-        },
-        {
-          "path": "src/locale/en/count.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
-        },
-        {
-          "path": "src/locale/en/locale.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
-        },
-        {
-          "path": "src/locale/en/orderSummary.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/orderSummary.ts"
-        },
-        {
-          "path": "src/locale/key.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/key.ts"
-        },
-        {
-          "path": "src/locale/labels.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/labels.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
-        }
-      ]
-    },
-    {
-      "name": "product-card",
-      "type": "registry:item",
-      "title": "Product Card",
-      "description": "A product in a grid: its picture, a Sale or Sold out mark, the title, the price, colors, rating, and Quick view and Add.",
-      "dependencies": [
-        "@stylexjs/stylex@0.19.2",
-        "effect@4.2.1"
-      ],
-      "registryDependencies": [
-        "checkfu/uicontext/rating"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/Direction.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Direction.ts"
-        },
-        {
-          "path": "src/Emit.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Emit.ts"
-        },
-        {
-          "path": "src/IconStroke.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/IconStroke.ts"
-        },
-        {
-          "path": "src/Locale.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Locale.ts"
-        },
-        {
-          "path": "src/ProductCard.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/ProductCard.ts"
-        },
-        {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
-          "path": "src/direction/key.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/direction/key.ts"
-        },
-        {
-          "path": "src/domain/Format.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Format.ts"
-        },
-        {
-          "path": "src/locale/en/count.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
-        },
-        {
-          "path": "src/locale/en/locale.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
-        },
-        {
-          "path": "src/locale/en/productCard.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/productCard.ts"
-        },
-        {
-          "path": "src/locale/key.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/key.ts"
-        },
-        {
-          "path": "src/locale/labels.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/labels.ts"
-        },
-        {
-          "path": "src/productCard.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/productCard.stylex.ts"
-        },
-        {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
-        }
-      ]
-    },
-    {
-      "name": "cart",
-      "type": "registry:item",
-      "title": "Cart",
-      "description": "A cart to change before paying: quantities up to stock, Remove with Undo, a promo code, free shipping and the totals.",
-      "dependencies": [
-        "@stylexjs/stylex@0.19.2",
-        "effect@4.2.1"
-      ],
-      "registryDependencies": [
-        "checkfu/uicontext/input",
-        "checkfu/uicontext/order-summary"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/Cart.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Cart.ts"
-        },
-        {
-          "path": "src/Direction.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Direction.ts"
-        },
-        {
-          "path": "src/Emit.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Emit.ts"
-        },
-        {
-          "path": "src/Locale.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Locale.ts"
-        },
-        {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
-          "path": "src/direction/key.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/direction/key.ts"
-        },
-        {
-          "path": "src/domain/Format.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Format.ts"
-        },
-        {
-          "path": "src/locale/en/cart.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/cart.ts"
-        },
-        {
-          "path": "src/locale/en/count.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
-        },
-        {
-          "path": "src/locale/en/locale.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
-        },
-        {
-          "path": "src/locale/key.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/key.ts"
-        },
-        {
-          "path": "src/locale/labels.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/labels.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
-        }
-      ]
-    },
-    {
       "name": "line-items",
       "type": "registry:item",
       "title": "Line Items",
@@ -19572,195 +19179,6 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
-        },
-        {
-          "path": "src/touch.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
-        }
-      ]
-    },
-    {
-      "name": "variant-editor",
-      "type": "registry:item",
-      "title": "Variant Editor",
-      "description": "A product's options and every combination as a row with price, SKU, stock and offered, kept as options change, with bulk edits.",
-      "dependencies": [
-        "@stylexjs/stylex@0.19.2",
-        "effect@4.2.1"
-      ],
-      "registryDependencies": [
-        "checkfu/uicontext/checkbox",
-        "checkfu/uicontext/input",
-        "checkfu/uicontext/tag-input"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/Direction.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Direction.ts"
-        },
-        {
-          "path": "src/Emit.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Emit.ts"
-        },
-        {
-          "path": "src/Locale.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Locale.ts"
-        },
-        {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
-          "path": "src/VariantEditor.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/VariantEditor.ts"
-        },
-        {
-          "path": "src/direction/key.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/direction/key.ts"
-        },
-        {
-          "path": "src/domain/Format.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Format.ts"
-        },
-        {
-          "path": "src/locale/en/count.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
-        },
-        {
-          "path": "src/locale/en/locale.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
-        },
-        {
-          "path": "src/locale/en/variantEditor.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/variantEditor.ts"
-        },
-        {
-          "path": "src/locale/key.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/key.ts"
-        },
-        {
-          "path": "src/locale/labels.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/labels.ts"
-        },
-        {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
-        }
-      ]
-    },
-    {
-      "name": "variant-picker",
-      "type": "registry:item",
-      "title": "Variant Picker",
-      "description": "The shopper's side of a product's options: swatches, sizes or a select, with sold-out and not-made values marked, the price and what's left.",
-      "dependencies": [
-        "@stylexjs/stylex@0.19.2",
-        "effect@4.2.1"
-      ],
-      "registryDependencies": [
-        "checkfu/uicontext/input",
-        "checkfu/uicontext/swatch-picker",
-        "checkfu/uicontext/variant-editor"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/Direction.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Direction.ts"
-        },
-        {
-          "path": "src/Emit.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Emit.ts"
-        },
-        {
-          "path": "src/Locale.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Locale.ts"
-        },
-        {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
-          "path": "src/VariantPicker.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/VariantPicker.ts"
-        },
-        {
-          "path": "src/direction/key.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/direction/key.ts"
-        },
-        {
-          "path": "src/domain/Format.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Format.ts"
-        },
-        {
-          "path": "src/locale/en/count.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
-        },
-        {
-          "path": "src/locale/en/locale.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
-        },
-        {
-          "path": "src/locale/en/variantPicker.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/variantPicker.ts"
-        },
-        {
-          "path": "src/locale/key.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/key.ts"
-        },
-        {
-          "path": "src/locale/labels.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/labels.ts"
-        },
-        {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -44815,11 +44233,6 @@
           "target": "~/src/ui/uicontext/components/Carousel.ts"
         },
         {
-          "path": "src/Cart.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Cart.ts"
-        },
-        {
           "path": "src/CellHint.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CellHint.ts"
@@ -45645,11 +45058,6 @@
           "target": "~/src/ui/uicontext/components/OneTimeCode.ts"
         },
         {
-          "path": "src/OrderSummary.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/OrderSummary.ts"
-        },
-        {
           "path": "src/OrgChart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/OrgChart.ts"
@@ -45753,11 +45161,6 @@
           "path": "src/Presence.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Presence.ts"
-        },
-        {
-          "path": "src/ProductCard.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/ProductCard.ts"
         },
         {
           "path": "src/Progress.ts",
@@ -46478,16 +45881,6 @@
           "path": "src/Usage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Usage.ts"
-        },
-        {
-          "path": "src/VariantEditor.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/VariantEditor.ts"
-        },
-        {
-          "path": "src/VariantPicker.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/VariantPicker.ts"
         },
         {
           "path": "src/VideoPlayer.ts",
@@ -47890,11 +47283,6 @@
           "target": "~/src/ui/uicontext/components/locale/en/carousel.ts"
         },
         {
-          "path": "src/locale/en/cart.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/cart.ts"
-        },
-        {
           "path": "src/locale/en/changeSummary.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/changeSummary.ts"
@@ -48420,11 +47808,6 @@
           "target": "~/src/ui/uicontext/components/locale/en/numberScrubber.ts"
         },
         {
-          "path": "src/locale/en/orderSummary.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/orderSummary.ts"
-        },
-        {
           "path": "src/locale/en/orgChart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/orgChart.ts"
@@ -48503,11 +47886,6 @@
           "path": "src/locale/en/presence.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/presence.ts"
-        },
-        {
-          "path": "src/locale/en/productCard.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/productCard.ts"
         },
         {
           "path": "src/locale/en/projectKnowledge.ts",
@@ -49010,16 +48388,6 @@
           "target": "~/src/ui/uicontext/components/locale/en/usage.ts"
         },
         {
-          "path": "src/locale/en/variantEditor.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/variantEditor.ts"
-        },
-        {
-          "path": "src/locale/en/variantPicker.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/variantPicker.ts"
-        },
-        {
           "path": "src/locale/en/versionHistory.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/versionHistory.ts"
@@ -49113,11 +48481,6 @@
           "path": "src/persona.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/persona.stylex.ts"
-        },
-        {
-          "path": "src/productCard.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/productCard.stylex.ts"
         },
         {
           "path": "src/safeArea.stylex.ts",
