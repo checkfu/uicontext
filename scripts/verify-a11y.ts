@@ -9,11 +9,9 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { createRequire } from "node:module"
-import { fileURLToPath } from "node:url"
 import { chromium, type Page } from "playwright"
-import { preview } from "vite"
 import { allPaths } from "../www/src/pages.ts"
-import { a11yPages, shard } from "./check-pages.ts"
+import { a11yPages, distBuilt, distOrigin, serveDist, shard } from "./check-pages.ts"
 
 const require = createRequire(import.meta.url)
 const axeSource = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8")
@@ -27,14 +25,8 @@ const lanes = Number(process.env["A11Y_LANES"] ?? 6)
 type Finding = { readonly rule: string; readonly impact: string; readonly help: string; readonly where: string; readonly targets: ReadonlyArray<string> }
 
 const external = process.env["A11Y_URL"]
-const server = external === undefined
-	? await preview({ configFile: false, root: fileURLToPath(new URL("../www", import.meta.url)), preview: { host: "127.0.0.1", port: 0 } })
-	: undefined
-const origin = external ?? (() => {
-	const address = server!.httpServer.address()
-	assert(address && typeof address === "object")
-	return `http://127.0.0.1:${address.port}`
-})()
+const origin = external ?? distOrigin
+assert(external !== undefined || distBuilt(), "Build the site first: bun run build.")
 
 /** Waits until the page has hydrated and every preview on it has loaded. */
 const settle = async (page: Page) => {
@@ -88,6 +80,7 @@ const findings: Array<Finding> = []
 const failures: Array<string> = []
 try {
 	const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+	if (external === undefined) await serveDist(context)
 	const queue = schemes.flatMap((scheme) => paths.map((path) => ({ path, scheme })))
 	const total = queue.length
 	let done = 0
@@ -105,7 +98,6 @@ try {
 	}))
 } finally {
 	await browser.close()
-	await server?.close()
 }
 
 const seconds = ((performance.now() - started) / 1000).toFixed(0)
