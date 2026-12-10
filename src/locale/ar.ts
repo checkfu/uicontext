@@ -4883,4 +4883,10 @@ export const ar: Translation = {
 	"triageActions.subscribe": "متابعة التحديثات",
 	"triageActions.cancel": "إلغاء",
 	"triageActions.unsnooze": "إعادته الآن",
+	"triageActions.fields": "أين يستقر",
+	"triageActions.chip": "{field}: {value}",
+	"triageActions.duplicateTitle": "وضع علامة مكرر على {subject}",
+	"triageActions.duplicateOf": "مكرر من",
+	"triageActions.duplicateHint": "يُغلق هذا ويبقى الأصل مفتوحًا.",
+	"triageActions.pickAnother": "اختيار آخر",
 }

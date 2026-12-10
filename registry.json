@@ -22119,7 +22119,9 @@
         "checkfu/uicontext/action-toolbar",
         "checkfu/uicontext/button",
         "checkfu/uicontext/dialog",
+        "checkfu/uicontext/inline-create",
         "checkfu/uicontext/input",
+        "checkfu/uicontext/menu",
         "checkfu/uicontext/page-keys",
         "checkfu/uicontext/snooze-picker",
         "checkfu/uicontext/switch"
@@ -22144,6 +22146,11 @@
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -58043,11 +58050,19 @@
       "dependencies": [
         "effect@4.2.1"
       ],
+      "registryDependencies": [
+        "checkfu/uicontext/inline-create"
+      ],
       "files": [
         {
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
         },
         {
           "path": "src/TriageActions.core.ts",
@@ -58058,6 +58073,31 @@
           "path": "src/dates/DateMath.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/domain/AiFill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -58091,6 +58131,21 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/InlineCreate.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/InlineCreate.core.ts"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
         },
         {
           "path": "src/SnoozePicker.core.ts",
@@ -58136,6 +58191,11 @@
           "path": "src/domain/OptionTone.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
           "path": "src/domain/Record.ts",
@@ -58218,6 +58278,11 @@
           "target": "~/src/ui/uicontext/components/native/Direction.ts"
         },
         {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
+        },
+        {
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
@@ -58226,6 +58291,11 @@
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Menu.ts"
         },
         {
           "path": "src/native/Separator.ts",

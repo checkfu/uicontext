@@ -4582,4 +4582,10 @@ export const es: Translation = {
 	"triageActions.subscribe": "Seguir novedades",
 	"triageActions.cancel": "Cancelar",
 	"triageActions.unsnooze": "Traer de vuelta ahora",
+	"triageActions.fields": "Dónde queda",
+	"triageActions.chip": "{field}: {value}",
+	"triageActions.duplicateTitle": "Marcar {subject} como duplicado",
+	"triageActions.duplicateOf": "Duplicado de",
+	"triageActions.duplicateHint": "Este se cierra y el original sigue abierto.",
+	"triageActions.pickAnother": "Elegir otro",
 }

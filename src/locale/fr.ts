@@ -4582,4 +4582,10 @@ export const fr: Translation = {
 	"triageActions.subscribe": "Suivre les mises à jour",
 	"triageActions.cancel": "Annuler",
 	"triageActions.unsnooze": "Faire revenir maintenant",
+	"triageActions.fields": "Où il arrive",
+	"triageActions.chip": "{field} : {value}",
+	"triageActions.duplicateTitle": "Marquer {subject} comme doublon",
+	"triageActions.duplicateOf": "Doublon de",
+	"triageActions.duplicateHint": "Celui-ci se ferme, l’original reste ouvert.",
+	"triageActions.pickAnother": "En choisir un autre",
 }

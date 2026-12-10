@@ -4582,4 +4582,10 @@ export const ja: Translation = {
 	"triageActions.subscribe": "更新をフォロー",
 	"triageActions.cancel": "キャンセル",
 	"triageActions.unsnooze": "今すぐ戻す",
+	"triageActions.fields": "振り分け先",
+	"triageActions.chip": "{field}: {value}",
+	"triageActions.duplicateTitle": "{subject} を重複としてマーク",
+	"triageActions.duplicateOf": "重複元",
+	"triageActions.duplicateHint": "こちらは閉じられ、元の項目は開いたままです。",
+	"triageActions.pickAnother": "別のものを選ぶ",
 }
