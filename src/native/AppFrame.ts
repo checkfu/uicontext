@@ -82,7 +82,10 @@ export interface AppFrameOptions<M, Main = never, Panel = never, Top = never, St
 	readonly sections: ReadonlyArray<FrameSection>
 	/** the id of the link for the current route, in the drawer and the tab bar */
 	readonly current: string | undefined
+	/** how the drawer's counts show: the number (the default), or a dot */
+	readonly badge?: "count" | "dot" | undefined
 	/** who's signed in, at the foot of the drawer; with `items` or `signOut` the row opens the account menu */
+
 	readonly account?: FrameAccount<M> | undefined
 	/** a control above the drawer's links: a "New issue" button, a search */
 	readonly sidebarTop?: Native.NoTextInput<M, Top>
@@ -274,6 +277,7 @@ const styles = themed((t) => ({
 	linkLabelCurrent: { fontWeight: t.weight.semibold },
 	dot: { width: 8, height: 8, borderRadius: t.corner.pill, marginHorizontal: t.space.xs },
 	count: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
+	countDot: { width: 6, height: 6, borderRadius: t.corner.pill, backgroundColor: t.color.accent },
 	account: { flex: 1, flexDirection: "row", alignItems: "center", gap: t.space.md },
 	avatar: {
 		width: 32,
@@ -364,7 +368,9 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 				? h.view.style({ ...s.dot, backgroundColor: item.dot })
 				: item.icon !== undefined && Icon(h, item.icon, { size: 18, color: here ? theme.color.fg : theme.color.muted }),
 			h.text.style({ ...s.linkLabel, ...(here ? s.linkLabelCurrent : {}) }).prop("numberOfLines", 1).children(item.label),
-			item.count !== undefined && h.text.style(s.count).prop("importantForAccessibility", "no").children(formatNumber(item.count)),
+			item.count !== undefined && (options.badge === "dot"
+				? item.count > 0 && h.view.style(s.countDot).prop("importantForAccessibility", "no")
+				: h.text.style(s.count).prop("importantForAccessibility", "no").children(formatNumber(item.count))),
 		]
 		if (options.navigate !== undefined) {
 			return Pressable(h, { onPress: options.navigate(item.href), ...longPress, props: { ...pressFeedback(s.linkPressed) } })
