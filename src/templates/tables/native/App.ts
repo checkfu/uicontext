@@ -10,6 +10,9 @@ import { AssistantPanel } from "../../../native/AssistantPanel.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
+import { ConfirmDialog, Dialog } from "../../../native/Dialog.ts"
+import { TextField } from "../../../native/TextField.ts"
+import { contextMenuClosed, ContextMenuState, type MenuEntry } from "../../../Menu.core.ts"
 import { Icon } from "../../../native/Icon.ts"
 import { LayoutProvider, type ServicesOf, screenTransition } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
@@ -33,6 +36,7 @@ import { AnswerAssistant, AskAssistant, CreateRecord, DeleteField, DeleteView, E
 // and the drawer the current table's saved views. The + on the bar adds a record and opens it. The
 // assistant opens as a sheet over any screen, as the browser's docks beside the page: ask it about
 // the base, or have it propose edits to accept, undo or dismiss; a change's link opens its record.
+// A long press on a view in the drawer opens, renames, duplicates or deletes it.
 
 const TablesMessage = UiSchema.TaggedEnum({
 	Navigated: { navigation: RouterStack.Navigation(TablesRoute) },
@@ -51,6 +55,14 @@ const TablesMessage = UiSchema.TaggedEnum({
 	FailedAssistantChange: { request: Schema.String, reason: Schema.String },
 	OpenedAssistantTarget: { change: Schema.String },
 	SucceededLocateChange: { target: Schema.NullOr(Schema.Struct({ table: TableName, id: Schema.String })) },
+	ChangedLinkMenu: { menu: ContextMenuState },
+	PickedViewAction: { view: Schema.String, value: Schema.String },
+	TypedViewName: { name: Schema.String },
+	PressedSaveViewName: {},
+	ClosedRename: {},
+	ConfirmedDeleteView: {},
+	ClosedDeleteView: {},
+	SavedView: {},
 })
 
 const TablesModel = Schema.Struct({
@@ -58,7 +70,24 @@ const TablesModel = Schema.Struct({
 	drawer: Schema.Boolean,
 	adding: Schema.Boolean,
 	assistant: Schema.Struct({ open: Schema.Boolean, mode: AssistantMode, asking: Schema.Boolean, outcomes: Schema.Array(Outcome) }),
+	/** a drawer view's long-press menu */
+	linkMenu: ContextMenuState,
+	/** the view being renamed from that menu, and its name so far */
+	renaming: Schema.NullOr(Schema.Struct({ view: Schema.String, name: Schema.String })),
+	/** the view whose delete is being confirmed */
+	deleting: Schema.NullOr(Schema.String),
 })
+
+/** A drawer view's actions; the last view stays, so it has no Delete. */
+const viewEntries = (count: number): ReadonlyArray<MenuEntry> => [
+	{ _tag: "Item", value: "open", label: "Open" },
+	{ _tag: "Item", value: "rename", label: "Rename…" },
+	{ _tag: "Item", value: "duplicate", label: "Duplicate" },
+	...(count > 1 ? [{ _tag: "Item" as const, value: "delete", label: "Delete view…", tone: "danger" as const }] : []),
+]
+
+const VIEW = "view:"
+const saved = () => TablesMessage.SavedView()
 
 const push = pushTo(TablesRoute)
 
@@ -95,7 +124,7 @@ const TablesShell = Native.component({
 		talk: { query: GetAssistant, args: () => ({}) },
 	},
 }).make({
-	init: ($) => ({ stack: $.props.stack, drawer: false, adding: false, assistant: { open: false, mode: "build" as const, asking: false, outcomes: [] } }),
+	init: ($) => ({ stack: $.props.stack, drawer: false, adding: false, assistant: { open: false, mode: "build" as const, asking: false, outcomes: [] }, linkMenu: contextMenuClosed, renaming: null, deleting: null }),
 	update: {
 		// a link from the drawer closes it as the screen changes
 		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(TablesRoute, stack, navigation), drawer: false }),
@@ -135,6 +164,43 @@ const TablesShell = Native.component({
 		// the record opens over the list, with the sheet out of its way
 		SucceededLocateChange: ($, { target }) =>
 			target === null ? $.model : $.evolve({ assistant: (a) => ({ ...a, open: false }) }).run(push(recordRoute(target.table, target.id))),
+		ChangedLinkMenu: ($, { menu }) => $.evolve({ linkMenu: menu }),
+		PickedViewAction: ($, { view, value }) => {
+			const closed = $.evolve({ linkMenu: contextMenuClosed })
+			const table = tableAt(topOf($.model.stack))
+			const views = AsyncResult.getOrElse($.queries.views, () => [])
+			const picked = views.find((v) => v.id === view)
+			if (picked === undefined) return closed
+			switch (value) {
+				case "open": return $.evolve({ linkMenu: contextMenuClosed, drawer: false }).run(Router.replace(TablesRoute, viewRoute(table, view, views[0]?.id)).pipe(Command.asNoop))
+				case "rename": return $.evolve({ linkMenu: contextMenuClosed, drawer: false, renaming: { view, name: picked.label } })
+				case "duplicate": return closed.run(SaveView.make({ table, id: null, label: `${picked.label} copy`, view: picked.view }).pipe(Command.match({ onSuccess: saved, onFailure: saved })))
+				case "delete": return $.evolve({ linkMenu: contextMenuClosed, drawer: false, deleting: view })
+				default: return closed
+			}
+		},
+		TypedViewName: ($, { name }) => $.evolve({ renaming: (r) => (r === null ? null : { ...r, name }) }),
+		PressedSaveViewName: ($) => {
+			const r = $.model.renaming
+			const name = r?.name.trim() ?? ""
+			if (r === null || name === "") return $.model
+			const closed = $.evolve({ renaming: null })
+			const picked = AsyncResult.getOrElse($.queries.views, () => []).find((v) => v.id === r.view)
+			return picked === undefined || picked.label === name ? closed
+				: closed.run(SaveView.make({ table: tableAt(topOf($.model.stack)), id: r.view, label: name, view: picked.view }).pipe(Command.match({ onSuccess: saved, onFailure: saved })))
+		},
+		ClosedRename: ($) => $.evolve({ renaming: null }),
+		// the shown view deleted, the table's first view shows
+		ConfirmedDeleteView: ($) => {
+			const view = $.model.deleting
+			if (view === null) return $.model
+			const top = topOf($.model.stack)
+			const table = tableAt(top)
+			const closed = $.evolve({ deleting: null }).run(DeleteView.make({ table, id: view }).pipe(Command.match({ onSuccess: saved, onFailure: saved })))
+			return top._tag === "View" && top.params.view === view ? closed.run(Router.replace(TablesRoute, TablesRoute.Table({ params: { table: tableSlug(table) } })).pipe(Command.asNoop)) : closed
+		},
+		ClosedDeleteView: ($) => $.evolve({ deleting: null }),
+		SavedView: ($) => $.model,
 	},
 	subscriptions: ({ model }) => [RouterStack.subscription(TablesRoute, model.stack, (navigation) => TablesMessage.Navigated({ navigation }))],
 	view: (h, model) => {
@@ -156,8 +222,36 @@ const TablesShell = Native.component({
 			{ label: `${table} views`, items: views.map((v) => ({ id: `view:${v.id}`, label: v.label, href: link(viewRoute(table, v.id, views[0]?.id)), icon: v.view.layout === "form" ? "doc" as const : "grid" as const })) },
 		]
 		const current = top._tag === "View" ? `view:${top.params.view}` : top._tag === "Record" ? table : views[0] === undefined ? table : `view:${views[0].id}`
+		const renaming = model.renaming
+		const rename = Dialog(h, {
+			key: "rename-view",
+			open: renaming !== null,
+			title: "Rename view",
+			onOpenChange: (o) => (o ? undefined : TablesMessage.ClosedRename()),
+			children: [TextField(h, { key: "name", label: "Name", value: renaming?.name ?? "", returnKey: "done", onChange: (name) => TablesMessage.TypedViewName({ name }), onSubmit: TablesMessage.PressedSaveViewName(), testID: "view-name" })],
+			footer: [
+				Button(h, { label: "Cancel", emphasis: "ghost", onPress: TablesMessage.ClosedRename() }).key("cancel"),
+				Button(h, { label: "Save", tone: "accent", disabled: (renaming?.name ?? "").trim() === "", onPress: TablesMessage.PressedSaveViewName(), testID: "view-name-save" }).key("save"),
+			],
+		})
+		const confirmDelete = ConfirmDialog(h, {
+			key: "delete-view",
+			open: model.deleting !== null,
+			title: `Delete the view “${views.find((v) => v.id === model.deleting)?.label ?? ""}”?`,
+			description: "Its records stay.",
+			confirmLabel: "Delete view",
+			onCancel: TablesMessage.ClosedDeleteView(),
+			onConfirm: TablesMessage.ConfirmedDeleteView(),
+		})
 		return Toaster(h, { children: (toasts) => h.view.style({ flex: 1 }).children(AppFrame(h, {
 			overlay: toasts,
+			// a long press on a view opens, renames, duplicates or deletes it
+			linkMenu: {
+				state: model.linkMenu,
+				onStateChange: (menu) => TablesMessage.ChangedLinkMenu({ menu }),
+				entries: (link) => (link.id.startsWith(VIEW) ? viewEntries(views.length) : []),
+				onSelect: (event, link) => (event._tag === "RequestedPick" && link.startsWith(VIEW) ? TablesMessage.PickedViewAction({ view: link.slice(VIEW.length), value: event.value }) : undefined),
+			},
 			app: { name: "Fieldnotes", mark: "F", href: link(TablesRoute.Home()) },
 			sections,
 			// a tab's badge asks for attention; a table's size doesn't, so it stays in the sidebar
@@ -204,7 +298,7 @@ const TablesShell = Native.component({
 				entries: model.stack,
 				screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route),
 			}),
-		})) })
+		}), rename, confirmDelete) })
 	},
 })
 
