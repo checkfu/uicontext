@@ -22,8 +22,6 @@ import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
 import { pageKeys } from "../../../../PageKeys.ts"
 import { ChangeNotifications } from "../../writes.ts"
-import { AiMenu } from "../../components/AiMenu.ts"
-import { me } from "../../domain/Issue.ts"
 
 // `/inbox`: what happened on the issues you're part of. Each row says who did what to which issue,
 // with the issue's status; j/k move, Enter opens (and marks it read), u toggles read, e clears it
@@ -46,7 +44,6 @@ const narrow = "@container (max-width: 639px)"
 
 // the page's gutter, narrower on a phone, so nothing runs to the window's edge
 const styles = stylex.create({
-	ai: { width: "100%", maxWidth: 880, marginInline: "auto", paddingTop: space.md, paddingInline: { default: space.xl, [narrow]: space.lg }, boxSizing: "border-box" },
 	body: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, width: "100%", maxWidth: 880, marginInline: "auto", paddingBlock: space.md, paddingInline: { default: space.xl, [narrow]: space.lg }, boxSizing: "border-box" },
 })
 
@@ -87,7 +84,6 @@ export const InboxPageNoDeps = Html.component({
 		const list = (loading: boolean) => Notifications(h, { key: "notifications", props: { now, loading } })
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Inbox" }] }),
-			h.div.attrs(sx(styles.ai)).children(AiMenu(h, { key: "ai:inbox", props: { entity: "inbox", ref: me.id, label: "Inbox" } })),
 			h.div.attrs(sx(styles.body)).onMount(FocusInside({ asked: model.focusAsked, target: '[tabindex="0"]' })).children(QueryView(h, h.queries.inbox, {
 				label: "Loading inbox",
 				fill: true,

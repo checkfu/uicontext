@@ -11,7 +11,7 @@ import { Button } from "../../../../native/Button.ts"
 import { GroupedRow, GroupedSection } from "../../../../native/GroupedList.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Board } from "../../../../native/Board.ts"
-import { type BoardProps, layoutOf } from "../../../../Board.core.ts"
+import type { BoardProps } from "../../../../Board.core.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { GlyphView } from "../../../../native/Glyph.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
@@ -24,13 +24,12 @@ import { boardFields, issueCard } from "../../components/board.ts"
 import { scopeIssues, viewOrder } from "../../components/scope.ts"
 import { EditIssue } from "../../writes.ts"
 import { issueFieldsFor, issueShortcuts } from "../../domain/Issue.ts"
-import { emptyWorkspace, teamIn, type Workspace } from "../../domain/Workspace.ts"
+import { emptyWorkspace, type Workspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
 import { IssueScope, IssueTrackerRoute, MINE, viewRoute } from "../../routes.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
-import { AiMenu } from "../AiMenu.ts"
 import { IssueRow } from "./rows.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 
@@ -71,11 +70,8 @@ const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	list: { flex: 1 },
 	tabs: { paddingBottom: t.space.sm },
-	ai: { paddingHorizontal: t.space.xl },
-	// the views, then the AI menu at the row's end
 	viewsRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
 	viewsTabs: { flex: 1, minWidth: 0 },
-	viewsAi: { paddingEnd: t.space.xl },
 	content: { paddingBottom: t.space.xxl },
 	group: { flexDirection: "row", alignItems: "center", gap: t.space.sm, height: GROUP, paddingHorizontal: t.space.xl, paddingTop: t.space.md, backgroundColor: t.color.app },
 	groupLabel: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
@@ -212,13 +208,7 @@ export const IssueList = Native.component({
 		const board: BoardProps | undefined = saved === undefined || loading || saved.view.layout !== "board" ? undefined : {
 			label: "Issues", records: scoped(all, scope, workspace), fields: boardFields(fields, saved.view, workspace.states), view: saved.view, card: issueCard, outcomes: model.outcomes, columnWidth: "narrow",
 		}
-		// what the AI reads: the view's first 200, in the order on screen (the board's own, which it keeps for its first draw)
-		const shown = () => (board === undefined ? ordered(all, scope, workspace, saved!.view, fields).issues.map((i) => i.id) : layoutOf({ pending: [], placed: [] }, board).order).slice(0, 200)
-		// a team's issues, or the saved view in front of you: the AI reads the issues the view holds
-		const ai = saved === undefined || loading ? null : scope._tag === "Team"
-			? AiMenu(h, { key: `ai:team:${scope.team}`, props: { entity: "team", ref: scope.team, label: teamIn(workspace, scope.team)?.name ?? "Team", heading: false } })
-			: AiMenu(h, { key: `ai:view:${saved.id}`, props: { entity: "view", ref: saved.id, label: saved.label, heading: false, issues: shown() } })
-		// the title, the views and the AI menu, over the list and scrolling with it
+		// the title and the views, over the list and scrolling with it
 		const header = h.view.key("header").children(
 			LargeTitle(h, page),
 			views.length > 1 && saved !== undefined && h.view.style({ ...s.tabs, ...s.viewsRow }).prop("testID", "views-row").children(
@@ -229,10 +219,7 @@ export const IssueList = Native.component({
 					items: views.map((v) => ({ value: v.id, label: v.label })),
 					onChange: (view) => IssueListMessage.PickedView({ view }),
 				})),
-				ai !== null && h.view.key("ai").style(s.viewsAi).children(ai),
 			),
-			// with one view there's no row of views: the menu has its own
-			!(views.length > 1 && saved !== undefined) && ai !== null && h.view.key("ai").style(s.ai).children(ai),
 		)
 
 		const list = () => {

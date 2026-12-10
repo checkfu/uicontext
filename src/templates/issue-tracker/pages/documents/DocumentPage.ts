@@ -30,7 +30,6 @@ import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, issueHref, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { ChangeDocumentComment, SaveDocument, TrashDocument } from "../../writes.ts"
-import { AiMenu } from "../../components/AiMenu.ts"
 
 // `/documents/:id`: one document. Its title and content save themselves a moment after typing stops,
 // as focus leaves, and as the person leaves the page; who edited it last shows under the title. A save
@@ -233,7 +232,6 @@ export const DocumentPageNoDeps = Html.component({
 					onChange: (blocks) => DocumentPageMessage.EditedContent({ blocks }),
 					onBlur: () => DocumentPageMessage.PausedEditing(),
 				}),
-				!doc.trashed && AiMenu(h, { key: `ai:${doc.id}`, props: { entity: "document", ref: doc.id, label: doc.title } }),
 				h.section.attrs({ "aria-labelledby": "document-discussion", ...sx(styles.discussion) }).children(
 					h.h2.attrs({ id: "document-discussion", ...sx(styles.heading) }).children("Discussion"),
 					Comments(h, {

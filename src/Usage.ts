@@ -20,11 +20,13 @@ const { t } = labels(usageLabels)
 //   limit marked, what happens at the limit said plainly.
 // - `UsageLimit`: the meter with a limit editor (set, remove) and "request more", for admins and
 //   for people who can only ask.
+// - Prepaid credits (`creditBalance`, `drawCredits`, `limitPassed`): grants that each end on their
+//   own date, drawn soonest-ending first, and the spend limit a run would pass.
 //
 // Numbers are plain data: { used, limit, unit, period }. A limit of null means no limit. The app
 // formats dates ("Resets Dec 1"), since it knows the person's time zone.
 
-export { amount, canClear, canEdit, isPending, limitProblem, statusText, tidy, unitOf, type UsageLevel, usageLevel, UsageLimitEvents, UsageLimitLogic, UsageLimitMessage, UsageLimitModel, UsageLimitProps, UsageNumbers, usageText } from "./Usage.core.ts"
+export { amount, canClear, canEdit, CreditGrant, creditBalance, drawCredits, isPending, limitPassed, limitProblem, liveGrants, statusText, tidy, unitOf, type UsageLevel, usageLevel, UsageLimitEvents, UsageLimitLogic, UsageLimitMessage, UsageLimitModel, UsageLimitProps, UsageNumbers, usageText } from "./Usage.core.ts"
 
 const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", gap: space.sm, minWidth: 0, color: color.fg, fontSize: font.base },

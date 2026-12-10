@@ -4,6 +4,9 @@ import { Story, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import {
+	creditBalance,
+	drawCredits,
+	limitPassed,
 	limitProblem,
 	UsageLimit,
 	UsageLimitEvents,
@@ -215,4 +218,35 @@ describe("K-USAGE", () => {
 				}),
 			),
 		))
+})
+
+describe("prepaid credits", () => {
+	const now = "2026-06-01T00:00:00.000Z"
+	const grants = [
+		{ id: "bought", left: 100, expires: "2027-06-01T00:00:00.000Z" },
+		{ id: "trial", left: 3, expires: "2026-06-10T00:00:00.000Z" },
+		{ id: "gift", left: 5, expires: "2026-07-01T00:00:00.000Z" },
+		{ id: "ended", left: 40, expires: "2026-05-01T00:00:00.000Z" },
+	]
+
+	it("counts only the grants that haven't ended", () => {
+		expect(creditBalance(grants, now)).toBe(108)
+	})
+
+	it("draws on the grant that ends soonest first, then the next", () => {
+		const { grants: after, short } = drawCredits(grants, 4.5, now)
+		expect(short).toBe(0)
+		expect(after.map((g) => [g.id, g.left])).toEqual([["bought", 100], ["trial", 0], ["gift", 3.5], ["ended", 40]])
+	})
+
+	it("says what the grants couldn't cover", () => {
+		expect(drawCredits(grants, 110.25, now).short).toBe(2.25)
+		expect(drawCredits([], 1, now).short).toBe(1)
+	})
+
+	it("finds the limit a cost would pass, and none when it fits", () => {
+		const limits = [{ id: "workspace", cap: 250, spent: 249.5 }, { id: "person", cap: 20, spent: 2 }]
+		expect(limitPassed(limits, 0.5)).toBeUndefined()
+		expect(limitPassed(limits, 0.6)?.id).toBe("workspace")
+	})
 })

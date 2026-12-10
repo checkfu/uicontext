@@ -9,8 +9,6 @@ import { snoozeChoices } from "../../domain/Inbox.ts"
 import { emptyWorkspace } from "../../domain/Workspace.ts"
 import { notificationItems, NotificationsLogic, NotificationsMessage } from "../../notifications.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
-import { AiMenu } from "../AiMenu.ts"
-import { me } from "../../domain/Issue.ts"
 
 // The Inbox tab: a tap opens the issue over the inbox and marks it read; Read, Done and Snooze sit
 // on each row. What they do is the browser's, from notifications.ts.
@@ -33,8 +31,6 @@ export const InboxScreen = Native.component(NotificationsLogic, { message: Phone
 			Inbox(h, {
 				key: "inbox",
 				props: { label: "Inbox", items, now, snoozeChoices: snoozeChoices(now), empty: "You're all caught up.", preview: "two-lines" },
-				// the AI menu ends the views row, not a row of its own
-				slots: { trailing: AiMenu(h, { key: "ai:inbox", props: { entity: "inbox", ref: me.id, label: "Inbox", heading: false } }) },
 				onEmit: only({
 					RequestedOpen: ({ item }) => NotificationsMessage.RequestedOpen({ item }),
 					RequestedRead: ({ items, read }) => NotificationsMessage.RequestedRead({ items, read }),

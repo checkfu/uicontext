@@ -82549,8 +82549,6 @@
       "registryDependencies": [
         "checkfu/uicontext/activity-feed",
         "checkfu/uicontext/agent-tools",
-        "checkfu/uicontext/ai-draft",
-        "checkfu/uicontext/ai-inputs",
         "checkfu/uicontext/ai-summary",
         "checkfu/uicontext/app-bootstrap",
         "checkfu/uicontext/app-frame",
@@ -82608,10 +82606,8 @@
         "checkfu/uicontext/switch",
         "checkfu/uicontext/tabs",
         "checkfu/uicontext/teams",
-        "checkfu/uicontext/thumbs",
         "checkfu/uicontext/timeline",
         "checkfu/uicontext/toast",
-        "checkfu/uicontext/usage",
         "checkfu/uicontext/view-toolbar",
         "checkfu/uicontext/viewing-now"
       ],
@@ -82620,11 +82616,6 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/AiDraft.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/AiDraft.core.ts"
         },
         {
           "path": "src/Channel.core.ts",
@@ -83032,39 +83023,9 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/agent.ts"
         },
         {
-          "path": "src/templates/issue-tracker/ai-activity.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/ai-activity.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/ai-menu.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/ai-menu.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/commands.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/commands.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/components/AiActivity.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/AiActivity.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/components/AiMenu.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/AiMenu.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/components/CreateWithAi.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/CreateWithAi.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/components/Credits.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/Credits.ts"
         },
         {
           "path": "src/templates/issue-tracker/components/CycleProgress.ts",
@@ -83152,31 +83113,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/scope.ts"
         },
         {
-          "path": "src/templates/issue-tracker/create-with-ai.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/create-with-ai.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/credits.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/credits.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/domain/AiActivity.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/AiActivity.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/domain/Assist.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Assist.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/domain/Credits.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Credits.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/domain/Documents.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Documents.ts"
@@ -83210,11 +83146,6 @@
           "path": "src/templates/issue-tracker/domain/IssueValues.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/IssueValues.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/domain/Proposals.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Proposals.ts"
         },
         {
           "path": "src/templates/issue-tracker/domain/Reacting.ts",
@@ -83302,11 +83233,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/documents/DocumentsPage.ts"
         },
         {
-          "path": "src/templates/issue-tracker/pages/drafts/DraftsPage.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/drafts/DraftsPage.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/pages/drafts/IssueDraftsPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/drafts/IssueDraftsPage.ts"
@@ -83360,21 +83286,6 @@
           "path": "src/templates/issue-tracker/projectForm.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/projectForm.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/queries/AiActivity.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/AiActivity.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/queries/Assist.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Assist.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/queries/Credits.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Credits.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/Documents.ts",
@@ -83452,24 +83363,9 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/routes.ts"
         },
         {
-          "path": "src/templates/issue-tracker/services/Assist.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/Assist.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/services/Credits.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/Credits.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/services/Issues.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/Issues.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/services/Proposals.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/Proposals.ts"
         },
         {
           "path": "src/templates/issue-tracker/services/seed.ts",
@@ -91194,16 +91090,6 @@
           "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
         },
         {
-          "path": "src/AiDraft.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/AiDraft.core.ts"
-        },
-        {
-          "path": "src/AiInputs.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/AiInputs.core.ts"
-        },
-        {
           "path": "src/Appearance.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Appearance.core.ts"
@@ -91374,11 +91260,6 @@
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
         },
         {
-          "path": "src/Usage.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Usage.core.ts"
-        },
-        {
           "path": "src/charts/ChartLayout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
@@ -91432,11 +91313,6 @@
           "path": "src/domain/AiFill.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
-        },
-        {
-          "path": "src/domain/AiInput.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/AiInput.ts"
         },
         {
           "path": "src/domain/Appearance.ts",
@@ -91614,11 +91490,6 @@
           "target": "~/src/ui/uicontext/components/domain/TextSearch.ts"
         },
         {
-          "path": "src/domain/Thumb.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Thumb.ts"
-        },
-        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -91672,16 +91543,6 @@
           "path": "src/locale/en/agentPlan.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/agentPlan.ts"
-        },
-        {
-          "path": "src/locale/en/aiDraft.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/aiDraft.ts"
-        },
-        {
-          "path": "src/locale/en/aiInputs.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/aiInputs.ts"
         },
         {
           "path": "src/locale/en/appFrame.ts",
@@ -91879,19 +91740,9 @@
           "target": "~/src/ui/uicontext/components/locale/en/sparkline.ts"
         },
         {
-          "path": "src/locale/en/stream.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/stream.ts"
-        },
-        {
           "path": "src/locale/en/suggest.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/suggest.ts"
-        },
-        {
-          "path": "src/locale/en/thumbs.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/thumbs.ts"
         },
         {
           "path": "src/locale/en/toast.ts",
@@ -91902,11 +91753,6 @@
           "path": "src/locale/en/upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
-        },
-        {
-          "path": "src/locale/en/usage.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/usage.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -91927,16 +91773,6 @@
           "path": "src/native/AccountMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AccountMenu.ts"
-        },
-        {
-          "path": "src/native/AiDraft.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/AiDraft.ts"
-        },
-        {
-          "path": "src/native/AiInputs.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/AiInputs.ts"
         },
         {
           "path": "src/native/AppFrame.ts",
@@ -92174,11 +92010,6 @@
           "target": "~/src/ui/uicontext/components/native/QueryView.ts"
         },
         {
-          "path": "src/native/RadioGroup.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/RadioGroup.ts"
-        },
-        {
           "path": "src/native/Reactions.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Reactions.ts"
@@ -92244,11 +92075,6 @@
           "target": "~/src/ui/uicontext/components/native/StatTile.ts"
         },
         {
-          "path": "src/native/Stream.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Stream.ts"
-        },
-        {
           "path": "src/native/Suggest.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Suggest.ts"
@@ -92284,11 +92110,6 @@
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
         },
         {
-          "path": "src/native/Thumbs.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Thumbs.ts"
-        },
-        {
           "path": "src/native/TileRow.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TileRow.ts"
@@ -92299,11 +92120,6 @@
           "target": "~/src/ui/uicontext/components/native/Toast.ts"
         },
         {
-          "path": "src/native/Usage.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Usage.ts"
-        },
-        {
           "path": "src/native/polyfills.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/polyfills.ts"
@@ -92312,16 +92128,6 @@
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/ai-activity.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/ai-activity.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/ai-menu.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/ai-menu.ts"
         },
         {
           "path": "src/templates/issue-tracker/components/ago.ts",
@@ -92337,31 +92143,6 @@
           "path": "src/templates/issue-tracker/components/scope.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/scope.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/create-with-ai.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/create-with-ai.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/credits.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/credits.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/domain/AiActivity.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/AiActivity.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/domain/Assist.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Assist.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/domain/Credits.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Credits.ts"
         },
         {
           "path": "src/templates/issue-tracker/domain/Documents.ts",
@@ -92397,11 +92178,6 @@
           "path": "src/templates/issue-tracker/domain/IssueValues.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/IssueValues.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/domain/Proposals.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Proposals.ts"
         },
         {
           "path": "src/templates/issue-tracker/domain/Reacting.ts",
@@ -92454,19 +92230,9 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/labels.ts"
         },
         {
-          "path": "src/templates/issue-tracker/native/AiMenu.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/AiMenu.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/native/App.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/App.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/native/CreateWithAi.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/CreateWithAi.ts"
         },
         {
           "path": "src/templates/issue-tracker/native/FavoriteStar.ts",
@@ -92484,24 +92250,9 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/main.ts"
         },
         {
-          "path": "src/templates/issue-tracker/native/screens/AiActivity.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/AiActivity.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/native/screens/Credits.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Credits.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/native/screens/Documents.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Documents.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/native/screens/Drafts.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Drafts.ts"
         },
         {
           "path": "src/templates/issue-tracker/native/screens/Favorites.ts",
@@ -92604,21 +92355,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/projectForm.ts"
         },
         {
-          "path": "src/templates/issue-tracker/queries/AiActivity.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/AiActivity.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/queries/Assist.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Assist.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/queries/Credits.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Credits.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/queries/Documents.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Documents.ts"
@@ -92694,24 +92430,9 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/routes.ts"
         },
         {
-          "path": "src/templates/issue-tracker/services/Assist.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/Assist.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/services/Credits.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/Credits.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/services/Issues.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/Issues.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/services/Proposals.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/Proposals.ts"
         },
         {
           "path": "src/templates/issue-tracker/services/seed.ts",

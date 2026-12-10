@@ -26,8 +26,6 @@ import { settledText } from "../../../../domain/Similarity.ts"
 import { SimilarList } from "../../../../native/SimilarList.ts"
 import { CreateIssue, DiscardIssueDrafts, SaveIssueDraft } from "../../writes.ts"
 import { Draft, isBlankDraft } from "../../../../domain/Drafts.ts"
-import { formatCount } from "../../../../domain/Format.ts"
-import { CreateWithAi } from "../CreateWithAi.ts"
 
 // A new issue, in a sheet over any screen: the template it starts from, a title, its team, a few words
 // of description, and whether it's yours. Create files it and says so in a toast with a way to open it.
@@ -48,8 +46,6 @@ const NewIssueMessage = UiSchema.TaggedEnum({
 	DiscardedDraft: {},
 	SucceededCreate: { id: Schema.String },
 	FailedCreate: { reason: Schema.String },
-	PickedMode: { mode: Schema.String },
-	CreatedWithAi: { keys: Schema.Array(Schema.String) },
 })
 
 export const NewIssueEvents = UiSchema.TaggedEnum({
@@ -79,8 +75,6 @@ const NewIssueModel = Schema.Struct({
 	mine: Schema.Boolean,
 	error: Schema.NullOr(Schema.String),
 	busy: Schema.Boolean,
-	/** writing it by hand, or handing the AI what you have */
-	mode: Schema.Literals(["write", "ai"]),
 	/** the draft it was reopened from, which a save replaces and a create clears */
 	draft: Schema.NullOr(Schema.String),
 	/** closed, and keeping what was typed as a draft */
@@ -116,7 +110,6 @@ export const NewIssue = Native.component({
 			mine: draft !== null && values["assignee"] === me.id,
 			error: null,
 			busy: false,
-			mode: "write" as const,
 			draft: draft?.id ?? null,
 			closing: false,
 		}
@@ -153,7 +146,7 @@ export const NewIssue = Native.component({
 		// something typed is kept as a draft; the sheet slides away while it saves
 		RequestedClose: ($) => {
 			if ($.model.closing) return $.model
-			if (isBlankDraft({ title: $.model.title, body: $.model.description }) || $.model.busy || $.model.mode === "ai") return $.emit(NewIssueEvents.Closed())
+			if (isBlankDraft({ title: $.model.title, body: $.model.description }) || $.model.busy) return $.emit(NewIssueEvents.Closed())
 			const values: Record<string, Value> = { ...$.model.values, team: $.model.team, ...($.model.mine ? { assignee: me.id } : {}) }
 			return $.evolve({ closing: true }).run(SaveIssueDraft.make({ save: { id: $.model.draft, title: $.model.title, body: $.model.description, values, template: $.model.template } })
 				.pipe(Command.map((draft) => NewIssueMessage.SavedDraft({ id: draft.id }))))
@@ -166,8 +159,6 @@ export const NewIssue = Native.component({
 			// a draft that became an issue is done with
 			($.model.draft === null ? $.evolve({ busy: false }) : $.evolve({ busy: false, draft: null }).run(DiscardIssueDrafts.make({ ids: [$.model.draft] }).pipe(Command.asNoop))).send(ToastProvider, showToast({ id: `created:${id}`, title: `Created ${id}`, variant: "success" })).emit(NewIssueEvents.Created({ id })),
 		FailedCreate: ($, { reason }) => $.evolve({ busy: false, error: reason }),
-		PickedMode: ($, { mode }) => $.evolve({ mode: mode === "ai" ? "ai" : "write" }),
-		CreatedWithAi: ($, { keys }) => $.send(ToastProvider, showToast({ id: `created:${keys.join(",")}`, title: keys.length === 1 ? `Created ${keys[0]} in triage` : `Created ${formatCount(keys.length, "issue")} in triage`, variant: "success" })),
 		PressedSimilar: ($, { id }) => $.evolve({}).emit(NewIssueEvents.Closed()).run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id } })).pipe(Command.asNoop)),
 	},
 	view: (h, model) => {
@@ -186,52 +177,37 @@ export const NewIssue = Native.component({
 			title: model.draft === null ? "New issue" : "Draft issue",
 			onOpenChange: (open) => (open ? undefined : NewIssueMessage.RequestedClose()),
 			children: [
-				SegmentedControl(h, {
-					key: "mode",
-					label: "How",
-					value: model.mode,
-					fullWidth: true,
-					options: [{ value: "write", label: "Write it" }, { value: "ai", label: "Create with AI" }],
-					onChange: (mode) => NewIssueMessage.PickedMode({ mode }),
+				templates.length > 0 && ChipList(h, { label: "Start from" }, [
+					Chip(h, { label: "Blank", selected: model.template === null, onPress: NewIssueMessage.PickedTemplate({ id: null }) }).key(":blank"),
+					...templates.map((t) => Chip(h, { label: t.name, selected: model.template === t.id, onPress: NewIssueMessage.PickedTemplate({ id: t.id }) }).key(t.id)),
+				]),
+				TextField(h, { key: "title", label: "Title", value: model.title, placeholder: "What needs doing?", onChange: (value) => NewIssueMessage.ChangedTitle({ value }), returnKey: "next", autoFocus: true, testID: "new-issue-title", ...(model.error === null ? {} : { error: model.error }) }),
+				teamControl,
+				// likely duplicates, from the words typed so far
+				SimilarList(h, {
+					items: similarIssues(AsyncResult.getOrElse(h.queries.issues, () => []), workspace.states, settledText(model.title), model.description),
+					onOpen: (id) => NewIssueMessage.PressedSimilar({ id }),
+					testID: "new-issue-similar",
 				}),
-				...(model.mode === "ai"
-					? [
-						teamControl,
-						CreateWithAi(h, { key: "ai", props: { team: model.team }, onEmit: { Created: ({ keys }) => NewIssueMessage.CreatedWithAi({ keys }), Opened: ({ key }) => NewIssueMessage.PressedSimilar({ id: key }) } }),
-					]
-					: [
-						templates.length > 0 && ChipList(h, { label: "Start from" }, [
-							Chip(h, { label: "Blank", selected: model.template === null, onPress: NewIssueMessage.PickedTemplate({ id: null }) }).key(":blank"),
-							...templates.map((t) => Chip(h, { label: t.name, selected: model.template === t.id, onPress: NewIssueMessage.PickedTemplate({ id: t.id }) }).key(t.id)),
-						]),
-						TextField(h, { key: "title", label: "Title", value: model.title, placeholder: "What needs doing?", onChange: (value) => NewIssueMessage.ChangedTitle({ value }), returnKey: "next", autoFocus: true, testID: "new-issue-title", ...(model.error === null ? {} : { error: model.error }) }),
-						teamControl,
-						// likely duplicates, from the words typed so far
-						SimilarList(h, {
-							items: similarIssues(AsyncResult.getOrElse(h.queries.issues, () => []), workspace.states, settledText(model.title), model.description),
-							onOpen: (id) => NewIssueMessage.PressedSimilar({ id }),
-							testID: "new-issue-similar",
-						}),
-						h.text.style({ ...themeOf(h).type.meta, color: themeOf(h).color.muted }).prop("importantForAccessibility", "no").children("Description"),
-						RichEditor(h, {
-							key: `description:${model.fresh}`,
-							id: "new-issue-description",
-							label: "Description",
-							blocks: model.body ?? startingBlocks(model.description),
-							density: "compact",
-							people: members,
-							issues: AsyncResult.getOrElse(h.queries.issues, () => []),
-							teamKeys: issueKeysOf(AsyncResult.getOrElse(h.queries.issues, () => [])),
-							emptyPlaceholder: "Add a description…",
-							onChange: (blocks) => NewIssueMessage.ChangedDescription({ blocks }),
-						}),
-						Switch(h, { checked: model.mine, label: "Assign to me", onToggle: (on) => NewIssueMessage.ToggledMine({ on }) }),
-					]),
+				h.text.style({ ...themeOf(h).type.meta, color: themeOf(h).color.muted }).prop("importantForAccessibility", "no").children("Description"),
+				RichEditor(h, {
+					key: `description:${model.fresh}`,
+					id: "new-issue-description",
+					label: "Description",
+					blocks: model.body ?? startingBlocks(model.description),
+					density: "compact",
+					people: members,
+					issues: AsyncResult.getOrElse(h.queries.issues, () => []),
+					teamKeys: issueKeysOf(AsyncResult.getOrElse(h.queries.issues, () => [])),
+					emptyPlaceholder: "Add a description…",
+					onChange: (blocks) => NewIssueMessage.ChangedDescription({ blocks }),
+				}),
+				Switch(h, { checked: model.mine, label: "Assign to me", onToggle: (on) => NewIssueMessage.ToggledMine({ on }) }),
 			],
-			...(model.mode === "ai" ? {} : { footer: [
+			footer: [
 				model.draft !== null && Button(h, { label: "Discard draft", emphasis: "ghost", onPress: NewIssueMessage.PressedDiscardDraft(), testID: "new-issue-discard-draft" }),
 				Button(h, { label: "Create issue", tone: "accent", busy: model.busy, busyLabel: "Creating…", onPress: NewIssueMessage.PressedCreate(), testID: "new-issue-create" }),
-			] }),
+			],
 		}))
 	},
 })

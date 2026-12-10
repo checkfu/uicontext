@@ -37,7 +37,6 @@ import { Button } from "../../../../native/Button.ts"
 import { Reacting, withReacting } from "../../domain/Reacting.ts"
 import { ListSuggestions } from "../../queries/ListSuggestions.ts"
 import { TriageSuggestions } from "../suggestions.ts"
-import { AiMenu } from "../AiMenu.ts"
 import { DocumentList } from "./Documents.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
 import { similarIssues } from "../../domain/Similar.ts"
@@ -308,7 +307,6 @@ export const IssueScreen = Native.component({
 						model.saveError !== null && h.text.style(s.error).prop("role", "alert").children(model.saveError),
 					),
 					activity: h.view.style(s.section).children(
-						AiMenu(h, { key: `ai:${issue.id}`, props: { entity: "issue", ref: issue.id, label: `${issue.id} ${issue.title}` } }),
 						TriageSuggestions(h, {
 							issue: issue.id,
 							suggestions: AsyncResult.getOrElse(h.queries.suggestions, () => []),
