@@ -338,7 +338,7 @@ export const DatePicker = Native.component({
 									.style({ ...s.view, ...(period === shownPeriod ? s.viewOn : {}) })
 									.prop("role", "tab")
 									.prop("accessibilityLabel", t(h, viewKey[period]))
-									.prop("accessibilityState", { selected: period === shownPeriod })
+									.prop("accessibilityState", a11yState({ selected: period === shownPeriod }))
 									.children(h.text.style({ ...s.viewText, ...(period === shownPeriod ? s.viewTextOn : {}) }).children(t(h, viewKey[period]))),
 							),
 						),
