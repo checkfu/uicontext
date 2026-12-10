@@ -41,7 +41,7 @@ import {
 } from "../domain/Issue.ts"
 import { changeTemplates, defaultTemplates, type TemplateChange } from "../domain/Team.ts"
 import { newlyMentioned } from "../rich-text.ts"
-import { activeTeams, blockerChoices, projectProgress, projectStatusName, type ResourceChange, type UpdateChange, byTarget, changeCycle, people, type Cycle, type CycleChange, cycleName, defaultStates, inTriage, isArchived, isClosed, isDeleted, liveProjects, liveTeams, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, startingTeams, statusCategory, teamOf, defaultLabels, defaultProjectLabels, type ProjectStatus, type ProjectStatusDef, projectStatusProblem, type PutAway, seedProjectStatuses, type Workspace } from "../domain/Workspace.ts"
+import { activeTeams, blockerChoices, healthLabel, projectProgress, projectStatusName, type ResourceChange, type UpdateChange, byTarget, changeCycle, people, type Cycle, type CycleChange, cycleName, defaultStates, inTriage, isArchived, isClosed, isDeleted, liveProjects, liveTeams, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, startingTeams, statusCategory, teamOf, defaultLabels, defaultProjectLabels, type ProjectStatus, type ProjectStatusDef, projectStatusProblem, type PutAway, seedProjectStatuses, type Workspace } from "../domain/Workspace.ts"
 import { changeLabels, keepLabels, type Label, labelChoices, type LabelChange, labelTones } from "../../../domain/Labels.ts"
 import { changeDrafts, type Draft, type DraftSave } from "../../../domain/Drafts.ts"
 import { changeFavorites, type Favorite, type FavoriteChange } from "../../../domain/Favorites.ts"
@@ -83,6 +83,30 @@ export const withSummary = (issue: Item, blocks: ReadonlyArray<Block> | undefine
 }
 
 /** A project without what its form may take away: the form's draft puts them back when it has them. */
+const personActor = (id: string): Actor => ({ id, name: people.find((p) => p.id === id)?.name ?? "Someone", kind: "person" })
+
+/** A project's activity before anyone changed it here: made by its lead, then each update. */
+const firstProjectLog = (project: Project): ReadonlyArray<ActivityEntry> => {
+	const first = project.updates[0]?.at ?? `${project.start}T09:00:00.000Z`
+	const made = new Date(Date.parse(first) - 3 * 86_400_000).toISOString()
+	return [
+		{ id: `${project.id}-made`, actor: personActor(project.lead), at: made, action: "created the project" },
+		...project.updates.map((u) => ({ id: `${project.id}-${u.id}`, actor: personActor(u.author), at: u.at, action: "posted an update", to: { label: healthLabel[u.health] }, detail: u.body.split("\n")[0] ?? "" })),
+	]
+}
+
+/** What an edit changed, a line each: name, status, lead, priority, target. */
+const projectChanges = (before: Project, after: Project, statuses: ReadonlyArray<ProjectStatusDef>): ReadonlyArray<Omit<ActivityEntry, "id" | "actor" | "at">> => {
+	const out: Array<Omit<ActivityEntry, "id" | "actor" | "at">> = []
+	const label = (text: string | null | undefined) => (text == null || text === "" ? null : { label: text })
+	if (before.name !== after.name) out.push({ action: "renamed the project", from: label(before.name), to: label(after.name) })
+	if (before.statusId !== after.statusId || before.status !== after.status) out.push({ action: "changed the status", from: label(projectStatusName(before, statuses)), to: label(projectStatusName(after, statuses)) })
+	if (before.lead !== after.lead) out.push({ action: "changed the lead", from: label(personActor(before.lead).name), to: label(personActor(after.lead).name) })
+	if (before.priority !== after.priority) out.push({ action: "changed the priority", from: label(before.priority), to: label(after.priority) })
+	if (before.target !== after.target) out.push({ action: "moved the target", from: label(before.target), to: label(after.target) })
+	return out
+}
+
 /** How long one person's edits keep folding into the same version. */
 const SESSION_MS = 10 * 60_000
 
@@ -172,6 +196,8 @@ export class Issues extends Context.Service<Issues, {
 	/** the cycles and projects */
 	readonly workspace: Effect.Effect<Workspace, Unreachable>
 	readonly postUpdate: (update: NewUpdate) => Effect.Effect<ProjectUpdate, IssueRefused>
+	/** what happened to a project, oldest first: made, changed, updated, and issues coming and going */
+	readonly projectActivity: (id: string) => Effect.Effect<ReadonlyArray<ActivityEntry>, IssueRefused | Unreachable>
 	/** a reply to a project update, a reaction to the update (`comment` null) or to a reply, a reply reworded or taken back */
 	readonly changeUpdate: (project: string, update: string, change: UpdateChange) => Effect.Effect<void, IssueRefused>
 	/** a link added to a project's resources, or one taken off */
@@ -238,6 +264,8 @@ export class Issues extends Context.Service<Issues, {
 		const huge = (yield* Effect.service(IssuesFixture)) === "huge"
 		const issues = yield* Ref.make((huge ? hugeIssues(time) : seedIssues(time)).map((i) => withSummary(i, seedDescriptions[i.id])))
 		const descriptions = yield* Ref.make<Readonly<Record<string, ReadonlyArray<Block>>>>(seedDescriptions)
+		// each project's activity, oldest first; a project not here yet has what its updates say
+		const projectLogs = yield* Ref.make<Readonly<Record<string, ReadonlyArray<ActivityEntry>>>>({})
 		// each description's versions, oldest first; an issue not here yet has only its first
 		const versions = yield* Ref.make<Readonly<Record<string, ReadonlyArray<DescriptionVersion>>>>({})
 		const threads = yield* Ref.make(huge ? { ...seedThreads(time), ...hugeThreads(time) } : seedThreads(time))
@@ -285,6 +313,15 @@ export class Issues extends Context.Service<Issues, {
 		const find = (id: string) => Effect.flatMap(Ref.get(issues), (all) => {
 			const issue = all.find((i) => i.id.toUpperCase() === id.toUpperCase())
 			return issue === undefined ? Effect.fail(new IssueNotFound({ id })) : Effect.succeed(issue)
+		})
+		const projectLogOf = (project: Project) => Effect.map(Ref.get(projectLogs), (all) => all[project.id] ?? firstProjectLog(project))
+		const logProject = (id: string, entry: Omit<ActivityEntry, "id" | "actor" | "at">) => Effect.gen(function* () {
+			const project = (yield* Ref.get(workspace)).projects.find((p) => p.id === id)
+			if (project === undefined) return
+			const log = yield* projectLogOf(project)
+			const entryId = yield* freshId("activity")
+			const at = yield* now
+			yield* Ref.update(projectLogs, (all) => ({ ...all, [id]: [...log, { id: entryId, actor: meActor, at, ...entry }] }))
 		})
 		/** the versions an issue has, oldest first: kept ones, else the description it started with */
 		const versionsOf = (issue: Item) => Effect.gen(function* () {
@@ -447,6 +484,10 @@ export class Issues extends Context.Service<Issues, {
 				if ((relationKeys as ReadonlyArray<string>).includes(key)) yield* relate(issue.id, key as RelationKey, issue.values[key] ?? null, value)
 				const before = key === "title" ? issue.title : (issue.values[key] ?? null)
 				yield* record(issue.id, changeEntry(key, before, kept, yield* Ref.get(workspace)))
+				if (key === "project" && before !== kept) {
+					if (typeof before === "string") yield* logProject(before, { action: `removed ${issue.id}`, detail: issue.title })
+					if (typeof kept === "string") yield* logProject(kept, { action: `added ${issue.id}`, detail: issue.title })
+				}
 				return changed
 			})),
 			triage: (id, decision) => roundTrip(Effect.gen(function* () {
@@ -494,6 +535,11 @@ export class Issues extends Context.Service<Issues, {
 				const before = toMarkdown((yield* Ref.get(descriptions))[issue.id] ?? [])
 				yield* describe(issue.id, blocks)
 				yield* relateMentioned(issue.id, before, toMarkdown(blocks))
+			})),
+			projectActivity: (id) => read(Effect.gen(function* () {
+				const project = (yield* Ref.get(workspace)).projects.find((p) => p.id === id)
+				if (project === undefined) return yield* new IssueRefused({ reason: "This project no longer exists." })
+				return yield* projectLogOf(project)
 			})),
 			descriptionHistory: (id) => read(Effect.gen(function* () {
 				return [...(yield* versionsOf(yield* find(id)))].reverse()
@@ -657,6 +703,7 @@ export class Issues extends Context.Service<Issues, {
 				const progress = projectProgress(project, yield* Ref.get(issues), yield* states)
 				const snapshot = { done: progress.done, issues: progress.issues, share: progress.share, target: found.target ?? null, status: projectStatusName(found, w.projectStatuses) }
 				const update: ProjectUpdate = { id: yield* freshId("update"), health, body: body.trim(), author: meActor.id, at: yield* now, snapshot }
+				yield* logProject(project, { action: "posted an update", to: { label: healthLabel[health] }, detail: update.body.split("\n")[0] ?? "" })
 				yield* Ref.update(workspace, (w) => ({ ...w, projects: w.projects.map((p) => (p.id === project ? { ...p, updates: [...p.updates, update] } : p)) }))
 				return update
 			})),
@@ -720,6 +767,7 @@ export class Issues extends Context.Service<Issues, {
 					? { id: yield* freshId("project"), color: teamOf(draft.teams[0] ?? "")?.color ?? "#6366f1", members: [draft.lead], updates: [], ...fields, milestones, ...completedAt }
 					: { ...unsetOf(existing), ...fields, milestones, ...completedAt, members: existing.members.includes(draft.lead) ? existing.members : [...existing.members, draft.lead] }
 				yield* Ref.update(workspace, (w) => ({ ...w, projects: existing === undefined ? [...w.projects, project] : w.projects.map((p) => (p.id === project.id ? project : p)) }))
+				for (const entry of existing === undefined ? [{ action: "created the project" }] : projectChanges(existing, project, projectStatuses)) yield* logProject(project.id, entry)
 				// issues on a milestone that's gone stay in the project, on no milestone
 				const gone = kept.filter((k) => !milestones.some((m) => m.id === k.id)).map((k) => k.id)
 				if (gone.length > 0) yield* Ref.update(issues, (all) => all.map((i) => (typeof i.values["milestone"] === "string" && gone.includes(i.values["milestone"]) ? { ...i, values: { ...i.values, milestone: null } } : i)))
@@ -986,6 +1034,7 @@ export class Issues extends Context.Service<Issues, {
 				const children = (yield* Ref.get(issues)).filter((i) => i.values["parent"] === issue.id)
 				yield* Ref.update(issues, (all) => all.map((i) => (children.some((c) => c.id === i.id) ? { ...i, values: { ...i.values, project: project.id, parent: null } } : i)))
 				for (const child of children) yield* record(child.id, { action: `moved it to the project ${project.name}` })
+				yield* logProject(project.id, { action: `made it from ${issue.id}`, detail: issue.title })
 				yield* setValues(issue.id, { deletedAt: at })
 				yield* record(issue.id, { action: `converted it to the project ${project.name}` })
 				return project

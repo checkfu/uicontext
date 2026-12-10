@@ -940,6 +940,18 @@ describe("issue tracker: settings", () => {
 			expect(children.map((c) => [c.values["project"], c.values["parent"]])).toEqual(children.map(() => [project.id, null]))
 		})))
 
+	it("logs what happens to a project: updates, edits, and issues coming and going", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const before = yield* issues.projectActivity("checkout")
+			expect(before[0]?.action).toBe("created the project")
+			yield* issues.postUpdate({ project: "checkout", health: "atRisk", body: "Rounding fix slipped a week." })
+			const outside = (yield* issues.list).find((i) => i.values["project"] !== "checkout")!
+			yield* issues.update({ id: outside.id, key: "project", value: "checkout" })
+			const after = yield* issues.projectActivity("checkout")
+			expect(after.slice(before.length).map((e) => e.action)).toEqual(["posted an update", `added ${outside.id}`])
+		})))
+
 	it("keeps the projects list's saved views apart from the issues'", () =>
 		run(Effect.gen(function* () {
 			const issues = yield* Issues

@@ -30,6 +30,8 @@ import { Breakdown } from "../../../../Cycles.ts"
 import { type ProjectUpdate, ResourceChange, type UpdateChange, blockerChoices, Health, latestUpdate, personName, projectLabelsOf, projectProgress, projectStatusName, targetLabel, WorkspaceTag, emptyWorkspace, teamIn } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ChangeResources, ChangeUpdate, SetBlockers } from "../../writes.ts"
+import { Activity } from "../../../../Activity.ts"
+import { GetProjectActivity } from "../../queries/GetProjectActivity.ts"
 import { RecordLinks } from "../../../../RecordLinks.ts"
 import { UpdateTalk } from "../../components/UpdateTalk.ts"
 import { Reacting, updateWithReacting } from "../../domain/Reacting.ts"
@@ -195,6 +197,7 @@ export const ProjectPageNoDeps = Html.component({
 		issues: { query: ListIssues, args: () => ({}) },
 		views: { query: ListViews, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
+		activity: { query: GetProjectActivity, args: ({ props }) => ({ id: props.id }) },
 	},
 	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 	restore: (model) => ({ ...model, posting: null, outcomes: [], editing: false, writing: model.body !== "", picker: null, reacting: [], talkOutcomes: [], resourcesOutcome: null }),
@@ -431,6 +434,13 @@ export const ProjectPageNoDeps = Html.component({
 						}),
 					})),
 				),
+				// what happened to it, newest last; the earlier ones wait behind Show earlier
+				h.section.attrs({ "aria-labelledby": "project-activity", ...sx(styles.section) }).children(
+					h.h2.attrs({ id: "project-activity", ...sx(styles.sectionTitle) }).children("Activity"),
+					Activity(h, { key: `activity:${project.id}`, props: {
+						label: `History of ${project.name}`, entries: AsyncResult.getOrElse(h.queries.activity, () => []), now, presentation: "compact", locale: localeOf(h, undefined) ?? "en-US",
+					} }),
+				),
 			)
 		}
 		const body = () => QueryView(h, AsyncResult.all({ issues: h.queries.issues, workspace: h.queries.workspace }), {
@@ -461,5 +471,5 @@ const talk = (request: string, project: string, update: string, change: UpdateCh
 	)
 
 export const ProjectPage = ProjectPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, PostUpdate.layer, EditProjectIssue.layer, SetBlockers.layer, ChangeUpdate.layer, ChangeResources.layer).pipe(Layer.provide(IssuesLive)),
+	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, PostUpdate.layer, EditProjectIssue.layer, SetBlockers.layer, ChangeUpdate.layer, ChangeResources.layer, GetProjectActivity.layer).pipe(Layer.provide(IssuesLive)),
 ))

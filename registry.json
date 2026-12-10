@@ -93453,6 +93453,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/GetIssue.ts"
         },
         {
+          "path": "src/templates/issue-tracker/queries/GetProjectActivity.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/GetProjectActivity.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/queries/GetWorkspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/GetWorkspace.ts"
@@ -101352,6 +101357,11 @@
           "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
         },
         {
+          "path": "src/Activity.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Activity.core.ts"
+        },
+        {
           "path": "src/Appearance.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Appearance.core.ts"
@@ -101867,6 +101877,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
         },
         {
+          "path": "src/locale/en/activity.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/activity.ts"
+        },
+        {
           "path": "src/locale/en/agentPlan.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/agentPlan.ts"
@@ -102130,6 +102145,11 @@
           "path": "src/native/AccountMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AccountMenu.ts"
+        },
+        {
+          "path": "src/native/Activity.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Activity.ts"
         },
         {
           "path": "src/native/AppFrame.ts",
@@ -102790,6 +102810,11 @@
           "path": "src/templates/issue-tracker/queries/GetIssue.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/GetIssue.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/GetProjectActivity.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/GetProjectActivity.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/GetWorkspace.ts",
