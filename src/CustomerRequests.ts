@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Button } from "./Button.ts"
 import { formatMoney, formatNumber } from "./domain/Format.ts"
-import { type RequestProblem, requestLimit } from "./domain/CustomerRequests.ts"
+import { type RequestProblem, requestLimit, type RequestRow } from "./domain/CustomerRequests.ts"
 import { FormField, Select, Textarea } from "./FormControls.ts"
 import { countLabel, labels, localeOf } from "./Locale.ts"
 import { customerRequestsLabels } from "./locale/en/customerRequests.ts"
@@ -10,7 +10,7 @@ import { liveRegion, sx } from "./Sx.ts"
 import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
 
 export {
-	Customer, CustomerRequest, CustomerRequestBook, demandFor, demandOf, emptyRequestBook, rankByDemand, type RequestProblem, requestProblem, requestsBy, requestsOn,
+	Customer, CustomerRequest, CustomerRequestBook, demandFor, demandOf, emptyRequestBook, rankByDemand, type RequestProblem, requestProblem, type RequestRow, requestsBy, requestsOn,
 } from "./domain/CustomerRequests.ts"
 
 const { t } = labels(customerRequestsLabels)
@@ -22,18 +22,6 @@ const { t } = labels(customerRequestsLabels)
 //
 //   CustomerRequests(h, { requests: rows, demand: demandFor(id, book), onAdd: Msg.ClickedAdd(), form, onRemove: (id) => Msg.Removed({ id }) })
 
-export interface RequestRow {
-	readonly id: string
-	/** the customer's name */
-	readonly customer: string
-	/** their page, so the name opens it */
-	readonly href?: string | undefined
-	/** a short line after the name: the plan, who logged it, when */
-	readonly meta?: string | undefined
-	/** what they said, in their words */
-	readonly body: string
-}
-
 export interface RequestForm<M> {
 	/** who can be picked */
 	readonly customers: ReadonlyArray<{ readonly id: string; readonly name: string; readonly plan?: string | undefined }>
@@ -41,7 +29,7 @@ export interface RequestForm<M> {
 	readonly body: string
 	/** the request is on its way */
 	readonly busy?: boolean | undefined
-	readonly onPick: (customer: string) => M
+	readonly onCustomerChange: (customer: string) => M
 	readonly onEdit: (body: string) => M
 	readonly onSubmit: M
 	readonly onCancel: M
@@ -116,7 +104,7 @@ export const CustomerRequests = <M>(h: Html.H<M>, options: CustomerRequestsOptio
 			.on("keydown", ({ key }) => (key === "Escape" ? form.onCancel : undefined))
 			.children(
 				FormField(h, { id: h.id("customer-requests-customer"), label: t(h, "customerRequests.customer") }, (attrs) => Select(h).attrs({ ...attrs, autofocus: "" }).value(form.customer ?? "")
-					.on("change", ({ value }) => form.onPick(value))
+					.on("change", ({ value }) => form.onCustomerChange(value))
 					.children(
 						h.option.attrs({ value: "" }).children(t(h, "customerRequests.pickCustomer")),
 						...form.customers.map((c) => h.option.key(c.id).attrs({ value: c.id }).children(c.plan === undefined || c.plan === "" ? c.name : `${c.name} · ${c.plan}`)),

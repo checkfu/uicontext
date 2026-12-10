@@ -10,7 +10,7 @@ export const AssistAction = /* @__PURE__ */ Schema.Literals(["spec", "next_steps
 export type AssistAction = typeof AssistAction.Type
 
 /** The pages that carry the menu. */
-export const AssistEntity = /* @__PURE__ */ Schema.Literals(["issue", "project", "initiative", "document", "cycle", "team", "view", "inbox"])
+export const AssistEntity = /* @__PURE__ */ Schema.Literals(["issue", "project", "document", "cycle", "team", "view", "inbox"])
 export type AssistEntity = typeof AssistEntity.Type
 
 /** Where a confirmed draft may be put. */
@@ -67,7 +67,6 @@ export const AssistTag = Query.Tag("issue-tracker/assist")
 const offered: Readonly<Record<AssistEntity, ReadonlyArray<AssistAction>>> = {
 	issue: ["spec", "next_steps", "history", "translate"],
 	project: ["spec", "next_steps", "history", "translate"],
-	initiative: ["spec", "next_steps", "history", "translate"],
 	document: ["spec", "next_steps", "history", "translate"],
 	cycle: ["spec", "risks", "scope_changes"],
 	team: ["summary"],
@@ -88,7 +87,7 @@ export const actionLabels: Readonly<Record<AssistAction, string>> = {
 }
 
 const nouns: Readonly<Record<AssistEntity, string>> = {
-	issue: "issue", project: "project", initiative: "initiative", document: "document", cycle: "cycle", team: "team", view: "view", inbox: "Inbox",
+	issue: "issue", project: "project", document: "document", cycle: "cycle", team: "team", view: "view", inbox: "Inbox",
 }
 
 /** What an action is called on a page, and what it does there. */
@@ -135,7 +134,6 @@ export const languageName = (code: string): string | null => languages.find((l) 
 const destinations: Readonly<Record<AssistEntity, ReadonlyArray<AssistDestination>>> = {
 	issue: ["comment", "description"],
 	project: ["update", "document"],
-	initiative: ["update"],
 	document: ["comment", "content"],
 	cycle: ["document"],
 	team: ["document"],

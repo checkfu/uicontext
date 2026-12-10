@@ -57,7 +57,7 @@ export const CustomerRequestsDemo = Html.component({
 				customers: model.book.customers,
 				customer: model.draft.customer,
 				body: model.draft.body,
-				onPick: (customer) => Message.Picked({ customer }),
+				onCustomerChange: (customer) => Message.Picked({ customer }),
 				onEdit: (body) => Message.Edited({ body }),
 				onSubmit: Message.Submitted(),
 				onCancel: Message.Canceled(),

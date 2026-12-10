@@ -43,7 +43,7 @@ import {
 } from "../domain/Issue.ts"
 import type { SlaLength } from "../../../domain/Sla.ts"
 import { changeTemplates, defaultSlaRules, defaultTemplates, slaRulesOf, type TemplateChange } from "../domain/Team.ts"
-import { activeTeams, changeCycle, changeInitiative, people, type Cycle, type InitiativeChange, type CycleChange, cycleName, defaultStates, inTriage, isArchived, isClosed, liveProjects, liveTeams, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, startingTeams, statusCategory, teamOf, defaultLabels, defaultProjectLabels, type ProjectStatus, type ProjectStatusDef, projectStatusProblem, seedProjectStatuses, type Workspace } from "../domain/Workspace.ts"
+import { activeTeams, blockerChoices, changeCycle, people, type Cycle, type CycleChange, cycleName, defaultStates, inTriage, isArchived, isClosed, liveProjects, liveTeams, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, startingTeams, statusCategory, teamOf, defaultLabels, defaultProjectLabels, type ProjectStatus, type ProjectStatusDef, projectStatusProblem, seedProjectStatuses, type Workspace } from "../domain/Workspace.ts"
 import { changeLabels, keepLabels, type Label, labelChoices, type LabelChange, labelTones } from "../../../domain/Labels.ts"
 import { changeDrafts, type Draft, type DraftSave } from "../../../domain/Drafts.ts"
 import { changeFavorites, type Favorite, type FavoriteChange } from "../../../domain/Favorites.ts"
@@ -61,7 +61,6 @@ import {
 	seedDocuments,
 	seedIssues,
 	seedNotifications,
-	seedInitiatives,
 	seedProjects,
 	seedSettings,
 	seedThreads,
@@ -80,7 +79,6 @@ import { isLive } from "../../../domain/Run.ts"
 import { type AiActivity, type AiChange, type AiLog, type Rating, revertSaid, sameValue } from "../domain/AiActivity.ts"
 import { suggestFor, type TriageSuggestion } from "../domain/Suggestions.ts"
 import type { DelegationSession } from "../../../Delegation.core.ts"
-import { blockerChoices } from "../roadmap.ts"
 
 /** Which sample the in-memory service starts from; tests provide `Layer.succeed(IssuesFixture, "huge")`. */
 export const IssuesFixture: Context.Reference<"sample" | "huge"> = Context.Reference<"sample" | "huge">("issue-tracker/IssuesFixture", {
@@ -141,8 +139,6 @@ export class Issues extends Context.Service<Issues, {
 	/** the cycles and projects */
 	readonly workspace: Effect.Effect<Workspace, Unreachable>
 	readonly postUpdate: (update: NewUpdate) => Effect.Effect<ProjectUpdate, IssueRefused>
-	/** posts an update on an initiative, reacts to one, or moves it under another, by `changeInitiative`'s rules */
-	readonly changeInitiative: (id: string, change: InitiativeChange) => Effect.Effect<void, IssueRefused>
 	/** renames a cycle, moves its dates or capacity, or starts or ends it today, by `changeCycle`'s rules */
 	readonly changeCycle: (id: string, change: CycleChange) => Effect.Effect<Cycle, IssueRefused>
 	/** creates a project (`id` null) or changes one, by `projectProblem`'s rules */
@@ -153,8 +149,6 @@ export class Issues extends Context.Service<Issues, {
 	readonly addProjectLabel: (name: string) => Effect.Effect<Label, IssueRefused>
 	/** moves a project to the trash, or back out; its issues keep it, so restoring brings them back */
 	readonly trashProject: (trash: { readonly id: string; readonly trashed: boolean }) => Effect.Effect<void, IssueRefused>
-	/** moves a project's dates: a bar dragged on the roadmap */
-	readonly scheduleProject: (id: string, start: string, target: string) => Effect.Effect<void, IssueRefused>
 	/** the projects that have to finish before this one starts; a loop is refused */
 	readonly setBlockers: (id: string, blockedBy: ReadonlyArray<string>) => Effect.Effect<void, IssueRefused>
 	/** the signed-in person's notifications, newest first */
@@ -252,7 +246,7 @@ export class Issues extends Context.Service<Issues, {
 		const changePull = (issue: string, pr: string, f: (p: IssuePullRequest) => IssuePullRequest) =>
 			Ref.update(pulls, (all) => ({ ...all, [issue]: (all[issue] ?? []).map((p) => (p.id === pr ? f(p) : p)) }))
 		const views = yield* Ref.make(seedViews)
-		const workspace = yield* Ref.make<Workspace>({ teams: startingTeams, states: defaultStates, slaRules: defaultSlaRules, templates: defaultTemplates, cycles: seedCycles(time), projects: seedProjects(time), initiatives: seedInitiatives(time), labels: defaultLabels, projectStatuses: seedProjectStatuses, projectLabels: defaultProjectLabels })
+		const workspace = yield* Ref.make<Workspace>({ teams: startingTeams, states: defaultStates, slaRules: defaultSlaRules, templates: defaultTemplates, cycles: seedCycles(time), projects: seedProjects(time), labels: defaultLabels, projectStatuses: seedProjectStatuses, projectLabels: defaultProjectLabels })
 		const states = Effect.map(Ref.get(workspace), (w) => w.states)
 		/** the first state of a category: where accepted, finished or declined issues go */
 		const stateFor = (category: StateCategory) => Effect.map(states, (all) => firstOf(all, category)?.id ?? null)
@@ -646,12 +640,6 @@ export class Issues extends Context.Service<Issues, {
 				yield* Ref.update(workspace, (w) => ({ ...w, projects: w.projects.map((p) => (p.id === project ? { ...p, updates: [...p.updates, update] } : p)) }))
 				return update
 			})),
-			changeInitiative: (id, change) => roundTrip(Effect.gen(function* () {
-				const { initiatives } = yield* Ref.get(workspace)
-				const result = changeInitiative(initiatives, id, change, { id: yield* freshId("update"), author: meActor.id, at: yield* now })
-				if ("problem" in result) return yield* new IssueRefused({ reason: result.problem })
-				yield* Ref.update(workspace, (w) => ({ ...w, initiatives: w.initiatives.map((i) => (i.id === id ? result.initiative : i)) }))
-			})),
 			changeCycle: (id, change) => roundTrip(Effect.gen(function* () {
 				const { cycles } = yield* Ref.get(workspace)
 				const result = changeCycle(cycles, id, change, yield* now)
@@ -695,12 +683,6 @@ export class Issues extends Context.Service<Issues, {
 				if ("problem" in result) return yield* new IssueRefused({ reason: result.problem })
 				yield* Ref.set(workspace, { ...w, projectLabels: result.set })
 				return result.set.labels.find((l) => l.id === id)!
-			})),
-			scheduleProject: (id, start, target) => roundTrip(Effect.gen(function* () {
-				const { projects } = yield* Ref.get(workspace)
-				if (!projects.some((p) => p.id === id && p.trashed !== true)) return yield* new IssueRefused({ reason: "This project no longer exists." })
-				if (target < start) return yield* new IssueRefused({ reason: "The target has to come after the start." })
-				yield* Ref.update(workspace, (w) => ({ ...w, projects: w.projects.map((p) => (p.id === id ? { ...p, start, target } : p)) }))
 			})),
 			setBlockers: (id, blockedBy) => roundTrip(Effect.gen(function* () {
 				const { projects } = yield* Ref.get(workspace)

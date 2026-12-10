@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { closesLoop, daysBetween, dependenciesOf, dependentsOf, shiftDependents, violationsOf } from "../src/domain/Dependency.ts"
+import { closesLoop, daysBetween, dependenciesOf, dependentsOf, forecastOf, shiftDependents, violationsOf } from "../src/domain/Dependency.ts"
 import type { Item } from "../src/domain/Record.ts"
 import { ancestorsOf, descendantsOf, MAX_DEPTH, nestRecords, nestRefusal, parentOf } from "../src/domain/RecordTree.ts"
 import { layoutOf } from "../src/RecordList.core.ts"
@@ -81,5 +81,14 @@ describe("dependencies", () => {
 
 	it("finds the lines whose record starts on or before its blocker ends", () => {
 		expect(violationsOf(items, deps, span)).toEqual([{ from: "build", to: "ship", days: 0 }])
+	})
+
+	it("forecasts where a late blocker pushes each record, down the chain, leaving out undated ones", () => {
+		const lands = forecastOf(items, deps, span)
+		expect(lands.get("build")).toEqual({ start: "2026-12-05", end: "2026-12-10", slip: 0, late: [] })
+		expect(lands.get("ship")).toEqual({ start: "2026-12-11", end: "2026-12-12", slip: 1, late: ["build"] })
+		expect(lands.has("notes")).toBe(false)
+		const late = forecastOf([row("a", { start: "2026-12-01", end: "2026-12-20" }), ...items.slice(1)], [{ from: "a", to: "build" }, ...deps.slice(1)], span)
+		expect(late.get("ship")).toMatchObject({ start: "2026-12-27", slip: 17 })
 	})
 })

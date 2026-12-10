@@ -179,7 +179,6 @@ export const draftRoute = (draft: Pick<AssistDraft, "entity" | "ref">): IssueTra
 	switch (draft.entity) {
 		case "issue": return IssueTrackerRoute.Issue({ params })
 		case "project": return IssueTrackerRoute.Project({ params })
-		case "initiative": return IssueTrackerRoute.Initiative({ params })
 		case "document": return IssueTrackerRoute.Document({ params })
 		case "cycle": return IssueTrackerRoute.Cycle({ params })
 		case "team": return IssueTrackerRoute.Team({ params: { team: draft.ref } })
@@ -212,7 +211,7 @@ export const draftProps = (entity: AssistEntity, model: { readonly draft: Assist
 		text: draft.text,
 		writingLabel: writingLabels[draft.action],
 		destinations: destinationsOf(entity).map((d) => ({ id: d, label: destinationLabels[d] })),
-		...(entity === "project" || entity === "initiative"
+		...(entity === "project"
 			? { choice: { label: "Health", with: ["update"], options: (["onTrack", "atRisk", "offTrack"] as const).map((h) => ({ id: h, label: healthLabel[h] })) } }
 			: {}),
 		...(draft.note === undefined ? {} : { note: draft.note }),

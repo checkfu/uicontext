@@ -20,13 +20,10 @@ import { only } from "../../../../Emit.ts"
 import { Progress } from "../../../../native/Progress.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
-import { RadioGroup } from "../../../../native/RadioGroup.ts"
-import { Reactions } from "../../../../native/Reactions.ts"
-import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { pushTo } from "../../../../layout/stack.ts"
 import { issueFieldsFor } from "../../domain/Issue.ts"
 import type { WorkflowState } from "../../../../domain/Workflow.ts"
-import { capacityUse, changeCycle, type Cycle, type CycleChange, cycleDates, cycleName, cycleState, cycleTotals, cycleWhen, childInitiatives, Health, healthColor, healthCounts, healthLabel, type Initiative, type InitiativeChange, initiativeHealth, initiativeOf, initiativeProgress, initiativeStatusLabel, initiativeTree, latestUpdate, parentProblem, personName, type Project, projectLabelsOf, projectProgress, projectStatusName, shortDate, type Workspace, emptyWorkspace } from "../../domain/Workspace.ts"
+import { blockerChoices, capacityUse, changeCycle, type Cycle, type CycleChange, cycleDates, cycleName, cycleState, cycleTotals, cycleWhen, healthColor, healthLabel, latestUpdate, personName, type Project, projectLabelsOf, projectProgress, projectStatusName, shortDate, type Workspace, emptyWorkspace } from "../../domain/Workspace.ts"
 import { Pill } from "../../../../native/Fields.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
@@ -34,13 +31,12 @@ import { IssueTrackerRoute } from "../../routes.ts"
 import { DocumentList } from "./Documents.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { AiMenu } from "../AiMenu.ts"
-import { ChangeCycle, ChangeInitiative, SetBlockers } from "../../writes.ts"
-import { blockerChoices } from "../../roadmap.ts"
+import { ChangeCycle, SetBlockers } from "../../writes.ts"
 import { ProjectSheet } from "./ProjectSheet.ts"
 import { IssueRow } from "./rows.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 
-// Cycles, projects and initiatives on a phone. Each list is a column of cards with what to know at a glance (a
+// Cycles and projects on a phone. Each list is a column of cards with what to know at a glance (a
 // cycle's dates, days left and how much is done; a project's status, health, lead and target), and a
 // card opens its page over the list: the summary up top, then its issues by status.
 
@@ -48,7 +44,6 @@ const plansFields = {
 	PressedRetry: {},
 	PressedCycle: { id: Schema.String },
 	PressedProject: { id: Schema.String },
-	PressedInitiative: { id: Schema.String },
 	PressedIssue: { id: Schema.String },
 } as const
 const PlansMessage = UiSchema.TaggedEnum(plansFields)
@@ -153,7 +148,6 @@ export const CyclesScreen = Native.component({
 		PressedRetry: ($) => $.run(ReloadIssues.make()),
 		PressedCycle: ($, { id }) => $.run(push(IssueTrackerRoute.Cycle({ params: { id } }))),
 		PressedProject: ($, { id }) => $.run(push(IssueTrackerRoute.Project({ params: { id } }))),
-		PressedInitiative: ($, { id }) => $.run(push(IssueTrackerRoute.Initiative({ params: { id } }))),
 		PressedIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id } }))),
 	},
 	view: (h) => {
@@ -220,7 +214,6 @@ export const CycleScreen = Native.component({
 		PressedRetry: ($) => $.run(ReloadIssues.make()),
 		PressedCycle: ($, { id }) => $.run(push(IssueTrackerRoute.Cycle({ params: { id } }))),
 		PressedProject: ($, { id }) => $.run(push(IssueTrackerRoute.Project({ params: { id } }))),
-		PressedInitiative: ($, { id }) => $.run(push(IssueTrackerRoute.Initiative({ params: { id } }))),
 		PressedIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id } }))),
 		PressedEdit: ($) => {
 			const cycle = AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).cycles.find((c) => c.id === $.props.id)
@@ -346,7 +339,6 @@ export const ProjectsScreen = Native.component({
 		PressedRetry: ($) => $.run(ReloadIssues.make()),
 		PressedCycle: ($, { id }) => $.run(push(IssueTrackerRoute.Cycle({ params: { id } }))),
 		PressedProject: ($, { id }) => $.run(push(IssueTrackerRoute.Project({ params: { id } }))),
-		PressedInitiative: ($, { id }) => $.run(push(IssueTrackerRoute.Initiative({ params: { id } }))),
 		PressedIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id } }))),
 		PressedNewProject: ($) => $.evolve({ editing: true }),
 		PressedEditProject: ($) => $.model,
@@ -409,7 +401,6 @@ export const ProjectScreen = Native.component({
 		PressedRetry: ($) => $.run(ReloadIssues.make()),
 		PressedCycle: ($, { id }) => $.run(push(IssueTrackerRoute.Cycle({ params: { id } }))),
 		PressedProject: ($, { id }) => $.run(push(IssueTrackerRoute.Project({ params: { id } }))),
-		PressedInitiative: ($, { id }) => $.run(push(IssueTrackerRoute.Initiative({ params: { id } }))),
 		PressedIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id } }))),
 		PressedNewProject: ($) => $.model,
 		PressedEditProject: ($) => $.evolve({ editing: true }),
@@ -437,7 +428,6 @@ export const ProjectScreen = Native.component({
 		const all = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const progress = projectProgress(project.id, all, workspace.states)
 		const update = latestUpdate(project)
-		const initiative = initiativeOf(project.id, workspace.initiatives)
 		const mine = all.filter((i) => i.values["project"] === project.id)
 		const blockers = (project.blockedBy ?? []).flatMap((b) => workspace.projects.filter((p) => p.id === b))
 		const choices = blockerChoices(workspace.projects, project.id)
@@ -449,9 +439,6 @@ export const ProjectScreen = Native.component({
 					(project.labels?.length ?? 0) > 0 && h.view.style(s.pills).prop("testID", "project-labels").children(...projectLabelsOf(project, workspace.projectLabels).map((l) => h.view.key(l.value).children(Pill(h, l)))),
 					h.view.style(s.actions).children(Button(h, { label: "Edit project", emphasis: "outline", size: "sm", onPress: ProjectsMessage.PressedEditProject(), testID: "edit-project" })),
 					project.summary !== "" && h.text.style(s.summary).children(project.summary),
-					initiative !== undefined && Pressable(h, { onPress: ProjectsMessage.PressedInitiative({ id: initiative.id }), props: { ...pressFeedback(s.pressed) } })
-						.style(s.link).prop("role", "link").prop("accessibilityLabel", `Part of ${initiative.name}`).prop("testID", `initiative-link-${initiative.id}`)
-						.children(h.text.style(s.linkText).children(`Part of ${initiative.name}`)),
 					(blockers.length > 0 || choices.length > 0) && h.view.style(s.blockers).children(
 						h.text.style(s.meta).children(blockers.length === 0 ? "Blocked by nothing" : "Blocked by"),
 						...blockers.map((b) => Pressable(h, { onPress: ProjectsMessage.PressedProject({ id: b.id }), props: { ...pressFeedback(s.pressed) } })
@@ -487,222 +474,3 @@ export const ProjectScreen = Native.component({
 		)
 	},
 })
-
-// --- initiatives ----------------------------------------------------------------------------------
-
-const initiativeCard = <M>(h: Native.H<M>, s: S, initiative: Initiative, workspace: Workspace, issues: ReadonlyArray<Item>, now: string, onPress: M, nested = false) => {
-	const rollUp = initiativeHealth(initiative, workspace.projects, workspace.initiatives)
-	const progress = initiativeProgress(initiative, issues, workspace.states, workspace.initiatives)
-	return Pressable(h, { onPress, props: { ...pressFeedback(s.pressed) } })
-		.key(initiative.id)
-		.style(s.card)
-		.prop("role", "button")
-		.prop("accessibilityLabel", [initiative.name, initiativeStatusLabel[initiative.status], rollUp.health === undefined ? undefined : healthLabel[rollUp.health], healthCounts(rollUp), `Target ${shortDate(initiative.target, now)}`].filter((x) => x !== undefined).join(". "))
-		.prop("testID", `initiative-${initiative.id}`)
-		.children(
-			h.view.style(s.top).children(
-				h.text.style(s.name).prop("numberOfLines", 1).children(initiative.name),
-				rollUp.health !== undefined && h.text.style({ ...s.meta, color: healthColor[rollUp.health] }).children(healthLabel[rollUp.health]),
-			),
-			h.text.style(s.meta).children(`${initiativeStatusLabel[initiative.status]} · ${personName(initiative.owner)} · Target ${shortDate(initiative.target, now)}`),
-			!nested && initiative.parent != null && h.text.style(s.meta).children(`Part of ${workspace.initiatives.find((i) => i.id === initiative.parent)?.name ?? "another initiative"}`),
-			h.text.style(s.meta).children(healthCounts(rollUp)),
-			Progress(h, { label: "Done", hideLabel: true, value: progress.share * 100, size: "sm", tone: "success" }),
-		)
-}
-
-export const InitiativesScreen = Native.component({
-	name: "TrackerInitiatives",
-	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
-	model: Schema.Struct({}),
-	message: PlansMessage,
-	reads: { theme: themeSource },
-	queries: {
-		issues: { query: ListIssues, args: () => ({}) },
-		workspace: { query: GetWorkspace, args: () => ({}) },
-	},
-}).make({
-	init: () => ({}),
-	update: {
-		PressedRetry: ($) => $.run(ReloadIssues.make()),
-		PressedCycle: ($, { id }) => $.run(push(IssueTrackerRoute.Cycle({ params: { id } }))),
-		PressedProject: ($, { id }) => $.run(push(IssueTrackerRoute.Project({ params: { id } }))),
-		PressedInitiative: ($, { id }) => $.run(push(IssueTrackerRoute.Initiative({ params: { id } }))),
-		PressedIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id } }))),
-	},
-	view: (h) => {
-		const s = styles(themeOf(h))
-		const { now, page } = h.props
-		if (!AsyncResult.isSuccess(h.queries.workspace)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, h.queries.workspace, { label: "Loading plans", fill: true, retry: PlansMessage.PressedRetry(), ready: () => null }))
-		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
-		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
-		if (workspace.initiatives.length === 0) return h.view.style(s.screen).children(LargeTitle(h, page), EmptyState(h, { title: "No initiatives yet", hint: "An initiative gathers projects toward one goal." }))
-		return h.scroll.style(s.list).pipe(pageScroll(h, page)).children(
-			LargeTitle(h, page),
-			h.view.key("initiatives").style(s.content).children(
-				initiativeTree(workspace.initiatives).map(({ initiative: i }) => initiativeCard(h, s, i, workspace, issues, now, PlansMessage.PressedInitiative({ id: i.id }))),
-			),
-		)
-	},
-})
-
-const InitiativeMessage = UiSchema.TaggedEnum({
-	...plansFields,
-	PressedPost: {},
-	PickedHealth: { health: Schema.String },
-	ChangedBody: { body: Schema.String },
-	PressedSend: {},
-	PressedParent: {},
-	PickedParent: { parent: Schema.String },
-	ClosedSheet: {},
-	ToggledReaction: { update: Schema.String, emoji: Schema.String, on: Schema.Boolean },
-	ToggledPicker: { update: Schema.NullOr(Schema.String) },
-	Changed: { posted: Schema.Boolean },
-	Refused: { reason: Schema.String },
-})
-
-const healthOptions = Health.literals.map((value) => ({ value, label: healthLabel[value] }))
-
-export const InitiativeScreen = Native.component({
-	name: "TrackerInitiative",
-	props: Schema.Struct({ id: Schema.String, now: Schema.String, page: Schema.optional(PageProp) }),
-	model: Schema.Struct({
-		/** the sheet open over the page */
-		sheet: Schema.NullOr(Schema.Literals(["post", "parent"])),
-		health: Health,
-		body: Schema.String,
-		error: Schema.NullOr(Schema.String),
-		picker: Schema.NullOr(Schema.String),
-	}),
-	message: InitiativeMessage,
-	reads: { theme: themeSource, toast: { provider: ToastProvider, optional: true } },
-	queries: {
-		issues: { query: ListIssues, args: () => ({}) },
-		workspace: { query: GetWorkspace, args: () => ({}) },
-	},
-}).make({
-	init: () => ({ sheet: null, health: "onTrack" as const, body: "", error: null, picker: null }),
-	update: {
-		PressedRetry: ($) => $.run(ReloadIssues.make()),
-		PressedCycle: ($, { id }) => $.run(push(IssueTrackerRoute.Cycle({ params: { id } }))),
-		PressedProject: ($, { id }) => $.run(push(IssueTrackerRoute.Project({ params: { id } }))),
-		PressedInitiative: ($, { id }) => $.run(push(IssueTrackerRoute.Initiative({ params: { id } }))),
-		PressedIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id } }))),
-		PressedPost: ($) => $.evolve({ sheet: "post", error: null }),
-		PickedHealth: ($, { health }) => $.evolve({ health: Health.literals.find((x) => x === health) ?? $.model.health }),
-		ChangedBody: ($, { body }) => $.evolve({ body, error: null }),
-		PressedSend: ($) => {
-			const body = $.model.body.trim()
-			if (body === "") return $.evolve({ error: "Say how the initiative is going before you post." })
-			return $.run(changeOf($.props.id, { _tag: "Post", health: $.model.health, body }))
-		},
-		PressedParent: ($) => $.evolve({ sheet: "parent", error: null }),
-		PickedParent: ($, { parent }) => $.evolve({ sheet: null }).run(changeOf($.props.id, { _tag: "Parent", parent: parent === "" ? null : parent })),
-		ClosedSheet: ($) => $.evolve({ sheet: null }),
-		ToggledReaction: ($, { update, emoji, on }) => $.evolve({ picker: null }).run(changeOf($.props.id, { _tag: "React", update, emoji, on })),
-		ToggledPicker: ($, { update }) => $.evolve({ picker: update }),
-		Changed: ($, { posted }) => (posted
-			? $.evolve({ sheet: null, body: "" }).send(ToastProvider, showToast({ id: `initiative-update:${$.props.id}`, title: "Update posted", variant: "success", timeout: 2500 }))
-			: $.model),
-		Refused: ($, { reason }) => ($.model.sheet === "post" ? $.evolve({ error: reason })
-			: $.send(ToastProvider, showToast({ id: `initiative:${$.props.id}`, title: reason, variant: "danger" }))),
-	},
-	view: (h, model) => {
-		const s = styles(themeOf(h))
-		const { now, id } = h.props
-		const loaded = AsyncResult.all([h.queries.workspace, h.queries.issues])
-		if (!AsyncResult.isSuccess(loaded)) return h.view.style(s.screen).children(QueryView(h, loaded, { label: "Loading plans", fill: true, retry: InitiativeMessage.PressedRetry(), ready: () => null }))
-		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
-		const initiative = workspace.initiatives.find((i) => i.id === id)
-		if (initiative === undefined) return EmptyState(h, { title: "This initiative isn't here", hint: "It may have been removed." })
-		const all = AsyncResult.getOrElse(h.queries.issues, () => [])
-		const rollUp = initiativeHealth(initiative, workspace.projects, workspace.initiatives)
-		const progress = initiativeProgress(initiative, all, workspace.states, workspace.initiatives)
-		const parent = workspace.initiatives.find((i) => i.id === initiative.parent)
-		const children = childInitiatives(initiative.id, workspace.initiatives)
-		const updates = (initiative.updates ?? []).slice().reverse()
-		const parents = workspace.initiatives.filter((i) => parentProblem(workspace.initiatives, initiative.id, i.id) === undefined)
-		return h.view.style(s.screen).children(
-			h.scroll.style(s.list).contentContainerStyle(s.issues).pipe(pageScroll(h, h.props.page)).children(
-				h.view.style(s.head).children(
-					h.text.style(s.title).prop("role", "heading").children(initiative.name),
-					h.text.style(s.meta).children(`${initiativeStatusLabel[initiative.status]} · Owned by ${personName(initiative.owner)} · Target ${shortDate(initiative.target, now)}`),
-					h.text.style(s.summary).children(initiative.summary),
-					Pressable(h, { onPress: parent === undefined ? InitiativeMessage.PressedParent() : InitiativeMessage.PressedInitiative({ id: parent.id }), props: { ...pressFeedback(s.pressed) } })
-						.style(s.link).prop("role", parent === undefined ? "button" : "link").prop("testID", "initiative-parent")
-						.children(h.text.style(s.linkText).children(parent === undefined ? "Add to a parent initiative" : `Part of ${parent.name}`)),
-					h.view.style(s.top).children(
-						rollUp.health !== undefined && h.view.style({ ...s.dot, backgroundColor: healthColor[rollUp.health] }),
-						h.text.style(s.meta).children(rollUp.health === undefined ? healthCounts(rollUp) : `${healthLabel[rollUp.health]}: ${healthCounts(rollUp)}`),
-					),
-					Progress(h, { label: "Done", value: progress.share * 100, valueText: doneOf(progress.done, progress.issues), tone: "success" }),
-					h.view.style(s.actions).children(
-						Button(h, { label: "Post update", size: "sm", onPress: InitiativeMessage.PressedPost(), testID: "post-update" }),
-						parent !== undefined && Button(h, { label: "Change parent", emphasis: "outline", size: "sm", onPress: InitiativeMessage.PressedParent(), testID: "change-parent" }),
-					),
-				),
-				h.view.style(s.content).children(
-					AiMenu(h, { key: `ai:${initiative.id}`, props: { entity: "initiative", ref: initiative.id, label: initiative.name } }),
-					children.length > 0 && h.text.style(s.section).prop("role", "heading").children(`Sub-initiatives · ${children.length}`),
-					...children.map((child) => initiativeCard(h, s, child, workspace, all, now, InitiativeMessage.PressedInitiative({ id: child.id }), true)),
-					h.text.style(s.section).prop("role", "heading").children(`Updates · ${updates.length}`),
-					updates.length === 0 && h.text.style(s.meta).children("No updates yet. Say how it's going: health, progress, what's in the way."),
-					...updates.map((u) => h.view.key(u.id).style(s.card).prop("testID", `update-${u.id}`).children(
-						h.view.style(s.top).children(
-							h.view.style({ ...s.dot, backgroundColor: healthColor[u.health] }),
-							h.text.style(s.name).children(healthLabel[u.health]),
-							h.text.style(s.meta).children(`${personName(u.author)} · ${shortDate(u.at, now)}`),
-						),
-						h.text.style(s.summary).children(u.body),
-						Reactions(h, {
-							reactions: u.reactions ?? [],
-							onToggle: (emoji, on) => InitiativeMessage.ToggledReaction({ update: u.id, emoji, on }),
-							picker: { id: `react-${u.id}`, open: model.picker === u.id, onOpenChange: (open) => InitiativeMessage.ToggledPicker({ update: open ? u.id : null }) },
-						}),
-					)),
-					h.text.style(s.section).prop("role", "heading").children(`Projects · ${rollUp.projects.length}`),
-					rollUp.projects.length === 0
-						? h.text.style(s.meta).children("No projects yet. Projects that work toward this goal show here.")
-						: rollUp.projects.map((p) => projectCard(h, s, p, all, workspace, now, InitiativeMessage.PressedProject({ id: p.id }))),
-				),
-			),
-			Sheet(h, {
-				key: "post",
-				open: model.sheet === "post",
-				title: "Post an update",
-				description: `Everyone following ${initiative.name} sees it in their inbox.`,
-				onOpenChange: (open) => (open ? undefined : InitiativeMessage.ClosedSheet()),
-				children: h.view.style(s.form).children(
-					SegmentedControl(h, { key: "health", value: model.health, label: "Health", fullWidth: true, options: healthOptions, onChange: (health) => InitiativeMessage.PickedHealth({ health }), testID: "update-health" }),
-					TextField(h, {
-						key: "body", label: "What's happening", multiline: true, value: model.body, placeholder: "What changed since the last update? What's at risk?",
-						...(model.error === null ? {} : { error: model.error }),
-						onChange: (body) => InitiativeMessage.ChangedBody({ body }), testID: "update-body",
-					}),
-					Button(h, { label: "Post update", tone: "primary", onPress: InitiativeMessage.PressedSend(), testID: "send-update" }),
-				),
-			}),
-			Sheet(h, {
-				key: "parent",
-				open: model.sheet === "parent",
-				title: "Part of",
-				description: "A parent initiative rolls up this one's projects and health.",
-				onOpenChange: (open) => (open ? undefined : InitiativeMessage.ClosedSheet()),
-				children: RadioGroup(h, {
-					label: "Parent initiative",
-					value: initiative.parent ?? "",
-					options: [{ value: "", label: "No parent" }, ...parents.map((p) => ({ value: p.id, label: p.name }))],
-					onChange: (parent) => InitiativeMessage.PickedParent({ parent }),
-					testID: "parent-options",
-				}),
-			}),
-		)
-	},
-})
-
-/** A change to the initiative, answered once it settles. */
-const changeOf = (id: string, change: InitiativeChange) =>
-	ChangeInitiative.make({ id, change }).pipe(Command.match({
-		onSuccess: () => InitiativeMessage.Changed({ posted: change._tag === "Post" }),
-		onFailure: ({ reason }) => InitiativeMessage.Refused({ reason }),
-	}))

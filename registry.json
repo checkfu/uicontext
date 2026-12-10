@@ -975,6 +975,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/gate.ts"
         },
         {
+          "path": "src/locale/en/goalTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/goalTree.ts"
+        },
+        {
           "path": "src/locale/en/handoff.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/handoff.ts"
@@ -2413,6 +2418,11 @@
           "path": "src/locale/en/gate.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/gate.ts"
+        },
+        {
+          "path": "src/locale/en/goalTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/goalTree.ts"
         },
         {
           "path": "src/locale/en/handoff.ts",
@@ -3860,6 +3870,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/gate.ts"
         },
         {
+          "path": "src/locale/en/goalTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/goalTree.ts"
+        },
+        {
           "path": "src/locale/en/handoff.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/handoff.ts"
@@ -5303,6 +5318,11 @@
           "path": "src/locale/en/gate.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/gate.ts"
+        },
+        {
+          "path": "src/locale/en/goalTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/goalTree.ts"
         },
         {
           "path": "src/locale/en/handoff.ts",
@@ -6753,6 +6773,11 @@
           "path": "src/locale/en/gate.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/gate.ts"
+        },
+        {
+          "path": "src/locale/en/goalTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/goalTree.ts"
         },
         {
           "path": "src/locale/en/handoff.ts",
@@ -21682,6 +21707,102 @@
           "path": "src/locale/en/releasePipeline.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/releasePipeline.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "goal-tree",
+      "type": "registry:item",
+      "title": "Goal Tree",
+      "description": "Goals under goals, each with its health rolled up from its work (the worst wins), its owner, target and progress.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/progress",
+        "checkfu/uicontext/status"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/GoalTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/GoalTree.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Goals.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Goals.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/goalTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/goalTree.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -44072,6 +44193,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/Goals.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Goals.ts"
+        },
+        {
           "path": "src/domain/Handoff.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Handoff.ts"
@@ -45257,6 +45383,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/GoalTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/GoalTree.ts"
         },
         {
           "path": "src/GroupHeader.ts",
@@ -47194,6 +47325,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/Goals.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Goals.ts"
+        },
+        {
           "path": "src/domain/Handoff.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Handoff.ts"
@@ -48117,6 +48253,11 @@
           "path": "src/locale/en/gate.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/gate.ts"
+        },
+        {
+          "path": "src/locale/en/goalTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/goalTree.ts"
         },
         {
           "path": "src/locale/en/handoff.ts",
@@ -53684,7 +53825,6 @@
       "description": "The customer requests for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.1",
-        "@stylexjs/stylex@0.19.2",
         "effect@4.2.1",
         "react-native-svg"
       ],
@@ -53695,64 +53835,9 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
-          "path": "src/Button.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Button.ts"
-        },
-        {
-          "path": "src/CustomerRequests.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/CustomerRequests.ts"
-        },
-        {
-          "path": "src/Direction.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Direction.ts"
-        },
-        {
-          "path": "src/FieldMessage.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/FieldMessage.ts"
-        },
-        {
-          "path": "src/FormControls.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/FormControls.ts"
-        },
-        {
-          "path": "src/IconStroke.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/IconStroke.ts"
-        },
-        {
-          "path": "src/Locale.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Locale.ts"
-        },
-        {
-          "path": "src/Loop.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Loop.ts"
-        },
-        {
           "path": "src/Picker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Picker.core.ts"
-        },
-        {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
-          "path": "src/Truncated.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Truncated.ts"
-        },
-        {
-          "path": "src/button.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/button.stylex.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -53803,11 +53888,6 @@
           "path": "src/locale/en/formControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
-        },
-        {
-          "path": "src/locale/en/locale.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
         },
         {
           "path": "src/locale/en/picker.ts",
@@ -53905,16 +53985,6 @@
           "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
-        },
-        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -53980,6 +54050,124 @@
           "path": "src/native/Separator.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Separator.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "goal-tree-native",
+      "type": "registry:item",
+      "title": "Goal Tree for Effect UI Native",
+      "description": "The goal tree for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Goals.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Goals.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/goalTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/goalTree.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Badge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Badge.ts"
+        },
+        {
+          "path": "src/native/GoalTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/GoalTree.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Progress.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Progress.ts"
+        },
+        {
+          "path": "src/native/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Separator.ts"
+        },
+        {
+          "path": "src/native/Skeleton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
+        },
+        {
+          "path": "src/native/StatusBadge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/StatusBadge.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -81900,6 +82088,7 @@
         "checkfu/uicontext/favorite-button",
         "checkfu/uicontext/fields",
         "checkfu/uicontext/glyphs",
+        "checkfu/uicontext/goal-tree",
         "checkfu/uicontext/handoff",
         "checkfu/uicontext/inbox",
         "checkfu/uicontext/inline-notice",
@@ -81916,7 +82105,6 @@
         "checkfu/uicontext/pull-request",
         "checkfu/uicontext/query-view",
         "checkfu/uicontext/radio-group",
-        "checkfu/uicontext/reactions",
         "checkfu/uicontext/record-detail",
         "checkfu/uicontext/record-files",
         "checkfu/uicontext/record-links",
@@ -82101,11 +82289,6 @@
           "target": "~/src/ui/uicontext/components/Tex.ts"
         },
         {
-          "path": "src/Timeline.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Timeline.core.ts"
-        },
-        {
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
@@ -82219,6 +82402,11 @@
           "path": "src/domain/DateWords.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/DateWords.ts"
+        },
+        {
+          "path": "src/domain/Dependency.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Dependency.ts"
         },
         {
           "path": "src/domain/EditHistory.ts",
@@ -82761,16 +82949,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/inbox/InboxPage.ts"
         },
         {
-          "path": "src/templates/issue-tracker/pages/initiatives/InitiativePage.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/initiatives/InitiativePage.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/pages/initiatives/InitiativesPage.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/initiatives/InitiativesPage.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/pages/insights/InsightsPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/insights/InsightsPage.ts"
@@ -82794,11 +82972,6 @@
           "path": "src/templates/issue-tracker/pages/projects/ProjectsPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/projects/ProjectsPage.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/pages/roadmap/RoadmapPage.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/roadmap/RoadmapPage.ts"
         },
         {
           "path": "src/templates/issue-tracker/pages/search/SearchPage.ts",
@@ -82934,16 +83107,6 @@
           "path": "src/templates/issue-tracker/rich-text.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/rich-text.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/roadmap-board.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/roadmap-board.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/roadmap.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/roadmap.ts"
         },
         {
           "path": "src/templates/issue-tracker/routes.ts",
@@ -90827,11 +90990,6 @@
           "target": "~/src/ui/uicontext/components/Suggest.core.ts"
         },
         {
-          "path": "src/Timeline.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Timeline.core.ts"
-        },
-        {
           "path": "src/Toast.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
@@ -90962,6 +91120,11 @@
           "target": "~/src/ui/uicontext/components/domain/DateWords.ts"
         },
         {
+          "path": "src/domain/Dependency.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Dependency.ts"
+        },
+        {
           "path": "src/domain/Drafts.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Drafts.ts"
@@ -90985,6 +91148,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Goals.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Goals.ts"
         },
         {
           "path": "src/domain/Handoff.ts",
@@ -91410,11 +91578,6 @@
           "path": "src/locale/en/thumbs.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/thumbs.ts"
-        },
-        {
-          "path": "src/locale/en/timeline.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/timeline.ts"
         },
         {
           "path": "src/locale/en/toast.ts",
@@ -91882,11 +92045,6 @@
           "target": "~/src/ui/uicontext/components/native/TileRow.ts"
         },
         {
-          "path": "src/native/Timeline.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Timeline.ts"
-        },
-        {
           "path": "src/native/Toast.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Toast.ts"
@@ -92217,11 +92375,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/ProjectSheet.ts"
         },
         {
-          "path": "src/templates/issue-tracker/native/screens/Roadmap.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Roadmap.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/native/screens/Search.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Search.ts"
@@ -92385,16 +92538,6 @@
           "path": "src/templates/issue-tracker/rich-text.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/rich-text.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/roadmap-board.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/roadmap-board.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/roadmap.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/roadmap.ts"
         },
         {
           "path": "src/templates/issue-tracker/routes.ts",
