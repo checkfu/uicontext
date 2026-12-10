@@ -105,8 +105,10 @@ const { t } = labels(tableLabels)
 // still toggles it, and Shift+Space selects), and each of `shortcuts` (s for Stage) opens that
 // field's picker on the focused row, on the row's cell for that field (its title cell when the field
 // is hidden). A pick applies to every selected row when the focused one is selected, one request per
-// row. These keys don't start an edit by typing. In Peek, j and k step through the rows and Escape
-// closes it, putting focus back on the row's cell.
+// row. These keys don't start an edit by typing. Peek is a card over the grid's top end that follows
+// focus and the pointer while the grid keeps its keys; Space again or Escape closes it. With
+// `peek: "sheet"` it's a side sheet instead: j and k step through the rows in it and Escape closes it,
+// putting focus back on the row's cell.
 //
 // Every field kind shows and edits in its cell: choices, people, ratings (a menu of star counts)
 // and relations (a searchable menu of record titles, several at once) in a menu; text, numbers,
@@ -151,6 +153,11 @@ export const DataGridProps = /* @__PURE__ */ Schema.Struct({
 	focusRecord: Schema.optional(Schema.String),
 	/** each row gets an open button, and Enter on a read-only title opens it */
 	openable: Schema.optional(Schema.Boolean),
+	/**
+	 * how Space shows a row: "card", a quick look over the grid's top end that follows focus and the
+	 * pointer and leaves the grid its keys (the default), or "sheet", a side sheet with the whole record
+	 */
+	peek: Schema.optional(Schema.Literals(["card", "sheet"])),
 	/** column edges can be dragged, or moved with Alt+Arrow keys on a header; each asks for a new view */
 	resizable: Schema.optional(Schema.Boolean),
 	/** a "+" header after the last column, emitting `RequestedAddColumn`: its label, "Add a field" */
@@ -293,6 +300,8 @@ export const DataGridMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	MovedResize: { x: Schema.Number },
 	ReleasedResize: {},
 	ClickedPeek: { item: Schema.String },
+	/** the pointer came onto a row while the peek card is open: it shows that row */
+	HoveredRow: { item: Schema.String },
 	ClosedPeek: {},
 	SteppedPeek: { by: Schema.Literals([1, -1]) },
 	OpenedPeekRecord: {},
@@ -1882,6 +1891,8 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 				: changeSelection([...model.selected, itemId], itemId)
 		}
 
+		const card = props.peek !== "sheet"
+
 		/** moves focus to an entry (a row or a group's header; the column header at -1) and a cell */
 		const moveTo = (row: number, key: string) => {
 			if (row < 0) return $.evolve({ focus: { item: HEADER, key }, range: null }).run(focusCell(HEADER, key))
@@ -1891,6 +1902,8 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 			return $.evolve({
 				focus: { item: id, key },
 				range: null,
+				// the peek card follows focus while it's open
+				...(card && model.peek !== null && entry._tag !== "Group" ? { peek: id } : {}),
 				scroll: { target: { _tag: "Key", key: layout.keys[layout.at.get(id) ?? 0]! }, align: "nearest", id: model.seq },
 				seq: model.seq + 1,
 			}).run(focusCell(id, key))
@@ -2097,7 +2110,8 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 							if (item === undefined) return $.model
 							// Space on a checkbox still toggles it
 							if (propertyOf(props, focus.key)?.kind === "checkbox") return edit(item.id, focus.key)
-							return $.evolve({ peek: item.id, focus })
+							// Space again closes the card
+							return card && model.peek === item.id ? $.evolve({ peek: null }) : $.evolve({ peek: item.id, focus })
 						}
 						case "Shortcut":
 							return item === undefined || !liveShortcuts(props).some((s) => s.field === intent.field)
@@ -2179,6 +2193,8 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 								)
 					}
 					case "Escape": {
+						// the peek card goes first, then the range, then the selection
+						if (card && model.peek !== null) return $.evolve({ peek: null })
 						const range = rangeOf(model, layout)
 						if (range !== null && !range.single) return $.evolve({ range: null })
 						return model.selected.length > 0 ? changeSelection([], null) : $.model
@@ -2405,6 +2421,7 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 							focus: { item, key: model.focus?.item === item ? model.focus.key : TITLE },
 						})
 					: $.model,
+			HoveredRow: ({ item }) => (card && model.peek !== null && model.peek !== item && layout.index.has(item) ? $.evolve({ peek: item }) : $.model),
 			ClosedPeek: () => {
 				if (model.peek === null) return $.model
 				const back = model.focus?.item === model.peek ? model.focus : { item: model.peek, key: TITLE }
@@ -3128,6 +3145,7 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 									model.peek === item.id && styles.rowPeeked,
 								),
 							})
+							.on("pointerenter", ({ pointerType }) => (pointerType === "mouse" && model.peek !== null ? DataGridMessage.HoveredRow({ item: item.id }) : undefined))
 							.children(
 								h.td
 									.key(":lead")
@@ -3357,6 +3375,7 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 				onClose: DataGridMessage.ClosedPeek(),
 				...(props.openable === true ? { onOpen: DataGridMessage.OpenedPeekRecord() } : {}),
 				onStep: (by) => DataGridMessage.SteppedPeek({ by }),
+				variant: props.peek ?? "card",
 			}),
 		)
 	},
