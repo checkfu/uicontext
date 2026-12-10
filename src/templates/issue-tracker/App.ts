@@ -59,6 +59,8 @@ import { labels, localeOf, localeSource } from "../../Locale.ts"
 import { CreateIssue, SetIssueValues, TrashProject } from "./writes.ts"
 import { issueValues } from "./domain/IssueValues.ts"
 import { DraftsPage } from "./pages/drafts/DraftsPage.ts"
+import { IssueDraftsPage } from "./pages/drafts/IssueDraftsPage.ts"
+import { ListIssueDrafts } from "./queries/IssueDrafts.ts"
 import { FavoritesPage } from "./pages/favorites/FavoritesPage.ts"
 import { ListFavorites } from "./queries/Favorites.ts"
 import { favoriteKey } from "../../domain/Favorites.ts"
@@ -103,6 +105,8 @@ export const IssueTrackerMessage = UiSchema.TaggedEnum({
 	/** an agent's shortcut to the dialog's submit */
 	RequestedCreateIssue: { title: Schema.String, team: Schema.optional(Schema.String), status: Schema.optional(Schema.String), priority: Schema.optional(Schema.String), assignee: Schema.optional(Schema.String) },
 	RequestedCloseNewIssue: {},
+	/** a draft's card, or Open draft on the toast a saved draft posts: reopen it in the dialog */
+	RequestedOpenDraft: { id: Schema.String },
 	CreatedNewIssue: { id: Schema.String, more: Schema.Boolean },
 	SucceededCreateIssue: { id: Schema.String },
 	FailedCreateIssue: { reason: Schema.String },
@@ -144,7 +148,7 @@ const IssueTrackerModel = Schema.Struct({
 	 * the one dialog open over the page, if any: the new-issue dialog with its starting values and which
 	 * opening it is (each starts fresh), or the shortcuts
 	 */
-	overlay: Schema.NullOr(UiSchema.TaggedEnum({ Creating: { opened: Schema.Number, values: Schema.Record(Schema.String, Value) }, Shortcuts: {} })),
+	overlay: Schema.NullOr(UiSchema.TaggedEnum({ Creating: { opened: Schema.Number, values: Schema.Record(Schema.String, Value), draft: Schema.optional(Schema.String) }, Shortcuts: {} })),
 	/** how many new-issue dialogs have opened */
 	opened: Schema.Number,
 	/** the issue just created, highlighted for a moment */
@@ -214,7 +218,7 @@ const goKeys: ReadonlyArray<readonly [string, string, IssueTrackerRoute]> = [
 ]
 
 /** Screens with no command menu of their own: the root mounts the shared one there, so Mod+K works everywhere. */
-const menuless: ReadonlySet<IssueTrackerRoute["_tag"]> = new Set(["Documents", "Document", "Customers", "Customer", "Insights", "Drafts", "Favorites", "Releases", "Release", "Roadmap", "Loops", "Ask", "Digest", "Themes", "Settings", "SettingsTab"])
+const menuless: ReadonlySet<IssueTrackerRoute["_tag"]> = new Set(["Documents", "Document", "Customers", "Customer", "Insights", "Drafts", "IssueDrafts", "Favorites", "Releases", "Release", "Roadmap", "Loops", "Ask", "Digest", "Themes", "Settings", "SettingsTab"])
 
 /** The keyboard shortcut sheet's groups: what each key does, where. */
 const sheet: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, ReadonlyArray<string>]>]> = [
@@ -255,6 +259,7 @@ export const IssueTrackerNoDeps = Html.component({
 		inbox: { query: ListNotifications, args: () => ({}) },
 		settings: { query: GetSettings, args: () => ({}) },
 		favorites: { query: ListFavorites, args: () => ({}) },
+		drafts: { query: ListIssueDrafts, args: () => ({}) },
 	},
 	restore: (model) => ({ ...model, overlay: null, fresh: null }),
 }).make({
@@ -310,6 +315,10 @@ export const IssueTrackerNoDeps = Html.component({
 				onFailure: ({ reason }) => IssueTrackerMessage.FailedCreateIssue({ reason }),
 			}))),
 		RequestedCloseNewIssue: ($) => $.evolve({ overlay: null }),
+		RequestedOpenDraft: ($, { id }) => $.evolve({
+			overlay: { _tag: "Creating", opened: $.model.opened + 1, values: newIssueDefaults($.model.route, AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).states), draft: id },
+			opened: (n) => n + 1,
+		}),
 		CreatedNewIssue: ($, { id, more }) => $.evolve({ fresh: id, overlay: (o) => (more ? o : null) }),
 		SucceededCreateIssue: ($, { id }) => $.evolve({ fresh: id }),
 		FailedCreateIssue: ($) => $.model,
@@ -351,6 +360,7 @@ export const IssueTrackerNoDeps = Html.component({
 		const first = teamViews[0]?.id
 		const unread = inbox.filter((n) => !n.read && (n.snoozedUntil === undefined || n.snoozedUntil <= now)).length
 		const triage = issues.filter((i) => inTriage(workspace.states, i)).length
+		const drafts = AsyncResult.getOrElse(h.queries.drafts, () => [])
 		const current = (() => {
 			switch (route._tag) {
 				case "Issues": return "issues"
@@ -365,6 +375,7 @@ export const IssueTrackerNoDeps = Html.component({
 				case "Documents": case "Document": return "documents"
 				case "Insights": return "insights"
 				case "Drafts": return "drafts"
+				case "IssueDrafts": return "issue-drafts"
 				case "Favorites": return "favorites"
 				case "Releases": case "Release": return "releases"
 				case "Roadmap": return "roadmap"
@@ -417,6 +428,7 @@ export const IssueTrackerNoDeps = Html.component({
 			Customer: (r) => CustomerPage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now } }),
 			Insights: (r) => InsightsPage(h, { key: "insights", props: { team: r.search.team ?? null, now } }),
 			Drafts: () => DraftsPage(h, { key: "drafts", props: { now } }),
+			IssueDrafts: () => IssueDraftsPage(h, { key: "issue-drafts", props: { now }, onEmit: { RequestedOpenDraft: ({ id }) => IssueTrackerMessage.RequestedOpenDraft({ id }) } }),
 			Favorites: () => FavoritesPage(h, { key: "favorites", props: {} }),
 			Roadmap: () => RoadmapPage(h, { key: "roadmap", props: { now } }),
 			Loops: () => LoopsPage(h, { key: "loops", props: { now } }),
@@ -443,6 +455,8 @@ export const IssueTrackerNoDeps = Html.component({
 			{ id: "mine", label: "My issues", href: IssueTrackerRoute.print(IssueTrackerRoute.MyIssues()), icon: "person" },
 			{ id: "triage", label: "Triage", href: IssueTrackerRoute.print(IssueTrackerRoute.Triage()), icon: "funnel", count: loaded && triage > 0 ? triage : undefined },
 			{ id: "ask", label: "Ask", href: askHref(workspaceScope), icon: "chat" },
+			// shown while there are drafts, or on their page
+			...(drafts.length > 0 || current === "issue-drafts" ? [{ id: "issue-drafts", label: "Drafts", href: IssueTrackerRoute.print(IssueTrackerRoute.IssueDrafts()), icon: "pencil" as const, count: drafts.length > 0 ? drafts.length : undefined }] : []),
 			{ id: "drafts", label: "AI drafts", href: IssueTrackerRoute.print(IssueTrackerRoute.Drafts()), icon: "spark" },
 		] }
 		const screens: FrameSection = { label: "Workspace", items: [
@@ -481,6 +495,8 @@ export const IssueTrackerNoDeps = Html.component({
 			style: frame.root,
 			action: (toast) => toast.id === model.undoable
 				? { label: "Undo", message: IssueTrackerMessage.RequestedUndo() }
+				: toast.id.startsWith("draft-saved:")
+				? { label: "Resume", message: IssueTrackerMessage.RequestedOpenDraft({ id: toast.id.slice("draft-saved:".length) }) }
 				: toast.id.startsWith("created:")
 				? { label: "Open", message: IssueTrackerMessage.RequestedOpenIssue({ id: toast.id.slice("created:".length) }) }
 				: toast.id.startsWith("trashed-project:")
@@ -526,8 +542,9 @@ export const IssueTrackerNoDeps = Html.component({
 					onCommand: (id) => IssueTrackerMessage.RequestedCommand({ id }),
 				}),
 				model.overlay?._tag === "Creating" && NewIssueDialog(h, {
-					key: `new:${model.overlay.opened}`,
-					props: { initialValues: model.overlay.values },
+					// a draft that arrives after the dialog opened starts it afresh, filled
+					key: `new:${model.overlay.opened}:${drafts.some((d) => d.id === model.overlay?.draft) ? "draft" : ""}`,
+					props: { initialValues: model.overlay.values, draft: drafts.find((d) => d.id === model.overlay?.draft) ?? null },
 					onEmit: {
 						RequestedCreate: ({ id, more }) => IssueTrackerMessage.CreatedNewIssue({ id, more }),
 						RequestedClose: () => IssueTrackerMessage.RequestedCloseNewIssue(),
@@ -548,7 +565,7 @@ export const IssueTrackerNoDeps = Html.component({
 	},
 })
 
-const rootLayers = Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, CreateIssue.layer, TrashProject.layer, SetIssueValues.layer).pipe(Layer.provideMerge(Layer.mergeAll(AssistLive, ThemesLive, IssuesLive, CreditsLive, LoopsLive)))
+const rootLayers = Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, ListIssueDrafts.layer, CreateIssue.layer, TrashProject.layer, SetIssueValues.layer).pipe(Layer.provideMerge(Layer.mergeAll(AssistLive, ThemesLive, IssuesLive, CreditsLive, LoopsLive)))
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const IssueTrackerApp = IssueTrackerNoDeps.pipe(Component.provide(rootLayers))

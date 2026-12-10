@@ -4268,4 +4268,8 @@ export const ja: Translation = {
 	"similarList.alikeClosed": "{percent}% 類似、クローズ済み",
 	"similarList.markDuplicate": "重複としてマーク",
 	"similarList.markDuplicateOf": "{key} の重複としてマーク",
+	"draftList.untitled": "無題",
+	"draftList.open": "{name} を開く",
+	"draftList.discard": "{name} を破棄",
+	"draftList.discardShort": "下書きを破棄",
 }

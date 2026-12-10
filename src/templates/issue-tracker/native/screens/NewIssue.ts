@@ -24,12 +24,14 @@ import { IssueTrackerRoute } from "../../routes.ts"
 import { similarIssues } from "../../domain/Similar.ts"
 import { settledText } from "../../../../domain/Similarity.ts"
 import { SimilarList } from "../../../../native/SimilarList.ts"
-import { CreateIssue } from "../../writes.ts"
+import { CreateIssue, DiscardIssueDrafts, SaveIssueDraft } from "../../writes.ts"
+import { Draft, isBlankDraft } from "../../../../domain/Drafts.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 import { CreateWithAi } from "../CreateWithAi.ts"
 
 // A new issue, in a sheet over any screen: the template it starts from, a title, its team, a few words
 // of description, and whether it's yours. Create files it and says so in a toast with a way to open it.
+// Closing it with something typed keeps a draft, which the Drafts screen and the toast reopen.
 
 const NewIssueMessage = UiSchema.TaggedEnum({
 	ChangedTitle: { value: Schema.String },
@@ -41,6 +43,9 @@ const NewIssueMessage = UiSchema.TaggedEnum({
 	/** a likely duplicate: the sheet closes and it opens */
 	PressedSimilar: { id: Schema.String },
 	RequestedClose: {},
+	SavedDraft: { id: Schema.String },
+	PressedDiscardDraft: {},
+	DiscardedDraft: {},
 	SucceededCreate: { id: Schema.String },
 	FailedCreate: { reason: Schema.String },
 	PickedMode: { mode: Schema.String },
@@ -56,6 +61,8 @@ export const NewIssueEvents = UiSchema.TaggedEnum({
 const NewIssueProps = Schema.Struct({
 	/** where it starts: the team on screen, for one */
 	values: Schema.Record(Schema.String, Value),
+	/** a draft to pick up where it was left */
+	draft: Schema.optional(Schema.NullOr(Draft)),
 })
 
 const NewIssueModel = Schema.Struct({
@@ -74,6 +81,10 @@ const NewIssueModel = Schema.Struct({
 	busy: Schema.Boolean,
 	/** writing it by hand, or handing the AI what you have */
 	mode: Schema.Literals(["write", "ai"]),
+	/** the draft it was reopened from, which a save replaces and a create clears */
+	draft: Schema.NullOr(Schema.String),
+	/** closed, and keeping what was typed as a draft */
+	closing: Schema.Boolean,
 })
 
 /** A template's Markdown as blocks, with the same ids each time it's drawn. */
@@ -91,19 +102,25 @@ export const NewIssue = Native.component({
 	reads: { theme: themeSource },
 	queries: { workspace: { query: GetWorkspace, args: () => ({}) }, issues: { query: ListIssues, args: () => ({}) } },
 }).make({
-	init: ($) => ({
-		title: "",
-		description: "",
-		body: null,
-		fresh: 0,
-		team: typeof $.props.values["team"] === "string" ? $.props.values["team"] : (teams[0]?.id ?? "web"),
-		template: null,
-		values: $.props.values,
-		mine: false,
-		error: null,
-		busy: false,
-		mode: "write" as const,
-	}),
+	init: ($) => {
+		const draft = $.props.draft ?? null
+		const values = draft === null ? $.props.values : { ...$.props.values, ...draft.values }
+		return {
+			title: draft?.title ?? "",
+			description: draft?.body ?? "",
+			body: null,
+			fresh: 0,
+			team: typeof values["team"] === "string" ? values["team"] : (teams[0]?.id ?? "web"),
+			template: draft?.template ?? null,
+			values,
+			mine: draft !== null && values["assignee"] === me.id,
+			error: null,
+			busy: false,
+			mode: "write" as const,
+			draft: draft?.id ?? null,
+			closing: false,
+		}
+	},
 	update: {
 		ChangedTitle: ($, { value }) => $.evolve({ title: value, error: null }),
 		ChangedDescription: ($, { blocks }) => $.evolve({ body: blocks, description: toMarkdown(blocks) }),
@@ -133,9 +150,21 @@ export const NewIssue = Native.component({
 				})),
 			)
 		},
-		RequestedClose: ($) => $.emit(NewIssueEvents.Closed()),
+		// something typed is kept as a draft; the sheet slides away while it saves
+		RequestedClose: ($) => {
+			if ($.model.closing) return $.model
+			if (isBlankDraft({ title: $.model.title, body: $.model.description }) || $.model.busy || $.model.mode === "ai") return $.emit(NewIssueEvents.Closed())
+			const values: Record<string, Value> = { ...$.model.values, team: $.model.team, ...($.model.mine ? { assignee: me.id } : {}) }
+			return $.evolve({ closing: true }).run(SaveIssueDraft.make({ save: { id: $.model.draft, title: $.model.title, body: $.model.description, values, template: $.model.template } })
+				.pipe(Command.map((draft) => NewIssueMessage.SavedDraft({ id: draft.id }))))
+		},
+		SavedDraft: ($, { id }) => $.send(ToastProvider, showToast({ id: `draft-saved:${id}`, title: "Kept in Drafts", variant: "success" })).emit(NewIssueEvents.Closed()),
+		PressedDiscardDraft: ($) => ($.model.draft === null ? $.emit(NewIssueEvents.Closed())
+			: $.evolve({ closing: true }).run(DiscardIssueDrafts.make({ ids: [$.model.draft] }).pipe(Command.map(() => NewIssueMessage.DiscardedDraft())))),
+		DiscardedDraft: ($) => $.send(ToastProvider, showToast({ id: "draft-discarded", title: "Draft discarded" })).emit(NewIssueEvents.Closed()),
 		SucceededCreate: ($, { id }) =>
-			$.evolve({ busy: false }).send(ToastProvider, showToast({ id: `created:${id}`, title: `Created ${id}`, variant: "success" })).emit(NewIssueEvents.Created({ id })),
+			// a draft that became an issue is done with
+			($.model.draft === null ? $.evolve({ busy: false }) : $.evolve({ busy: false, draft: null }).run(DiscardIssueDrafts.make({ ids: [$.model.draft] }).pipe(Command.asNoop))).send(ToastProvider, showToast({ id: `created:${id}`, title: `Created ${id}`, variant: "success" })).emit(NewIssueEvents.Created({ id })),
 		FailedCreate: ($, { reason }) => $.evolve({ busy: false, error: reason }),
 		PickedMode: ($, { mode }) => $.evolve({ mode: mode === "ai" ? "ai" : "write" }),
 		CreatedWithAi: ($, { keys }) => $.send(ToastProvider, showToast({ id: `created:${keys.join(",")}`, title: keys.length === 1 ? `Created ${keys[0]} in triage` : `Created ${formatCount(keys.length, "issue")} in triage`, variant: "success" })),
@@ -153,8 +182,8 @@ export const NewIssue = Native.component({
 			onChange: (team) => NewIssueMessage.PickedTeam({ team }),
 		})
 		return h.view.children(Sheet(h, {
-			open: true,
-			title: "New issue",
+			open: !model.closing,
+			title: model.draft === null ? "New issue" : "Draft issue",
 			onOpenChange: (open) => (open ? undefined : NewIssueMessage.RequestedClose()),
 			children: [
 				SegmentedControl(h, {
@@ -200,6 +229,7 @@ export const NewIssue = Native.component({
 					]),
 			],
 			...(model.mode === "ai" ? {} : { footer: [
+				model.draft !== null && Button(h, { label: "Discard draft", emphasis: "ghost", onPress: NewIssueMessage.PressedDiscardDraft(), testID: "new-issue-discard-draft" }),
 				Button(h, { label: "Create issue", tone: "accent", busy: model.busy, busyLabel: "Creating…", onPress: NewIssueMessage.PressedCreate(), testID: "new-issue-create" }),
 			] }),
 		}))

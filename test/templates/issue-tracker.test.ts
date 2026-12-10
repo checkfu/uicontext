@@ -24,6 +24,7 @@ import { applyTemplate } from "../../src/templates/issue-tracker/issueTemplates.
 import { commandId, commandOf, issueCommands, navigationCommands, relatedValue } from "../../src/templates/issue-tracker/commands.ts"
 import { editSaid, unrelatedValue } from "../../src/templates/issue-tracker/domain/Issue.ts"
 import { filterRuns, revertSaid } from "../../src/templates/issue-tracker/domain/AiActivity.ts"
+import { changeDrafts, draftHeading, draftPreview, isBlankDraft } from "../../src/domain/Drafts.ts"
 import { undoOf, undoToastId } from "../../src/templates/issue-tracker/native/screens/Issue.ts"
 
 // The issue tracker's sample service: what a backend must do for the template to work, checked
@@ -99,6 +100,37 @@ describe("issue tracker: sample workspace", () => {
 			const child = yield* issues.create({ title: "A part", values: { team: "web", parent: "WEB-40" } })
 			expect((yield* issues.list).filter((i) => i.values["parent"] === "WEB-40").map((i) => i.id)).toContain(child.id)
 		})))
+})
+
+describe("issue tracker: new-issue drafts", () => {
+	it("keeps a closed new issue, replaces it when reopened and saved, and discards one or all", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			expect(yield* issues.issueDrafts).toEqual([])
+			const first = yield* issues.saveIssueDraft({ id: null, title: "Checkout fails", body: "", values: { team: "web" }, template: null })
+			const second = yield* issues.saveIssueDraft({ id: null, title: "", body: "Steps to repeat", values: {}, template: null })
+			expect((yield* issues.issueDrafts).map((d) => d.id)).toEqual([second.id, first.id])
+			// reopened and saved again: the same draft, moved to the top
+			yield* issues.saveIssueDraft({ id: first.id, title: "Checkout fails on retry", body: "", values: { team: "web" }, template: null })
+			const kept = yield* issues.issueDrafts
+			expect(kept.map((d) => [d.id, d.title])).toEqual([[first.id, "Checkout fails on retry"], [second.id, ""]])
+			yield* issues.discardIssueDrafts([second.id])
+			expect((yield* issues.issueDrafts).map((d) => d.id)).toEqual([first.id])
+			yield* issues.discardIssueDrafts(null)
+			expect(yield* issues.issueDrafts).toEqual([])
+		})))
+
+	it("keeps only what has words, heads a card with the title or the body's first line, and replaces a reopened one", () => {
+		expect(isBlankDraft({ title: "  ", body: "\n" })).toBe(true)
+		expect(isBlankDraft({ title: "", body: "Steps" })).toBe(false)
+		const draft = { id: "d", title: "", body: "## Steps\n- open the cart", values: {}, template: null, at: "2026-12-09T00:00:00.000Z" }
+		expect(draftHeading(draft)).toBe("Steps")
+		expect(draftPreview(draft)).toBe("open the cart")
+		expect(draftPreview({ ...draft, title: "Cart" })).toBe("Steps open the cart")
+		expect(draftHeading({ ...draft, body: "" })).toBeNull()
+		const two = changeDrafts([draft], { _tag: "Keep", id: "e", save: { id: null, title: "Other", body: "", values: {}, template: null }, at: "2026-12-09T01:00:00.000Z" })
+		expect(changeDrafts(two, { _tag: "Keep", id: "d", save: { id: "d", title: "Cart", body: "", values: {}, template: null }, at: "2026-12-09T02:00:00.000Z" }).map((d) => d.id)).toEqual(["d", "e"])
+	})
 })
 
 describe("issue tracker: triage", () => {

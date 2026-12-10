@@ -35,6 +35,8 @@ export const IssueTrackerRoute = Route.union({
 	Release: Route.make("/releases/:id", { params: { id: Schema.String } }),
 	/** what the person starred, to reorder or take off */
 	Favorites: Route.make("/favorites"),
+	/** new issues closed before they were created, kept to pick up again */
+	IssueDrafts: Route.make("/drafts"),
 	/** what the AI drafted for you from a page and you haven't settled */
 	Drafts: Route.make("/ai-drafts"),
 	/** one team's week, written up: what shipped, what's in flight, what needs attention */

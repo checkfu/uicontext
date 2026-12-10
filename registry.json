@@ -815,6 +815,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/diffStat.ts"
         },
         {
+          "path": "src/locale/en/draftList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/draftList.ts"
+        },
+        {
           "path": "src/locale/en/dropzone.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/dropzone.ts"
@@ -2228,6 +2233,11 @@
           "path": "src/locale/en/diffStat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/diffStat.ts"
+        },
+        {
+          "path": "src/locale/en/draftList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/draftList.ts"
         },
         {
           "path": "src/locale/en/dropzone.ts",
@@ -3650,6 +3660,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/diffStat.ts"
         },
         {
+          "path": "src/locale/en/draftList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/draftList.ts"
+        },
+        {
           "path": "src/locale/en/dropzone.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/dropzone.ts"
@@ -5068,6 +5083,11 @@
           "path": "src/locale/en/diffStat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/diffStat.ts"
+        },
+        {
+          "path": "src/locale/en/draftList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/draftList.ts"
         },
         {
           "path": "src/locale/en/dropzone.ts",
@@ -6493,6 +6513,11 @@
           "path": "src/locale/en/diffStat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/diffStat.ts"
+        },
+        {
+          "path": "src/locale/en/draftList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/draftList.ts"
         },
         {
           "path": "src/locale/en/dropzone.ts",
@@ -20846,6 +20871,132 @@
           "path": "src/locale/en/timeline.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/timeline.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "draft-list",
+      "type": "registry:item",
+      "title": "Draft List",
+      "description": "New records closed before they were created, as cards to pick up again or throw away, with the rules for keeping one.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/glyphs"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/DraftList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DraftList.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/AiFill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
+        },
+        {
+          "path": "src/domain/Drafts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Drafts.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/draftList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/draftList.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -43245,6 +43396,11 @@
           "target": "~/src/ui/uicontext/components/domain/Diff.ts"
         },
         {
+          "path": "src/domain/Drafts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Drafts.ts"
+        },
+        {
           "path": "src/domain/EditHistory.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/EditHistory.ts"
@@ -44235,6 +44391,11 @@
           "path": "src/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/DraftList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DraftList.ts"
         },
         {
           "path": "src/DragSort.ts",
@@ -46307,6 +46468,11 @@
           "target": "~/src/ui/uicontext/components/domain/Diff.ts"
         },
         {
+          "path": "src/domain/Drafts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Drafts.ts"
+        },
+        {
           "path": "src/domain/EditHistory.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/EditHistory.ts"
@@ -47110,6 +47276,11 @@
           "path": "src/locale/en/diffStat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/diffStat.ts"
+        },
+        {
+          "path": "src/locale/en/draftList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/draftList.ts"
         },
         {
           "path": "src/locale/en/dropzone.ts",
@@ -52664,6 +52835,180 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "draft-list-native",
+      "type": "registry:item",
+      "title": "Draft List for Effect UI Native",
+      "description": "The draft list for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/DraftList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DraftList.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/Truncated.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Truncated.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/AiFill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
+        },
+        {
+          "path": "src/domain/Drafts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Drafts.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/draftList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/draftList.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/DraftList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/DraftList.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Separator.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
           "path": "src/variants.ts",
@@ -80217,6 +80562,7 @@
         "checkfu/uicontext/delegation",
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/document-blocks",
+        "checkfu/uicontext/draft-list",
         "checkfu/uicontext/editor",
         "checkfu/uicontext/email-sign-in",
         "checkfu/uicontext/empty-state",
@@ -81114,6 +81460,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/drafts/DraftsPage.ts"
         },
         {
+          "path": "src/templates/issue-tracker/pages/drafts/IssueDraftsPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/drafts/IssueDraftsPage.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/pages/favorites/FavoritesPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/favorites/FavoritesPage.ts"
@@ -81257,6 +81608,11 @@
           "path": "src/templates/issue-tracker/queries/HandoffLayer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/HandoffLayer.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/IssueDrafts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/IssueDrafts.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/ListIssues.ts",
@@ -90513,6 +90869,7 @@
         "@formatjs/intl-pluralrules@7.2.1",
         "@formatjs/intl-relativetimeformat@13.0.6",
         "@react-native-clipboard/clipboard",
+        "@stylexjs/stylex@0.19.2",
         "effect@4.2.1",
         "react-native-svg"
       ],
@@ -90568,6 +90925,11 @@
           "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
         },
         {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
           "path": "src/Channel.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Channel.core.ts"
@@ -90618,6 +90980,11 @@
           "target": "~/src/ui/uicontext/components/Detail.core.ts"
         },
         {
+          "path": "src/DraftList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DraftList.ts"
+        },
+        {
           "path": "src/Editor.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Editor.core.ts"
@@ -90643,9 +91010,19 @@
           "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
         },
         {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
           "path": "src/Handoff.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Handoff.core.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Inbox.core.ts",
@@ -90713,6 +91090,11 @@
           "target": "~/src/ui/uicontext/components/Suggest.core.ts"
         },
         {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
           "path": "src/Timeline.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Timeline.core.ts"
@@ -90723,9 +91105,19 @@
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
         },
         {
+          "path": "src/Truncated.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Truncated.ts"
+        },
+        {
           "path": "src/Usage.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Usage.core.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
         },
         {
           "path": "src/charts/ChartLayout.ts",
@@ -90846,6 +91238,11 @@
           "path": "src/domain/DateWords.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/DateWords.ts"
+        },
+        {
+          "path": "src/domain/Drafts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Drafts.ts"
         },
         {
           "path": "src/domain/EditHistory.ts",
@@ -91141,6 +91538,11 @@
           "path": "src/locale/en/dialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/dialog.ts"
+        },
+        {
+          "path": "src/locale/en/draftList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/draftList.ts"
         },
         {
           "path": "src/locale/en/editor.ts",
@@ -91503,6 +91905,11 @@
           "target": "~/src/ui/uicontext/components/native/Direction.ts"
         },
         {
+          "path": "src/native/DraftList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/DraftList.ts"
+        },
+        {
           "path": "src/native/Editor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Editor.ts"
@@ -91798,6 +92205,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/ask.ts"
         },
         {
+          "path": "src/templates/issue-tracker/components/ago.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/ago.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/components/board.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/board.ts"
@@ -92078,6 +92490,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Issue.ts"
         },
         {
+          "path": "src/templates/issue-tracker/native/screens/IssueDrafts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/IssueDrafts.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/native/screens/IssueList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/IssueList.ts"
@@ -92236,6 +92653,11 @@
           "path": "src/templates/issue-tracker/queries/HandoffLayer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/HandoffLayer.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/IssueDrafts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/IssueDrafts.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/ListIssues.ts",
@@ -92401,6 +92823,11 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
           "path": "src/variants.ts",
