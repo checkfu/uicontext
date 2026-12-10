@@ -162,6 +162,9 @@ const aware = /\b(inlineKey|isRtl)\b/u
 // rules between builds in one process), several at once.
 const work = join(root, "node_modules/.cache/quality")
 rmSync(work, { recursive: true, force: true })
+// what StyleX made of each file, shared by the builds of this run (scripts/quality.vite.ts)
+const compiled = join(work, ".compiled")
+mkdirSync(compiled, { recursive: true })
 const vite = join(root, "node_modules/vite/bin/vite.js")
 const config = join(root, "scripts/quality.vite.ts")
 const sizeOf = async (piece: Piece): Promise<Size | null> => {
@@ -172,7 +175,7 @@ const sizeOf = async (piece: Piece): Promise<Size | null> => {
 	writeFileSync(entry, piece.roots.map((path, i) => `export * as m${i} from ${JSON.stringify(join(root, path))}`).join("\n") + "\n")
 	const out = join(dir, "out")
 	const code = await new Promise<number>((done) => {
-		const child = spawn("node", [vite, "build", "--config", config], { cwd: root, env: { ...process.env, QUALITY_ENTRY: entry, QUALITY_OUT: out }, stdio: ["ignore", "ignore", "pipe"] })
+		const child = spawn("node", [vite, "build", "--config", config], { cwd: root, env: { ...process.env, QUALITY_ENTRY: entry, QUALITY_OUT: out, QUALITY_COMPILED: compiled }, stdio: ["ignore", "ignore", "pipe"] })
 		let error = ""
 		child.stderr.on("data", (chunk) => { error += chunk })
 		child.on("close", (status) => {
