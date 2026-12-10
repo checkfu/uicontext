@@ -3,6 +3,7 @@ import type * as Native from "@effect/ui-native/Native"
 import { PersonaAvatar } from "../../../native/Persona.ts"
 import { RowSeparator } from "../../../native/Separator.ts"
 import { LARGE_TEXT, themed, themeOf, pressFeedback } from "../../../native/Theme.ts"
+import { sentences } from "../../../domain/Format.ts"
 import type { Bot } from "../domain/Bot.ts"
 
 // One line of a list on a phone: a bot's face (its persona), a title, a line of state under it and a time at the
@@ -50,7 +51,7 @@ export const Row = <M>(h: Native.H<M>, o: RowOptions<M>) => {
 		.key(o.key)
 		.style(s.row)
 		.prop("role", "button")
-		.prop("accessibilityLabel", [o.title, o.unread === true ? "Unread" : undefined, o.line, dot, o.when].filter((x) => x !== undefined && x !== "").join(". "))
+		.prop("accessibilityLabel", sentences([o.title, o.unread === true ? "Unread" : undefined, o.line, dot, o.when]))
 		.prop("testID", o.testID)
 		.children(
 			// the face says what the bot is doing: it bobs while it works, a dot when it needs you

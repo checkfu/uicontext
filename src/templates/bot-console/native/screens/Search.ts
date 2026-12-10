@@ -23,7 +23,7 @@ const SearchMessage = UiSchema.TaggedEnum({
 })
 
 const styles = themed((t) => ({
-	screen: { flex: 1, backgroundColor: t.color.panel, paddingHorizontal: t.space.lg, paddingTop: t.space.sm },
+	screen: { flex: 1, backgroundColor: t.color.panel, paddingTop: t.space.sm },
 	failed: { flex: 1, justifyContent: "center" },
 } as const))
 

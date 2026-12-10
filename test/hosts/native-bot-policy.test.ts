@@ -6,6 +6,7 @@ import { describe, it } from "vitest"
 import { BotConsoleNative } from "../../src/templates/bot-console/native/App.ts"
 import { BotsRoute } from "../../src/templates/bot-console/routes.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import { role } from "./native.ts"
 
 // The workspace on a phone: an owner sees what members may do, anyone shares the activity log they can see, and
 // a bot's channels show what came of its team chat threads.
@@ -20,6 +21,17 @@ describe("bots policy and activity on native", () => {
 			yield* play.expect(Locator.text("Members may create bots")).toExist()
 			yield* play.expect(Locator.text("Who may share a bot with the team")).toExist()
 			yield* play.expect(Locator.text("What members may do with bots. Owners and admins aren't held to it.")).toExist()
+			// the bar names the screen, not the first tab
+			yield* play.expect(role("heading", { name: "Policy" })).toExist()
+			yield* play.expect(role("heading", { name: "Today" })).toBeAbsent()
+		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
+
+	it("titles Members, which draws its large title in what it scrolls", () =>
+		Effect.gen(function* () {
+			yield* (yield* Router.Router).navigate("/members")
+			const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+			yield* play.expect(Locator.text("Owners and admins manage who’s in.")).toExist()
+			yield* play.expect(role("heading", { name: "Members" })).toExist()
 		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
 
 	it("shows Otto's team chat threads: the app's post ran with nobody to ask, Tomás's waits on him", () =>

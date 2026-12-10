@@ -143,7 +143,7 @@ const screen = (s: Native.H<never>, route: BotsRoute, now: string, page?: Page) 
 		NewGroup: () => Directory(s, { key: "bots", props: { now, ...withPage(page) } }),
 		Connections: () => WebOnly(s, { title: "Connections", href: webUrl("bot-console", BotsRoute.print(route)) }),
 		Usage: () => UsageScreen(s, { key: "usage", props: withPage(page) }),
-		Members: () => MembersScreen(s, { key: "members", props: {} }),
+		Members: () => MembersScreen(s, { key: "members", props: withPage(page) }),
 		Activity: () => ActivityScreen(s, { key: "activity", props: {} }),
 		ReviewSettings: () => AutoReviewScreen(s, { key: "review", props: {} }),
 		PolicySettings: () => PolicyScreen(s, { key: "policy", props: {} }),
@@ -207,6 +207,7 @@ const BotsShell = Native.component({
 				case "Members": return "Members"
 				case "Activity": return "Activity"
 				case "ReviewSettings": return "Auto Review"
+				case "PolicySettings": return "Policy"
 				case "Join": return "Join"
 				case "New": return "New bot"
 				case "NewGroup": return "New group"

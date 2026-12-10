@@ -107,7 +107,7 @@ export const ScheduleScreen = Native.component({
 							h.text.style(s.line).children(routineLine(r)),
 							h.view.style(s.foot).children(
 								h.text.style(s.next).children(next === undefined ? "Not scheduled" : `Next ${relativeTime(next, h.props.now, format)}`),
-								Button(h, { label: "Run now", size: "sm", emphasis: "outline", disabled: busy || bot.paused, onPress: ScheduleMessage.PressedRunNow({ routine: r.id, name: r.name }) }),
+								Button(h, { label: "Run now", accessibilityLabel: `Run ${r.name} now`, size: "sm", emphasis: "outline", disabled: busy || bot.paused, onPress: ScheduleMessage.PressedRunNow({ routine: r.id, name: r.name }) }),
 							),
 							i < mine.length - 1 && RowSeparator(h),
 						)

@@ -30,6 +30,8 @@ export interface ButtonOptions<M> {
 	readonly busy?: boolean
 	/** What it says while busy, such as "Saving…". The button keeps the wider label's width, so it doesn't jump. */
 	readonly busyLabel?: string
+	/** what a screen reader says when the label alone needs its row, such as "Add Tally" for a row's Add */
+	readonly accessibilityLabel?: string
 	/** names it for tests: `Locator.testId(...)` */
 	readonly testID?: string
 }
@@ -147,7 +149,7 @@ export const Button = <M>(h: Native.H<M>, options: ButtonOptions<M>, state?: Pre
 	return Pressable(h, disabled || options.onPress === undefined ? {} : { onPress: options.onPress, props: { ...pressFeedback({ ...pressed, ...s.pressed }) } })
 		.style({ ...s.root, ...s[size], ...box, ...(options.iconOnly === true ? s.iconOnly : {}), ...(options.disabled === true ? s.disabled : {}) })
 		.prop("role", "button")
-		.prop("accessibilityLabel", busy ? options.busyLabel : options.label)
+		.prop("accessibilityLabel", busy ? options.busyLabel : options.accessibilityLabel ?? options.label)
 		.prop("accessibilityState", Object.keys(said).length === 0 ? undefined : a11yState(said))
 		.prop("testID", options.testID)
 		.children(
